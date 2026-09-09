@@ -1,0 +1,141 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__next-devtools__browser_eval",
+      "Read(//home/ravayak/projects/**)",
+      "Bash(gcloud config get-value project)",
+      "Bash(gcloud config get-value compute/region)",
+      "Bash(gcloud run services list --format=\"value\\(name,region,status.url\\)\")",
+      "Bash(gcloud run services describe enrprocalc-compute-engine --region=europe-west1 --format=\"yaml\\(spec.template.spec.containers[0].env\\)\")",
+      "Bash(gcloud run services describe enrprocalc-compute-engine --region=europe-west1 --format=json)",
+      "Bash(gcloud secrets list --format=\"value\\(name\\)\")",
+      "Bash(gcloud scheduler jobs describe keep-engine-alive --location=europe-west1 --format=\"yaml\\(status,lastAttemptTime,scheduleTime\\)\")",
+      "Bash(gcloud scheduler jobs update http keep-engine-alive --location=europe-west1 --uri=\"https://enrprocalc-compute-engine-5w6uhrk2zq-ew.a.run.app/\")",
+      "Bash(gcloud scheduler jobs run keep-engine-alive --location=europe-west1)",
+      "Bash(gcloud scheduler jobs describe keep-engine-alive --location=europe-west1 --format=\"yaml\\(status,lastAttemptTime\\)\")",
+      "Bash(gcloud scheduler jobs update http keep-engine-alive --location=europe-west1 --uri=\"https://enrprocalc-compute-engine-5w6uhrk2zq-ew.a.run.app/api/health\")",
+      "Read(//home/ravayak/projects/ENRProCalc/app/**)",
+      "Bash(npx next --version)",
+      "WebFetch(domain:www.designgurus.io)",
+      "WebFetch(domain:tannguyenit95.medium.com)",
+      "Bash(git -C /home/ravayak/projects/ENRProCalc/app log --oneline -30)",
+      "Bash(git -C /home/ravayak/projects/ENRProCalc/app log -p package.json)",
+      "Bash(git -C /home/ravayak/projects/ENRProCalc/app log --oneline --all -- 'components/documents/QuickQuoteDialog.tsx' 'components/installations/new/CataloguePicker.tsx')",
+      "Bash(git -C /home/ravayak/projects/ENRProCalc/app status)",
+      "Bash(git -C /home/ravayak/projects/ENRProCalc/app log --oneline -10)",
+      "Bash(git -C /home/ravayak/projects/ENRProCalc/app diff --stat)",
+      "Bash(git -C /home/ravayak/projects/ENRProCalc/app diff supabase/snippets/news-1.sql)",
+      "Bash(git -C /home/ravayak/projects/ENRProCalc/app add components/installations/new/CataloguePicker.tsx package.json)",
+      "Bash(git -C /home/ravayak/projects/ENRProCalc/app diff --cached --stat)",
+      "Bash(git -C /home/ravayak/projects/ENRProCalc/app status -uall)",
+      "Bash(git -C /home/ravayak/projects/ENRProCalc/app diff --stat package-lock.json supabase/snippets/news-1.sql)",
+      "Bash(git -C /home/ravayak/projects/ENRProCalc/app diff package-lock.json)",
+      "Bash(git -C /home/ravayak/projects/ENRProCalc/app add package-lock.json)",
+      "Bash(git -C /home/ravayak/projects/ENRProCalc/app log --oneline -5)",
+      "Bash(git -C /home/ravayak/projects/ENRProCalc/app diff --stat database.types.ts)",
+      "Bash(git -C /home/ravayak/projects/ENRProCalc/app diff database.types.ts)",
+      "Bash(git -C /home/ravayak/projects/ENRProCalc/app log --oneline -5 -p package.json)",
+      "Bash(git -C /home/ravayak/projects/ENRProCalc/app log --all --oneline -p -S 'NEXT_PUBLIC_CALC_BASE_URL')",
+      "Bash(git -C /home/ravayak/projects/ENRProCalc/app log --oneline -10 src/_gen/sdk.ts)",
+      "Bash(git -C /home/ravayak/projects/ENRProCalc/app log -1 -p src/_gen/sdk.ts)",
+      "Bash(git -C /home/ravayak/projects/ENRProCalc/app log --all --oneline -p -- scripts/update-openapi.sh)",
+      "Bash(git -C /home/ravayak/projects/ENRProCalc/app ls-files --others --ignored --exclude-standard src/_gen/)",
+      "Bash(git -C /home/ravayak/projects/ENRProCalc/app log --all --oneline -p -- .gitignore)",
+      "Bash(git -C /home/ravayak/projects/ENRProCalc/app log --all --oneline -- src/_gen/sdk.ts)",
+      "Bash(git -C /home/ravayak/projects/ENRProCalc/app log --all --oneline -- next.config.ts)",
+      "mcp__plugin_vercel_vercel__get_project",
+      "mcp__plugin_vercel_vercel__list_deployments",
+      "mcp__plugin_vercel_vercel__get_deployment_build_logs",
+      "Bash(git -C /home/ravayak/projects/ENRProCalc/app log --oneline -3)",
+      "Bash(git -C /home/ravayak/projects/ENRProCalc/app diff --stat docs/ERROR_CODES.md lib/errors/error-codes.ts lib/errors/error-messages.ts)",
+      "Bash(git -C /home/ravayak/projects/ENRProCalc/app diff lib/errors/error-codes.ts)",
+      "Bash(make clean *)",
+      "Bash(git fsck *)",
+      "Bash(git -C /home/ravayak/projects/ENRProCalc/app log --oneline -5 package.json)",
+      "Bash(awk '/^      work: \\\\{/,/^      \\\\}/' /home/ravayak/projects/ENRProCalc/app/database.types.ts)",
+      "Bash(git mv *)",
+      "Bash(npx vitest *)",
+      "Bash(docker cp *)",
+      "WebFetch(domain:www.smashingmagazine.com)",
+      "WebFetch(domain:blog.dev030.com)",
+      "WebFetch(domain:bugs.chromium.org)",
+      "WebFetch(domain:help.sap.com)",
+      "Bash(awk '/2026.*PG Recv.*Error/,/ReadyForQuery/' /home/ravayak/.claude/projects/-home-ravayak-projects-ENRProCalc-app/18eaabf4-4cd8-4db8-bbe2-d82ee7a5cd48/tool-results/b687j14jd.txt)",
+      "Bash(awk 'NR>=1270 && NR<=1500' /home/ravayak/projects/ENRProCalc/app/components/document-editor/DocumentPreview.tsx)",
+      "Bash(awk '/^      catalogue: \\\\{/,/^      [a-z]/' database.types.ts)",
+      "Bash(awk '/^      work: \\\\{/,/^      [a-z_]+: \\\\{/' database.types.ts)",
+      "Bash(git log *)",
+      "Bash(make dump-local-binary *)",
+      "Bash(make dump-local-plain *)",
+      "Bash(make list-dump *)",
+      "Bash(./scripts/restore-catalogue-from-dump.sh)",
+      "Bash(awk -F: '{print \"Line \" $1 \" length=\" length\\($0\\)}')",
+      "Bash(./scripts/restore-catalogue-from-dump.sh --dry-run)",
+      "Bash(sed -n '50,58p' /tmp/restore-dump.sql)",
+      "Bash(awk -F: '$2 ~ /VALUES$/ || length\\($0\\) < 100 {print \"Line \" $1 \": \" substr\\($0, 0, 200\\)}')",
+      "Read(//home/ravayak/**)",
+      "Bash(git -C /home/ravayak/projects/ENRProCalc/app log --all --oneline --grep=\"database.types\\\\|generate\\\\|types.ts\")",
+      "Bash(git -C /home/ravayak/projects/ENRProCalc/app show d9fec17f --stat)",
+      "Bash(git -C /home/ravayak/projects/ENRProCalc/app log --all --oneline -p database.types.ts)",
+      "Read(//usr/bin/**)",
+      "Bash(pacman -Qo /usr/bin/supabase)",
+      "Bash(pacman -Ql supabase-bin)",
+      "Bash(pacman -Q supabase-bin)",
+      "Bash(./scripts/remap-restored-data.sh)",
+      "Bash(./scripts/restore-local-dump.sh --dry-run int)",
+      "Bash(./scripts/remap-restored-data.sh --dry-run)",
+      "Bash(awk -F: '{print $1}')",
+      "Bash(awk '{print $2,$3}')",
+      "Bash(awk -F'\\(' '{print $1}')",
+      "Bash(awk '{print $3}')",
+      "Bash(./scripts/restore-prod-full.sh --dry-run)",
+      "Bash(awk '/^INSERT INTO public\\\\.work VALUES/{ start=NR; line=$0; while \\(line !~ /\\\\\\);$/\\) { getline next_line; line = line \"\\\\n\" next_line; if \\(NR-start > 20\\) break; } if \\(NR-start > 0\\) print \"Multi-line INSERT at line \" start \" spans \" \\(NR-start+1\\) \" lines\" }' supabase/dump/int-20260526-203544.sql)",
+      "Bash(./scripts/restore-prod-full.sh)",
+      "mcp__chrome-devtools__new_page",
+      "mcp__chrome-devtools__take_snapshot",
+      "mcp__chrome-devtools__fill",
+      "mcp__chrome-devtools__click",
+      "mcp__chrome-devtools__list_pages",
+      "mcp__chrome-devtools__list_console_messages"
+    ],
+    "additionalDirectories": [
+      "/tmp",
+      "/home/ravayak/.claude/projects/-home-ravayak-projects-ENRProCalc-app/18eaabf4-4cd8-4db8-bbe2-d82ee7a5cd48/tool-results",
+      "/home/ravayak/projects/ENRProCalc/app/app/protected/installations/[installationId]/simulation"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -r '.tool_input.file_path // empty' | { read -r f; case \"$f\" in *supabase/*) printf '%s' '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"About to modify a file under supabase/. Before writing this SQL/schema/RPC/trigger/policy change, invoke the supabase-postgres-best-practices skill and read the relevant references/*.md rules (query-, conn-, security-, schema-, lock-, data-, monitor-, advanced-), then apply them. Also honor .claude/rules/supabase.md and destructive-migrations.md.\"}}' ;; esac; }",
+            "statusMessage": "Checking Supabase best-practices…"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun run format || true"
+          }
+        ]
+      }
+    ]
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "bun /home/ravayak/.claude/scripts/statusline/src/index.ts",
+    "padding": 0
+  },
+  "autoUpdatesChannel": "latest",
+  "include": [
+    "src/_gen/**"
+  ]
+}
