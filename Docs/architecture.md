@@ -1,0 +1,354 @@
+# Architecture — décisions techniques
+
+> **Source de vérité** pour tous les choix techniques du projet. Une section par décision, façon ADR : *décision · pourquoi · ce qu'on a écarté*.
+> **ACTÉ** = stable · **OUVERT** = à trancher, avec ses critères et la phase où on tranche.
+> Le *jeu* est décrit dans [PRD.md](PRD.md), le catalogue dans [set-commun.md](set-commun.md) et [classes.md](classes.md). L'étude qui fonde plusieurs choix ci-dessous : [../planning-artifacts/etude-lichess.md](../planning-artifacts/etude-lichess.md).
+> Le document « Concevoir un Hearthstone 2 » est une **recherche** : ce qu'il liste (Phaser, PixiJS…) sont des options envisagées, pas des décisions. Les décisions sont ici.
+
+---
+
+## Vue d'ensemble
+
+```
+┌──────────────────────────────────────────────────────────┐
+│  apps/web  — Next.js + React                             │
+│   ├─ le « site » : comptes, decks, profil, matchmaking   │
+│   └─ le composant Plateau  ← contrat sans règle (ADR-06) │
+└───────────────┬──────────────────────────────────────────┘
+                │ actions ↓   événements ↑
+┌───────────────┴──────────────────────────────────────────┐
+│  packages/engine  — TypeScript pur, zéro dépendance       │
+│   (état, action) → { événements, nouvel état }            │
+│   bitboards · contrôle · échec · mat · crochets de classe │
+└───────────────┬──────────────────────────────────────────┘
+                │ lit
+┌───────────────┴──────────────────────────────────────────┐
+│  packages/cards  — JSON déclaratif (cibles + effets)      │
+└──────────────────────────────────────────────────────────┘
+
+Supabase (base, auth) ── parle à apps/web, jamais à engine.
+```
+
+Trois principes qui traversent tout :
+
+1. **Les actions montent, les événements descendent, les règles ne circulent jamais** (récap §3).
+2. **Le moteur ne dépend de rien.** Pas de React, pas de Supabase, pas de DOM. Il tourne dans un test en ligne de commande, dans le navigateur, dans une fonction serverless — indifféremment.
+3. **Aucun chiffre en dur.** Tout ce qui se règle vit dans une config, remplaçable en cours de partie.
+
+---
+
+## ADR-01 · TypeScript partout — **ACTÉ**
+
+**Décision.** Un seul langage, du moteur au rendu en passant par le serveur.
+**Pourquoi.** Le moteur s'exécute **à l'intérieur de son hôte**, à chaque action, en accès direct à l'état — il ne peut pas être un programme à part qui dialogue par réseau à chaque micro-action. Le récap (§5) en avait tiré la conclusion à partir de Colyseus : *le moteur vit dans la salle Colyseus, donc dans Node, donc en TypeScript*. Colyseus est rouvert (ADR-09), mais **la conclusion tient pour toutes les options** : une salle Colyseus, une route Next.js, une Edge Function Supabase sont toutes des environnements JavaScript. Et le MVP impose de toute façon que le moteur tourne **dans le navigateur** — partie locale à deux, sans serveur. Un seul langage couvre tous ces hôtes, et c'est le seul qui le fasse sans étape de compilation.
+Arguments de second rang, toujours vrais : développeur solo (une base de code, un outillage), et aucune pression de performance au tour par tour — l'avantage de Go ou C# n'apporterait rien de perceptible.
+**Précision.** Colyseus ne *fournit* pas de moteur de règles : il fournit la salle, la synchronisation et le matchmaking. Le moteur, on l'écrit, et on le loge dans l'hôte choisi.
+**Écarté.** Moteur en Go ou Python dans un processus séparé : une couche réseau interne et une sérialisation à chaque action, deux langages à maintenir seul — et, pour tourner dans le navigateur, une compilation en WebAssembly, seconde chaîne d'outils pour un gain nul.
+**Lien.** ADR-09 peut changer l'hôte serveur ; il ne rouvre pas ADR-01.
+
+---
+
+## ADR-02 · Un moteur pur, immuable, sans dépendance — **ACTÉ**
+
+**Décision.** `packages/engine` expose une fonction `(état, action) → { événements, nouvel état }`. L'état est **immuable** : une action ne modifie rien, elle produit un nouvel état. Le paquet n'importe **aucune** bibliothèque.
+**Pourquoi.** C'est le modèle de scalachess (une `Position` immuable, un `Move` qui porte sa position `after`). Il rend trois choses triviales : tester exhaustivement, simuler un coup sur une copie pour vérifier s'il sauve le héros (la recherche de mat, ADR-11), et plus tard synchroniser par le réseau (un état est une valeur qu'on envoie). Et il garantit que le moteur tourne partout où on en aura besoin (ADR-09).
+**Écarté.** État mutable avec annulation (« make/unmake ») : plus rapide, inutile ici, et source classique de bugs.
+
+---
+
+## ADR-03 · Bitboards en `BigInt` — **ACTÉ**
+
+**Décision.** Le plateau 8×8 est représenté par des **bitboards** : un entier de 64 bits, un bit par case. Le contrôle de chaque unité, l'occupation, le contrôle par camp sont des bitboards. Implémentation en **`BigInt`**.
+**Pourquoi.** Notre plateau a exactement 64 cases : l'outil de scalachess/chessops s'applique sans adaptation. Toute la mécanique centrale devient une poignée d'opérations : `contrôle_ennemi = OR des contrôles`, `en_échec = contrôle_ennemi ∋ case_héros`, `fuites = voisines & ~occupées & ~contrôle_ennemi`. Le calcul d'un rayon bloqué au premier obstacle est la boucle `slidingAttacks` de scalachess (MIT), plus une portée max et une orientation.
+**`BigInt` plutôt que deux `int32`** (méthode chessops) : plus lisible, un seul nombre ; plus lent, mais on évalue une position par clic, pas un million par seconde. Lisibilité d'abord.
+**Et si le nombre de joueurs grossit ?** Ordre de grandeur : calculer le contrôle d'une position complète, c'est quelques centaines d'opérations ; la recherche de mat (ADR-11), quelques centaines de positions simulées — au pire quelques millisecondes par action, une trentaine d'actions par partie. Mille parties simultanées à une action toutes les trente secondes font ~30 actions par seconde : une fraction d'un cœur. Et la charge est **parallèle par nature**, chaque partie étant un calcul indépendant — passer à l'échelle est une question d'hôte serveur (ADR-09), pas de représentation.
+**Réversible.** `SquareSet` est une classe de ~100 lignes derrière une interface stable. Si un jour la mesure disait le contraire, on la réécrit en deux `int32` sans toucher au reste, la suite de tests garantissant le comportement.
+**Écarté.** Tableaux 2D d'objets (verbeux, lent à comparer, aucune opération d'ensemble) ; *magic bitboards* (précalcul de 88 000 entrées pour une vitesse dont on n'a pas besoin).
+
+---
+
+## ADR-04 · Règles injectées, chiffres en config — **ACTÉ**
+
+**Décision.** Le moteur ne contient pas les règles de classe en dur : il expose des **crochets** (le pattern `Variant` de scalachess) qu'un objet de règles implémente — *le héros peut-il terminer son déplacement sur une case contrôlée ? peut-il aller sur la case d'un allié ? traverse-t-il ses murs ?* Chaque classe est un jeu de crochets. Tous les **nombres** (vitesse du héros, portée max des rayons, activations par tour, budget de déploiement, plafond d'unités, prix des cartes) vivent dans un fichier de **config** injecté au moteur.
+**Pourquoi.** Dix variantes d'échecs ne sont que des surcharges de crochets chez lichess ; nos quatre classes idem. Et comme on a **sauté le test papier**, la première version jouable *est* le test : il faut pouvoir changer « héros à 1 case » en « 2 cases » **en cours de partie**, depuis un **panneau de réglages**, sans recompiler. Ce panneau est un livrable du MVP, pas un confort.
+**Écarté.** `if (classe === 'guerrier')` disséminés dans le moteur ; constantes compilées.
+
+---
+
+## ADR-05 · Cartes en JSON déclaratif, cibles et effets énumérables — **ACTÉ** (vocabulaire à concevoir)
+
+**Décision.** Une carte = un objet JSON dans `packages/cards`. Elle déclare **ses cibles légales** (un *sélecteur* : quoi, quel camp, quelle portée, ligne de vue…) et **son effet** (un type parmi un petit vocabulaire : déplacer, tuer, contrôler, annuler, invoquer, bloquer…). Le moteur possède le vocabulaire ; les cartes le combinent.
+**Pourquoi.** Deux raisons. (1) *Cartes = données* : un agent ajoute cinquante cartes sans toucher au code. (2) **La recherche de mat** (ADR-11) doit pouvoir *essayer* chaque sort en main sur chaque cible sans qu'un joueur clique — elle doit donc pouvoir **lister les cibles** à partir du JSON. Un effet écrit comme une fonction opaque est aveugle pour le moteur ; un effet écrit comme *sélecteur + type* est explorable.
+**Exemple.** `Repousser` : `cible { unité-ou-héros, ennemi, portée 4, ligne de vue }`, `effet { déplacer, 1 case, loin du lanceur }`. La même description sert à appliquer au clic et à explorer pour le mat.
+**À concevoir** dans l'epic Cartes : le vocabulaire exact des sélecteurs et des effets — le poste de conception le plus délicat du moteur.
+**Écarté.** Une classe TypeScript par carte ; un DSL maison.
+
+---
+
+## ADR-06 · Le plateau : un composant sans règle · DOM en version 1 · **cible = plateau illustré** — **ACTÉ** pour le contrat et la cible, **OUVERT** sur l'outil 3D
+
+**Décision — le contrat, acté.** Le composant Plateau **ne connaît aucune règle**. Il reçoit `{ unités, destinations légales, surlignages, échec, dernier coup }` et émet `{ origine, destination }`. Le moteur lui fournit une `Map<case, cases[]>` des destinations et une `Map<case, classe>` de surlignages ; le plateau colore et refuse le reste. C'est le contrat de chessground, et c'est ce qui rend le rendu **interchangeable** : DOM, PixiJS ou Babylon ne changent que l'intérieur du composant.
+**Décision — la cible, actée.** L'objectif du projet est un **vrai plateau illustré**, en volume, avec des figurines — l'ambition posée dès le récap §7. Le DOM n'est **pas** un candidat pour ce rendu final : c'est la **version 1**, celle qui permet de jouer et de régler le jeu avant d'investir dans l'art et la 3D. On la conservera peut-être comme **variante légère** (mode minimaliste, appareil modeste, test automatisé), mais elle n'est pas la destination.
+
+**Décision — la version 1, actée.** Rendu en **DOM / grille CSS**. Cases grises, unités = éléments positionnés par `transform`, surlignage = classes CSS. Le surlignage des menaces (PRD §12) passe par la `Map` de surlignages : au survol d'une unité ennemie, ses rayons ; en permanence, le contrôle au voisinage du héros.
+**Pourquoi commencer par là.** Zéro apprentissage, zéro dépendance, et le jeu est jouable en quelques jours — donc réglable. Lichess rend d'ailleurs son échiquier en DOM, en production : c'est un choix sérieux, pas un brouillon. Notre jeu : 64 cases, ≤ 20 unités, tour par tour, **aucune pression de rendu**. Le style visé (illustration fixe + micro-animations codées, récap §7) est du CSS ; les planches Duelyst se jouent en `animation: steps()`. Et React possède déjà la page : un plateau DOM s'y intègre sans « deux mondes ».
+**Le rendu final : un moteur 3D avec des figurines 2D.** Le plateau est un vrai volume — profondeur, ombres, caméra inclinée, effets volumétriques ; les unités sont des **images plates dressées dans la scène**, qui font face à la caméra (le *billboard* du récap §7). **Babylon.js** est le choix du récap. PixiJS sort des candidats : Babylon fait la 2D lui-même (voir ci-dessous), et un moteur 2D pur fermerait la porte au volume.
+
+**OUVERT — les détails de ce choix**, à trancher quand on y arrivera : Babylon ou Three/R3F · plateau franchement en volume ou vue de dessus légèrement inclinée · ampleur des effets.
+
+**Babylon fait la 2D lui-même : si on le prend, PixiJS n'a plus de raison d'être.** Vérifié dans sa documentation :
+- **`SpriteManager` / `Sprite`** — des images 2D à canal alpha qui **font toujours face à la caméra**, gérées par planche (cellules, animation par index de cellule), rendues **en un seul appel de dessin par manager**. C'est littéralement nos figurines : une illustration ou une planche animée, posée sur une case.
+- **Plan en mode billboard** (`billboardMode`) — l'alternative pour une figurine qui a besoin d'un matériau ou d'un éclairage propre. Le mode **`BILLBOARDMODE_Y`** ne pivote qu'autour de l'axe vertical : la figurine reste **debout comme un pion en carton** même avec une caméra inclinée. C'est exactement le rendu « figurine sur une table », et ça règle la contrainte du récap (le billboard qui s'aplatit si la caméra monte trop).
+- **Babylon GUI** — une couche d'interface 2D complète dans le canvas (textes, boutons, images) pour ce qui doit vivre *dans* la scène : étiquettes d'unités, indicateurs de menace au-dessus des cases. Le reste (main, cartes, menus) reste en React, par-dessus.
+- **Caméra orthographique** — un moteur 3D qui regarde droit vers le bas *est* un moteur 2D. Si l'on voulait finalement un rendu plat, Babylon le fait sans changer de bibliothèque.
+- **Particules, ombres, post-traitement** — intégrés. C'est le « juice » du récap §7, celui qui fait « pro ».
+
+PixiJS ne garde d'intérêt que dans un cas étroit : **de la 2D pure avec des effets WebGL lourds, sans jamais vouloir de volume.** Avec Babylon il est couvert ; avec le DOM il n'est pas nécessaire. Il sort de la liste des candidats.
+
+**Babylon ou Three ?** Babylon : tout intégré (sprites, GUI, particules, inspecteur, animation), documentation excellente, écrit en TypeScript, une seule dépendance à apprendre — le bon profil pour un solo. Three : cœur plus petit, écosystème plus large, et **React Three Fiber** qui permet d'écrire la scène en composants React — séduisant puisque React possède la page. Babylon reste le choix du récap ; R3F est l'alternative à garder en tête si l'intégration React devient le critère dominant.
+
+**Quand bascule-t-on ?** Après que le MVP a montré que le jeu est amusant et que les chiffres sont calés. Pas avant : apprendre la caméra, la lumière et les matériaux avant de savoir si le jeu tient debout, c'est le piège du récap §8. Le ticket d'entrée 3D est **fixe et bas**, non proportionnel à la taille du jeu — rien ne presse.
+
+**Ce que la bascule coûte, et ce qu'elle ne coûte pas.** Jeté : le dessin des 64 cases en CSS, un ou deux jours. Conservés : le moteur (il ignore l'écran), **le contrat** (c'est le vrai travail de conception), et **Legend State en entier** — son cœur ne dépend ni de React ni du DOM (ADR-16), et son `onChange` livre la **liste précise de ce qui a changé**, ce qui est exactement la bonne façon de piloter une scène Babylon : on ne redessine pas tout, on déplace les sprites concernés.
+**Écarté — Phaser.** Framework *tout-en-un* (rendu + physique + boucle + scènes + son) qui veut posséder la page : il se battrait avec React, et on n'a besoin ni de physique ni de sa boucle. Ce n'est pas un moteur de rendu, c'est un cadre complet — trop, et pas au bon endroit.
+
+---
+
+## ADR-07 · Next.js + React, monorepo minimal — **ACTÉ**
+
+**Décision.** L'application est une app **Next.js** créée avec `npx create-next-app@latest -e with-supabase`, dans un **monorepo minimal** géré par **npm workspaces** :
+```
+apps/web          l'application Next.js (site + plateau)
+packages/engine   le moteur, TypeScript pur
+packages/cards    les cartes, JSON
+```
+**Pourquoi.** React gère « ce qui ressemble à un site » (menus, decks, profil) ; le plateau est un composant qu'il héberge (récap §5). Le template `with-supabase` est celui dont ENRProCalc est issu — patterns connus. npm workspaces suffit : pas de Turborepo ni de pnpm tant qu'on a trois paquets.
+**Écarté.** Une seule app avec le moteur dans `lib/` (le moteur finirait par importer React « juste pour un type ») ; Turborepo dès le départ (outillage sans besoin).
+
+### Un dépôt, trois déploiements séparés
+
+Un monorepo ne veut pas dire un déploiement. **Chaque cible prend ce dont elle a besoin et ignore le reste.**
+
+```
+packages/engine   ─┐
+packages/cards    ─┤
+                   ├─► apps/web ────────► Vercel
+                   └─► apps/server ─────► Colyseus Cloud / Fly / Railway
+supabase/migrations ──────────────────► le projet Supabase (CLI)
+```
+
+| Ce qu'on déploie | Où | Comment |
+|---|---|---|
+| **`apps/web`** — Next.js | **Vercel** | On règle le *Root Directory* du projet sur `apps/web`. Vercel gère nativement les monorepos : il installe depuis la racine, donc les paquets de l'espace de travail se résolvent |
+| **`apps/server`** — Colyseus *(phase 3)* | **Colyseus Cloud, Fly ou Railway** | Un processus Node permanent. **Jamais Vercel** (ADR-09) |
+| **`supabase/migrations`** | Le projet Supabase | La CLI Supabase, indépendante du reste. Aucun rapport avec la compilation JavaScript |
+
+**`packages/engine` et `packages/cards` ne sont jamais déployés seuls** : ils sont embarqués par les deux applications qui les consomment.
+
+**Deux conséquences pratiques :**
+
+- Le moteur étant livré **en source** (sans étape de compilation), l'application Next.js devra le déclarer dans `transpilePackages`.
+- Le **serveur Colyseus, lui, aura besoin d'une compilation** : un bundle qui rassemble le serveur et le moteur en JavaScript exécutable. C'est à ce moment-là, et pas avant, que l'étape de build apparaît.
+- Sur Vercel, on configurera l'*Ignored Build Step* pour qu'une modification touchant uniquement `apps/server` ne redéclenche pas la construction du site.
+
+---
+
+## ADR-08 · Supabase pour la base et l'auth — **ACTÉ**
+
+**Décision.** **Supabase** porte les comptes, l'authentification, les decks sauvegardés, l'historique des parties. Pas le transport de jeu (ADR-09). On reprend les patterns d'ENRProCalc (`/home/ravayak/projects/ENRProCalc/app`) : `lib/supabase/{client,server,middleware}.ts`, `proxy.ts` → `updateSession`, `getClaims()` côté serveur, migrations horodatées, `make gen-types` → `database.types.ts`, tests SQL via `supabase test db`.
+**Frontière.** `packages/engine` **n'importe jamais** Supabase. Le MVP (local, deux joueurs sur la même machine) n'a besoin d'aucune base : Supabase arrive avec les comptes et la persistance, pas avec les règles.
+**Écarté.** Auth maison ; Firebase (choix historique de Duelyst, sans intérêt ici).
+
+---
+
+## ADR-09 · Réseau et multijoueur : Colyseus — **ACTÉ**, mise en œuvre en phase 3
+**Décision.** **Colyseus** porte le multijoueur : salles, transport WebSocket, matchmaking, reconnexion. Le moteur (ADR-02) tourne **dans la salle Colyseus**, côté serveur, et fait autorité. Supabase reste la base et l'auth, pas le transport de jeu. Mise en œuvre en **phase 3**, sur des règles figées — on ne débogue pas « jeu » et « réseau » en même temps.
+
+**Pourquoi.** Infrastructure vivante et outillée : 0.17.10 publié il y a quelques mois, une société derrière (Colyseus Cloud), montée en charge multi-processus via Redis, tableau de bord, test de charge. L'**information cachée par client** — notre main secrète — est prise en charge nativement par les **StateView** (0.16, février 2026), avec une démo officielle de jeu de cartes au tour par tour où chacun voit sa main et les autres un simple compteur. Et grâce à ADR-02, Colyseus n'est qu'un **hôte mince** autour de notre moteur : les règles restent à nous.
+
+**Ce que ça implique.**
+- **Un processus Node permanent** : Colyseus ne s'héberge pas sur Vercel. Colyseus Cloud, Fly, Railway ou un VPS — à choisir en phase 3.
+- **L'état côté Colyseus** se décrit en classes `Schema`. Deux façons de faire, à trancher en phase 3 : **recopier** l'état du moteur dans un Schema, que Colyseus synchronise alors tout seul, ou ne synchroniser que le nécessaire et faire descendre les **événements** produits par le moteur (cohérent avec « les événements descendent »). Le penchant est la seconde : elle garde le moteur comme seule source de vérité.
+- Conçu pour le 60 Hz, donc plus riche que nécessaire — aucun coût à ne pas s'en servir.
+
+**Écarté — boardgame.io.** Pensé pour notre genre (tours, phases, `playerView`, bot MCTS), mais **dernière version 0.50.2 il y a environ quatre ans**, maintenance jugée inactive, aucun titre commercial notable. S'y engager reviendrait à maintenir soi-même une dépendance centrale. **Écarté — Supabase Realtime** : Supabase n'est pas le transport de jeu. **Écarté — serveur maison** : c'est précisément le travail que Colyseus existe pour éviter (récap §5).
+**Ce que ce choix ne rouvre pas.** ADR-01 : la salle Colyseus est du Node, le moteur reste en TypeScript.
+---
+
+## ADR-10 · Une notation textuelle des positions — **ACTÉ**
+
+**Décision.** Le moteur sait lire et écrire une position complète (unités, orientations, terrain, tour, mana, activations) sous forme d'**une ligne de texte** — notre équivalent du FEN des échecs.
+**Pourquoi.** Toute la batterie de tests de scalachess s'écrit `position("…") → assert(mat)`. Sans notation, un test de mat demande vingt lignes de mise en place ; avec, une. C'est aussi le format naturel des replays, des rapports de bug et des positions de test partagées.
+**Écarté.** Construire chaque position de test par du code.
+
+---
+
+## ADR-11 · Le mat par recherche de résolutions, profondeur 1 — **ACTÉ**
+**Décision.** Deux moments d'évaluation, distincts.
+
+1. **À la fin du tour de l'attaquant**, le moteur cherche si le défenseur dispose d'**au moins une résolution** pendant le tour qu'il s'apprête à jouer — fuir, bloquer, éliminer, neutraliser par un sort, trait de classe — puis les paires d'activations. **S'il n'en existe aucune : mat, partie terminée à l'instant.** Le défenseur ne joue pas. C'est le mat des échecs, immédiat.
+2. **À la fin du tour du défenseur**, si son héros est encore en échec : il meurt. Il avait des issues et ne les a pas prises — ou a fait un pari (le Guerrier qui charge). C'est la règle du PRD §4.3.
+
+Le premier moment est une **preuve**, le second une **sanction**. L'un annonce « mat », l'autre punit l'erreur.
+
+**Ce que la recherche prend en compte.** *Tout* ce que le défenseur pourrait faire pendant son tour : ses déplacements, ses activations, ses **traits passifs de classe** (l'échange adjacent du Voleur, la charge du Guerrier), et ses **sorts en main** — s'il a la carte, la mana, et une cible légale. Un sort d'échappatoire ne sert que **joué à son tour** : s'il n'est pas en main au moment où le moteur cherche, il n'existe pas pour la recherche, et le mat est prononcé. C'est ce qui rend l'invariant n°2 du PRD (*les échappatoires sont des cartes, dépensées une fois*) mécaniquement vrai.
+
+**Information cachée.** Seul le moteur, qui voit les deux mains, peut prononcer le mat. L'attaquant ne peut jamais en être certain — il ne sait pas ce que le défenseur a en main. C'est voulu : c'est l'information cachée du PRD, et c'est ce qui distingue notre mat de celui des échecs sans en changer la logique.
+
+**Pourquoi.** Un moteur d'échecs ne constate pas l'échec : `checkmate = check && legalMoves.isEmpty`. Sans la recherche, on ne peut ni annoncer « mat », ni terminer la partie sans faire jouer un tour perdu d'avance, ni montrer les issues, ni avoir une IA. La recherche est de profondeur 1 et minuscule ; comme aux échecs, on n'énumère que les **évasions**. Son vrai coût est la **complétude** — d'où ADR-05.
+**Écarté.** Évaluer le mat après chaque activation de l'attaquant plutôt qu'en fin de tour (ambigu : sa seconde activation peut encore changer la position) ; une recherche plus profonde (inutile, la règle est à un tour).
+---
+
+## ADR-12 · Assets : une couche verbe → visuel — **ACTÉ** · source des assets — **OUVERT**
+**Décision — actée : la couche verbe → visuel.** Le jeu raisonne en **verbes** (se déplacer, attaquer, mourir, contrôler) ; une couche d'habillage traduit chaque verbe en ce qui existe pour l'unité — une image fixe + tremblement codé, ou une planche animée. Le reste du jeu ne voit pas la différence, et on remplace un asset sans toucher à la logique.
+**Ouvert : la source des assets.** Les assets CC0 d'OpenDuelyst sont *une* option de placeholder, pas la voie par défaut. On peut **générer** des assets (une illustration fixe par unité, quelques poses-clés — récap §7) : on commence par quelques-uns, on regarde, on décide ensuite. Le MVP, lui, se joue en cases grises et en formes primitives.
+**Pourquoi.** L'art est le poste le plus lourd du projet ; on valide que le jeu est amusant avant d'y investir. Et la couche verbe → visuel rend la source des assets **indifférente** au code — c'est elle qui compte, pas d'où viennent les images.
+
+**Comment des assets 2D entrent dans Babylon (si ADR-06 retient Babylon).** Oui, nativement, et c'est même son cas d'usage documenté. Trois mécanismes, selon la forme de la planche :
+
+| Forme de l'asset | Mécanisme Babylon | Ce qu'il faut fournir |
+|---|---|---|
+| **Planche à cellules régulières** (toutes les images de même taille, en grille) | **`SpriteManager`** | le PNG + la taille d'une cellule. Animation = jouer une suite d'index de cellules |
+| **Atlas compacté** (images de tailles différentes, rangées serrées — le cas des planches Duelyst `.png` + `.plist`) | **`SpritePackedManager`** | le PNG + un **JSON** au format *TexturePacker « JSON (Hash) »*, sans rognage ni rotation, portant le même nom que l'image |
+| **Tuiles du plateau** (un sol en grille) | **`SpriteMap`**, ou simplement 64 quads texturés | un atlas de tuiles + une carte (attention : son JSON n'est pas celui de `SpritePackedManager`) |
+
+Pour les planches Duelyst, le `.plist` (format Cocos2d, récap §11) se **convertit en JSON TexturePacker** par un petit script unique — c'était déjà prévu. Pour des assets générés, on produit directement une planche régulière ou un atlas + JSON.
+
+Et la couche verbe → visuel s'y branche sans surprise : *verbe « attaquer »* → jouer les cellules 12 à 19 ; *verbe « touché »* sur une unité qui n'a qu'une image → une seule cellule + un tremblement codé par une `Animation` Babylon. Même interface, deux richesses d'asset.
+
+Les illustrations de **cartes en main**, elles, restent dans l'interface React (DOM), pas dans la scène.
+
+**Et si un jour on veut de la vraie 3D (des modèles, pas des figurines plates) ?** Rien à refaire. La scène, la caméra, la lumière et les ombres sont **déjà** en 3D — seul change ce qui est posé dessus : un `Mesh` chargé depuis un `.glb` au lieu d'un `Sprite`, et les animations du modèle au lieu de suites d'images. Le moteur, le contrat du plateau (ADR-06) et l'abonnement Legend State (ADR-16) ne bougent pas — on écrit `mesh.position` au lieu de `sprite.position`.
+C'est précisément le rôle de cette couche : le jeu dit *« cette unité attaque »*, la couche traduit — images 12 à 19 pour une figurine plate, animation d'attaque pour un modèle. **Le reste du jeu ne voit aucune différence**, ce qui permet de **migrer unité par unité** : les héros en vrai 3D parce qu'ils sont toujours à l'écran, la piétaille en figurines plates. Babylon affiche les deux dans la même scène ; chaque carte déclare comment elle se dessine.
+Le vrai obstacle n'est pas là : modéliser, gréer et animer un personnage 3D propre demande une compétence qu'on n'a pas (récap §7). C'est une **décision d'art, prise unité par unité**, jamais une architecture à reprendre.
+---
+
+## ADR-13 · Tests — **ACTÉ**
+
+**Décision.** **vitest** (déjà en place sur ENRProCalc). Le moteur est testé **sans interface**, à partir de positions en notation textuelle (ADR-10) : chaque règle du PRD devient un test lisible. Les positions de référence du PRD (le mat en deux unités §4.5, le voleur §5.2, l'acculé §4.4) sont les premiers cas de test.
+**Pourquoi.** Un moteur pur et une notation textuelle rendent les tests presque gratuits ; c'est le moment de les écrire, pas après.
+
+---
+
+## ADR-14 · Son : Web Audio, une couche événement → son — **ACTÉ**
+
+**Décision.** Une **couche audio unique**, bâtie sur la **Web Audio API**, qui écoute le **flux d'événements du jeu** (récap §4) et déclenche des échantillons décodés en mémoire. La correspondance *événement → sons* est une table **JSON**, comme les cartes. Ni la main (React) ni le plateau (DOM ou Babylon) ne savent qu'un son existe : ils émettent, la couche joue. Les sons d'interface pure (survol d'une carte) entrent par le même canal, sans événement de jeu derrière.
+**Pourquoi.** Le son est indépendant du rendu ; le brancher sur Babylon pour le plateau et sur autre chose pour la main donnerait deux mixages, deux réglages, deux déblocages. Une seule couche = un volume maître et des bus (interface, plateau, musique). C'est la couche « verbe → visuel » (ADR-12) étendue : **verbe → visuel + sonore**.
+**Règles de métier du « juice » sonore.** *Jamais deux fois le même son à l'identique* : deux ou trois variantes par son fréquent, hauteur aléatoire ±5-10 %, volume lié à l'intensité du geste. Limiter la cadence des sons de survol (~1 par 60 ms). Synchroniser le son de pose sur l'instant du contact visuel.
+**MVP sans asset.** Les sons se **synthétisent** en Web Audio (bruit filtré + enveloppe rapide = glissement de papier ; oscillateur court = claquement). La table JSON pointe vers une recette ; plus tard, vers un fichier — sans toucher au code.
+**Pièges à traiter dès le départ.** Débloquer le contexte audio au premier geste utilisateur (sinon le jeu est muet, sans erreur) · jamais `<audio>` (latence, pas de superposition) · précharger et décoder au démarrage.
+**Outil.** Web Audio direct, ou **Howler.js** (MIT, ~7 Ko) pour éviter la plomberie du déblocage, du cache et des variantes — à choisir à l'implémentation, la technique dessous est la même.
+**Écarté.** Le moteur audio de Babylon comme système principal (il scinderait l'audio en deux) — utilisable ponctuellement pour un son spatialisé dans la scène, si jamais.
+
+---
+
+## ADR-15 · Le terrain : une couche de premier rang, trois masques distincts — **ACTÉ** (mécaniques riches repoussées)
+
+**Contexte.** Le set commun contient déjà du terrain (Barricade, Herse, Tour de guet). Une mécanique plus riche est envisagée **plus tard** — cases qui abîment, qui améliorent, qui coûtent double, tuiles de ressource. On ne l'implémente pas, on fait en sorte qu'elle n'exige aucune réécriture.
+
+**Audit d'OpenDuelyst (code lu le 2026-09-08).** `CardType` = `Card · Entity · Unit · Spell · Tile · Artifact` : **la tuile est un type de carte de premier rang**. Le plateau tient trois listes séparées (`_private.units`, `_private.tiles`, `_private.spells`) et expose `getTileAtPosition(pos)`. Et `Tile extends Entity` : même classe de base qu'une unité, donc **modificateurs, déclencheurs et auras s'y appliquent sans second système**. Champs révélateurs : `isObstructing`, `depleted` / `dieOnDepleted` (tuile consommable), `canBeDispelled`, `occupant` (l'unité qui se tient dessus). En jeu : tuiles de mana consommées au premier passage, et *Shadow Creep* qui abîme l'occupant et peut recouvrir une tuile de mana. Une tuile par case, la nouvelle remplace l'ancienne.
+**Ce que Duelyst ne fait pas :** aucun terrain statique. `battleMapTemplate.coffee` ne contient que de la météo (pluie, neige, nuages) — zéro logique de jeu. Le plateau est toujours une grille 9×5 vide et identique. **Toute leur richesse de terrain vient des cartes**, jamais du plateau. Leçon reprise telle quelle : c'est le chemin le moins cher.
+
+**Décision — les trois masques.** Le plateau expose **trois masques indépendants**, jamais un seul « occupé » :
+
+| | Occupe la case | Bloque le déplacement | Bloque les rayons |
+|---|---|---|---|
+| **Piquier** (unité) | oui | oui, pour tous | oui |
+| **Barricade** | oui | oui, pour tous | **oui** |
+| **Herse** | oui | **ennemis seulement** | **non** |
+| **Tour de guet** | **non** | non | non |
+
+- `occupation` — une entité est physiquement là (une seule par case).
+- `bloqueDéplacement(camp)` — **asymétrique** : la Herse arrête l'adversaire, pas son propriétaire.
+- `bloqueVue` — ce qui arrête un rayon (ADR-03), et donc le **contrôle**, et donc le mat.
+
+Nos quatre cartes existantes exercent déjà les trois axes de façon indépendante. Un noyau né avec un unique `occupied` serait à refactoriser en trois semaines.
+
+**Décision — les cinq autres provisions.**
+1. **Le terrain est une couche de premier rang** du plateau : sa propre liste, un accès `terrainÀ(case)`, distinct des unités.
+2. **Le terrain est une entité**, comme une unité — le système de modificateurs et d'auras s'y appliquera sans second système (leçon Duelyst).
+3. **Le déplacement est un budget, pas un nombre de pas.** Chaque case coûte 1 aujourd'hui ; le modèle accepte un coût par case. C'est la seule provision qu'on ne peut pas rattraper après coup sans réécrire tout le calcul des déplacements.
+4. **Le plateau s'initialise depuis un descripteur de carte** pouvant porter du terrain de départ. Vide aujourd'hui ; des obstacles fixes, des cases spéciales ou des scénarios demain, sans toucher au moteur.
+5. **Le vocabulaire d'événements et le schéma JSON sont provisionnés** : événements `terrain.occupé` / `terrain.quitté` (inutilisés) ; champs `consommable`, `épuisé`, `dissipable`, `effetSurOccupant`, `coûtDeDéplacement`, tous à leur valeur par défaut.
+
+**Une case, un terrain.** Poser sur une case occupée par un terrain le remplace (ou est refusé) — règle de Duelyst, la plus simple, et suffisante.
+
+### Le terrain qui confère des bonus et des malus (marais, forêt, colline…)
+
+**Le cœur du sujet.** Un tel terrain **modifie les caractéristiques de son occupant**. Or la caractéristique qui compte ici est la **portée**, donc le **contrôle**, donc le **mat**. Une colline qui donne +1 de portée à l'archer qui s'y tient change les cases contrôlées : ce n'est pas un effet cosmétique branché à côté du moteur, c'est dans son chemin critique.
+
+**Décision — la signature qui rend tout possible.**
+
+> **Le contrôle d'une unité dépend de la case où elle se tient.** `contrôleDe(unité, plateau)`, jamais `contrôleDe(unité, occupation)`.
+
+**Décision — l'ordre de calcul, figé :**
+1. **caractéristiques effectives** = base de la carte + modificateurs du terrain occupé + auras (Banneret) + sorts (Œil du chasseur) ;
+2. **masques de contrôle**, calculés à partir des caractéristiques effectives — jamais des valeurs de la carte ;
+3. **échec et cases de fuite** ;
+4. **recherche de mat** (ADR-11) — qui doit **recalculer les caractéristiques à chaque déplacement simulé**, puisque bouger sur un marais change l'unité.
+
+**Vocabulaire, illustré.** Les mêmes champs suffisent à exprimer les terrains classiques :
+
+| Terrain | Occupe | Bloque le déplacement | Bloque les rayons | Coût | Effet sur l'occupant |
+|---|---|---|---|---|---|
+| **Forêt** | non | non | **oui** | 2 | **ne peut pas être ciblé à distance** |
+| **Marais** | non | non | non | **2** | **−1 de portée** |
+| **Colline** | non | non | non | 2 | **+1 de portée** |
+| **Ruines** | non | non | **oui** | 1 | — |
+
+La forêt est cohérente de bout en bout : opaque, donc un rayon s'y arrête *et* on ne peut pas tirer dedans. C'est la forme juste du « couvert » dans un jeu sans points de vie — non pas « plus dur à toucher », mais **intouchable à distance** : il faut venir au contact. La colline, c'est la Tour de guet devenue caractéristique de la carte.
+
+**Deux règles de conception.**
+- **Le terrain qui touche au contrôle est le plus puissant du jeu**, le contrôle étant la condition de victoire. Une colline à +1 de portée vaut plus que n'importe quelle case qui inflige des dégâts. Ces effets restent **petits (±1) et rares**.
+- **Le terrain statique doit être symétrique** sur la carte, comme un échiquier — sinon un joueur commence avec la colline. Corollaire utile : la carte étant connue avant le déploiement, **elle influence l'achat des 100 points** (une carte à forêts favorise la mêlée, une carte dégagée les tireurs). De la variété de cartes sans une seule règle nouvelle.
+
+**Deux sources de terrain, mêmes règles.** Le **descripteur de carte** (statique, symétrique, public avant le déploiement) et les **cartes jouées** (dynamique, posé dans son camp, donc anticipable — PRD §7.4). Même schéma JSON, même moteur.
+**Écarté.** Un système de terrain séparé du système d'entités (deux moteurs de modificateurs à maintenir) ; un unique masque `occupied` (impossible d'exprimer la Herse) ; implémenter les mécaniques riches maintenant (hors MVP — le terrain actuel ne contrôle rien, donc ne peut jamais mater : c'est la famille la plus sûre du set).
+
+---
+
+## ADR-16 · Legend State pour l'état de l'interface — **ACTÉ**
+
+**Décision.** **Legend State** (`@legendapp/state`, v3) gère l'état de l'interface dans `apps/web`. Uniquement là : **le moteur ne l'importe jamais** (ADR-02, il reste sans aucune dépendance).
+
+**La frontière, en une image.**
+```
+engine  →  nouvel état (une valeur figée)  →  game$.set(état)  →  les composants lisent avec use$
+```
+Le moteur produit un état complet à chaque action ; l'interface le range dans un observable et les composants s'y abonnent. Rien d'autre ne traverse la frontière.
+
+**Pourquoi celui-là.**
+- **Connu et déjà éprouvé** avec Next.js et Supabase sur ENRProCalc (`observable`, `use$`, `syncObservable`, plugin de persistance locale, synchronisation Supabase). Pas d'outil à apprendre.
+- **Réactivité fine.** Sur un plateau de 64 cases, seules les cases dont le contenu a changé se redessinent — Legend State compare avant de notifier, même quand on remplace l'état en entier. C'est exactement le problème que chessground résout à la main avec son algorithme de comparaison du DOM (ADR-06) ; ici on l'a gratuitement.
+- **Persistance locale par plugin.** Le **panneau de réglages** (ADR-04) survit à un rechargement de page sans une ligne de code en plus. Les réglages de son (ADR-14) aussi.
+- **Synchronisation Supabase par plugin** (ADR-08) pour les decks, le profil, l'historique — quand ces sujets arriveront.
+- **Compatible avec la suite.** En phase réseau (ADR-09), les événements qui descendent de Colyseus se rangent dans le même observable. La frontière ne bouge pas.
+
+**Ce qu'il ne fait pas.** Il ne remplace pas l'état de la partie : la **vérité reste dans le moteur**. Legend State ne fait que la donner à voir. On ne modifie jamais l'état du jeu en écrivant directement dans un observable — on envoie une action au moteur, qui renvoie un nouvel état.
+**Écarté.** Zustand, Jotai, Redux : équivalents ou plus verbeux, sans l'expérience acquise ni les plugins Supabase déjà maîtrisés. Le seul état de React (`useState` / contexte) : suffirait au MVP, mais imposerait de tout reprendre à l'arrivée de la persistance et du réseau.
+
+---
+
+## Ordre de construction (phases du récap §13, précisées)
+
+1. **Noyau géométrique** — `SquareSet`, tables, `contrôleDe(unité, plateau)`, `Board` et ses **trois masques** (ADR-15), déplacement en budget, caractéristiques effectives avant contrôle. Pur, testé. *Epic 1.*
+2. **Règles de partie** — `Position`, activations, mana, échec, acculé, mat (ADR-11), crochets de classe, notation. *Epic 2.*
+3. **Cartes** — vocabulaire des sélecteurs et effets, les 20 communes + 12 sorts en JSON. *Epic 3.*
+4. **Application et plateau** — monorepo, app `with-supabase`, composant Plateau en DOM, panneau de réglages, partie locale à deux. *Epic 4.*
+5. **Réseau** — ADR-09, sur des règles figées. *Phase 3, hors MVP.*
+
+---
+
+## Journal
+
+- **2026-09-09** — ADR-07 complété : un dépôt, trois déploiements séparés (Vercel, hôte Node permanent, CLI Supabase) et les conséquences (`transpilePackages`, compilation nécessaire pour le serveur Colyseus).
+- **2026-09-08** — ADR-12 : noté ce que coûterait un passage à de vrais modèles 3D (rien côté architecture ; migration possible unité par unité grâce à la couche verbe → visuel).
+- **2026-09-08** — ADR-06 corrigé : le DOM n'est **pas** un candidat pour le rendu final. La cible est un plateau illustré en volume avec figurines 2D (Babylon) ; le DOM est la version 1, éventuellement conservée en variante légère. Ce qui reste ouvert : Babylon ou Three, l'ampleur du volume et des effets.
+- **2026-09-08** — ADR-16 : Legend State pour l'état de l'interface, dans `apps/web` seulement. Le moteur reste sans dépendance.
+- **2026-09-08** — ADR-15 étendu au terrain qui confère bonus et malus (marais, forêt, colline) : `contrôleDe(unité, plateau)` et l'ordre *caractéristiques effectives → contrôle → échec → mat* actés, vocabulaire illustré, règles de symétrie et de petitesse des effets sur le contrôle.
+- **2026-09-08** — ADR-15 : audit terrain d'OpenDuelyst (tuiles = entités de premier rang ; aucun terrain statique). Trois masques actés — occupation / blocage de déplacement par camp / blocage de vue — plus le déplacement en budget. Mécaniques riches repoussées, mais sans dette.
+- **2026-09-07** — ADR-14 : le son, couche événement → son sur Web Audio, synthèse pour le MVP.
+- **2026-09-07** — ADR-09 : **Colyseus acté**, boardgame.io écarté (maintenance inactive). ADR-12 : documenté l'entrée des assets 2D dans Babylon (SpriteManager / SpritePackedManager + JSON TexturePacker / SpriteMap).
+- **2026-09-07** — ADR-03 : montée en charge et réversibilité. ADR-06 : rendu final creusé — Babylon fait la 2D (sprites, billboards, GUI, caméra orthographique), PixiJS sort des candidats ; Three/R3F noté comme alternative. ADR-09 : Supabase Realtime écarté, comparaison Colyseus / boardgame.io documentée. ADR-11 : les deux moments (preuve en fin de tour attaquant, sanction en fin de tour défenseur), la recherche inclut la main. ADR-12 : source des assets rouverte.
+- **2026-09-07** — ADR-01 corrigé : le « pourquoi » du récap était l'hébergement du moteur dans le processus Colyseus ; réécrit pour montrer que la conclusion tient pour tous les hôtes de l'ADR-09, navigateur compris.
+- **2026-09-07** — Création du document. ADR-01 à 13. Bitboards en `BigInt` actés. Phaser écarté explicitement. Colyseus rouvert (ADR-09) au profit d'une comparaison avec Supabase Realtime.
