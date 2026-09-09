@@ -1,0 +1,76 @@
+# EPIC-01 — Le noyau géométrique
+
+## Objectif
+
+Écrire la partie du moteur qui répond à **une seule question** : *quelles cases sont contrôlées, et le héros peut-il encore aller quelque part ?*
+
+Pas de tour, pas de mana, pas de cartes. Juste la géométrie.
+
+## Pourquoi elle passe en premier
+
+C'est là qu'est le risque technique réel, et tout le reste s'appuie dessus. Le contrôle décide de l'échec, l'échec décide du mat, le mat est la condition de victoire. Si cette couche est juste, le reste est de la comptabilité.
+
+Elle se teste entièrement **sans interface et sans base de données**, en ligne de commande.
+
+## Ce qui est dedans
+
+- Le plateau 8×8 représenté par des nombres (bitboards en `BigInt`).
+- Les **trois masques** d'une case : occupée · traversable (et ça peut différer selon le camp) · les tirs la traversent-ils.
+- Les formes de portée : mêlée à 4 et à 8 cases, rayon droit, diagonales, cône, croix — avec **orientation** et **portée maximale**, arrêtées au premier obstacle.
+- Le **contrôle d'une unité**, calculé à partir de la case où elle se tient (donc du terrain sous elle).
+- Le contrôle **par camp**, l'**échec**, les **cases de fuite**, l'état **acculé**.
+- Le déplacement compté en **points**, pas en cases.
+- Une **notation textuelle** d'une position, pour écrire un test en une ligne.
+
+## Ce qui n'y est pas
+
+Le tour et les activations · la mana et la pioche · les cartes · la recherche de mat · les classes · toute interface · Supabase.
+
+## Ce dont elle dépend
+
+Rien. C'est le point de départ. Décisions applicables : [architecture](../Docs/architecture.md) ADR-02, 03, 10, 13, 15.
+
+## Comment on teste, au fil de l'eau
+
+Chaque story porte ses propres tests, dès la première. Exemples :
+
+**Aucun de ces tests ne nomme une carte.** À ce stade, ni la Herse ni l'Archer n'existent — ce sont des cartes, elles naîtront en JSON à l'Epic 3. Le plateau ne connaît que des **propriétés** : cette case bloque-t-elle le déplacement et pour qui · bloque-t-elle les rayons · que donne-t-elle à qui l'occupe. Les tests fabriquent donc leurs données à la main *(code en anglais, cf. `.claude/rules/language.md`)* :
+
+```ts
+const board = { c3: { blocksMovement: "enemies", blocksSight: false } };
+```
+
+> **Bon indicateur :** si un test de cette epic devait nommer une carte, ce serait le signe que le moteur a des cartes en dur — précisément ce que l'ADR-05 interdit. Le test « la carte Herse déclare-t-elle bien ces propriétés ? » existera aussi, mais à l'Epic 3.
+
+| Story | Ce qui se teste immédiatement |
+|---|---|
+| 1.2 | « h5 est-elle dans cet ensemble de cases ? », union, intersection |
+| 1.3 | a1 a 3 voisines, d4 en a 8 · entre h1 et h5 : h2, h3, h4 |
+| 1.4 | une case qui bloque tout le monde arrête un déplacement · une case qui ne bloque que les ennemis laisse passer son propriétaire |
+| 1.6 | une unité en forme de rayon, portée 4, orientée au nord, posée en h1 → couvre h2 à h5 · avec un obstacle en h3 → h2 et h3 seulement |
+| 1.7 | la même unité posée sur une case qui donne +1 de portée → couvre une case de plus |
+| 1.8 | héros en h5 + une unité ennemie de mêlée en f5 → 3 cases de fuite fermées |
+
+C'est pour ça que **la notation vient tôt** (story 1.5, juste après le plateau) : à partir de là, chaque test s'écrit en une ligne au lieu de quinze.
+
+## Comment on sait que l'epic est finie
+
+C'est le critère d'acceptation de l'ensemble, pas le premier test qu'on écrit. Les trois positions de référence du [PRD](../Docs/PRD.md) passent, chacune en une ligne de notation :
+
+1. **§4.5** — le mat en deux unités : héros en h5, mêlée en f5, archer en h1 → en échec, zéro case de fuite.
+2. **§5.2** — le voleur : même type de filet, mais h6 occupée par un allié et non contrôlée → une fuite reste.
+3. **§4.4** — l'acculé : trois mêlées en f5, g3, g7 → zéro case de fuite et **pas** en échec.
+
+Plus : la Herse bloque l'ennemi et pas son propriétaire, la Barricade coupe un rayon, une unité posée sur une colline contrôle une case de plus.
+
+## Stories
+
+- **1.1** — Le paquet `engine` : squelette TypeScript, tests, zéro dépendance
+- **1.2** — `SquareSet` : le plateau en `BigInt`
+- **1.3** — Les tables précalculées : voisines, rayons, cases entre deux cases
+- **1.4** — Le plateau et ses trois masques
+- **1.5** — La notation textuelle d'une position *(remontée : elle rend tous les tests suivants lisibles)*
+- **1.6** — Les formes de portée et l'orientation
+- **1.7** — Le contrôle d'une unité, à partir de la case où elle se tient
+- **1.8** — Contrôle par camp, échec, cases de fuite, acculé
+- **1.9** — Les positions de référence du PRD en tests
