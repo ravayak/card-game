@@ -1,0 +1,195 @@
+# Les commandes du projet
+
+> **Référence de toutes les commandes `npm` du dépôt.** Chaque option listée ici a été essayée : si elle est écrite, elle marche.
+> **Règle : toute nouvelle commande ajoutée au `package.json` est documentée ici dans le même commit.** Sans ça, on ne s'y retrouvera plus.
+> Les consignes destinées aux agents (quand lancer quoi) vivent dans [`.claude/rules/build-test-dev-commands.md`](../.claude/rules/build-test-dev-commands.md).
+
+---
+
+## Vue d'ensemble
+
+| Commande, avec ses paramètres | Ce qu'elle fait |
+|---|---|
+| `npm test` | Lance tous les tests, une fois |
+| `npm test -- <fichier>` | Ne lance qu'un fichier de test |
+| `npm test -- -t "<motif>"` | Ne lance que les tests dont le nom contient le motif |
+| `npm test -- --reporter=verbose` | Affiche chaque test un par un |
+| `npm test -- --bail=1` | S'arrête au premier échec |
+| `npm run test:watch` | Relance les tests à chaque enregistrement, reste ouvert |
+| `npm run coverage` | Mesure la couverture des tests, seuil à 100 % |
+| `npm run typecheck` | Vérifie les types de tout le dépôt |
+| `npm run typecheck:engine` | Vérifie l'**isolation** du moteur : ni DOM, ni Node |
+| `npm run show-board` | Affiche le plateau avec les **numéros** de cases (défaut) |
+| `npm run show-board numbers` | Idem, explicitement |
+| `npm run show-board names` | Affiche le plateau avec les **noms** de cases (`a1`…`h8`) |
+
+Aucune commande n'accepte d'autre paramètre que ceux listés ci-dessus. `show-board` refuse tout argument inconnu et sort en code 1.
+
+**Passer des options :** `npm run <commande> -- <options>`. Le `--` sépare ce qui est pour npm de ce qui est pour la commande. Il est facultatif quand l'option ne commence pas par un tiret (`npm run show-board names` marche), mais **obligatoire dès qu'il y a un tiret** (`npm test -- -t "coins"`).
+
+---
+
+## `npm test`
+
+Lance **vitest** une fois sur tous les paquets et rend la main. C'est la commande à passer avant chaque commit.
+
+```bash
+npm test
+```
+
+Elle trouve les fichiers `packages/*/src/**/*.test.ts` — la liste est dans `vitest.config.ts`.
+
+### Options utiles
+
+| Option | Effet | Exemple |
+|---|---|---|
+| *(un chemin)* | Ne lance qu'un fichier | `npm test -- packages/engine/src/board/square.test.ts` |
+| `-t "motif"` | Ne lance que les tests dont le nom contient le motif ; les autres sont marqués *skipped* | `npm test -- -t "corners"` |
+| `--reporter=verbose` | Affiche chaque test un par un au lieu du résumé | `npm test -- --reporter=verbose` |
+| `--bail=1` | S'arrête au premier échec | `npm test -- --bail=1` |
+| `--no-color` | Sans couleurs, pour copier-coller la sortie | `npm test -- --no-color` |
+
+> Pour mesurer la couverture, utilise `npm run coverage` plutôt que `npm test -- --coverage` : la commande dédiée porte déjà la configuration et les seuils.
+
+---
+
+## `npm run coverage`
+
+Lance les tests **et mesure ce que le code exécute vraiment**, ligne par ligne.
+
+```bash
+npm run coverage
+```
+
+Sortie quand tout est couvert :
+
+```
+ % Coverage report from v8
+-----------|---------|----------|---------|---------|-------------------
+File       | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s
+-----------|---------|----------|---------|---------|-------------------
+-----------|---------|----------|---------|---------|-------------------
+
+Statements   : 100% ( 48/48 )
+Branches     : 100% ( 20/20 )
+Functions    : 100% ( 16/16 )
+Lines        : 100% ( 41/41 )
+```
+
+**Le tableau vide est normal** : il ne liste que les fichiers qui pèchent. Dès qu'un morceau de code n'est pas exécuté, la ligne apparaît avec le numéro de ligne fautif, et **la commande sort en erreur** :
+
+```
+ square.ts |   96.29 |      100 |      90 |   96.15 | 93
+ERROR: Coverage for functions (94.11%) does not meet global threshold (100%)
+```
+
+### Ce qui est mesuré, et comment
+
+| Réglage | Valeur | Où |
+|---|---|---|
+| Seuils | **100 %** sur les instructions, les branches, les fonctions et les lignes | `vitest.config.ts` |
+| Mesuré | `packages/*/src/**/*.ts` — le moteur et les paquets, pas `apps/` | `vitest.config.ts` |
+| Exclu | les fichiers `*.test.ts` et les `index.ts`, qui ne font que réexporter | `vitest.config.ts` |
+| Rapport détaillé | `coverage/index.html`, à ouvrir dans un navigateur pour voir chaque ligne colorée | ignoré par git |
+
+**Pourquoi 100 %.** Sur un moteur pur, sans interface ni réseau, c'est atteignable — et ça supprime toute discussion sur « est-ce que c'est assez testé ». Le seuil ne s'applique qu'à `packages/` : l'application de l'Epic 4 n'est pas mesurée.
+
+**Les fonctions internes comptent aussi.** Une fonction non exportée apparaît dans le total : si elle n'est exécutée par aucun test, le seuil échoue. C'est ce qui garantit qu'un chemin de code oublié se voit.
+
+### Options utiles
+
+| Option | Effet | Exemple |
+|---|---|---|
+| `--coverage.thresholds.lines=0` | Ignore les seuils pour voir l'état sans échouer | `npm run coverage -- --coverage.thresholds.lines=0` |
+| `--reporter=verbose` | Ajoute le détail des tests au rapport | `npm run coverage -- --reporter=verbose` |
+
+---
+
+## `npm run test:watch`
+
+Le même vitest, mais il **reste ouvert** et relance les tests concernés dès qu'un fichier change. C'est le mode de travail quand on développe.
+
+```bash
+npm run test:watch
+```
+
+Une fois lancé, le terminal attend des touches : `a` relance tout · `f` ne relance que ce qui a échoué · `q` quitte.
+
+---
+
+## `npm run typecheck`
+
+Vérifie les types de **tout le dépôt** — le moteur, les scripts, les fichiers de configuration — sans rien produire.
+
+```bash
+npm run typecheck
+```
+
+Silence = tout va bien. Cette vérification a les types de Node à sa disposition, parce que les scripts en ont besoin.
+
+---
+
+## `npm run typecheck:engine`
+
+Vérifie **seulement `packages/engine`**, et avec un réglage plus sévère : ni DOM, ni types Node.
+
+```bash
+npm run typecheck:engine
+```
+
+**C'est le garde-fou de l'[ADR-02](architecture.md).** `console`, `document`, `process`, `fs` n'existent pas pour le compilateur dans le moteur. Écrire `console.log(...)` dans `packages/engine` fait échouer cette commande :
+
+```
+error TS2584: Cannot find name 'console'.
+```
+
+Le moteur doit **renvoyer** une chaîne, jamais l'afficher — l'appelant décide quoi en faire. Si tu as besoin de déboguer, ajoute une fonction dans `packages/engine/src/board/text.ts` qui renvoie du texte, et affiche-la depuis `scripts/`.
+
+`npm run typecheck` passerait sans rien dire dans ce cas : **c'est bien `typecheck:engine` qui tient la frontière.**
+
+---
+
+## `npm run show-board`
+
+Affiche le plateau dans le terminal. Sert à **vérifier de ses yeux** ce que dit le moteur, sans navigateur ni interface.
+
+```bash
+npm run show-board            # les numéros de cases (par défaut)
+npm run show-board names      # les noms de cases
+```
+
+`numbers` — la numérotation interne, `a1` = 0 jusqu'à `h8` = 63 :
+
+```
+     a  b  c  d  e  f  g  h
+ 8  56 57 58 59 60 61 62 63
+ 7  48 49 50 51 52 53 54 55
+ 6  40 41 42 43 44 45 46 47
+ 5  32 33 34 35 36 37 38 39
+ 4  24 25 26 27 28 29 30 31
+ 3  16 17 18 19 20 21 22 23
+ 2   8  9 10 11 12 13 14 15
+ 1   0  1  2  3  4  5  6  7
+```
+
+`names` — la même grille en notation d'échecs, pour vérifier la correspondance.
+
+Un argument inconnu affiche l'erreur et sort en code 1 :
+
+```
+$ npm run show-board zzz
+unknown view: zzz (expected "numbers" or "names")
+```
+
+> **Cette commande grandira.** À la story 1.5, elle affichera une position complète — unités, terrain, cases contrôlées, échec — lue depuis une ligne de notation. Les vues s'ajouteront ici au fur et à mesure.
+
+---
+
+## À venir
+
+| Commande | Quand | Quoi |
+|---|---|---|
+| `npm run dev` | Epic 4 | Le serveur de développement Next.js |
+| `npm run build` | Epic 4 | La compilation de l'application |
+| `npm run lint` | Epic 4 | eslint |
+| `supabase db reset`, `make gen-types` | Epic 5 | La base de données |

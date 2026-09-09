@@ -1,25 +1,24 @@
 # Commandes de build, de test et de développement
 
-> **Le projet démarre.** Ce fichier ne décrit que ce qui existe réellement. Toute commande listée ici doit fonctionner ; si elle n'existe pas encore, elle est marquée *(à venir)*.
+> **La référence complète — chaque commande, chaque option, avec des exemples — est dans [`Docs/commandes.md`](../../Docs/commandes.md).** Ce fichier ne porte que les consignes : quand lancer quoi.
 
-## Ce qui existe
+## Résumé
 
 | Commande | Ce qu'elle fait |
 |---|---|
-| `npm test` | Lance vitest sur tous les paquets, depuis la racine |
-| `npx tsc --noEmit` | Vérifie les types sans rien produire |
+| `npm test` | Lance tous les tests, une fois |
+| `npm run test:watch` | Relance les tests à chaque enregistrement |
+| `npm run coverage` | Mesure la couverture des tests, seuil à 100 % |
+| `npm run typecheck` | Vérifie les types de tout le dépôt |
+| `npm run typecheck:engine` | Vérifie l'isolation du moteur (ni DOM, ni Node) |
+| `npm run show-board` | Affiche le plateau dans le terminal |
 
-## À venir
+*(`npm run dev`, `npm run build`, `npm run lint` arrivent à l'Epic 4 ; les commandes Supabase à l'Epic 5.)*
 
-| Commande | Quand |
-|---|---|
-| `npm run dev` | Epic 4 — le serveur de développement Next.js |
-| `npm run build` | Epic 4 — la compilation de l'application |
-| `npm run lint` | Epic 4 — eslint arrive avec l'application |
-| `supabase db reset`, `make gen-types` | Epic 5 — quand la base existera |
+## Les consignes
 
-## Règles
-
-- **Après toute modification du moteur** (`packages/engine`), lancer `npm test`. Les tests sont la seule protection de cette logique, et **aucune intégration continue ne les exécute** — ils doivent passer en local avant tout commit.
-- **Après toute modification de types**, lancer `npx tsc --noEmit`. Zéro erreur est obligatoire.
-- Ne jamais laisser une suite de tests rouge derrière soi.
+- **Après toute modification de `packages/engine`** : `npm test` **et** `npm run typecheck:engine`. Les tests sont la seule protection de cette logique et **aucune intégration continue ne les exécute** — ils doivent passer en local avant tout commit.
+- **Après toute modification de types** : `npm run typecheck`. Zéro erreur est obligatoire.
+- **Avant de proposer qu'une story soit terminée** : `npm run coverage`. Le seuil est à **100 %** sur `packages/` — une fonction non exécutée par un test fait échouer la commande, et c'est la seule mesure qui vaut. Un `grep` qui trouve un nom dans un fichier de test ne prouve rien.
+- **Ne jamais laisser une suite de tests rouge** derrière soi.
+- **Toute nouvelle commande ajoutée au `package.json` est documentée dans [`Docs/commandes.md`](../../Docs/commandes.md) dans le même commit.** Sans ça la liste rouille en trois semaines.
