@@ -1,0 +1,186 @@
+# Le set commun — catalogue des cartes
+
+> Catalogue **vivant** des cartes du set commun : celles que toutes les classes partagent, achetées au **budget de déploiement** (§7.2 du [PRD](PRD.md)) ou piochées en cours de partie.
+> Les **règles** vivent dans le [PRD](PRD.md) ; ce document ne contient que du **contenu ajustable**. À terme, il devient la définition des cartes en données (une carte = un objet JSON).
+> Statut de chaque famille indiqué en tête de section. **PROPOSITION** = non validé, sujet à coupe.
+
+---
+
+## Barème de prix
+
+`Prix = 2 × (cases contrôlées) + 2 × (portée max) + 3 × (déplacement) + effets − faiblesses`
+
+Quatre paliers de référence : **terrain 5** · **troupe 12-16** · **spécialiste 18-22** · **pièce maîtresse 26+**.
+
+La formule n'est pas une vérité, c'est une discipline : elle oblige à justifier chaque prix. Détail et raisonnement : PRD §6.3.
+
+**Budget de déploiement : 100 points. Plafond : 10 unités sur le plateau, héros compris.**
+
+**Comment ces cartes entrent en jeu.** Les points de déploiement **achètent les cartes**, pas des unités déjà posées. Avant la partie, le joueur dépense son budget, obtient ses cartes, puis **pose celles qu'il veut** dans son camp — c'est son armée de départ. **Celles qu'il ne pose pas restent en main** et sont jouables à tout moment.
+
+Poser à l'installation est **gratuit**. Jouer une carte gardée en main coûte sa **mana** (`mana ≈ points / 7`) et l'unité arrive **inerte**. L'arbitrage : s'engager tout de suite gratuitement, ou garder de la souplesse et la payer plus tard.
+
+Le set commun **ne se pioche jamais** : il s'achète. Seules les cartes de classe se piochent.
+
+---
+
+> **Un nom de carte doit dire ce que la carte fait.** S'il faut réexpliquer le nom, il est raté.
+
+## Rappel de vocabulaire
+
+**Contrôler une case = le héros adverse ne peut pas y mettre les pieds.** C'est le seul effet du contrôle sur un héros, et c'est uniquement ça qui mate. Un minion adverse, lui, peut entrer sur une case contrôlée — il y mourra simplement au tour suivant (PRD §4.1).
+
+---
+
+## Vocabulaire des formes de portée
+
+Toute portée est **bloquée au premier obstacle**. Portée maximale : 4 cases (6 pour les pièces immobiles).
+
+```
+  RAYON DROIT                CÔNE                    CROIX COURTE
+  1 direction, portée 4      3 dir. avant, portée 2  4 directions, portée 2
+
+    .  .  ×  .  .              .  .  .  .  .            .  .  ×  .  .
+    .  .  ×  .  .              .  ×  ×  ×  .            .  .  ×  .  .
+    .  .  ×  .  .              .  ×  ×  ×  .            ×  ×  S  ×  ×
+    .  .  ×  .  .              .  .  S  .  .            .  .  ×  .  .
+    .  .  S  .  .              .  .  .  .  .            .  .  ×  .  .
+
+    4 cases, très loin        6 cases, tout près       8 cases, tout autour
+```
+
+Deux formes supplémentaires en usage : **mêlée orthogonale** (les 4 cases voisines) et **mêlée large** (les 8 cases voisines).
+
+Rappel structurant (PRD §4.1) : les rayons sont **directionnels**, donc tout tireur a des **angles morts**. On ne prend jamais un tireur de face, on le prend par le flanc — c'est ce qui donne son rôle à la mêlée.
+
+---
+
+## Famille 1 — Les tireurs · **PROPOSITION**
+
+Ce sont eux qui matent. Leurs formes définissent le vocabulaire dont tout le reste hérite.
+
+| Carte | Forme | Contrôle | Portée | Dépl. | Points | Mana | Faiblesse structurelle |
+|---|---|---|---|---|---|---|---|
+| **Archer** | rayon droit | 4 | 4 | 1 | **19** | 3 | Angles morts totaux. Un corps interposé annule tout son travail. Pivoter coûte une activation |
+| **Frondeur** | 2 rayons diagonaux avant | 6 | 3 | 1 | **21** | 3 | **Aucune case orthogonale** : incapable de verrouiller une colonne. Il ne ferme que les coins |
+| **Arquebusier** | cône | 6 | 2 | 2 | **22** | 3 | Portée courte : il doit s'avancer pour servir, donc il s'expose. C'est le tireur d'assaut |
+| **Bastion** | croix courte | 8 | 2 | **0** | **20** | 3 | **Immobile toute la partie.** Aucun angle mort, mais il ne poursuivra jamais personne : il tient un point, c'est tout |
+
+
+**Écartée pour l'instant — à rétablir d'un mot :** la **Tourelle** (rayon droit, portée 6, immobile, 24). Doublon fonctionnel avec l'Archer, dont elle n'est qu'une version immobile et plus longue. Conservée ici pour mémoire.
+
+**Notes de conception**
+
+- Le **Frondeur** est le complément exact du Piquier : celui-ci contrôle les 4 orthogonales, celui-là les diagonales. Ensemble ils ferment les 8 cases autour d'un héros — séparément, jamais.
+- Le **Bastion** est l'exception assumée au principe de l'angle mort : il n'en a pas. Acceptable uniquement parce qu'il est immobile et de portée 2 — on ne le flanque pas, on passe à côté. C'est une forteresse, pas un chasseur.
+- **Propriété voulue :** tous les tireurs coûtent 19 à 24 points. Avec 100 points, on ne peut s'en offrir que **deux** si l'on veut aussi de la troupe. Ce qui mate est donc structurellement rare.
+
+---
+
+## Famille 2 — La garde, les corps · **PROPOSITION**
+
+Ils ne contrôlent presque rien : ils **prennent de la place**. Ils arrêtent les rayons, protègent les flancs des tireurs, et ferment les cases au contact.
+
+| Carte | Forme | Contrôle | Portée | Dépl. | Points | Mana | Faiblesse structurelle |
+|---|---|---|---|---|---|---|---|
+| **Éclaireur** | mêlée orthogonale | 4 | 1 | **4** | **14** | 2 | **Ne contrôle rien le tour où il s'est déplacé.** Il doit se poster pour exister |
+| **Pavois** | — | **0** | — | 1 | **15** | 2 | Ne tue jamais, ne contrôle rien. **Il ne peut pas être tué par un tir** — seule la mêlée le détruit |
+| **Piquier** | mêlée orthogonale | 4 | 1 | 2 | **16** | 2 | Aucune diagonale : il ne ferme jamais un coin. L'étalon du barème |
+| **Escorte** | mêlée large | 8 | 1 | *(liée au héros)* | **18** | 3 | **Aucune autonomie** — jamais activable seule. Et son corps ferme en permanence une fuite du héros |
+| **Hallebardier** | mêlée large | 8 | 1 | 1 | **21** | 3 | Lent. Le vrai fermeur de cases, mais il n'attrape personne |
+
+**Notes de conception**
+
+- Le **Pavois** est le seul corps qu'un tireur ne peut pas retirer du plateau. Pour dégager une ligne qu'il bloque, il faut **envoyer un homme au contact**, donc l'exposer. C'est la protection naturelle de ses propres tireurs. Il garde sa faiblesse : il ferme quand même les cases de fuite de son héros.
+- Le **Limier** a été renommé **Éclaireur** (nom déjà employé dans la partie type du PRD).
+- L'**Escorte** est à double tranchant par construction : elle bloque les rayons qui visent le héros, mais son corps ferme une de ses fuites. Trois escortes autour du héros, et le bunker **est déjà la cage**. Elle s'équilibre toute seule.
+- L'**Éclaireur** applique la règle « vitesse et contrôle sont antagonistes » (PRD §6.3) sous sa forme la plus littérale : il prend une position avant l'adversaire, il ne se bat pas.
+- **Propriété voulue :** la troupe coûte 14 à 21, les tireurs 19 à 24. **Les corps sont bon marché, le contrôle est cher.** C'est ce qui rend une armée équilibrée plus naturelle qu'une armée de snipers.
+
+---
+
+## Famille 3 — La cour · **PROPOSITION**
+
+Chaque carte de cour touche **une seule** des six ressources du jeu : la mana, les activations, les cartes en main, le contrôle des cases, la mobilité, la survie.
+
+> **La cour ne se bat pas.** Presque aucune de ces cartes ne contrôle ni ne tue. Ce sont des fardeaux qu'il faut escorter — acheter une carte de cour, c'est aussi acheter la garde qui la protège. C'est ce qui les équilibre.
+
+| Carte | Ressource | Effet | Points | Mana |
+|---|---|---|---|---|
+| **Fou du Roi** | mana | +1 mana à chaque tour où le héros ne s'est pas déplacé | **12** | 2 |
+| **Chambellan** | cartes | Une fois par tour : regarde la carte du dessus de ton deck, garde-la ou enterre-la | **14** | 2 |
+| **Confesseur** | contrôle *(défensif)* | Chaque tour, **annule le contrôle ennemi sur une case adjacente** de son choix | **18** | 3 |
+| **Banneret** | mobilité *(aura)* | Les unités amies adjacentes gagnent **+1 déplacement** | **20** | 3 |
+| **Héraut** | activations | Une fois par tour, **offre une activation** à une unité amie adjacente | **22** | 3 |
+| **Cavalier** | mobilité | Saut de cavalier, **ignore les obstacles**, mêlée large à l'arrivée | **26** | 4 |
+| **Reine** | contrôle *(offensif)* | **8 directions, portée 3 — 24 cases contrôlées. Elle ne tue pas.** | **48** | 7 |
+
+**La Reine, en détail.** Elle contrôle les 8 directions sur 3 cases :
+
+```
+    ×  .  .  ×  .  .  ×
+    .  ×  .  ×  .  ×  .
+    .  .  ×  ×  ×  .  .
+    ×  ×  ×  R  ×  ×  ×      24 cases — plus d'un tiers du plateau
+    .  .  ×  ×  ×  .  .
+    .  ×  .  ×  .  ×  .
+    ×  .  .  ×  .  .  ×
+```
+
+Là où elle se tient, le roi adverse ne s'approche pas. Mais **elle contrôle des lignes, pas une surface** : sa zone est pleine de trous, toutes les cases hors de ses huit rayons restent libres. Vérifié : même collé à elle, un héros garde deux cases de fuite. **Elle ne mate jamais seule** — elle prépare le mat, quelqu'un d'autre le porte.
+
+Ses contres : chaque rayon se bloque avec **un seul corps** ; elle ne tue rien ; n'importe quelle mêlée la tue en un coup. À 48 points — près de la moitié du budget — l'acheter, c'est **construire toute son armée autour d'elle**, avec juste de quoi l'escorter. C'est un choix stratégique entier.
+
+**Notes de conception**
+
+- Le **Fou du Roi** mord dans le cœur du jeu : être traqué coûte aussi son économie. Le joueur acculé perd du terrain *et* de la mana — l'écart se creuse au lieu de se combler, donc les parties se décident.
+- Le **Héraut** est la carte la plus dangereuse du set. Les activations sont la ressource la plus rare, donc une troisième activation conditionnelle est l'effet le plus fort qu'on puisse imprimer. Cher, et contraint d'être **adjacent** à l'unité qu'il commande, donc de voyager au front sans défense. **À surveiller en priorité au test papier.**
+- Le **Confesseur** n'est **pas un bouclier** : il ne rend pas le héros résistant, il lui **rend une case où aller**. Rappel du principe (PRD §6.4) : *on ne protège jamais le héros, on lui ouvre de l'espace.* Il est le seul anti-mat du set commun. Sans lui, seules les classes à téléportation seraient viables face à un bon filet.
+- **Écarté :** l'idée d'une carte « information » (révéler la main adverse). Dans un jeu où toute la menace est visible sur le plateau, elle n'a presque aucune valeur.
+
+**Principe transversal issu de cette famille :**
+
+> **Le set commun ne résout jamais la tension centrale du jeu.** « Mes gardes me protègent et m'emprisonnent » est le dilemme fondateur : il reste entier pour tout le monde. Ce sont les **classes** qui offrent chacune sa façon de s'en sortir, et c'est de là qu'elles tirent leur valeur. Aucune carte commune ne doit proposer une version bon marché du trait signature d'une classe.
+
+---
+
+## Famille 4 — Le terrain · **PROPOSITION**
+
+Des cartes qui ne sont pas des créatures. Elles n'utilisent que la première des trois choses qu'une unité fait (PRD §6.2) : **prendre une place**. Elles arrêtent les rayons et ferment des cases, mais ne contrôlent rien et ne tuent rien.
+
+> **Le terrain ne contrôle rien, donc il ne peut jamais mater.** C'est la seule famille sûre par construction.
+
+> **Une règle de terrain doit se déduire de l'objet.** Si l'on doit inventer une exception pour l'équilibrer, c'est que l'objet est mal choisi. La Barricade est pleine, elle arrête donc aussi les flèches ; la Herse est une grille, on tire à travers.
+
+| | **Barricade** | **Herse** |
+|---|---|---|
+| Ses propres minions et son héros | **bloqués** | **passent** |
+| Les ennemis | bloqués | bloqués |
+| Les rayons | **coupés** | passent |
+
+| Carte | Points | Mana | Ce que c'est |
+|---|---|---|---|
+| **Barricade** | **8** | 1 | Un mur plein. Bloque tout, rayons compris, amis comme ennemis. Max 2 |
+| **Herse** | **10** | 2 | Une grille. **Les siens la traversent, héros compris.** Pas les ennemis. Les rayons passent dans les deux sens. Max 2 |
+| **Tour de guet** | **12** | 2 | Une plateforme. L'unité qui s'y tient gagne **+2 de portée**. N'occupe rien, ne bloque rien |
+| **Sapeur** | **14** | 2 | Unité, ne se bat pas. Une fois par partie, **érige une Barricade** sur une case adjacente vide |
+
+Trois traits communs à tout le terrain : **ça ne contrôle rien** (donc ça ne mate jamais), **ça ne meurt pas**, et **ça ne compte pas dans le plafond d'unités**. Posable uniquement dans son propre camp — sauf via le Sapeur.
+
+**Notes de conception**
+
+- **La Barricade protège du contrôle mais immobilise ; la Herse laisse circuler mais ne protège de rien.** C'est ça qui les équilibre, et ça tient au cœur du jeu : **ce qui mate n'est pas les corps, c'est le contrôle.** Une Herse plantée devant son héros ne le sauve pas une seconde — le rayon de l'Archer adverse la traverse et continue de fermer les cases derrière. Elle canalise les déplacements, elle ne défend pas.
+- La **Barricade** coupe le rayon, mais elle enferme son propriétaire exactement comme le ferait un garde. Double tranchant honnête, sans exception inventée.
+- Le **Sapeur** est le seul moyen de poser du terrain **hors de son camp**. Il doit marcher jusque-là, lentement et sans défense : le mur qu'il construit était donc visible venir, et l'invariant d'anticipation (PRD §7.4) tient.
+- La **Tour de guet** est statique : le tireur doit venir à elle, ce qui l'immobilise. Elle échange de la portée contre de la liberté.
+
+---
+
+## Journal des décisions
+
+- **2026-09-04** — Création du document. Barème et vocabulaire des portées arrêtés. Familles 1 (tireurs), 2 (corps) et 3 (cour) proposées.
+- **2026-09-04** — Renommages : **Sentinelle → Archer**, **Guetteur → Bastion**, **Limier → Éclaireur**. En découle le principe *un nom de carte doit dire ce que la carte fait*. Tourelle écartée (doublon de l'Archer).
+- **2026-09-04** — **Dame de compagnie** supprimée. **Reine** revue à la hausse : 8 directions portée 3, 24 cases, 48 points — elle était sous-payée face au Hallebardier.
+- **2026-09-04** — Famille 4 (terrain) arrêtée : **Barricade** (mur plein, bloque tout y compris les rayons) et **Herse** (grille : les siens passent, héros compris ; les rayons passent). Rempart et Poterne supprimés — c'étaient ces deux cartes sous d'autres noms. Principe retenu : *une règle de terrain doit se déduire de l'objet*. **Set commun complet : 20 cartes.**
+- **2026-09-04** — Les points **achètent des cartes**, pas des unités posées. On pose ce qu'on veut à l'installation (gratuit), on garde le reste en main (payé en mana plus tard). Le set commun ne se pioche pas ; seules les cartes de classe se piochent.
+- **2026-09-04** — Le **Pavois** perd l'échange de case avec le héros : doublon avec le trait signature du Voleur. Il devient **insensible aux tirs**. En découle le principe « le set commun ne résout jamais la tension centrale du jeu ».

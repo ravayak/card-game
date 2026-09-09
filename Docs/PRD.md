@@ -1,0 +1,592 @@
+# PRD — Jeu de cartes tactique sur grille
+
+> *Nom de code : à trouver.*
+> **Ce document décrit CE QU'ON FAIT** (règles, boucle de jeu, public, différenciateur). Il n'est pas technique — l'architecture vit dans [recap-projet-jeu-cartes.md](recap-projet-jeu-cartes.md).
+> Conventions : **ACTÉ** = stable · **OUVERT** = à trancher · *(valeur de départ)* = chiffre proposé, à valider sur table.
+> Version 1 — issue des sessions de conception. Sert de base au MVP.
+
+---
+
+## 1. Vision
+
+Un jeu de cartes tactique sur une grille 8×8, jouable dans un navigateur, en duel.
+
+Chaque joueur commande un **héros** et une petite armée. Le héros n'a pas de barre de vie : il meurt **par la position**, comme un roi aux échecs — quand il est menacé et qu'il ne lui reste aucune case où fuir.
+
+Tout le jeu consiste à **construire un filet géométrique** autour du héros adverse tout en défaisant celui qui se referme sur le sien.
+
+**Pitch en une phrase :** *Les échecs, si vous pouviez choisir vos pièces et lancer des sorts.*
+
+---
+
+## 2. Public & différenciateur
+
+**Public.** Joueurs de jeux de cartes lassés du manque d'interaction, et joueurs de tactique au tour par tour (Into the Breach, Hero Academy, Duelyst). Amateurs d'échecs curieux d'un format plus permissif.
+
+**Différenciateur — la mort par la position.** Aucun CCG existant ne le propose. Partout ailleurs (Hearthstone, Duelyst, Runeterra), on tue le héros adverse en vidant une barre de points de vie ; c'est une course arithmétique. Ici on le tue en l'**enfermant** : c'est un problème d'espace, et la partie a la forme d'une traque.
+
+**Ce que ça change concrètement :**
+- On ne joue pas pour « faire des dégâts », on joue pour **prendre du terrain**.
+- La menace est **visible et lente à construire**, donc anticipable et donc juste.
+- Le bord du plateau est mortel : l'arc dramatique d'une partie est une poussée vers le bord.
+- Un joueur en difficulté n'est jamais « à 3 PV » — il est **acculé**, ce qui se lit d'un coup d'œil.
+
+**Ce que ce jeu n'est pas.** Pas un jeu de collection à boosters. Plus proche d'un tactics avec draft d'armée que d'un CCG. Modèle économique cohérent avec ça : cosmétiques et classes, pas des paquets aléatoires.
+
+---
+
+## 3. Le plateau
+
+- **ACTÉ** — Grille **8×8**, cases carrées, comme un échiquier.
+- Chaque joueur a un **camp** : les rangées 1-2 pour le joueur A, 7-8 pour le joueur B.
+- **Zone d'invocation** : un joueur ne peut faire apparaître une créature que **dans son propre camp** *(rangées 1-2 / 7-8)*.
+- Le bord du plateau **ferme** les cases : un héros collé au bord a 5 cases de fuite au lieu de 8, dans un coin il en a 3.
+
+**ACTÉ — Le terrain est une couche à part, distincte des unités.** Une case peut porter une unité *et* du terrain, ou l'un des deux, ou aucun. Le terrain (§7.2, famille 4) ne contrôle rien, donc ne mate jamais. Trois propriétés indépendantes, que nos cartes actuelles exercent déjà : **occuper** la case · **bloquer le déplacement** — et ce blocage peut être asymétrique, la Herse arrêtant l'ennemi mais pas son propriétaire · **bloquer les rayons**, et donc le contrôle. Une mécanique de terrain plus riche (cases qui abîment, améliorent, coûtent double) reste possible plus tard sans rien réécrire : voir [architecture.md](architecture.md) ADR-15.
+
+**Conséquence de conception, importante :** cette asymétrie centre/bord n'est écrite nulle part comme une règle. Elle sort de la géométrie et suffit à créer tout l'arc stratégique du jeu. Ne pas la contrarier.
+
+---
+
+## 4. Condition de victoire — le cœur du jeu
+
+### 4.1 Le contrôle
+
+Chaque unité **contrôle** les cases situées dans sa portée d'attaque.
+
+**Ce que « contrôler » veut dire, en une phrase : le héros adverse ne peut pas mettre les pieds sur une case contrôlée.** Il n'en a pas le droit, l'interface refuse le déplacement. C'est le seul effet du contrôle sur un héros — et c'est uniquement ça qui mate. *Mater, c'est avoir contrôlé toutes les cases où le héros pouvait encore aller.*
+
+- **ACTÉ** — Les portées à distance s'expriment en **rayons** (lignes, diagonales, cônes), **pas en disques**, et sont **bloquées par le premier obstacle** rencontré (unité amie ou ennemie).
+
+Trois raisons, toutes structurantes :
+1. La surface totale menacée sur le plateau reste maîtrisée. En disque, deux archers de portée 3 couvrent plus d'un tiers du plateau et le héros n'a plus de case légale.
+2. **L'interposition devient une vraie mécanique** : placer une unité sur la ligne de tir rouvre réellement la case. Tes propres unités sont des boucliers utiles, pas seulement des bouchons.
+3. C'est lisible : le joueur voit des rayons partir des unités, pas une tache rouge informe.
+
+- **ACTÉ** — Les rayons ont une **portée maximale** *(4 cases)*. Sans plafond, un tireur posté au fond de son camp contrôlerait une colonne entière dès le tour 1, sur un plateau encore vide où rien ne le bloque — et une liste d'armée légère (§7.2) ne serait pas un pari, ce serait un suicide.
+
+C'est exactement le dosage des échecs : beaucoup de pièces à portée 1, peu de pièces à longue portée, toutes bloquables.
+
+**ACTÉ — Une case contrôlée est un mur pour un héros, pas pour un minion.** C'est l'asymétrie fondatrice du système.
+
+- **Pour un héros** : infranchissable. Il ne peut pas y terminer son déplacement, c'est un coup illégal que l'interface refuse. Il n'a pas de points de vie et sa mort finit la partie : la règle lui interdit le suicide.
+- **Pour un minion** : franchissable. Il s'y pose librement — il mourra simplement au tour de l'adversaire. Il est consommable, donc le jeu autorise à le sacrifier exprès.
+
+C'est cette asymétrie qui fait exister l'interposition (§4.3) : une unité posée sur une ligne de tir va mourir, mais elle **coupe le rayon** et rouvre les cases au-delà. On échange une unité contre un tour de survie.
+
+**ACTÉ — Un tireur ne menace qu'une seule cible à la fois sur sa ligne**, puisque son rayon s'arrête au premier obstacle. Il ne fauche jamais une colonne entière : il tient le premier arrivé.
+
+**ACTÉ — Celui qui est dans la portée de l'autre meurt en premier ; l'initiative décide.** Il n'y a **ni prise par déplacement, ni riposte** : un archer tire sans bouger, une unité de mêlée frappe la case voisine sans y aller. La règle de jeu qui en découle : *ne pose jamais une unité dans une zone ennemie sans une raison qui vaut sa mort.*
+
+**Conséquence — le principe de l'angle mort.** Les rayons étant **directionnels**, un tireur ne couvre rien sur ses flancs. Un Archer en h1 orienté au nord contrôle h2, h3, h4, h5 et rien d'autre sur tout le plateau : une unité de mêlée passe par g2 en parfaite sécurité et la tue en diagonale au tour suivant.
+
+> **On ne prend jamais un tireur de face, on le prend par le flanc — et c'est pour ça qu'un tireur a besoin d'une garde qui couvre ses angles morts.**
+
+Ce seul principe distribue les rôles de toute la production de cartes : les tireurs ferment les lignes, la mêlée contourne, la garde protège les flancs des tireurs. C'est aussi la raison décisive de préférer les rayons aux disques — **un disque n'a pas d'angle mort, et rendrait la mêlée inutile.**
+
+### 4.2 Case fermée
+
+Une case adjacente au héros est **fermée** si elle est :
+- hors du plateau, **ou**
+- occupée par une unité, **amie ou ennemie**, **ou**
+- contrôlée par une unité ennemie.
+
+**ACTÉ** — Les unités amies ferment les cases. Le mat du couloir des échecs existe donc ici : **ta propre garde peut devenir ton cercueil**. C'est un piège tactique voulu, pas un effet de bord.
+
+### 4.3 Échec et mat
+
+- **Échec** = la case occupée par le héros est contrôlée par une unité ennemie.
+- **Mat** = échec pour lequel le défenseur **n'a aucune résolution** durant le tour qu'il s'apprête à jouer. Prononcé par le moteur **à la fin du tour de l'attaquant**, partie terminée à l'instant — voir *les deux moments* ci-dessous.
+
+**ACTÉ — L'échec se constate, et le joueur a son tour entier pour le résoudre.** Quatre manières de le faire :
+1. **Fuir** — déplacer le héros sur une case libre non contrôlée.
+2. **Bloquer** — interposer une unité sur la ligne de tir.
+3. **Éliminer** — tuer ou repousser l'unité qui donne l'échec.
+4. **Neutraliser** — un sort de classe qui annule la menace (bouclier, mur, étourdissement).
+
+Si l'échec persiste à la fin de son tour, le héros meurt. **Partie terminée.**
+
+**ACTÉ — Les deux moments.** Le mat des échecs est immédiat ; le nôtre aussi. Ce qui s'ajoute, c'est la sanction.
+
+1. **Fin du tour de l'attaquant** — le moteur vérifie si le défenseur dispose d'au moins une résolution pendant son tour à venir : déplacements, activations, traits passifs de classe, **et sorts en main** (s'il a la carte, la mana et une cible légale). **Aucune → mat, partie terminée.** Le défenseur ne joue pas.
+2. **Fin du tour du défenseur** — s'il est encore en échec, il meurt. Il avait des issues et ne les a pas prises, ou a fait un pari.
+
+Un sort d'échappatoire ne compte que **s'il est en main au moment où le moteur cherche**. Le Voleur dont la Substitution dort encore dans le deck est maté comme n'importe qui — c'est ce qui rend l'invariant n°2 (§10) mécaniquement vrai. Et seul le moteur, qui voit les deux mains, peut prononcer le mat : l'attaquant, lui, ne peut jamais en être sûr. C'est l'information cachée à l'œuvre.
+
+**ACTÉ — Rester sur place n'est jamais une échappatoire.** Un héros en échec qui ne résout rien meurt à la fin de **son propre** tour, pas au tour suivant. Il ne voit même pas rejouer l'adversaire.
+
+**Tout pouvoir de classe est une manière de plus de résoudre un échec** — la téléportation du mage, l'échange du voleur, la charge du guerrier, le repli du chasseur. **Le mat est le moment où aucune ne fonctionne.** C'est la grille de lecture à appliquer à chaque nouvelle carte : un pouvoir qui résout un échec *sans condition* casse le jeu (invariant n°1).
+
+Ce cadrage est plus lisible que la règle d'échecs (« coup illégal ») et donne exactement le même résultat. Il a un avantage décisif : il laisse au défenseur **un tour complet, mana et cartes comprises**, ce qui donne aux sorts de classe la place de s'exprimer.
+
+- **ACTÉ** — Le héros ne peut jamais terminer son déplacement sur une case contrôlée par l'ennemi. L'interface doit le refuser, pas le punir.
+- **ACTÉ** — Le héros peut capturer une unité ennemie adjacente. L'attaquant doit donc **défendre** la pièce qui donne l'échec, comme aux échecs.
+
+### 4.4 Pas de pat — mais un état « acculé »
+
+**ACTÉ — Le pat n'existe pas.** Un héros immobile n'est pas un joueur bloqué : il lui reste sa main, sa mana et deux activations de minions. Et surtout, un encerclement sans échec est **une position perdante à un coup près** — il suffit à l'adversaire d'ajouter une seule unité contrôlant la case du héros pour la transformer en mat. Aucune nulle : il meurt le tour suivant.
+
+**Mais cet état mérite un nom et un signalement.** Quand toutes les cases adjacentes au héros sont fermées sans que sa propre case le soit, le héros est **acculé** : immobile, mais pas encore en échec. L'interface doit l'annoncer aussi fort qu'un échec — *« ton héros ne peut plus bouger : un seul tir et c'est mat »*. Sans ce signal, le joueur ne comprend pas pourquoi il perd, et on retombe sur le mat non anticipable.
+
+**C'est une manœuvre, pas un accident.** Fermer le cercle *sans* donner l'échec est une tactique légitime et forte : on installe le piège en silence — l'adversaire n'étant pas en échec, rien ne l'oblige à réagir — puis on referme quand on veut. Ça donne à la traque un rythme en deux temps, **construire puis frapper**, et c'est le pendant direct du filet de mat aux échecs.
+
+Géométriquement c'est atteignable et bon marché. Reprendre le diagramme du §4.5 et retirer l'archer de h1 : trois unités de mêlée en **f5**, **g3** et **g7** contrôlent ensemble g4, g5, g6, h4 et h6 — les cinq fuites — sans qu'aucune n'atteigne **h5**. Héros enfermé, pas en échec, trois unités.
+
+**Le seul vrai risque restant** est une **partie infinie** où aucun camp ne parvient à mater.
+
+- **ACTÉ** — Réponse principale : **une horloge**, comme aux échecs, avec plusieurs cadences (rapide / classique). Le temps tranche.
+- Filet de sécurité : plafond dur de tours *(60)*, puis victoire aux points (unités survivantes, territoire contrôlé). **OUVERT** — critère exact à définir.
+
+### 4.5 Illustration — un mat en deux unités
+
+Héros noir en **h5**, collé au bord droit. Blanc a une unité de mêlée en **f5** (portée 1, 8 directions) et un archer en **h1** (tir en ligne sur sa colonne).
+
+```
+    a  b  c  d  e  f  g  h
+ 8  .  .  .  .  .  .  .  .
+ 7  .  .  .  .  .  .  .  .
+ 6  .  .  .  .  .  .  ×  ×
+ 5  .  .  .  .  .  M  ×  ♚   <- échec (archer h1)
+ 4  .  .  .  .  .  .  ×  ×
+ 3  .  .  .  .  .  .  .  .
+ 2  .  .  .  .  .  .  .  .
+ 1  .  .  .  .  .  .  .  A
+```
+
+Le héros au bord n'a que **5** cases de fuite : g4, g5, g6, h4, h6.
+
+- La mêlée en **f5** contrôle ses 8 voisines, dont **g4, g5, g6**. Trois fuites fermées avec une seule unité.
+- L'archer en **h1** tire vers le nord : **h4, h5, h6**. Les deux dernières fuites fermées, et l'échec est donné.
+
+**Mat en deux unités.** Aucune n'est adjacente au héros : il ne peut même pas en capturer une.
+
+Au centre du plateau, ces deux mêmes unités n'auraient fermé que 5 fuites sur 8. **C'est le bord qui tue.**
+
+---
+
+## 5. Le héros
+
+- **ACTÉ** — Le héros n'a **pas de points de vie** et n'encaisse pas. Il est fragile et doit le rester.
+- **ACTÉ** — Il se déplace d'**1 case par tour**, dans les **8 directions**, comme un roi d'échecs. Lent et vulnérable.
+- **ACTÉ** — Il porte la **mana** et joue les cartes.
+- **ACTÉ** — Il peut capturer une unité ennemie adjacente.
+- Des buffs, bonus ou points d'**armure** temporaires pourront lui être conférés par des cartes — jamais une barre de vie permanente.
+
+**Conséquence à assumer.** Un héros à 8 directions est difficile à enfermer. C'est ce qui **oblige** les unités à longue portée à exister et à être fortes : une seule d'entre elles doit pouvoir fermer plusieurs cases d'un coup. Sans elles, le filet ne se referme jamais. C'est le rôle de la tour et du fou aux échecs.
+
+### 5.1 Différencier les héros — par la forme, jamais par la distance
+
+**ACTÉ — Tous les héros se déplacent d'1 case.** La distance de déplacement du héros est **le curseur le plus sensible du jeu**, parce que la condition de victoire est purement géométrique : un héros à 1 case a **8** cases de fuite à fermer, un héros à 2 cases en a **24**. Ce n'est pas une nuance de saveur, c'est un facteur 3 sur la difficulté du mat — avec 8 unités au plafond, un héros à 2 cases est en pratique **immatable**. Donner 2 cases à une classe, c'est recréer l'échappatoire inconditionnelle que l'invariant n°1 interdit.
+
+**Et la vitesse variable existe déjà, pour tout le monde :** avec 2 activations libres, n'importe quel héros peut se déplacer deux fois dans le tour, au prix de son tour entier. Le sprint est déjà dans le jeu. Ce qu'on différencie, c'est **ce qu'il coûte et ce qu'il permet**.
+
+On différencie donc par la **forme**, les **immunités** et les **conditions** :
+
+- **Guerrier** — il est le seul héros autorisé à **terminer son déplacement sur une case contrôlée**. Il ne fuit pas, il **charge** : il entre volontairement en échec. Mais l'échec se constate à la fin de **son propre** tour (§4.3) — il doit donc le résoudre dans la foulée, avec sa seconde activation ou avec de la mana, sinon il meurt sans même avoir vu rejouer l'adversaire. Charger engage **tout le reste du tour**. C'est une prise de tempo brutale, pas une porte de sortie : il n'est pas immatable, il est **plus cher à mater**. Trait secondaire : **immunisé au déplacement forcé** (voir la poussée du Chasseur, §9).
+- **Voleur** — il **échange sa case avec une unité amie adjacente**. Ses propres troupes ne le mettent donc **jamais** en cage : seules les cases **contrôlées** l'enferment.
+- **Mage** — déplacement ordinaire ; il traverse en revanche **ses propres murs**. Sa vraie mobilité est ailleurs : le Clignotement (§9), une carte, dépensée une fois.
+- **Chasseur** — son **second déplacement du tour est gratuit s'il recule** (s'il s'éloigne de toute unité ennemie). Il décroche mieux que les autres sans jamais avancer plus vite.
+
+Chacun se déplace différemment, aucun ne casse la géométrie du mat.
+
+**Voleur et mage ne font pas la même chose, et la distinction est structurante.** Le mage passe **à travers l'espace** : distance plafonnée, case d'arrivée libre et non contrôlée — on le contre en **couvrant son anneau d'arrivée**. Le voleur passe **par ses alliés** : il lui faut une unité amie bien placée, visible plusieurs tours à l'avance — on le contre en **tuant ses alliés ou en contrôlant leurs cases**. Deux géométries bornées, deux parades distinctes. C'est l'invariant n°1 appliqué.
+
+Et dans les deux cas, **rester sur place n'est jamais une échappatoire** (§4.3). Un pouvoir de fuite n'est pas un droit de rester : c'est une manière de plus de résoudre l'échec.
+
+**Ce que le trait du voleur annule exactement, et à quel prix : voir §5.2.**
+
+**Deuxième condition de mort — OUVERT.** Un héros peut aussi tuer le héros adverse directement (flèche d'un chasseur, coup d'épée d'un guerrier). Comme tout le reste, cette frappe obéit à la géométrie : elle exige une **ligne dégagée** entre les deux héros — au moins un chemin libre de tout obstacle — ce qui oblige l'attaquant à s'avancer à portée et donc à s'exposer. Mécanique validée sur le principe, **repoussée après le MVP** : le mat doit être prouvé fun d'abord.
+
+**Nuance importante pour l'équilibrage.** Fermer des cases n'est donc pas l'*unique* voie vers la victoire. Mais c'est la seule qui n'exige pas d'exposer son propre héros — elle reste donc le terme dominant du calcul de prix (§6.3).
+
+### 5.2 Exemple — mater un voleur coûte exactement une unité de plus
+
+Le trait du voleur ne le rend pas insaisissable. Il annule **une seule** chose : le mat du couloir.
+
+- Pour tout le monde, une unité **amie** adjacente ferme une case de fuite. Pour lui, non — il échange avec elle. **Sa propre garde ne peut jamais devenir sa cage.**
+- Une unité **ennemie** adjacente ferme bien sa case : on n'échange pas avec un ennemi.
+- Une case **contrôlée** lui reste inaccessible, même occupée par un ami.
+
+Héros voleur en **h5**, ses gardes en **g5** et **h6**. Blanc a un archer en **h1** (tir nord, arrêté au premier obstacle), une mêlée en **f6**, une mêlée en **f3**.
+
+```
+    a  b  c  d  e  f  g  h
+ 8  .  .  .  .  .  .  .  .
+ 7  .  .  .  .  .  .  .  .
+ 6  .  .  .  .  .  M  ×  g     g = garde amie · M = mêlée ennemie
+ 5  .  .  .  .  .  .  g  ♚     <- échec
+ 4  .  .  .  .  .  .  ×  ×
+ 3  .  .  .  .  .  M  .  .
+ 2  .  .  .  .  .  .  .  .
+ 1  .  .  .  .  .  .  .  A     A = archer ennemi
+```
+
+L'archer contrôle h2, h3, **h4** et **h5** — son tir s'arrête sur le héros. **Échec.** La mêlée en f6 contrôle **g5**, **g6** et g7 ; celle en f3 contrôle **g4**.
+
+Les cinq fuites du héros :
+
+| Case | État |
+|---|---|
+| **g4** | contrôlée par f3 — fermée |
+| **g5** | occupée par un ami **et** contrôlée par f6 : échange illégal — fermée |
+| **g6** | contrôlée par f6 — fermée |
+| **h4** | contrôlée par l'archer — fermée |
+| **h6** | occupée par un ami, **non contrôlée** |
+
+**Pour n'importe quel autre héros, c'est mat** : h6 est fermée par sa propre garde. Le voleur, lui, **échange avec son garde** et se retrouve en h6, hors d'échec.
+
+Pour le mater aussi, Blanc doit **contrôler h6** — une mêlée en **g7** suffit. Conclusion chiffrée : **mater un voleur coûte une unité de plus.** Rien d'autre ne change dans le système.
+
+---
+
+## 6. Les unités
+
+- **ACTÉ** — Peu d'unités. *(Plafond de 10 unités simultanées par camp, héros compris.)* Ce plafond est **indépendant de la mana** : sans lui, la fin de partie se transforme en cohue et le rythme s'effondre. Il est calé sur le budget de déploiement (§7.2) : à ~18 points l'unité, 100 points en achètent 5 à 6 ; avec le héros, il reste 3 à 4 emplacements pour les renforts invoqués en cours de partie.
+- **Il n'y a pas de vitesse standard.** Le héros se déplace d'1 case ; **chaque unité porte la sienne**, de 0 à 4 selon la carte (voir le [catalogue](set-commun.md)). Certaines se déplacent de façon particulière (saut type cavalier).
+- **ACTÉ — Équilibrage par le rôle, pas par les chiffres.** Chaque unité a une faiblesse structurelle : le garde ne peut pas attaquer, la rapide est fragile, la puissante est lente.
+- **ACTÉ — Une activation = une attaque = une cible.** Tout l'équilibre du jeu repose là-dessus : c'est ce qui fait qu'**occuper coûte moins cher que tuer**, et donc qu'une unité bon marché peut taxer le tour d'une créature bien plus chère (§6.4).
+- **ACTÉ — Une créature invoquée n'est pas active le tour de son arrivée.** Elle ne peut ni se déplacer ni attaquer. **Mais sa zone de contrôle est active immédiatement** : elle contrôle ses cases dès qu'elle se pose. Elle paye donc son prix sans devenir un outil d'assassinat.
+- **ACTÉ — L'activation immédiate est un mot-clé d'exception**, réservé à de très rares cartes chères (l'équivalent des légendaires). Une créature qui le porte peut se déplacer et attaquer le tour de son arrivée.
+- **ACTÉ — Ne pas transposer littéralement les pièces d'échecs.** La dame est équilibrée parce que *les deux* joueurs l'ont ; en carte à choisir, elle devient un choix évident. On transpose la **logique des rôles**, pas les pièces.
+
+Ligne de conduite : autant que possible, les unités puisent dans un **vocabulaire géométrique commun** (mêmes formes de portée, mêmes vitesses). Ça n'est pas une règle absolue — un joueur expérimenté finit par tout connaître — mais c'est ce qui rend le jeu lisible pendant les premières heures.
+
+### 6.1 Pas de points de vie
+
+**ACTÉ — Une attaque = une mort.** Aucune unité n'a de points de vie. Ça supprime une couche entière d'arithmétique et garde le jeu géométrique : on ne calcule pas, on compte des cases.
+
+**ACTÉ — L'armure se compte en coups encaissés, pas en dégâts.** Une unité avec 1 armure survit à la première attaque et perd son armure ; elle est à nouveau mortelle au coup suivant. On retire un jeton, on n'additionne jamais rien.
+
+Trois garde-fous :
+
+- **Pas d'armure sur la troupe.** Toute unité ordinaire meurt en un coup. L'armure conférée par une carte ou un sort est toujours un **événement**, jamais un acquis — c'est ce qui la garde précieuse.
+- **Armure imprimée : réservée aux cartes chères.** Une créature de haut coût peut porter 1 ou 2 d'armure sur sa carte. C'est la traduction correcte de « énorme » dans un jeu sans points de vie : la tuer coûte deux ou trois activations à l'adversaire, soit un tour et demi où il ne fait rien d'autre. Ça reste l'exception, jamais la norme.
+- **Armure totale plafonnée à 2**, toutes sources confondues. Au-delà, on empile et les points de vie reviennent par la fenêtre.
+
+**Mais la vraie réponse à « comment rendre une grosse carte solide » n'est pas l'armure — c'est la géométrie. Voir §6.4.**
+
+### 6.2 Ce qu'une unité fait — la grille de conception des cartes
+
+Une unité posée sur le plateau fait jusqu'à **trois choses indépendantes**. Les cartes mémorables sont celles qui n'en font pas trois.
+
+**Elle prend une place.** Elle occupe une case, donc elle **arrête les rayons** qui la traversent, et si elle est à côté de son propre héros, elle lui **ferme une fuite**. Elle fait ça même si elle est incapable de se battre.
+
+**Elle contrôle des cases.** Toute case à sa portée devient une case où le héros ennemi **ne peut pas mettre les pieds**. Elle n'a besoin ni de bouger, ni d'attaquer, ni qu'il se passe quoi que ce soit. **C'est ce qui construit un mat.**
+
+**Elle tue des unités.** Même portée, mais l'effet sur les minions adverses au lieu du héros.
+
+Dans les règles de base, « contrôler » et « tuer » sont la même portée. Les cartes intéressantes sont celles où on les **sépare** :
+
+| Carte | Prend une place | Contrôle | Tue |
+|---|---|---|---|
+| **Piquier** (l'étalon) | oui | oui | oui |
+| **Reine** | oui | **oui** | **non** — les minions traversent sa zone ; elle n'existe que pour menacer un héros |
+| **Pavois** | **oui** | non | non — un corps pur, qui arrête les rayons et rien d'autre |
+| **Herse** (terrain) | **oui** | non | non — et elle ne bouge jamais et ne meurt pas |
+| **Bourreau** | oui | une seule case | **oui**, même à travers l'armure |
+
+Méthode pour inventer une carte : se demander **laquelle des trois on lui retire**.
+
+### 6.3 Les deux règles d'équilibrage
+
+**Vitesse et contrôle ne vont jamais ensemble.** Une unité à la fois rapide et contrôlante rattrape le héros à chaque fuite et referme la case qu'il vient d'atteindre : il ne rompt jamais le contact, et le mat devient automatique. Donc **ce qui court vite ne tient pas de terrain ; ce qui ferme beaucoup de cases est lent ou immobile.**
+
+**Le prix se calcule** — indicatif, à retoucher après le test papier :
+
+`Prix = 2 × (cases contrôlées) + 2 × (portée max) + 3 × (déplacement) + effets − faiblesses`
+
+Ce n'est pas une vérité, c'est une **discipline** : la formule oblige à dire *pourquoi* une carte coûte ce qu'elle coûte, au lieu de poser un chiffre à l'instinct qu'on ne saura plus justifier. Seuls les rapports entre les termes sont défendables :
+
+- les **cases contrôlées** dominent, parce que c'est la voie principale vers le mat — et la seule qui n'oblige pas à exposer son propre héros (§5) ;
+- la **portée** compte à part, parce que fermer une case *de loin* est strictement supérieur : même effet, sans s'exposer en retour ;
+- le **déplacement** compte, parce qu'une unité mobile peut **re-fermer** la case où le héros vient de fuir. Son contrôle est réutilisable, celui d'une unité immobile ne l'est pas.
+
+Les coefficients, eux, sont arbitraires. **Alternative plus simple et peut-être meilleure :** quatre paliers fixés à la main — *terrain 5* · *troupe 12-16* · *spécialiste 18-22* · *pièce maîtresse 26+* — la formule ne servant plus qu'à trancher les cas douteux.
+
+### 6.4 Les grosses cartes dans un jeu sans points de vie
+
+Une créature payée très cher meurt-elle en un coup comme n'importe quelle autre ? **Oui — et c'est sain, à trois conditions.**
+
+Aux échecs, la dame meurt d'un coup de pion. Ça ne déséquilibre rien : sa valeur est dans **ce qu'elle fait**, pas dans ce qu'elle encaisse. Perdre sa dame contre un pion est une faute, pas un accident.
+
+**Condition 1 — la mort doit toujours être évitable par le placement.** Tuer exige d'être en portée, donc en position, donc d'avoir passé des tours à y arriver. Le joueur qui perd sa grosse carte l'a mal placée. Contrainte pour toute la production de cartes : **aucun effet ne doit jamais tuer à travers le plateau sans exposition préalable.**
+
+**Condition 2 — une grosse carte doit se rembourser à l'arrivée.** Soit par un effet immédiat au moment où elle est jouée, soit parce que sa seule présence a déjà changé la partie. Même morte au tour suivant, elle a payé.
+
+**Pourquoi une grosse créature n'est pas si facile à toucher.** L'intuition « n'importe quoi la tue en un coup » est fausse dans ce système, pour une raison purement mécanique : *celui qui est dans la portée de l'autre meurt en premier* (§4.1), et une activation sert à se déplacer **ou** à attaquer, jamais les deux. Une unité de mêlée envoyée au contact d'une créature qui contrôle ses cases adjacentes se fait tuer **avant d'avoir pu frapper**. Elle ne peut donc pas être abattue au corps à corps par une seule unité.
+
+Et **envoyer deux unités de mêlée ne suffit pas non plus** : le défenseur a le même budget de 2 activations, il en tue deux et les deux meurent sans avoir frappé.
+
+**Ce qui la tue vraiment, ce sont les armes combinées.** Rappel décisif : les 2 activations valent pour **l'armée entière**, pas par unité. Chaque intrus envoyé au contact coûte donc au défenseur **la moitié de son tour** rien que pour le nettoyer.
+
+- *Mon tour* — activation 1 : j'amène un piquier au contact. Activation 2 : mon archer lui tire dessus depuis l'extérieur de sa zone.
+- *Son tour* — il doit tuer le piquier, sinon celui-ci frappe : une activation partie. Il ne lui en reste **qu'une** pour s'occuper de l'archer, qui est hors de portée.
+- *Mon tour suivant* — l'archer tire encore.
+
+> **La mêlée n'est pas là pour tuer la grosse créature, elle est là pour l'obliger à regarder ailleurs pendant que le tireur travaille.**
+
+Pendant ce temps son armée n'avance pas, ne referme aucun filet, ne poursuit personne. L'attaquant perd du **matériel**, le défenseur perd du **temps** — et dans un jeu où l'on gagne en fermant des cases, le temps est la ressource la plus chère.
+
+Les trois voies, donc :
+
+- **un tireur qui la surpasse en portée**, qui frappe depuis l'extérieur de sa zone — c'est pour ça que la zone d'une grosse créature doit rester à portée 2 ou 3 : au-delà, plus rien ne l'atteint et elle devient invincible ;
+- **une manœuvre combinée** mêlée + tir, qui coûte des unités *et* plusieurs tours ;
+- **un angle mort**, si sa zone est directionnelle.
+
+Elle est donc difficile à tuer **parce que sa zone est grande**, pas parce qu'elle a des points de vie. Même protection, exprimée en géométrie.
+
+**Équilibre en triangle, émergent :** la mêlée tue les tireurs par le flanc · les tireurs tuent la mêlée à distance · la mêlée ne peut rien contre ce qui contrôle tout autour de soi. Personne ne l'a écrit, c'est sorti du système.
+
+**L'attaque de zone — l'effet le plus dangereux du jeu.** Une attaque qui tue 3 unités en une activation **vaut 3 activations**, soit plus d'un tour entier offert à son propriétaire. Ce n'est pas « un gros effet », c'est de la **monnaie de tempo imprimée**.
+
+- **ACTÉ — Mot-clé d'exception**, très rare et très cher, réservé aux légendaires.
+- **ACTÉ — Une zone d'effet n'est jamais omnidirectionnelle.** Toujours un cône ou une ligne, avec une **orientation** comme un tireur ; pivoter coûte une activation. La créature a donc des flancs, et le principe de l'angle mort (§4.1) s'applique à elle : on ne l'approche pas de face. Engager son souffle sur une aile, c'est découvrir l'autre.
+
+Effet secondaire, plus précieux que les morts infligées : **une zone d'effet ne tue pas plus, elle disperse.** L'adversaire cesse de grouper ses unités et doit approcher en éventail, ce qui lui coûte des tours. Dans un jeu où l'on gagne en refermant un filet, **forcer l'adversaire à s'éparpiller est une forme de défense**.
+
+**Soupapes, dans cet ordre**, si le test papier montre que les grosses cartes restent trop fragiles : (1) **armure imprimée 1 ou 2** — tuer une armure 2 coûte 3 activations, soit un tour et demi de l'adversaire entier ; (2) en dernier recours seulement, des points de vie sur les légendaires — mais cela rouvre l'arithmétique que §6.1 avait fermée.
+
+**Condition 3 — ici, « grosse » veut dire grande zone, pas grande santé.** Une créature qui **contrôle 12 cases** redessine la géométrie du plateau à la seconde où elle se pose : le héros adverse doit revoir toutes ses fuites, et l'adversaire doit dépenser un tour entier *et* exposer une unité pour la tuer. Elle a déjà gagné son prix.
+
+**Corollaire défensif — on ne protège jamais le héros, on lui ouvre de l'espace.** Il n'a pas de points de vie et le mat n'est pas un coup reçu : aucune carte ne peut le « rendre résistant ». Les seules défenses possibles sont géométriques — lui rendre une case, couper une ligne, tuer un contrôleur, le déplacer.
+
+> **Gros = grande empreinte, pas grande résistance.** L'armure est un ajustement de confort ; la zone est la vraie monnaie.
+
+---
+
+## 7. Les cartes
+
+### 7.1 Trois familles
+
+| Famille | Contenu | Disponible pour |
+|---|---|---|
+| **Set commun** | Unités de base, la garde personnelle, pièces à déplacement particulier, petits bonus | Toutes les classes |
+| **Unités de classe** | Créatures propres à une classe / un peuple | Une classe |
+| **Sorts de classe** | Effets géométriques (voir §9) | Une classe |
+
+**ACTÉ — Les points de déploiement achètent des cartes, pas des unités posées.** Avant la partie, chaque joueur dépense son budget dans le set commun et **obtient ces cartes**. Elles lui appartiennent pour toute la partie.
+
+**ACTÉ — Il pose ensuite celles qu'il veut, et garde les autres en main.** Les cartes posées à l'installation forment son armée de départ. Celles qu'il conserve restent jouables **à n'importe quel moment** de la partie.
+
+**ACTÉ — Poser à l'installation est gratuit ; jouer une carte gardée coûte sa mana** (`mana ≈ points / 7`, colonne du catalogue). Sans ce coût, garder serait toujours supérieur à poser — même prix, mais en voyant d'abord ce que fait l'adversaire — et la phase d'installation ne servirait plus à rien. L'arbitrage réel est donc : **s'engager tout de suite gratuitement, ou garder de la souplesse et la payer plus tard.** Une carte gardée arrive en outre **inerte** (§6), au fond de son camp.
+
+- **ACTÉ** — Le set commun est **partagé**. C'est le meilleur allié de l'équilibrage en solo : la grammaire de la menace est universelle, apprise une fois, valable partout.
+- **ACTÉ** — Chaque classe a **aussi** ses propres créatures. Introduites **une par une**, et **après** que le set commun a prouvé que le mat est fun.
+
+### 7.2 La liste d'armée et la garde
+
+**ACTÉ — Avant le premier tour, chaque joueur compose et déploie une armée de départ, payée en points.** C'est le modèle du jeu de figurines : le plus lisible qui soit, et le plus facile à équilibrer seul.
+
+- **Budget de points de déploiement** *(100)*, identique pour les deux joueurs. Chaque carte du **set commun** a un prix en points ; on achète ce qu'on veut dans la limite du budget.
+- Les cartes achetées que l'on décide de poser le sont **librement sur le plateau**, dans son propre camp, avec le héros. C'est la position d'ouverture. **Celles qu'on ne pose pas partent en main** et restent jouables à tout moment (§7.1).
+- **ACTÉ** — Le déploiement est **visible** : la base commune n'est pas secrète, chacun voit l'armée de départ adverse. *(OUVERT : pose alternée à la vue de tous, ou simultanée puis révélation.)*
+- **ACTÉ** — Les unités déployées comptent dans le **plafond d'unités** (§6).
+
+La **garde** est le sous-ensemble défensif de cette liste : des unités bon marché dont le rôle est de **boucher les lignes de tir** et de fermer les approches du héros.
+
+**Trois économies distinctes, jamais mélangées, chacune dans son temps :** les **points de déploiement** achètent l'armée de départ, avant la partie · la **mana** paye ce qu'on joue depuis la main, pendant · les **activations** font bouger le plateau.
+
+**Le dosage de la garde est la première décision de la partie, et elle coûte dans les deux sens.** Trop peu : sur un plateau vide rien ne bloque les rayons, ton héros est exposé tôt. Trop : tu fermes tes **propres** cases de fuite (§4.2) et tu te construis ta cage.
+
+**Points non dépensés — piste retenue, taux à chiffrer.** Sans contrepartie, tout le monde dépenserait 100 % du budget et le déploiement léger n'existerait jamais. Les points restants se **convertissent en avantage de début de partie** : une carte de plus en main, +1 mana au tour 1, ou l'initiative. C'est ce qui fait exister le pari offensif. **OUVERT** — combien de points pour quel avantage.
+
+### 7.3 Main et pioche
+
+- **ACTÉ** — Pioche **aléatoire**, *(1 carte par tour)*, main de *(5)* cartes.
+- **ACTÉ** — Mulligan généreux en début de partie.
+- **ACTÉ** — Le **deck** (ce qu'on pioche pendant la partie) porte les **cartes de classe** : sorts et créatures propres au héros. Les cartes du set commun ne se piochent pas — elles sont **achetées en points avant la partie** (§7.1), donc toutes disponibles dès le premier tour, posées ou en main.
+- **OUVERT** — Taille de la main de départ, puisque les cartes du set commun conservées s'ajoutent aux cartes de classe piochées.
+
+**Pourquoi le hasard est sain ici.** Le hasard ne touche jamais la géométrie de la mort : la menace est visible sur le plateau et met plusieurs tours à se construire. La pioche décide de tes **moyens**, jamais de ton **danger**. C'est de l'aléatoire *connu avant de décider*, le seul type sain.
+
+Sans hasard, on obtient des échecs habillés en cartes : information parfaite, donc le moindre déséquilibre 55/45 devient visible et oppressant — invivable pour un développeur solo.
+
+### 7.4 L'invariant de l'anticipation
+
+> **ACTÉ — Aucune carte ne peut créer une menace mortelle dans le tour où elle est jouée.**
+
+**Pourquoi l'activation immédiate ne casse pas cet invariant.** Une créature invoquée apparaît dans son propre camp (§3). Même porteuse du mot-clé d'exception, elle ne peut pas atteindre le héros adverse le tour de son arrivée : la distance l'en empêche. Le seul cas où elle le pourrait est celui d'un héros qui s'est **avancé dans le camp adverse** — et celui-là connaissait le risque, la zone d'invocation étant publique et fixe. L'invariant tient par la géométrie, sans règle supplémentaire.
+
+Tout ce qui tue doit avoir marché jusque-là.
+
+**Corollaire pour les sorts (voir [classes.md](classes.md)) :** un sort peut **rediriger ou accélérer** ce qui est déjà sur le plateau — faire pivoter un tireur, offrir une activation, pousser une unité. Il ne peut pas **faire apparaître du contrôle depuis rien**. Un archer qu'on fait pivoter était visible et sa portée connue : la menace avait marché. Un tir de barrage qui conjure du contrôle sur du vide, non. C'est la règle qui permet à l'information cachée et à l'anticipation de coexister : les créatures apparaissent dans leur propre camp, donc jamais à côté du héros adverse. Un mat n'est juste que s'il était visible venir.
+
+---
+
+## 8. Économie du tour
+
+Pendant la partie, deux économies **séparées**, sans recouvrement — c'est ce qui rend le tour lisible. (La troisième, les **points de déploiement**, se joue avant le tour 1 : §7.2.)
+
+### 8.1 La mana — gouverne la main
+
+- **ACTÉ** — La mana appartient au héros. Il la dépense comme il veut : poser des créatures, lancer un sort, plusieurs sorts, ou un mélange.
+- *(1 point au tour 1, +1 par tour, plafond 10.)* Se recharge intégralement à chaque tour.
+- Aucune limite au **nombre** de cartes jouées par tour — seule la mana limite, et le plafond d'unités empêche le débordement.
+
+### 8.2 Les activations — gouvernent le plateau
+
+- **ACTÉ** — **2 activations par tour**, réparties **librement**. Une activation = déplacer ou attaquer avec une unité, héros compris.
+- Le héros n'a **aucun privilège** : le bouger consomme une activation.
+
+**Pourquoi ce point est décisif.** Si le déplacement du héros était gratuit, fuir ne coûterait rien et le mat n'arriverait jamais — le héros danserait indéfiniment pendant que ses minions travaillent. Avec un budget commun, fuir te coûte **la moitié de ton tour**. Être traqué doit faire mal.
+
+### 8.3 Structure d'un tour
+
+1. **Recharge** de la mana.
+2. **Pioche** d'une carte.
+3. **Constat d'échec** — si le héros est menacé, l'interface l'annonce.
+4. **Phase libre** — jouer des cartes (mana) et dépenser 2 activations, dans l'ordre voulu.
+5. **Fin de tour** — si l'échec persiste, le héros meurt.
+
+---
+
+## 9. Les classes
+
+Une classe **ne change pas** la géométrie du jeu, elle la **plie**. Chaque classe est un verbe : une façon propre de fermer la dernière case de fuite adverse, et une façon propre de sortir quand c'est soi qu'on enferme.
+
+Reprenons la position de mat du §4.5 — héros noir en h5, mêlée blanche en f5, archer blanc en h1. Voici comment chaque classe s'en tire :
+
+### Guerrier — *tenir*
+Il bouche le tir : il déplace un garde en **h4**. La ligne de l'archer s'arrête là, h5 n'est plus en échec, et h6 se rouvre. Coût : une unité immobilisée pour toujours. Variante propre à la classe : son bouclier rend h6 vivable malgré la menace, et le héros y monte.
+En attaque, ses unités sont des **ancres** : impossibles à pousser ou téléporter, donc une case qu'il ferme ne se rouvre pas.
+
+### Mage — *déplacer*
+Il coupe sans rien dépenser : un mur de force sur **h3** produit le même effet que le garde du guerrier, sans engager d'unité, et disparaît en deux tours. Sortie de secours plus chère : le héros clignote en c3 et tout le filet blanc ne sert plus à rien.
+En attaque, il ferme des cases **sans unité** — le mur verrouille une fuite sans exposer personne.
+
+### Chasseur — *atteindre*
+Il repousse le fermeur : un tir sur la mêlée en f5 la renvoie en **e5**. Elle ne contrôle plus g4, g5 ni g6 — trois fuites rouvertes d'un coup, le héros sort en g6.
+En attaque, ses rayons ferment des cases **de loin, sans jamais s'exposer**, et sa poussée exécute l'arc stratégique du jeu : acculer le héros adverse au bord.
+
+### Voleur — *contourner*
+Il n'était jamais piégé — mais il avait préparé le coup. Sa **Substitution** *(portée 3)* échange son héros avec une unité amie proche : il quitte le coin sans traverser une seule case menacée. La condition est exigeante et c'est ce qui l'équilibre — il faut avoir posté cet allié sur une case sûre plusieurs tours à l'avance.
+En attaque, ses unités se glissent derrière les lignes adverses, et il ouvre un cercle **de l'intérieur** en forçant un minion ennemi à se déplacer d'une case.
+
+**Le vrai bénéfice.** Le même plateau, le même filet, quatre sorties totalement différentes. Connaître la classe adverse change ta façon de construire ton mat : contre un mage tu ne perds pas ton temps à fermer le bord, contre un guerrier tu attaques la colonne de tir. Ça crée une couche de lecture de l'adversaire **sans une seule créature exclusive**.
+
+---
+
+## 10. Invariants de conception
+
+Règles à ne jamais enfreindre en créant une carte. Chacune ferme un trou identifié.
+
+1. **Toute échappatoire a une géométrie et un coût.**
+   Une classe dont la fuite est inconditionnelle est immatable, donc casse le jeu. Le mage ne se téléporte pas « ailleurs » mais **à 3 cases** — son anneau d'arrivée est lui-même matable. Le voleur a besoin d'une **unité amie** pour échanger — cette unité est visible, donc tuable ou repoussable. Contre un mage on mate par le contrôle du territoire ; contre un voleur on s'occupe d'abord de ses minions.
+
+2. **Les échappatoires sont des cartes, pas des pouvoirs permanents.**
+   Tirées au hasard, payées en mana, dépensées une fois. Le mage qui a brûlé son clignotement au tour 4 n'en a plus au tour 9. Une grande partie du jeu consiste à **forcer l'adversaire à dépenser sa sortie, puis mater**.
+
+3. **Aucune carte ne crée une menace mortelle dans le tour où elle est jouée.** (§7.4)
+
+4. **Les bonus inclinent, ils n'obligent jamais.**
+   Test : *un joueur pourrait-il raisonnablement s'en passer ?* Si la réponse est « jamais », la carte est trop forte.
+
+5. **Le plafond d'unités est indépendant de la mana.**
+   Peu d'unités + mobilité = un tour jouable et rapide. Si le nombre d'unités dérape, le rythme s'effondre et le jeu meurt sur mobile.
+
+6. **La surface totale menacée est le cadran d'équilibrage du jeu.**
+   Avant d'ajouter une unité à longue portée, mesurer combien de cases elle ferme. C'est la métrique n°1 à surveiller.
+
+---
+
+## 11. Une partie type, de bout en bout
+
+**Joueur A — Chasseur** (camp bas, rangées 1-2). **Joueur B — Mage** (camp haut, rangées 7-8).
+
+### Déploiement — avant le tour 1
+Chacun dépense ses 100 points dans le set commun et pose son armée dans son camp.
+
+A joue solide : héros en **d1**, deux Lanciers en **c2** et **e2**, un Archer (tir en ligne) en **b1**, un Éclaireur en **b2**. Budget épuisé.
+
+B joue léger : héros en **e8**, un seul Lancier en **d7**, une Gargouille en **f7**. Il conserve 30 points, qu'il convertit en une carte supplémentaire en main — il parie sur ses sorts plutôt que sur ses murs.
+
+Les lignes de B sont moins bien bouchées. C'est un pari assumé, et il le paiera au tour 4. Chacun pioche ensuite sa main de 5 et mulligane.
+
+### Tours 1 à 3 — le développement
+Les deux camps avancent leurs lanciers vers le centre et posent leurs premières créatures dans leur camp. La mana monte jusqu'à 3. Personne ne menace personne : on prend du terrain et on lit les portées adverses. A pose un second archer ; B pose une Gargouille qui contrôle deux diagonales.
+
+Rien de spectaculaire — mais c'est ici que la partie se joue. A oriente ses tirs vers la **colonne h** et pousse ses lanciers sur le flanc droit. B ne le voit pas encore.
+
+### Tour 4 — le premier échec
+A avance son Archer sur la colonne e : il tire vers le nord et contrôle **e8**. **Échec.**
+
+B a son tour entier pour répondre. Il a trois options : interposer un lancier en e7, fuir en d8 ou f8, ou détruire l'Archer. Il fuit en **f8** — c'est gratuit en apparence, mais ça lui coûte une activation et ça pousse son héros vers le flanc droit. **Exactement là où A l'attend.**
+
+### Tours 5 à 7 — la traque
+A referme méthodiquement. Ses tirs couvrent les colonnes g et h ; ses lanciers montent verrouiller les cases de repli vers le centre. Chaque tour, B a encore une fuite — mais toujours une seule, et toujours vers la droite.
+
+Au tour 6, B comprend et joue son **Clignotement** : son héros se téléporte de f6 vers **c5**, à 3 cases, hors du filet. A perd trois tours de construction.
+
+Mais B a brûlé sa carte. Et A le sait.
+
+### Tours 8 à 11 — la reconstruction
+A recommence, plus lentement, avec un objectif différent : il ne referme plus seulement autour du héros, il **couvre aussi les destinations possibles d'un second clignotement**. Ses unités s'écartent, quadrillent. C'est plus lent et plus coûteux, mais B ne pioche pas de seconde sortie.
+
+B tente de contre-attaquer sur le flanc gauche et de menacer le héros de A — c'est sa seule vraie chance, obliger A à défendre. A recule son héros d'une case en d1, dépense une activation, et continue.
+
+### Tour 12 — le mat
+Le héros de B est en **h5**. A active sa mêlée en **f5** : elle contrôle g4, g5 et g6. Puis son archer descend en **h1** et tire vers le nord : h4, h5, h6.
+
+**Échec.** B a son tour. Il n'a plus de clignotement. Ses cinq cases de fuite sont fermées. Aucune des deux unités blanches n'est adjacente, donc son héros ne peut rien capturer. Il n'a pas d'unité à interposer sur la colonne h à temps, et ses tirs n'atteignent ni f5 ni h1.
+
+Fin de son tour, échec non résolu. **Mat.** Partie terminée en 12 tours, environ 12 minutes.
+
+### Ce que ce déroulé démontre
+- La menace est **lente et visible** : B a vu venir le filet dès le tour 5. Il a perdu parce qu'il a mal joué, pas parce qu'il a été surpris.
+- La **sortie du mage** a fonctionné, une fois, et a coûté à A trois tours réels. Elle n'était ni inutile ni infaillible.
+- L'issue s'est jouée sur le **territoire**, pas sur des points de vie.
+- Le bord du plateau a tué.
+
+---
+
+## 12. Questions ouvertes
+
+- **Chiffres** — plafond d'unités exact, taille de la main, cartes piochées par tour, nombre de cartes de garde, courbe de mana. À caler sur table.
+- **Déploiement** — budget exact, conversion des points non dépensés, pose alternée ou simultanée (§7.2).
+- **Trait du Guerrier** — charger sur une case contrôlée reste le trait le plus puissant des quatre, même borné par l'obligation de résoudre l'échec dans le tour même (§5.1). À surveiller au test papier : s'il rend le mat sensiblement plus cher, le restreindre (une fois par tour, ou conditionné à de l'armure).
+- **Portée de la Substitution du voleur** — 3 cases est une hypothèse. Son déplacement de base (échange adjacent) est en revanche **ACTÉ** et suffit à le caractériser.
+- **Coefficients de la formule de prix** (§6.3) — arbitraires par construction. C'est le premier réglage à revoir après le test papier.
+- **Portée maximale des rayons** — 4 cases est une hypothèse ; c'est le réglage qui décide si un héros mal gardé est puni tôt ou tard.
+- **Vitesse de refermeture du filet** — il n'existe pas de « vitesse des unités » globale : chaque carte a la sienne. La vraie question est le rapport entre ce que l'attaquant referme en **2 activations** et la **seule case** que le héros ouvre en fuyant. Sur les cartes actuelles, un Archer qui **pivote** referme jusqu'à 4 cases sans bouger, un Piquier qui avance en ferme jusqu'à 4 autres : l'attaquant tient à peu près le rythme. **La vitesse du filet vient du pivot des tireurs, pas de la marche des troupes** — si le mat tombe trop vite, le levier est donc de rendre le pivot plus cher, pas de ralentir les déplacements.
+- **Attaque héros contre héros** — validée sur le principe, à concevoir après le MVP.
+- **Départage d'une partie infinie** — critère aux points à définir (§4.4).
+- **Classes ou peuples** — la structure retenue (set commun + créatures et sorts par classe) permet de trancher plus tard. Une classe qui marche peut devenir un peuple en recevant des unités ; l'inverse est impossible.
+- **UI de signalement des menaces** — indispensable, et c'est un gros poste. Comment montrer les cases contrôlées sans noyer le plateau de rouge ? Piste : n'afficher que le contrôle **au voisinage du héros**, et les rayons à la demande.
+- **Nom du jeu.**
+
+---
+
+## 13. Périmètre du MVP
+
+Le MVP répond à **une seule question** : *le mat géométrique est-il amusant ?* Tout ce qui ne sert pas à y répondre est exclu.
+
+### Inclus
+- Plateau 8×8, en cases grises. Aucun art.
+- Le héros, son déplacement, l'échec, le mat.
+- Le contrôle des cases et l'affichage des menaces (même moche — mais il **doit** être là, sinon on ne teste rien).
+- Une dizaine d'unités du set commun, dont au moins deux à longue portée, toutes en rayons directionnels (pour que l'angle mort existe).
+- Pas de points de vie : une attaque tue.
+- Mana, pioche, main, 2 activations.
+- Le déploiement à points : budget fixe, pose libre dans son camp. **Version minimale** — pas d'écran de composition d'armée, on choisit dans une liste de 10 unités.
+- **Deux classes seulement : Chasseur et Mage.** Ce sont les plus directement opposées sur la mécanique centrale — l'une ferme et pousse, l'autre s'échappe. C'est exactement le couple qui teste la boucle mat/évasion, au quart du coût d'équilibrage de quatre classes.
+- Deux joueurs sur la même machine, chacun son tour.
+
+### Exclu — explicitement
+- Tout art, animation, effet, son.
+- Le réseau. On ne débogue pas « jeu » et « réseau » en même temps.
+- Les comptes, la collection, le deckbuilder, le matchmaking, la progression.
+- L'attaque héros contre héros.
+- Les créatures spécifiques aux classes.
+- L'armure — elle arrive avec le Guerrier, hors MVP.
+- Les cartes légendaires et le mot-clé d'activation immédiate.
+- Le voleur et le guerrier.
+- L'horloge et les cadences.
+- Le mode solo et l'IA.
+- Le mobile.
+
+### Critère de réussite
+Deux personnes jouent trois parties d'affilée **et veulent en faire une quatrième**. Si le mat tombe par accident, ou s'il ne tombe jamais, on règle les chiffres — pas le code.
+
+---
+
+*Prochaines étapes : (1) jouer le MVP sur un vrai échiquier avec des jetons de papier pour caler les chiffres du §12 ; (2) en déduire les ADR au moment de bâtir.*
