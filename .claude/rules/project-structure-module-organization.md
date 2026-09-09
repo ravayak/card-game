@@ -20,6 +20,30 @@ planning-artifacts/       les epics
 implementation-artifacts/ les stories techniques
 ```
 
+## Dans le moteur : un dossier par domaine
+
+```
+packages/engine/src/
+  index.ts                  ce que le paquet expose (réexporte les dossiers)
+  no-dependencies.test.ts   le garde-fou, qui parle du paquet lui-même
+
+  board/                    Epic 1 — la géométrie
+    index.ts                le barillet du dossier
+    square.ts               la case : nom, numéro, coordonnées
+    text.ts                 le rendu texte d'un plateau
+    …                       square-set, tables, control, notation
+
+  match/                    Epic 2 — le tour, les activations, la mana, le mat
+  cards/                    Epic 3 — les sélecteurs et les effets
+```
+
+**Règles :**
+
+- **Jamais de fichier de code à la racine de `src/`**, hors `index.ts` et les tests qui portent sur le paquet lui-même.
+- **Un dossier = un domaine**, et il porte son `index.ts`. On importe `from './board'`, jamais `from './board/square'` depuis un autre dossier.
+- **Le test est à côté de ce qu'il teste** : `square.test.ts` près de `square.ts`.
+- **Un nom de fichier dit ce que le fichier fait.** `text.ts` et non `debug.ts`.
+
 ## Les frontières, à ne jamais franchir
 
 - **`packages/engine` n'importe rien.** Ni React, ni Legend State, ni Supabase, ni Babylon, ni le DOM. Aucune dépendance npm non plus. Un test le vérifie et échoue sinon.
