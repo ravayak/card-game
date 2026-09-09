@@ -6,8 +6,9 @@
  * (see ADR-02, "everything impure is injected").
  */
 import { FILE_COUNT, FILE_LETTERS, RANK_COUNT, type Square, squareOf } from './square';
+import type { SquareSet } from './square-set';
 
-/** Narrowest column a board is rendered with, so single-character cells stay readable. */
+/** Narrowest column a board is rendered with, so single-character squares stay readable. */
 const MIN_COLUMN_WIDTH = 2;
 
 /**
@@ -34,12 +35,12 @@ export function renderSquareNumbers(): string {
  * iterator without the board coming out wrong.
  */
 export function renderBoard(render: (square: Square) => string): string {
-  const cells = new Map<Square, string>();
+  const rendered = new Map<Square, string>();
   let width = MIN_COLUMN_WIDTH;
 
   for (let square = 0; square < FILE_COUNT * RANK_COUNT; square++) {
     const text = render(square);
-    cells.set(square, text);
+    rendered.set(square, text);
     width = Math.max(width, text.length);
   }
 
@@ -48,12 +49,26 @@ export function renderBoard(render: (square: Square) => string): string {
   for (let rank = RANK_COUNT - 1; rank >= 0; rank--) {
     const row: string[] = [];
     for (let file = 0; file < FILE_COUNT; file++) {
-      row.push(pad(cells.get(squareOf(file, rank)) as string, width));
+      row.push(pad(rendered.get(squareOf(file, rank)) as string, width));
     }
     lines.push(` ${rank + 1}  ${row.join(' ')}`);
   }
 
   return lines.join('\n');
+}
+
+/**
+ * The board with the squares of `set` marked, the way the PRD draws a control
+ * mask or a hero's escapes.
+ *
+ * ```
+ *      a  b  c  d  e  f  g  h
+ *  6   .  .  .  .  .  .  .  ×
+ *  5   .  .  .  .  .  .  .  ×
+ * ```
+ */
+export function renderSquareSet(set: SquareSet, inSet = '×', outOfSet = '.'): string {
+  return renderBoard((square) => (set.has(square) ? inSet : outOfSet));
 }
 
 function pad(text: string, width: number): string {

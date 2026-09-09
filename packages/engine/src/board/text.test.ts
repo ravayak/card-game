@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { renderBoard, renderSquareNumbers } from './text';
-import { SQUARE_COUNT, type Square, allSquares, fileOf, squareName } from './square';
+import { renderBoard, renderSquareNumbers, renderSquareSet } from './text';
+import { SquareSet } from './square-set';
+import { SQUARE_COUNT, type Square, allSquares, fileOf, squareFromName, squareName } from './square';
 
 describe('renderSquareNumbers', () => {
   const lines = renderSquareNumbers().split('\n');
@@ -74,5 +75,26 @@ describe('renderBoard', () => {
         expect(new Set(lines.map((line) => line.length)).size).toBe(1);
       }
     });
+  });
+});
+
+describe('renderSquareSet', () => {
+  it('marks the squares of the set and leaves the others', () => {
+    const lines = renderSquareSet(SquareSet.of(...['h4', 'h5', 'h6'].map(squareFromName))).split('\n');
+    expect(lines[0]).toBe('     a  b  c  d  e  f  g  h');
+    expect(lines[3]).toBe(' 6   .  .  .  .  .  .  .  ×');
+    expect(lines[4]).toBe(' 5   .  .  .  .  .  .  .  ×');
+    expect(lines[5]).toBe(' 4   .  .  .  .  .  .  .  ×');
+    expect(lines[6]).toBe(' 3   .  .  .  .  .  .  .  .');
+  });
+
+  it('draws an empty set and a full one', () => {
+    expect(renderSquareSet(SquareSet.empty())).not.toContain('×');
+    expect(renderSquareSet(SquareSet.full())).not.toContain('.');
+  });
+
+  it('lets the caller choose the marks', () => {
+    const lines = renderSquareSet(SquareSet.of(squareFromName('a1')), 'X', '_').split('\n');
+    expect(lines[8]).toBe(' 1   X  _  _  _  _  _  _  _');
   });
 });

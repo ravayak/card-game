@@ -1,4 +1,19 @@
-export { renderBoard, renderSquareNumbers } from './text';
+export {
+  DIAGONAL,
+  DIRECTIONS,
+  ORTHOGONAL,
+  areAligned,
+  between,
+  distance,
+  neighbors,
+  orthogonalNeighbors,
+  ray,
+  rayFrom,
+  step,
+  type Direction,
+} from './geometry';
+export { renderBoard, renderSquareNumbers, renderSquareSet } from './text';
+export { SquareSet } from './square-set';
 export {
   FILE_COUNT,
   FILE_LETTERS,
