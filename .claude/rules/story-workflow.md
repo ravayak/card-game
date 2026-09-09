@@ -30,7 +30,7 @@
 4. **Écrire le compte rendu** — obligatoire, voir ci-dessous.
 5. **S'arrêter et rendre compte.** Ni commit, ni statut DONE.
 6. L'utilisateur relit, éventuellement via `/review-story <n>`.
-7. **DONE seulement quand l'utilisateur le dit.**
+7. **DONE quand la review est close** — ou, sans review, quand l'utilisateur le dit.
 
 ## Le compte rendu de développement — obligatoire
 
@@ -58,12 +58,12 @@ Juste sous le titre de la story :
 | 🔨 **EN COURS** | Validée, en cours d'implémentation |
 | ✅ **DONE** | Terminée **et acceptée par l'utilisateur**, avec la date |
 
-**Une story ne passe DONE que lorsque l'utilisateur l'a dit.** Jamais parce que le code compile, que les tests passent ou que le travail semble fini.
+**Une story ne passe DONE ni parce que le code compile, ni parce que les tests passent.** Il lui faut soit une **review close**, soit le feu vert explicite de l'utilisateur.
 
 ## Deux interdits
 
 - **Ne jamais stager ni commiter sans demande explicite et actuelle de l'utilisateur.** Valider un travail (« go pour la story », « ça me va ») autorise à écrire du code, rien d'autre. Un `/stage-commit` couvre son lot, jamais le suivant.
-- **Ne jamais marquer DONE de sa propre initiative.**
+- **Ne jamais marquer une story DONE sans review close ni accord explicite.**
 
 ## Traiter une review — et la clore
 
@@ -81,11 +81,15 @@ Une fois **tous** les constats traités, **marquer le rapport `REVIEW-STORY-<n>.
 
 **Les trois fichiers d'une story portent un statut**, chacun juste sous son titre :
 
-| Fichier | Qui décide du ✅ DONE |
+| Fichier | Quand il passe ✅ DONE |
 |---|---|
-| `STORY-<n>.md` | **L'utilisateur**, et lui seul |
-| `REVIEW-STORY-<n>.md` | **Automatique**, dès que tous les constats sont traités |
-| `HANDOVER-STORY-<n>.md` | **Automatique**, en même temps que la review — avec l'état final mesuré |
+| `REVIEW-STORY-<n>.md` | dès que **tous les constats sont traités** |
+| `HANDOVER-STORY-<n>.md` | en même temps que la review, avec l'état final mesuré |
+| `STORY-<n>.md` | **dès que sa review est DONE** |
+
+**Une story relue et dont tous les constats sont traités est terminée.** C'est le critère, posé par l'utilisateur le 2026-09-09 : la review close *est* l'acceptation.
+
+⚠️ **Une story qui n'a pas été relue ne passe jamais DONE toute seule.** Sans review, c'est l'utilisateur qui décide, et lui seul.
 
 **Aucun des trois ne doit rester sans statut.** Un compte rendu sans statut laisse croire que le travail est encore en cours.
 
