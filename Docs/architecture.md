@@ -54,6 +54,27 @@ Arguments de second rang, toujours vrais : développeur solo (une base de code, 
 **Pourquoi.** C'est le modèle de scalachess (une `Position` immuable, un `Move` qui porte sa position `after`). Il rend trois choses triviales : tester exhaustivement, simuler un coup sur une copie pour vérifier s'il sauve le héros (la recherche de mat, ADR-11), et plus tard synchroniser par le réseau (un état est une valeur qu'on envoie). Et il garantit que le moteur tourne partout où on en aura besoin (ADR-09).
 **Écarté.** État mutable avec annulation (« make/unmake ») : plus rapide, inutile ici, et source classique de bugs.
 
+### Tout ce qui est impur est injecté
+
+Le moteur ne doit **jamais** aller chercher quoi que ce soit à l'extérieur. Trois tentations reviennent toujours dans un moteur de jeu ; les trois se traitent par injection.
+
+| Tentation | Ce qu'on fait à la place |
+|---|---|
+| Charger les cartes depuis un fichier | On les **injecte**. `packages/cards` est du JSON ; c'est l'application ou le serveur qui le lit et le passe au moteur |
+| Écrire dans la console pour déboguer | Le moteur **renvoie une chaîne**, l'appelant l'affiche |
+| Tirer au hasard, lire l'heure | On **injecte** le tirage et l'horloge |
+
+Le troisième point n'est pas qu'une question de propreté. Un moteur qui appelle lui-même `Math.random()` ou `Date.now()` est **impossible à rejouer** : le même enchaînement d'actions donne deux parties différentes. En injectant les deux, une partie se rejoue à l'identique — ce qui compte pour tester la recherche de mat (ADR-11), pour les replays, et pour reproduire un bug qu'un joueur signale.
+
+**Deux garde-fous structurels, deux périmètres.**
+
+- **Les globales, tenues par la compilation.** `packages/engine/tsconfig.json` déclare `"lib": ["ES2022"]` et `"types": []` : ni DOM, ni Node. `document`, `window`, `console`, `process` **n'existent pas** pour le compilateur, et `npm run typecheck:engine` échoue si on les emploie.
+- **Les imports, tenus par un test.** La compilation ne les couvre **pas** : `import { expect } from 'vitest'` dans le moteur passerait `typecheck:engine` sans broncher, la bibliothèque se résolvant depuis la racine. Et le manifeste du paquet reste vide par construction, l'outillage vivant à la racine. C'est donc un test qui lit les imports de chaque fichier de production et refuse tout ce qui ne commence pas par `.`.
+
+Les deux ensemble ferment la porte. Séparés, chacun laisse passer ce que l'autre attrape.
+
+Babylon.js ne remet rien de tout ça en cause : il vit dans `apps/web`. Le moteur produit un état, le composant Plateau le dessine (ADR-06). Le moteur ne saura jamais qu'un écran existe.
+
 ---
 
 ## ADR-03 · Bitboards en `BigInt` — **ACTÉ**
@@ -341,6 +362,8 @@ Le moteur produit un état complet à chaque action ; l'interface le range dans 
 
 ## Journal
 
+- **2026-09-09** — ADR-02 corrigé après relecture de la story 1.1 : la compilation ne tient que les **globales**, pas les **imports**. La promesse était plus forte que la preuve ; un second garde-fou, par test, couvre les imports.
+- **2026-09-09** — ADR-02 : « tout ce qui est impur est injecté » (cartes, affichage, hasard, horloge), et le garde-fou structurel `lib: ["ES2022"], types: []` qui fait échouer la compilation plutôt que de compter sur la vigilance.
 - **2026-09-09** — ADR-07 complété : un dépôt, trois déploiements séparés (Vercel, hôte Node permanent, CLI Supabase) et les conséquences (`transpilePackages`, compilation nécessaire pour le serveur Colyseus).
 - **2026-09-08** — ADR-12 : noté ce que coûterait un passage à de vrais modèles 3D (rien côté architecture ; migration possible unité par unité grâce à la couche verbe → visuel).
 - **2026-09-08** — ADR-06 corrigé : le DOM n'est **pas** un candidat pour le rendu final. La cible est un plateau illustré en volume avec figurines 2D (Babylon) ; le DOM est la version 1, éventuellement conservée en variante légère. Ce qui reste ouvert : Babylon ou Three, l'ampleur du volume et des effets.
