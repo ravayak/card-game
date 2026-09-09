@@ -76,7 +76,7 @@ Les onze constats de [REVIEW-STORY-1.1.md](REVIEW-STORY-1.1.md) sont traités.
 | 1 🟠 | `allSquares()` pouvait mentir | Un test épingle son **contenu** : `toEqual([...Array(64).keys()])` |
 | 2 🟠 | La mesure de largeur de `renderBoard` non éprouvée | Trois tests : une case large **au milieu** du plateau, des cases d'un seul caractère, et l'égalité de longueur de toutes les lignes sur quatre formes de cellules |
 | 3 🟠 | Le garde-fou ne lisait que le manifeste | Nouveau test qui **lit les imports** de tous les fichiers de production et refuse tout ce qui ne commence pas par `.`. Et `packages/engine/tsconfig.json` exclut désormais les tests, pour que `typecheck:engine` ne juge que le code livré |
-| 4 🟠 | `cell`, mot interdit par le glossaire | `renderGrid(cell)` devient **`renderBoard(render)`**, paramètre typé `Square`. Plus aucune occurrence de `cell`, `tile` ou `case` dans le code |
+| 4 🟠 | `cell`, mot interdit par le glossaire | `renderGrid(cell)` devient **`renderBoard(render)`**, paramètre typé `Square`. ⚠️ **Correction incomplète, rattrapée en story 1.2** : quatre occurrences de `cells` subsistaient dans `text.ts` (une variable locale et un commentaire), que la review 1.2 a relevées. Mon affirmation « plus aucune occurrence » était fausse, et la review 1.1 a été close sur cette base |
 | 5 🟠 | `Docs/commandes.md` prescrivait `src/debug.ts` | Corrigé en `src/board/text.ts` |
 | 6 🟡 | Chemin d'exemple obsolète dans la doc | Corrigé en `src/board/square.test.ts`, et **relancé** : 14 tests passent |
 | 7 🟡 | Messages d'erreur non vérifiés | Quatre assertions sur le **contenu** des messages, plus 3 entrées invalides supplémentaires |

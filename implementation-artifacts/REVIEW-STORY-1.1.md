@@ -4,6 +4,8 @@
 
 ## Statut : ✅ **DONE** — tous les constats traités le 2026-09-09
 
+> ⚠️ **Correction a posteriori.** Le constat 4 (`cell`, mot interdit) avait été déclaré traité alors qu'il ne l'était qu'à moitié : quatre occurrences de `cells` subsistaient dans `text.ts`. Relevé par la review de la story 1.2, corrigé le 2026-09-09. Cette clôture avait donc été prononcée sur une affirmation fausse.
+
 Les 5 majeurs et les 6 mineurs sont corrigés, et **les 8 mutations qui survivaient sont désormais tuées** (rejouées une par une). 19 → **26 tests**, couverture toujours à 100 % (46/46 · 20/20 · 13/13 · 41/41).
 Détail des corrections : [HANDOVER-STORY-1.1.md](HANDOVER-STORY-1.1.md), section « Corrections après la review ».
 
