@@ -22,8 +22,12 @@
 | `npm run show-board` | Affiche le plateau avec les **numéros** de cases (défaut) |
 | `npm run show-board numbers` | Idem, explicitement |
 | `npm run show-board names` | Affiche le plateau avec les **noms** de cases (`a1`…`h8`) |
+| `npm run show-board set <cases>` | Marque d'un `×` les cases données, séparées par des virgules |
+| `npm run show-board neighbors <case>` | Les cases qui touchent celle-là — 8 au centre, 3 dans un coin |
+| `npm run show-board between <a> <b>` | Les cases strictement entre deux cases alignées |
+| `npm run show-board ray <a> <b>` | La ligne entière passant par deux cases |
 
-Aucune commande n'accepte d'autre paramètre que ceux listés ci-dessus. `show-board` refuse tout argument inconnu et sort en code 1.
+Aucune commande n'accepte d'autre paramètre que ceux listés ci-dessus. **Chaque vue de `show-board` déclare combien d'arguments elle attend** ; en donner trop ou trop peu, nommer une vue inconnue ou une case invalide donne un message et un **code de sortie 1**.
 
 **Passer des options :** `npm run <commande> -- <options>`. Le `--` sépare ce qui est pour npm de ce qui est pour la commande. Il est facultatif quand l'option ne commence pas par un tiret (`npm run show-board names` marche), mais **obligatoire dès qu'il y a un tiret** (`npm test -- -t "coins"`).
 
@@ -174,11 +178,71 @@ npm run show-board names      # les noms de cases
 
 `names` — la même grille en notation d'échecs, pour vérifier la correspondance.
 
-Un argument inconnu affiche l'erreur et sort en code 1 :
+`set <cases>` — marque d'un `×` les cases que tu donnes, séparées par des virgules. C'est ce qui permet de **voir un ensemble de cases** : une zone de contrôle, les fuites d'un héros, une ligne de tir.
+
+```
+$ npm run show-board set h4,h5,h6
+     a  b  c  d  e  f  g  h
+ 8   .  .  .  .  .  .  .  .
+ 7   .  .  .  .  .  .  .  .
+ 6   .  .  .  .  .  .  .  ×
+ 5   .  .  .  .  .  .  .  ×
+ 4   .  .  .  .  .  .  .  ×
+ 3   .  .  .  .  .  .  .  .
+ 2   .  .  .  .  .  .  .  .
+ 1   .  .  .  .  .  .  .  .
+```
+
+`neighbors <case>` — les cases qui touchent celle donnée. Elle est marquée `⊙`, ses voisines `×`. C'est la vue qui montre **pourquoi le bord tue** :
+
+```
+$ npm run show-board neighbors d4          $ npm run show-board neighbors a1
+     a  b  c  d  e  f  g  h                     a  b  c  d  e  f  g  h
+ 5   .  .  ×  ×  ×  .  .  .                 3   .  .  .  .  .  .  .  .
+ 4   .  .  ×  ⊙  ×  .  .  .                 2   ×  ×  .  .  .  .  .  .
+ 3   .  .  ×  ×  ×  .  .  .                 1   ⊙  ×  .  .  .  .  .  .
+
+        8 voisines                                 3 voisines
+```
+
+`between <a> <b>` — les cases strictement entre deux cases alignées, celles où l'on peut s'interposer. Les deux extrémités sont marquées `⊙`.
+
+```
+$ npm run show-board between h1 h5
+ 5   .  .  .  .  .  .  .  ⊙
+ 4   .  .  .  .  .  .  .  ×
+ 3   .  .  .  .  .  .  .  ×
+ 2   .  .  .  .  .  .  .  ×
+ 1   .  .  .  .  .  .  .  ⊙
+```
+
+`ray <a> <b>` — la ligne entière qui passe par les deux cases, jusqu'aux bords.
+
+> Si les deux cases **ne sont pas alignées**, `between` et `ray` dessinent une grille vide et sortent en **code 0**. Ce n'est pas une erreur : « aucune ligne ne les relie » est une réponse.
+
+Toute erreur affiche son message et sort en **code 1** :
 
 ```
 $ npm run show-board zzz
-unknown view: zzz (expected "numbers" or "names")
+unknown view: zzz (expected numbers, names, set, neighbors, between, ray)
+
+$ npm run show-board set z9
+not a square name: "z9" (expected a1 to h8, lowercase)
+
+$ npm run show-board set
+the "set" view takes 1 argument, got 0 — for example: npm run show-board set h4,h5,h6
+
+$ npm run show-board set ,,
+the "set" view needs squares, for example: npm run show-board set h4,h5,h6
+
+$ npm run show-board names extra
+the "names" view takes 0 arguments, got 1 — for example: npm run show-board names
+
+$ npm run show-board neighbors
+the "neighbors" view takes 1 argument, got 0 — for example: npm run show-board neighbors d4
+
+$ npm run show-board between h1
+the "between" view takes 2 arguments, got 1 — for example: npm run show-board between h1 h5
 ```
 
 > **Cette commande grandira.** À la story 1.5, elle affichera une position complète — unités, terrain, cases contrôlées, échec — lue depuis une ligne de notation. Les vues s'ajouteront ici au fur et à mesure.
