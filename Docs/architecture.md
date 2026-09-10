@@ -2,7 +2,7 @@
 
 > **Source de vérité** pour tous les choix techniques du projet. Une section par décision, façon ADR : *décision · pourquoi · ce qu'on a écarté*.
 > **ACTÉ** = stable · **OUVERT** = à trancher, avec ses critères et la phase où on tranche.
-> Le *jeu* est décrit dans [PRD.md](PRD.md), le catalogue dans [pool-gris.md](pool-gris.md) et [classes.md](classes.md). L'étude qui fonde plusieurs choix ci-dessous : [../planning-artifacts/etude-lichess.md](../planning-artifacts/etude-lichess.md).
+> Le *jeu* est décrit dans [PRD.md](PRD.md), le catalogue dans [cartes-communes.md](cartes-communes.md) et [classes.md](classes.md). L'étude qui fonde plusieurs choix ci-dessous : [../planning-artifacts/etude-lichess.md](../planning-artifacts/etude-lichess.md).
 > Le document « Concevoir un Hearthstone 2 » est une **recherche** : ce qu'il liste (Phaser, PixiJS…) sont des options envisagées, pas des décisions. Les décisions sont ici.
 
 ---
@@ -266,7 +266,7 @@ Le vrai obstacle n'est pas là : modéliser, gréer et animer un personnage 3D p
 
 ## ADR-15 · Le terrain : une couche de premier rang, trois masques distincts — **ACTÉ** (mécaniques riches repoussées)
 
-**Contexte.** Le pool gris contient déjà du terrain (Barricade, Herse, Tour de guet). Une mécanique plus riche est envisagée **plus tard** — cases qui abîment, qui améliorent, qui coûtent double, tuiles de ressource. On ne l'implémente pas, on fait en sorte qu'elle n'exige aucune réécriture.
+**Contexte.** Les cartes communes contient déjà du terrain (Barricade, Herse, Tour de guet). Une mécanique plus riche est envisagée **plus tard** — cases qui abîment, qui améliorent, qui coûtent double, tuiles de ressource. On ne l'implémente pas, on fait en sorte qu'elle n'exige aucune réécriture.
 
 **Audit d'OpenDuelyst (code lu le 2026-09-08).** `CardType` = `Card · Entity · Unit · Spell · Tile · Artifact` : **la tuile est un type de carte de premier rang**. Le plateau tient trois listes séparées (`_private.units`, `_private.tiles`, `_private.spells`) et expose `getTileAtPosition(pos)`. Et `Tile extends Entity` : même classe de base qu'une unité, donc **modificateurs, déclencheurs et auras s'y appliquent sans second système**. Champs révélateurs : `isObstructing`, `depleted` / `dieOnDepleted` (tuile consommable), `canBeDispelled`, `occupant` (l'unité qui se tient dessus). En jeu : tuiles de mana consommées au premier passage, et *Shadow Creep* qui abîme l'occupant et peut recouvrir une tuile de mana. Une tuile par case, la nouvelle remplace l'ancienne.
 **Ce que Duelyst ne fait pas :** aucun terrain statique. `battleMapTemplate.coffee` ne contient que de la météo (pluie, neige, nuages) — zéro logique de jeu. Le plateau est toujours une grille 9×5 vide et identique. **Toute leur richesse de terrain vient des cartes**, jamais du plateau. Leçon reprise telle quelle : c'est le chemin le moins cher.
@@ -326,7 +326,7 @@ Ce n'est pas du terrain, et le confondre avec du terrain serait une faute de con
 
 **Décision — la signature qui rend tout possible.**
 
-> **Le contrôle d'une unité dépend de la case où elle se tient.** `contrôleDe(unité, plateau)`, jamais `contrôleDe(unité, occupation)`.
+> **Le contrôle d'une unité dépend de la case où elle se tient.** `controlOf(unit, board)`, jamais `controlOf(unit, occupied)`.
 
 **Décision — l'ordre de calcul, figé :**
 1. **caractéristiques effectives** = base de la carte + modificateurs du terrain occupé + auras (Banneret) + sorts (Œil du chasseur) ;
@@ -378,7 +378,7 @@ Le moteur produit un état complet à chaque action ; l'interface le range dans 
 
 ## Ordre de construction (phases du récap §13, précisées)
 
-1. **Noyau géométrique** — `SquareSet`, tables, `contrôleDe(unité, plateau)`, `Board` et ses **trois masques** (ADR-15), déplacement en budget, caractéristiques effectives avant contrôle. Pur, testé. *Epic 1.*
+1. **Noyau géométrique** — `SquareSet`, tables, `controlOf(unit, board)`, `Board` et ses **trois masques** (ADR-15), déplacement en budget, caractéristiques effectives avant contrôle. Pur, testé. *Epic 1.*
 2. **Règles de partie** — `Position`, activations, cristaux, échec, acculé, mat (ADR-11), crochets de classe, notation. *Epic 2.*
 3. **Cartes** — vocabulaire des sélecteurs et effets, les 20 communes + 12 sorts en JSON. *Epic 3.*
 4. **Application et plateau** — monorepo, app `with-supabase`, composant Plateau en DOM, panneau de réglages, partie locale à deux. *Epic 4.*
@@ -394,7 +394,7 @@ Le moteur produit un état complet à chaque action ; l'interface le range dans 
 - **2026-09-08** — ADR-12 : noté ce que coûterait un passage à de vrais modèles 3D (rien côté architecture ; migration possible unité par unité grâce à la couche verbe → visuel).
 - **2026-09-08** — ADR-06 corrigé : le DOM n'est **pas** un candidat pour le rendu final. La cible est un plateau illustré en volume avec figurines 2D (Babylon) ; le DOM est la version 1, éventuellement conservée en variante légère. Ce qui reste ouvert : Babylon ou Three, l'ampleur du volume et des effets.
 - **2026-09-08** — ADR-16 : Legend State pour l'état de l'interface, dans `apps/web` seulement. Le moteur reste sans dépendance.
-- **2026-09-08** — ADR-15 étendu au terrain qui confère bonus et malus (marais, forêt, colline) : `contrôleDe(unité, plateau)` et l'ordre *caractéristiques effectives → contrôle → échec → mat* actés, vocabulaire illustré, règles de symétrie et de petitesse des effets sur le contrôle.
+- **2026-09-08** — ADR-15 étendu au terrain qui confère bonus et malus (marais, forêt, colline) : `controlOf(unit, board)` et l'ordre *caractéristiques effectives → contrôle → échec → mat* actés, vocabulaire illustré, règles de symétrie et de petitesse des effets sur le contrôle.
 - **2026-09-08** — ADR-15 : audit terrain d'OpenDuelyst (tuiles = entités de premier rang ; aucun terrain statique). Trois masques actés — occupation / blocage de déplacement par camp / blocage de vue — plus le déplacement en budget. Mécaniques riches repoussées, mais sans dette.
 - **2026-09-07** — ADR-14 : le son, couche événement → son sur Web Audio, synthèse pour le MVP.
 - **2026-09-07** — ADR-09 : **Colyseus acté**, boardgame.io écarté (maintenance inactive). ADR-12 : documenté l'entrée des assets 2D dans Babylon (SpriteManager / SpritePackedManager + JSON TexturePacker / SpriteMap).
@@ -422,7 +422,7 @@ Le moteur produit un état complet à chaque action ; l'interface le range dans 
 
 **Décision — deux pools étanches, deux moments.** Le pool **gris** s'achète à l'installation avec un stock de cristaux gris perdu ensuite ; les cartes **de couleur** se piochent et se payent en cristaux consacrés. Le gris n'entre jamais dans le deck, la couleur ne s'achète jamais à l'installation. Cette étanchéité est ce qui empêche une carte grise chère de devenir le socle commun de tous les decks — le défaut historique de Hearthstone.
 
-**Décision — le verrouillage par classe remplace tout quota.** Une carte appartient à une case **classe × couleur** ; « Prêtre blanc » et « Druide blanc » n'ont aucune carte en commun. Deux classes jouant la même couleur ne peuvent donc pas converger, sans qu'aucune règle n'ait à l'interdire. Le seul quota qui reste probablement nécessaire porte sur le pool gris (PRD §12).
+**Décision — le verrouillage par classe remplace tout quota.** Une carte appartient à une case **classe × couleur** ; « Prêtre blanc » et « Druide blanc » n'ont aucune carte en commun. Deux classes jouant la même couleur ne peuvent donc pas converger, sans qu'aucune règle n'ait à l'interdire. Le seul quota qui reste probablement nécessaire porte sur les cartes communes (PRD §12).
 
 **Ce qu'on ne reprend pas de Magic, et pourquoi.**
 
