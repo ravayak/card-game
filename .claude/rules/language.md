@@ -28,12 +28,14 @@ function controlOf(unit: Unit, board: Board): SquareSet { … }
 ```
 
 ```json
-// ❌                              // ✅
-{ "nom": "Archer",                 { "id": "archer",
-  "portee": 4,                       "range": 4,
-  "forme": "rayon",                  "shape": "ray",
-  "cout": { "points": 19 } }         "cost": { "points": 19, "mana": 3 } }
+// ❌ des clés en français, et le nom affiché dans la donnée
+{ "nom": "Archer", "portee": 4, "forme": "rayon", "cout": { "points": 19 } }
+
+// ✅ la même carte : un id anglais stable, des clés anglaises, un coût par couleur
+{ "id": "archer", "range": 4, "shape": "ray", "cost": { "generic": 3 } }
 ```
+
+**Chaque carte des catalogues porte son `id` anglais, dès le document de conception.** [`Docs/pool-gris.md`](../../Docs/pool-gris.md) et [`Docs/classes.md`](../../Docs/classes.md) sont écrits en français, mais leur colonne `id` est la donnée : c'est elle qui partira en JSON à l'Epic 3. Une carte ajoutée à un catalogue **sans son `id`** est une carte incomplète — sinon quelqu'un l'inventera plus tard à partir du nom français, et deux traductions du même mot donneront deux identifiants.
 
 **Ce qu'un script affiche est en anglais.** `npm run show-board` est un outil de développement, pas un écran de jeu : ses messages d'erreur, ses légendes et ses en-têtes sont dans la langue du code. Mélanger les deux dans une même commande — un message d'erreur en anglais sous une légende en français — donne une sortie qui ne ressemble à rien. *(Tranché le 2026-09-10, constat 11 de la review 1.4.)*
 
@@ -62,6 +64,12 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | ligne de vue | `sight` |
 | bloquer les rayons | `blocksSight` |
 | bloquer le déplacement | `blocksMovement` |
+| position *(ce qu'il y a sur le plateau à un instant)* | `position` |
+| placement *(une case et ce qui s'y trouve)* | `placement` |
+| notation *(l'écriture textuelle d'une position)* | `notation` |
+| objet *(ce que la case cache)* | `item` |
+| piège *(un objet de case, qui paralyse)* | `trap` |
+| forme canonique *(l'unique écriture d'une position donnée)* | `canonical` |
 | ne bloque personne | `blocksMovement: BLOCKS_NOBODY` |
 | bloque tout le monde | `blocksMovement: BLOCKS_EVERYBODY` |
 | bloque les ennemis | `blocksMovement: BLOCKS_ENEMIES` |
@@ -95,6 +103,12 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | unité | `unit` |
 | minion | `minion` |
 | classe | `class` *(attention au mot réservé : préférer `heroClass`)* |
+| guerrier · mage · chasseur · voleur | `warrior` · `mage` · `hunter` · `thief` |
+| prêtre · druide | `priest` · `druid` |
+
+> ⚠️ **Deux « pièges » différents, et il ne faut pas les confondre.** Le **`trap`** est un **objet de case** (§3.1 du PRD) : il est posé sur le plateau, il paralyse, il disparaît. Le **`snare`** est la **carte du Chasseur** : elle tue le premier minion ennemi qui entre sur une case de son camp. Même mot en français, deux notions distinctes — d'où deux identifiants.
+| blanc · noir · vert | `white` · `black` · `green` |
+| inerte *(ne bouge ni n'attaque, mais contrôle toujours)* | `inert` |
 | armure | `armor` |
 | garde | `guard` |
 | tireur | `shooter` |
@@ -103,21 +117,28 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 ### Les économies
 | Français | Anglais |
 |---|---|
-| mana | `mana` |
+| cristal | `crystal` |
+| consacrer / consécration | `consecrate` |
+| couleur | `color` |
+| gris / incolore | `generic` |
+| pool *(les cartes d'une case classe × couleur)* | `pool` |
 | activation | `activation` |
-| point de déploiement | `deploymentPoint` |
-| déploiement | `deployment` |
+| installation *(le tour zéro)* | `setup` |
 | liste d'armée | `army` |
 | main | `hand` |
 | pioche / piocher | `deck` / `draw` |
 | plafond d'unités | `unitCap` |
 | coût de déplacement | `moveCost` |
 
+> ⚠️ **Le mot « mana » n'existe plus.** La ressource s'appelle **cristal** — `crystal`. On ne consacre pas un liquide : un joueur possède un nombre entier de cristaux dont **chacun porte une couleur** (ADR-17). De même, « point de déploiement » disparaît : c'est un **cristal gris**, disponible au seul tour d'installation.
+>
+> ⚠️ **« Set commun » est le pool gris.** Un seul mot : `generic`. C'est le **seul** pool partagé entre les classes ; tout le reste appartient à une case classe × couleur.
+
 ### Les cartes
 | Français | Anglais |
 |---|---|
 | carte | `card` |
-| set commun | `commonSet` |
+| pool gris | `generic` |
 | sort | `spell` |
 | cible / sélecteur | `target` |
 | effet | `effect` |

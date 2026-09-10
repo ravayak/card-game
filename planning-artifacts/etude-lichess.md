@@ -127,7 +127,7 @@ Quatre couches, chacune immuable, chacune ignorant celle du dessus :
 | Couche | Contient | Notre équivalent |
 |---|---|---|
 | **`Board`** | Les bitboards par couleur et par rôle, `occupied`. Sait `attackers()`, `pieceAt()`, `put/move/take` | Le plateau : unités, occupation, terrain, **contrôle** |
-| **`Position`** | Board + trait + variante + historique. Sait `legalMoves`, `check`, `checkMate`, `end`, `winner` | La situation : plateau + tour + mana + activations restantes + classes |
+| **`Position`** | Board + trait + variante + historique. Sait `legalMoves`, `check`, `checkMate`, `end`, `winner` | La situation : plateau + tour + cristaux + activations restantes + classes |
 | **`Move`** | Un coup **avec la position résultante** (`after`). Valeur immuable, rejouable | Notre action → événements + nouvel état |
 | **`Game`** | Position + liste des coups + horloge | La partie |
 
@@ -161,7 +161,7 @@ interface Context {
 
 et le mat s'écrit `checkers.nonEmpty() && !hasDests(ctx)`, où `hasDests` s'arrête au premier coup légal trouvé — pas besoin de tous les générer pour savoir qu'il en existe un.
 
-Notre `Context` à nous : `héros`, `contrôleurs` (les unités ennemies qui contrôlent la case du héros), `contrôle_ennemi` (le masque global), `activations_restantes`, `mana`. Calculé une fois, passé partout.
+Notre `Context` à nous : `héros`, `contrôleurs` (les unités ennemies qui contrôlent la case du héros), `contrôle_ennemi` (le masque global), `activations_restantes`, `cristaux`. Calculé une fois, passé partout.
 
 *(GPL-3 : on s'inspire du découpage, on n'ouvre pas le fichier pendant qu'on écrit le nôtre.)*
 
@@ -224,7 +224,7 @@ Aperçu — le plan détaillé vient dans un second temps.
 3. **Tables précalculées** : voisines (8 directions), `between`, `ray`. Calculées au démarrage, en quelques millisecondes.
 4. **`controlOf(unité, occupation) → SquareSet`** — la boucle `slidingAttacks` avec forme de portée (rayon, cône, croix, mêlée), orientation, portée max. Une fonction, toutes les unités.
 5. **`Board`** immuable : unités par camp, occupation, terrain, et le **contrôle par camp** dérivé.
-6. **`Position`** immuable : board + tour + mana + activations + classes. Expose `enÉchec`, `fuites`, `acculé`, `résolutions()`, `mat`.
+6. **`Position`** immuable : board + tour + cristaux + activations + classes. Expose `enÉchec`, `fuites`, `acculé`, `résolutions()`, `mat`.
 7. **Crochets de classe** (`Variant`) : les quatre traits de héros, plus les réglages numériques, injectés et remplaçables à chaud.
 8. **Générateur de résolutions** : les cinq familles du §2.3, puis les paires d'activations. `mat = enÉchec && résolutions.isEmpty`.
 9. **Notation textuelle** des positions, pour que chaque test tienne en une ligne.

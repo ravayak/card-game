@@ -4,7 +4,7 @@
 
 Écrire la partie du moteur qui répond à **une seule question** : *quelles cases sont contrôlées, et le héros peut-il encore aller quelque part ?*
 
-Pas de tour, pas de mana, pas de cartes. Juste la géométrie.
+Pas de tour, pas de cristaux, pas de cartes. Juste la géométrie.
 
 ## Pourquoi elle passe en premier
 
@@ -24,7 +24,7 @@ Elle se teste entièrement **sans interface et sans base de données**, en ligne
 
 ## Ce qui n'y est pas
 
-Le tour et les activations · la mana et la pioche · les cartes · la recherche de mat · les classes · toute interface · Supabase.
+Le tour et les activations · les cristaux et la pioche · les cartes · la recherche de mat · les classes · toute interface · Supabase.
 
 ## Ce dont elle dépend
 
@@ -76,3 +76,5 @@ Plus : la Herse bloque l'ennemi et pas son propriétaire, la Barricade coupe un 
 - **1.7** — Le contrôle d'une unité, à partir de la case où elle se tient
 - **1.8** — Contrôle par camp, échec, cases de fuite, acculé
 - **1.9** — Les positions de référence du PRD en tests
+
+> **Ce que les couleurs (ADR-17) changent ici : rien.** Cette epic est de la géométrie pure — cases, ensembles, plateau, notation, portées, contrôle, échec. Aucune de ses stories ne connaît une carte, une couleur ou un cristal. Le troisième contenu d'une case, l'**objet** (PRD §3.1), s'ajoutera au `Board` comme une troisième carte de cases, **sans masque nouveau** et sans reprendre une ligne de ce qui est écrit — voir l'amendement de l'ADR-15.

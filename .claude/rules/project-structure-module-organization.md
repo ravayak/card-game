@@ -37,7 +37,7 @@ packages/engine/src/
     text.ts                 le rendu texte d'un plateau
     …                       square-set, tables, control, notation
 
-  match/                    Epic 2 — le tour, les activations, la mana, le mat
+  match/                    Epic 2 — le tour, les activations, les cristaux, le mat
   cards/                    Epic 3 — les sélecteurs et les effets
 ```
 

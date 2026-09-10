@@ -2,7 +2,7 @@
 
 > **Source de vérité** pour tous les choix techniques du projet. Une section par décision, façon ADR : *décision · pourquoi · ce qu'on a écarté*.
 > **ACTÉ** = stable · **OUVERT** = à trancher, avec ses critères et la phase où on tranche.
-> Le *jeu* est décrit dans [PRD.md](PRD.md), le catalogue dans [set-commun.md](set-commun.md) et [classes.md](classes.md). L'étude qui fonde plusieurs choix ci-dessous : [../planning-artifacts/etude-lichess.md](../planning-artifacts/etude-lichess.md).
+> Le *jeu* est décrit dans [PRD.md](PRD.md), le catalogue dans [pool-gris.md](pool-gris.md) et [classes.md](classes.md). L'étude qui fonde plusieurs choix ci-dessous : [../planning-artifacts/etude-lichess.md](../planning-artifacts/etude-lichess.md).
 > Le document « Concevoir un Hearthstone 2 » est une **recherche** : ce qu'il liste (Phaser, PixiJS…) sont des options envisagées, pas des décisions. Les décisions sont ici.
 
 ---
@@ -84,7 +84,7 @@ Babylon.js ne remet rien de tout ça en cause : il vit dans `apps/web`. Le moteu
 **`BigInt` plutôt que deux `int32`** (méthode chessops) : plus lisible, un seul nombre ; plus lent, mais on évalue une position par clic, pas un million par seconde. Lisibilité d'abord.
 **Et si le nombre de joueurs grossit ?** Ordre de grandeur : calculer le contrôle d'une position complète, c'est quelques centaines d'opérations ; la recherche de mat (ADR-11), quelques centaines de positions simulées — au pire quelques millisecondes par action, une trentaine d'actions par partie. Mille parties simultanées à une action toutes les trente secondes font ~30 actions par seconde : une fraction d'un cœur. Et la charge est **parallèle par nature**, chaque partie étant un calcul indépendant — passer à l'échelle est une question d'hôte serveur (ADR-09), pas de représentation.
 **Réversible.** `SquareSet` est une classe de ~100 lignes derrière une interface stable. Si un jour la mesure disait le contraire, on la réécrit en deux `int32` sans toucher au reste, la suite de tests garantissant le comportement.
-**Comprendre le détail.** Pourquoi un `BigInt` et pas un `Number`, et le seul piège qu'il apporte : [arithmetique-binaire / utilisation du BigInt](arithmétique%20binaire/utilisation-du-big-int.md). Les opérateurs binaires eux-mêmes, avec leurs formules : [arithmetique-binaire / opérations binaires](arithmétique%20binaire/operations-binaires.md).
+**Comprendre le détail.** Pourquoi un `BigInt` et pas un `Number`, et le seul piège qu'il apporte : [arithmetique-binaire / utilisation du BigInt](arithmetique-binaire/utilisation-du-big-int.md). Les opérateurs binaires eux-mêmes, avec leurs formules : [arithmetique-binaire / opérations binaires](arithmetique-binaire/operations-binaires.md).
 **Écarté.** Tableaux 2D d'objets (verbeux, lent à comparer, aucune opération d'ensemble) ; *magic bitboards* (précalcul de 88 000 entrées pour une vitesse dont on n'a pas besoin).
 
 ---
@@ -92,7 +92,7 @@ Babylon.js ne remet rien de tout ça en cause : il vit dans `apps/web`. Le moteu
 ## ADR-04 · Règles injectées, chiffres en config — **ACTÉ**
 
 **Décision.** Le moteur ne contient pas les règles de classe en dur : il expose des **crochets** (le pattern `Variant` de scalachess) qu'un objet de règles implémente — *le héros peut-il terminer son déplacement sur une case contrôlée ? peut-il aller sur la case d'un allié ? traverse-t-il ses murs ?* Chaque classe est un jeu de crochets. Tous les **nombres** (vitesse du héros, portée max des rayons, activations par tour, budget de déploiement, plafond d'unités, prix des cartes) vivent dans un fichier de **config** injecté au moteur.
-**Pourquoi.** Dix variantes d'échecs ne sont que des surcharges de crochets chez lichess ; nos quatre classes idem. Et comme on a **sauté le test papier**, la première version jouable *est* le test : il faut pouvoir changer « héros à 1 case » en « 2 cases » **en cours de partie**, depuis un **panneau de réglages**, sans recompiler. Ce panneau est un livrable du MVP, pas un confort.
+**Pourquoi.** Dix variantes d'échecs ne sont que des surcharges de crochets chez lichess ; nos six classes idem. Et comme on a **sauté le test papier**, la première version jouable *est* le test : il faut pouvoir changer « héros à 1 case » en « 2 cases » **en cours de partie**, depuis un **panneau de réglages**, sans recompiler. Ce panneau est un livrable du MVP, pas un confort.
 **Écarté.** `if (classe === 'guerrier')` disséminés dans le moteur ; constantes compilées.
 
 ---
@@ -199,7 +199,7 @@ supabase/migrations ──────────────────► le
 
 ## ADR-10 · Une notation textuelle des positions — **ACTÉ**
 
-**Décision.** Le moteur sait lire et écrire une position complète (unités, orientations, terrain, tour, mana, activations) sous forme d'**une ligne de texte** — notre équivalent du FEN des échecs.
+**Décision.** Le moteur sait lire et écrire une position complète (unités, orientations, terrain, tour, cristaux, activations) sous forme d'**une ligne de texte** — notre équivalent du FEN des échecs.
 **Pourquoi.** Toute la batterie de tests de scalachess s'écrit `position("…") → assert(mat)`. Sans notation, un test de mat demande vingt lignes de mise en place ; avec, une. C'est aussi le format naturel des replays, des rapports de bug et des positions de test partagées.
 **Écarté.** Construire chaque position de test par du code.
 
@@ -213,7 +213,7 @@ supabase/migrations ──────────────────► le
 
 Le premier moment est une **preuve**, le second une **sanction**. L'un annonce « mat », l'autre punit l'erreur.
 
-**Ce que la recherche prend en compte.** *Tout* ce que le défenseur pourrait faire pendant son tour : ses déplacements, ses activations, ses **traits passifs de classe** (l'échange adjacent du Voleur, la charge du Guerrier), et ses **sorts en main** — s'il a la carte, la mana, et une cible légale. Un sort d'échappatoire ne sert que **joué à son tour** : s'il n'est pas en main au moment où le moteur cherche, il n'existe pas pour la recherche, et le mat est prononcé. C'est ce qui rend l'invariant n°2 du PRD (*les échappatoires sont des cartes, dépensées une fois*) mécaniquement vrai.
+**Ce que la recherche prend en compte.** *Tout* ce que le défenseur pourrait faire pendant son tour : ses déplacements, ses activations, ses **traits passifs de classe** (l'échange adjacent du Voleur, la charge du Guerrier), et ses **sorts en main** — s'il a la carte, les cristaux, et une cible légale. Un sort d'échappatoire ne sert que **joué à son tour** : s'il n'est pas en main au moment où le moteur cherche, il n'existe pas pour la recherche, et le mat est prononcé. C'est ce qui rend l'invariant n°2 du PRD (*les échappatoires sont des cartes, dépensées une fois*) mécaniquement vrai.
 
 **Information cachée.** Seul le moteur, qui voit les deux mains, peut prononcer le mat. L'attaquant ne peut jamais en être certain — il ne sait pas ce que le défenseur a en main. C'est voulu : c'est l'information cachée du PRD, et c'est ce qui distingue notre mat de celui des échecs sans en changer la logique.
 
@@ -266,7 +266,7 @@ Le vrai obstacle n'est pas là : modéliser, gréer et animer un personnage 3D p
 
 ## ADR-15 · Le terrain : une couche de premier rang, trois masques distincts — **ACTÉ** (mécaniques riches repoussées)
 
-**Contexte.** Le set commun contient déjà du terrain (Barricade, Herse, Tour de guet). Une mécanique plus riche est envisagée **plus tard** — cases qui abîment, qui améliorent, qui coûtent double, tuiles de ressource. On ne l'implémente pas, on fait en sorte qu'elle n'exige aucune réécriture.
+**Contexte.** Le pool gris contient déjà du terrain (Barricade, Herse, Tour de guet). Une mécanique plus riche est envisagée **plus tard** — cases qui abîment, qui améliorent, qui coûtent double, tuiles de ressource. On ne l'implémente pas, on fait en sorte qu'elle n'exige aucune réécriture.
 
 **Audit d'OpenDuelyst (code lu le 2026-09-08).** `CardType` = `Card · Entity · Unit · Spell · Tile · Artifact` : **la tuile est un type de carte de premier rang**. Le plateau tient trois listes séparées (`_private.units`, `_private.tiles`, `_private.spells`) et expose `getTileAtPosition(pos)`. Et `Tile extends Entity` : même classe de base qu'une unité, donc **modificateurs, déclencheurs et auras s'y appliquent sans second système**. Champs révélateurs : `isObstructing`, `depleted` / `dieOnDepleted` (tuile consommable), `canBeDispelled`, `occupant` (l'unité qui se tient dessus). En jeu : tuiles de mana consommées au premier passage, et *Shadow Creep* qui abîme l'occupant et peut recouvrir une tuile de mana. Une tuile par case, la nouvelle remplace l'ancienne.
 **Ce que Duelyst ne fait pas :** aucun terrain statique. `battleMapTemplate.coffee` ne contient que de la météo (pluie, neige, nuages) — zéro logique de jeu. Le plateau est toujours une grille 9×5 vide et identique. **Toute leur richesse de terrain vient des cartes**, jamais du plateau. Leçon reprise telle quelle : c'est le chemin le moins cher.
@@ -301,6 +301,22 @@ Nos quatre cartes existantes exercent déjà les trois axes de façon indépenda
 3. **Le déplacement est un budget, pas un nombre de pas.** Chaque case coûte 1 aujourd'hui ; le modèle accepte un coût par case. C'est la seule provision qu'on ne peut pas rattraper après coup sans réécrire tout le calcul des déplacements.
 4. **Le plateau s'initialise depuis un descripteur de carte** pouvant porter du terrain de départ. Vide aujourd'hui ; des obstacles fixes, des cases spéciales ou des scénarios demain, sans toucher au moteur.
 5. **Le vocabulaire d'événements et le schéma JSON sont provisionnés** : événements `terrain.occupé` / `terrain.quitté` (inutilisés) ; champs `consommable`, `épuisé`, `dissipable`, `effetSurOccupant`, `coûtDeDéplacement`, tous à leur valeur par défaut.
+
+**Une case, trois contenus — amendement du 2026-09-10.** L'ADR ne parlait que des unités et du terrain. Le PRD §3.1 en ajoute un troisième : l'**objet** (`item`) — un cristal à ramasser, un piège qui paralyse.
+
+Ce n'est pas du terrain, et le confondre avec du terrain serait une faute de conception : un `Terrain` se définit **entièrement** par ce qu'il bloque et ce qu'il coûte, alors qu'un objet ne bloque rien, ne coûte rien et **donne**. Le distinguer par ses propriétés est impossible ; il faut une troisième couche.
+
+| | Ce qu'il fait | Quand il agit | Ce qu'il devient |
+|---|---|---|---|
+| **Terrain** | modifie **qui passe** et **ce que ça coûte** | en permanence, passivement | il reste |
+| **Objet** | **donne** ou **paralyse** | quand une unité arrive dessus | il **disparaît** |
+
+**Ce que ça impose au `Board` :** une troisième carte de cases, à côté des unités et du terrain, et **aucun masque nouveau** — un objet n'entre ni dans `occupied`, ni dans `blocksMovement`, ni dans `blocksSight`. C'est purement additif : rien de ce qui est écrit dans l'Epic 01 n'est à reprendre.
+
+**Deux contraintes qui viennent du PRD, et qui sont des règles de jeu, pas des détails :**
+
+1. **Un objet ne tue jamais et ne modifie jamais le contrôle.** Un piège rend son occupant **inerte** — il ne bouge plus, il n'attaque plus, **mais il contrôle toujours ses cases**. Sans ça, un objet caché changerait la géométrie du mat sans prévenir, et contredirait l'invariant « la menace est visible sur le plateau » (PRD §7.3).
+2. **Un objet peut être caché d'un camp.** C'est la seule information cachée qui vive **sur le plateau** — la main l'est déjà. C'est ADR-09 (Colyseus `StateView`) côté réseau ; côté moteur, ça veut dire que le plateau devra un jour savoir répondre « ce que ce camp voit », ce qu'il ne sait pas faire aujourd'hui. **Non implémenté, à concevoir avec les objets.**
 
 **Une case, un terrain.** Poser sur une case qui porte déjà un terrain **le remplace** — règle de Duelyst, la plus simple, et suffisante. *(Tranché le 2026-09-10 : c'est bien « remplace », et non « ou est refusé ». Le Sapeur érige une Barricade là où il se trouve, et il ne faut pas qu'un marais l'en empêche. Un test le retient depuis la story 1.4.)*
 
@@ -363,7 +379,7 @@ Le moteur produit un état complet à chaque action ; l'interface le range dans 
 ## Ordre de construction (phases du récap §13, précisées)
 
 1. **Noyau géométrique** — `SquareSet`, tables, `contrôleDe(unité, plateau)`, `Board` et ses **trois masques** (ADR-15), déplacement en budget, caractéristiques effectives avant contrôle. Pur, testé. *Epic 1.*
-2. **Règles de partie** — `Position`, activations, mana, échec, acculé, mat (ADR-11), crochets de classe, notation. *Epic 2.*
+2. **Règles de partie** — `Position`, activations, cristaux, échec, acculé, mat (ADR-11), crochets de classe, notation. *Epic 2.*
 3. **Cartes** — vocabulaire des sélecteurs et effets, les 20 communes + 12 sorts en JSON. *Epic 3.*
 4. **Application et plateau** — monorepo, app `with-supabase`, composant Plateau en DOM, panneau de réglages, partie locale à deux. *Epic 4.*
 5. **Réseau** — ADR-09, sur des règles figées. *Phase 3, hors MVP.*
@@ -385,3 +401,38 @@ Le moteur produit un état complet à chaque action ; l'interface le range dans 
 - **2026-09-07** — ADR-03 : montée en charge et réversibilité. ADR-06 : rendu final creusé — Babylon fait la 2D (sprites, billboards, GUI, caméra orthographique), PixiJS sort des candidats ; Three/R3F noté comme alternative. ADR-09 : Supabase Realtime écarté, comparaison Colyseus / boardgame.io documentée. ADR-11 : les deux moments (preuve en fin de tour attaquant, sanction en fin de tour défenseur), la recherche inclut la main. ADR-12 : source des assets rouverte.
 - **2026-09-07** — ADR-01 corrigé : le « pourquoi » du récap était l'hébergement du moteur dans le processus Colyseus ; réécrit pour montrer que la conclusion tient pour tous les hôtes de l'ADR-09, navigateur compris.
 - **2026-09-07** — Création du document. ADR-01 à 13. Bitboards en `BigInt` actés. Phaser écarté explicitement. Colyseus rouvert (ADR-09) au profit d'une comparaison avec Supabase Realtime.
+
+---
+
+## ADR-17 · Les couleurs, les cristaux et la consécration — **ACTÉ** le 2026-09-10
+
+**Contexte.** Le PRD n'avait qu'une ressource, la mana, et qu'un axe de construction, la classe. L'étude de Magic (voir [`planning-artifacts/piste-classes-couleurs.md`](../planning-artifacts/piste-classes-couleurs.md)) a fait apparaître un second axe — la couleur — et une façon de le financer sans terrains à piocher.
+
+**Décision — une seule ressource, qui porte une couleur.** « Mana » disparaît du vocabulaire ; la ressource s'appelle **cristal** (`crystal`), au singulier comme au pluriel dénombrable. On ne peut pas *consacrer* un liquide, et un joueur possède un nombre entier de cristaux dont chacun a une couleur : c'est un objet, pas un flux.
+
+**Décision — la couleur est un attribut de carte, jamais du code.** Une carte déclare sa couleur et son coût **par couleur** ; le moteur ne connaît que la liste des couleurs, injectée par la configuration (ADR-04). Ajouter une couleur ne doit demander aucune ligne de moteur.
+
+```json
+{ "id": "resurrection", "cost": { "white": 4 } }
+{ "id": "unholy-rite",  "cost": { "white": 2, "black": 2 } }
+{ "id": "scavenger",    "cost": { "generic": 3 } }
+```
+
+**Décision — le gris se paye avec n'importe quoi, la couleur seulement avec elle-même.** `generic: 3` accepte trois cristaux quelconques, mélangés. `white: 4` exige quatre blancs. Pas de part générique dans un coût coloré : c'est plus simple que Magic, et surtout lisible d'un coup d'œil.
+
+**Décision — deux pools étanches, deux moments.** Le pool **gris** s'achète à l'installation avec un stock de cristaux gris perdu ensuite ; les cartes **de couleur** se piochent et se payent en cristaux consacrés. Le gris n'entre jamais dans le deck, la couleur ne s'achète jamais à l'installation. Cette étanchéité est ce qui empêche une carte grise chère de devenir le socle commun de tous les decks — le défaut historique de Hearthstone.
+
+**Décision — le verrouillage par classe remplace tout quota.** Une carte appartient à une case **classe × couleur** ; « Prêtre blanc » et « Druide blanc » n'ont aucune carte en commun. Deux classes jouant la même couleur ne peuvent donc pas converger, sans qu'aucune règle n'ait à l'interdire. Le seul quota qui reste probablement nécessaire porte sur le pool gris (PRD §12).
+
+**Ce qu'on ne reprend pas de Magic, et pourquoi.**
+
+| Mécanisme | Verdict | Raison |
+|---|---|---|
+| **Les terrains** | **non** | Le *mana screw* et le *mana flood* font perdre sans avoir joué, sur du hasard pur. La consécration donne la même courbe sans aucun hasard |
+| **La pile / la priorité** | **non** | Le tour est déjà « 2 activations libres », sans fenêtre de réponse. Une pile imposerait un système de priorité que rien ne réclame |
+| **Les couches** | **oui, mais ailleurs** | La leçon est juste : ne jamais écrire une valeur modifiée sur l'entité, la recalculer depuis sa valeur imprimée. Mais l'attribut qui se fait modifier ici n'est ni la force ni les PV — c'est la **portée**, donc le contrôle, donc le mat (ADR-15) |
+| **Les actions basées sur l'état** | **oui** | C'est déjà le modèle : l'échec se **constate** en fin de tour, il ne se déclenche pas |
+
+**Ce que ça coûte.** Le verrouillage par classe multiplie la production par le nombre de cases : 2 classes × 2 ou 3 couleurs = **5 pools** à concevoir et équilibrer, plus le gris — là où l'Epic 03 en prévoyait un partagé et deux classes. Le risque n°1 de ce modèle n'est pas technique, il est éditorial.
+
+**Le risque à surveiller.** Prêtre + noir est le meilleur concept du système *et* son futur problème d'équilibrage : sacrifier ses créatures ne coûte rien quand on sait les ramener. Ce moteur naît spontanément à l'intersection, il est thématiquement parfait, et il casse les jeux. Prévoir un coût croissant sur les résurrections répétées.

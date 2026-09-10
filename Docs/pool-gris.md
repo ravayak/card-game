@@ -1,6 +1,6 @@
-# Le set commun — catalogue des cartes
+# Le pool gris — catalogue des cartes
 
-> Catalogue **vivant** des cartes du set commun : celles que toutes les classes partagent, achetées au **budget de déploiement** (§7.2 du [PRD](PRD.md)) ou piochées en cours de partie.
+> Catalogue **vivant** du **pool gris** : les seules cartes que toutes les classes partagent, achetées avec le **stock de cristaux gris** de l'installation (§7.2 du [PRD](PRD.md)). Elles ne se piochent jamais.
 > Les **règles** vivent dans le [PRD](PRD.md) ; ce document ne contient que du **contenu ajustable**. À terme, il devient la définition des cartes en données (une carte = un objet JSON).
 > Statut de chaque famille indiqué en tête de section. **PROPOSITION** = non validé, sujet à coupe.
 
@@ -14,13 +14,19 @@ Quatre paliers de référence : **terrain 5** · **troupe 12-16** · **spéciali
 
 La formule n'est pas une vérité, c'est une discipline : elle oblige à justifier chaque prix. Détail et raisonnement : PRD §6.3.
 
-**Budget de déploiement : 100 points. Plafond d'unités sur le plateau, héros compris : *non fixé* — voir [PRD §6](PRD.md#6-les-unités).**
+**Stock d'installation : 100 cristaux gris**, disponibles au seul tour d'installation et perdus ensuite. **Plafond d'unités sur le plateau, héros compris : *non fixé* — voir [PRD §6](PRD.md#6-les-unités).**
 
-**Comment ces cartes entrent en jeu.** Les points de déploiement **achètent les cartes**, pas des unités déjà posées. Avant la partie, le joueur dépense son budget, obtient ses cartes, puis **pose celles qu'il veut** dans son camp — c'est son armée de départ. **Celles qu'il ne pose pas restent en main** et sont jouables à tout moment.
+> ⚠️ **Ce catalogue est le pool gris** *(anciennement « set commun »)*. C'est le **seul** pool partagé par toutes les classes. Il donne du **volume** — des corps, du blocage, du retrait simple — et **jamais d'identité** : pas de résurrection, pas de sacrifice, pas de croissance. Ces verbes appartiennent aux couleurs et n'en sortent pas (PRD §7.1, ADR-17).
+>
+> Il ne se pioche **jamais** : il s'achète à l'installation, en une fois.
 
-Poser à l'installation est **gratuit**. Jouer une carte gardée en main coûte sa **mana** (`mana ≈ points / 7`) et l'unité arrive **inerte**. L'arbitrage : s'engager tout de suite gratuitement, ou garder de la souplesse et la payer plus tard.
+> **Le nom français est une traduction, pas la donnée.** Chaque carte porte son **`id` anglais** à côté de son nom : c'est lui qui partira en JSON à l'Epic 3, et lui seul est stable. « Archer » et « Herse » vivront dans un fichier de traduction ([règle de langue](../.claude/rules/language.md)). **Une carte ajoutée ici sans son `id` est incomplète.**
 
-Le set commun **ne se pioche jamais** : il s'achète. Seules les cartes de classe se piochent.
+**Comment ces cartes entrent en jeu.** Les cristaux gris **achètent les cartes**, pas des unités déjà posées. Au tour d'installation, le joueur dépense son stock, obtient ses cartes, puis **pose celles qu'il veut** dans son camp — c'est son armée de départ. **Celles qu'il ne pose pas restent en main** et sont jouables à tout moment.
+
+Poser à l'installation est **gratuit**. Jouer une carte gardée en main coûte des **cristaux** (`cristaux ≈ prix / 7`), de **n'importe quelle couleur**, et l'unité arrive **inerte**. L'arbitrage : s'engager tout de suite gratuitement, ou garder de la souplesse et la payer plus tard.
+
+Le pool gris **ne se pioche jamais** : il s'achète. Seules les cartes de classe, qui portent une couleur, se piochent.
 
 ---
 
@@ -59,12 +65,12 @@ Rappel structurant (PRD §4.1) : les rayons sont **directionnels**, donc tout ti
 
 Ce sont eux qui matent. Leurs formes définissent le vocabulaire dont tout le reste hérite.
 
-| Carte | Forme | Contrôle | Portée | Dépl. | Points | Mana | Faiblesse structurelle |
+| Carte · `id` | Forme | Contrôle | Portée | Dépl. | Prix | En main | Faiblesse structurelle |
 |---|---|---|---|---|---|---|---|
-| **Archer** | rayon droit | 4 | 4 | 1 | **19** | 3 | Angles morts totaux. Un corps interposé annule tout son travail. Pivoter coûte une activation |
-| **Frondeur** | 2 rayons diagonaux avant | 6 | 3 | 1 | **21** | 3 | **Aucune case orthogonale** : incapable de verrouiller une colonne. Il ne ferme que les coins |
-| **Arquebusier** | cône | 6 | 2 | 2 | **22** | 3 | Portée courte : il doit s'avancer pour servir, donc il s'expose. C'est le tireur d'assaut |
-| **Bastion** | croix courte | 8 | 2 | **0** | **20** | 3 | **Immobile toute la partie.** Aucun angle mort, mais il ne poursuivra jamais personne : il tient un point, c'est tout |
+| **Archer** `archer` | rayon droit | 4 | 4 | 1 | **19** | 3 | Angles morts totaux. Un corps interposé annule tout son travail. Pivoter coûte une activation |
+| **Frondeur** `slinger` | 2 rayons diagonaux avant | 6 | 3 | 1 | **21** | 3 | **Aucune case orthogonale** : incapable de verrouiller une colonne. Il ne ferme que les coins |
+| **Arquebusier** `arquebusier` | cône | 6 | 2 | 2 | **22** | 3 | Portée courte : il doit s'avancer pour servir, donc il s'expose. C'est le tireur d'assaut |
+| **Bastion** `bastion` | croix courte | 8 | 2 | **0** | **20** | 3 | **Immobile toute la partie.** Aucun angle mort, mais il ne poursuivra jamais personne : il tient un point, c'est tout |
 
 
 **Écartée pour l'instant — à rétablir d'un mot :** la **Tourelle** (rayon droit, portée 6, immobile, 24). Doublon fonctionnel avec l'Archer, dont elle n'est qu'une version immobile et plus longue. Conservée ici pour mémoire.
@@ -81,13 +87,13 @@ Ce sont eux qui matent. Leurs formes définissent le vocabulaire dont tout le re
 
 Ils ne contrôlent presque rien : ils **prennent de la place**. Ils arrêtent les rayons, protègent les flancs des tireurs, et ferment les cases au contact.
 
-| Carte | Forme | Contrôle | Portée | Dépl. | Points | Mana | Faiblesse structurelle |
+| Carte · `id` | Forme | Contrôle | Portée | Dépl. | Prix | En main | Faiblesse structurelle |
 |---|---|---|---|---|---|---|---|
-| **Éclaireur** | mêlée orthogonale | 4 | 1 | **4** | **14** | 2 | **Ne contrôle rien le tour où il s'est déplacé.** Il doit se poster pour exister |
-| **Pavois** | — | **0** | — | 1 | **15** | 2 | Ne tue jamais, ne contrôle rien. **Il ne peut pas être tué par un tir** — seule la mêlée le détruit |
-| **Piquier** | mêlée orthogonale | 4 | 1 | 2 | **16** | 2 | Aucune diagonale : il ne ferme jamais un coin. L'étalon du barème |
-| **Escorte** | mêlée large | 8 | 1 | *(liée au héros)* | **18** | 3 | **Aucune autonomie** — jamais activable seule. Et son corps ferme en permanence une fuite du héros |
-| **Hallebardier** | mêlée large | 8 | 1 | 1 | **21** | 3 | Lent. Le vrai fermeur de cases, mais il n'attrape personne |
+| **Éclaireur** `scout` | mêlée orthogonale | 4 | 1 | **4** | **14** | 2 | **Ne contrôle rien le tour où il s'est déplacé.** Il doit se poster pour exister |
+| **Pavois** `pavise` | — | **0** | — | 1 | **15** | 2 | Ne tue jamais, ne contrôle rien. **Il ne peut pas être tué par un tir** — seule la mêlée le détruit |
+| **Piquier** `pikeman` | mêlée orthogonale | 4 | 1 | 2 | **16** | 2 | Aucune diagonale : il ne ferme jamais un coin. L'étalon du barème |
+| **Escorte** `escort` | mêlée large | 8 | 1 | *(liée au héros)* | **18** | 3 | **Aucune autonomie** — jamais activable seule. Et son corps ferme en permanence une fuite du héros |
+| **Hallebardier** `halberdier` | mêlée large | 8 | 1 | 1 | **21** | 3 | Lent. Le vrai fermeur de cases, mais il n'attrape personne |
 
 **Notes de conception**
 
@@ -101,19 +107,19 @@ Ils ne contrôlent presque rien : ils **prennent de la place**. Ils arrêtent le
 
 ## Famille 3 — La cour · **PROPOSITION**
 
-Chaque carte de cour touche **une seule** des six ressources du jeu : la mana, les activations, les cartes en main, le contrôle des cases, la mobilité, la survie.
+Chaque carte de cour touche **une seule** des six ressources du jeu : les cristaux, les activations, les cartes en main, le contrôle des cases, la mobilité, la survie.
 
 > **La cour ne se bat pas.** Presque aucune de ces cartes ne contrôle ni ne tue. Ce sont des fardeaux qu'il faut escorter — acheter une carte de cour, c'est aussi acheter la garde qui la protège. C'est ce qui les équilibre.
 
-| Carte | Ressource | Effet | Points | Mana |
+| Carte · `id` | Ressource | Effet | Prix | En main |
 |---|---|---|---|---|
-| **Fou du Roi** | mana | +1 mana à chaque tour où le héros ne s'est pas déplacé | **12** | 2 |
-| **Chambellan** | cartes | Une fois par tour : regarde la carte du dessus de ton deck, garde-la ou enterre-la | **14** | 2 |
-| **Confesseur** | contrôle *(défensif)* | Chaque tour, **annule le contrôle ennemi sur une case adjacente** de son choix | **18** | 3 |
-| **Banneret** | mobilité *(aura)* | Les unités amies adjacentes gagnent **+1 déplacement** | **20** | 3 |
-| **Héraut** | activations | Une fois par tour, **offre une activation** à une unité amie adjacente | **22** | 3 |
-| **Cavalier** | mobilité | Saut de cavalier, **ignore les obstacles**, mêlée large à l'arrivée | **26** | 4 |
-| **Reine** | contrôle *(offensif)* | **8 directions, portée 3 — 24 cases contrôlées. Elle ne tue pas.** | **48** | 7 |
+| **Fou du Roi** `jester` | cristaux | +1 cristal à chaque tour où le héros ne s'est pas déplacé | **12** | 2 |
+| **Chambellan** `chamberlain` | cartes | Une fois par tour : regarde la carte du dessus de ton deck, garde-la ou enterre-la | **14** | 2 |
+| **Confesseur** `confessor` | contrôle *(défensif)* | Chaque tour, **annule le contrôle ennemi sur une case adjacente** de son choix | **18** | 3 |
+| **Banneret** `banneret` | mobilité *(aura)* | Les unités amies adjacentes gagnent **+1 déplacement** | **20** | 3 |
+| **Héraut** `herald` | activations | Une fois par tour, **offre une activation** à une unité amie adjacente | **22** | 3 |
+| **Cavalier** `rider` | mobilité | Saut de cavalier, **ignore les obstacles**, mêlée large à l'arrivée | **26** | 4 |
+| **Reine** `queen` | contrôle *(offensif)* | **8 directions, portée 3 — 24 cases contrôlées. Elle ne tue pas.** | **48** | 7 |
 
 **La Reine, en détail.** Elle contrôle les 8 directions sur 3 cases :
 
@@ -133,14 +139,14 @@ Ses contres : chaque rayon se bloque avec **un seul corps** ; elle ne tue rien ;
 
 **Notes de conception**
 
-- Le **Fou du Roi** mord dans le cœur du jeu : être traqué coûte aussi son économie. Le joueur acculé perd du terrain *et* de la mana — l'écart se creuse au lieu de se combler, donc les parties se décident.
+- Le **Fou du Roi** mord dans le cœur du jeu : être traqué coûte aussi son économie. Le joueur acculé perd du terrain *et* des cristaux — l'écart se creuse au lieu de se combler, donc les parties se décident.
 - Le **Héraut** est la carte la plus dangereuse du set. Les activations sont la ressource la plus rare, donc une troisième activation conditionnelle est l'effet le plus fort qu'on puisse imprimer. Cher, et contraint d'être **adjacent** à l'unité qu'il commande, donc de voyager au front sans défense. **À surveiller en priorité au test papier.**
-- Le **Confesseur** n'est **pas un bouclier** : il ne rend pas le héros résistant, il lui **rend une case où aller**. Rappel du principe (PRD §6.4) : *on ne protège jamais le héros, on lui ouvre de l'espace.* Il est le seul anti-mat du set commun. Sans lui, seules les classes à téléportation seraient viables face à un bon filet.
+- Le **Confesseur** n'est **pas un bouclier** : il ne rend pas le héros résistant, il lui **rend une case où aller**. Rappel du principe (PRD §6.4) : *on ne protège jamais le héros, on lui ouvre de l'espace.* Il est le seul anti-mat du pool gris. Sans lui, seules les classes à téléportation seraient viables face à un bon filet.
 - **Écarté :** l'idée d'une carte « information » (révéler la main adverse). Dans un jeu où toute la menace est visible sur le plateau, elle n'a presque aucune valeur.
 
 **Principe transversal issu de cette famille :**
 
-> **Le set commun ne résout jamais la tension centrale du jeu.** « Mes gardes me protègent et m'emprisonnent » est le dilemme fondateur : il reste entier pour tout le monde. Ce sont les **classes** qui offrent chacune sa façon de s'en sortir, et c'est de là qu'elles tirent leur valeur. Aucune carte commune ne doit proposer une version bon marché du trait signature d'une classe.
+> **Le pool gris ne résout jamais la tension centrale du jeu.** « Mes gardes me protègent et m'emprisonnent » est le dilemme fondateur : il reste entier pour tout le monde. Ce sont les **classes** qui offrent chacune sa façon de s'en sortir, et c'est de là qu'elles tirent leur valeur. Aucune carte grise ne doit proposer une version bon marché du trait signature d'une classe.
 
 ---
 
@@ -158,12 +164,12 @@ Des cartes qui ne sont pas des créatures. Elles n'utilisent que la première de
 | Les ennemis | bloqués | bloqués |
 | Les rayons | **coupés** | passent |
 
-| Carte | Points | Mana | Ce que c'est |
+| Carte · `id` | Prix | En main | Ce que c'est |
 |---|---|---|---|
-| **Barricade** | **8** | 1 | Un mur plein. Bloque tout, rayons compris, amis comme ennemis. Max 2 |
-| **Herse** | **10** | 2 | Une grille. **Les siens la traversent, héros compris.** Pas les ennemis. Les rayons passent dans les deux sens. Max 2 |
-| **Tour de guet** | **12** | 2 | Une plateforme. L'unité qui s'y tient gagne **+2 de portée**. N'occupe rien, ne bloque rien |
-| **Sapeur** | **14** | 2 | Unité, ne se bat pas. Une fois par partie, **érige une Barricade** sur une case adjacente vide |
+| **Barricade** `barricade` | **8** | 1 | Un mur plein. Bloque tout, rayons compris, amis comme ennemis. Max 2 |
+| **Herse** `portcullis` | **10** | 2 | Une grille. **Les siens la traversent, héros compris.** Pas les ennemis. Les rayons passent dans les deux sens. Max 2 |
+| **Tour de guet** `watchtower` | **12** | 2 | Une plateforme. L'unité qui s'y tient gagne **+2 de portée**. N'occupe rien, ne bloque rien |
+| **Sapeur** `sapper` | **14** | 2 | Unité, ne se bat pas. Une fois par partie, **érige une Barricade** sur une case adjacente vide |
 
 Trois traits communs à tout le terrain : **ça ne contrôle rien** (donc ça ne mate jamais), **ça ne meurt pas**, et **ça ne compte pas dans le plafond d'unités**. Posable uniquement dans son propre camp — sauf via le Sapeur.
 
@@ -181,6 +187,6 @@ Trois traits communs à tout le terrain : **ça ne contrôle rien** (donc ça ne
 - **2026-09-04** — Création du document. Barème et vocabulaire des portées arrêtés. Familles 1 (tireurs), 2 (corps) et 3 (cour) proposées.
 - **2026-09-04** — Renommages : **Sentinelle → Archer**, **Guetteur → Bastion**, **Limier → Éclaireur**. En découle le principe *un nom de carte doit dire ce que la carte fait*. Tourelle écartée (doublon de l'Archer).
 - **2026-09-04** — **Dame de compagnie** supprimée. **Reine** revue à la hausse : 8 directions portée 3, 24 cases, 48 points — elle était sous-payée face au Hallebardier.
-- **2026-09-04** — Famille 4 (terrain) arrêtée : **Barricade** (mur plein, bloque tout y compris les rayons) et **Herse** (grille : les siens passent, héros compris ; les rayons passent). Rempart et Poterne supprimés — c'étaient ces deux cartes sous d'autres noms. Principe retenu : *une règle de terrain doit se déduire de l'objet*. **Set commun complet : 20 cartes.**
-- **2026-09-04** — Les points **achètent des cartes**, pas des unités posées. On pose ce qu'on veut à l'installation (gratuit), on garde le reste en main (payé en mana plus tard). Le set commun ne se pioche pas ; seules les cartes de classe se piochent.
-- **2026-09-04** — Le **Pavois** perd l'échange de case avec le héros : doublon avec le trait signature du Voleur. Il devient **insensible aux tirs**. En découle le principe « le set commun ne résout jamais la tension centrale du jeu ».
+- **2026-09-04** — Famille 4 (terrain) arrêtée : **Barricade** (mur plein, bloque tout y compris les rayons) et **Herse** (grille : les siens passent, héros compris ; les rayons passent). Rempart et Poterne supprimés — c'étaient ces deux cartes sous d'autres noms. Principe retenu : *une règle de terrain doit se déduire de l'objet*. **Pool gris complet : 20 cartes.**
+- **2026-09-04** — Les points **achètent des cartes**, pas des unités posées. On pose ce qu'on veut à l'installation (gratuit), on garde le reste en main (payé en cristaux plus tard). Le pool gris ne se pioche pas ; seules les cartes de classe se piochent.
+- **2026-09-04** — Le **Pavois** perd l'échange de case avec le héros : doublon avec le trait signature du Voleur. Il devient **insensible aux tirs**. En découle le principe « le pool gris ne résout jamais la tension centrale du jeu ».

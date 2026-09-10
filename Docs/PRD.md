@@ -42,7 +42,28 @@ Tout le jeu consiste à **construire un filet géométrique** autour du héros a
 - **Zone d'invocation** : un joueur ne peut faire apparaître une créature que **dans son propre camp** *(rangées 1-2 / 7-8)*.
 - Le bord du plateau **ferme** les cases : un héros collé au bord a 5 cases de fuite au lieu de 8, dans un coin il en a 3.
 
-**ACTÉ — Le terrain est une couche à part, distincte des unités.** Une case peut porter une unité *et* du terrain, ou l'un des deux, ou aucun. Le terrain (§7.2, famille 4) ne contrôle rien, donc ne mate jamais. Trois propriétés indépendantes, que nos cartes actuelles exercent déjà : **occuper** la case · **bloquer le déplacement** — et ce blocage peut être asymétrique, la Herse arrêtant l'ennemi mais pas son propriétaire · **bloquer les rayons**, et donc le contrôle. Une mécanique de terrain plus riche (cases qui abîment, améliorent, coûtent double) reste possible plus tard sans rien réécrire : voir [architecture.md](architecture.md) ADR-15.
+### 3.1 Ce qu'une case peut porter — trois choses, pas une
+
+**ACTÉ — une case porte jusqu'à trois choses à la fois, et ce sont trois notions distinctes.**
+
+| | Ce que c'est | Exemples | Durée |
+|---|---|---|---|
+| **Une unité** | quelqu'un se tient là | héros, minion | tant qu'elle vit |
+| **Un terrain** | ce que la case **est** | marais, forêt, barricade, herse | permanent |
+| **Un objet** | ce que la case **cache** | cristal à ramasser, piège qui paralyse | **se déclenche une fois, puis disparaît** |
+
+Une unité peut se tenir dans une forêt qui cache un piège. Les trois ne se déduisent jamais l'un de l'autre.
+
+**Le terrain modifie qui passe et ce que ça coûte. L'objet se déclenche quand quelqu'un arrive, puis s'efface.** C'est cette différence-là qui les sépare, pas leur thème.
+
+**Le terrain** ne contrôle rien, donc ne mate jamais. Trois propriétés indépendantes, que nos cartes actuelles exercent déjà : **bloquer le déplacement** — et ce blocage peut être asymétrique, la Herse arrêtant l'ennemi mais pas son propriétaire · **bloquer les rayons**, et donc le contrôle · **coûter** plus qu'une case nue à qui y entre. Une mécanique plus riche (cases qui améliorent la portée de leur occupant) reste possible sans rien réécrire : voir [architecture.md](architecture.md) ADR-15.
+
+**Les objets** — **ACTÉ sur le principe, à concevoir (§12).** Deux usages d'emblée :
+
+- **Un cristal à ramasser** — il donne une raison géométrique de s'exposer, et il alimente la consécration (§8.1).
+- **Un piège qui paralyse** — il rend son occupant **inerte** pour un ou plusieurs tours. L'état existe déjà (§6) : une unité inerte ne se déplace pas et n'attaque pas, **mais continue de contrôler ses cases**.
+
+**Un objet ne tue jamais et ne modifie jamais le contrôle.** C'est ce qui lui permet d'être caché sans contredire l'invariant du §7.3 — *le hasard ne touche jamais la géométrie de la mort*. Un piège coûte du **tempo**, il ne change pas qui menace qui.
 
 **Conséquence de conception, importante :** cette asymétrie centre/bord n'est écrite nulle part comme une règle. Elle sort de la géométrie et suffit à créer tout l'arc stratégique du jeu. Ne pas la contrarier.
 
@@ -108,7 +129,7 @@ Si l'échec persiste à la fin de son tour, le héros meurt. **Partie terminée.
 
 **ACTÉ — Les deux moments.** Le mat des échecs est immédiat ; le nôtre aussi. Ce qui s'ajoute, c'est la sanction.
 
-1. **Fin du tour de l'attaquant** — le moteur vérifie si le défenseur dispose d'au moins une résolution pendant son tour à venir : déplacements, activations, traits passifs de classe, **et sorts en main** (s'il a la carte, la mana et une cible légale). **Aucune → mat, partie terminée.** Le défenseur ne joue pas.
+1. **Fin du tour de l'attaquant** — le moteur vérifie si le défenseur dispose d'au moins une résolution pendant son tour à venir : déplacements, activations, traits passifs de classe, **et sorts en main** (s'il a la carte, les cristaux et une cible légale). **Aucune → mat, partie terminée.** Le défenseur ne joue pas.
 2. **Fin du tour du défenseur** — s'il est encore en échec, il meurt. Il avait des issues et ne les a pas prises, ou a fait un pari.
 
 Un sort d'échappatoire ne compte que **s'il est en main au moment où le moteur cherche**. Le Voleur dont la Substitution dort encore dans le deck est maté comme n'importe qui — c'est ce qui rend l'invariant n°2 (§10) mécaniquement vrai. Et seul le moteur, qui voit les deux mains, peut prononcer le mat : l'attaquant, lui, ne peut jamais en être sûr. C'est l'information cachée à l'œuvre.
@@ -117,14 +138,14 @@ Un sort d'échappatoire ne compte que **s'il est en main au moment où le moteur
 
 **Tout pouvoir de classe est une manière de plus de résoudre un échec** — la téléportation du mage, l'échange du voleur, la charge du guerrier, le repli du chasseur. **Le mat est le moment où aucune ne fonctionne.** C'est la grille de lecture à appliquer à chaque nouvelle carte : un pouvoir qui résout un échec *sans condition* casse le jeu (invariant n°1).
 
-Ce cadrage est plus lisible que la règle d'échecs (« coup illégal ») et donne exactement le même résultat. Il a un avantage décisif : il laisse au défenseur **un tour complet, mana et cartes comprises**, ce qui donne aux sorts de classe la place de s'exprimer.
+Ce cadrage est plus lisible que la règle d'échecs (« coup illégal ») et donne exactement le même résultat. Il a un avantage décisif : il laisse au défenseur **un tour complet, cristaux et cartes compris**, ce qui donne aux sorts de classe la place de s'exprimer.
 
 - **ACTÉ** — Le héros ne peut jamais terminer son déplacement sur une case contrôlée par l'ennemi. L'interface doit le refuser, pas le punir.
 - **ACTÉ** — Le héros peut capturer une unité ennemie adjacente. L'attaquant doit donc **défendre** la pièce qui donne l'échec, comme aux échecs.
 
 ### 4.4 Pas de pat — mais un état « acculé »
 
-**ACTÉ — Le pat n'existe pas.** Un héros immobile n'est pas un joueur bloqué : il lui reste sa main, sa mana et deux activations de minions. Et surtout, un encerclement sans échec est **une position perdante à un coup près** — il suffit à l'adversaire d'ajouter une seule unité contrôlant la case du héros pour la transformer en mat. Aucune nulle : il meurt le tour suivant.
+**ACTÉ — Le pat n'existe pas.** Un héros immobile n'est pas un joueur bloqué : il lui reste sa main, ses cristaux et deux activations de minions. Et surtout, un encerclement sans échec est **une position perdante à un coup près** — il suffit à l'adversaire d'ajouter une seule unité contrôlant la case du héros pour la transformer en mat. Aucune nulle : il meurt le tour suivant.
 
 **Mais cet état mérite un nom et un signalement.** Quand toutes les cases adjacentes au héros sont fermées sans que sa propre case le soit, le héros est **acculé** : immobile, mais pas encore en échec. L'interface doit l'annoncer aussi fort qu'un échec — *« ton héros ne peut plus bouger : un seul tir et c'est mat »*. Sans ce signal, le joueur ne comprend pas pourquoi il perd, et on retombe sur le mat non anticipable.
 
@@ -168,7 +189,7 @@ Au centre du plateau, ces deux mêmes unités n'auraient fermé que 5 fuites sur
 
 - **ACTÉ** — Le héros n'a **pas de points de vie** et n'encaisse pas. Il est fragile et doit le rester.
 - **ACTÉ** — Il se déplace d'**1 case par tour**, dans les **8 directions**, comme un roi d'échecs. Lent et vulnérable.
-- **ACTÉ** — Il porte la **mana** et joue les cartes.
+- **ACTÉ** — Il porte les **cristaux** et joue les cartes.
 - **ACTÉ** — Il peut capturer une unité ennemie adjacente.
 - Des buffs, bonus ou points d'**armure** temporaires pourront lui être conférés par des cartes — jamais une barre de vie permanente.
 
@@ -182,12 +203,18 @@ Au centre du plateau, ces deux mêmes unités n'auraient fermé que 5 fuites sur
 
 On différencie donc par la **forme**, les **immunités** et les **conditions** :
 
-- **Guerrier** — il est le seul héros autorisé à **terminer son déplacement sur une case contrôlée**. Il ne fuit pas, il **charge** : il entre volontairement en échec. Mais l'échec se constate à la fin de **son propre** tour (§4.3) — il doit donc le résoudre dans la foulée, avec sa seconde activation ou avec de la mana, sinon il meurt sans même avoir vu rejouer l'adversaire. Charger engage **tout le reste du tour**. C'est une prise de tempo brutale, pas une porte de sortie : il n'est pas immatable, il est **plus cher à mater**. Trait secondaire : **immunisé au déplacement forcé** (voir la poussée du Chasseur, §9).
+- **Guerrier** — il est le seul héros autorisé à **terminer son déplacement sur une case contrôlée**. Il ne fuit pas, il **charge** : il entre volontairement en échec. Mais l'échec se constate à la fin de **son propre** tour (§4.3) — il doit donc le résoudre dans la foulée, avec sa seconde activation ou avec des cristaux, sinon il meurt sans même avoir vu rejouer l'adversaire. Charger engage **tout le reste du tour**. C'est une prise de tempo brutale, pas une porte de sortie : il n'est pas immatable, il est **plus cher à mater**. Trait secondaire : **immunisé au déplacement forcé** (voir la poussée du Chasseur, §9).
 - **Voleur** — il **échange sa case avec une unité amie adjacente**. Ses propres troupes ne le mettent donc **jamais** en cage : seules les cases **contrôlées** l'enferment.
 - **Mage** — déplacement ordinaire ; il traverse en revanche **ses propres murs**. Sa vraie mobilité est ailleurs : le Clignotement (§9), une carte, dépensée une fois.
 - **Chasseur** — son **second déplacement du tour est gratuit s'il recule** (s'il s'éloigne de toute unité ennemie). Il décroche mieux que les autres sans jamais avancer plus vite.
+- **Prêtre** — déplacement ordinaire. Son trait ne le déplace pas, il **marque le sol** : quand une de ses unités meurt, **la case reste consacrée jusqu'à son prochain tour**, et ses cartes de retour peuvent y ramener quelqu'un. Sa sortie n'existe donc que **là où l'adversaire a tué** — plus le filet est propre, plus il a de matière.
+- **Druide** — déplacement ordinaire. Son trait ne le déplace pas non plus : **une fois par tour, il pose une créature adjacente à l'un de ses minions** au lieu de son camp. Il fait pousser un bloqueur là où il a déjà quelqu'un.
 
 Chacun se déplace différemment, aucun ne casse la géométrie du mat.
+
+**Le trait porte le verbe de la classe, pas la couleur.** Un Prêtre blanc et un Prêtre noir ramènent tous les deux ; ce qui change, c'est **avec quoi ils payent** — le blanc remet en place ce qu'il avait, le noir prend aux morts, y compris à ceux de l'adversaire. C'est pour ça qu'une classe reste jouable dans chacune de ses couleurs : **l'échappatoire vient du trait, la matière vient de la couleur.**
+
+**Et les deux nouveaux traits respectent la frontière du §7.4** : le Prêtre ramène sur une case où quelqu'un se tenait, le Druide pousse à côté d'une unité déjà visible. Ni l'un ni l'autre ne conjure du contrôle depuis rien.
 
 **Voleur et mage ne font pas la même chose, et la distinction est structurante.** Le mage passe **à travers l'espace** : distance plafonnée, case d'arrivée libre et non contrôlée — on le contre en **couvrant son anneau d'arrivée**. Le voleur passe **par ses alliés** : il lui faut une unité amie bien placée, visible plusieurs tours à l'avance — on le contre en **tuant ses alliés ou en contrôlant leurs cases**. Deux géométries bornées, deux parades distinctes. C'est l'invariant n°1 appliqué.
 
@@ -241,8 +268,8 @@ Pour le mater aussi, le **camp bas** doit **contrôler h6** — une mêlée en *
 
 ## 6. Les unités
 
-- **ACTÉ — il existe un plafond d'unités simultanées par camp, héros compris. OUVERT — sa valeur.** Aucun chiffre n'a été arrêté : ce qui est décidé, c'est qu'un plafond existe et qu'il est **indépendant de la mana** — sans lui, la fin de partie se transforme en cohue et le rythme s'effondre. L'ordre de grandeur se lit sur le budget de déploiement (§7.2) : à ~18 points l'unité, 100 points en achètent 5 à 6 ; il faut ensuite laisser de la place aux renforts invoqués en cours de partie. Le chiffre se calera sur table (§12), et **aucun document ne doit en afficher un tant qu'il n'est pas tranché**.
-- **Il n'y a pas de vitesse standard.** Le héros se déplace d'1 case ; **chaque unité porte la sienne**, de 0 à 4 selon la carte (voir le [catalogue](set-commun.md)). Certaines se déplacent de façon particulière (saut type cavalier).
+- **ACTÉ — il existe un plafond d'unités simultanées par camp, héros compris. OUVERT — sa valeur.** Aucun chiffre n'a été arrêté : ce qui est décidé, c'est qu'un plafond existe et qu'il est **indépendant des cristaux** — sans lui, la fin de partie se transforme en cohue et le rythme s'effondre. L'ordre de grandeur se lit sur le stock d'installation (§7.2) : à ~18 cristaux l'unité, 100 en achètent 5 à 6 ; il faut ensuite laisser de la place aux renforts invoqués en cours de partie. Le chiffre se calera sur table (§12), et **aucun document ne doit en afficher un tant qu'il n'est pas tranché**.
+- **Il n'y a pas de vitesse standard.** Le héros se déplace d'1 case ; **chaque unité porte la sienne**, de 0 à 4 selon la carte (voir le [catalogue gris](pool-gris.md)). Certaines se déplacent de façon particulière (saut type cavalier).
 - **ACTÉ — Équilibrage par le rôle, pas par les chiffres.** Chaque unité a une faiblesse structurelle : le garde ne peut pas attaquer, la rapide est fragile, la puissante est lente.
 - **ACTÉ — Une activation = une attaque = une cible.** Tout l'équilibre du jeu repose là-dessus : c'est ce qui fait qu'**occuper coûte moins cher que tuer**, et donc qu'une unité bon marché peut taxer le tour d'une créature bien plus chère (§6.4).
 - **ACTÉ — Une créature invoquée n'est pas active le tour de son arrivée.** Elle ne peut ni se déplacer ni attaquer. **Mais sa zone de contrôle est active immédiatement** : elle contrôle ses cases dès qu'elle se pose. Elle paye donc son prix sans devenir un outil d'assassinat.
@@ -356,46 +383,53 @@ Effet secondaire, plus précieux que les morts infligées : **une zone d'effet n
 
 ## 7. Les cartes
 
-### 7.1 Trois familles
+### 7.1 Deux pools, deux moments
 
-| Famille | Contenu | Disponible pour |
-|---|---|---|
-| **Set commun** | Unités de base, la garde personnelle, pièces à déplacement particulier, petits bonus | Toutes les classes |
-| **Unités de classe** | Créatures propres à une classe / un peuple | Une classe |
-| **Sorts de classe** | Effets géométriques (voir §9) | Une classe |
+**ACTÉ — il n'existe qu'un seul pool partagé : le pool gris.** Toutes les autres cartes appartiennent à une **case classe × couleur** (§9.1) et ne sortent jamais de cette case.
 
-**ACTÉ — Les points de déploiement achètent des cartes, pas des unités posées.** Avant la partie, chaque joueur dépense son budget dans le set commun et **obtient ces cartes**. Elles lui appartiennent pour toute la partie.
+| Pool | Contenu | Payé avec | Quand |
+|---|---|---|---|
+| **Gris** | Unités de base, la garde, pièces à déplacement particulier | **cristaux gris**, au tour d'installation | **avant** la partie |
+| **Cartes de classe** | Créatures et sorts propres à une case classe × couleur | **cristaux de la couleur de la carte** | **pendant**, piochées |
+
+C'est la séparation qui rend le jeu lisible : **le plateau s'ouvre incolore, l'identité arrive avec la pioche.** Deux Prêtres, l'un blanc l'autre noir, déploient la même armée au tour 1 et divergent à partir du tour 2.
+
+**Le gris est délibérément plus faible à coût égal**, et il ne porte **jamais d'identité** : des corps, du blocage, du retrait simple. Jamais de résurrection, jamais de sacrifice, jamais de croissance — ces verbes appartiennent aux couleurs et n'en sortent pas. C'est la seule chose qui empêche la classe de redevenir un décor.
+
+**ACTÉ — Les cristaux gris achètent des cartes, pas des unités posées.** Au tour d'installation, chaque joueur dépense son stock dans le pool gris et **obtient ces cartes**. Elles lui appartiennent pour toute la partie.
 
 **ACTÉ — Il pose ensuite celles qu'il veut, et garde les autres en main.** Les cartes posées à l'installation forment son armée de départ. Celles qu'il conserve restent jouables **à n'importe quel moment** de la partie.
 
-**ACTÉ — Poser à l'installation est gratuit ; jouer une carte gardée coûte sa mana** (`mana ≈ points / 7`, colonne du catalogue). Sans ce coût, garder serait toujours supérieur à poser — même prix, mais en voyant d'abord ce que fait l'adversaire — et la phase d'installation ne servirait plus à rien. L'arbitrage réel est donc : **s'engager tout de suite gratuitement, ou garder de la souplesse et la payer plus tard.** Une carte gardée arrive en outre **inerte** (§6), au fond de son camp.
+**ACTÉ — Poser à l'installation est gratuit ; jouer une carte grise gardée coûte des cristaux** (`cristaux ≈ prix / 7`, colonne du catalogue), de **n'importe quelle couleur**. Sans ce coût, garder serait toujours supérieur à poser — même prix, mais en voyant d'abord ce que fait l'adversaire — et la phase d'installation ne servirait plus à rien. L'arbitrage réel est donc : **s'engager tout de suite gratuitement, ou garder de la souplesse et la payer plus tard.** Une carte gardée arrive en outre **inerte** (§6), au fond de son camp.
 
-- **ACTÉ** — Le set commun est **partagé**. C'est le meilleur allié de l'équilibrage en solo : la grammaire de la menace est universelle, apprise une fois, valable partout.
-- **ACTÉ** — Chaque classe a **aussi** ses propres créatures. Introduites **une par une**, et **après** que le set commun a prouvé que le mat est fun.
+- **ACTÉ** — Le pool gris est **partagé par toutes les classes**. C'est le meilleur allié de l'équilibrage en solo : la grammaire de la menace est universelle, apprise une fois, valable partout.
+- **ACTÉ** — Chaque case classe × couleur a **aussi** ses propres créatures. Introduites **une par une**, et **après** que le gris a prouvé que le mat est fun.
+- **ACTÉ — le gris ne se pioche pas, les couleurs ne s'achètent pas.** Le pool gris n'entre jamais dans le deck ; les cartes de couleur ne s'achètent jamais à l'installation. Cette étanchéité est ce qui empêche une grise chère de devenir le socle commun de tous les decks — le défaut historique de Hearthstone, où la classe finissait en décoration.
 
 ### 7.2 La liste d'armée et la garde
 
 **ACTÉ — Avant le premier tour, chaque joueur compose et déploie une armée de départ, payée en points.** C'est le modèle du jeu de figurines : le plus lisible qui soit, et le plus facile à équilibrer seul.
 
-- **Budget de points de déploiement** *(100)*, identique pour les deux joueurs. Chaque carte du **set commun** a un prix en points ; on achète ce qu'on veut dans la limite du budget.
+- **Un stock de cristaux gris** *(100)*, identique pour les deux joueurs, disponible **au seul tour d'installation** et **perdu ensuite**. Chaque carte du pool gris a un prix ; on achète ce qu'on veut dans la limite du stock.
 - Les cartes achetées que l'on décide de poser le sont **librement sur le plateau**, dans son propre camp, avec le héros. C'est la position d'ouverture. **Celles qu'on ne pose pas partent en main** et restent jouables à tout moment (§7.1).
 - **ACTÉ** — Le déploiement est **visible** : la base commune n'est pas secrète, chacun voit l'armée de départ adverse. *(OUVERT : pose alternée à la vue de tous, ou simultanée puis révélation.)*
 - **ACTÉ** — Les unités déployées comptent dans le **plafond d'unités** (§6).
 
 La **garde** est le sous-ensemble défensif de cette liste : des unités bon marché dont le rôle est de **boucher les lignes de tir** et de fermer les approches du héros.
 
-**Trois économies distinctes, jamais mélangées, chacune dans son temps :** les **points de déploiement** achètent l'armée de départ, avant la partie · la **mana** paye ce qu'on joue depuis la main, pendant · les **activations** font bouger le plateau.
+**Une seule monnaie, trois usages, jamais mélangés :** les **cristaux gris de l'installation** achètent l'armée de départ, avant la partie et une seule fois · les **cristaux consacrés** payent ce qu'on joue depuis la main, pendant (§8.1) · les **activations** font bouger le plateau (§8.2).
 
 **Le dosage de la garde est la première décision de la partie, et elle coûte dans les deux sens.** Trop peu : sur un plateau vide rien ne bloque les rayons, ton héros est exposé tôt. Trop : tu fermes tes **propres** cases de fuite (§4.2) et tu te construis ta cage.
 
-**Points non dépensés — piste retenue, taux à chiffrer.** Sans contrepartie, tout le monde dépenserait 100 % du budget et le déploiement léger n'existerait jamais. Les points restants se **convertissent en avantage de début de partie** : une carte de plus en main, +1 mana au tour 1, ou l'initiative. C'est ce qui fait exister le pari offensif. **OUVERT** — combien de points pour quel avantage.
+**ACTÉ — les cristaux gris non dépensés se convertissent.** Sans contrepartie, tout le monde dépenserait 100 % du stock et le déploiement léger n'existerait jamais. Ce qui reste se change en **avantage de début de partie** : une carte de plus en main, un cristal consacré d'avance au tour 1, ou l'initiative. C'est ce qui fait exister le pari offensif. **OUVERT** — combien de cristaux pour quel avantage.
 
 ### 7.3 Main et pioche
 
 - **ACTÉ** — Pioche **aléatoire**, *(1 carte par tour)*, main de *(5)* cartes.
 - **ACTÉ** — Mulligan généreux en début de partie.
-- **ACTÉ** — Le **deck** (ce qu'on pioche pendant la partie) porte les **cartes de classe** : sorts et créatures propres au héros. Les cartes du set commun ne se piochent pas — elles sont **achetées en points avant la partie** (§7.1), donc toutes disponibles dès le premier tour, posées ou en main.
-- **OUVERT** — Taille de la main de départ, puisque les cartes du set commun conservées s'ajoutent aux cartes de classe piochées.
+- **ACTÉ** — Le **deck** (ce qu'on pioche pendant la partie) porte les **cartes de classe** : sorts et créatures de la case classe × couleur du héros. Les cartes grises ne se piochent pas — elles sont **achetées à l'installation** (§7.1), donc toutes disponibles dès le premier tour, posées ou en main.
+- **OUVERT** — Taille de la main de départ, puisque les cartes grises conservées s'ajoutent aux cartes de classe piochées.
+- **OUVERT** — Taille du deck.
 
 **Pourquoi le hasard est sain ici.** Le hasard ne touche jamais la géométrie de la mort : la menace est visible sur le plateau et met plusieurs tours à se construire. La pioche décide de tes **moyens**, jamais de ton **danger**. C'est de l'aléatoire *connu avant de décider*, le seul type sain.
 
@@ -415,13 +449,68 @@ Tout ce qui tue doit avoir marché jusque-là.
 
 ## 8. Économie du tour
 
-Pendant la partie, deux économies **séparées**, sans recouvrement — c'est ce qui rend le tour lisible. (La troisième, les **points de déploiement**, se joue avant le tour 1 : §7.2.)
+Pendant la partie, deux économies **séparées**, sans recouvrement — c'est ce qui rend le tour lisible. (Le stock de cristaux gris, lui, se joue avant le tour 1 et disparaît : §7.2.)
 
-### 8.1 La mana — gouverne la main
+### 8.1 Les cristaux — gouvernent la main
 
-- **ACTÉ** — La mana appartient au héros. Il la dépense comme il veut : poser des créatures, lancer un sort, plusieurs sorts, ou un mélange.
-- *(1 point au tour 1, +1 par tour, plafond 10.)* Se recharge intégralement à chaque tour.
-- Aucune limite au **nombre** de cartes jouées par tour — seule la mana limite, et le plafond d'unités empêche le débordement.
+- **ACTÉ** — Les cristaux appartiennent au héros. Il les dépense comme il veut : poser des créatures, lancer un sort, plusieurs sorts, ou un mélange.
+#### Combien de cristaux, et ce qui leur arrive d'un tour à l'autre
+
+Un joueur possède un **nombre de cristaux**, et ce nombre monte de **1 par tour** : 1 au tour 1, 2 au tour 2, et ainsi de suite **jusqu'à 10**, où il cesse de monter.
+
+**Au début de chaque tour, tous tes cristaux redeviennent disponibles — y compris ceux que tu as dépensés au tour précédent.** C'est ça, et rien d'autre.
+
+Un exemple, tour par tour :
+
+| | Tu possèdes | Tu dépenses | En fin de tour |
+|---|---|---|---|
+| **Tour 4** | 4 cristaux | 3 | il t'en reste 1 |
+| **Tour 5** | **5** — le nouveau, **plus les 3 dépensés qui reviennent** | 5 | il t'en reste 0 |
+| **Tour 6** | **6**, tous disponibles | 2 | il t'en reste 4 |
+| **Tour 7** | **7**, tous disponibles — **les 4 restants ne s'ajoutent pas** | | |
+
+**Deux choses à retenir, et elles sont opposées :**
+
+- **Ce que tu as dépensé revient.** Sans ça, tu serais à sec au tour 5 et le jeu s'arrêterait.
+- **Ce que tu n'as pas dépensé ne s'accumule pas.** Au tour 7 tu as 7 cristaux, pas 11. Sinon ne rien faire serait récompensé, et un joueur pourrait garder ses cristaux trois tours pour lâcher un tour d'explosion que personne ne voit venir.
+
+Le cristal gagné est **utilisable dans le tour même** : au tour 1, tu peux dépenser ton unique cristal.
+- Aucune limite au **nombre** de cartes jouées par tour — seuls les cristaux limitent, et le plafond d'unités empêche le débordement.
+
+#### La consécration — le cristal gagné choisit sa couleur, définitivement
+
+**ACTÉ — on ne consacre que le cristal qu'on vient de gagner.** Sa couleur est choisie une fois et ne se reprend jamais. Les cristaux que tu possédais déjà **gardent la couleur qu'ils ont** : ils redeviennent disponibles, ils ne rechoisissent rien.
+
+Reprenons l'exemple. Tour 4, tu as consacré 2 blancs et 2 noirs. Tour 5 :
+
+- tu gagnes **un** cristal, et **c'est le seul dont tu choisis la couleur** — disons blanc ;
+- tes 4 anciens reviennent tels quels : toujours 2 blancs et 2 noirs ;
+- tu joues donc le tour 5 avec **3 blancs et 2 noirs**.
+
+**Au tour 11 tu n'en gagnes plus** — tu es au plafond de 10. Tes dix cristaux redeviennent disponibles chaque tour, mais **tu ne consacres plus jamais** : ta répartition est figée pour le reste de la partie.
+
+C'est la même courbe que sans les couleurs ; ce qui s'ajoute, c'est que chaque cristal en porte une.
+
+- **Zéro hasard sur les ressources.** Pas de terrains à piocher, donc ni main pleine de cartes injouables, ni tour où l'on ne tire que des ressources. Tout est décision.
+- **L'engagement devient un arc de partie.** On commence généraliste, on se spécialise sous la pression.
+- **La répartition adverse est visible** et trahit un plan. C'est un axe de lecture et de bluff.
+
+**ACTÉ — une carte colorée se paie uniquement dans sa couleur**, sans part générique. Une carte grise se paie avec **n'importe quels cristaux**, mélangés si besoin — c'est le seul liant du système, ce qui absorbe une répartition mal tombée et évite les tours morts.
+
+| Carte | Coût | Se paie avec |
+|---|---|---|
+| Résurrection *(Prêtre blanc)* | 4 blanc | 4 cristaux blancs |
+| Relever un mort *(Prêtre noir)* | 3 noir | 3 cristaux noirs |
+| Charognard *(grise)* | 3 | 3 cristaux, n'importe lesquels |
+| Rituel impie *(bicolore)* | 2 blanc + 2 noir | 2 blancs **et** 2 noirs |
+
+**La conséquence, et c'est le cœur du système :** ta répartition plafonne le coût des cartes que tu peux jouer, **couleur par couleur**. Au tour 8, huit cristaux répartis 5 blanc / 3 noir : la carte blanche à 5 passe, la noire à 3 passe, **la bombe noire à 6 ne passera jamais**.
+
+> **Mono-couleur = accès au haut de la courbe. Bicolore = tu joues petit dans les deux.**
+
+Une troisième couleur ne s'interdit pas, elle **s'auto-limite** : 3 ou 4 cristaux dans chacune, donc un plan de jeu très court dans les trois directions. **Rien n'est interdit ; c'est le coût qui filtre.**
+
+**OUVERT** — une carte rare permettant de **reconsacrer** un cristal. Levier d'équilibrage propre, et carte immédiatement désirable.
 
 ### 8.2 Les activations — gouvernent le plateau
 
@@ -432,17 +521,49 @@ Pendant la partie, deux économies **séparées**, sans recouvrement — c'est c
 
 ### 8.3 Structure d'un tour
 
-1. **Recharge** de la mana.
-2. **Pioche** d'une carte.
-3. **Constat d'échec** — si le héros est menacé, l'interface l'annonce.
-4. **Phase libre** — jouer des cartes (mana) et dépenser 2 activations, dans l'ordre voulu.
-5. **Fin de tour** — si l'échec persiste, le héros meurt.
+1. **Tu gagnes un cristal** *(jusqu'à 10)*, et **tu choisis sa couleur** — définitivement. Au plafond, tu n'en gagnes plus, donc tu n'en consacres plus.
+2. **Tes cristaux dépensés reviennent.** Tous redeviennent disponibles, avec la couleur qu'ils avaient déjà. Ce que tu n'avais pas dépensé ne s'ajoute pas.
+3. **Pioche** d'une carte.
+4. **Constat d'échec** — si le héros est menacé, l'interface l'annonce.
+5. **Phase libre** — jouer des cartes (cristaux) et dépenser 2 activations, dans l'ordre voulu.
+6. **Fin de tour** — si l'échec persiste, le héros meurt.
 
 ---
 
-## 9. Les classes
+## 9. Les classes et les couleurs
 
 Une classe **ne change pas** la géométrie du jeu, elle la **plie**. Chaque classe est un verbe : une façon propre de fermer la dernière case de fuite adverse, et une façon propre de sortir quand c'est soi qu'on enferme.
+
+### 9.1 Deux axes qui ne disent pas la même chose
+
+**ACTÉ — un deck est une case dans une grille classe × couleur, et chaque case est un pool de cartes à part entière.**
+
+| | Ce que ça définit | La question à laquelle ça répond |
+|---|---|---|
+| **La classe** | un **verbe géométrique** | *quand ton héros est à une case du mat, comment tu sors ?* |
+| **La couleur** | une **philosophie de ressource** | *avec quoi tu payes ce que tu fais ?* |
+
+Les deux ne se recouvrent jamais, et c'est ce qui fait que la case produit quelque chose qu'aucun des deux axes ne produirait seul.
+
+**ACTÉ — les cartes sont verrouillées par classe.** Il n'existe **pas** de pool « blanc » partagé : « Prêtre blanc » et « Druide blanc » sont deux pools distincts, sans une seule carte en commun. Conséquence directe : deux classes jouant la même couleur **ne peuvent pas converger vers le même deck**. L'identité de classe est garantie *par construction*, sans aucune règle de quota. Le seul pool partagé du jeu est le gris (§7.1).
+
+**Les trois couleurs, dites en cases et en activations — jamais en dégâts.**
+
+| Couleur | La philosophie | Ce que ça donne dans un jeu où l'on meurt par la position |
+|---|---|---|
+| **Blanc** — *ne rien perdre* | ce qui est à toi le reste | rendre un jeton d'armure · sanctuariser une case pour un tour · reposer une unité sur la case qu'elle tenait |
+| **Noir** — *payer avec ce qui est à toi* | tes propres corps sont une ressource | tuer ton bloqueur pour ouvrir **ta** ligne de tir · relever un mort **ennemi** sous ton contrôle, ce qui retourne une case contrôlée |
+| **Vert** — *en avoir plus* | le nombre et la portée montent avec le temps | poser des corps · une unité qui gagne 1 de portée par tour, donc de la surface menacée |
+
+**ACTÉ — aucune couleur ne rend une unité plus résistante autrement que par l'armure** (§6.1). Il n'y a pas de points de vie, donc pas de soin, pas de drain, pas de régénération. « Soigner », ici, veut dire **rendre un jeton d'armure** : ça coûte une activation de plus à l'attaquant, et ça ne demande aucune addition.
+
+**Les cartes bicolores existent** — par exemple 2 blanc + 2 noir. Ce ne sont pas des cartes d'identité, l'identité étant déjà garantie par le verrouillage : ce sont des cartes d'**orientation hybride**, et elles arrivent tard par construction, puisqu'elles exigent des cristaux des deux côtés.
+
+**Le filtre est économique, jamais réglementaire.** Rien n'interdit de glisser dans son deck une carte qu'on aura du mal à lancer. C'est le droit du joueur ; sa répartition de cristaux ferme d'elle-même l'accès au haut de la courbe de l'autre couleur.
+
+**OUVERT — combien de couleurs par classe.** Deux ou trois. Trois donne plus d'archétypes et multiplie d'autant la production.
+
+### 9.2 Le verbe de chaque classe
 
 Reprenons la position de mat du §4.5 — héros du camp haut en h5, mêlée du camp bas en f5, archer du camp bas en h1. Voici comment chaque classe s'en tire :
 
@@ -462,7 +583,18 @@ En attaque, ses rayons ferment des cases **de loin, sans jamais s'exposer**, et 
 Il n'était jamais piégé — mais il avait préparé le coup. Sa **Substitution** *(portée 3)* échange son héros avec une unité amie proche : il quitte le coin sans traverser une seule case menacée. La condition est exigeante et c'est ce qui l'équilibre — il faut avoir posté cet allié sur une case sûre plusieurs tours à l'avance.
 En attaque, ses unités se glissent derrière les lignes adverses, et il ouvre un cercle **de l'intérieur** en forçant un minion ennemi à se déplacer d'une case.
 
-**Le vrai bénéfice.** Le même plateau, le même filet, quatre sorties totalement différentes. Connaître la classe adverse change ta façon de construire ton mat : contre un mage tu ne perds pas ton temps à fermer le bord, contre un guerrier tu attaques la colonne de tir. Ça crée une couche de lecture de l'adversaire **sans une seule créature exclusive**.
+### Prêtre — *ramener*
+Il ne fuit pas et il ne crée rien : il **remet en place ce qu'on lui a retiré**. Une unité est morte en **h4** au tour précédent, tuée justement pour dégager la ligne de l'archer ? Il l'y ressuscite. La ligne se rebouche, h5 n'est plus en échec, h6 se rouvre.
+Sa condition est exigeante et c'est ce qui l'équilibre : **il lui faut un mort sur la bonne case.** Son échappatoire n'existe que parce que l'adversaire a dû tuer pour construire son filet — plus le mat est propre, plus le Prêtre a de matière. En attaque, il rend ses fermeurs increvables : tuer une case qu'il tient coûte deux fois.
+
+### Druide — *faire pousser*
+Il fait apparaître de la matière là où il n'y en avait pas : un corps **adjacent à l'une de ses unités**. Un minion à lui traîne en g3 ? Il fait pousser un bloqueur en **h4**, et la ligne de l'archer s'arrête là.
+La différence avec le mur du Mage est nette : le mur est **immatériel et temporaire**, il coupe une ligne et disparaît ; la pousse du Druide est **un corps**, elle occupe, elle contrôle, elle peut être tuée — et elle reste. Sa condition à lui : **avoir une unité vivante à côté de la bonne case.**
+*(Point d'équilibrage à surveiller : si la pousse est autorisée à côté du **héros**, la condition est toujours remplie quand c'est lui qui est menacé, et l'échappatoire devient inconditionnelle — ce que l'invariant n°1 interdit. Elle est donc adjacente à un **minion**.)*
+
+**Le vrai bénéfice.** Le même plateau, le même filet, six sorties totalement différentes. Connaître la classe adverse change ta façon de construire ton mat : contre un mage tu ne perds pas ton temps à fermer le bord, contre un guerrier tu attaques la colonne de tir. Ça crée une couche de lecture de l'adversaire **sans une seule créature exclusive**.
+
+**ACTÉ — les classes s'ajoutent, elles ne se remplacent pas.** Guerrier, Mage, Chasseur et Voleur restent tels qu'ils sont ; Prêtre et Druide viennent s'y ajouter. Le travail sur les couleurs commence par **Prêtre et Druide seulement** (§13) : ce sont les deux dont le verbe se décline le plus visiblement en blanc, en noir et en vert.
 
 ---
 
@@ -474,14 +606,14 @@ Règles à ne jamais enfreindre en créant une carte. Chacune ferme un trou iden
    Une classe dont la fuite est inconditionnelle est immatable, donc casse le jeu. Le mage ne se téléporte pas « ailleurs » mais **à 3 cases** — son anneau d'arrivée est lui-même matable. Le voleur a besoin d'une **unité amie** pour échanger — cette unité est visible, donc tuable ou repoussable. Contre un mage on mate par le contrôle du territoire ; contre un voleur on s'occupe d'abord de ses minions.
 
 2. **Les échappatoires sont des cartes, pas des pouvoirs permanents.**
-   Tirées au hasard, payées en mana, dépensées une fois. Le mage qui a brûlé son clignotement au tour 4 n'en a plus au tour 9. Une grande partie du jeu consiste à **forcer l'adversaire à dépenser sa sortie, puis mater**.
+   Tirées au hasard, payées en cristaux, dépensées une fois. Le mage qui a brûlé son clignotement au tour 4 n'en a plus au tour 9. Une grande partie du jeu consiste à **forcer l'adversaire à dépenser sa sortie, puis mater**.
 
 3. **Aucune carte ne crée une menace mortelle dans le tour où elle est jouée.** (§7.4)
 
 4. **Les bonus inclinent, ils n'obligent jamais.**
    Test : *un joueur pourrait-il raisonnablement s'en passer ?* Si la réponse est « jamais », la carte est trop forte.
 
-5. **Le plafond d'unités est indépendant de la mana.**
+5. **Le plafond d'unités est indépendant des cristaux.**
    Peu d'unités + mobilité = un tour jouable et rapide. Si le nombre d'unités dérape, le rythme s'effondre et le jeu meurt sur mobile.
 
 6. **La surface totale menacée est le cadran d'équilibrage du jeu.**
@@ -494,7 +626,7 @@ Règles à ne jamais enfreindre en créant une carte. Chacune ferme un trou iden
 **Joueur A — Chasseur** (camp bas, rangées 1-2). **Joueur B — Mage** (camp haut, rangées 7-8).
 
 ### Déploiement — avant le tour 1
-Chacun dépense ses 100 points dans le set commun et pose son armée dans son camp.
+Chacun dépense ses 100 cristaux gris dans le pool gris et pose son armée dans son camp.
 
 A joue solide : héros en **d1**, deux Lanciers en **c2** et **e2**, un Archer (tir en ligne) en **b1**, un Éclaireur en **b2**. Budget épuisé.
 
@@ -503,7 +635,7 @@ B joue léger : héros en **e8**, un seul Lancier en **d7**, une Gargouille en *
 Les lignes de B sont moins bien bouchées. C'est un pari assumé, et il le paiera au tour 4. Chacun pioche ensuite sa main de 5 et mulligane.
 
 ### Tours 1 à 3 — le développement
-Les deux camps avancent leurs lanciers vers le centre et posent leurs premières créatures dans leur camp. La mana monte jusqu'à 3. Personne ne menace personne : on prend du terrain et on lit les portées adverses. A pose un second archer ; B pose une Gargouille qui contrôle deux diagonales.
+Les deux camps avancent leurs lanciers vers le centre et posent leurs premières créatures dans leur camp. Les cristaux montent jusqu'à 3. Personne ne menace personne : on prend du terrain et on lit les portées adverses. A pose un second archer ; B pose une Gargouille qui contrôle deux diagonales.
 
 Rien de spectaculaire — mais c'est ici que la partie se joue. A oriente ses tirs vers la **colonne h** et pousse ses lanciers sur le flanc droit. B ne le voit pas encore.
 
@@ -541,8 +673,10 @@ Fin de son tour, échec non résolu. **Mat.** Partie terminée en 12 tours, envi
 
 ## 12. Questions ouvertes
 
-- **Chiffres** — **plafond d'unités** *(jamais fixé ; le moteur le lit dans sa configuration, ADR-04)*, taille de la main, cartes piochées par tour, nombre de cartes de garde, courbe de mana. À caler sur table.
-- **Déploiement** — budget exact, conversion des points non dépensés, pose alternée ou simultanée (§7.2).
+- **Chiffres** — **plafond d'unités** *(jamais fixé ; le moteur le lit dans sa configuration, ADR-04)*, taille de la main, cartes piochées par tour, nombre de cartes de garde, courbe des cristaux. À caler sur table.
+- **Installation** — stock exact de cristaux gris, **taux de conversion** de ce qui n'est pas dépensé, pose alternée ou simultanée (§7.2).
+- **Les couleurs** — combien par classe (deux ou trois) · le plafond de coût du pool gris et son quota par deck, seul endroit où un quota reste probablement nécessaire (§7.1) · la **reconsécration** : carte rare, ou mécanique de base (§8.1) · le coût maximum d'une carte, piste **10**, qui tombe sur le plafond de cristaux et n'est pas un hasard.
+- **Les objets de case** — un cristal à ramasser, un piège qui paralyse. Décidé sur le principe (§3.1), à concevoir : qui les pose, sont-ils visibles, que devient un piège déclenché.
 - **Trait du Guerrier** — charger sur une case contrôlée reste le trait le plus puissant des quatre, même borné par l'obligation de résoudre l'échec dans le tour même (§5.1). À surveiller au test papier : s'il rend le mat sensiblement plus cher, le restreindre (une fois par tour, ou conditionné à de l'armure).
 - **Portée de la Substitution du voleur** — 3 cases est une hypothèse. Son déplacement de base (échange adjacent) est en revanche **ACTÉ** et suffit à le caractériser.
 - **Coefficients de la formule de prix** (§6.3) — arbitraires par construction. C'est le premier réglage à revoir après le test papier.
@@ -550,8 +684,9 @@ Fin de son tour, échec non résolu. **Mat.** Partie terminée en 12 tours, envi
 - **Vitesse de refermeture du filet** — il n'existe pas de « vitesse des unités » globale : chaque carte a la sienne. La vraie question est le rapport entre ce que l'attaquant referme en **2 activations** et la **seule case** que le héros ouvre en fuyant. Sur les cartes actuelles, un Archer qui **pivote** referme jusqu'à 4 cases sans bouger, un Piquier qui avance en ferme jusqu'à 4 autres : l'attaquant tient à peu près le rythme. **La vitesse du filet vient du pivot des tireurs, pas de la marche des troupes** — si le mat tombe trop vite, le levier est donc de rendre le pivot plus cher, pas de ralentir les déplacements.
 - **Attaque héros contre héros** — validée sur le principe, à concevoir après le MVP.
 - **Départage d'une partie infinie** — critère aux points à définir (§4.4).
-- **Classes ou peuples** — la structure retenue (set commun + créatures et sorts par classe) permet de trancher plus tard. Une classe qui marche peut devenir un peuple en recevant des unités ; l'inverse est impossible.
+- **Classes ou peuples** — la structure retenue (pool gris + créatures et sorts par case classe × couleur) permet de trancher plus tard. Une classe qui marche peut devenir un peuple en recevant des unités ; l'inverse est impossible.
 - **UI de signalement des menaces** — indispensable, et c'est un gros poste. Comment montrer les cases contrôlées sans noyer le plateau de rouge ? Piste : n'afficher que le contrôle **au voisinage du héros**, et les rayons à la demande.
+- **Le pouvoir de héros** — existe-t-il ? Et s'il existe, dépend-il de la classe seule, ou aussi de la couleur dominante ?
 - **Nom du jeu.**
 
 ---
@@ -564,12 +699,29 @@ Le MVP répond à **une seule question** : *le mat géométrique est-il amusant 
 - Plateau 8×8, en cases grises. Aucun art.
 - Le héros, son déplacement, l'échec, le mat.
 - Le contrôle des cases et l'affichage des menaces (même moche — mais il **doit** être là, sinon on ne teste rien).
-- Une dizaine d'unités du set commun, dont au moins deux à longue portée, toutes en rayons directionnels (pour que l'angle mort existe).
+- Une dizaine d'unités du **pool gris**, dont au moins deux à longue portée, toutes en rayons directionnels (pour que l'angle mort existe).
 - Pas de points de vie : une attaque tue.
-- Mana, pioche, main, 2 activations.
-- Le déploiement à points : budget fixe, pose libre dans son camp. **Version minimale** — pas d'écran de composition d'armée, on choisit dans une liste de 10 unités.
-- **Deux classes seulement : Chasseur et Mage.** Ce sont les plus directement opposées sur la mécanique centrale — l'une ferme et pousse, l'autre s'échappe. C'est exactement le couple qui teste la boucle mat/évasion, au quart du coût d'équilibrage de quatre classes.
+- Cristaux et consécration, pioche, main, 2 activations.
+- L'installation en cristaux gris : stock fixe, pose libre dans son camp. **Version minimale** — pas d'écran de composition d'armée, on choisit dans une liste de 10 unités.
+- **Deux classes seulement : Chasseur et Mage.** Ce sont les plus directement opposées sur la mécanique centrale — l'une ferme et pousse, l'autre s'échappe. C'est exactement le couple qui teste la boucle mat/évasion, pour une fraction du coût d'équilibrage de six classes.
 - Deux joueurs sur la même machine, chacun son tour.
+
+### Le deuxième palier — Prêtre et Druide, et les couleurs
+
+Le MVP ci-dessus teste **une seule chose** : le mat est-il amusant ? Il n'a pas besoin de couleurs, et les y mettre brouillerait la réponse. Le palier suivant teste **la deuxième** : la grille classe × couleur produit-elle des decks différents ?
+
+| | Blanc — *ne rien perdre* | Noir — *payer avec ce qui est à toi* | Vert — *en avoir plus* |
+|---|---|---|---|
+| **Prêtre** — *ramener* | remettre en place | reprendre aux morts | — |
+| **Druide** — *faire pousser* | ce qui pousse tient | pourrir pour pousser | croître |
+
+Cinq cases, plus le gris. Le blanc apparaît chez les deux classes, et **c'est fait exprès** : c'est le banc d'essai du modèle.
+
+> **Le test qui valide ou tue le concept.** Si le blanc du Prêtre et le blanc du Druide se ressemblent, le système ne vaut rien — deux pools distincts contenant les mêmes cartes, c'est du travail en double pour rien.
+>
+> Ils doivent être lisiblement différents. **Le blanc du Prêtre remet en place ce qui a été retiré** : il intervient, il ressuscite, il rend l'armure. **Le blanc du Druide fait que ce qui pousse tient** : ses corps arrivent déjà durs, ils ne se laissent pas déplacer.
+>
+> **À écrire en premier, avant tout le reste.** Si l'on devine la classe rien qu'en lisant la carte, le modèle fonctionne. Sinon on le saura au bout de vingt cartes au lieu de quatre cents.
 
 ### Exclu — explicitement
 - Tout art, animation, effet, son.
