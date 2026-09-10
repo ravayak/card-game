@@ -7,25 +7,65 @@
  * the few lines that read the arguments and print the result.
  */
 import {
-  type Board,
-  type Side,
-  SIDES,
-  type Square,
-  SquareSet,
+  allSquares,
   between,
+  type Board,
+  controlOf,
+  coveredFrom,
   neighbors,
+  parseCoverage,
   parsePosition,
   ray,
   renderBoard,
   renderPosition,
   renderSquareNumbers,
   renderSquareSet,
+  type Side,
+  SIDES,
+  type Square,
   squareFromName,
   squareName,
+  SquareSet,
 } from '@card/engine';
 
 /** The square a view was asked about, told apart from the squares it answers. */
 const ASKED = '⊙';
+
+/**
+ * A symbol says **two** things at once: what stands on the square, and whether
+ * the square answers the question. Upper case means yes, lower case means no.
+ *
+ * Hiding one behind the other is how a reader loses the thread: a covered
+ * square that holds a unit is *why* a ray stopped there, and a plain `×` would
+ * swallow that.
+ */
+const BARE_YES = '×';
+const BARE_NO = '.';
+const UNIT_YES = 'U';
+const UNIT_NO = 'u';
+const TERRAIN_YES = 'T';
+const TERRAIN_NO = 't';
+
+/**
+ * What sits on the square, for each symbol. The answer — yes or no — is added
+ * in front, so the words of the question always appear on a "yes" line.
+ *
+ * `occupied`, `movement` and `sight` never produce a bare yes: their answers
+ * are always a unit or a piece of terrain. Only the two views that ask about
+ * **reach** — `coverage` and `control` — can mark an empty square. That is why
+ * the phrase cannot live on `BARE_YES` alone.
+ */
+const ON_THE_SQUARE: Readonly<Record<string, string>> = Object.freeze({
+  [BARE_YES]: '',
+  [UNIT_YES]: ', and a unit is here',
+  [TERRAIN_YES]: ', and terrain is here',
+  [UNIT_NO]: ' — a unit is here',
+  [TERRAIN_NO]: ' — terrain is here',
+  [BARE_NO]: ' — the square is empty',
+});
+
+/** The order the legend lists them in: the yeses first, then the noes. */
+const LEGEND_ORDER = [BARE_YES, UNIT_YES, TERRAIN_YES, UNIT_NO, TERRAIN_NO, BARE_NO, ASKED];
 
 /**
  * The position the examples are shown on: one thing of each kind, on five
@@ -47,18 +87,65 @@ export const VIEWS = {
   occupied: {
     takes: 1,
     example: ['occupied', SAMPLE_POSITION],
-    draw: (text: string) => onPosition(parsePosition(text), (board) => board.occupied()),
+    draw: (text: string) => {
+      const board = parsePosition(text);
+      return drawn('occupied — which squares hold a unit?', 'a unit is here', board, board.occupied());
+    },
   },
   movement: {
     takes: 2,
     example: ['movement', 'upper', SAMPLE_POSITION],
-    draw: (camp: string, text: string) =>
-      onPosition(parsePosition(text), (board) => board.blocksMovement(side(camp))),
+    draw: (camp: string, text: string) => {
+      const board = parsePosition(text);
+      const asked = side(camp);
+      return drawn(
+        `movement ${asked} — which squares can the ${asked} camp NOT walk onto?`,
+        `the ${asked} camp cannot walk onto this square`,
+        board,
+        board.blocksMovement(asked),
+      );
+    },
   },
   sight: {
     takes: 1,
     example: ['sight', SAMPLE_POSITION],
-    draw: (text: string) => onPosition(parsePosition(text), (board) => board.blocksSight()),
+    draw: (text: string) => {
+      const board = parsePosition(text);
+      return drawn('sight — which squares stop a ray?', 'a ray stops here', board, board.blocksSight());
+    },
+  },
+  control: {
+    takes: 2,
+    example: ['control', 'd2', 'd2:range-up-1 d2:archer@lower/ray:4:n'],
+    draw: (from: string, text: string) => {
+      const board = parsePosition(text);
+      const unit = board.unitAt(square(from));
+      if (unit === undefined) {
+        throw new Error(`no unit on ${from}: control is what a unit holds, so there has to be one`);
+      }
+      return drawn(
+        `control — which squares does the unit on ${from} hold, from where it stands?`,
+        `held by the unit on ${from}`,
+        board,
+        controlOf(unit, board),
+        square(from),
+      );
+    },
+  },
+  coverage: {
+    takes: 3,
+    example: ['coverage', 'h2', 'ray:4:n', 'h5:hero@upper f5:melee@lower h2:archer@lower'],
+    draw: (from: string, written: string, text: string) => {
+      const board = parsePosition(text);
+      const covered = coveredFrom(board, square(from), parseCoverage(written));
+      return drawn(
+        `coverage — which squares does the unit on ${from} cover, with ${written}?`,
+        `covered by the unit on ${from}`,
+        board,
+        covered,
+        square(from),
+      );
+    },
   },
 } as const;
 
@@ -99,11 +186,33 @@ export function reportOf(error: unknown): string {
 }
 
 /**
- * One mask of a position, under the position itself — written back out in its
- * canonical form, so the reader sees what was understood.
+ * The board, with the answer marked and everything else still visible.
+ *
+ * The question comes first, in words. Without it the grid means nothing: a `t`
+ * would say "terrain is here" and leave the reader guessing what it is being
+ * compared against.
  */
-function onPosition(board: Board, mask: (board: Board) => SquareSet): string {
-  return `position: ${renderPosition(board)}\n\n${renderSquareSet(mask(board))}`;
+function drawn(question: string, yes: string, board: Board, answer: SquareSet, ...asked: Square[]): string {
+  const symbolOf = (square: Square): string => {
+    if (asked.includes(square)) return ASKED;
+    const isYes = answer.has(square);
+    if (board.unitAt(square) !== undefined) return isYes ? UNIT_YES : UNIT_NO;
+    if (board.terrainAt(square) !== undefined) return isYes ? TERRAIN_YES : TERRAIN_NO;
+    return isYes ? BARE_YES : BARE_NO;
+  };
+
+  const grid = renderBoard(symbolOf);
+  const used = new Set(allSquares().map(symbolOf));
+
+  const legend = LEGEND_ORDER.filter((symbol) => used.has(symbol))
+    .map((symbol) => {
+      if (symbol === ASKED) return `  ${symbol}  the square you asked about`;
+      const answer = [BARE_YES, UNIT_YES, TERRAIN_YES].includes(symbol) ? `yes — ${yes}` : 'no';
+      return `  ${symbol}  ${answer}${ON_THE_SQUARE[symbol] as string}`;
+    })
+    .join('\n');
+
+  return `${question}\n\nposition: ${renderPosition(board)}\n\n${grid}\n\n${legend}`;
 }
 
 /** The set, with the squares it was asked about shown as ⊙ rather than ×. */

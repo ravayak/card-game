@@ -6,6 +6,26 @@
 
 ---
 
+## Table des matières
+
+- [Vue d'ensemble](#vue-densemble) — toutes les commandes en un tableau
+- [`npm test`](#npm-test)
+- [`npm run coverage`](#npm-run-coverage)
+- [`npm run test:watch`](#npm-run-testwatch)
+- [`npm run typecheck`](#npm-run-typecheck)
+- [`npm run typecheck:engine`](#npm-run-typecheckengine)
+- [`npm run show-board`](#npm-run-show-board)
+  - [Comment la commande est faite](#comment-la-commande-est-faite) · [Les affichages qui ne regardent que la grille](#les-affichages-qui-ne-regardent-que-la-grille) — `numbers`, `names`, `set`, `neighbors`, `between`, `ray`
+  - [**Écrire une position**](#écrire-une-position) — **à lire en premier** : `h5:hero@upper`, ce que veut dire chaque morceau
+    - [Une case](#1-une-case) · [Une unité](#2-une-unité--caseidentifiantcamp) · [Les deux camps](#les-deux-camps--lower-et-upper) · [Du terrain](#3-du-terrain--une-case-sans-)
+  - [Les trois masques](#les-trois-masques-dune-position) — `occupied`, `movement`, `sight`
+  - [Ce qu'une unité couvre](#ce-quune-unité-couvre) — `coverage`
+    - [Les huit orientations](#les-huit-orientations) · [Les six formes](#les-six-formes)
+  - [Tous les messages d'erreur](#tous-les-messages-derreur)
+- [À venir](#à-venir)
+
+---
+
 ## Vue d'ensemble
 
 | Commande, avec ses paramètres | Ce qu'elle fait |
@@ -27,10 +47,14 @@
 | `npm run show-board between <a> <b>` | Les cases strictement entre deux cases alignées |
 | `npm run show-board ray <a> <b>` | La ligne entière passant par deux cases |
 | `npm run show-board occupied "<position>"` | Les cases où se tiennent des **unités** |
-| `npm run show-board movement <camp> "<position>"` | Ce qui **barre la route** à ce camp — `lower` (rangées 1-2) ou `upper` (rangées 7-8) |
+| `npm run show-board movement <camp> "<position>"` | Ce qui **barre la route** à ce camp — `lower` ou `upper` |
 | `npm run show-board sight "<position>"` | Ce qui **arrête un rayon** |
+| `npm run show-board coverage <case> <forme:portée[:orientation]> "<position>"` | Les cases qu'une forme **couvre** depuis cette case |
+| `npm run show-board control <case> "<position>"` | Les cases que l'**unité** posée là **contrôle**, terrain compris |
 
-Aucune commande n'accepte d'autre paramètre que ceux listés ci-dessus. **Chaque vue de `show-board` déclare combien d'arguments elle attend** ; en donner trop ou trop peu, nommer une vue inconnue ou une case invalide donne un message et un **code de sortie 1**.
+> Les quatre dernières prennent une **position** entre guillemets. Ce que c'est et comment ça s'écrit : **[Écrire une position](#écrire-une-position)**.
+
+Aucune commande n'accepte d'autre paramètre que ceux listés ci-dessus. Le premier argument de `show-board` dit **ce qu'on veut voir** — dix affichages possibles, détaillés [plus bas](#comment-la-commande-est-faite).
 
 **Passer des options :** `npm run <commande> -- <options>`. Le `--` sépare ce qui est pour npm de ce qui est pour la commande. Il est facultatif quand l'option ne commence pas par un tiret (`npm run show-board names` marche), mais **obligatoire dès qu'il y a un tiret** (`npm test -- -t "coins"`).
 
@@ -44,7 +68,7 @@ Lance **vitest** une fois sur tous les paquets et rend la main. C'est la command
 npm test
 ```
 
-Elle trouve les fichiers `packages/*/src/**/*.test.ts` — la liste est dans `vitest.config.ts`.
+Elle trouve les fichiers `packages/*/src/**/*.test.ts` **et** `scripts/**/*.test.ts` — la liste est dans `vitest.config.ts`.
 
 ### Options utiles
 
@@ -166,7 +190,31 @@ Le moteur doit **renvoyer** une chaîne, jamais l'afficher — l'appelant décid
 
 ## `npm run show-board`
 
-Affiche le plateau dans le terminal. Sert à **vérifier de ses yeux** ce que dit le moteur, sans navigateur ni interface.
+**Tu décris un plateau, il te le dessine.** Sert à **vérifier de ses yeux** ce que répond le moteur, sans navigateur ni interface.
+
+Il n'y a **aucune partie en cours** : chaque commande fabrique un plateau à partir de ce que tu tapes, répond à une question dessus, puis oublie tout.
+
+### Comment la commande est faite
+
+C'est **une seule commande**, et son premier argument dit **ce qu'on veut voir**.
+
+```
+npm run show-board  occupied  "h5:hero@upper"
+                    └──────┘  └─────────────┘
+                    ce qu'on   ses arguments à lui,
+                    veut voir  qui changent selon le cas
+```
+
+Il y a **dix affichages possibles** : `numbers`, `names`, `set`, `neighbors`, `between`, `ray`, `occupied`, `movement`, `sight`, `coverage`. Sans rien préciser, on obtient `numbers`.
+
+> ⚠️ **Dans ses messages, le programme appelle ça une « view ».** C'est le mot anglais pour *affichage*, et tu le verras dans les erreurs :
+>
+> ```
+> unknown view: zzz                            ← cet affichage n'existe pas
+> the "set" view takes 1 argument, got 0       ← cet affichage attend un argument, il n'en a reçu aucun
+> ```
+>
+> **Chaque affichage attend un nombre d'arguments fixe.** En donner un de plus ou un de moins donne un message et un **code de sortie 1**. Aucun n'accepte autre chose que ce qui est listé ici.
 
 ```bash
 npm run show-board            # les numéros de cases (par défaut)
@@ -189,10 +237,19 @@ npm run show-board names      # les noms de cases
 
 `names` — la même grille en notation d'échecs, pour vérifier la correspondance.
 
-`set <cases>` — marque d'un `×` les cases que tu donnes, séparées par des virgules. C'est ce qui permet de **voir un ensemble de cases** : une zone de contrôle, les fuites d'un héros, une ligne de tir.
+### Les affichages qui ne regardent que la grille
+
+Ces quatre-là ne demandent **aucune position** : elles ne parlent que de géométrie, sur un plateau vide.
+
+`set <cases>` — marque d'un `×` les cases que tu donnes, séparées par des virgules. C'est ce qui permet de **voir un ensemble de cases**.
+
+```bash
+npm run show-board set h4,h5,h6
+```
+
+Affiche :
 
 ```
-$ npm run show-board set h4,h5,h6
      a  b  c  d  e  f  g  h
  8   .  .  .  .  .  .  .  .
  7   .  .  .  .  .  .  .  .
@@ -204,22 +261,38 @@ $ npm run show-board set h4,h5,h6
  1   .  .  .  .  .  .  .  .
 ```
 
-`neighbors <case>` — les cases qui touchent celle donnée. Elle est marquée `⊙`, ses voisines `×`. C'est la vue qui montre **pourquoi le bord tue** :
+`neighbors <case>` — les cases qui touchent celle donnée. Elle est marquée `⊙`, ses voisines `×`. C'est l'affichage qui montre **pourquoi le bord tue** :
+
+```bash
+npm run show-board neighbors d4
+```
+
+```bash
+npm run show-board neighbors a1
+```
+
+Les deux côte à côte — **8 voisines au centre, 3 dans un coin** :
 
 ```
-$ npm run show-board neighbors d4          $ npm run show-board neighbors a1
      a  b  c  d  e  f  g  h                     a  b  c  d  e  f  g  h
  5   .  .  ×  ×  ×  .  .  .                 3   .  .  .  .  .  .  .  .
  4   .  .  ×  ⊙  ×  .  .  .                 2   ×  ×  .  .  .  .  .  .
  3   .  .  ×  ×  ×  .  .  .                 1   ⊙  ×  .  .  .  .  .  .
-
-        8 voisines                                 3 voisines
 ```
 
 `between <a> <b>` — les cases strictement entre deux cases alignées, celles où l'on peut s'interposer. Les deux extrémités sont marquées `⊙`.
 
+```bash
+npm run show-board between h1 h5
 ```
-$ npm run show-board between h1 h5
+
+Affiche :
+
+```
+     a  b  c  d  e  f  g  h
+ 8   .  .  .  .  .  .  .  .
+ 7   .  .  .  .  .  .  .  .
+ 6   .  .  .  .  .  .  .  .
  5   .  .  .  .  .  .  .  ⊙
  4   .  .  .  .  .  .  .  ×
  3   .  .  .  .  .  .  .  ×
@@ -229,115 +302,590 @@ $ npm run show-board between h1 h5
 
 `ray <a> <b>` — la ligne entière qui passe par les deux cases, jusqu'aux bords.
 
-### Les trois masques d'une position
+> Si les deux cases **ne sont pas alignées**, `between` et `ray` dessinent une grille vide et sortent en **code 0**. Ce n'est pas une erreur : « aucune ligne ne les relie » est une réponse.
 
-`occupied`, `movement <camp>` et `sight` dessinent les **trois questions** que le plateau sait résoudre. Chacune prend **une position en argument**, écrite dans la notation de la story 1.5 : un **placement** par case, séparés par des espaces, le tout entre guillemets.
+---
+
+### Écrire une position
+
+> ## ⚠️ Il n'y a pas de partie en cours
+>
+> `show-board` **ne regarde rien**. Il n'y a aucune partie, aucun plateau sauvegardé, rien à observer.
+>
+> **Tu lui décris un plateau, il te le dessine.** Ce que tu écris entre guillemets **est** le plateau — tu l'inventes sur la ligne de commande.
+>
+> ```
+> "e4:blocks-all"        ← un plateau vide, avec un mur sur e4. Rien d'autre.
+> "h5:hero@upper"        ← un plateau vide, avec une unité sur h5. Rien d'autre.
+> ""                     ← un plateau vide.
+> ```
+>
+> Donc si tu vois un mur sur e4, c'est parce que **tu viens de l'y mettre en tapant `e4:blocks-all`**.
+
+Quatre affichages — `occupied`, `movement`, `sight`, `coverage` — demandent une **position** : le plateau à dessiner. Elle s'écrit sur **une seule ligne, entre guillemets**, et elle est la même pour les quatre.
+
+**Chaque exemple ci-dessous est une commande complète, avec ce qu'elle affiche vraiment.** Rien n'est un extrait.
+
+#### Ce que la sortie affiche
+
+**La première ligne est la question posée.** Tout le reste se lit par rapport à elle.
 
 ```
-h5:hero@upper                     une unité : case, identifiant, camp
-e4:blocks-all+blocks-sight        du terrain : case, ce qu'il fait
+occupied — which squares hold a unit?     ← la question
+position: h5:hero@upper                   ← la position, telle qu'elle a été comprise
+
+     a  b  c  d  e  f  g  h               ← la grille
+ 5   .  .  .  .  .  .  .  U
+
+  U  yes — a unit is here, and a unit is here    ← la légende
+  .  no — the square is empty
 ```
 
-Le `@` tranche : **avec, c'est une unité ; sans, c'est du terrain.**
+Chaque case porte **un** caractère, qui dit **deux** choses à la fois : ce qu'il y a sur la case, et si elle répond à la question du haut.
 
-| Mot | Ce qu'il pose |
-|---|---|
-| `blocks-all` | plus personne ne passe |
-| `blocks-lower` · `blocks-upper` | **ce camp-là** ne passe pas — l'autre, si |
-| `blocks-sight` | les rayons s'arrêtent |
-| `cost-2` | la case coûte 2 points de déplacement |
+**Majuscule = oui. Minuscule ou point = non.**
 
-On les combine avec `+`. Le terrain se décrit par **ce qu'il fait**, jamais par un nom de carte : `blocks-all` et non « barricade » — c'est l'ADR-05.
+| | La réponse | Ce qu'il y a sur la case |
+|---|---|---|
+| `×` | **oui** | rien |
+| `U` | **oui** | une unité |
+| `T` | **oui** | du terrain |
+| `.` | non | rien |
+| `u` | non | une unité |
+| `t` | non | du terrain |
+| `⊙` | — | la case sur laquelle on interroge |
 
-**Un placement dit chaque chose une fois.** `c3:cost-2+cost-3` est refusé, comme `c3:blocks-sight+blocks-sight` et comme la même case écrite deux fois. Une position **décrit** un état ; elle ne l'enchaîne pas.
+**Aucun des deux ne cache l'autre.** C'est ce qui permet de distinguer « la réponse est non » de « il n'y a rien » — et de voir, par exemple, qu'un rayon s'est arrêté sur une unité.
 
-**N'importe quelle espace sépare deux placements**, retours à la ligne et tabulations compris — une position longue peut donc s'écrire sur plusieurs lignes dans un test.
+> **`×` est rare.** Il ne sort que si une case **vide** répond oui, ce qui n'arrive qu'avec `coverage`. `occupied`, `movement` et `sight` répondent toujours à propos de quelque chose qui est là : leurs oui sont donc des `U` ou des `T`.
+
+**La légende ne liste que les symboles présents** sur la grille.
 
 ```bash
-$ npm run show-board sight "e4:blocks-all+blocks-sight c5:blocks-sight+cost-2"
-position: e4:blocks-all+blocks-sight c5:blocks-sight+cost-2
-
-     a  b  c  d  e  f  g  h
- 5   .  .  ×  .  .  .  .  .
- 4   .  .  .  .  ×  .  .  .
+npm run show-board occupied "h5:hero@upper f5:melee@lower h2:archer@lower"
 ```
 
-**La ligne du haut est la position telle que le moteur l'a comprise**, réécrite dans sa forme canonique — le terrain d'abord, les unités ensuite, chacun dans l'ordre des cases. C'est ce qui permet de voir tout de suite si ce qu'on a tapé dit ce qu'on croyait.
+Affiche :
 
-Sur une position portant un objet de chaque sorte :
+```
+occupied — which squares hold a unit?
+
+position: h2:archer@lower f5:melee@lower h5:hero@upper
+
+     a  b  c  d  e  f  g  h
+ 8   .  .  .  .  .  .  .  .
+ 7   .  .  .  .  .  .  .  .
+ 6   .  .  .  .  .  .  .  .
+ 5   .  .  .  .  .  U  .  U
+ 4   .  .  .  .  .  .  .  .
+ 3   .  .  .  .  .  .  .  .
+ 2   .  .  .  .  .  .  .  U
+ 1   .  .  .  .  .  .  .  .
+
+  U  yes — a unit is here, and a unit is here
+  .  no — the square is empty
+```
+
+Trois unités, trois `U` — *oui, et une unité est là*. Décortiquons la ligne morceau par morceau.
+
+#### 1. Une case
+
+`h5`, `f5`, `h2` : la notation des échecs. Une **lettre de colonne** de `a` à `h`, puis un **chiffre de rangée** de `1` à `8`, en minuscules. `a1` est en bas à gauche, `h8` en haut à droite. `npm run show-board names` affiche la grille complète.
+
+#### 2. Une unité : `case:identifiant@camp`
+
+```
+h5:hero@upper
+│  │    │
+│  │    └─ le camp : lower ou upper, et rien d'autre
+│  └────── l'identifiant : ce que TU veux
+└───────── la case
+
+d1:archer@lower/ray:4:n
+                └──────┘
+                 ce que l'unité atteint — facultatif
+```
+
+**L'identifiant est un texte libre que tu choisis toi-même.** `hero`, `archer`, `melee`, `truc`, `u1` : le programme **ne sait pas ce qu'est un archer**. Il ne lit ce mot que pour te permettre de reconnaître l'unité d'une ligne à l'autre, et il refuse deux unités portant le même.
+
+*(Lettres, chiffres, point, tiret et tiret bas, en commençant par une lettre ou un chiffre.)*
+
+##### Ce que l'unité atteint, après un `/`
+
+Le nom ne dit rien de ce que l'unité **sait faire**. Ça s'écrit après un `/`, sous la forme **`forme:portée`** ou **`forme:portée:orientation`** :
+
+```
+d1:archer@lower/ray:4:n      un rayon droit, de 4 cases, vers le nord
+d4:pike@lower/cross:1        les quatre cases voisines
+h5:hero@upper                pas de `/` : cette unité n'atteint rien
+```
+
+C'est **facultatif**, et son absence veut dire *« cette unité ne tient aucune case »*. Les six formes et les huit orientations sont détaillées plus bas, à [`coverage`](#les-six-formes).
+
+C'est cette portée-là qu'emploie l'affichage [`control`](#ce-quune-unité-tient--control). L'affichage `coverage`, lui, **ne lit pas la position** : on lui donne une forme à la main, pour voir ce qu'elle donnerait depuis n'importe quelle case.
+
+#### Les deux camps : `lower` et `upper`
+
+Il y a deux joueurs, nommés par **le bout du plateau où ils déploient leur armée** :
+
+```
+     a  b  c  d  e  f  g  h
+ 8   ▓  ▓  ▓  ▓  ▓  ▓  ▓  ▓     ← le camp UPPER : les rangées 7 et 8
+ 7   ▓  ▓  ▓  ▓  ▓  ▓  ▓  ▓
+ 6   .  .  .  .  .  .  .  .
+ 5   .  .  .  .  .  .  .  .        au milieu, le terrain n'est à personne
+ 4   .  .  .  .  .  .  .  .
+ 3   .  .  .  .  .  .  .  .
+ 2   ░  ░  ░  ░  ░  ░  ░  ░
+ 1   ░  ░  ░  ░  ░  ░  ░  ░     ← le camp LOWER : les rangées 1 et 2
+```
+
+**Ce ne sont pas des couleurs.** Ce jeu n'a ni blancs ni noirs : la couleur d'un joueur se choisit partie par partie et ne dit rien de sa position. Ce qui ne change jamais, c'est le bout du plateau qu'il tient — d'où `lower` (le bas) et `upper` (le haut). Voir le [PRD §3](PRD.md).
+
+#### 3. Du terrain : une case sans `@`
+
+Sur une case, il peut y avoir autre chose qu'une unité : **un mur, une grille, un marais**. C'est ce qu'on appelle du **terrain**.
+
+**Le `@` est ce qui tranche.** `d4:pikeman@lower` est une unité, `e4:blocks-all` est du terrain.
+
+##### Les sept mots qui décrivent un terrain
+
+Un terrain ne porte pas de nom. **On écrit ce qu'il fait**, avec un ou plusieurs de ces sept mots :
+
+| Le mot | Ce que ça veut dire | Dans le jeu, ça ressemble à |
+|---|---|---|
+| `blocks-all` | **plus personne ne passe** sur cette case | un mur, une barricade |
+| `blocks-lower` | **le camp du bas ne passe pas** — celui du haut, si | une grille tenue par le camp du haut |
+| `blocks-upper` | **le camp du haut ne passe pas** — celui du bas, si | une grille tenue par le camp du bas |
+| `blocks-sight` | **les tirs s'arrêtent là** | une forêt, un mur |
+| `cost-2` | **entrer coûte 2 points** de déplacement au lieu de 1 | un marais |
+| `range-up-1` | **celui qui s'y tient voit une case plus loin** | une colline |
+| `range-down-1` | **celui qui s'y tient voit une case moins loin** | un marais |
+
+> **Pourquoi `range-up-1` et pas `range+1`.** Le `+` sépare déjà deux mots : `range+1` serait lu comme les deux mots `range` et `1`. Le signe s'écrit donc en toutes lettres.
+
+On les combine avec `+`, dans n'importe quel ordre :
+
+| Ce qu'on écrit | Ce que ça décrit |
+|---|---|
+| `e4:blocks-all` | une case où personne ne marche — mais **on peut tirer à travers** |
+| `e4:blocks-all+blocks-sight` | un **mur plein** : ni les gens, ni les tirs |
+| `f4:blocks-upper` | une **grille** : le camp du bas passe, le camp du haut non, et les tirs traversent |
+| `c5:blocks-sight+cost-2` | une **forêt** : on y entre, ça coûte double, et ça arrête les tirs |
+
+**Aucun nom de carte n'est jamais écrit.** On dit `blocks-all`, pas « barricade ». C'est une règle d'architecture ([ADR-05](architecture.md)) : le moteur ne connaît aucune carte, seulement des propriétés. Quelle carte porte quelles propriétés est écrit dans [`cartes-communes.md`](cartes-communes.md).
+
+##### Voir un terrain : il faut poser la bonne question
+
+Chaque mot répond à **une** question, donc se voit avec **un** affichage :
+
+| Le mot | L'affichage qui le met dans la réponse |
+|---|---|
+| `blocks-all` | `movement lower` **et** `movement upper` |
+| `blocks-lower` | `movement lower` seulement |
+| `blocks-upper` | `movement upper` seulement |
+| `blocks-sight` | `sight` |
+| `range-up-1` · `range-down-1` | **`control`** — ils changent ce que l'unité posée dessus tient |
+| `cost-2` | *aucun pour l'instant* — le coût n'a pas encore d'affichage |
+
+Fabriquons un plateau qui ne contient **qu'un mur sur e4** — `"e4:blocks-all"` — et posons-lui **la mauvaise question** :
+
+```bash
+npm run show-board occupied "e4:blocks-all"
+```
+
+Affiche *(grille abrégée)* :
+
+```
+occupied — which squares hold a unit?
+
+     a  b  c  d  e  f  g  h
+ 4   .  .  .  .  t  .  .  .
+
+  t  no — terrain is here
+  .  no — the square is empty
+```
+
+Le `t` sur e4, **c'est le mur qu'on vient d'écrire**. Il est bien là.
+
+**Mais `t`, et pas `×`.** `occupied` demande *« où se tient une unité ? »* — or un mur n'est pas une unité : on ne l'attaque pas, il ne meurt pas, il n'appartient à aucun camp. La réponse à la question posée est donc **non**, alors même que la case est occupée par quelque chose.
+
+Maintenant la bonne question — *« qui ne peut pas passer ? »* :
+
+```bash
+npm run show-board movement lower "e4:blocks-all"
+```
+
+Affiche *(grille abrégée)* :
+
+```
+movement lower — which squares can the lower camp NOT walk onto?
+
+     a  b  c  d  e  f  g  h
+ 4   .  .  .  .  T  .  .  .
+
+  T  yes — the lower camp cannot walk onto this square, and terrain is here
+  .  no — the square is empty
+```
+
+**`T` cette fois — majuscule, donc oui.** Même position, question différente, réponse différente : le mur est bien ce qui empêche de passer.
+
+Et une grille, qui n'arrête qu'un seul camp :
+
+```bash
+npm run show-board movement lower "f4:blocks-upper"
+```
+
+```bash
+npm run show-board movement upper "f4:blocks-upper"
+```
+
+Les deux côte à côte — **la même position, deux réponses** :
+
+```
+     movement lower                             movement upper
+ 4   .  .  .  .  .  t  .  .                 4   .  .  .  .  .  T  .  .
+     minuscule : le camp du bas passe            majuscule : le camp du haut est arrêté
+```
+
+#### Mélanger unités et terrain
+
+Une position les porte tous les deux, et **l'affichage choisi décide de ce qu'on voit** :
 
 ```
 d4:pikeman@lower e6:hero@upper e4:blocks-all+blocks-sight f4:blocks-upper c5:blocks-sight+cost-2
-
-$ … occupied "<position>"              $ … sight "<position>"
- 6   .  .  .  .  ×  .  .  .             6   .  .  .  .  ×  .  .  .
- 5   .  .  .  .  .  .  .  .             5   .  .  ×  .  .  .  .  .   ← blocks-sight
- 4   .  .  .  ×  .  .  .  .             4   .  .  .  ×  ×  .  .  .
-       les deux unités                      mais PAS f4 : on tire à travers
-
-$ … movement lower "<position>"        $ … movement upper "<position>"
- 6   .  .  .  .  ×  .  .  .             6   .  .  .  .  ×  .  .  .
- 5   .  .  .  .  .  .  .  .             5   .  .  .  .  .  .  .  .
- 4   .  .  .  ×  ×  .  .  .             4   .  .  .  ×  ×  ×  .  .
-                                                            ↑ blocks-upper
 ```
 
-*(La légende et les messages sont en **anglais** : `show-board` est un outil de développement, et sa sortie suit la langue du code — voir la [règle de langue](../.claude/rules/language.md).)*
-
-**Ce sont bien trois grilles différentes, et deux grilles différentes selon le camp.** C'est ce que cette vue sert à vérifier de ses yeux : `blocks-sight` n'est que dans `sight`, `blocks-upper` n'est que dans `movement upper`, et aucun des deux n'est dans `occupied` — ce ne sont pas des unités, c'est du terrain.
-
-> Si les deux cases **ne sont pas alignées**, `between` et `ray` dessinent une grille vide et sortent en **code 0**. Ce n'est pas une erreur : « aucune ligne ne les relie » est une réponse.
-
-Toute erreur affiche son message et sort en **code 1** :
-
 ```
-$ npm run show-board zzz
-unknown view: zzz (expected numbers, names, set, neighbors, between, ray, occupied, movement, sight)
+      occupied                                    sight
+ 6   .  .  .  .  U  .  .  .                 6   .  .  .  .  U  .  .  .
+ 5   .  .  t  .  .  .  .  .                 5   .  .  T  .  .  .  .  .   ← c5 arrête les tirs
+ 4   .  .  .  U  t  t  .  .                 4   .  .  .  U  T  t  .  .   ← e4 oui, f4 non
+       seules les deux unités                     f4 reste minuscule : on tire à travers
 
-$ npm run show-board set z9
-not a square name: "z9" (expected a1 to h8, lowercase)
-
-$ npm run show-board set
-the "set" view takes 1 argument, got 0 — for example: npm run show-board set h4,h5,h6
-
-$ npm run show-board set ,,
-the "set" view needs squares, for example: npm run show-board set h4,h5,h6
-
-$ npm run show-board names extra
-the "names" view takes 0 arguments, got 1 — for example: npm run show-board names
-
-$ npm run show-board neighbors
-the "neighbors" view takes 1 argument, got 0 — for example: npm run show-board neighbors d4
-
-$ npm run show-board between h1
-the "between" view takes 2 arguments, got 1 — for example: npm run show-board between h1 h5
-
-$ npm run show-board movement lower
-the "movement" view takes 2 arguments, got 1 — for example: npm run show-board movement upper "d4:pikeman@lower e6:hero@upper e4:blocks-all+blocks-sight f4:blocks-upper c5:blocks-sight+cost-2"
-
-$ npm run show-board movement red "h5:hero@upper"
-not a side: red (expected lower or upper)
-
-$ npm run show-board occupied "z9:hero@upper"
-not a square name: "z9" (expected a1 to h8, lowercase)
-
-$ npm run show-board sight "e4:blocks-everything"
-unknown terrain word "blocks-everything" in "e4:blocks-everything": expected blocks-all, blocks-lower, blocks-upper, blocks-sight, cost-<n>, or an id and its camp, as in h5:hero@lower
-
-$ npm run show-board sight "c3:cost-2+cost-3"
-"c3:cost-2+cost-3" says the cost twice: a position describes a square, it does not update it
-
-$ npm run show-board sight "c3:blocks-sight+"
-empty word in "c3:blocks-sight+": one + between two words, none at either end
-
-$ npm run show-board occupied "d4:-@lower"
-bad unit id "-" in "d4:-@lower": letters, digits, dot, dash and underscore, starting with a letter or a digit
-
-$ npm run show-board occupied "h5:hero@red"
-unknown camp "red" in "h5:hero@red": expected lower or upper
+      movement lower                              movement upper
+ 6   .  .  .  .  U  .  .  .                 6   .  .  .  .  U  .  .  .
+ 5   .  .  t  .  .  .  .  .                 5   .  .  t  .  .  .  .  .
+ 4   .  .  .  U  T  t  .  .                 4   .  .  .  U  T  T  .  .
+                                                                 ↑ f4, qui n'arrête que le haut
 ```
 
-> **Cette commande grandira.** Les cases contrôlées et l'échec s'ajouteront aux stories 1.7 et 1.8, sur la même notation. Les vues s'ajoutent ici au fur et à mesure.
+**Une position, quatre questions, quatre grilles.** Les unités sont dans les quatre ; `c5` n'est que dans `sight` ; `f4` n'est que dans `movement upper`.
+
+#### Les règles d'écriture
+
+- **N'importe quelle espace sépare deux placements**, retours à la ligne et tabulations compris. Une position longue peut donc s'écrire sur plusieurs lignes dans un test.
+- **Un placement dit chaque chose une fois.** `c3:cost-2+cost-3` est refusé, comme `c3:blocks-sight+blocks-sight`, et comme la même case écrite deux fois.
+- **L'ordre n'a pas d'importance** : tout le terrain est posé d'abord, les unités ensuite.
+- **Une position vide s'écrit `""`.**
+
+---
+
+### Les trois masques d'une position
+
+Les grilles sont montrées juste au-dessus, dans [Écrire une position](#3-du-terrain--une-case-sans-). Ce qu'il faut retenir tient en trois lignes :
+
+| L'affichage | La question qu'il pose | Combien d'arguments |
+|---|---|---|
+| `occupied "<position>"` | **qui est là ?** — les cases où se tient une **unité**, jamais du terrain | 1 |
+| `movement <camp> "<position>"` | **peut-on passer ?** — et la réponse **dépend du camp qui demande** | 2 |
+| `sight "<position>"` | **les tirs passent-ils ?** | 1 |
+
+**Ce sont bien trois questions, pas une.** Aucune ne se déduit des deux autres : une case peut être vide et infranchissable *(un mur)*, occupée et transparente aux tirs *(rien de tel aujourd'hui, mais le modèle l'autorise)*, ou franchissable par un camp et pas par l'autre *(une grille)*.
+
+#### La première ligne de la sortie
+
+Tous ces affichages commencent par réafficher **la position telle que le moteur l'a comprise**, réécrite dans sa forme normale — le terrain d'abord, les unités ensuite, chacun dans l'ordre des cases :
+
+```bash
+npm run show-board sight "h5:hero@upper e4:blocks-sight"
+```
+
+Affiche :
+
+```
+sight — which squares stop a ray?
+
+position: e4:blocks-sight h5:hero@upper
+
+     a  b  c  d  e  f  g  h
+ 8   .  .  .  .  .  .  .  .
+ 7   .  .  .  .  .  .  .  .
+ 6   .  .  .  .  .  .  .  .
+ 5   .  .  .  .  .  .  .  U
+ 4   .  .  .  .  T  .  .  .
+ 3   .  .  .  .  .  .  .  .
+ 2   .  .  .  .  .  .  .  .
+ 1   .  .  .  .  .  .  .  .
+
+  U  yes — a ray stops here, and a unit is here
+  T  yes — a ray stops here, and terrain is here
+  .  no — the square is empty
+```
+
+C'est ce qui permet de voir tout de suite si ce qu'on a tapé dit ce qu'on croyait. Si un mot manque à cette ligne, c'est qu'il n'a pas été compris comme on pensait.
+
+*(La sortie du programme est en **anglais** : `show-board` est un outil de développement, et sa sortie suit la langue du code — voir la [règle de langue](../.claude/rules/language.md).)*
+
+---
+
+### Ce qu'une unité couvre
+
+`coverage` répond à la question qui porte le jeu : **une unité posée là, quelles cases tient-elle ?** Une case qu'une unité couvre est une case où le héros adverse ne peut pas mettre les pieds — c'est ce qui construit un mat.
+
+```
+npm run show-board coverage <case> <forme:portée[:orientation]> "<position>"
+```
+
+Trois arguments : **d'où** on regarde, **ce que l'unité sait faire**, et **ce qu'il y a sur le plateau**.
+
+> **Pourquoi la forme n'est pas « archer ».** La position dit `h2:archer@lower`, mais `archer` n'est qu'un nom que tu as choisi — le programme ne sait pas ce que c'est *(voir [Écrire une position](#2-une-unité--caseidentifiantcamp))*. Ce qu'une unité sait faire se donne donc **à part**, sous forme de propriétés : `ray:4:n` veut dire *un rayon droit, de 4 cases, vers le nord*. C'est la même règle que pour le terrain : le moteur ne connaît aucune carte, seulement des propriétés ([ADR-05](architecture.md)).
+>
+> **Quelle carte a quelle forme** est écrit dans [`cartes-communes.md`](cartes-communes.md) — c'est là que « Archer » et `ray:4` sont mis en face l'un de l'autre.
+
+#### Les huit orientations
+
+Une lettre ou deux, comme sur une boussole. `n` = nord, vers le haut du plateau.
+
+```
+        nw    n    ne
+           ↖  ↑  ↗
+     w   ←    ⊙    →   e
+           ↙  ↓  ↘
+        sw    s    se
+```
+
+| Code | Direction | Sur le plateau |
+|---|---|---|
+| `n` · `s` | nord · sud | vers le haut · vers le bas |
+| `e` · `w` | est · ouest | vers la droite · vers la gauche |
+| `ne` · `se` · `sw` · `nw` | les quatre diagonales | |
+
+#### Les six formes
+
+**Une forme est un paquet de rayons.** La portée dit jusqu'où va chacun.
+
+| Forme | Combien de rayons, et lesquels | Orientation | À portée 4, au **maximum** |
+|---|---|---|---|
+| `ray` | **1** — droit devant | **exigée** | 4 cases |
+| `forwardDiagonals` | **2** — les deux diagonales avant | **exigée** | 8 cases |
+| `cone` | **3** — devant, plus les deux côtés | **exigée** | 12 cases |
+| `cross` | **4** — nord, est, sud, ouest | **refusée** | **14** — il en faudrait 16, le plateau est trop petit |
+| `star` | **8** — toutes les directions | **refusée** | **27** — il en faudrait 32 |
+| `nothing` | **aucun** | **refusée** | rien |
+
+> **Le bord découpe toujours.** « Rayons × portée » est le maximum théorique ; sur 8 cases de côté, aucune position ne permet aux quatre orthogonales de faire 4 pas chacune. Les chiffres ci-dessus sont les **vrais maxima, mesurés sur les 64 cases**.
+
+Deux cas particuliers qui n'ont pas de nom à eux :
+
+- **`cross:1`** — les 4 cases collées, sans les coins. C'est la mêlée d'un piquier.
+- **`star:1`** — les 8 cases collées. C'est la mêlée d'un hallebardier.
+
+*(`cross` et `star` **refusent** une orientation, elles ne l'ignorent pas. Une croix se lit depuis le nord : `n`, `e`, `s`, `w`. Si on lui donnait `ne`, elle donnerait les quatre **diagonales** — une autre forme, sans prévenir. Mieux vaut un refus.)*
+
+#### Un exemple complet, et ce qu'il montre
+
+```bash
+npm run show-board coverage h2 ray:4:n "h5:hero@upper f5:melee@lower h2:archer@lower"
+```
+
+Affiche :
+
+```
+coverage — which squares does the unit on h2 cover, with ray:4:n?
+
+position: h2:archer@lower f5:melee@lower h5:hero@upper
+
+     a  b  c  d  e  f  g  h
+ 8   .  .  .  .  .  .  .  .
+ 7   .  .  .  .  .  .  .  .
+ 6   .  .  .  .  .  .  .  .
+ 5   .  .  .  .  .  u  .  U
+ 4   .  .  .  .  .  .  .  ×
+ 3   .  .  .  .  .  .  .  ×
+ 2   .  .  .  .  .  .  .  ⊙
+ 1   .  .  .  .  .  .  .  .
+
+  ×  yes — covered by the unit on h2
+  U  yes — covered by the unit on h2, and a unit is here
+  u  no — a unit is here
+  .  no — the square is empty
+  ⊙  the square you asked about
+```
+
+**Quatre cases sur soixante-quatre.** C'est l'**angle mort**, et c'est le principe qui distribue les rôles de toutes les cartes du jeu : un tireur ne couvre rien sur ses flancs. Une unité de mêlée peut remonter toute la colonne `g` sans jamais être menacée, et le tuer par le côté. C'est pour ça que la mêlée existe.
+
+**Et h6 ?** Le héros lui-même arrête le rayon : on tire *sur* lui, pas *à travers*. Pour savoir si le héros peut fuir en h6, il faut d'abord le retirer du plateau — sinon il se cacherait derrière lui-même. C'est une règle du jeu, écrite au [PRD §4.2](PRD.md).
+
+La même chose, mais sans le héros sur la ligne de tir :
+
+```bash
+npm run show-board coverage h2 ray:4:n "f5:melee@lower h2:archer@lower"
+```
+
+Affiche *(grille abrégée)* :
+
+```
+coverage — which squares does the unit on h2 cover, with ray:4:n?
+
+     a  b  c  d  e  f  g  h
+ 6   .  .  .  .  .  .  .  ×
+ 5   .  .  .  .  .  u  .  ×
+ 4   .  .  .  .  .  .  .  ×
+ 3   .  .  .  .  .  .  .  ×
+ 2   .  .  .  .  .  .  .  ⊙
+
+  ×  yes — covered by the unit on h2
+  u  no — a unit is here
+  .  no — the square is empty
+  ⊙  the square you asked about
+```
+
+**h6 tombe** : sans personne pour l'arrêter, le rayon va au bout de ses quatre pas.
+
+##### Un rayon s'arrête au premier obstacle — et cette case-là est couverte
+
+C'est la règle qui surprend le plus. Une portée de 5 ne veut **pas** dire cinq cases couvertes : elle veut dire *jusqu'à cinq pas, et pas un de plus*. S'il y a quelqu'un en chemin, le rayon s'arrête **sur lui**.
+
+```bash
+npm run show-board coverage d1 ray:5:n "d4:pikeman@lower"
+```
+
+Affiche *(grille abrégée)* :
+
+```
+coverage — which squares does the unit on d1 cover, with ray:5:n?
+
+     a  b  c  d  e  f  g  h
+ 6   .  .  .  .  .  .  .  .
+ 5   .  .  .  .  .  .  .  .
+ 4   .  .  .  U  .  .  .  .
+ 3   .  .  .  ×  .  .  .  .
+ 2   .  .  .  ×  .  .  .  .
+ 1   .  .  .  ⊙  .  .  .  .
+
+  ×  yes — covered by the unit on d1
+  U  yes — covered by the unit on d1, and a unit is here
+  .  no — the square is empty
+  ⊙  the square you asked about
+```
+
+**Trois cases couvertes, pas cinq.** Le `U` sur d4 dit tout : cette case est **couverte** *(majuscule)* **et une unité s'y trouve**. C'est elle qui a arrêté le rayon — d5 et d6 restent hors d'atteinte, alors même que la portée le permettrait.
+
+On tire **sur** l'obstacle, jamais **à travers**. Ce qui arrête un rayon est exactement ce qui répond `×` à l'affichage `sight`.
+
+---
+
+### Tous les messages d'erreur
+
+Chacun sort en **code 1**, sauf mention contraire.
+
+**Sur la commande elle-même**
+
+| Ce qu'on tape | Le message |
+|---|---|
+| `npm run show-board zzz` | unknown view: zzz (expected numbers, names, set, neighbors, between, ray, occupied, movement, sight, control, coverage) |
+| `npm run show-board names extra` | the "names" view takes 0 arguments, got 1 — for example: npm run show-board names |
+| `npm run show-board neighbors` | the "neighbors" view takes 1 argument, got 0 — for example: npm run show-board neighbors d4 |
+| `npm run show-board between h1` | the "between" view takes 2 arguments, got 1 — for example: npm run show-board between h1 h5 |
+| `npm run show-board movement lower` | the "movement" view takes 2 arguments, got 1 — for example: npm run show-board movement upper "d4:pikeman@lower e6:hero@upper e4:blocks-all+blocks-sight f4:blocks-upper c5:blocks-sight+cost-2" |
+
+**Sur une case**
+
+| Ce qu'on tape | Le message |
+|---|---|
+| `npm run show-board set z9` | not a square name: "z9" (expected a1 to h8, lowercase) |
+| `npm run show-board set` | the "set" view takes 1 argument, got 0 — for example: npm run show-board set h4,h5,h6 |
+| `npm run show-board set ,,` | the "set" view needs squares, for example: npm run show-board set h4,h5,h6 |
+
+**Sur une position** — *unknown terrain word* est aussi ce que tu obtiens si tu as **oublié le camp** d'une unité, puisque sans `@` le programme lit du terrain :
+
+| Ce qu'on tape | Le message |
+|---|---|
+| `npm run show-board sight "e4:blocks-everything"` | unknown terrain word "blocks-everything" in "e4:blocks-everything": expected blocks-all, blocks-lower, blocks-upper, blocks-sight, cost-<n>, range-up-<n>, range-down-<n>, or an id and its camp, as in h5:hero@lower |
+| `npm run show-board occupied "h5:hero@red"` | unknown camp "red" in "h5:hero@red": expected lower or upper |
+| `npm run show-board movement red "h5:hero@upper"` | not a side: red (expected lower or upper) |
+| `npm run show-board sight "c3:cost-2+cost-3"` | "c3:cost-2+cost-3" says the cost twice: a position describes a square, it does not update it |
+| `npm run show-board sight "c3:blocks-sight+"` | empty word in "c3:blocks-sight+": one + between two words, none at either end |
+| `npm run show-board occupied "d4:-@lower"` | bad unit id "-" in "d4:-@lower": letters, digits, dot, dash and underscore, starting with a letter or a digit |
+
+**Sur une forme de portée**
+
+| Ce qu'on tape | Le message |
+|---|---|
+| `npm run show-board coverage h2 ray "h5:hero@upper"` | malformed coverage "ray" in "ray": expected <shape>:<range> or <shape>:<range>:<facing>, as in ray:4:n |
+| `npm run show-board coverage h2 disk:4:n "h5:hero@upper"` | unknown shape: disk (expected ray, forwardDiagonals, cone, cross, star, nothing) |
+| `npm run show-board coverage h2 ray:x:n "h5:hero@upper"` | bad range "x" in "ray:x:n": expected a whole number, zero or more |
+| `npm run show-board coverage h2 ray:4 "h5:hero@upper"` | missing facing in "ray:4": the ray shape needs one (expected n, ne, e, se, s, sw, w, nw) |
+| `npm run show-board coverage d4 cross:2:n "h5:hero@upper"` | unexpected facing "n" in "cross:2:n": the cross shape takes none |
+
+### Ce qu'une unité tient — `control`
+
+`coverage` répond pour **une forme** qu'on lui donne à la main. `control` répond pour **l'unité qui est là**, avec ce que sa case lui apporte.
+
+```bash
+npm run show-board control <case> "<position>"
+```
+
+Deux arguments seulement : la case, et le plateau. Ce que l'unité sait faire est **dans la position**, écrit après un `/` :
+
+```
+d1:archer@lower/ray:4:n      un archer : rayon droit, portée 4, vers le nord
+d4:pike@lower/cross:1        un piquier : les quatre cases voisines
+h5:hero@upper                pas de `/` : cette unité ne tient rien
+```
+
+**Et la case où l'unité se tient fait partie de la réponse.** Le même archer, une case plus haut, sur une colline :
+
+```bash
+npm run show-board control d1 "d1:archer@lower/ray:4:n"
+```
+
+Affiche *(grille abrégée)* :
+
+```
+control — which squares does the unit on d1 hold, from where it stands?
+
+     a  b  c  d  e  f  g  h
+ 6   .  .  .  .  .  .  .  .
+ 5   .  .  .  ×  .  .  .  .
+ 4   .  .  .  ×  .  .  .  .
+ 3   .  .  .  ×  .  .  .  .
+ 2   .  .  .  ×  .  .  .  .
+ 1   .  .  .  ⊙  .  .  .  .
+
+  ×  yes — held by the unit on d1
+  .  no — the square is empty
+  ⊙  the square you asked about
+```
+
+```bash
+npm run show-board control d2 "d2:range-up-1 d2:archer@lower/ray:4:n"
+```
+
+Affiche *(grille abrégée)* :
+
+```
+control — which squares does the unit on d2 hold, from where it stands?
+
+     a  b  c  d  e  f  g  h
+ 7   .  .  .  ×  .  .  .  .
+ 6   .  .  .  ×  .  .  .  .
+ 5   .  .  .  ×  .  .  .  .
+ 4   .  .  .  ×  .  .  .  .
+ 3   .  .  .  ×  .  .  .  .
+ 2   .  .  .  ⊙  .  .  .  .
+
+  ×  yes — held by the unit on d2
+  .  no — the square is empty
+  ⊙  the square you asked about
+```
+
+**Quatre cases, puis cinq.** La même unité, la même carte : c'est la colline sous elle qui change ce qu'elle tient. C'est aussi pour ça que rien n'est jamais mémorisé — une unité qui se déplace change de portée, et la recherche de mat déplacera des unités des milliers de fois ([ADR-15](architecture.md)).
+
+*(La case interrogée est marquée `⊙`, donc on ne voit pas la colline dessous. Pour la voir, demander `sight` ou lire la ligne `position:`.)*
+
+> **Cette commande grandira.** Le contrôle **par camp**, l'échec et les cases de fuite s'ajouteront à la story 1.8, sur la même notation. Les affichages s'ajoutent ici au fur et à mesure.
 
 ---
 

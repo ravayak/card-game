@@ -13,15 +13,19 @@ import { DEFAULT_VIEW, SAMPLE_POSITION, VIEWS, commandFor, draw, reportOf } from
  */
 const POSITION = SAMPLE_POSITION;
 
-/** The squares a rendered grid marks with ×, read back off the text. */
-function marked(grid: string, symbol = '×'): string[] {
+/** Every symbol that means "yes" — upper case, plus × for a bare covered square. */
+const YES = ['×', 'U', 'T'];
+
+/** The squares a rendered grid answers "yes" on, or that carry a given symbol. */
+function marked(grid: string, symbol?: string): string[] {
   const found: string[] = [];
   const rows = grid.split('\n').filter((line) => /^\s*[1-8]\s/.test(line));
   for (const row of rows) {
     const rank = row.trim()[0] as string;
     const drawn = row.trim().slice(1).trim().split(/\s+/);
     drawn.forEach((square, file) => {
-      if (square === symbol) found.push(`${'abcdefgh'[file] as string}${rank}`);
+      const matches = symbol === undefined ? YES.includes(square) : square === symbol;
+      if (matches) found.push(`${'abcdefgh'[file] as string}${rank}`);
     });
   }
   return found.sort();
@@ -37,6 +41,8 @@ describe('the views', () => {
       occupied: [POSITION],
       movement: [LOWER, POSITION],
       sight: [POSITION],
+      coverage: ['d4', 'star:1', POSITION],
+      control: ['d4', 'd4:pikeman@lower/cross:1'],
     };
 
     for (const [name, view] of Object.entries(VIEWS)) {
@@ -112,6 +118,91 @@ describe('the three masks of a position given on the command line', () => {
       expect(VIEWS[view].example).toEqual([view, SAMPLE_POSITION]);
     }
     expect(VIEWS.movement.example).toEqual(['movement', UPPER, SAMPLE_POSITION]);
+  });
+
+  it('still shows what is on the board when nothing matches the question', () => {
+    // The defect this fixes: a position full of things used to render as an
+    // empty grid, which looks broken. Terrain is not a unit, and now you see it.
+    const grid = draw('occupied', ['e4:blocks-all']);
+
+    expect(marked(grid)).toEqual([]); // nothing answers the question
+    expect(marked(grid, 't')).toEqual(['e4']); // and yet e4 is visibly taken
+  });
+
+  it('states the question it is answering, above the grid', () => {
+    // Without it, a `t` says "terrain is here" and leaves the reader guessing
+    // what it is being compared against.
+    expect(draw('occupied', [POSITION])).toContain('occupied — which squares hold a unit?');
+    expect(draw('sight', [POSITION])).toContain('sight — which squares stop a ray?');
+    expect(draw('movement', [LOWER, POSITION])).toContain(
+      'movement lower — which squares can the lower camp NOT walk onto?',
+    );
+    expect(draw('coverage', ['h2', 'ray:4:n', POSITION])).toContain(
+      'coverage — which squares does the unit on h2 cover, with ray:4:n?',
+    );
+  });
+
+  it('answers each symbol yes or no against that question', () => {
+    // Whole lines, so that nothing can be appended without a test noticing.
+    const lines = draw('occupied', ['e4:blocks-all d4:pikeman@lower']).split('\n');
+
+    expect(lines).toContain('  U  yes — a unit is here, and a unit is here');
+    expect(lines).toContain('  t  no — terrain is here');
+    expect(lines).toContain('  .  no — the square is empty');
+  });
+
+  it('says nothing more than "yes" on a bare covered square', () => {
+    // The only view that can mark an empty square is one that asks about reach.
+    const lines = draw('coverage', ['d1', 'ray:2:n', 'd1:archer@lower']).split('\n');
+    expect(lines).toContain('  ×  yes — covered by the unit on d1');
+  });
+
+  it('puts the words of the question on every yes line, whichever symbol carries it', () => {
+    // occupied, movement and sight never mark an empty square: their answers
+    // are always a unit or terrain. Their phrase must therefore ride on U and T,
+    // not on × alone — otherwise it could never be read at all.
+    expect(draw('sight', ['d4:pikeman@lower'])).toContain('U  yes — a ray stops here, and a unit is here');
+    expect(draw('sight', ['e4:blocks-sight'])).toContain('T  yes — a ray stops here, and terrain is here');
+    expect(draw('movement', [LOWER, 'e4:blocks-all'])).toContain(
+      'T  yes — the lower camp cannot walk onto this square, and terrain is here',
+    );
+  });
+
+  it('never hides what is on a square behind the answer', () => {
+    // The defect this fixes: a covered square holding a unit used to show a
+    // plain ×, and that unit is exactly why the ray stopped there.
+    const grid = draw('coverage', ['d1', 'ray:5:n', 'd4:pikeman@lower']);
+
+    expect(marked(grid, 'U')).toEqual(['d4']); // covered AND a unit stands there
+    expect(marked(grid, '×')).toEqual(['d2', 'd3']); // covered, and empty
+    expect(marked(grid)).toEqual(['d2', 'd3', 'd4']); // three squares, not five
+    expect(grid).toContain('U  yes — covered by the unit on d1, and a unit is here');
+  });
+
+  it('explains only the symbols that are actually on the grid', () => {
+    const nothingMatches = draw('occupied', ['e4:blocks-all']);
+    expect(nothingMatches).not.toContain('yes'); // nothing answers yes, so no yes line
+    expect(nothingMatches).not.toContain('u  no'); // no unit either
+
+    const withUnits = draw('occupied', ['d4:pikeman@lower']);
+    expect(withUnits).toContain('U  yes');
+    expect(withUnits).not.toContain('t  no'); // no terrain in this one
+  });
+
+  it('tells a unit from terrain when neither is in the answer', () => {
+    const grid = draw('sight', ['d4:pikeman@lower c5:cost-2']);
+
+    expect(marked(grid, 'U')).toEqual(['d4']); // the unit stops rays: yes, and a unit
+    expect(marked(grid, 't')).toEqual(['c5']); // the marsh does not, and is still drawn
+    expect(marked(grid, 'u')).toEqual([]); // nothing here is a unit outside the answer
+  });
+
+  it('draws the unit, not the ground under it, when a square carries both', () => {
+    const grid = draw('sight', ['c3:cost-2 c3:wader@lower']);
+
+    expect(marked(grid, 'U')).toEqual(['c3']); // the unit, not the marsh
+    expect(marked(grid, 'T')).toEqual([]);
+    expect(marked(grid, 't')).toEqual([]);
   });
 
   it('draws whatever position it is handed, not one written into the script', () => {
@@ -238,3 +329,90 @@ describe('the command itself', () => {
     expect(stderr).toContain('unknown view: zzz');
   });
 }, 30_000);
+
+describe('the coverage view', () => {
+  const ARCHER = 'h5:hero@upper f5:melee@lower h2:archer@lower';
+
+  it('draws what the unit covers, and marks the square it stands on', () => {
+    const grid = draw('coverage', ['h2', 'ray:4:n', ARCHER]);
+
+    expect(marked(grid)).toEqual(['h3', 'h4', 'h5']); // the hero stops the ray
+    expect(marked(grid, '⊙')).toEqual(['h2']);
+  });
+
+  it('takes a shape that needs no facing', () => {
+    expect(marked(draw('coverage', ['d4', 'cross:2', '']))).toEqual(
+      ['b4', 'c4', 'd2', 'd3', 'd5', 'd6', 'e4', 'f4'].sort(),
+    );
+  });
+
+  it('prints the position it understood, like the mask views', () => {
+    expect(draw('coverage', ['h2', 'ray:4:n', ARCHER])).toContain('position: h2:archer@lower');
+  });
+
+  it('refuses a coverage it cannot read, and says where', () => {
+    // These all come from reading the text — parseCoverage — and each names the
+    // text it was reading. That `in "…"` is what tells them apart from the
+    // engine's own refusals, which look at a value and not at a string.
+    const refusals: Array<[string, RegExp]> = [
+      ['ray', /malformed coverage "ray" in "ray"/],
+      ['ray:4:n:extra', /malformed coverage/],
+      ['disk:4:n', /unknown shape: disk/],
+      ['ray:x:n', /bad range "x" in "ray:x:n"/],
+      ['ray:-1:n', /bad range/],
+      ['ray:4:up', /not a direction: up in "ray:4:up"/],
+      ['ray:4', /missing facing in "ray:4"/],
+      ['cross:2:n', /unexpected facing "n" in "cross:2:n"/],
+    ];
+
+    for (const [written, message] of refusals) {
+      expect(() => draw('coverage', ['h2', written, ARCHER]), written).toThrow(message);
+    }
+  });
+
+  it('lets the engine refuse what only the engine can see', () => {
+    expect(() => draw('coverage', ['z9', 'ray:4:n', ARCHER])).toThrow(/not a square name/);
+    expect(() => draw('coverage', ['h2', 'ray:4:n', 'z9:x@lower'])).toThrow(/not a square name/);
+  });
+});
+
+describe('the control view', () => {
+  const HILL = 'd2:range-up-1 d2:archer@lower/ray:4:n f6:other@upper/star:1';
+
+  it('draws what the unit on the square it was given holds — not the first one it finds', () => {
+    // Two units on the board: asking about d2 must answer about d2.
+    const grid = draw('control', ['d2', HILL]);
+
+    expect(marked(grid, '⊙')).toEqual(['d2']);
+    expect(marked(grid, '×')).toEqual(['d3', 'd4', 'd5', 'd6', 'd7']); // five, because of the hill
+    expect(marked(grid, '×').length).toBe(5);
+  });
+
+  it('answers about the other unit when asked about the other square', () => {
+    expect(marked(draw('control', ['f6', HILL]), '⊙')).toEqual(['f6']);
+    expect(marked(draw('control', ['f6', HILL]))).toEqual(['e5', 'e6', 'e7', 'f5', 'f7', 'g5', 'g6', 'g7']);
+  });
+
+  it('states the question, naming the square asked about', () => {
+    expect(draw('control', ['d2', HILL])).toContain(
+      'control — which squares does the unit on d2 hold, from where it stands?',
+    );
+  });
+
+  it('says, on the legend line, what a × means for this view', () => {
+    // Whole line, not a prefix: anything appended would slip past a toContain.
+    expect(draw('control', ['d2', HILL]).split('\n')).toContain('  ×  yes — held by the unit on d2');
+  });
+
+  it('refuses a square with no unit on it — control is what a unit holds', () => {
+    expect(() => draw('control', ['a1', HILL])).toThrow(/no unit on a1/);
+  });
+
+  it('hides the hill under the unit — the square asked about shows ⊙ and nothing else', () => {
+    // d2 carries both the archer and the hill; the ⊙ wins over both. The hill
+    // is only readable on the `position:` line.
+    expect(marked(draw('control', ['d2', HILL]), 't')).toEqual([]);
+    expect(marked(draw('control', ['d2', HILL]), 'T')).toEqual([]);
+    expect(draw('control', ['d2', HILL])).toContain('position: d2:range-up-1');
+  });
+});
