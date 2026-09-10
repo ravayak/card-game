@@ -1,0 +1,346 @@
+/**
+ * The board with things standing on it: units and terrain.
+ *
+ * It answers three questions the rest of the engine asks constantly — who is
+ * here, can this side pass, do shots go through — and they are three questions,
+ * not one. A unit is in all three. A barricade is not "here" (it is terrain)
+ * yet it blocks both movement and sight. A portcullis blocks the enemy only,
+ * and lets shots straight through. No answer can be derived from another.
+ *
+ * The units and the terrain are the single source of truth; the masks are
+ * derived from them once, when the board is built, by the three functions at
+ * the bottom of this file. Since a board is never modified in place, they
+ * cannot drift out of step (ADR-02).
+ */
+import { SQUARE_COUNT, type Square, isSquare, squareName } from './square';
+import { SquareSet } from './square-set';
+
+// ------------------------------------------------------------------ the sides
+//
+// The two camps are named after the end of the board they deploy on, which is
+// the one thing about them that never changes: LOWER holds ranks 1-2, UPPER
+// holds ranks 7-8 (PRD §3, "camp bas" and "camp haut"). Not a colour — this is
+// not chess, and which class each camp plays is chosen match by match.
+
+export const LOWER = 'lower';
+export const UPPER = 'upper';
+
+/**
+ * The two camps. `Side` is read off this list, so the two cannot drift apart.
+ * Frozen: `barredSides` hands this very array back, and a caller that pushed
+ * onto it would give `movementMasks` a camp with no mask.
+ */
+export const SIDES = Object.freeze([LOWER, UPPER] as const);
+
+/** Which of the two camps something belongs to. */
+export type Side = (typeof SIDES)[number];
+
+export function opposing(side: Side): Side {
+  return side === LOWER ? UPPER : LOWER;
+}
+
+// ---------------------------------------------------------------- the terrain
+
+/** Terrain everyone walks through — a marsh, a wood. */
+export const BLOCKS_NOBODY = 'nobody';
+/** Terrain nobody walks into — a barricade. */
+export const BLOCKS_EVERYBODY = 'everybody';
+/** Terrain only its owner walks into — a portcullis. */
+export const BLOCKS_ENEMIES = 'enemies';
+
+/** Who a piece of terrain stops. `MovementBlock` is read off this list. */
+export const MOVEMENT_BLOCKS = Object.freeze([BLOCKS_NOBODY, BLOCKS_EVERYBODY, BLOCKS_ENEMIES] as const);
+export type MovementBlock = (typeof MOVEMENT_BLOCKS)[number];
+
+/**
+ * What stepping onto a square with no terrain costs.
+ *
+ * A test pins the literal `1`: comparing `moveCost()` to this very symbol would
+ * prove nothing, since the code returns it.
+ */
+export const BARE_MOVE_COST = 1;
+
+/**
+ * A unit knows almost nothing about itself at this point: what it can do comes
+ * from its card, which is Epic 3.
+ */
+export type Unit = {
+  readonly id: string;
+  readonly side: Side;
+  readonly square: Square;
+};
+
+type TerrainProperties = {
+  readonly blocksSight: boolean;
+  /** What it costs to step onto. Bare ground is `BARE_MOVE_COST`. */
+  readonly moveCost: number;
+};
+
+/**
+ * Terrain is a set of properties, never a card name. `{ blocksMovement:
+ * BLOCKS_ENEMIES, blocksSight: false }` *is* the portcullis, but the board does
+ * not know that (ADR-05, ADR-15).
+ *
+ * Terrain that stops enemies carries the owner that says who the enemies are,
+ * and the **type demands it**: a portcullis without an owner cannot be written
+ * at all, so nothing has to check for one while the game runs.
+ */
+export type Terrain =
+  | (TerrainProperties & {
+      readonly blocksMovement: typeof BLOCKS_NOBODY | typeof BLOCKS_EVERYBODY;
+    })
+  | (TerrainProperties & {
+      readonly blocksMovement: typeof BLOCKS_ENEMIES;
+      readonly owner: Side;
+    });
+
+export class Board {
+  private readonly unitsBySquare: ReadonlyMap<Square, Unit>;
+  private readonly terrainBySquare: ReadonlyMap<Square, Terrain>;
+
+  /** Each mask is named after the method that hands it back. */
+  private readonly occupiedMask: SquareSet;
+  private readonly unitsOfMask: Readonly<Record<Side, SquareSet>>;
+  private readonly blocksMovementMask: Readonly<Record<Side, SquareSet>>;
+  private readonly blocksSightMask: SquareSet;
+
+  private constructor(units: ReadonlyMap<Square, Unit>, terrain: ReadonlyMap<Square, Terrain>) {
+    this.unitsBySquare = units;
+    this.terrainBySquare = terrain;
+
+    const { occupied, bySide } = unitMasks(units.values());
+    this.occupiedMask = occupied;
+    this.unitsOfMask = bySide;
+    this.blocksMovementMask = movementMasks(occupied, terrain);
+    this.blocksSightMask = sightMask(occupied, terrain);
+  }
+
+  static empty(): Board {
+    return new Board(new Map(), new Map());
+  }
+
+  // ---------------------------------------------------------------- looking
+
+  unitAt(square: Square): Unit | undefined {
+    assertSquare(square);
+    return this.unitsBySquare.get(square);
+  }
+
+  terrainAt(square: Square): Terrain | undefined {
+    assertSquare(square);
+    return this.terrainBySquare.get(square);
+  }
+
+  units(): Unit[] {
+    return [...this.unitsBySquare.values()].sort((a, b) => a.square - b.square);
+  }
+
+  // ---------------------------------------------------------------- the masks
+
+  /** Where units stand. */
+  occupied(): SquareSet {
+    return this.occupiedMask;
+  }
+
+  /** Where this side's units stand. */
+  unitsOf(side: Side): SquareSet {
+    return this.unitsOfMask[side];
+  }
+
+  /** What bars the way to this side — and the answer differs between them. */
+  blocksMovement(side: Side): SquareSet {
+    return this.blocksMovementMask[side];
+  }
+
+  /** What stops a ray. */
+  blocksSight(): SquareSet {
+    return this.blocksSightMask;
+  }
+
+  /** What stepping onto this square costs a unit that spends movement points. */
+  moveCost(square: Square): number {
+    assertSquare(square);
+    return this.terrainBySquare.get(square)?.moveCost ?? BARE_MOVE_COST;
+  }
+
+  // ---------------------------------------------------------------- changing
+
+  /**
+   * The board with this unit on it.
+   *
+   * Three things are refused, because each would leave the board saying
+   * something that is not true of the position:
+   *
+   * - a square another unit already holds — two units never share a square;
+   * - a square whose terrain bars this unit's camp — nobody stands inside a
+   *   barricade, and nobody stands inside the enemy's portcullis (ADR-15);
+   * - an `id` another unit already carries — the id is what recognises a unit
+   *   from one turn to the next, so two units may never share one.
+   */
+  withUnit(unit: Unit): Board {
+    assertSquare(unit.square);
+
+    const standing = this.unitsBySquare.get(unit.square);
+    if (standing !== undefined) {
+      throw new Error(
+        `square ${squareName(unit.square)} already holds unit ${standing.id}: two units never share a square`,
+      );
+    }
+
+    const ground = this.terrainBySquare.get(unit.square);
+    if (ground !== undefined && barredSides(ground).includes(unit.side)) {
+      throw new Error(
+        `square ${squareName(unit.square)} carries terrain that bars ${unit.side}: no unit stands where it cannot go`,
+      );
+    }
+
+    const namesake = this.unitOf(unit.id);
+    if (namesake !== undefined) {
+      throw new Error(
+        `unit ${unit.id} already stands on ${squareName(namesake.square)}: two units never share an id`,
+      );
+    }
+
+    return new Board(withEntry(this.unitsBySquare, unit.square, unit), this.terrainBySquare);
+  }
+
+  /** The unit carrying this id, wherever it stands. */
+  unitOf(id: string): Unit | undefined {
+    for (const unit of this.unitsBySquare.values()) {
+      if (unit.id === id) return unit;
+    }
+    return undefined;
+  }
+
+  /** The board without the unit on that square. Doing it on an empty square changes nothing. */
+  withoutUnit(square: Square): Board {
+    assertSquare(square);
+    if (!this.unitsBySquare.has(square)) return this;
+    return new Board(withoutEntry(this.unitsBySquare, square), this.terrainBySquare);
+  }
+
+  /**
+   * The board with that unit one square elsewhere. The terrain does not move
+   * with it. Moving a unit onto the square it already holds changes nothing.
+   */
+  moveUnit(from: Square, to: Square): Board {
+    assertSquare(from);
+    assertSquare(to);
+    const unit = this.unitsBySquare.get(from);
+    if (unit === undefined) throw new Error(`no unit on ${squareName(from)}`);
+    if (from === to) return this;
+    return this.withoutUnit(from).withUnit({ ...unit, square: to });
+  }
+
+  /**
+   * The board with this terrain on that square. One square, one terrain: what
+   * was there is **replaced** (ADR-15) — the sapper raises a barricade over a
+   * marsh and the marsh is gone.
+   *
+   * Refused when a unit stands there and the new terrain would bar it: that
+   * unit would end up somewhere it cannot be.
+   */
+  withTerrain(square: Square, terrain: Terrain): Board {
+    assertSquare(square);
+
+    const standing = this.unitsBySquare.get(square);
+    if (standing !== undefined && barredSides(terrain).includes(standing.side)) {
+      throw new Error(
+        `square ${squareName(square)} holds unit ${standing.id}: terrain that bars ${standing.side} cannot be laid over it`,
+      );
+    }
+
+    return new Board(this.unitsBySquare, withEntry(this.terrainBySquare, square, terrain));
+  }
+
+  withoutTerrain(square: Square): Board {
+    assertSquare(square);
+    if (!this.terrainBySquare.has(square)) return this;
+    return new Board(this.unitsBySquare, withoutEntry(this.terrainBySquare, square));
+  }
+}
+
+// ------------------------------------------------ how each mask is derived
+//
+// These three are the whole content of the constructor, pulled out so each can
+// be read — and tested — on its own. They stay inside the board folder: the
+// barrel does not re-export them.
+
+/** Where units stand: all of them, and each side apart. */
+export function unitMasks(units: Iterable<Unit>): {
+  occupied: SquareSet;
+  bySide: Record<Side, SquareSet>;
+} {
+  let occupied = SquareSet.empty();
+  const bySide: Record<Side, SquareSet> = { [LOWER]: SquareSet.empty(), [UPPER]: SquareSet.empty() };
+
+  for (const unit of units) {
+    occupied = occupied.with(unit.square);
+    bySide[unit.side] = bySide[unit.side].with(unit.square);
+  }
+
+  return { occupied, bySide };
+}
+
+/**
+ * What bars the way, **one mask per side**. Writing a single mask for both is
+ * the silent bug of this board: everything would work except the portcullis,
+ * and only for its owner.
+ */
+export function movementMasks(
+  occupied: SquareSet,
+  terrain: Iterable<readonly [Square, Terrain]>,
+): Record<Side, SquareSet> {
+  const barred: Record<Side, SquareSet> = { [LOWER]: occupied, [UPPER]: occupied };
+
+  for (const [square, ground] of terrain) {
+    for (const side of barredSides(ground)) {
+      barred[side] = barred[side].with(square);
+    }
+  }
+
+  return barred;
+}
+
+/** Which sides this terrain stops — none, both, or the one facing its owner. */
+export function barredSides(terrain: Terrain): readonly Side[] {
+  switch (terrain.blocksMovement) {
+    case BLOCKS_NOBODY:
+      return [];
+    case BLOCKS_EVERYBODY:
+      return SIDES;
+    case BLOCKS_ENEMIES:
+      return [opposing(terrain.owner)];
+  }
+}
+
+/** What stops a ray: every unit, plus the terrain that blocks sight. */
+export function sightMask(occupied: SquareSet, terrain: Iterable<readonly [Square, Terrain]>): SquareSet {
+  let stopped = occupied;
+
+  for (const [square, ground] of terrain) {
+    if (ground.blocksSight) stopped = stopped.with(square);
+  }
+
+  return stopped;
+}
+
+// ------------------------------------------------------------------ plumbing
+
+function withEntry<V>(map: ReadonlyMap<Square, V>, square: Square, value: V): ReadonlyMap<Square, V> {
+  const next = new Map(map);
+  next.set(square, value);
+  return next;
+}
+
+function withoutEntry<V>(map: ReadonlyMap<Square, V>, square: Square): ReadonlyMap<Square, V> {
+  const next = new Map(map);
+  next.delete(square);
+  return next;
+}
+
+function assertSquare(square: Square): void {
+  if (!isSquare(square)) {
+    throw new RangeError(`not a square: ${square} (expected 0 to ${SQUARE_COUNT - 1})`);
+  }
+}

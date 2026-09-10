@@ -273,16 +273,25 @@ Le vrai obstacle n'est pas là : modéliser, gréer et animer un personnage 3D p
 
 **Décision — les trois masques.** Le plateau expose **trois masques indépendants**, jamais un seul « occupé » :
 
-| | Occupe la case | Bloque le déplacement | Bloque les rayons |
+| | Y a-t-il une **unité** ? | Bloque le déplacement | Bloque les rayons |
 |---|---|---|---|
 | **Piquier** (unité) | oui | oui, pour tous | oui |
-| **Barricade** | oui | oui, pour tous | **oui** |
-| **Herse** | oui | **ennemis seulement** | **non** |
-| **Tour de guet** | **non** | non | non |
+| **Barricade** | non — c'est du terrain | oui, pour tous | **oui** |
+| **Herse** | non — c'est du terrain | **ennemis seulement** | **non** |
+| **Tour de guet** | non — c'est du terrain | non | non |
 
-- `occupation` — une entité est physiquement là (une seule par case).
-- `bloqueDéplacement(camp)` — **asymétrique** : la Herse arrête l'adversaire, pas son propriétaire.
-- `bloqueVue` — ce qui arrête un rayon (ADR-03), et donc le **contrôle**, et donc le mat.
+- `occupied` — **où se tiennent les unités**, et rien d'autre. C'est la question que le moteur pose pour savoir ce qu'il peut attaquer et quelles cases de fuite sont prises. Une Barricade n'y est pas : ce n'est pas une unité, on ne l'attaque pas, elle ne meurt pas.
+- `blocksMovement(camp)` — **asymétrique** : la Herse arrête l'adversaire, pas son propriétaire.
+- `blocksSight` — ce qui arrête un rayon (ADR-03), et donc le **contrôle**, et donc le mat.
+
+> **Amendement du 2026-09-10 — story 1.4, constat 3 de sa review.** La première version de ce tableau portait une colonne « **Occupe la case** », à *oui* pour la Barricade et la Herse, à *non* pour la Tour de guet. Deux notions y étaient confondues :
+>
+> 1. **« une unité est là »** — ce que `occupied` renvoie, et qui ne concerne que les unités ;
+> 2. **« quelque chose remplit physiquement la case, on ne peut pas s'y tenir »** — qui n'a **pas besoin d'une propriété à part** : elle se lit sur `blocksMovement`. Sur les quatre lignes du tableau, « occupe » valait exactement « arrête quelqu'un ». La Tour de guet n'arrête personne, et c'est précisément pour ça qu'on peut monter dessus.
+>
+> Le plateau applique donc l'invariant à la place d'une propriété : **`withUnit` refuse une case dont le terrain barre le camp de l'unité**, et **`withTerrain` refuse d'enterrer une unité sous un terrain qui la barre**. Une unité du camp bas se tient sur sa propre Herse — elle la traverse — mais pas dans celle d'en face, ni dans une Barricade. Deux tests le retiennent, et les mutations correspondantes meurent.
+>
+> Sans cet amendement, celui qui écrira l'invocation à l'Epic 2 lirait ici que le plateau distingue « occuper » de « bloquer », et chercherait une propriété qui n'existe pas.
 
 Nos quatre cartes existantes exercent déjà les trois axes de façon indépendante. Un noyau né avec un unique `occupied` serait à refactoriser en trois semaines.
 
@@ -293,7 +302,7 @@ Nos quatre cartes existantes exercent déjà les trois axes de façon indépenda
 4. **Le plateau s'initialise depuis un descripteur de carte** pouvant porter du terrain de départ. Vide aujourd'hui ; des obstacles fixes, des cases spéciales ou des scénarios demain, sans toucher au moteur.
 5. **Le vocabulaire d'événements et le schéma JSON sont provisionnés** : événements `terrain.occupé` / `terrain.quitté` (inutilisés) ; champs `consommable`, `épuisé`, `dissipable`, `effetSurOccupant`, `coûtDeDéplacement`, tous à leur valeur par défaut.
 
-**Une case, un terrain.** Poser sur une case occupée par un terrain le remplace (ou est refusé) — règle de Duelyst, la plus simple, et suffisante.
+**Une case, un terrain.** Poser sur une case qui porte déjà un terrain **le remplace** — règle de Duelyst, la plus simple, et suffisante. *(Tranché le 2026-09-10 : c'est bien « remplace », et non « ou est refusé ». Le Sapeur érige une Barricade là où il se trouve, et il ne faut pas qu'un marais l'en empêche. Un test le retient depuis la story 1.4.)*
 
 ### Le terrain qui confère des bonus et des malus (marais, forêt, colline…)
 

@@ -1,4 +1,20 @@
 export {
+  BARE_MOVE_COST,
+  UPPER,
+  BLOCKS_ENEMIES,
+  BLOCKS_EVERYBODY,
+  BLOCKS_NOBODY,
+  Board,
+  MOVEMENT_BLOCKS,
+  SIDES,
+  LOWER,
+  opposing,
+  type MovementBlock,
+  type Side,
+  type Terrain,
+  type Unit,
+} from './board';
+export {
   DIAGONAL,
   DIRECTIONS,
   ORTHOGONAL,
