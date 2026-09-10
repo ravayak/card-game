@@ -14,7 +14,7 @@ Quatre paliers de référence : **terrain 5** · **troupe 12-16** · **spéciali
 
 La formule n'est pas une vérité, c'est une discipline : elle oblige à justifier chaque prix. Détail et raisonnement : PRD §6.3.
 
-**Budget de déploiement : 100 points. Plafond : 10 unités sur le plateau, héros compris.**
+**Budget de déploiement : 100 points. Plafond d'unités sur le plateau, héros compris : *non fixé* — voir [PRD §6](PRD.md#6-les-unités).**
 
 **Comment ces cartes entrent en jeu.** Les points de déploiement **achètent les cartes**, pas des unités déjà posées. Avant la partie, le joueur dépense son budget, obtient ses cartes, puis **pose celles qu'il veut** dans son camp — c'est son armée de départ. **Celles qu'il ne pose pas restent en main** et sont jouables à tout moment.
 

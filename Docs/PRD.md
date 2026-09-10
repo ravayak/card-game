@@ -38,7 +38,7 @@ Tout le jeu consiste à **construire un filet géométrique** autour du héros a
 ## 3. Le plateau
 
 - **ACTÉ** — Grille **8×8**, cases carrées, comme un échiquier.
-- Chaque joueur a un **camp** : les rangées 1-2 pour le joueur A, 7-8 pour le joueur B.
+- Chaque joueur a un **camp** : les rangées 1-2 pour le joueur A — le **camp bas** — et 7-8 pour le joueur B — le **camp haut**. Le moteur les nomme `LOWER` et `UPPER` ; **jamais « blanc » et « noir »**, qui ne veulent rien dire ici (voir le [glossaire](../.claude/rules/language.md)).
 - **Zone d'invocation** : un joueur ne peut faire apparaître une créature que **dans son propre camp** *(rangées 1-2 / 7-8)*.
 - Le bord du plateau **ferme** les cases : un héros collé au bord a 5 cases de fuite au lieu de 8, dans un coin il en a 3.
 
@@ -139,7 +139,7 @@ Géométriquement c'est atteignable et bon marché. Reprendre le diagramme du §
 
 ### 4.5 Illustration — un mat en deux unités
 
-Héros noir en **h5**, collé au bord droit. Blanc a une unité de mêlée en **f5** (portée 1, 8 directions) et un archer en **h1** (tir en ligne sur sa colonne).
+Le héros du **camp haut** est en **h5**, collé au bord droit. Le **camp bas** a une unité de mêlée en **f5** (portée 1, 8 directions) et un archer en **h1** (tir en ligne sur sa colonne).
 
 ```
     a  b  c  d  e  f  g  h
@@ -176,7 +176,7 @@ Au centre du plateau, ces deux mêmes unités n'auraient fermé que 5 fuites sur
 
 ### 5.1 Différencier les héros — par la forme, jamais par la distance
 
-**ACTÉ — Tous les héros se déplacent d'1 case.** La distance de déplacement du héros est **le curseur le plus sensible du jeu**, parce que la condition de victoire est purement géométrique : un héros à 1 case a **8** cases de fuite à fermer, un héros à 2 cases en a **24**. Ce n'est pas une nuance de saveur, c'est un facteur 3 sur la difficulté du mat — avec 8 unités au plafond, un héros à 2 cases est en pratique **immatable**. Donner 2 cases à une classe, c'est recréer l'échappatoire inconditionnelle que l'invariant n°1 interdit.
+**ACTÉ — Tous les héros se déplacent d'1 case.** La distance de déplacement du héros est **le curseur le plus sensible du jeu**, parce que la condition de victoire est purement géométrique : un héros à 1 case a **8** cases de fuite à fermer, un héros à 2 cases en a **24**. Ce n'est pas une nuance de saveur, c'est un facteur 3 sur la difficulté du mat — avec le petit nombre d'unités que ce jeu met sur le plateau, un héros à 2 cases est en pratique **immatable**. Donner 2 cases à une classe, c'est recréer l'échappatoire inconditionnelle que l'invariant n°1 interdit.
 
 **Et la vitesse variable existe déjà, pour tout le monde :** avec 2 activations libres, n'importe quel héros peut se déplacer deux fois dans le tour, au prix de son tour entier. Le sprint est déjà dans le jeu. Ce qu'on différencie, c'est **ce qu'il coûte et ce qu'il permet**.
 
@@ -207,7 +207,7 @@ Le trait du voleur ne le rend pas insaisissable. Il annule **une seule** chose :
 - Une unité **ennemie** adjacente ferme bien sa case : on n'échange pas avec un ennemi.
 - Une case **contrôlée** lui reste inaccessible, même occupée par un ami.
 
-Héros voleur en **h5**, ses gardes en **g5** et **h6**. Blanc a un archer en **h1** (tir nord, arrêté au premier obstacle), une mêlée en **f6**, une mêlée en **f3**.
+Le héros voleur du **camp haut** est en **h5**, ses gardes en **g5** et **h6**. Le **camp bas** a un archer en **h1** (tir nord, arrêté au premier obstacle), une mêlée en **f6**, une mêlée en **f3**.
 
 ```
     a  b  c  d  e  f  g  h
@@ -235,13 +235,13 @@ Les cinq fuites du héros :
 
 **Pour n'importe quel autre héros, c'est mat** : h6 est fermée par sa propre garde. Le voleur, lui, **échange avec son garde** et se retrouve en h6, hors d'échec.
 
-Pour le mater aussi, Blanc doit **contrôler h6** — une mêlée en **g7** suffit. Conclusion chiffrée : **mater un voleur coûte une unité de plus.** Rien d'autre ne change dans le système.
+Pour le mater aussi, le **camp bas** doit **contrôler h6** — une mêlée en **g7** suffit. Conclusion chiffrée : **mater un voleur coûte une unité de plus.** Rien d'autre ne change dans le système.
 
 ---
 
 ## 6. Les unités
 
-- **ACTÉ** — Peu d'unités. *(Plafond de 10 unités simultanées par camp, héros compris.)* Ce plafond est **indépendant de la mana** : sans lui, la fin de partie se transforme en cohue et le rythme s'effondre. Il est calé sur le budget de déploiement (§7.2) : à ~18 points l'unité, 100 points en achètent 5 à 6 ; avec le héros, il reste 3 à 4 emplacements pour les renforts invoqués en cours de partie.
+- **ACTÉ — il existe un plafond d'unités simultanées par camp, héros compris. OUVERT — sa valeur.** Aucun chiffre n'a été arrêté : ce qui est décidé, c'est qu'un plafond existe et qu'il est **indépendant de la mana** — sans lui, la fin de partie se transforme en cohue et le rythme s'effondre. L'ordre de grandeur se lit sur le budget de déploiement (§7.2) : à ~18 points l'unité, 100 points en achètent 5 à 6 ; il faut ensuite laisser de la place aux renforts invoqués en cours de partie. Le chiffre se calera sur table (§12), et **aucun document ne doit en afficher un tant qu'il n'est pas tranché**.
 - **Il n'y a pas de vitesse standard.** Le héros se déplace d'1 case ; **chaque unité porte la sienne**, de 0 à 4 selon la carte (voir le [catalogue](set-commun.md)). Certaines se déplacent de façon particulière (saut type cavalier).
 - **ACTÉ — Équilibrage par le rôle, pas par les chiffres.** Chaque unité a une faiblesse structurelle : le garde ne peut pas attaquer, la rapide est fragile, la puissante est lente.
 - **ACTÉ — Une activation = une attaque = une cible.** Tout l'équilibre du jeu repose là-dessus : c'est ce qui fait qu'**occuper coûte moins cher que tuer**, et donc qu'une unité bon marché peut taxer le tour d'une créature bien plus chère (§6.4).
@@ -444,14 +444,14 @@ Pendant la partie, deux économies **séparées**, sans recouvrement — c'est c
 
 Une classe **ne change pas** la géométrie du jeu, elle la **plie**. Chaque classe est un verbe : une façon propre de fermer la dernière case de fuite adverse, et une façon propre de sortir quand c'est soi qu'on enferme.
 
-Reprenons la position de mat du §4.5 — héros noir en h5, mêlée blanche en f5, archer blanc en h1. Voici comment chaque classe s'en tire :
+Reprenons la position de mat du §4.5 — héros du camp haut en h5, mêlée du camp bas en f5, archer du camp bas en h1. Voici comment chaque classe s'en tire :
 
 ### Guerrier — *tenir*
 Il bouche le tir : il déplace un garde en **h4**. La ligne de l'archer s'arrête là, h5 n'est plus en échec, et h6 se rouvre. Coût : une unité immobilisée pour toujours. Variante propre à la classe : son bouclier rend h6 vivable malgré la menace, et le héros y monte.
 En attaque, ses unités sont des **ancres** : impossibles à pousser ou téléporter, donc une case qu'il ferme ne se rouvre pas.
 
 ### Mage — *déplacer*
-Il coupe sans rien dépenser : un mur de force sur **h3** produit le même effet que le garde du guerrier, sans engager d'unité, et disparaît en deux tours. Sortie de secours plus chère : le héros clignote en c3 et tout le filet blanc ne sert plus à rien.
+Il coupe sans rien dépenser : un mur de force sur **h3** produit le même effet que le garde du guerrier, sans engager d'unité, et disparaît en deux tours. Sortie de secours plus chère : le héros clignote en c3 et tout le filet du camp bas ne sert plus à rien.
 En attaque, il ferme des cases **sans unité** — le mur verrouille une fuite sans exposer personne.
 
 ### Chasseur — *atteindre*
@@ -527,7 +527,7 @@ B tente de contre-attaquer sur le flanc gauche et de menacer le héros de A — 
 ### Tour 12 — le mat
 Le héros de B est en **h5**. A active sa mêlée en **f5** : elle contrôle g4, g5 et g6. Puis son archer descend en **h1** et tire vers le nord : h4, h5, h6.
 
-**Échec.** B a son tour. Il n'a plus de clignotement. Ses cinq cases de fuite sont fermées. Aucune des deux unités blanches n'est adjacente, donc son héros ne peut rien capturer. Il n'a pas d'unité à interposer sur la colonne h à temps, et ses tirs n'atteignent ni f5 ni h1.
+**Échec.** B a son tour. Il n'a plus de clignotement. Ses cinq cases de fuite sont fermées. Aucune des deux unités de A n'est adjacente, donc son héros ne peut rien capturer. Il n'a pas d'unité à interposer sur la colonne h à temps, et ses tirs n'atteignent ni f5 ni h1.
 
 Fin de son tour, échec non résolu. **Mat.** Partie terminée en 12 tours, environ 12 minutes.
 
@@ -541,7 +541,7 @@ Fin de son tour, échec non résolu. **Mat.** Partie terminée en 12 tours, envi
 
 ## 12. Questions ouvertes
 
-- **Chiffres** — plafond d'unités exact, taille de la main, cartes piochées par tour, nombre de cartes de garde, courbe de mana. À caler sur table.
+- **Chiffres** — **plafond d'unités** *(jamais fixé ; le moteur le lit dans sa configuration, ADR-04)*, taille de la main, cartes piochées par tour, nombre de cartes de garde, courbe de mana. À caler sur table.
 - **Déploiement** — budget exact, conversion des points non dépensés, pose alternée ou simultanée (§7.2).
 - **Trait du Guerrier** — charger sur une case contrôlée reste le trait le plus puissant des quatre, même borné par l'obligation de résoudre l'échec dans le tour même (§5.1). À surveiller au test papier : s'il rend le mat sensiblement plus cher, le restreindre (une fois par tour, ou conditionné à de l'armure).
 - **Portée de la Substitution du voleur** — 3 cases est une hypothèse. Son déplacement de base (échange adjacent) est en revanche **ACTÉ** et suffit à le caractériser.
