@@ -15,6 +15,10 @@ apps/
 supabase/
   migrations/             le schéma de la base             (Epic 5)
 
+scripts/                  les outils en ligne de commande
+  show-board.ts           l'entrée : lit les arguments, imprime — RIEN d'autre
+  board-views.ts          ce qu'elle dessine, en fonctions qui renvoient du texte
+
 Docs/                     PRD, architecture, audits — en français
 planning-artifacts/       les epics
 implementation-artifacts/ les stories techniques
@@ -43,6 +47,12 @@ packages/engine/src/
 - **Un dossier = un domaine**, et il porte son `index.ts`. On importe `from './board'`, jamais `from './board/square'` depuis un autre dossier.
 - **Le test est à côté de ce qu'il teste** : `square.test.ts` près de `square.ts`.
 - **Un nom de fichier dit ce que le fichier fait.** `text.ts` et non `debug.ts`.
+
+## Dans `scripts/` : l'entrée ne contient rien
+
+Un script en ligne de commande se coupe en deux : **ce qui calcule** (des fonctions qui renvoient des chaînes, testées, mesurées) et **ce qui parle au terminal** (`process.argv`, `console.log`, le code de sortie). Seule la seconde moitié échappe aux tests, et elle doit tenir en trois lignes.
+
+C'est ce qui a manqué à la story 1.3 : tout `show-board.ts` était hors mesure, et une constante utilisée avant sa déclaration est passée à travers.
 
 ## Les frontières, à ne jamais franchir
 

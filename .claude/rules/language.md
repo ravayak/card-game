@@ -12,6 +12,7 @@
 | Identifiants de cartes (`id`) | Les échanges avec l'utilisateur |
 | Commentaires dans le code | Le texte affiché au joueur *(via i18n)* |
 | Messages de commit, noms de branches | |
+| **Ce qu'un script de développement affiche** | |
 | Tables et colonnes SQL, codes d'erreur | |
 
 ## Exemples
@@ -34,11 +35,17 @@ function controlOf(unit: Unit, board: Board): SquareSet { … }
   "cout": { "points": 19 } }         "cost": { "points": 19, "mana": 3 } }
 ```
 
+**Ce qu'un script affiche est en anglais.** `npm run show-board` est un outil de développement, pas un écran de jeu : ses messages d'erreur, ses légendes et ses en-têtes sont dans la langue du code. Mélanger les deux dans une même commande — un message d'erreur en anglais sous une légende en français — donne une sortie qui ne ressemble à rien. *(Tranché le 2026-09-10, constat 11 de la review 1.4.)*
+
 **Le nom affiché ne vit pas dans la carte.** La carte porte un `id` stable en anglais ; le nom français (« Archer », « Herse ») vit dans un fichier de traduction. C'est ce qui permettra de traduire le jeu sans toucher aux données.
 
 ## Glossaire — à respecter à la lettre
 
 Un concept, un mot. Ne jamais introduire un synonyme.
+
+> ⚠️ **Le mot français « camp » recouvre deux notions**, et l'anglais en demande deux. *Les unités d'un camp* → `side`, l'appartenance. *Invoquer dans son camp* → `homeZone`, les rangées 1-2 ou 7-8. Ce n'est pas une moitié de plateau : c'est un quart, et le reste n'appartient à personne.
+>
+> ⚠️ **Les deux camps s'appellent `LOWER` et `UPPER`, jamais `white` et `black`.** Ce n'est pas une partie d'échecs : la couleur ne veut rien dire ici, et la classe (Chasseur, Mage…) se choisit partie par partie, donc elle ne peut pas nommer un camp non plus. Ce qui ne change jamais, c'est **le bout du plateau où l'on déploie** — `LOWER` tient les rangées 1-2, `UPPER` les rangées 7-8 (PRD §3, « camp bas » et « camp haut »).
 
 ### Le plateau
 | Français | Anglais |
@@ -47,14 +54,21 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | case | `square` *(jamais `cell`, `tile` ni `case`)* |
 | occupée | `occupied` |
 | terrain | `terrain` |
-| camp (moitié du plateau) | `side` |
-| zone d'invocation | `spawnZone` |
+| camp *(zone : rangées 1-2 / 7-8)* | `homeZone` |
+| zone d'invocation | `homeZone` — **c'est la même zone**, le PRD n'en distingue pas deux |
 | voisines | `neighbors` |
 | entre deux cases | `between` |
 | rayon | `ray` |
 | ligne de vue | `sight` |
 | bloquer les rayons | `blocksSight` |
 | bloquer le déplacement | `blocksMovement` |
+| ne bloque personne | `blocksMovement: BLOCKS_NOBODY` |
+| bloque tout le monde | `blocksMovement: BLOCKS_EVERYBODY` |
+| bloque les ennemis | `blocksMovement: BLOCKS_ENEMIES` |
+| barricade | `barricade` |
+| herse | `portcullis` |
+| forêt | `wood` |
+| marais | `marsh` |
 
 ### Le contrôle et la victoire
 | Français | Anglais |
@@ -74,6 +88,9 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 ### Les pièces
 | Français | Anglais |
 |---|---|
+| camp *(appartenance : à qui est cette unité)* | `side` |
+| camp bas *(rangées 1-2)* | `LOWER` |
+| camp haut *(rangées 7-8)* | `UPPER` |
 | héros | `hero` |
 | unité | `unit` |
 | minion | `minion` |
@@ -116,6 +133,28 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | événement | `event` |
 | état | `state` |
 | partie | `match` *(`game` est trop vague)* |
+
+## Pas de chaîne de caractères en dur
+
+Une valeur du domaine ne s'écrit **jamais** en clair dans le code. Elle porte un nom, et le type se lit sur la liste des noms :
+
+```ts
+// ❌ la valeur et le type se répètent, et rien ne les tient ensemble
+export type Side = 'lower' | 'upper';
+if (feature.blocksMovement === 'everybody') { … }
+
+// ✅ un nom par valeur, une liste, et le type dérivé de la liste
+export const LOWER = 'lower';
+export const UPPER = 'upper';
+export const SIDES = [LOWER, UPPER] as const;
+export type Side = (typeof SIDES)[number];
+
+if (feature.blocksMovement === BLOCKS_EVERYBODY) { … }
+```
+
+Ce que ça achète : renommer une valeur se fait en un endroit, la liste sert à boucler sur tous les cas dans les tests, et un `switch` sur la liste complète devient **exhaustif** — TypeScript refuse d'oublier un cas.
+
+C'est déjà la forme de `DIRECTIONS` / `Direction` dans `geometry.ts`.
 
 ## Pourquoi
 
