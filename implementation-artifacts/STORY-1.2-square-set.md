@@ -100,7 +100,7 @@ private constructor(bits: bigint) {
 }
 ```
 
-*(Décidé pendant l'implémentation. On avait d'abord masqué **aussi** dans `complement()` — mais le masque du constructeur devenait alors intestable : le retirer ne changeait plus rien d'observable. Un garde qu'on ne peut pas éprouver ne protège de rien. Le raisonnement complet : [arithmetique-binaire / utilisation du BigInt](../Docs/arithmétique%20binaire/utilisation-du-big-int.md).)*
+*(Décidé pendant l'implémentation. On avait d'abord masqué **aussi** dans `complement()` — mais le masque du constructeur devenait alors intestable : le retirer ne changeait plus rien d'observable. Un garde qu'on ne peut pas éprouver ne protège de rien. Le raisonnement complet : [arithmetique-binaire / utilisation du BigInt](../Docs/arithmetique-binaire/utilisation-du-big-int.md).)*
 
 Ce que la suite garantit, exactement : **aucune valeur hors plateau ne peut exister**. Les tests observent `size()` et les indices rendus — pas le signe, `bits` étant privé.
 
@@ -127,7 +127,7 @@ Ce que la suite garantit, exactement : **aucune valeur hors plateau ne peut exis
 - `npm run typecheck` et `npm run typecheck:engine` ne signalent rien.
 - `npm run show-board set <cases>` affiche un ensemble de cases, et refuse une entrée invalide avec un code de sortie 1.
 - `Docs/commandes.md` documente la nouvelle vue.
-- [arithmetique-binaire / utilisation du BigInt](../Docs/arithmétique%20binaire/utilisation-du-big-int.md) explique le choix du `BigInt` et son piège, et est cité depuis l'ADR-03 et l'en-tête de `square-set.ts`.
+- [arithmetique-binaire / utilisation du BigInt](../Docs/arithmetique-binaire/utilisation-du-big-int.md) explique le choix du `BigInt` et son piège, et est cité depuis l'ADR-03 et l'en-tête de `square-set.ts`.
 
 ## Ce qui n'est pas dedans
 
