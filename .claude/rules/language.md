@@ -35,7 +35,7 @@ function controlOf(unit: Unit, board: Board): SquareSet { … }
 { "id": "archer", "range": 4, "shape": "ray", "cost": { "generic": 3 } }
 ```
 
-**Chaque carte des catalogues porte son `id` anglais, dès le document de conception.** [`Docs/pool-gris.md`](../../Docs/pool-gris.md) et [`Docs/classes.md`](../../Docs/classes.md) sont écrits en français, mais leur colonne `id` est la donnée : c'est elle qui partira en JSON à l'Epic 3. Une carte ajoutée à un catalogue **sans son `id`** est une carte incomplète — sinon quelqu'un l'inventera plus tard à partir du nom français, et deux traductions du même mot donneront deux identifiants.
+**Chaque carte des catalogues porte son `id` anglais, dès le document de conception.** [`Docs/cartes-communes.md`](../../Docs/cartes-communes.md) et [`Docs/classes.md`](../../Docs/classes.md) sont écrits en français, mais leur colonne `id` est la donnée : c'est elle qui partira en JSON à l'Epic 3. Une carte ajoutée à un catalogue **sans son `id`** est une carte incomplète — sinon quelqu'un l'inventera plus tard à partir du nom français, et deux traductions du même mot donneront deux identifiants.
 
 **Ce qu'un script affiche est en anglais.** `npm run show-board` est un outil de développement, pas un écran de jeu : ses messages d'erreur, ses légendes et ses en-têtes sont dans la langue du code. Mélanger les deux dans une même commande — un message d'erreur en anglais sous une légende en français — donne une sortie qui ne ressemble à rien. *(Tranché le 2026-09-10, constat 11 de la review 1.4.)*
 
@@ -85,6 +85,11 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | case contrôlée | `controlled` |
 | portée | `range` |
 | forme de portée | `shape` |
+| cases couvertes | `coverage` |
+| portée effective *(carte + terrain)* | `effectiveCoverage` |
+| ce qu'une case donne à son occupant | `rangeBonus` |
+| rayon droit · diagonales avant · cône | `ray` · `forwardDiagonals` · `cone` |
+| croix · étoile · rien | `cross` · `star` · `nothing` |
 | orientation | `facing` |
 | échec | `check` |
 | mat | `checkmate` |
@@ -132,13 +137,13 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 
 > ⚠️ **Le mot « mana » n'existe plus.** La ressource s'appelle **cristal** — `crystal`. On ne consacre pas un liquide : un joueur possède un nombre entier de cristaux dont **chacun porte une couleur** (ADR-17). De même, « point de déploiement » disparaît : c'est un **cristal gris**, disponible au seul tour d'installation.
 >
-> ⚠️ **« Set commun » est le pool gris.** Un seul mot : `generic`. C'est le **seul** pool partagé entre les classes ; tout le reste appartient à une case classe × couleur.
+> ⚠️ **Un seul nom : les « cartes communes », `generic`.** C'est le **seul** ensemble partagé entre les classes ; tout le reste appartient à une case classe × couleur. Ni « set commun », ni « pool gris » — deux noms qu'on a essayés et abandonnés. Le catalogue est dans [`Docs/cartes-communes.md`](../../Docs/cartes-communes.md).
 
 ### Les cartes
 | Français | Anglais |
 |---|---|
 | carte | `card` |
-| pool gris | `generic` |
+| cartes communes | `generic` |
 | sort | `spell` |
 | cible / sélecteur | `target` |
 | effet | `effect` |
