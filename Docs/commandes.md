@@ -26,9 +26,9 @@
 | `npm run show-board neighbors <case>` | Les cases qui touchent celle-là — 8 au centre, 3 dans un coin |
 | `npm run show-board between <a> <b>` | Les cases strictement entre deux cases alignées |
 | `npm run show-board ray <a> <b>` | La ligne entière passant par deux cases |
-| `npm run show-board occupied` | Les cases où se tiennent des **unités** |
-| `npm run show-board movement <camp>` | Ce qui **barre la route** à ce camp — `lower` (rangées 1-2) ou `upper` (rangées 7-8) |
-| `npm run show-board sight` | Ce qui **arrête un rayon** |
+| `npm run show-board occupied "<position>"` | Les cases où se tiennent des **unités** |
+| `npm run show-board movement <camp> "<position>"` | Ce qui **barre la route** à ce camp — `lower` (rangées 1-2) ou `upper` (rangées 7-8) |
+| `npm run show-board sight "<position>"` | Ce qui **arrête un rayon** |
 
 Aucune commande n'accepte d'autre paramètre que ceux listés ci-dessus. **Chaque vue de `show-board` déclare combien d'arguments elle attend** ; en donner trop ou trop peu, nommer une vue inconnue ou une case invalide donne un message et un **code de sortie 1**.
 
@@ -77,11 +77,13 @@ File       | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s
 -----------|---------|----------|---------|---------|-------------------
 -----------|---------|----------|---------|---------|-------------------
 
-Statements   : 100% ( 48/48 )
-Branches     : 100% ( 20/20 )
-Functions    : 100% ( 16/16 )
-Lines        : 100% ( 41/41 )
+Statements   : 100% ( N/N )
+Branches     : 100% ( N/N )
+Functions    : 100% ( N/N )
+Lines        : 100% ( N/N )
 ```
+
+*(Les totaux montent à chaque story ; c'est la forme qui compte, pas le chiffre. La vraie sortie du jour est dans le compte rendu de la dernière story.)*
 
 **Le tableau vide est normal** : il ne liste que les fichiers qui pèchent. Dès qu'un morceau de code n'est pas exécuté, la ligne apparaît avec le numéro de ligne fautif, et **la commande sort en erreur** :
 
@@ -229,30 +231,60 @@ $ npm run show-board between h1 h5
 
 ### Les trois masques d'une position
 
-`occupied`, `movement <camp>` et `sight` dessinent les **trois questions** que le plateau sait résoudre (story 1.4). Elles travaillent toutes les trois sur **la même position, posée à la main dans le script** — la notation qui permettra d'en écrire une sur la ligne de commande est la story 1.5. Cette position porte volontairement un objet de chaque sorte :
+`occupied`, `movement <camp>` et `sight` dessinent les **trois questions** que le plateau sait résoudre. Chacune prend **une position en argument**, écrite dans la notation de la story 1.5 : un **placement** par case, séparés par des espaces, le tout entre guillemets.
 
 ```
-d4 lower unit · e6 upper unit · e4 blocks all + sight · f4 blocks upper only · c5 blocks sight only
+h5:hero@upper                     une unité : case, identifiant, camp
+e4:blocks-all+blocks-sight        du terrain : case, ce qu'il fait
 ```
 
-```
-$ npm run show-board occupied        $ npm run show-board sight
- 6   .  .  .  .  ×  .  .  .           6   .  .  .  .  ×  .  .  .
- 5   .  .  .  .  .  .  .  .           5   .  .  ×  .  .  .  .  .   ← la forêt
- 4   .  .  .  ×  .  .  .  .           4   .  .  .  ×  ×  .  .  .   ← la barricade
-       les deux unités                    mais PAS la herse : on tire à travers
+Le `@` tranche : **avec, c'est une unité ; sans, c'est du terrain.**
 
-$ npm run show-board movement lower  $ npm run show-board movement upper
- 6   .  .  .  .  ×  .  .  .           6   .  .  .  .  ×  .  .  .
- 5   .  .  .  .  .  .  .  .           5   .  .  .  .  .  .  .  .
- 4   .  .  .  ×  ×  .  .  .           4   .  .  .  ×  ×  ×  .  .
-                                                          ↑ la herse, qui n'arrête
-                                                            que le camp d'en face
+| Mot | Ce qu'il pose |
+|---|---|
+| `blocks-all` | plus personne ne passe |
+| `blocks-lower` · `blocks-upper` | **ce camp-là** ne passe pas — l'autre, si |
+| `blocks-sight` | les rayons s'arrêtent |
+| `cost-2` | la case coûte 2 points de déplacement |
+
+On les combine avec `+`. Le terrain se décrit par **ce qu'il fait**, jamais par un nom de carte : `blocks-all` et non « barricade » — c'est l'ADR-05.
+
+**Un placement dit chaque chose une fois.** `c3:cost-2+cost-3` est refusé, comme `c3:blocks-sight+blocks-sight` et comme la même case écrite deux fois. Une position **décrit** un état ; elle ne l'enchaîne pas.
+
+**N'importe quelle espace sépare deux placements**, retours à la ligne et tabulations compris — une position longue peut donc s'écrire sur plusieurs lignes dans un test.
+
+```bash
+$ npm run show-board sight "e4:blocks-all+blocks-sight c5:blocks-sight+cost-2"
+position: e4:blocks-all+blocks-sight c5:blocks-sight+cost-2
+
+     a  b  c  d  e  f  g  h
+ 5   .  .  ×  .  .  .  .  .
+ 4   .  .  .  .  ×  .  .  .
+```
+
+**La ligne du haut est la position telle que le moteur l'a comprise**, réécrite dans sa forme canonique — le terrain d'abord, les unités ensuite, chacun dans l'ordre des cases. C'est ce qui permet de voir tout de suite si ce qu'on a tapé dit ce qu'on croyait.
+
+Sur une position portant un objet de chaque sorte :
+
+```
+d4:pikeman@lower e6:hero@upper e4:blocks-all+blocks-sight f4:blocks-upper c5:blocks-sight+cost-2
+
+$ … occupied "<position>"              $ … sight "<position>"
+ 6   .  .  .  .  ×  .  .  .             6   .  .  .  .  ×  .  .  .
+ 5   .  .  .  .  .  .  .  .             5   .  .  ×  .  .  .  .  .   ← blocks-sight
+ 4   .  .  .  ×  .  .  .  .             4   .  .  .  ×  ×  .  .  .
+       les deux unités                      mais PAS f4 : on tire à travers
+
+$ … movement lower "<position>"        $ … movement upper "<position>"
+ 6   .  .  .  .  ×  .  .  .             6   .  .  .  .  ×  .  .  .
+ 5   .  .  .  .  .  .  .  .             5   .  .  .  .  .  .  .  .
+ 4   .  .  .  ×  ×  .  .  .             4   .  .  .  ×  ×  ×  .  .
+                                                            ↑ blocks-upper
 ```
 
 *(La légende et les messages sont en **anglais** : `show-board` est un outil de développement, et sa sortie suit la langue du code — voir la [règle de langue](../.claude/rules/language.md).)*
 
-**Ce sont bien trois grilles différentes, et deux grilles différentes selon le camp.** C'est ce que cette vue sert à vérifier de ses yeux : la forêt n'est que dans `sight`, la herse n'est que dans `movement upper`, et aucune des deux n'est dans `occupied` — ce n'est pas une unité, c'est du terrain.
+**Ce sont bien trois grilles différentes, et deux grilles différentes selon le camp.** C'est ce que cette vue sert à vérifier de ses yeux : `blocks-sight` n'est que dans `sight`, `blocks-upper` n'est que dans `movement upper`, et aucun des deux n'est dans `occupied` — ce ne sont pas des unités, c'est du terrain.
 
 > Si les deux cases **ne sont pas alignées**, `between` et `ray` dessinent une grille vide et sortent en **code 0**. Ce n'est pas une erreur : « aucune ligne ne les relie » est une réponse.
 
@@ -280,14 +312,32 @@ the "neighbors" view takes 1 argument, got 0 — for example: npm run show-board
 $ npm run show-board between h1
 the "between" view takes 2 arguments, got 1 — for example: npm run show-board between h1 h5
 
-$ npm run show-board movement
-the "movement" view takes 1 argument, got 0 — for example: npm run show-board movement lower
+$ npm run show-board movement lower
+the "movement" view takes 2 arguments, got 1 — for example: npm run show-board movement upper "d4:pikeman@lower e6:hero@upper e4:blocks-all+blocks-sight f4:blocks-upper c5:blocks-sight+cost-2"
 
-$ npm run show-board movement red
+$ npm run show-board movement red "h5:hero@upper"
 not a side: red (expected lower or upper)
+
+$ npm run show-board occupied "z9:hero@upper"
+not a square name: "z9" (expected a1 to h8, lowercase)
+
+$ npm run show-board sight "e4:blocks-everything"
+unknown terrain word "blocks-everything" in "e4:blocks-everything": expected blocks-all, blocks-lower, blocks-upper, blocks-sight, cost-<n>, or an id and its camp, as in h5:hero@lower
+
+$ npm run show-board sight "c3:cost-2+cost-3"
+"c3:cost-2+cost-3" says the cost twice: a position describes a square, it does not update it
+
+$ npm run show-board sight "c3:blocks-sight+"
+empty word in "c3:blocks-sight+": one + between two words, none at either end
+
+$ npm run show-board occupied "d4:-@lower"
+bad unit id "-" in "d4:-@lower": letters, digits, dot, dash and underscore, starting with a letter or a digit
+
+$ npm run show-board occupied "h5:hero@red"
+unknown camp "red" in "h5:hero@red": expected lower or upper
 ```
 
-> **Cette commande grandira.** À la story 1.5, elle affichera une position complète — unités, terrain, cases contrôlées, échec — lue depuis une ligne de notation. Les vues s'ajouteront ici au fur et à mesure.
+> **Cette commande grandira.** Les cases contrôlées et l'échec s'ajouteront aux stories 1.7 et 1.8, sur la même notation. Les vues s'ajoutent ici au fur et à mesure.
 
 ---
 

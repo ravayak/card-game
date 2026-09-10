@@ -7,9 +7,14 @@
  *   npm run show-board neighbors d4         the squares touching one
  *   npm run show-board between h1 h5        the gap between two aligned squares
  *   npm run show-board ray h1 h5            the whole line through two squares
- *   npm run show-board occupied             where the units stand
- *   npm run show-board movement lower       what bars the way to one camp
- *   npm run show-board sight                what stops a ray
+ *   npm run show-board occupied "<pos>"     where the units stand
+ *   npm run show-board movement lower "<pos>"
+ *                                           what bars the way to one camp
+ *   npm run show-board sight "<pos>"        what stops a ray
+ *
+ * A position is written in the notation of story 1.5, one placement per square:
+ *
+ *   npm run show-board sight "h5:hero@upper e4:blocks-all+blocks-sight"
  *
  * Everything this prints is built in `board-views.ts`, which returns strings
  * and is covered by tests — this file holds no branch of its own. What is left

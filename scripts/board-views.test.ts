@@ -2,9 +2,16 @@ import { spawnSync } from 'node:child_process';
 
 import { describe, expect, it } from 'vitest';
 
-import { UPPER, LOWER, squareFromName } from '@card/engine';
+import { LOWER, UPPER, parsePosition, squareFromName } from '@card/engine';
 
-import { DEFAULT_VIEW, DEMO, DEMO_LEGEND, VIEWS, draw, reportOf } from './board-views';
+import { DEFAULT_VIEW, SAMPLE_POSITION, VIEWS, commandFor, draw, reportOf } from './board-views';
+
+/**
+ * The very constant the script advertises — imported, never copied. A copy here
+ * would let the script and this file drift apart silently, which is what the
+ * story 1.5 review found: changing `d4` to `d5` left every test green.
+ */
+const POSITION = SAMPLE_POSITION;
 
 /** The squares a rendered grid marks with ×, read back off the text. */
 function marked(grid: string, symbol = '×'): string[] {
@@ -27,7 +34,9 @@ describe('the views', () => {
       neighbors: ['d4'],
       between: ['h1', 'h5'],
       ray: ['h1', 'h5'],
-      movement: [LOWER],
+      occupied: [POSITION],
+      movement: [LOWER, POSITION],
+      sight: [POSITION],
     };
 
     for (const [name, view] of Object.entries(VIEWS)) {
@@ -43,44 +52,76 @@ describe('the views', () => {
 
   it('draws the example it advertises in its error message', () => {
     for (const view of Object.values(VIEWS)) {
-      const [name, ...args] = view.example.split(' ');
-      expect(() => draw(name as string, args), view.example).not.toThrow();
+      const [name, ...args] = view.example;
+      expect(args, `${name as string} advertises what it takes`).toHaveLength(view.takes);
+      expect(() => draw(name as string, args), commandFor(view.example)).not.toThrow();
     }
+  });
+
+  it('quotes an example argument that holds spaces, so it can be typed as shown', () => {
+    expect(commandFor(['sight', 'a1:x@lower b2:y@upper'])).toBe(
+      'npm run show-board sight "a1:x@lower b2:y@upper"',
+    );
+    expect(commandFor(['neighbors', 'd4'])).toBe('npm run show-board neighbors d4');
   });
 });
 
-describe('the three masks of the demo position', () => {
+describe('the three masks of a position given on the command line', () => {
   it('shows the units, and only them', () => {
-    expect(marked(draw('occupied', []))).toEqual(['d4', 'e6']);
+    expect(marked(draw('occupied', [POSITION]))).toEqual(['d4', 'e6']);
   });
 
-  it('bars a different set of squares for each side', () => {
-    expect(marked(draw('movement', [LOWER]))).toEqual(['d4', 'e4', 'e6']);
-    expect(marked(draw('movement', [UPPER]))).toEqual(['d4', 'e4', 'e6', 'f4']);
+  it('bars a different set of squares for each camp', () => {
+    expect(marked(draw('movement', [LOWER, POSITION]))).toEqual(['d4', 'e4', 'e6']);
+    expect(marked(draw('movement', [UPPER, POSITION]))).toEqual(['d4', 'e4', 'e6', 'f4']);
   });
 
-  it('stops rays on the wood and the barricade, but not on the portcullis', () => {
-    expect(marked(draw('sight', []))).toEqual(['c5', 'd4', 'e4', 'e6']);
+  it('stops rays on what blocks sight, but not on the portcullis', () => {
+    expect(marked(draw('sight', [POSITION]))).toEqual(['c5', 'd4', 'e4', 'e6']);
   });
 
   it('gives three different grids from one position', () => {
-    const grids = new Set([draw('occupied', []), draw('movement', [LOWER]), draw('sight', [])]);
+    const grids = new Set([draw('occupied', [POSITION]), draw('movement', [LOWER, POSITION]), draw('sight', [POSITION])]);
     expect(grids.size).toBe(3);
   });
 
-  it('says what is on the board above every one of them', () => {
-    for (const view of ['occupied', 'sight'] as const) {
-      expect(draw(view, [])).toContain(DEMO_LEGEND);
-    }
-    expect(draw('movement', [LOWER])).toContain(DEMO_LEGEND);
+  it('prints the position it understood, in its canonical form, above every grid', () => {
+    const canonical =
+      'position: e4:blocks-all+blocks-sight f4:blocks-upper c5:blocks-sight+cost-2 d4:pikeman@lower e6:hero@upper';
+
+    expect(draw('occupied', [POSITION])).toContain(canonical);
+    expect(draw('sight', [POSITION])).toContain(canonical);
+    expect(draw('movement', [LOWER, POSITION])).toContain(canonical);
   });
 
-  it('is the position the legend describes', () => {
-    expect(DEMO.unitAt(squareFromName('d4'))?.side).toBe(LOWER);
-    expect(DEMO.unitAt(squareFromName('e6'))?.side).toBe(UPPER);
-    expect(DEMO.terrainAt(squareFromName('e4'))?.blocksSight).toBe(true);
-    expect(DEMO.terrainAt(squareFromName('f4'))?.blocksSight).toBe(false);
-    expect(DEMO.moveCost(squareFromName('c5'))).toBe(2);
+  it('is the position the examples advertise, square by square', () => {
+    // Pinned on the literal text, then on what it holds. `Docs/commandes.md`
+    // reproduces this line, and the three views offer it in their examples.
+    expect(SAMPLE_POSITION).toBe(
+      'd4:pikeman@lower e6:hero@upper e4:blocks-all+blocks-sight f4:blocks-upper c5:blocks-sight+cost-2',
+    );
+
+    const board = parsePosition(SAMPLE_POSITION);
+    expect(board.unitAt(squareFromName('d4'))?.side).toBe(LOWER);
+    expect(board.unitAt(squareFromName('e6'))?.side).toBe(UPPER);
+    expect(board.terrainAt(squareFromName('e4'))?.blocksSight).toBe(true);
+    expect(board.terrainAt(squareFromName('f4'))?.blocksSight).toBe(false);
+    expect(board.moveCost(squareFromName('c5'))).toBe(2);
+
+    for (const view of ['occupied', 'sight'] as const) {
+      expect(VIEWS[view].example).toEqual([view, SAMPLE_POSITION]);
+    }
+    expect(VIEWS.movement.example).toEqual(['movement', UPPER, SAMPLE_POSITION]);
+  });
+
+  it('draws whatever position it is handed, not one written into the script', () => {
+    expect(marked(draw('occupied', ['a1:one@lower h8:two@upper']))).toEqual(['a1', 'h8']);
+    expect(marked(draw('sight', ['']))).toEqual([]);
+  });
+
+  it('passes the notation errors straight through', () => {
+    expect(() => draw('occupied', ['z9:hero@upper'])).toThrow(/not a square name/);
+    expect(() => draw('sight', ['e4:blocks-everything'])).toThrow(/unknown terrain word/);
   });
 });
 
@@ -132,12 +173,12 @@ describe('what it refuses', () => {
     expect(() => draw('set', [])).toThrow(/takes 1 argument, got 0 — for example: npm run show-board set h4,h5,h6/);
     expect(() => draw('names', ['extra'])).toThrow(/takes 0 arguments, got 1/);
     expect(() => draw('between', ['h1'])).toThrow(/takes 2 arguments, got 1/);
-    expect(() => draw('movement', [])).toThrow(/takes 1 argument, got 0/);
-    expect(() => draw('sight', ['extra'])).toThrow(/takes 0 arguments, got 1/);
+    expect(() => draw('movement', [LOWER])).toThrow(/takes 2 arguments, got 1/);
+    expect(() => draw('sight', [])).toThrow(/takes 1 argument, got 0/);
   });
 
   it('refuses a side that is not one', () => {
-    expect(() => draw('movement', ['red'])).toThrow(/not a side: red \(expected lower or upper\)/);
+    expect(() => draw('movement', ['red', POSITION])).toThrow(/not a side: red \(expected lower or upper\)/);
   });
 
   it('refuses a square that is not one', () => {
@@ -172,7 +213,7 @@ describe('the command itself', () => {
     spawnSync('npx', ['tsx', 'scripts/show-board.ts', ...args], { encoding: 'utf8' });
 
   it('draws on standard output and exits 0', () => {
-    const { status, stdout, stderr } = run('occupied');
+    const { status, stdout, stderr } = run('occupied', 'h5:hero@upper');
     expect(status).toBe(0);
     expect(stdout).toContain('a  b  c  d');
     expect(stderr).toBe('');
@@ -185,7 +226,7 @@ describe('the command itself', () => {
   });
 
   it('prints the message on standard error and exits 1', () => {
-    const { status, stdout, stderr } = run('movement', 'red');
+    const { status, stdout, stderr } = run('movement', 'red', 'h5:hero@upper');
     expect(status).toBe(1);
     expect(stderr.trim()).toBe('not a side: red (expected lower or upper)');
     expect(stdout).toBe('');

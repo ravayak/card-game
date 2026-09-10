@@ -4,24 +4,20 @@
  * Every function here **returns a string** — nothing prints, nothing reads
  * `process.argv`, nothing exits. That is what makes this file testable, and it
  * is the reason it exists apart from `show-board.ts`, which holds nothing but
- * the three lines that read the arguments and print the result.
+ * the few lines that read the arguments and print the result.
  */
 import {
-  BARE_MOVE_COST,
-  UPPER,
-  BLOCKS_ENEMIES,
-  BLOCKS_EVERYBODY,
-  BLOCKS_NOBODY,
-  Board,
-  SIDES,
+  type Board,
   type Side,
+  SIDES,
   type Square,
   SquareSet,
-  LOWER,
   between,
   neighbors,
+  parsePosition,
   ray,
   renderBoard,
+  renderPosition,
   renderSquareNumbers,
   renderSquareSet,
   squareFromName,
@@ -32,37 +28,38 @@ import {
 const ASKED = '⊙';
 
 /**
- * A position written by hand — the notation is story 1.5. It is the smallest
- * one where the three masks give three different grids, and where the two
- * sides do not get the same answer about movement.
+ * The position the examples are shown on: one thing of each kind, on five
+ * squares. Exported so the tests pin **this** text — `Docs/commandes.md`
+ * reproduces it character for character, and a copy in the test file would let
+ * the two drift apart without anything going red.
  */
-export const DEMO = Board.empty()
-  .withUnit({ id: 'pikeman', side: LOWER, square: square('d4') })
-  .withUnit({ id: 'hero', side: UPPER, square: square('e6') })
-  .withTerrain(square('e4'), { blocksMovement: BLOCKS_EVERYBODY, blocksSight: true, moveCost: BARE_MOVE_COST })
-  .withTerrain(square('f4'), {
-    blocksMovement: BLOCKS_ENEMIES,
-    blocksSight: false,
-    moveCost: BARE_MOVE_COST,
-    owner: LOWER,
-  })
-  .withTerrain(square('c5'), { blocksMovement: BLOCKS_NOBODY, blocksSight: true, moveCost: 2 });
+export const SAMPLE_POSITION =
+  'd4:pikeman@lower e6:hero@upper e4:blocks-all+blocks-sight f4:blocks-upper c5:blocks-sight+cost-2';
 
-export const DEMO_LEGEND =
-  'position laid out by hand (the notation is story 1.5):\n' +
-  '  d4 lower unit · e6 upper unit · e4 blocks all + sight · f4 blocks upper only · c5 blocks sight only';
-
-/** Each view says how many arguments it takes, and what it draws. */
+/** Each view says how many arguments it takes, an example, and what it draws. */
 export const VIEWS = {
-  numbers: { takes: 0, example: 'numbers', draw: () => renderSquareNumbers() },
-  names: { takes: 0, example: 'names', draw: () => renderBoard(squareName) },
-  set: { takes: 1, example: 'set h4,h5,h6', draw: (list: string) => renderSquareSet(parseSquares(list)) },
-  neighbors: { takes: 1, example: 'neighbors d4', draw: (n: string) => mark(neighbors(square(n)), square(n)) },
-  between: { takes: 2, example: 'between h1 h5', draw: (a: string, b: string) => mark(between(square(a), square(b)), square(a), square(b)) },
-  ray: { takes: 2, example: 'ray h1 h5', draw: (a: string, b: string) => mark(ray(square(a), square(b)), square(a), square(b)) },
-  occupied: { takes: 0, example: 'occupied', draw: () => onDemo(DEMO.occupied()) },
-  movement: { takes: 1, example: 'movement lower', draw: (s: string) => onDemo(DEMO.blocksMovement(side(s))) },
-  sight: { takes: 0, example: 'sight', draw: () => onDemo(DEMO.blocksSight()) },
+  numbers: { takes: 0, example: ['numbers'], draw: () => renderSquareNumbers() },
+  names: { takes: 0, example: ['names'], draw: () => renderBoard(squareName) },
+  set: { takes: 1, example: ['set', 'h4,h5,h6'], draw: (list: string) => renderSquareSet(parseSquares(list)) },
+  neighbors: { takes: 1, example: ['neighbors', 'd4'], draw: (n: string) => mark(neighbors(square(n)), square(n)) },
+  between: { takes: 2, example: ['between', 'h1', 'h5'], draw: (a: string, b: string) => mark(between(square(a), square(b)), square(a), square(b)) },
+  ray: { takes: 2, example: ['ray', 'h1', 'h5'], draw: (a: string, b: string) => mark(ray(square(a), square(b)), square(a), square(b)) },
+  occupied: {
+    takes: 1,
+    example: ['occupied', SAMPLE_POSITION],
+    draw: (text: string) => onPosition(parsePosition(text), (board) => board.occupied()),
+  },
+  movement: {
+    takes: 2,
+    example: ['movement', 'upper', SAMPLE_POSITION],
+    draw: (camp: string, text: string) =>
+      onPosition(parsePosition(text), (board) => board.blocksMovement(side(camp))),
+  },
+  sight: {
+    takes: 1,
+    example: ['sight', SAMPLE_POSITION],
+    draw: (text: string) => onPosition(parsePosition(text), (board) => board.blocksSight()),
+  },
 } as const;
 
 export type ViewName = keyof typeof VIEWS;
@@ -79,10 +76,16 @@ export function draw(name: string, args: readonly string[]): string {
   if (args.length !== view.takes) {
     throw new Error(
       `the "${name}" view takes ${view.takes} argument${view.takes === 1 ? '' : 's'}, got ${args.length}` +
-        ` — for example: npm run show-board ${view.example}`,
+        ` — for example: ${commandFor(view.example)}`,
     );
   }
   return (view.draw as (...rest: string[]) => string)(...args);
+}
+
+/** How an example is typed at a shell: an argument holding spaces needs quotes. */
+export function commandFor(example: readonly string[]): string {
+  const typed = example.map((argument) => (argument.includes(' ') ? `"${argument}"` : argument));
+  return `npm run show-board ${typed.join(' ')}`;
 }
 
 /**
@@ -95,9 +98,12 @@ export function reportOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/** A mask of the demo position, under the legend that says what is on it. */
-function onDemo(set: SquareSet): string {
-  return `${DEMO_LEGEND}\n\n${renderSquareSet(set)}`;
+/**
+ * One mask of a position, under the position itself — written back out in its
+ * canonical form, so the reader sees what was understood.
+ */
+function onPosition(board: Board, mask: (board: Board) => SquareSet): string {
+  return `position: ${renderPosition(board)}\n\n${renderSquareSet(mask(board))}`;
 }
 
 /** The set, with the squares it was asked about shown as ⊙ rather than ×. */
