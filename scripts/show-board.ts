@@ -7,70 +7,23 @@
  *   npm run show-board neighbors d4         the squares touching one
  *   npm run show-board between h1 h5        the gap between two aligned squares
  *   npm run show-board ray h1 h5            the whole line through two squares
+ *   npm run show-board occupied             where the units stand
+ *   npm run show-board movement lower       what bars the way to one camp
+ *   npm run show-board sight                what stops a ray
  *
- * This script lives outside the engine on purpose: the engine returns
- * strings, the caller decides what to do with them (ADR-02).
+ * Everything this prints is built in `board-views.ts`, which returns strings
+ * and is covered by tests — this file holds no branch of its own. What is left
+ * here is what a coverage run cannot see: reading the arguments, printing, and
+ * the exit code. `board-views.test.ts` runs this very file as a command and
+ * checks both exit codes.
  */
-import {
-  type Square,
-  SquareSet,
-  between,
-  neighbors,
-  ray,
-  renderBoard,
-  renderSquareNumbers,
-  renderSquareSet,
-  squareFromName,
-  squareName,
-} from '@card/engine';
+import { DEFAULT_VIEW, draw, reportOf } from './board-views';
 
-/** Each view says how many arguments it takes, and what it draws. */
-const VIEWS = {
-  numbers: { takes: 0, example: 'numbers', draw: () => renderSquareNumbers() },
-  names: { takes: 0, example: 'names', draw: () => renderBoard(squareName) },
-  set: { takes: 1, example: 'set h4,h5,h6', draw: (list: string) => renderSquareSet(parseSquares(list)) },
-  neighbors: { takes: 1, example: 'neighbors d4', draw: (n: string) => mark(neighbors(square(n)), square(n)) },
-  between: { takes: 2, example: 'between h1 h5', draw: (a: string, b: string) => mark(between(square(a), square(b)), square(a), square(b)) },
-  ray: { takes: 2, example: 'ray h1 h5', draw: (a: string, b: string) => mark(ray(square(a), square(b)), square(a), square(b)) },
-} as const;
-
-const [name = 'numbers', ...args] = process.argv.slice(2);
+const [name = DEFAULT_VIEW, ...args] = process.argv.slice(2);
 
 try {
   console.log(draw(name, args));
 } catch (error) {
-  console.error(error instanceof Error ? error.message : String(error));
+  console.error(reportOf(error));
   process.exit(1);
-}
-
-function draw(name: string, args: string[]): string {
-  if (!(name in VIEWS)) {
-    throw new Error(`unknown view: ${name} (expected ${Object.keys(VIEWS).join(', ')})`);
-  }
-  const view = VIEWS[name as keyof typeof VIEWS];
-  if (args.length !== view.takes) {
-    throw new Error(
-      `the "${name}" view takes ${view.takes} argument${view.takes === 1 ? '' : 's'}, got ${args.length}` +
-        ` — for example: npm run show-board ${view.example}`,
-    );
-  }
-  return (view.draw as (...rest: string[]) => string)(...args);
-}
-
-/** The set, with the squares it was asked about shown as ⊙ rather than ×. */
-function mark(set: SquareSet, ...asked: Square[]): string {
-  return renderBoard((s) => (asked.includes(s) ? '⊙' : set.has(s) ? '×' : '.'));
-}
-
-function square(name: string): Square {
-  return squareFromName(name.trim());
-}
-
-/** `"h4,h5,h6"` becomes the set of those three squares. */
-function parseSquares(list: string): SquareSet {
-  const names = list.split(',').map((n) => n.trim()).filter((n) => n.length > 0);
-  if (names.length === 0) {
-    throw new Error('the "set" view needs squares, for example: npm run show-board set h4,h5,h6');
-  }
-  return SquareSet.of(...names.map(squareFromName));
 }

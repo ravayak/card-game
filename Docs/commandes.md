@@ -26,6 +26,9 @@
 | `npm run show-board neighbors <case>` | Les cases qui touchent celle-là — 8 au centre, 3 dans un coin |
 | `npm run show-board between <a> <b>` | Les cases strictement entre deux cases alignées |
 | `npm run show-board ray <a> <b>` | La ligne entière passant par deux cases |
+| `npm run show-board occupied` | Les cases où se tiennent des **unités** |
+| `npm run show-board movement <camp>` | Ce qui **barre la route** à ce camp — `lower` (rangées 1-2) ou `upper` (rangées 7-8) |
+| `npm run show-board sight` | Ce qui **arrête un rayon** |
 
 Aucune commande n'accepte d'autre paramètre que ceux listés ci-dessus. **Chaque vue de `show-board` déclare combien d'arguments elle attend** ; en donner trop ou trop peu, nommer une vue inconnue ou une case invalide donne un message et un **code de sortie 1**.
 
@@ -92,11 +95,17 @@ ERROR: Coverage for functions (94.11%) does not meet global threshold (100%)
 | Réglage | Valeur | Où |
 |---|---|---|
 | Seuils | **100 %** sur les instructions, les branches, les fonctions et les lignes | `vitest.config.ts` |
-| Mesuré | `packages/*/src/**/*.ts` — le moteur et les paquets, pas `apps/` | `vitest.config.ts` |
-| Exclu | les fichiers `*.test.ts` et les `index.ts`, qui ne font que réexporter | `vitest.config.ts` |
+| Mesuré | `packages/*/src/**/*.ts` **et** `scripts/**/*.ts` — le moteur, les paquets et les outils en ligne de commande. Pas `apps/` | `vitest.config.ts` |
+| Exclu | les fichiers `*.test.ts`, et **un seul fichier de production** : `scripts/show-board.ts` — mesuré autrement, en lançant la commande pour de vrai | `vitest.config.ts` |
 | Rapport détaillé | `coverage/index.html`, à ouvrir dans un navigateur pour voir chaque ligne colorée | ignoré par git |
 
-**Pourquoi 100 %.** Sur un moteur pur, sans interface ni réseau, c'est atteignable — et ça supprime toute discussion sur « est-ce que c'est assez testé ». Le seuil ne s'applique qu'à `packages/` : l'application de l'Epic 4 n'est pas mesurée.
+**Pourquoi 100 %.** Sur un moteur pur, sans interface ni réseau, c'est atteignable — et ça supprime toute discussion sur « est-ce que c'est assez testé ». L'application de l'Epic 4, elle, ne sera pas mesurée.
+
+**Les `index.ts` ne sont PAS exclus.** Un barillet qui cesserait d'être un simple barillet — une ligne de logique glissée dedans — sortirait sinon de la mesure sans que personne ne le voie.
+
+**Une seule exception, et elle est nommée.** `scripts/show-board.ts` lit `process.argv`, imprime et pose le code de sortie. Neuf lignes, **aucune branche** : tout ce qu'il dessine vit dans `scripts/board-views.ts`, qui **est** mesuré, et le formatage du message d'erreur aussi. Ce qui reste n'est pas mesurable — `board-views.test.ts` lance la commande **dans un sous-processus** pour vérifier les deux sorties et les deux codes, et v8 ne mesure pas un sous-processus.
+
+C'est la réponse au défaut de la story 1.3, où une constante utilisée avant sa déclaration était passée à travers parce que `scripts/` était hors mesure. **Les deux codes de sortie sont désormais des comportements testés**, pas seulement documentés ici.
 
 **Les fonctions internes comptent aussi.** Une fonction non exportée apparaît dans le total : si elle n'est exécutée par aucun test, le seuil échoue. C'est ce qui garantit qu'un chemin de code oublié se voit.
 
@@ -218,13 +227,40 @@ $ npm run show-board between h1 h5
 
 `ray <a> <b>` — la ligne entière qui passe par les deux cases, jusqu'aux bords.
 
+### Les trois masques d'une position
+
+`occupied`, `movement <camp>` et `sight` dessinent les **trois questions** que le plateau sait résoudre (story 1.4). Elles travaillent toutes les trois sur **la même position, posée à la main dans le script** — la notation qui permettra d'en écrire une sur la ligne de commande est la story 1.5. Cette position porte volontairement un objet de chaque sorte :
+
+```
+d4 lower unit · e6 upper unit · e4 blocks all + sight · f4 blocks upper only · c5 blocks sight only
+```
+
+```
+$ npm run show-board occupied        $ npm run show-board sight
+ 6   .  .  .  .  ×  .  .  .           6   .  .  .  .  ×  .  .  .
+ 5   .  .  .  .  .  .  .  .           5   .  .  ×  .  .  .  .  .   ← la forêt
+ 4   .  .  .  ×  .  .  .  .           4   .  .  .  ×  ×  .  .  .   ← la barricade
+       les deux unités                    mais PAS la herse : on tire à travers
+
+$ npm run show-board movement lower  $ npm run show-board movement upper
+ 6   .  .  .  .  ×  .  .  .           6   .  .  .  .  ×  .  .  .
+ 5   .  .  .  .  .  .  .  .           5   .  .  .  .  .  .  .  .
+ 4   .  .  .  ×  ×  .  .  .           4   .  .  .  ×  ×  ×  .  .
+                                                          ↑ la herse, qui n'arrête
+                                                            que le camp d'en face
+```
+
+*(La légende et les messages sont en **anglais** : `show-board` est un outil de développement, et sa sortie suit la langue du code — voir la [règle de langue](../.claude/rules/language.md).)*
+
+**Ce sont bien trois grilles différentes, et deux grilles différentes selon le camp.** C'est ce que cette vue sert à vérifier de ses yeux : la forêt n'est que dans `sight`, la herse n'est que dans `movement upper`, et aucune des deux n'est dans `occupied` — ce n'est pas une unité, c'est du terrain.
+
 > Si les deux cases **ne sont pas alignées**, `between` et `ray` dessinent une grille vide et sortent en **code 0**. Ce n'est pas une erreur : « aucune ligne ne les relie » est une réponse.
 
 Toute erreur affiche son message et sort en **code 1** :
 
 ```
 $ npm run show-board zzz
-unknown view: zzz (expected numbers, names, set, neighbors, between, ray)
+unknown view: zzz (expected numbers, names, set, neighbors, between, ray, occupied, movement, sight)
 
 $ npm run show-board set z9
 not a square name: "z9" (expected a1 to h8, lowercase)
@@ -243,6 +279,12 @@ the "neighbors" view takes 1 argument, got 0 — for example: npm run show-board
 
 $ npm run show-board between h1
 the "between" view takes 2 arguments, got 1 — for example: npm run show-board between h1 h5
+
+$ npm run show-board movement
+the "movement" view takes 1 argument, got 0 — for example: npm run show-board movement lower
+
+$ npm run show-board movement red
+not a side: red (expected lower or upper)
 ```
 
 > **Cette commande grandira.** À la story 1.5, elle affichera une position complète — unités, terrain, cases contrôlées, échec — lue depuis une ligne de notation. Les vues s'ajouteront ici au fur et à mesure.
