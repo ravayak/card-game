@@ -1,6 +1,6 @@
-# Le pool gris — catalogue des cartes
+# Les cartes communes — catalogue des cartes
 
-> Catalogue **vivant** du **pool gris** : les seules cartes que toutes les classes partagent, achetées avec le **stock de cristaux gris** de l'installation (§7.2 du [PRD](PRD.md)). Elles ne se piochent jamais.
+> Catalogue **vivant** des **cartes communes** : les seules cartes que toutes les classes partagent, achetées avec le **stock de cristaux gris** de l'installation (§7.2 du [PRD](PRD.md)). Elles ne se piochent jamais.
 > Les **règles** vivent dans le [PRD](PRD.md) ; ce document ne contient que du **contenu ajustable**. À terme, il devient la définition des cartes en données (une carte = un objet JSON).
 > Statut de chaque famille indiqué en tête de section. **PROPOSITION** = non validé, sujet à coupe.
 
@@ -16,7 +16,7 @@ La formule n'est pas une vérité, c'est une discipline : elle oblige à justifi
 
 **Stock d'installation : 100 cristaux gris**, disponibles au seul tour d'installation et perdus ensuite. **Plafond d'unités sur le plateau, héros compris : *non fixé* — voir [PRD §6](PRD.md#6-les-unités).**
 
-> ⚠️ **Ce catalogue est le pool gris** *(anciennement « set commun »)*. C'est le **seul** pool partagé par toutes les classes. Il donne du **volume** — des corps, du blocage, du retrait simple — et **jamais d'identité** : pas de résurrection, pas de sacrifice, pas de croissance. Ces verbes appartiennent aux couleurs et n'en sortent pas (PRD §7.1, ADR-17).
+> ⚠️ **Ce catalogue est les cartes communes** *(anciennement « set commun »)*. C'est le **seul** pool partagé par toutes les classes. Il donne du **volume** — des corps, du blocage, du retrait simple — et **jamais d'identité** : pas de résurrection, pas de sacrifice, pas de croissance. Ces verbes appartiennent aux couleurs et n'en sortent pas (PRD §7.1, ADR-17).
 >
 > Il ne se pioche **jamais** : il s'achète à l'installation, en une fois.
 
@@ -26,7 +26,7 @@ La formule n'est pas une vérité, c'est une discipline : elle oblige à justifi
 
 Poser à l'installation est **gratuit**. Jouer une carte gardée en main coûte des **cristaux** (`cristaux ≈ prix / 7`), de **n'importe quelle couleur**, et l'unité arrive **inerte**. L'arbitrage : s'engager tout de suite gratuitement, ou garder de la souplesse et la payer plus tard.
 
-Le pool gris **ne se pioche jamais** : il s'achète. Seules les cartes de classe, qui portent une couleur, se piochent.
+Les cartes communes **ne se pioche jamais** : il s'achète. Seules les cartes de classe, qui portent une couleur, se piochent.
 
 ---
 
@@ -141,12 +141,12 @@ Ses contres : chaque rayon se bloque avec **un seul corps** ; elle ne tue rien ;
 
 - Le **Fou du Roi** mord dans le cœur du jeu : être traqué coûte aussi son économie. Le joueur acculé perd du terrain *et* des cristaux — l'écart se creuse au lieu de se combler, donc les parties se décident.
 - Le **Héraut** est la carte la plus dangereuse du set. Les activations sont la ressource la plus rare, donc une troisième activation conditionnelle est l'effet le plus fort qu'on puisse imprimer. Cher, et contraint d'être **adjacent** à l'unité qu'il commande, donc de voyager au front sans défense. **À surveiller en priorité au test papier.**
-- Le **Confesseur** n'est **pas un bouclier** : il ne rend pas le héros résistant, il lui **rend une case où aller**. Rappel du principe (PRD §6.4) : *on ne protège jamais le héros, on lui ouvre de l'espace.* Il est le seul anti-mat du pool gris. Sans lui, seules les classes à téléportation seraient viables face à un bon filet.
+- Le **Confesseur** n'est **pas un bouclier** : il ne rend pas le héros résistant, il lui **rend une case où aller**. Rappel du principe (PRD §6.4) : *on ne protège jamais le héros, on lui ouvre de l'espace.* Il est le seul anti-mat des cartes communes. Sans lui, seules les classes à téléportation seraient viables face à un bon filet.
 - **Écarté :** l'idée d'une carte « information » (révéler la main adverse). Dans un jeu où toute la menace est visible sur le plateau, elle n'a presque aucune valeur.
 
 **Principe transversal issu de cette famille :**
 
-> **Le pool gris ne résout jamais la tension centrale du jeu.** « Mes gardes me protègent et m'emprisonnent » est le dilemme fondateur : il reste entier pour tout le monde. Ce sont les **classes** qui offrent chacune sa façon de s'en sortir, et c'est de là qu'elles tirent leur valeur. Aucune carte grise ne doit proposer une version bon marché du trait signature d'une classe.
+> **Les cartes communes ne résout jamais la tension centrale du jeu.** « Mes gardes me protègent et m'emprisonnent » est le dilemme fondateur : il reste entier pour tout le monde. Ce sont les **classes** qui offrent chacune sa façon de s'en sortir, et c'est de là qu'elles tirent leur valeur. Aucune carte grise ne doit proposer une version bon marché du trait signature d'une classe.
 
 ---
 
@@ -188,5 +188,5 @@ Trois traits communs à tout le terrain : **ça ne contrôle rien** (donc ça ne
 - **2026-09-04** — Renommages : **Sentinelle → Archer**, **Guetteur → Bastion**, **Limier → Éclaireur**. En découle le principe *un nom de carte doit dire ce que la carte fait*. Tourelle écartée (doublon de l'Archer).
 - **2026-09-04** — **Dame de compagnie** supprimée. **Reine** revue à la hausse : 8 directions portée 3, 24 cases, 48 points — elle était sous-payée face au Hallebardier.
 - **2026-09-04** — Famille 4 (terrain) arrêtée : **Barricade** (mur plein, bloque tout y compris les rayons) et **Herse** (grille : les siens passent, héros compris ; les rayons passent). Rempart et Poterne supprimés — c'étaient ces deux cartes sous d'autres noms. Principe retenu : *une règle de terrain doit se déduire de l'objet*. **Pool gris complet : 20 cartes.**
-- **2026-09-04** — Les points **achètent des cartes**, pas des unités posées. On pose ce qu'on veut à l'installation (gratuit), on garde le reste en main (payé en cristaux plus tard). Le pool gris ne se pioche pas ; seules les cartes de classe se piochent.
-- **2026-09-04** — Le **Pavois** perd l'échange de case avec le héros : doublon avec le trait signature du Voleur. Il devient **insensible aux tirs**. En découle le principe « le pool gris ne résout jamais la tension centrale du jeu ».
+- **2026-09-04** — Les points **achètent des cartes**, pas des unités posées. On pose ce qu'on veut à l'installation (gratuit), on garde le reste en main (payé en cristaux plus tard). Les cartes communes ne se pioche pas ; seules les cartes de classe se piochent.
+- **2026-09-04** — Le **Pavois** perd l'échange de case avec le héros : doublon avec le trait signature du Voleur. Il devient **insensible aux tirs**. En découle le principe « les cartes communes ne résout jamais la tension centrale du jeu ».

@@ -4,7 +4,7 @@
 >
 > Il vient d'une session Claude web et a servi de matière première. **Les décisions ont été prises et vivent ailleurs** — dans le [PRD](../Docs/PRD.md) §3.1, §7, §8.1, §9 et §13, et dans l'[ADR-17](../Docs/architecture.md). En cas de désaccord entre ce fichier et le PRD, **c'est le PRD qui fait foi**.
 >
-> **Ce qui a été repris :** l'axe classe × couleur, le verrouillage par classe, la consécration à la place des terrains, le pool gris comme seul pool partagé, le coût par couleur sans part générique, les cartes bicolores.
+> **Ce qui a été repris :** l'axe classe × couleur, le verrouillage par classe, la consécration à la place des terrains, les cartes communes comme seul pool partagé, le coût par couleur sans part générique, les cartes bicolores.
 >
 > **Ce qui a été écarté, et pourquoi :**
 >
@@ -12,7 +12,7 @@
 > |---|---|
 > | Soins, drain de vie, régénération | **Il n'y a pas de points de vie** (PRD §6.1). Les couleurs se disent en **cases et en activations**, jamais en dégâts. « Soigner » veut dire *rendre un jeton d'armure* |
 > | Prêtre, Druide et Guerrier comme roster | Les classes **s'ajoutent** : Guerrier, Mage, Chasseur, Voleur restent. Prêtre et Druide arrivent en plus, et une classe se définit par un **verbe géométrique**, pas par un thème |
-> | « Le seul pool partagé est le gris » vs le set commun du PRD | Tranché : **le set commun *est* le pool gris**. Il s'achète à l'installation et ne se pioche jamais |
+> | « Le seul pool partagé est le gris » vs le set commun du PRD | Tranché : **le set commun *est* les cartes communes**. Il s'achète à l'installation et ne se pioche jamais |
 > | Points de déploiement + mana, deux monnaies | Une seule : le **cristal**. Un stock gris à l'installation, perdu ensuite, converti s'il n'est pas dépensé |
 > | Le report de mana non dépensé (§6) | **Fermé.** Le PRD §8.1 acte la recharge intégrale à chaque tour ; reporter récompenserait le fait de ne rien faire |
 > | `basePower` / `currentPower`, les couches de Magic (§2) | La leçon est juste, la cible est fausse : il n'y a ni force ni PV ici. L'attribut modifiable est la **portée**, donc le contrôle, donc le mat (ADR-15) |
@@ -251,7 +251,7 @@ Rien n'interdit de glisser dans son deck une carte qu'on aura du mal à lancer. 
 
 ## 9. Le MVP
 
-Chaque case classe × couleur est un **pool de cartes complet à concevoir**. C'est la contrepartie directe du verrouillage : rien n'est mutualisé, sauf le pool gris. 3 classes × 3 couleurs = 9 pools, pas 3.
+Chaque case classe × couleur est un **pool de cartes complet à concevoir**. C'est la contrepartie directe du verrouillage : rien n'est mutualisé, sauf les cartes communes. 3 classes × 3 couleurs = 9 pools, pas 3.
 
 **Démarrer à 2 classes × 2 couleurs** — quatre pools, plus le gris. C'est déjà un vrai jeu.
 
@@ -307,7 +307,7 @@ Elles doivent être lisiblement différentes :
 
 - **Taille du deck ?** Jamais fixée.
 - **Coût maximum d'une carte ?** Piste évoquée : **10**, chiffre rond, non arrêté. Découle de la durée moyenne d'une partie : la carte la plus chère d'une couleur ne peut dépasser ce qu'un joueur consacre raisonnablement dans cette couleur avant la fin. Conséquence notable — un bicolore réparti 6/4 ne pourra jamais lancer une carte à 10 : le sommet de la courbe devient **naturellement réservé au mono-couleur**.
-- **Le pool gris : quel plafond de coût, et quel quota par deck ?** Le seul endroit où un quota reste probablement nécessaire (§7).
+- **Les cartes communes : quel plafond de coût, et quel quota par deck ?** Le seul endroit où un quota reste probablement nécessaire (§7).
 - **Combien de couleurs par classe ?** Deux ou trois. Trois donne plus d'archétypes, mais multiplie d'autant la production.
 - Le pouvoir de héros existe-t-il ? Et si oui, dépend-il de la classe seule, ou aussi de la couleur dominante ?
 - La reconsécration : carte rare, ou mécanique de base ?

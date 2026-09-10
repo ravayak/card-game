@@ -1,7 +1,7 @@
 # Les classes — kits de sorts
 
-> Catalogue **vivant** des cartes de classe. Les **règles** vivent dans le [PRD](PRD.md), le pool gris dans [pool-gris.md](pool-gris.md).
-> Le deck piochable ne contient **que des cartes de classe** : le pool gris s'achète en cristaux gris à l'installation et ne se pioche jamais (PRD §7.3).
+> Catalogue **vivant** des cartes de classe. Les **règles** vivent dans le [PRD](PRD.md), les cartes communes dans [cartes-communes.md](cartes-communes.md).
+> Le deck piochable ne contient **que des cartes de classe** : les cartes communes s'achète en cristaux gris à l'installation et ne se pioche jamais (PRD §7.3).
 > ## ⛔ Ces kits ne sont pas un chantier ouvert
 >
 > **Ce sont des illustrations, pas une conception.** Elles servent à une seule chose : prouver que les couleurs sont **exprimables** dans ce jeu — en cases et en activations, sans points de vie — et que le blanc du Prêtre ne ressemble pas au blanc du Druide.
@@ -102,7 +102,7 @@ Corollaire pour les cartes cachées : **une carte jouée depuis la main peut co�
 
 ## Contraste des deux kits
 
-Le **Chasseur** agit **sur l'adversaire, à distance** : il pousse, il tue de loin, il piège. Le **Mage** agit **sur le plateau et sur lui-même** : il coupe, il déplace, il annule. Aucun des deux ne se bat au corps à corps — c'est le rôle du pool gris.
+Le **Chasseur** agit **sur l'adversaire, à distance** : il pousse, il tue de loin, il piège. Le **Mage** agit **sur le plateau et sur lui-même** : il coupe, il déplace, il annule. Aucun des deux ne se bat au corps à corps — c'est le rôle des cartes communes.
 
 C'est le couple choisi pour le MVP parce qu'il oppose directement les deux moitiés de la mécanique centrale : **l'un ferme le filet, l'autre s'en échappe.**
 
