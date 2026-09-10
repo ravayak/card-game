@@ -28,6 +28,7 @@ export {
   step,
   type Direction,
 } from './geometry';
+export { parsePosition, renderPosition } from './notation';
 export { renderBoard, renderSquareNumbers, renderSquareSet } from './text';
 export { SquareSet } from './square-set';
 export {

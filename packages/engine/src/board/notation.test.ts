@@ -1,0 +1,346 @@
+import { describe, expect, it } from 'vitest';
+
+import { BARE_MOVE_COST, BLOCKS_ENEMIES, BLOCKS_EVERYBODY, BLOCKS_NOBODY, Board, LOWER, SIDES, UPPER } from './board';
+import { parsePosition, renderPosition } from './notation';
+import { allSquares, squareFromName, squareName } from './square';
+
+const s = squareFromName;
+
+/**
+ * Everything below is pinned on **literal text**, written out in the test.
+ *
+ * A round trip alone would prove nothing: if `renderPosition` wrote the ranks
+ * upside down and `parsePosition` read them upside down, the round trip would
+ * be perfect and the notation would mean nothing — the code compared to
+ * itself. The round trips at the end of this file come on top, never instead.
+ */
+
+describe('reading a unit', () => {
+  it('puts it on the square the text names, and nowhere else', () => {
+    const board = parsePosition('h5:hero@upper');
+
+    expect(board.unitAt(s('h5'))).toEqual({ id: 'hero', side: UPPER, square: s('h5') });
+    expect(board.units()).toHaveLength(1);
+    expect(board.occupied().squares().map(squareName)).toEqual(['h5']);
+  });
+
+  it('reads the camp from the text, not from the order', () => {
+    const board = parsePosition('a1:first@upper h8:second@lower');
+
+    expect(board.unitAt(s('a1'))?.side).toBe(UPPER);
+    expect(board.unitAt(s('h8'))?.side).toBe(LOWER);
+  });
+
+  it('keeps the id, which is what recognises a unit from one turn to the next', () => {
+    expect(parsePosition('d4:pike-2.a@lower').unitOf('pike-2.a')?.square).toBe(s('d4'));
+  });
+
+  it('reads a whole army', () => {
+    const board = parsePosition('h5:hero@upper f5:melee@lower h1:archer@lower');
+
+    expect(board.units().map((unit) => unit.id)).toEqual(['archer', 'melee', 'hero']); // board order
+    expect(board.unitsOf(LOWER).squares().map(squareName)).toEqual(['h1', 'f5']);
+    expect(board.unitsOf(UPPER).squares().map(squareName)).toEqual(['h5']);
+  });
+});
+
+describe('reading terrain — one word at a time', () => {
+  it('blocks-all stops both camps', () => {
+    const board = parsePosition('e4:blocks-all');
+
+    expect(board.terrainAt(s('e4'))?.blocksMovement).toBe(BLOCKS_EVERYBODY);
+    for (const side of SIDES) expect(board.blocksMovement(side).has(s('e4'))).toBe(true);
+    expect(board.blocksSight().has(s('e4'))).toBe(false); // it says nothing about rays
+    expect(board.occupied().isEmpty()).toBe(true); // terrain is not a unit
+  });
+
+  it('blocks-upper stops the upper camp only, and is held by the lower one', () => {
+    const board = parsePosition('f4:blocks-upper');
+    const terrain = board.terrainAt(s('f4'));
+
+    expect(terrain?.blocksMovement).toBe(BLOCKS_ENEMIES);
+    expect(terrain).toMatchObject({ owner: LOWER });
+    expect(board.blocksMovement(UPPER).has(s('f4'))).toBe(true);
+    expect(board.blocksMovement(LOWER).has(s('f4'))).toBe(false);
+  });
+
+  it('blocks-lower stops the lower camp only, and is held by the upper one', () => {
+    const board = parsePosition('f4:blocks-lower');
+
+    expect(board.terrainAt(s('f4'))).toMatchObject({ owner: UPPER });
+    expect(board.blocksMovement(LOWER).has(s('f4'))).toBe(true);
+    expect(board.blocksMovement(UPPER).has(s('f4'))).toBe(false);
+  });
+
+  it('blocks-sight stops a ray without stopping anybody walking', () => {
+    const board = parsePosition('c5:blocks-sight');
+
+    expect(board.blocksSight().has(s('c5'))).toBe(true);
+    for (const side of SIDES) expect(board.blocksMovement(side).isEmpty()).toBe(true);
+    expect(board.terrainAt(s('c5'))?.blocksMovement).toBe(BLOCKS_NOBODY);
+  });
+
+  it('cost-2 makes the square cost two points', () => {
+    const board = parsePosition('c3:cost-2');
+
+    expect(board.moveCost(s('c3'))).toBe(2);
+    expect(board.moveCost(s('d4'))).toBe(1); // and the bare squares still cost one
+  });
+
+  it('cost-0 and a large cost are both read as written', () => {
+    expect(parsePosition('c3:cost-0').moveCost(s('c3'))).toBe(0);
+    expect(parsePosition('c3:cost-12').moveCost(s('c3'))).toBe(12);
+  });
+});
+
+describe('reading terrain — words together', () => {
+  it('sets both when two words are joined', () => {
+    const board = parsePosition('e4:blocks-all+blocks-sight');
+
+    expect(board.blocksSight().has(s('e4'))).toBe(true);
+    for (const side of SIDES) expect(board.blocksMovement(side).has(s('e4'))).toBe(true);
+  });
+
+  it('takes the words in any order', () => {
+    expect(renderPosition(parsePosition('c5:cost-2+blocks-sight'))).toBe(
+      renderPosition(parsePosition('c5:blocks-sight+cost-2')),
+    );
+  });
+
+  it('reads a portcullis that also costs', () => {
+    const board = parsePosition('f4:blocks-upper+cost-3');
+
+    expect(board.blocksMovement(UPPER).has(s('f4'))).toBe(true);
+    expect(board.moveCost(s('f4'))).toBe(3);
+  });
+});
+
+describe('the ground exists before what stands on it', () => {
+  it('reads a unit standing on terrain, both answering on the same square', () => {
+    const board = parsePosition('c3:cost-2 c3:wader@lower');
+
+    expect(board.unitAt(s('c3'))?.id).toBe('wader');
+    expect(board.moveCost(s('c3'))).toBe(2);
+  });
+
+  it('gives the same board whichever order the two were written in', () => {
+    expect(renderPosition(parsePosition('c3:wader@lower c3:cost-2'))).toBe(
+      renderPosition(parsePosition('c3:cost-2 c3:wader@lower')),
+    );
+  });
+
+  it('lays every terrain before any unit, however they are interleaved', () => {
+    // The barricade is written last; the unit on e5 must still be refused,
+    // and the marsh must still be under the unit on c3.
+    const board = parsePosition('c3:wader@lower e4:blocks-all c3:cost-2');
+    expect(board.moveCost(s('c3'))).toBe(2);
+
+    expect(() => parsePosition('e4:ghost@lower e4:blocks-all')).toThrow(/e4 carries terrain that bars lower/);
+  });
+});
+
+describe('writing a board back out', () => {
+  it('writes the exact line, terrain first, then units, each in square order', () => {
+    const board = parsePosition('h5:hero@upper f5:melee@lower h1:archer@lower e4:blocks-all c5:cost-2');
+
+    expect(renderPosition(board)).toBe('e4:blocks-all c5:cost-2 h1:archer@lower f5:melee@lower h5:hero@upper');
+  });
+
+  it('writes what a board built by hand holds', () => {
+    const board = Board.empty()
+      .withTerrain(s('f4'), { blocksMovement: BLOCKS_ENEMIES, blocksSight: false, moveCost: 3, owner: LOWER })
+      .withUnit({ id: 'pikeman', side: LOWER, square: s('d4') });
+
+    expect(renderPosition(board)).toBe('f4:blocks-upper+cost-3 d4:pikeman@lower');
+  });
+
+  it('leaves out what a bare square already gives', () => {
+    // moveCost 1 is the default, so it is not written…
+    expect(renderPosition(parsePosition('e4:blocks-all+cost-1'))).toBe('e4:blocks-all');
+    // …unless there would be nothing left to write at all.
+    expect(renderPosition(parsePosition('e4:cost-1'))).toBe('e4:cost-1');
+  });
+
+  it('writes an empty board as an empty line, and reads it back', () => {
+    expect(renderPosition(Board.empty())).toBe('');
+    expect(parsePosition('').units()).toEqual([]);
+    expect(parsePosition('   ').occupied().isEmpty()).toBe(true);
+  });
+
+  it('ignores the spacing it is given', () => {
+    expect(renderPosition(parsePosition('  h5:hero@upper    f5:melee@lower  '))).toBe(
+      'f5:melee@lower h5:hero@upper',
+    );
+  });
+
+  it('takes a line break or a tab as a separator, so a long position fits on several lines', () => {
+    const written = `
+      h5:hero@upper
+      f5:melee@lower\th1:archer@lower
+    `;
+
+    expect(renderPosition(parsePosition(written))).toBe('h1:archer@lower f5:melee@lower h5:hero@upper');
+  });
+});
+
+describe('the round trip — on top of the pinned text, never instead of it', () => {
+  const POSITIONS = [
+    '',
+    'h5:hero@upper f5:melee@lower h1:archer@lower',
+    'e4:blocks-all+blocks-sight f4:blocks-upper c5:blocks-sight+cost-2 c3:cost-2 g7:blocks-lower',
+    'a1:one@lower h8:two@upper d4:cost-9 d4:walker@upper',
+  ];
+
+  // Not `render(parse(t)) === t`: `t` may be written any way round. What holds
+  // is that going through the board once settles the text — it is canonical
+  // from then on. The literal lines are pinned above, in "writing a board out".
+  it('text → board → text is settled after one pass', () => {
+    for (const text of POSITIONS) {
+      expect(renderPosition(parsePosition(text)), text).toBe(renderPosition(parsePosition(renderPosition(parsePosition(text)))));
+    }
+  });
+
+  it('board → text → the same board, square by square', () => {
+    for (const text of POSITIONS) {
+      const board = parsePosition(text);
+      const again = parsePosition(renderPosition(board));
+
+      for (const square of allSquares()) {
+        expect(again.unitAt(square), `${text} @ ${squareName(square)}`).toEqual(board.unitAt(square));
+        expect(again.terrainAt(square), `${text} @ ${squareName(square)}`).toEqual(board.terrainAt(square));
+        expect(again.moveCost(square)).toBe(board.moveCost(square));
+      }
+      expect(again.blocksSight().equals(board.blocksSight())).toBe(true);
+      for (const side of SIDES) {
+        expect(again.blocksMovement(side).equals(board.blocksMovement(side))).toBe(true);
+        expect(again.unitsOf(side).equals(board.unitsOf(side))).toBe(true);
+      }
+    }
+  });
+
+  it('survives a terrain that does nothing at all', () => {
+    const doNothing = Board.empty().withTerrain(s('c3'), {
+      blocksMovement: BLOCKS_NOBODY,
+      blocksSight: false,
+      moveCost: BARE_MOVE_COST,
+    });
+
+    expect(parsePosition(renderPosition(doNothing)).terrainAt(s('c3'))).toEqual(doNothing.terrainAt(s('c3')));
+  });
+});
+
+describe('what it refuses', () => {
+  it('refuses a square that is not one', () => {
+    expect(() => parsePosition('z9:hero@upper')).toThrow(/not a square name/);
+    expect(() => parsePosition('e4:blocks-all zz:cost-2')).toThrow(/not a square name/);
+  });
+
+  it('refuses a placement with no square or no content', () => {
+    expect(() => parsePosition('hero@upper')).toThrow(/malformed placement "hero@upper"/);
+    expect(() => parsePosition('h5:')).toThrow(/malformed placement "h5:"/);
+    expect(() => parsePosition('h5:hero@upper:extra')).toThrow(/malformed placement/);
+  });
+
+  it('refuses a unit with no camp, and shows the form that was missing', () => {
+    expect(() => parsePosition('h5:hero')).toThrow(
+      /unknown terrain word "hero".*or an id and its camp, as in h5:hero@lower/,
+    );
+    expect(() => parsePosition('h5:hero@')).toThrow(/unknown camp ""/);
+  });
+
+  it('refuses a camp that does not exist, and says which do', () => {
+    expect(() => parsePosition('h5:hero@red')).toThrow(/unknown camp "red" in "h5:hero@red": expected lower or upper/);
+  });
+
+  it('refuses more than one @ in a unit', () => {
+    expect(() => parsePosition('h5:hero@upper@lower')).toThrow(/expected one @ between the id and the camp/);
+  });
+
+  it('refuses an id that would swallow a separator', () => {
+    expect(() => parsePosition('h5:hé ro@upper')).toThrow(/unknown terrain word "hé"/); // the space cut it in two
+    expect(() => parsePosition('h5:hé+ro@upper')).toThrow(/bad unit id "hé\+ro"/);
+    expect(() => parsePosition('h5:hero:extra@upper')).toThrow(/malformed placement/);
+  });
+
+  it('refuses a terrain word it does not know, and offers the ones it does', () => {
+    expect(() => parsePosition('e4:blocks-everything')).toThrow(
+      /unknown terrain word "blocks-everything".*expected blocks-all, blocks-lower, blocks-upper, blocks-sight, cost-<n>/,
+    );
+  });
+
+  it('refuses a placement that says the same thing twice — all three of them alike', () => {
+    // A position describes a square; it does not update it. Whichever of the
+    // three traits is repeated, the answer is the same refusal.
+    expect(() => parsePosition('e4:blocks-all+blocks-upper')).toThrow(/says who is stopped twice/);
+    expect(() => parsePosition('e4:blocks-lower+blocks-upper')).toThrow(/says who is stopped twice/);
+    expect(() => parsePosition('e4:blocks-all+blocks-all')).toThrow(/says who is stopped twice/);
+    expect(() => parsePosition('c3:blocks-sight+blocks-sight')).toThrow(/says blocks-sight twice/);
+    expect(() => parsePosition('c3:cost-2+cost-3')).toThrow(/says the cost twice/);
+    expect(() => parsePosition('c3:cost-2+cost-2')).toThrow(/says the cost twice/);
+  });
+
+  it('says the same thing about a square written twice, wherever the repeat is', () => {
+    // Inside one placement, and across two: one rule, one reason.
+    expect(() => parsePosition('c3:cost-2+cost-3')).toThrow(/does not update it/);
+    expect(() => parsePosition('c3:cost-2 c3:cost-3')).toThrow(/carries terrain twice/);
+  });
+
+  it('refuses a cost that is not a whole number, or too large to be one', () => {
+    for (const bad of ['cost-x', 'cost-', 'cost-2.5', 'cost--1', 'cost-1e3', 'cost- 2']) {
+      expect(() => parsePosition(`c3:${bad}`), bad).toThrow(/bad cost/);
+    }
+    // Every one above is caught by the shape alone. This one is shaped like a
+    // whole number and is still not one — it is past what a number holds.
+    expect(() => parsePosition('c3:cost-99999999999999999999')).toThrow(/bad cost/);
+    expect(parsePosition('c3:cost-9007199254740991').moveCost(s('c3'))).toBe(9007199254740991);
+  });
+
+  it('draws the line around an id: a name starts with a letter or a digit', () => {
+    expect(parsePosition('d4:pike_2.a@lower').unitOf('pike_2.a')?.square).toBe(s('d4'));
+    expect(parsePosition('d4:U1@lower').unitOf('U1')?.square).toBe(s('d4'));
+
+    for (const bad of ['-', '...', '-x', '_x', '.x']) {
+      expect(() => parsePosition(`d4:${bad}@lower`), bad).toThrow(/bad unit id/);
+    }
+  });
+
+  it('lets an id be a terrain word — the @ is what decides, and it decides alone', () => {
+    // Confusing to read, but unambiguous to parse. Pinned so it stays deliberate.
+    const board = parsePosition('e4:blocks-all@upper');
+
+    expect(board.unitOf('blocks-all')?.square).toBe(s('e4'));
+    expect(board.terrainAt(s('e4'))).toBeUndefined();
+  });
+
+  it('refuses an empty word, which is what a stray + gives', () => {
+    expect(() => parsePosition('c3:blocks-sight+')).toThrow(/empty word in "c3:blocks-sight\+"/);
+    expect(() => parsePosition('c3:blocks-sight++cost-2')).toThrow(/empty word/);
+    expect(() => parsePosition('c3:+blocks-sight')).toThrow(/empty word/);
+  });
+
+  it('refuses a square described twice as terrain', () => {
+    expect(() => parsePosition('e4:blocks-all e4:cost-2')).toThrow(/square e4 carries terrain twice/);
+  });
+
+  it('lets the board refuse what the board refuses', () => {
+    expect(() => parsePosition('d4:a@lower d4:b@upper')).toThrow(/two units never share a square/);
+    expect(() => parsePosition('d4:twin@lower e5:twin@upper')).toThrow(/two units never share an id/);
+    expect(() => parsePosition('e4:blocks-all e4:ghost@lower')).toThrow(/carries terrain that bars lower/);
+    expect(() => parsePosition('f4:blocks-upper f4:intruder@upper')).toThrow(/bars upper/);
+  });
+
+  it('lets its owner stand on its own portcullis', () => {
+    expect(parsePosition('f4:blocks-upper f4:holder@lower').unitAt(s('f4'))?.id).toBe('holder');
+  });
+});
+
+describe('the reference mate of the PRD §4.5, in one line', () => {
+  const board = parsePosition('h5:hero@upper f5:melee@lower h1:archer@lower');
+
+  it('holds the three units the PRD describes', () => {
+    expect(board.unitOf('hero')?.square).toBe(s('h5'));
+    expect(board.unitOf('melee')?.square).toBe(s('f5'));
+    expect(board.unitOf('archer')?.square).toBe(s('h1'));
+    expect(board.unitsOf(LOWER).size()).toBe(2);
+  });
+});
