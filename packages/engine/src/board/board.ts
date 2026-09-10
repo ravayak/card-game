@@ -12,6 +12,7 @@
  * the bottom of this file. Since a board is never modified in place, they
  * cannot drift out of step (ADR-02).
  */
+import type { Coverage } from './coverage';
 import { SQUARE_COUNT, type Square, isSquare, squareName } from './square';
 import { SquareSet } from './square-set';
 
@@ -61,19 +62,34 @@ export type MovementBlock = (typeof MOVEMENT_BLOCKS)[number];
 export const BARE_MOVE_COST = 1;
 
 /**
- * A unit knows almost nothing about itself at this point: what it can do comes
- * from its card, which is Epic 3.
+ * What a unit is, and what it reaches.
+ *
+ * `coverage` is what the unit's card gives it — a shape, a range, a facing.
+ * Leaving it out means the unit covers nothing at all: that is the Pavise of
+ * the common set, a body that stops rays and does nothing else (PRD §6.2).
+ *
+ * It is the **printed** value. What the unit actually reaches also depends on
+ * the square it stands on, and that is `effectiveCoverage` (ADR-15).
  */
 export type Unit = {
   readonly id: string;
   readonly side: Side;
   readonly square: Square;
+  readonly coverage?: Coverage;
 };
 
 type TerrainProperties = {
   readonly blocksSight: boolean;
   /** What it costs to step onto. Bare ground is `BARE_MOVE_COST`. */
   readonly moveCost: number;
+  /**
+   * What it adds to the range of whoever stands on it: `+1` for a hill, `−1`
+   * for a marsh. Left out means it changes nothing.
+   *
+   * ADR-15 keeps this small and rare on purpose: terrain that touches control
+   * is the most powerful thing in the game, control being the win condition.
+   */
+  readonly rangeBonus?: number;
 };
 
 /**

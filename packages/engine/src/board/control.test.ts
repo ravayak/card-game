@@ -1,0 +1,185 @@
+import { describe, expect, it } from 'vitest';
+
+import { LOWER, UPPER, type Unit } from './board';
+import { CROSS, NOTHING, RAY } from './coverage';
+import { controlOf, effectiveCoverage } from './control';
+import { parsePosition } from './notation';
+import { squareFromName, squareName } from './square';
+
+const s = squareFromName;
+const at = (text: string) => parsePosition(text);
+const names = (set: { squares(): number[] }) => set.squares().map(squareName).sort();
+
+/** The unit standing on that square, on that board. */
+const on = (text: string, square: string) => {
+  const board = at(text);
+  const unit = board.unitAt(s(square));
+  if (unit === undefined) throw new Error(`no unit on ${square}`);
+  return { board, unit };
+};
+
+describe('the example the whole story rests on', () => {
+  const ARCHER = 'archer@lower/ray:4:n';
+
+  it('controls four squares from bare ground', () => {
+    const { board, unit } = on(`d1:${ARCHER}`, 'd1');
+    expect(names(controlOf(unit, board))).toEqual(['d2', 'd3', 'd4', 'd5']);
+  });
+
+  it('controls five from a hill — the same unit, the same card', () => {
+    const { board, unit } = on(`d2:range-up-1 d2:${ARCHER}`, 'd2');
+    expect(names(controlOf(unit, board))).toEqual(['d3', 'd4', 'd5', 'd6', 'd7']);
+  });
+
+  it('controls three from a marsh', () => {
+    const { board, unit } = on(`d1:range-down-1 d1:${ARCHER}`, 'd1');
+    expect(names(controlOf(unit, board))).toEqual(['d2', 'd3', 'd4']);
+  });
+});
+
+describe('the terrain that counts is the one under the shooter', () => {
+  it('ignores a hill on a square it is aiming at', () => {
+    const bare = on('d1:archer@lower/ray:4:n', 'd1');
+    const aimed = on('d3:range-up-1 d1:archer@lower/ray:4:n', 'd1');
+
+    expect(names(controlOf(aimed.unit, aimed.board))).toEqual(names(controlOf(bare.unit, bare.board)));
+  });
+
+  it('ignores a hill on a square nobody stands on', () => {
+    const { board, unit } = on('h8:range-up-3 d1:archer@lower/ray:4:n', 'd1');
+    expect(controlOf(unit, board).size()).toBe(4);
+  });
+
+  it('gives each unit what its own square gives, and nothing else', () => {
+    const POSITION = 'd2:range-up-1 d2:hill@lower/ray:4:n f2:flat@lower/ray:4:n';
+    const hill = on(POSITION, 'd2');
+    const flat = on(POSITION, 'f2');
+
+    expect(controlOf(hill.unit, hill.board).size()).toBe(5);
+    expect(controlOf(flat.unit, flat.board).size()).toBe(4);
+  });
+});
+
+describe('nothing is remembered — the mate search moves units around', () => {
+  it('drops back to four when the unit steps off the hill', () => {
+    const POSITION = 'd2:range-up-1 d2:archer@lower/ray:4:n';
+    const before = on(POSITION, 'd2');
+    expect(controlOf(before.unit, before.board).size()).toBe(5);
+
+    const moved = before.board.moveUnit(s('d2'), s('e2'));
+    const after = moved.unitAt(s('e2'));
+    expect(after).toBeDefined();
+    expect(controlOf(after as Unit, moved).size()).toBe(4);
+  });
+
+  it('answers differently for the same unit on two different boards', () => {
+    const { unit } = on('d1:archer@lower/ray:4:n', 'd1');
+
+    const bare = at('d1:archer@lower/ray:4:n');
+    const hilly = at('d1:range-up-2 d1:archer@lower/ray:4:n');
+
+    expect(controlOf(unit, bare).size()).toBe(4);
+    expect(controlOf(unit, hilly).size()).toBe(6);
+  });
+
+  it('answers differently when an obstacle appears, without the unit changing', () => {
+    const { unit } = on('d1:archer@lower/ray:4:n', 'd1');
+    const blocked = at('d1:archer@lower/ray:4:n d3:wall@upper');
+
+    expect(controlOf(unit, blocked).size()).toBe(2); // d2 and d3, the ray stops there
+  });
+});
+
+describe('a range that reaches zero', () => {
+  it('leaves a short-ranged unit controlling nothing on a marsh', () => {
+    const { board, unit } = on('c3:range-down-1 c3:pike@lower/cross:1', 'c3');
+    expect(controlOf(unit, board).isEmpty()).toBe(true);
+  });
+
+  it('never goes below zero, whatever the marsh takes away', () => {
+    const { board, unit } = on('c3:range-down-9 c3:pike@lower/cross:1', 'c3');
+
+    expect(effectiveCoverage(unit, board)).toEqual({ shape: CROSS, range: 0 });
+    expect(controlOf(unit, board).isEmpty()).toBe(true);
+  });
+});
+
+describe('a unit that says nothing about what it reaches', () => {
+  it('controls nothing at all', () => {
+    const { board, unit } = on('d4:pavise@lower', 'd4');
+
+    expect(effectiveCoverage(unit, board)).toBeUndefined();
+    expect(controlOf(unit, board).isEmpty()).toBe(true);
+  });
+
+  it('controls nothing even on a hill', () => {
+    const { board, unit } = on('d4:range-up-3 d4:pavise@lower', 'd4');
+    expect(controlOf(unit, board).isEmpty()).toBe(true);
+  });
+
+  it('controls nothing when its shape covers nothing', () => {
+    const { board, unit } = on('d4:range-up-3 d4:pavise@lower/nothing:4', 'd4');
+
+    expect(effectiveCoverage(unit, board)).toEqual({ shape: NOTHING, range: 7 });
+    expect(controlOf(unit, board).isEmpty()).toBe(true);
+  });
+});
+
+describe('what the terrain does NOT change', () => {
+  const HILL = 'd2:range-up-1';
+
+  it('leaves the shape and the facing alone', () => {
+    const { board, unit } = on(`${HILL} d2:archer@lower/ray:4:n`, 'd2');
+    expect(effectiveCoverage(unit, board)).toEqual({ shape: RAY, range: 5, facing: 'n' });
+  });
+
+  it('leaves the printed values untouched', () => {
+    const { board, unit } = on(`${HILL} d2:archer@lower/ray:4:n`, 'd2');
+    effectiveCoverage(unit, board);
+
+    expect(unit.coverage).toEqual({ shape: RAY, range: 4, facing: 'n' }); // still 4
+  });
+
+  it('leaves a shape that takes no facing without one', () => {
+    const { board, unit } = on(`${HILL} d2:pike@lower/cross:1`, 'd2');
+    expect(effectiveCoverage(unit, board)).toEqual({ shape: CROSS, range: 2 });
+  });
+});
+
+describe('control is blocked the way coverage is', () => {
+  const ARCHER = 'd1:archer@lower/ray:4:n';
+
+  it('stops on a unit of either camp, and holds its square', () => {
+    for (const side of [LOWER, UPPER]) {
+      const { board, unit } = on(`${ARCHER} d3:body@${side}`, 'd1');
+      expect(names(controlOf(unit, board)), side).toEqual(['d2', 'd3']);
+    }
+  });
+
+  it('stops on terrain that blocks sight', () => {
+    const { board, unit } = on(`${ARCHER} d3:blocks-sight`, 'd1');
+    expect(names(controlOf(unit, board))).toEqual(['d2', 'd3']);
+  });
+
+  it('goes straight through a portcullis', () => {
+    const { board, unit } = on(`${ARCHER} d3:blocks-upper`, 'd1');
+    expect(names(controlOf(unit, board))).toEqual(['d2', 'd3', 'd4', 'd5']);
+  });
+
+  it('is cut by the edge of the board', () => {
+    const { board, unit } = on('d6:archer@lower/ray:4:n', 'd6');
+    expect(names(controlOf(unit, board))).toEqual(['d7', 'd8']);
+  });
+});
+
+describe('a hill under a melee unit', () => {
+  it('turns four squares into eight', () => {
+    const { board, unit } = on('d4:range-up-1 d4:pike@lower/cross:1', 'd4');
+    expect(names(controlOf(unit, board))).toEqual(['b4', 'c4', 'd2', 'd3', 'd5', 'd6', 'e4', 'f4']);
+  });
+
+  it('turns eight squares into sixteen for a wide melee', () => {
+    const { board, unit } = on('d4:range-up-1 d4:halberd@lower/star:1', 'd4');
+    expect(controlOf(unit, board).size()).toBe(16);
+  });
+});

@@ -14,6 +14,20 @@ export {
   type Terrain,
   type Unit,
 } from './board';
+export { controlOf, effectiveCoverage } from './control';
+export {
+  CONE,
+  CROSS,
+  type Coverage,
+  FORWARD_DIAGONALS,
+  NOTHING,
+  RAY,
+  SHAPES,
+  STAR,
+  type Shape,
+  coveredFrom,
+  needsFacing,
+} from './coverage';
 export {
   DIAGONAL,
   DIRECTIONS,
@@ -28,7 +42,7 @@ export {
   step,
   type Direction,
 } from './geometry';
-export { parsePosition, renderPosition } from './notation';
+export { parseCoverage, parsePosition, renderPosition } from './notation';
 export { renderBoard, renderSquareNumbers, renderSquareSet } from './text';
 export { SquareSet } from './square-set';
 export {

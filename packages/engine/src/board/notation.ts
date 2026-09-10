@@ -30,6 +30,8 @@ import {
   UPPER,
   opposing,
 } from './board';
+import { type Coverage, SHAPES, type Shape, needsFacing } from './coverage';
+import { DIRECTIONS, type Direction } from './geometry';
 import { type Square, allSquares, squareFromName, squareName } from './square';
 
 /** Terrain nobody walks into. */
@@ -42,6 +44,14 @@ const BLOCKS_UPPER = 'blocks-upper';
 const BLOCKS_SIGHT = 'blocks-sight';
 /** What a square costs to step onto, written `cost-2`. */
 const COST = 'cost';
+/**
+ * What a square adds to the range of whoever stands on it — a hill, a marsh.
+ *
+ * The sign is spelt out rather than written `+1`, because `+` already separates
+ * two words: `range+1` would be read as `range` and `1`.
+ */
+const RANGE_UP = 'range-up';
+const RANGE_DOWN = 'range-down';
 
 /** The word for "this camp does not pass", one per camp. Both directions read off it. */
 const BARRED_WORD: Readonly<Record<Side, string>> = Object.freeze({
@@ -54,6 +64,8 @@ const SQUARE_SEPARATOR = ':';
 const SIDE_SEPARATOR = '@';
 const WORD_SEPARATOR = '+';
 const COST_SEPARATOR = '-';
+/** What separates a unit from what it reaches: `d1:archer@lower/ray:4:n`. */
+const COVERAGE_SEPARATOR = '/';
 
 /**
  * What an id may be made of, so that it never swallows a separator. It starts
@@ -63,13 +75,22 @@ const UNIT_ID = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/;
 
 /** The whole vocabulary, spelled out once — it is what an error message offers. */
 const VOCABULARY =
-  [BLOCKS_ALL, BLOCKS_LOWER, BLOCKS_UPPER, BLOCKS_SIGHT, `${COST}${COST_SEPARATOR}<n>`].join(', ') +
+  [
+    BLOCKS_ALL,
+    BLOCKS_LOWER,
+    BLOCKS_UPPER,
+    BLOCKS_SIGHT,
+    `${COST}${COST_SEPARATOR}<n>`,
+    `${RANGE_UP}${COST_SEPARATOR}<n>`,
+    `${RANGE_DOWN}${COST_SEPARATOR}<n>`,
+  ].join(', ') +
   `, or an id and its camp, as in h5:hero${SIDE_SEPARATOR}${SIDES[0]}`;
 
-/** The three things a placement can say about a square, each of them once. */
+/** The four things a placement can say about a square, each of them once. */
 const MOVEMENT_TRAIT = 'who is stopped';
 const SIGHT_TRAIT = BLOCKS_SIGHT;
 const COST_TRAIT = 'the cost';
+const RANGE_TRAIT = 'the range it gives';
 
 /**
  * The board a line of placements describes.
@@ -88,9 +109,13 @@ export function parsePosition(text: string): Board {
   // Any run of whitespace separates two placements, line breaks included, so a
   // long position can be written over several lines in a test.
   for (const placement of text.split(/\s+/).filter((piece) => piece.length > 0)) {
-    const [name, what, ...extra] = placement.split(SQUARE_SEPARATOR);
+    // Split on the FIRST colon only: what a unit reaches carries colons of its
+    // own — `d1:archer@lower/ray:4:n`.
+    const cut = placement.indexOf(SQUARE_SEPARATOR);
+    const name = cut < 0 ? undefined : placement.slice(0, cut);
+    const what = cut < 0 ? undefined : placement.slice(cut + 1);
 
-    if (name === undefined || what === undefined || what.length === 0 || extra.length > 0) {
+    if (name === undefined || what === undefined || what.length === 0) {
       throw new SyntaxError(
         `malformed placement "${placement}": expected <square>${SQUARE_SEPARATOR}<id>${SIDE_SEPARATOR}<camp> or <square>${SQUARE_SEPARATOR}<terrain>`,
       );
@@ -127,7 +152,9 @@ export function renderPosition(board: Board): string {
   }
 
   for (const unit of board.units()) {
-    placements.push(`${squareName(unit.square)}${SQUARE_SEPARATOR}${unit.id}${SIDE_SEPARATOR}${unit.side}`);
+    const reach =
+      unit.coverage === undefined ? '' : `${COVERAGE_SEPARATOR}${coverageWords(unit.coverage)}`;
+    placements.push(`${squareName(unit.square)}${SQUARE_SEPARATOR}${unit.id}${SIDE_SEPARATOR}${unit.side}${reach}`);
   }
 
   return placements.join(PLACEMENT_SEPARATOR);
@@ -136,7 +163,14 @@ export function renderPosition(board: Board): string {
 // ------------------------------------------------------------------- reading
 
 function unitOn(square: Square, what: string, placement: string): Unit {
-  const [id, camp, ...extra] = what.split(SIDE_SEPARATOR);
+  const [written, reach, ...spare] = what.split(COVERAGE_SEPARATOR);
+  if (written === undefined || spare.length > 0) {
+    throw new SyntaxError(
+      `malformed unit "${placement}": one ${COVERAGE_SEPARATOR} at most, before what the unit reaches`,
+    );
+  }
+
+  const [id, camp, ...extra] = written.split(SIDE_SEPARATOR);
 
   if (id === undefined || camp === undefined || extra.length > 0) {
     throw new SyntaxError(`malformed unit "${placement}": expected one ${SIDE_SEPARATOR} between the id and the camp`);
@@ -152,7 +186,56 @@ function unitOn(square: Square, what: string, placement: string): Unit {
     throw new SyntaxError(`unknown camp "${camp}" in "${placement}": expected ${SIDES.join(' or ')}`);
   }
 
-  return { id, side, square };
+  return reach === undefined ? { id, side, square } : { id, side, square, coverage: parseCoverage(reach, placement) };
+}
+
+/**
+ * `"ray:4:n"` becomes what a card declares. The facing is left off for a shape
+ * that takes none — the engine refuses one there rather than ignoring it.
+ */
+export function parseCoverage(written: string, inside = written): Coverage {
+  const [shape, range, facing, ...extra] = written.split(SQUARE_SEPARATOR);
+
+  if (shape === undefined || range === undefined || extra.length > 0) {
+    throw new SyntaxError(
+      `malformed coverage "${written}" in "${inside}": expected <shape>${SQUARE_SEPARATOR}<range>` +
+        ` or <shape>${SQUARE_SEPARATOR}<range>${SQUARE_SEPARATOR}<facing>, as in ray${SQUARE_SEPARATOR}4${SQUARE_SEPARATOR}n`,
+    );
+  }
+  if (!SHAPES.includes(shape as Shape)) {
+    throw new SyntaxError(`unknown shape: ${shape} (expected ${SHAPES.join(', ')})`);
+  }
+  if (!/^\d+$/.test(range)) {
+    throw new SyntaxError(`bad range "${range}" in "${inside}": expected a whole number, zero or more`);
+  }
+
+  // The facing is checked here too, and not left to the first `controlOf`.
+  // A position that cannot be honoured must not get through reading, rendering
+  // and storage only to fail much later — at Epic 3 this is the path a card's
+  // JSON will take.
+  const shaped = shape as Shape;
+  if (needsFacing(shaped)) {
+    if (facing === undefined) {
+      throw new SyntaxError(
+        `missing facing in "${inside}": the ${shaped} shape needs one (expected ${DIRECTIONS.join(', ')})`,
+      );
+    }
+    if (!DIRECTIONS.includes(facing as Direction)) {
+      throw new SyntaxError(`not a direction: ${facing} in "${inside}" (expected ${DIRECTIONS.join(', ')})`);
+    }
+    return { shape: shaped, range: Number(range), facing: facing as Direction };
+  }
+
+  if (facing !== undefined) {
+    throw new SyntaxError(`unexpected facing "${facing}" in "${inside}": the ${shaped} shape takes none`);
+  }
+  return { shape: shaped, range: Number(range) };
+}
+
+/** How a coverage is written back out. The facing is left off when there is none. */
+function coverageWords(coverage: Coverage): string {
+  const parts = [coverage.shape, `${coverage.range}`, ...(coverage.facing === undefined ? [] : [coverage.facing])];
+  return parts.join(SQUARE_SEPARATOR);
 }
 
 /**
@@ -165,6 +248,7 @@ function terrainOf(what: string, placement: string): Terrain {
   let stopsEverybody = false;
   let blocksSight = false;
   let moveCost = BARE_MOVE_COST;
+  let rangeBonus: number | undefined;
   const said = new Set<string>();
 
   const sayOnce = (trait: string): void => {
@@ -193,6 +277,12 @@ function terrainOf(what: string, placement: string): Terrain {
       continue;
     }
 
+    if (word.startsWith(RANGE_UP) || word.startsWith(RANGE_DOWN)) {
+      sayOnce(RANGE_TRAIT);
+      rangeBonus = rangeBonusOf(word, placement);
+      continue;
+    }
+
     const stopped = SIDES.find((side) => BARRED_WORD[side] === word);
     if (word !== BLOCKS_ALL && stopped === undefined) {
       throw new SyntaxError(`unknown terrain word "${word}" in "${placement}": expected ${VOCABULARY}`);
@@ -203,11 +293,31 @@ function terrainOf(what: string, placement: string): Terrain {
     else barred = stopped;
   }
 
-  if (stopsEverybody) return { blocksMovement: BLOCKS_EVERYBODY, blocksSight, moveCost };
+  const gives = rangeBonus === undefined ? {} : { rangeBonus };
+
+  if (stopsEverybody) return { blocksMovement: BLOCKS_EVERYBODY, blocksSight, moveCost, ...gives };
   if (barred !== undefined) {
-    return { blocksMovement: BLOCKS_ENEMIES, owner: opposing(barred), blocksSight, moveCost };
+    return { blocksMovement: BLOCKS_ENEMIES, owner: opposing(barred), blocksSight, moveCost, ...gives };
   }
-  return { blocksMovement: BLOCKS_NOBODY, blocksSight, moveCost };
+  return { blocksMovement: BLOCKS_NOBODY, blocksSight, moveCost, ...gives };
+}
+
+/** `"range-up-1"` is a hill, `"range-down-1"` a marsh. */
+function rangeBonusOf(word: string, placement: string): number {
+  const up = word.startsWith(RANGE_UP);
+  const written = word.slice((up ? RANGE_UP : RANGE_DOWN).length + COST_SEPARATOR.length);
+
+  if (!word.startsWith(`${up ? RANGE_UP : RANGE_DOWN}${COST_SEPARATOR}`) || !/^\d+$/.test(written)) {
+    throw new SyntaxError(
+      `bad range bonus "${word}" in "${placement}": expected a whole number, as in ${RANGE_UP}${COST_SEPARATOR}1 or ${RANGE_DOWN}${COST_SEPARATOR}1`,
+    );
+  }
+  // Zero is refused rather than read: a square that gives nothing does not say
+  // so, and `range-down-0` would otherwise be written back as `range-up-0`.
+  if (Number(written) === 0) {
+    throw new SyntaxError(`useless range bonus "${word}" in "${placement}": a square that gives nothing says nothing`);
+  }
+  return up ? Number(written) : -Number(written);
 }
 
 function costOf(word: string, placement: string): number {
@@ -230,6 +340,11 @@ function wordsOf(terrain: Terrain): string {
 
   if (terrain.blocksSight) words.push(BLOCKS_SIGHT);
   if (terrain.moveCost !== BARE_MOVE_COST) words.push(`${COST}${COST_SEPARATOR}${terrain.moveCost}`);
+  // A zero bonus is left out, so that what comes back out can be read back in.
+  if (terrain.rangeBonus !== undefined && terrain.rangeBonus !== 0) {
+    const up = terrain.rangeBonus > 0;
+    words.push(`${up ? RANGE_UP : RANGE_DOWN}${COST_SEPARATOR}${Math.abs(terrain.rangeBonus)}`);
+  }
 
   // Terrain that does none of those three is still terrain, and a placement
   // that says nothing would vanish on the way back.

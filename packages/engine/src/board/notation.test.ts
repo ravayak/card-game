@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { BARE_MOVE_COST, BLOCKS_ENEMIES, BLOCKS_EVERYBODY, BLOCKS_NOBODY, Board, LOWER, SIDES, UPPER } from './board';
-import { parsePosition, renderPosition } from './notation';
+import { CROSS, NOTHING, RAY } from './coverage';
+import { parseCoverage, parsePosition, renderPosition } from './notation';
 import { allSquares, squareFromName, squareName } from './square';
 
 const s = squareFromName;
@@ -238,7 +239,9 @@ describe('what it refuses', () => {
   it('refuses a placement with no square or no content', () => {
     expect(() => parsePosition('hero@upper')).toThrow(/malformed placement "hero@upper"/);
     expect(() => parsePosition('h5:')).toThrow(/malformed placement "h5:"/);
-    expect(() => parsePosition('h5:hero@upper:extra')).toThrow(/malformed placement/);
+    // A placement is cut at its FIRST colon, because what a unit reaches carries
+    // colons of its own. So a stray one lands inside the camp, and is named there.
+    expect(() => parsePosition('h5:hero@upper:extra')).toThrow(/unknown camp "upper:extra"/);
   });
 
   it('refuses a unit with no camp, and shows the form that was missing', () => {
@@ -259,7 +262,7 @@ describe('what it refuses', () => {
   it('refuses an id that would swallow a separator', () => {
     expect(() => parsePosition('h5:hé ro@upper')).toThrow(/unknown terrain word "hé"/); // the space cut it in two
     expect(() => parsePosition('h5:hé+ro@upper')).toThrow(/bad unit id "hé\+ro"/);
-    expect(() => parsePosition('h5:hero:extra@upper')).toThrow(/malformed placement/);
+    expect(() => parsePosition('h5:hero:extra@upper')).toThrow(/bad unit id "hero:extra"/);
   });
 
   it('refuses a terrain word it does not know, and offers the ones it does', () => {
@@ -342,5 +345,115 @@ describe('the reference mate of the PRD §4.5, in one line', () => {
     expect(board.unitOf('melee')?.square).toBe(s('f5'));
     expect(board.unitOf('archer')?.square).toBe(s('h1'));
     expect(board.unitsOf(LOWER).size()).toBe(2);
+  });
+});
+
+
+describe('what a unit reaches', () => {
+  it('is left out by default — a body that covers nothing', () => {
+    expect(parsePosition('h5:hero@upper').unitAt(s('h5'))?.coverage).toBeUndefined();
+  });
+
+  it('is written after a slash, and read back', () => {
+    const archer = parsePosition('d1:archer@lower/ray:4:n').unitAt(s('d1'));
+    expect(archer?.coverage).toEqual({ shape: RAY, range: 4, facing: 'n' });
+  });
+
+  it('leaves the facing off for a shape that takes none', () => {
+    expect(parsePosition('d4:pike@lower/cross:1').unitAt(s('d4'))?.coverage).toEqual({ shape: CROSS, range: 1 });
+  });
+
+  it('survives the round trip, with and without a facing', () => {
+    for (const written of ['d1:archer@lower/ray:4:n', 'd4:pike@lower/cross:1', 'h5:hero@upper']) {
+      expect(renderPosition(parsePosition(written)), written).toBe(written);
+    }
+  });
+
+  it('is refused when it makes no sense', () => {
+    expect(() => parsePosition('d1:a@lower/disk:4:n')).toThrow(/unknown shape: disk/);
+    expect(() => parsePosition('d1:a@lower/ray')).toThrow(/malformed coverage "ray" in "d1:a@lower\/ray"/);
+    expect(() => parsePosition('d1:a@lower/ray:x:n')).toThrow(/bad range "x"/);
+    expect(() => parsePosition('d1:a@lower/ray:4:n/extra')).toThrow(/one \/ at most/);
+  });
+
+  it('refuses a facing at READING time, not at the first calculation', () => {
+    // Without this, a position that cannot be honoured travels through reading,
+    // rendering and storage, and only falls over much later. At Epic 3 that is
+    // exactly the path a card's JSON will take.
+    expect(() => parsePosition('d1:a@lower/ray:4')).toThrow(/missing facing in "d1:a@lower\/ray:4"/);
+    expect(() => parsePosition('d1:a@lower/ray:4:up')).toThrow(/not a direction: up in "d1:a@lower\/ray:4:up"/);
+    expect(() => parsePosition('d1:a@lower/cross:1:n')).toThrow(/unexpected facing "n" in "d1:a@lower\/cross:1:n"/);
+    expect(() => parsePosition('d1:a@lower/nothing:0:n')).toThrow(/unexpected facing/);
+  });
+
+  it('names what it was reading, which is what sets it apart from the engine', () => {
+    // parseCoverage looks at a string and says which one; coveredFrom looks at
+    // a value and cannot. Every message of the first carries `in "…"`.
+    expect(() => parseCoverage('ray:4:up', 'the whole placement')).toThrow(/in "the whole placement"/);
+    expect(() => parseCoverage('ray:4:up')).toThrow(/in "ray:4:up"/); // and falls back to itself
+  });
+
+  it('reads a shape that takes no facing, and one that does', () => {
+    expect(parseCoverage('cross:2')).toEqual({ shape: CROSS, range: 2 });
+    expect(parseCoverage('nothing:0')).toEqual({ shape: NOTHING, range: 0 });
+    expect(parseCoverage('ray:4:n')).toEqual({ shape: RAY, range: 4, facing: 'n' });
+  });
+});
+
+describe('what a square gives its occupant', () => {
+  it('reads a hill and a marsh', () => {
+    expect(parsePosition('d2:range-up-1').terrainAt(s('d2'))?.rangeBonus).toBe(1);
+    expect(parsePosition('c3:cost-2+range-down-1').terrainAt(s('c3'))).toMatchObject({ moveCost: 2, rangeBonus: -1 });
+  });
+
+  it('leaves it out when the square gives nothing', () => {
+    expect(parsePosition('e4:blocks-all').terrainAt(s('e4'))?.rangeBonus).toBeUndefined();
+  });
+
+  it('survives the round trip', () => {
+    for (const written of ['d2:range-up-1', 'c3:cost-2+range-down-1', 'e4:blocks-all+blocks-sight+range-up-2']) {
+      expect(renderPosition(parsePosition(written)), written).toBe(written);
+    }
+  });
+
+  it('says it once, like everything else a placement says', () => {
+    expect(() => parsePosition('d2:range-up-1+range-down-1')).toThrow(/says the range it gives twice/);
+    expect(() => parsePosition('d2:range-up-1+range-up-2')).toThrow(/says the range it gives twice/);
+  });
+
+  it('refuses a bonus of zero — a square that gives nothing says nothing', () => {
+    for (const bad of ['range-up-0', 'range-down-0']) {
+      expect(() => parsePosition(`d2:${bad}`), bad).toThrow(/useless range bonus/);
+    }
+  });
+
+  it('leaves a zero bonus out when writing, so that what comes out can go back in', () => {
+    // A terrain built in code can carry 0. Written as `range-up-0` it could
+    // never be read back, and the round trip of story 1.5 would have a hole.
+    const flat = Board.empty().withTerrain(s('d2'), {
+      blocksMovement: BLOCKS_NOBODY,
+      blocksSight: false,
+      moveCost: BARE_MOVE_COST,
+      rangeBonus: 0,
+    });
+
+    const written = renderPosition(flat);
+    expect(written).not.toContain('range');
+    expect(() => parsePosition(written)).not.toThrow();
+  });
+
+  it('refuses a bonus that is not a whole number', () => {
+    for (const bad of ['range-up', 'range-up-', 'range-up-x', 'range-up-1.5', 'range-down-', 'range-up--1']) {
+      expect(() => parsePosition(`d2:${bad}`), bad).toThrow(/bad range bonus/);
+    }
+  });
+
+  it('spells the sign out, because + already separates two words', () => {
+    // `range+1` would be read as the two words `range` and `1`.
+    expect(() => parsePosition('d2:range+1')).toThrow(/unknown terrain word "range"/);
+  });
+
+  it('offers the two words among the others when something is misspelt', () => {
+    expect(() => parsePosition('d2:reach-up-1')).toThrow(/unknown terrain word "reach-up-1".*range-up-<n>, range-down-<n>/);
   });
 });
