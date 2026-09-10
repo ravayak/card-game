@@ -75,6 +75,10 @@ Plus : la Herse bloque l'ennemi et pas son propriétaire, la Barricade coupe un 
 - **1.6** — Les formes de portée et l'orientation
 - **1.7** — Le contrôle d'une unité, à partir de la case où elle se tient
 - **1.8** — Contrôle par camp, échec, cases de fuite, acculé
-- **1.9** — Les positions de référence du PRD en tests
+- **1.9** — **Une batterie de positions**, pas seulement les deux du PRD
+
+> **Ce que la 1.9 doit couvrir, décidé le 2026-09-10.** Deux positions de référence ne suffisent pas à éprouver un mat. Elle portera au minimum : le mat au **bord** et le mat au **coin** · un mat **manqué d'une case** pour chaque façon de le manquer — hors de portée, orientation tournée, rayon bloqué, case seulement occupée et non couverte · le héros au **centre**, qui ne se mate pas avec deux unités · les deux positions du PRD *(§4.5 et §5.2)* · et le cas du **voleur**, dont les gardes ne l'emprisonnent pas.
+>
+> Le principe : pour chaque mat, **la même position à une case près qui n'en est pas un**. Un test qui ne montre que des mats ne prouve pas qu'on sait les distinguer.
 
 > **Ce que les couleurs (ADR-17) changent ici : rien.** Cette epic est de la géométrie pure — cases, ensembles, plateau, notation, portées, contrôle, échec. Aucune de ses stories ne connaît une carte, une couleur ou un cristal. Le troisième contenu d'une case, l'**objet** (PRD §3.1), s'ajoutera au `Board` comme une troisième carte de cases, **sans masque nouveau** et sans reprendre une ligne de ce qui est écrit — voir l'amendement de l'ADR-15.
