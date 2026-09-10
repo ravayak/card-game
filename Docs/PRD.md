@@ -114,6 +114,19 @@ Une case adjacente au héros est **fermée** si elle est :
 
 **ACTÉ** — Les unités amies ferment les cases. Le mat du couloir des échecs existe donc ici : **ta propre garde peut devenir ton cercueil**. C'est un piège tactique voulu, pas un effet de bord.
 
+**ACTÉ — le héros ne se cache pas derrière lui-même.** Pour savoir si une case de fuite est contrôlée, **on calcule le contrôle ennemi sur un plateau où le héros n'est pas**. Sinon il bloquerait le rayon qui le vise et la case **derrière lui** paraîtrait sûre alors qu'elle ne l'est pas.
+
+C'est la règle des échecs, mot pour mot : un roi en échec par une tour ne peut pas reculer sur la ligne d'échec, et tous les moteurs la mettent en œuvre en **retirant le roi** avant de calculer ses cases.
+
+```
+ 6   .  .  ×      h6 est couverte : le rayon traverse la case du héros
+ 5   .  .  ♚  ←   échec
+ 4   .  .  ×
+ 3   .  .  A      l'archer, orienté au nord
+```
+
+**Mais ici la ressemblance s'arrête, et la différence est structurante.** Une tour d'échecs couvre **toute** la colonne ; nos tireurs ont une **portée** *(4 au maximum, §4.1)*. Retirer le héros ne suffit donc jamais à soi seul : encore faut-il que le tireur soit **assez près** pour que la case derrière le héros tombe dans sa portée. C'est ce qui rend l'encerclement plus cher ici qu'aux échecs, et c'est voulu.
+
 ### 4.3 Échec et mat
 
 - **Échec** = la case occupée par le héros est contrôlée par une unité ennemie.
@@ -160,24 +173,26 @@ Géométriquement c'est atteignable et bon marché. Reprendre le diagramme du §
 
 ### 4.5 Illustration — un mat en deux unités
 
-Le héros du **camp haut** est en **h5**, collé au bord droit. Le **camp bas** a une unité de mêlée en **f5** (portée 1, 8 directions) et un archer en **h1** (tir en ligne sur sa colonne).
+Le héros du **camp haut** est en **h5**, collé au bord droit. Le **camp bas** a une unité de mêlée en **f5** (portée 1, 8 directions) et un archer en **h2** (rayon droit, **portée 4**, orienté au nord).
 
 ```
     a  b  c  d  e  f  g  h
  8  .  .  .  .  .  .  .  .
  7  .  .  .  .  .  .  .  .
  6  .  .  .  .  .  .  ×  ×
- 5  .  .  .  .  .  M  ×  ♚   <- échec (archer h1)
+ 5  .  .  .  .  .  M  ×  ♚   <- échec (archer h2)
  4  .  .  .  .  .  .  ×  ×
- 3  .  .  .  .  .  .  .  .
- 2  .  .  .  .  .  .  .  .
- 1  .  .  .  .  .  .  .  A
+ 3  .  .  .  .  .  .  .  ·   <- sur le rayon, mais ce n'est pas une fuite
+ 2  .  .  .  .  .  .  .  A
+ 1  .  .  .  .  .  .  .  .
 ```
 
 Le héros au bord n'a que **5** cases de fuite : g4, g5, g6, h4, h6.
 
 - La mêlée en **f5** contrôle ses 8 voisines, dont **g4, g5, g6**. Trois fuites fermées avec une seule unité.
-- L'archer en **h1** tire vers le nord : **h4, h5, h6**. Les deux dernières fuites fermées, et l'échec est donné.
+- L'archer en **h2** tire vers le nord. Son rayon fait **4 pas** : h3, h4, h5 — et **h6**, parce que le héros est retiré du plateau quand on calcule ses fuites (§4.2). Les deux dernières fuites fermées, et l'échec est donné.
+
+**Pourquoi h2 et pas h1.** De h1, le rayon atteindrait h2, h3, h4, h5 : **h6 serait hors de portée** et le héros s'échapperait par là. Une case plus haut, et les quatre pas tombent exactement où il faut. **La portée limitée est ce qui distingue ce jeu des échecs** : une tour couvre toute la colonne, notre archer non — il doit s'avancer, donc s'exposer.
 
 **Mat en deux unités.** Aucune n'est adjacente au héros : il ne peut même pas en capturer une.
 
@@ -269,7 +284,7 @@ Pour le mater aussi, le **camp bas** doit **contrôler h6** — une mêlée en *
 ## 6. Les unités
 
 - **ACTÉ — il existe un plafond d'unités simultanées par camp, héros compris. OUVERT — sa valeur.** Aucun chiffre n'a été arrêté : ce qui est décidé, c'est qu'un plafond existe et qu'il est **indépendant des cristaux** — sans lui, la fin de partie se transforme en cohue et le rythme s'effondre. L'ordre de grandeur se lit sur le stock d'installation (§7.2) : à ~18 cristaux l'unité, 100 en achètent 5 à 6 ; il faut ensuite laisser de la place aux renforts invoqués en cours de partie. Le chiffre se calera sur table (§12), et **aucun document ne doit en afficher un tant qu'il n'est pas tranché**.
-- **Il n'y a pas de vitesse standard.** Le héros se déplace d'1 case ; **chaque unité porte la sienne**, de 0 à 4 selon la carte (voir le [catalogue gris](pool-gris.md)). Certaines se déplacent de façon particulière (saut type cavalier).
+- **Il n'y a pas de vitesse standard.** Le héros se déplace d'1 case ; **chaque unité porte la sienne**, de 0 à 4 selon la carte (voir le [catalogue gris](cartes-communes.md)). Certaines se déplacent de façon particulière (saut type cavalier).
 - **ACTÉ — Équilibrage par le rôle, pas par les chiffres.** Chaque unité a une faiblesse structurelle : le garde ne peut pas attaquer, la rapide est fragile, la puissante est lente.
 - **ACTÉ — Une activation = une attaque = une cible.** Tout l'équilibre du jeu repose là-dessus : c'est ce qui fait qu'**occuper coûte moins cher que tuer**, et donc qu'une unité bon marché peut taxer le tour d'une créature bien plus chère (§6.4).
 - **ACTÉ — Une créature invoquée n'est pas active le tour de son arrivée.** Elle ne peut ni se déplacer ni attaquer. **Mais sa zone de contrôle est active immédiatement** : elle contrôle ses cases dès qu'elle se pose. Elle paye donc son prix sans devenir un outil d'assassinat.
@@ -385,7 +400,7 @@ Effet secondaire, plus précieux que les morts infligées : **une zone d'effet n
 
 ### 7.1 Deux pools, deux moments
 
-**ACTÉ — il n'existe qu'un seul pool partagé : le pool gris.** Toutes les autres cartes appartiennent à une **case classe × couleur** (§9.1) et ne sortent jamais de cette case.
+**ACTÉ — il n'existe qu'un seul pool partagé : les cartes communes.** Toutes les autres cartes appartiennent à une **case classe × couleur** (§9.1) et ne sortent jamais de cette case.
 
 | Pool | Contenu | Payé avec | Quand |
 |---|---|---|---|
@@ -396,21 +411,21 @@ C'est la séparation qui rend le jeu lisible : **le plateau s'ouvre incolore, l'
 
 **Le gris est délibérément plus faible à coût égal**, et il ne porte **jamais d'identité** : des corps, du blocage, du retrait simple. Jamais de résurrection, jamais de sacrifice, jamais de croissance — ces verbes appartiennent aux couleurs et n'en sortent pas. C'est la seule chose qui empêche la classe de redevenir un décor.
 
-**ACTÉ — Les cristaux gris achètent des cartes, pas des unités posées.** Au tour d'installation, chaque joueur dépense son stock dans le pool gris et **obtient ces cartes**. Elles lui appartiennent pour toute la partie.
+**ACTÉ — Les cristaux gris achètent des cartes, pas des unités posées.** Au tour d'installation, chaque joueur dépense son stock dans les cartes communes et **obtient ces cartes**. Elles lui appartiennent pour toute la partie.
 
 **ACTÉ — Il pose ensuite celles qu'il veut, et garde les autres en main.** Les cartes posées à l'installation forment son armée de départ. Celles qu'il conserve restent jouables **à n'importe quel moment** de la partie.
 
 **ACTÉ — Poser à l'installation est gratuit ; jouer une carte grise gardée coûte des cristaux** (`cristaux ≈ prix / 7`, colonne du catalogue), de **n'importe quelle couleur**. Sans ce coût, garder serait toujours supérieur à poser — même prix, mais en voyant d'abord ce que fait l'adversaire — et la phase d'installation ne servirait plus à rien. L'arbitrage réel est donc : **s'engager tout de suite gratuitement, ou garder de la souplesse et la payer plus tard.** Une carte gardée arrive en outre **inerte** (§6), au fond de son camp.
 
-- **ACTÉ** — Le pool gris est **partagé par toutes les classes**. C'est le meilleur allié de l'équilibrage en solo : la grammaire de la menace est universelle, apprise une fois, valable partout.
+- **ACTÉ** — Les cartes communes est **partagé par toutes les classes**. C'est le meilleur allié de l'équilibrage en solo : la grammaire de la menace est universelle, apprise une fois, valable partout.
 - **ACTÉ** — Chaque case classe × couleur a **aussi** ses propres créatures. Introduites **une par une**, et **après** que le gris a prouvé que le mat est fun.
-- **ACTÉ — le gris ne se pioche pas, les couleurs ne s'achètent pas.** Le pool gris n'entre jamais dans le deck ; les cartes de couleur ne s'achètent jamais à l'installation. Cette étanchéité est ce qui empêche une grise chère de devenir le socle commun de tous les decks — le défaut historique de Hearthstone, où la classe finissait en décoration.
+- **ACTÉ — le gris ne se pioche pas, les couleurs ne s'achètent pas.** Les cartes communes n'entre jamais dans le deck ; les cartes de couleur ne s'achètent jamais à l'installation. Cette étanchéité est ce qui empêche une grise chère de devenir le socle commun de tous les decks — le défaut historique de Hearthstone, où la classe finissait en décoration.
 
 ### 7.2 La liste d'armée et la garde
 
 **ACTÉ — Avant le premier tour, chaque joueur compose et déploie une armée de départ, payée en points.** C'est le modèle du jeu de figurines : le plus lisible qui soit, et le plus facile à équilibrer seul.
 
-- **Un stock de cristaux gris** *(100)*, identique pour les deux joueurs, disponible **au seul tour d'installation** et **perdu ensuite**. Chaque carte du pool gris a un prix ; on achète ce qu'on veut dans la limite du stock.
+- **Un stock de cristaux gris** *(100)*, identique pour les deux joueurs, disponible **au seul tour d'installation** et **perdu ensuite**. Chaque carte des cartes communes a un prix ; on achète ce qu'on veut dans la limite du stock.
 - Les cartes achetées que l'on décide de poser le sont **librement sur le plateau**, dans son propre camp, avec le héros. C'est la position d'ouverture. **Celles qu'on ne pose pas partent en main** et restent jouables à tout moment (§7.1).
 - **ACTÉ** — Le déploiement est **visible** : la base commune n'est pas secrète, chacun voit l'armée de départ adverse. *(OUVERT : pose alternée à la vue de tous, ou simultanée puis révélation.)*
 - **ACTÉ** — Les unités déployées comptent dans le **plafond d'unités** (§6).
@@ -626,7 +641,7 @@ Règles à ne jamais enfreindre en créant une carte. Chacune ferme un trou iden
 **Joueur A — Chasseur** (camp bas, rangées 1-2). **Joueur B — Mage** (camp haut, rangées 7-8).
 
 ### Déploiement — avant le tour 1
-Chacun dépense ses 100 cristaux gris dans le pool gris et pose son armée dans son camp.
+Chacun dépense ses 100 cristaux gris dans les cartes communes et pose son armée dans son camp.
 
 A joue solide : héros en **d1**, deux Lanciers en **c2** et **e2**, un Archer (tir en ligne) en **b1**, un Éclaireur en **b2**. Budget épuisé.
 
@@ -657,9 +672,9 @@ A recommence, plus lentement, avec un objectif différent : il ne referme plus s
 B tente de contre-attaquer sur le flanc gauche et de menacer le héros de A — c'est sa seule vraie chance, obliger A à défendre. A recule son héros d'une case en d1, dépense une activation, et continue.
 
 ### Tour 12 — le mat
-Le héros de B est en **h5**. A active sa mêlée en **f5** : elle contrôle g4, g5 et g6. Puis son archer descend en **h1** et tire vers le nord : h4, h5, h6.
+Le héros de B est en **h5**. A active sa mêlée en **f5** : elle contrôle g4, g5 et g6. Puis son archer monte en **h2** et tire vers le nord : h3, h4, h5 — et **h6**, la case derrière le héros (§4.2).
 
-**Échec.** B a son tour. Il n'a plus de clignotement. Ses cinq cases de fuite sont fermées. Aucune des deux unités de A n'est adjacente, donc son héros ne peut rien capturer. Il n'a pas d'unité à interposer sur la colonne h à temps, et ses tirs n'atteignent ni f5 ni h1.
+**Échec.** B a son tour. Il n'a plus de clignotement. Ses cinq cases de fuite sont fermées. Aucune des deux unités de A n'est adjacente, donc son héros ne peut rien capturer. Il n'a pas d'unité à interposer sur la colonne h à temps, et ses tirs n'atteignent ni f5 ni h2.
 
 Fin de son tour, échec non résolu. **Mat.** Partie terminée en 12 tours, environ 12 minutes.
 
@@ -675,7 +690,7 @@ Fin de son tour, échec non résolu. **Mat.** Partie terminée en 12 tours, envi
 
 - **Chiffres** — **plafond d'unités** *(jamais fixé ; le moteur le lit dans sa configuration, ADR-04)*, taille de la main, cartes piochées par tour, nombre de cartes de garde, courbe des cristaux. À caler sur table.
 - **Installation** — stock exact de cristaux gris, **taux de conversion** de ce qui n'est pas dépensé, pose alternée ou simultanée (§7.2).
-- **Les couleurs** — combien par classe (deux ou trois) · le plafond de coût du pool gris et son quota par deck, seul endroit où un quota reste probablement nécessaire (§7.1) · la **reconsécration** : carte rare, ou mécanique de base (§8.1) · le coût maximum d'une carte, piste **10**, qui tombe sur le plafond de cristaux et n'est pas un hasard.
+- **Les couleurs** — combien par classe (deux ou trois) · le plafond de coût des cartes communes et son quota par deck, seul endroit où un quota reste probablement nécessaire (§7.1) · la **reconsécration** : carte rare, ou mécanique de base (§8.1) · le coût maximum d'une carte, piste **10**, qui tombe sur le plafond de cristaux et n'est pas un hasard.
 - **Les objets de case** — un cristal à ramasser, un piège qui paralyse. Décidé sur le principe (§3.1), à concevoir : qui les pose, sont-ils visibles, que devient un piège déclenché.
 - **Trait du Guerrier** — charger sur une case contrôlée reste le trait le plus puissant des quatre, même borné par l'obligation de résoudre l'échec dans le tour même (§5.1). À surveiller au test papier : s'il rend le mat sensiblement plus cher, le restreindre (une fois par tour, ou conditionné à de l'armure).
 - **Portée de la Substitution du voleur** — 3 cases est une hypothèse. Son déplacement de base (échange adjacent) est en revanche **ACTÉ** et suffit à le caractériser.
@@ -684,7 +699,7 @@ Fin de son tour, échec non résolu. **Mat.** Partie terminée en 12 tours, envi
 - **Vitesse de refermeture du filet** — il n'existe pas de « vitesse des unités » globale : chaque carte a la sienne. La vraie question est le rapport entre ce que l'attaquant referme en **2 activations** et la **seule case** que le héros ouvre en fuyant. Sur les cartes actuelles, un Archer qui **pivote** referme jusqu'à 4 cases sans bouger, un Piquier qui avance en ferme jusqu'à 4 autres : l'attaquant tient à peu près le rythme. **La vitesse du filet vient du pivot des tireurs, pas de la marche des troupes** — si le mat tombe trop vite, le levier est donc de rendre le pivot plus cher, pas de ralentir les déplacements.
 - **Attaque héros contre héros** — validée sur le principe, à concevoir après le MVP.
 - **Départage d'une partie infinie** — critère aux points à définir (§4.4).
-- **Classes ou peuples** — la structure retenue (pool gris + créatures et sorts par case classe × couleur) permet de trancher plus tard. Une classe qui marche peut devenir un peuple en recevant des unités ; l'inverse est impossible.
+- **Classes ou peuples** — la structure retenue (cartes communes + créatures et sorts par case classe × couleur) permet de trancher plus tard. Une classe qui marche peut devenir un peuple en recevant des unités ; l'inverse est impossible.
 - **UI de signalement des menaces** — indispensable, et c'est un gros poste. Comment montrer les cases contrôlées sans noyer le plateau de rouge ? Piste : n'afficher que le contrôle **au voisinage du héros**, et les rayons à la demande.
 - **Le pouvoir de héros** — existe-t-il ? Et s'il existe, dépend-il de la classe seule, ou aussi de la couleur dominante ?
 - **Nom du jeu.**
@@ -699,7 +714,7 @@ Le MVP répond à **une seule question** : *le mat géométrique est-il amusant 
 - Plateau 8×8, en cases grises. Aucun art.
 - Le héros, son déplacement, l'échec, le mat.
 - Le contrôle des cases et l'affichage des menaces (même moche — mais il **doit** être là, sinon on ne teste rien).
-- Une dizaine d'unités du **pool gris**, dont au moins deux à longue portée, toutes en rayons directionnels (pour que l'angle mort existe).
+- Une dizaine d'unités des **cartes communes**, dont au moins deux à longue portée, toutes en rayons directionnels (pour que l'angle mort existe).
 - Pas de points de vie : une attaque tue.
 - Cristaux et consécration, pioche, main, 2 activations.
 - L'installation en cristaux gris : stock fixe, pose libre dans son camp. **Version minimale** — pas d'écran de composition d'armée, on choisit dans une liste de 10 unités.
