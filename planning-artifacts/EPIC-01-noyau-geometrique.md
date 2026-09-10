@@ -40,7 +40,9 @@ Chaque story porte ses propres tests, dès la première. Exemples :
 const board = { c3: { blocksMovement: "enemies", blocksSight: false } };
 ```
 
-> **Bon indicateur :** si un test de cette epic devait nommer une carte, ce serait le signe que le moteur a des cartes en dur — précisément ce que l'ADR-05 interdit. Le test « la carte Herse déclare-t-elle bien ces propriétés ? » existera aussi, mais à l'Epic 3.
+> **Bon indicateur :** si le **code du moteur** devait nommer une carte, ce serait le signe qu'il a des cartes en dur — précisément ce que l'ADR-05 interdit. Le test « la carte Herse déclare-t-elle bien ces propriétés ? » existera aussi, mais à l'Epic 3.
+>
+> **Précision du 2026-09-10 (constat 12 de la review 1.4).** Ce que cette règle interdit, c'est qu'un **nom de carte entre dans le moteur**. Elle n'interdit pas qu'un test *appelle* ses données d'essai `BARRICADE` ou `PORTCULLIS` : c'est une constante locale au fichier de test, et la nommer `TERRAIN_A` rendrait le test illisible sans rien protéger. Le contrôle qui compte est mécanique : **`packages/engine/src/` ne contient aucun nom de carte hors commentaire**, et c'est vérifiable d'un `grep`. La story 1.4 nomme ses fixtures ; le moteur, lui, ne connaît que `blocksMovement`, `blocksSight` et `moveCost`.
 
 | Story | Ce qui se teste immédiatement |
 |---|---|
