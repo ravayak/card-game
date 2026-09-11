@@ -11,6 +11,10 @@
  *   npm run show-board movement lower "<pos>"
  *                                           what bars the way to one camp
  *   npm run show-board sight "<pos>"        what stops a ray
+ *   npm run show-board coverage d1 ray:4:n "<pos>"
+ *                                           what a shape reaches from a square
+ *   npm run show-board control d1 "<pos>"   what the unit there holds
+ *   npm run show-board escapes h5 "<pos>"   where the hero there can flee
  *
  * A position is written in the notation of story 1.5, one placement per square:
  *

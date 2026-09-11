@@ -43,6 +43,7 @@ describe('the views', () => {
       sight: [POSITION],
       coverage: ['d4', 'star:1', POSITION],
       control: ['d4', 'd4:pikeman@lower/cross:1'],
+      escapes: ['d4', 'd4:hero@upper'],
     };
 
     for (const [name, view] of Object.entries(VIEWS)) {
@@ -82,7 +83,7 @@ describe('the three masks of a position given on the command line', () => {
     expect(marked(draw('movement', [UPPER, POSITION]))).toEqual(['d4', 'e4', 'e6', 'f4']);
   });
 
-  it('stops rays on what blocks sight, but not on the portcullis', () => {
+  it('stops rays on what blocks sight, but not on the fortress', () => {
     expect(marked(draw('sight', [POSITION]))).toEqual(['c5', 'd4', 'e4', 'e6']);
   });
 
@@ -405,7 +406,11 @@ describe('the control view', () => {
   });
 
   it('refuses a square with no unit on it — control is what a unit holds', () => {
-    expect(() => draw('control', ['a1', HILL])).toThrow(/no unit on a1/);
+    // The whole message, not just its first half: the half that tells the
+    // reader what to do instead is the half worth keeping.
+    expect(() => draw('control', ['a1', HILL])).toThrow(
+      'no unit on a1: control is what a unit holds, so there has to be one',
+    );
   });
 
   it('hides the hill under the unit — the square asked about shows ⊙ and nothing else', () => {
@@ -414,5 +419,52 @@ describe('the control view', () => {
     expect(marked(draw('control', ['d2', HILL]), 't')).toEqual([]);
     expect(marked(draw('control', ['d2', HILL]), 'T')).toEqual([]);
     expect(draw('control', ['d2', HILL])).toContain('position: d2:range-up-1');
+  });
+});
+
+describe('the escapes view', () => {
+  const MATE = 'h5:hero@upper f5:melee@lower/star:1 h2:archer@lower/ray:4:n';
+  const CORNERED = 'h5:hero@upper f5:a@lower/star:1 g3:b@lower/star:1 g7:c@lower/star:1';
+
+  it('draws the squares the hero can still reach', () => {
+    const grid = draw('escapes', ['d4', 'd4:hero@upper']);
+
+    expect(marked(grid)).toEqual(['c3', 'c4', 'c5', 'd3', 'd5', 'e3', 'e4', 'e5']);
+    expect(marked(grid, '⊙')).toEqual(['d4']);
+  });
+
+  it('says he is in check when he is', () => {
+    expect(draw('escapes', ['h5', MATE])).toContain(
+      'escapes — where can the hero on h5 flee to? (he is in CHECK)',
+    );
+    expect(marked(draw('escapes', ['h5', MATE]))).toEqual([]); // nowhere left
+  });
+
+  it('says he is cornered when he has nowhere to go and is not threatened', () => {
+    expect(draw('escapes', ['h5', CORNERED])).toContain('(he is CORNERED — nowhere to go, and not in check)');
+    expect(marked(draw('escapes', ['h5', CORNERED]))).toEqual([]);
+  });
+
+  it('says he is neither when there is room', () => {
+    expect(draw('escapes', ['d4', 'd4:hero@upper'])).toContain('(he is neither in check nor cornered)');
+  });
+
+  it('answers about the hero on the square it was given, not the first unit it finds', () => {
+    const two = 'a1:first@lower h5:hero@upper f5:melee@lower/star:1';
+
+    expect(marked(draw('escapes', ['h5', two]))).toEqual(['h4', 'h6']);
+    expect(marked(draw('escapes', ['a1', two]))).toEqual(['a2', 'b1', 'b2']);
+  });
+
+  it('says, on the legend line, what a × means here', () => {
+    expect(draw('escapes', ['d4', 'd4:hero@upper']).split('\n')).toContain(
+      '  ×  yes — the hero on d4 may flee here',
+    );
+  });
+
+  it('refuses a square with no unit on it', () => {
+    expect(() => draw('escapes', ['a8', MATE])).toThrow(
+      'no unit on a8: escapes are the squares a hero can flee to, so there has to be one',
+    );
   });
 });

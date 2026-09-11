@@ -11,6 +11,9 @@ import {
   between,
   type Board,
   controlOf,
+  escapesOf,
+  isCornered,
+  isInCheck,
   coveredFrom,
   neighbors,
   parseCoverage,
@@ -128,6 +131,31 @@ export const VIEWS = {
         `held by the unit on ${from}`,
         board,
         controlOf(unit, board),
+        square(from),
+      );
+    },
+  },
+  escapes: {
+    takes: 2,
+    example: ['escapes', 'h5', 'h5:hero@upper f5:melee@lower/star:1 h2:archer@lower/ray:4:n'],
+    draw: (from: string, text: string) => {
+      const board = parsePosition(text);
+      const hero = board.unitAt(square(from));
+      if (hero === undefined) {
+        throw new Error(`no unit on ${from}: escapes are the squares a hero can flee to, so there has to be one`);
+      }
+
+      const state = isInCheck(hero, board)
+        ? 'he is in CHECK'
+        : isCornered(hero, board)
+          ? 'he is CORNERED — nowhere to go, and not in check'
+          : 'he is neither in check nor cornered';
+
+      return drawn(
+        `escapes — where can the hero on ${from} flee to? (${state})`,
+        `the hero on ${from} may flee here`,
+        board,
+        escapesOf(hero, board),
         square(from),
       );
     },
