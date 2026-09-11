@@ -14,6 +14,7 @@ export {
   type Terrain,
   type Unit,
 } from './board';
+export { controlOfSide, escapesOf, isCornered, isInCheck } from './check';
 export { controlOf, effectiveCoverage } from './control';
 export {
   CONE,

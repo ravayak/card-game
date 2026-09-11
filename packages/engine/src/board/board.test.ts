@@ -469,6 +469,21 @@ describe('immutability', () => {
 });
 
 describe('the masks always agree with what stands on the board', () => {
+  it('bars every occupied square to both sides — what escapesOf leans on', () => {
+    // `escapesOf` (check.ts) asks `blocksMovement(side)` alone and relies on it
+    // already carrying the units. The day this stops being true, a hero would
+    // be told he can flee onto a friend or onto an enemy. The test lives here,
+    // next to the function that has to keep the promise.
+    const board = Board.empty()
+      .withUnit(unit('friend', LOWER, 'd4'))
+      .withUnit(unit('foe', UPPER, 'e5'));
+
+    for (const side of SIDES) {
+      expect(board.blocksMovement(side).has(s('d4'))).toBe(true);
+      expect(board.blocksMovement(side).has(s('e5'))).toBe(true);
+    }
+  });
+
   it('holds after any run of operations', () => {
     let board = Board.empty();
     const moves: Array<() => void> = [

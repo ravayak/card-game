@@ -1,0 +1,99 @@
+/**
+ * Whether a hero is threatened, and where he can still go.
+ *
+ * Three questions the board alone can answer, and one it cannot. It cannot say
+ * "mate": that means trying, one by one, every move the defender could make on
+ * his turn — moving his hero, moving or attacking with each of his units,
+ * playing his class power if he can pay for it, playing each card in his hand.
+ * That needs the turn and the cards, which come later.
+ *
+ * **The two questions are asked on two different boards**, and this is the
+ * thing to get right. Check is read on the board as it stands: the ray aiming
+ * at the hero stops on him, so his square is indeed held. An escape square is
+ * read on the board **with the hero taken off** — otherwise he would block the
+ * very ray aiming at him, and the square *behind* him would look safe when it
+ * is not (PRD §4.2, and the same rule in chess).
+ */
+import type { Board, Side, Unit } from './board';
+import { opposing } from './board';
+import { controlOf } from './control';
+import { neighbors } from './geometry';
+import { squareName } from './square';
+import { SquareSet } from './square-set';
+
+/**
+ * Every square this camp holds, on this board.
+ *
+ * Nothing is remembered: a unit that moves changes what it holds, and the mate
+ * search will move units around thousands of times (ADR-15).
+ */
+export function controlOfSide(side: Side, board: Board): SquareSet {
+  let held = SquareSet.empty();
+
+  for (const unit of board.units()) {
+    if (unit.side === side) held = held.union(controlOf(unit, board));
+  }
+
+  return held;
+}
+
+/** Whether the square the hero stands on is held by the other camp. */
+export function isInCheck(hero: Unit, board: Board): boolean {
+  assertStanding(hero, board);
+  return controlOfSide(opposing(hero.side), board).has(hero.square);
+}
+
+/**
+ * The neighbouring squares the hero may flee to.
+ *
+ * A square is closed — so not an escape — when it is off the board, when any
+ * unit stands on it *(friend or foe alike: his own guard can be his coffin)*,
+ * when the **ground bars his camp** — a fortress lets its owner through and
+ * stops the other side — or when the other camp **holds** it.
+ *
+ * The ground and the holding are two different things: a marsh costs and does
+ * not close, a wood hides and does not close, an enemy fortress closes without
+ * anyone holding anything. The board already refuses to place a unit where the
+ * ground bars it, so an escape that ignored this would promise a move the board
+ * would then refuse.
+ *
+ * Killing an adjacent enemy and taking its place is **not** a flight: it is
+ * another move, made on the hero's own turn and costing an activation.
+ */
+export function escapesOf(hero: Unit, board: Board): SquareSet {
+  assertStanding(hero, board);
+
+  // One board without the hero, for all eight neighbours at once: it does not
+  // depend on which square is being looked at.
+  const asIfGone = board.withoutUnit(hero.square);
+  const held = controlOfSide(opposing(hero.side), asIfGone);
+
+  // `blocksMovement(side)` already carries every occupied square — it is built
+  // from `occupied()` and adds the ground that bars this side (`board.ts`,
+  // `movementMasks`). Subtracting `occupied()` as well would be a line that
+  // removes nothing, so the two questions are asked with one call, and
+  // `board.test.ts` holds that dependency in place with a test of its own.
+  return neighbors(hero.square).minus(board.blocksMovement(hero.side)).minus(held);
+}
+
+/**
+ * Whether the hero has nowhere left to go while not being threatened.
+ *
+ * There is no stalemate here (PRD §4.4): this is a position that loses in one
+ * move — the other camp only has to hold his square in turn. It has a name so
+ * that it can be announced as loudly as a check.
+ */
+export function isCornered(hero: Unit, board: Board): boolean {
+  return escapesOf(hero, board).isEmpty() && !isInCheck(hero, board);
+}
+
+/** Catches a hero read off one board and asked about on another. */
+function assertStanding(hero: Unit, board: Board): void {
+  const standing = board.unitAt(hero.square);
+
+  if (standing?.id !== hero.id) {
+    throw new Error(
+      `unit ${hero.id} does not stand on this board: nothing of that name is on ${squareName(hero.square)}`,
+    );
+  }
+}
