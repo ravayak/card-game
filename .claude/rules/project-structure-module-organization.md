@@ -32,7 +32,7 @@ packages/engine/src/
   no-dependencies.test.ts   le garde-fou, qui parle du paquet lui-même
 
   board/                    Epic 1 — la géométrie
-    index.ts                le barillet du dossier
+    index.ts                réexporte le dossier, et rien d'autre
     square.ts               la case : nom, numéro, coordonnées
     text.ts                 le rendu texte d'un plateau
     …                       square-set, tables, control, notation

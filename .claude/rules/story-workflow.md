@@ -41,7 +41,7 @@ Il contient, dans cet ordre :
 - **En une phrase** — ce qui a été livré.
 - **Les fichiers livrés**, avec le rôle de chacun.
 - **Les mesures annoncées** — `npm test`, `npm run coverage`, `npm run typecheck`, `npm run typecheck:engine`, plus toute commande propre à la story. Les chiffres réellement obtenus.
-- **Les écarts par rapport à la story**, chacun avec sa raison. Un écart tu, découvert par le relecteur, est un constat majeur.
+- **Les écarts par rapport à la story**, chacun avec sa raison. Un écart tu, découvert par le relecteur, est un défaut majeur.
 - **Ce qui a été vérifié soi-même, et comment** — pas « ça marche », mais la manipulation faite et son résultat.
 - **Ce sur quoi on demande au relecteur d'insister** — ses propres doutes, honnêtement. C'est la section la plus utile du document.
 - **Ce qui n'a pas été fait**, et pourquoi.
@@ -67,27 +67,27 @@ Juste sous le titre de la story :
 
 ## Traiter une review — et la clore
 
-Quand une review a produit des constats, **on les corrige tous avant de passer à la story suivante**. Un constat laissé de côté se propage dans toutes les stories qui s'appuient dessus.
+Quand une relecture a trouvé des défauts, **on les corrige tous avant de passer à la story suivante**. Un défaut laissé de côté se propage dans toutes les stories qui s'appuient dessus.
 
-Une fois **tous** les constats traités, **marquer le rapport `REVIEW-STORY-<n>.md` en ✅ DONE**, juste sous sa date :
+Une fois **tous** les défauts traités, **marquer le rapport `REVIEW-STORY-<n>.md` en ✅ DONE**, juste sous sa date :
 
 ```markdown
-## Statut : ✅ **DONE** — tous les constats traités le <date>
+## Statut : ✅ **DONE** — tous les défauts traités le <date>
 
 <Ce qui a changé, en deux lignes, avec les mesures avant et après.>
 ```
 
-**Cette clôture est automatique, pas une décision.** Elle constate un fait vérifiable : plus aucun constat ouvert. C'est la différence avec le statut d'une story, qui, lui, appartient à l'utilisateur.
+**Cette clôture est automatique, pas une décision.** Elle constate un fait vérifiable : plus aucun défaut ouvert. C'est la différence avec le statut d'une story, qui, lui, appartient à l'utilisateur.
 
 **Les trois fichiers d'une story portent un statut**, chacun juste sous son titre :
 
 | Fichier | Quand il passe ✅ DONE |
 |---|---|
-| `REVIEW-STORY-<n>.md` | dès que **tous les constats sont traités** |
+| `REVIEW-STORY-<n>.md` | dès que **tous les défauts sont traités** |
 | `HANDOVER-STORY-<n>.md` | en même temps que la review, avec l'état final mesuré |
 | `STORY-<n>.md` | **dès que sa review est DONE** |
 
-**Une story relue et dont tous les constats sont traités est terminée.** C'est le critère, posé par l'utilisateur le 2026-09-09 : la review close *est* l'acceptation.
+**Une story relue et dont tous les défauts sont traités est terminée.** C'est le critère, posé par l'utilisateur le 2026-09-09 : la review close *est* l'acceptation.
 
 ⚠️ **Une story qui n'a pas été relue ne passe jamais DONE toute seule.** Sans review, c'est l'utilisateur qui décide, et lui seul.
 
@@ -95,11 +95,11 @@ Une fois **tous** les constats traités, **marquer le rapport `REVIEW-STORY-<n>.
 
 Trois obligations en clôturant une review :
 
-1. **Consigner les corrections** dans `HANDOVER-STORY-<n>.md`, une ligne par constat — **et relire ses sections d'origine** : celles écrites avant les corrections mentent souvent (noms de fichiers renommés, mesures périmées). Les corriger ou les dater.
+1. **Consigner les corrections** dans `HANDOVER-STORY-<n>.md`, une ligne par défaut — **et relire ses sections d'origine** : celles écrites avant les corrections mentent souvent (noms de fichiers renommés, mesures périmées). Les corriger ou les dater.
 2. **Rejouer les mutations survivantes** si la review en a trouvé, et prouver qu'elles sont tuées. Corriger sans le vérifier ne prouve rien.
 3. **Corriger la story et les ADR** si la review a montré qu'ils affirmaient plus que la réalité. Une promesse plus forte que la preuve est un défaut à part entière.
 
-Si un constat est **écarté** plutôt que corrigé, l'écrire dans le rapport avec la raison. Un constat ne disparaît jamais en silence.
+Si un défaut est **écarté** plutôt que corrigé, l'écrire dans le rapport avec la raison. Un défaut ne disparaît jamais en silence.
 
 ## Relire une story
 
@@ -107,4 +107,4 @@ Si un constat est **écarté** plutôt que corrigé, l'écrire dans le rapport a
 /review-story <n> [remarques libres pour le relecteur]
 ```
 
-L'agent lance les commandes lui-même, confronte le compte rendu au code, et écrit `REVIEW-STORY-<n>.md`. Il ne corrige rien et ne commite jamais. **L'absence de compte rendu est en soi un constat.**
+L'agent lance les commandes lui-même, confronte le compte rendu au code, et écrit `REVIEW-STORY-<n>.md`. Il ne corrige rien et ne commite jamais. **L'absence de compte rendu est en soi un défaut.**

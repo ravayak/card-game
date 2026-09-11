@@ -35,11 +35,11 @@ function controlOf(unit: Unit, board: Board): SquareSet { … }
 { "id": "archer", "range": 4, "shape": "ray", "cost": { "generic": 3 } }
 ```
 
-**Chaque carte des catalogues porte son `id` anglais, dès le document de conception.** [`Docs/cartes-communes.md`](../../Docs/cartes-communes.md) et [`Docs/classes.md`](../../Docs/classes.md) sont écrits en français, mais leur colonne `id` est la donnée : c'est elle qui partira en JSON à l'Epic 3. Une carte ajoutée à un catalogue **sans son `id`** est une carte incomplète — sinon quelqu'un l'inventera plus tard à partir du nom français, et deux traductions du même mot donneront deux identifiants.
+**Chaque carte porte son `id` anglais, dès le document de conception.** [`Docs/cartes-communes.md`](../../Docs/cartes-communes.md) et [`Docs/classes.md`](../../Docs/classes.md) sont écrits en français, mais leur colonne `id` est la donnée : c'est elle qui partira en JSON à l'Epic 3. Une carte ajoutée à l'un de ces deux fichiers **sans son `id`** est une carte incomplète — sinon quelqu'un l'inventera plus tard à partir du nom français, et deux traductions du même mot donneront deux identifiants.
 
-**Ce qu'un script affiche est en anglais.** `npm run show-board` est un outil de développement, pas un écran de jeu : ses messages d'erreur, ses légendes et ses en-têtes sont dans la langue du code. Mélanger les deux dans une même commande — un message d'erreur en anglais sous une légende en français — donne une sortie qui ne ressemble à rien. *(Tranché le 2026-09-10, constat 11 de la review 1.4.)*
+**Ce qu'un script affiche est en anglais.** `npm run show-board` est un outil de développement, pas un écran de jeu : ses messages d'erreur, ses légendes et ses en-têtes sont dans la langue du code. Mélanger les deux dans une même commande — un message d'erreur en anglais sous une légende en français — donne une sortie qui ne ressemble à rien. *(Tranché le 2026-09-10, après la relecture de la story 1.4.)*
 
-**Le nom affiché ne vit pas dans la carte.** La carte porte un `id` stable en anglais ; le nom français (« Archer », « Herse ») vit dans un fichier de traduction. C'est ce qui permettra de traduire le jeu sans toucher aux données.
+**Le nom affiché ne vit pas dans la carte.** La carte porte un `id` stable en anglais ; le nom français (« Archer », « Piquier ») vit dans un fichier de traduction. C'est ce qui permettra de traduire le jeu sans toucher aux données.
 
 ## Glossaire — à respecter à la lettre
 
@@ -63,6 +63,7 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | rayon | `ray` |
 | ligne de vue | `sight` |
 | bloquer les rayons | `blocksSight` |
+| jeu de cases *(l'ensemble des cases qui répondent oui à une question)* | `SquareSet` |
 | bloquer le déplacement | `blocksMovement` |
 | position *(ce qu'il y a sur le plateau à un instant)* | `position` |
 | placement *(une case et ce qui s'y trouve)* | `placement` |
@@ -73,10 +74,15 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | ne bloque personne | `blocksMovement: BLOCKS_NOBODY` |
 | bloque tout le monde | `blocksMovement: BLOCKS_EVERYBODY` |
 | bloque les ennemis | `blocksMovement: BLOCKS_ENEMIES` |
-| barricade | `barricade` |
-| herse | `portcullis` |
 | forêt | `wood` |
 | marais | `marsh` |
+| **sol muré** *(le terrain qui barre tout le monde)* | `WALLED` *(données d'essai)* |
+| **forteresse** *(le terrain qui barre l'ennemi, pas son camp)* | `FORTRESS` *(données d'essai)* |
+
+> ⚠️ **Ces deux-là ont déjà eu quatre noms chacun. Un seul survit.**
+> Pour le terrain qui barre tout le monde : **sol muré**, jamais « case pleine », « mur » ni « terrain infranchissable ».
+> Pour celui qui barre l'ennemi : **forteresse**, jamais « citadelle » ni « **tour** » — *« tour » est déjà pris par `turn`*, et `Docs/cartes-communes.md` a déjà une carte « Tour de guet ».
+> **« Mur de force » reste un nom de carte** (`force-wall`, `Docs/classes.md`), pas un mot du domaine : c'est une carte qui pose un sol muré.
 
 ### Le contrôle et la victoire
 | Français | Anglais |
@@ -88,6 +94,10 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | cases couvertes | `coverage` |
 | portée effective *(carte + terrain)* | `effectiveCoverage` |
 | ce qu'une case donne à son occupant | `rangeBonus` |
+| contrôle d'un camp | `controlOfSide` |
+| est en échec | `isInCheck` |
+| cases de fuite | `escapesOf` |
+| est acculé | `isCornered` |
 | rayon droit · diagonales avant · cône | `ray` · `forwardDiagonals` · `cone` |
 | croix · étoile · rien | `cross` · `star` · `nothing` |
 | orientation | `facing` |
@@ -137,7 +147,7 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 
 > ⚠️ **Le mot « mana » n'existe plus.** La ressource s'appelle **cristal** — `crystal`. On ne consacre pas un liquide : un joueur possède un nombre entier de cristaux dont **chacun porte une couleur** (ADR-17). De même, « point de déploiement » disparaît : c'est un **cristal gris**, disponible au seul tour d'installation.
 >
-> ⚠️ **Un seul nom : les « cartes communes », `generic`.** C'est le **seul** ensemble partagé entre les classes ; tout le reste appartient à une case classe × couleur. Ni « set commun », ni « pool gris » — deux noms qu'on a essayés et abandonnés. Le catalogue est dans [`Docs/cartes-communes.md`](../../Docs/cartes-communes.md).
+> ⚠️ **Un seul nom : les « cartes communes », `generic`.** C'est le **seul** ensemble partagé entre les classes ; tout le reste appartient à une case classe × couleur. Ni « set commun », ni « pool gris » — deux noms qu'on a essayés et abandonnés. La liste est dans [`Docs/cartes-communes.md`](../../Docs/cartes-communes.md).
 
 ### Les cartes
 | Français | Anglais |

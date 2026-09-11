@@ -1,0 +1,58 @@
+# Parler clair — la règle qui prime sur toutes les autres
+
+> Écrite le 2026-09-11, après que l'utilisateur a dû me le demander plusieurs fois dans la même session.
+> **Elle s'applique à tout ce que j'écris pour être lu par un humain** : mes réponses, les stories, les comptes rendus, la documentation.
+
+## Le test, avant d'envoyer
+
+> **Est-ce qu'un développeur qui n'a jamais vu ce code comprendrait chaque phrase ?**
+
+Si un mot ne se comprend que **de l'intérieur** du code ou du métier, il est interdit — ou il est défini **dans la même phrase**, pas trois paragraphes plus loin, pas dans un autre fichier.
+
+## Les mots que j'emploie et qui ne veulent rien dire
+
+| Ce que j'écris | Ce qu'il faut écrire |
+|---|---|
+| une **recherche** | essayer un par un tous les coups possibles |
+| une **vue** | un affichage · ce qu'on veut voir |
+| **épingler** un comportement | écrire un test qui échoue si ça change |
+| un **instantané** | l'état du dépôt à ce commit |
+| le **barillet** | le fichier `index.ts`, qui réexporte le dossier |
+| un **aller-retour** | écrire puis relire, et vérifier qu'on retrouve la même chose |
+| une **mutation équivalente** | une modification que le programme ne peut pas distinguer, donc qu'aucun test ne peut attraper |
+| un **constat** | ce que le relecteur a trouvé |
+| un **lot** | les fichiers d'un même commit |
+| le **catalogue** | le nom du fichier : `Docs/cartes-communes.md` |
+| **borner** une carte | lui mettre une limite |
+| un **masque** | l'ensemble des cases qui répondent oui |
+
+La liste s'allonge : **dès que l'utilisateur demande « c'est quoi ça ? », le mot vient ici avec sa traduction.**
+
+## Quatre interdits
+
+1. **Jamais un mot avant de l'avoir expliqué.** Si `n`, `upper` ou `ray:4:n` apparaît, ce qu'il veut dire est juste à côté.
+2. **Jamais une citation coupée.** « aucune résolution pendant tout le tour à venir » ne se comprend pas hors contexte. On explique, ou on cite en entier.
+3. **Jamais un exemple qui ne marche pas** au milieu d'une explication. Les erreurs ont leur propre section, à la fin.
+4. **Jamais un nom de fichier sous-entendu.** On écrit `Docs/PRD.md`, pas « le document ».
+
+## Répondre court
+
+- **Répondre à la question posée, puis s'arrêter.** Pas de récapitulatif de ce qui n'a pas été demandé.
+- **Une question simple, une réponse courte.** « Oui, et voilà pourquoi en deux lignes » vaut mieux que trois tableaux.
+- Les tableaux et les titres servent quand il y a **vraiment** plusieurs choses à comparer. Sinon, une phrase.
+- **Un exemple concret d'abord, l'explication ensuite.** Jamais l'inverse.
+
+## Se relire, une fois, avant d'envoyer
+
+Une seule passe, à la recherche de :
+
+- un mot qui ne se comprend que si on a écrit le code ;
+- une phrase de plus de deux lignes ;
+- un paragraphe qui ne répond pas à la question posée ;
+- un « ça », un « celui-ci », un « le document » dont on ne sait plus de quoi ils parlent.
+
+**Si j'hésite sur un mot, c'est qu'il faut le changer.**
+
+## Pourquoi
+
+L'utilisateur n'écrit pas ce code. Il décide de ce qu'est le jeu. Chaque fois que je l'oblige à deviner un mot, je lui fais perdre du temps et je lui cache une décision qu'il aurait pu prendre.

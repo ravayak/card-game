@@ -6,7 +6,7 @@
 
 ## Statut : ✅ **DONE** — 2026-09-10
 
-Review close, ses quinze constats traités. **333 tests**, couverture **100 %** (528/528 · 253/253 · 120/120 · 476/476), zéro mutation survivante.
+Relecture close, ses quinze défauts traités. **333 tests**, couverture **100 %** (528/528 · 253/253 · 120/120 · 476/476), zéro mutation survivante.
 
 ## Objectif
 
@@ -43,10 +43,10 @@ C'est tentant de calculer le contrôle une fois et de le garder sur l'unité. **
 
 > **Le contrôle d'une unité dépend de la case où elle se tient.** `controlOf(unit, board)`, jamais `controlOf(unit, occupied)`.
 >
-> *(L'ADR l'écrivait en français — `contrôleDe(unité, plateau)` — ce que la règle de langue interdit pour un identifiant. Corrigé dans l'ADR le 2026-09-10, constat 13 de la review.)*
+> *(L'ADR l'écrivait en français — `contrôleDe(unité, plateau)` — ce que la règle de langue interdit pour un identifiant. Corrigé dans l'ADR le 2026-09-10, après la relecture.)*
 >
 > 1. **caractéristiques effectives** = base de la carte + modificateurs du terrain occupé *(+ auras, + sorts, plus tard)* ;
-> 2. **masques de contrôle**, calculés à partir des caractéristiques effectives — **jamais des valeurs de la carte** ;
+> 2. **jeux de cases contrôlées**, calculés à partir des caractéristiques effectives — **jamais des valeurs de la carte** ;
 > 3. échec et cases de fuite *(1.8)* ;
 > 4. **recherche de mat**, qui **recalcule à chaque déplacement simulé**.
 
@@ -69,7 +69,7 @@ type Unit = {
 };
 ```
 
-**Par défaut, une unité ne contrôle rien** — c'est le Pavois du catalogue, *« un corps pur, qui arrête les rayons et rien d'autre »* (PRD §6.2). Toutes les positions écrites jusqu'ici restent donc valables sans une retouche.
+**Par défaut, une unité ne contrôle rien** — c'est le Pavois de `Docs/cartes-communes.md`, *« un corps pur, qui arrête les rayons et rien d'autre »* (PRD §6.2). Toutes les positions écrites jusqu'ici restent donc valables sans une retouche.
 
 *(À l'Epic 3, `coverage` sera rempli depuis la carte. Ici on l'écrit à la main.)*
 
@@ -108,7 +108,7 @@ d1:archer@lower/ray:4:n          un archer : rayon droit, portée 4, vers le nor
 d4:pike@lower/cross:1            un piquier : les quatre cases voisines
 ```
 
-C'est la même écriture que l'argument de la vue `coverage` de la 1.6 — un mot de plus à apprendre, pas deux.
+C'est la même écriture que l'argument de l'affichage `coverage` de la 1.6 — un mot de plus à apprendre, pas deux.
 
 Et le terrain gagne un mot :
 
@@ -117,15 +117,15 @@ d2:range-up-1                    une colline
 c3:cost-2+range-down-1           un marais : on y entre pour 2, et on y voit moins loin
 ```
 
-*(Le signe s'écrit en toutes lettres : `+` sépare déjà deux mots, donc `range+1` serait lu comme `range` et `1`. Corrigé le 2026-09-10, constat 15 de la review — la story annonçait `range+1`.)*
+*(Le signe s'écrit en toutes lettres : `+` sépare déjà deux mots, donc `range+1` serait lu comme `range` et `1`. Corrigé le 2026-09-10, après la relecture — la story annonçait `range+1`.)*
 
 ## Les décisions
 
 | Décision | Pourquoi |
 |---|---|
-| **`controlOf(unit, board)`**, jamais un masque | C'est la signature que l'ADR-15 a arrêtée, et la raison est le point 4 : la recherche de mat recalcule à chaque déplacement simulé |
+| **`controlOf(unit, board)`**, jamais un jeu de cases | C'est la signature que l'ADR-15 a arrêtée, et la raison est le point 4 : la recherche de mat recalcule à chaque déplacement simulé |
 | **Rien n'est mis en cache sur l'unité** | Une unité qui bouge change de caractéristiques. Un contrôle retenu serait faux au premier déplacement, et faux en silence |
-| **`effectiveCoverage` est une fonction à part** | C'est l'étape 1 de l'ordre figé. Les auras et les sorts s'y brancheront ; les avoir mélangées au calcul du masque aurait rendu l'ajout risqué |
+| **`effectiveCoverage` est une fonction à part** | C'est l'étape 1 de l'ordre figé. Les auras et les sorts s'y brancheront ; les avoir mélangées au calcul du jeu de cases aurait rendu l'ajout risqué |
 | **Une unité sans portée ne contrôle rien** | C'est le Pavois, et ça garde valables toutes les positions déjà écrites |
 | **Un seul modificateur de terrain : `rangeBonus`** | L'ADR-15 le désigne comme le seul qui touche au chemin critique. Les autres effets qu'il liste — forêt intouchable à distance — attendent, et c'est écrit plus bas |
 | **Le moteur ne plafonne pas la portée** | ADR-04 : aucun nombre en dur. Le PRD §4.1 porte bien un plafond — *« ACTÉ — les rayons ont une portée maximale (4 cases) »* — mais le nombre est entre parenthèses, donc provisoire, et le §12 le liste comme hypothèse. **Rien ici n'en dépend** : une colline donne `+1`, le moteur additionne, et c'est la conception des cartes qui décidera un jour si ce total est acceptable |
@@ -144,7 +144,7 @@ c3:cost-2+range-down-1           un marais : on y entre pour 2, et on y voit moi
 | **une unité sans portée** | contrôle vide, quelle que soit la case |
 | **rien n'est mis en cache** | on déplace l'unité de la colline vers une case nue : le contrôle **redescend** à 4. Et deux appels successifs sur des plateaux différents donnent des résultats différents |
 | **`effectiveCoverage` seule** | la forme et l'orientation ne changent pas · seule la portée bouge · la valeur de la carte n'est jamais modifiée |
-| **le contrôle est bloqué comme la couverture** | tout ce que la 1.6 prouve reste vrai : une unité, une barricade, une forêt arrêtent le rayon · une herse non |
+| **le contrôle est bloqué comme la couverture** | tout ce que la 1.6 prouve reste vrai : une unité, un sol muré, une forêt arrêtent le rayon · une forteresse non |
 | **la notation** | `/ray:4:n` se lit et se réécrit · `range-up-1` et `range-down-1` aussi · une unité sans `/` ne contrôle rien |
 | **les refus** | `/disk:4:n` · **`/ray:4` sur une forme qui exige une orientation** · `/ray:4:up` · `/cross:1:n` · `range-up-x` · `range-up-0` — **tous à la lecture**, pas au premier calcul |
 
@@ -154,7 +154,7 @@ c3:cost-2+range-down-1           un marais : on y entre pour 2, et on y voit moi
 - **Lire `unit.coverage` au lieu de `effectiveCoverage(unit, board)` fait tomber la suite** — c'est le critère qui prouve que le piège est traité.
 - **Prendre le terrain de la case visée au lieu de celle du tireur fait tomber la suite.**
 - `npm run show-board control <case> "<position>"` dessine l'exemple de la story.
-- `Docs/commandes.md` documente la nouvelle vue et les deux mots nouveaux de la notation.
+- `Docs/commandes.md` documente le nouvel affichage et les deux mots nouveaux de la notation.
 
 ## Ce qui n'est pas dedans
 

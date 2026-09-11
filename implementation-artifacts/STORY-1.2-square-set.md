@@ -6,7 +6,7 @@
 
 ## Statut : ✅ **DONE** — 2026-09-09
 
-Review close, ses huit constats traités.
+Relecture close, ses huit défauts traités.
 
 ## Objectif
 
@@ -61,7 +61,7 @@ class SquareSet {
 }
 ```
 
-Plus, dans `board/text.ts`, un rendu pour lire un ensemble à l'œil — et une troisième vue de `show-board` qui s'en sert :
+Plus, dans `board/text.ts`, un rendu pour lire un ensemble à l'œil — et un troisième affichage de `show-board` qui s'en sert :
 
 ```
 $ npm run show-board set h4,h5,h6
@@ -126,15 +126,15 @@ Ce que la suite garantit, exactement : **aucune valeur hors plateau ne peut exis
 - `npm run coverage` reste à **100 %** sur les quatre indicateurs.
 - `npm run typecheck` et `npm run typecheck:engine` ne signalent rien.
 - `npm run show-board set <cases>` affiche un ensemble de cases, et refuse une entrée invalide avec un code de sortie 1.
-- `Docs/commandes.md` documente la nouvelle vue.
+- `Docs/commandes.md` documente le nouvel affichage.
 - [arithmetique-binaire / utilisation du BigInt](../Docs/arithmetique-binaire/utilisation-du-big-int.md) explique le choix du `BigInt` et son piège, et est cité depuis l'ADR-03 et l'en-tête de `square-set.ts`.
 
 ## Ce qui n'est pas dedans
 
-Les tables de voisinage et d'alignement (1.3) · le plateau et ses masques (1.4) · les formes de portée (1.6) · le contrôle (1.7). Cette story ne connaît rien au jeu : elle manipule des ensembles de cases, sans savoir ce qu'est une unité.
+Les tables de voisinage et d'alignement (1.3) · le plateau et ses trois jeux de cases (1.4) · les formes de portée (1.6) · le contrôle (1.7). Cette story ne connaît rien au jeu : elle manipule des ensembles de cases, sans savoir ce qu'est une unité.
 
 ## Les arbitrages, tranchés le 2026-09-09
 
 1. **Une classe** plutôt qu'un alias sur `bigint` — ✅ retenu.
 2. **Le vocabulaire de chessops** : `union`, `intersect`, `minus`, `with`, `without`, `complement` — ✅ retenu.
-3. **`show-board` gagne une troisième vue** — ✅ retenu, à faire dans cette story.
+3. **`show-board` gagne un troisième affichage** — ✅ retenu, à faire dans cette story.

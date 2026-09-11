@@ -6,7 +6,7 @@
 
 ## Statut : ✅ **DONE** — 2026-09-10
 
-Review close, ses treize constats traités. **286 tests**, couverture **100 %** (479/479 · 199/199 · 115/115 · 428/428), zéro mutation survivante.
+Relecture close, ses treize défauts traités. **286 tests**, couverture **100 %** (479/479 · 199/199 · 115/115 · 428/428), zéro mutation survivante.
 
 ## Objectif
 
@@ -40,7 +40,7 @@ En relisant les 20 cartes du [cartes communes](../Docs/cartes-communes.md), les 
 | **mêlée orthogonale** *(Piquier, Éclaireur)* | 4 — les orthogonales | 1 | **4** = 4 × 1 ✅ |
 | **mêlée large** *(Escorte, Hallebardier)* | 8 — toutes | 1 | **8** = 8 × 1 ✅ |
 
-**Les six colonnes « contrôle » du catalogue tombent juste, sans exception.** Ce n'est pas une coïncidence : c'est que le catalogue a été écrit avec cette idée sans la nommer.
+**Les six colonnes « contrôle » de `Docs/cartes-communes.md` tombent juste, sans exception.** Ce n'est pas une coïncidence : c'est que `Docs/cartes-communes.md` a été écrit avec cette idée sans la nommer.
 
 **Une forme, c'est donc un jeu de directions relatives à l'orientation.** La portée dit jusqu'où va chaque rayon.
 
@@ -54,22 +54,22 @@ croix               [ 0, +2, +4, +6 ]        les quatre orthogonales
 
 *(Les nombres sont des crans de 45° dans `DIRECTIONS`, qui tourne dans le sens des aiguilles d'une montre depuis le nord — c'est déjà ce que fait `opposite()` en 1.3.)*
 
-**La mêlée n'est pas une forme à part** : « mêlée orthogonale » est la croix à portée 1, « mêlée large » l'étoile à portée 1. Deux mots du catalogue pour deux cas d'une même chose.
+**La mêlée n'est pas une forme à part** : « mêlée orthogonale » est la croix à portée 1, « mêlée large » l'étoile à portée 1. Deux mots de `Docs/cartes-communes.md` pour deux cas d'une même chose.
 
-**Et la croix et l'étoile n'ont pas d'orientation** : les faire pivoter ne change rien, puisque leur jeu de directions est le même après rotation. C'est **le Bastion qui n'a aucun angle mort**, et le catalogue l'assume déjà comme l'exception.
+**Et la croix et l'étoile n'ont pas d'orientation** : les faire pivoter ne change rien, puisque leur jeu de directions est le même après rotation. C'est **le Bastion qui n'a aucun angle mort**, et `Docs/cartes-communes.md` l'assume déjà comme l'exception.
 
 ## Le piège : ce qui arrête un rayon n'est pas ce qui arrête un pas
 
-Un rayon s'arrête sur **`blocksSight`**, jamais sur `blocksMovement`. Ce sont deux masques différents depuis la story 1.4, et les confondre est le bug silencieux de celle-ci.
+Un rayon s'arrête sur **`blocksSight`**, jamais sur `blocksMovement`. Ce sont deux jeux de cases différents depuis la story 1.4, et les confondre est le bug silencieux de celle-ci.
 
 | Sur la case | Le rayon passe-t-il ? | Pourquoi |
 |---|---|---|
-| une **unité** | **non** | elle est dans les deux masques |
-| une **Barricade** | **non** | elle bloque la vue |
-| une **Herse** | **oui** | c'est une grille : elle arrête les gens, pas les flèches |
-| une **forêt** | **non** | elle bloque la vue sans arrêter personne |
+| une **unité** | **non** | elle est dans les deux |
+| un **sol muré** | **non** | il arrête les rayons |
+| une **forteresse** | **oui** | elle arrête les gens, pas les flèches |
+| une **forêt** | **non** | elle arrête les rayons sans arrêter personne |
 
-Prendre `blocksMovement` marcherait pour l'unité et la Barricade, et **seulement la Herse tomberait**. C'est exactement la même famille de bug qu'en 1.4 — celle qui ne se voit que sur une carte du set.
+Prendre `blocksMovement` marcherait pour l'unité et le sol muré, et **seulement la forteresse tomberait**. C'est exactement la même famille de bug qu'en 1.4 — celle qui ne se voit que sur une carte du set.
 
 **Et le rayon inclut la case qui l'arrête.** Un archer en h1 avec un obstacle en h3 couvre **h2 et h3** — pas h2 seul. On peut tirer *sur* l'obstacle, on ne peut pas tirer *à travers*. C'est un décalage d'une case, invisible à la lecture, et il change qui meurt.
 
@@ -135,12 +135,12 @@ needsFacing(shape: Shape): boolean;
 
 | Décision | Pourquoi |
 |---|---|
-| **Une forme est un jeu de directions**, pas une liste de cases | Les six formes du catalogue s'y ramènent toutes, et leurs colonnes « contrôle » tombent juste. Une nouvelle forme sera une ligne de tableau, pas du code |
+| **Une forme est un jeu de directions**, pas une liste de cases | Les six formes de `Docs/cartes-communes.md`gue s'y ramènent toutes, et leurs colonnes « contrôle » tombent juste. Une nouvelle forme sera une ligne de tableau, pas du code |
 | **La portée se compte en pas**, un par case franchie | Un rayon diagonal de portée 4 fait 4 pas en diagonale. C'est la distance de Tchebychev déjà actée en 1.3 |
-| **Le rayon s'arrête sur `blocksSight`, jamais sur `blocksMovement`** | La Herse laisse passer les tirs (ADR-15). C'est le piège de cette story |
+| **Le rayon s'arrête sur `blocksSight`, jamais sur `blocksMovement`** | La forteresse laisse passer les tirs (ADR-15). C'est le piège de cette story |
 | **La case qui arrête est incluse** | On tire *sur* l'obstacle. C'est ce que le test de l'epic annonce : obstacle en h3 → « h2 et h3 seulement » |
 | **Rien n'est précalculé** | Contrairement à la 1.3, ça dépend du plateau : une table serait fausse dès qu'une unité bouge. Chaque appel parcourt au plus 8 rayons × 4 pas — 32 cases au pire |
-| **`coverage` prend le plateau, pas un masque** | Pour que la 1.8 puisse demander « et si le héros n'était pas là ? » en passant `board.withoutUnit(héros)`, sans que cette story ait à connaître le héros |
+| **`coverage` prend le plateau, pas un jeu de cases** | Pour que la 1.8 puisse demander « et si le héros n'était pas là ? » en passant `board.withoutUnit(héros)`, sans que cette story ait à connaître le héros |
 | **Aucune carte n'est nommée** | `cone`, jamais `arquebusier` (ADR-05). Le contrôle mécanique de l'epic reste vert |
 
 ## Les tests
@@ -149,10 +149,10 @@ needsFacing(shape: Shape): boolean;
 |---|---|
 | **l'angle mort**, le cas fondateur | archer h1, rayon, portée 4, nord → **exactement** h2, h3, h4, h5, et rien d'autre sur les 64 cases |
 | **le rayon s'arrête et inclut** | obstacle en h3 → **h2 et h3**, pas h2 seul, pas h4 |
-| **la Herse ne l'arrête pas** | une Herse en h3 → le rayon va jusqu'à h5 |
-| **la Barricade l'arrête** · **la forêt l'arrête** | même case, deux terrains, deux résultats |
+| **la forteresse ne l'arrête pas** | une forteresse en h3 → le rayon va jusqu'à h5 |
+| **le sol muré l'arrête** · **la forêt l'arrête** | même case, deux terrains, deux résultats |
 | **une unité l'arrête**, amie comme ennemie | et elle est incluse |
-| **les six formes du catalogue** | chacune, sur un plateau vide, donne le **nombre de cases annoncé par sa carte** : 4 · 6 · 6 · 8 · 4 · 8 |
+| **les six formes de `Docs/cartes-communes.md`** | chacune, sur un plateau vide, donne le **nombre de cases annoncé par sa carte** : 4 · 6 · 6 · 8 · 4 · 8 |
 | **le bord découpe** | archer en h5 vers le nord, portée 4 → h6, h7, h8 : **trois cases**, pas quatre |
 | **le pivot** | la même unité, huit orientations, huit ensembles différents · et l'union des huit est ce que couvrirait une étoile |
 | **croix et étoile refusent une orientation** | leur en donner une lève une erreur — *(corrigé le 2026-09-10 : la story demandait ici « les huit orientations donnent le même ensemble », ce qui est devenu impossible dès lors qu'on refuse l'orientation au lieu de l'ignorer. Le choix du refus est expliqué trois sections plus haut ; c'est cette ligne-ci qui était restée en arrière)* |
@@ -166,8 +166,8 @@ needsFacing(shape: Shape): boolean;
 - `npm test` passe · `npm run coverage` reste à **100 %** · les deux `typecheck` sont verts.
 - **Remplacer `blocksSight` par `blocksMovement` fait tomber la suite** — c'est le critère qui prouve que le piège est traité.
 - **Retirer la case qui arrête le rayon fait tomber la suite.**
-- Les six formes du catalogue donnent les six chiffres qu'il annonce.
-- `Docs/commandes.md` documente la nouvelle vue.
+- Les six formes de `Docs/cartes-communes.md` donnent les six chiffres qu'il annonce.
+- `Docs/commandes.md` documente le nouvel affichage.
 
 ## Ce qui n'est pas dedans
 

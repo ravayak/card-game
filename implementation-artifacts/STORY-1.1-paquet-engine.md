@@ -8,7 +8,7 @@
 
 **26 tests** · couverture **100 %** (46/46 · 20/20 · 13/13 · 41/41) · `npm run typecheck` et `npm run typecheck:engine` verts · `npm run show-board` opérationnel.
 
-Les onze constats de [REVIEW-STORY-1.1.md](REVIEW-STORY-1.1.md) sont traités, et les huit mutations qui survivaient aux tests sont désormais tuées — détail dans [HANDOVER-STORY-1.1.md](HANDOVER-STORY-1.1.md).
+Les onze défauts de [REVIEW-STORY-1.1.md](REVIEW-STORY-1.1.md) sont traités, et les huit mutations qui survivaient aux tests sont désormais tuées — détail dans [HANDOVER-STORY-1.1.md](HANDOVER-STORY-1.1.md).
 
 ## Objectif
 
@@ -94,7 +94,7 @@ Pourquoi commencer par là : **tous les tests des stories suivantes s'écriront 
 
 | Test | Ce qu'il vérifie |
 |---|---|
-| aller-retour | `squareName(squareFromName(n)) === n` pour les 64 cases |
+| écrire puis relire | `squareName(squareFromName(n)) === n` pour les 64 cases |
 | les coins | `a1` → 0 · `h1` → 7 · `a8` → 56 · `h8` → 63 |
 | l'exemple du PRD | `h5` → 39 |
 | colonne et rangée | `fileOf(39)` → 7 · `rankOf(39)` → 4 |

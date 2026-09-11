@@ -6,7 +6,7 @@
 
 ## Statut : ✅ **DONE** — 2026-09-09
 
-Review close, ses douze constats traités. **97 tests**, couverture **100 %** (159/159 · 50/50 · 47/47 · 140/140).
+Relecture close, ses douze défauts traités. **97 tests**, couverture **100 %** (159/159 · 50/50 · 47/47 · 140/140).
 
 ## Objectif
 
@@ -49,7 +49,7 @@ areAligned(a: Square, b: Square): boolean;
 
 **Trois restent calculées** : `step` refait la colonne et la rangée, `distance` fait deux soustractions, `areAligned` demande à `ray`. C'est de l'arithmétique en temps constant — une table de 4 096 entrées n'irait pas plus vite, et coûterait de la mémoire pour rien.
 
-*(Un test épingle cette répartition : il vérifie que les quatre tables rendent bien **le même objet** à deux appels, et que les trois autres n'en ont pas.)*
+*(Un test retient cette répartition et échoue si elle change : il vérifie que les quatre tables rendent bien **le même objet** à deux appels, et que les trois autres n'en ont pas.)*
 
 ## Le piège à ne pas rater : le débordement de colonne
 
@@ -116,7 +116,7 @@ C'est la propriété qui porte tout le jeu (PRD §3) : **au bord, un héros a mo
 - `npm test` passe · `npm run coverage` reste à **100 %** · les deux `typecheck` sont verts.
 - `npm run show-board neighbors <case>` et `npm run show-board between <a> <b>` affichent les bonnes grilles.
 - Le test du débordement de colonne échoue si on retire la vérification.
-- `Docs/commandes.md` documente les nouvelles vues.
+- `Docs/commandes.md` documente les nouveaux affichages.
 
 ## Ce qui n'est pas dedans
 
@@ -125,5 +125,5 @@ Le plateau et ses obstacles (1.4) — ici rien n'est bloqué par quoi que ce soi
 ## Les arbitrages, tranchés le 2026-09-09
 
 1. **`geometry.ts`**, un seul fichier — ✅ retenu.
-2. **`show-board` accepte deux cases** pour `between` et `ray`. La règle « un argument au maximum » de la 1.2 devient **« chaque vue déclare combien d'arguments elle attend »**, vérifié pour chacune — ✅ retenu.
+2. **`show-board` accepte deux cases** pour `between` et `ray`. La règle « un argument au maximum » de la 1.2 devient **« chaque affichage déclare combien d'arguments il attend »**, vérifié pour chacune — ✅ retenu.
 3. **Distance de Tchebychev** (8 directions) — ✅ retenue.
