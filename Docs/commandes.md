@@ -8,7 +8,7 @@
 
 ## Table des matières
 
-- [Vue d'ensemble](#vue-densemble) — toutes les commandes en un tableau
+- [Toutes les commandes](#toutes-les-commandes) — en un tableau
 - [`npm test`](#npm-test)
 - [`npm run coverage`](#npm-run-coverage)
 - [`npm run test:watch`](#npm-run-testwatch)
@@ -18,15 +18,17 @@
   - [Comment la commande est faite](#comment-la-commande-est-faite) · [Les affichages qui ne regardent que la grille](#les-affichages-qui-ne-regardent-que-la-grille) — `numbers`, `names`, `set`, `neighbors`, `between`, `ray`
   - [**Écrire une position**](#écrire-une-position) — **à lire en premier** : `h5:hero@upper`, ce que veut dire chaque morceau
     - [Une case](#1-une-case) · [Une unité](#2-une-unité--caseidentifiantcamp) · [Les deux camps](#les-deux-camps--lower-et-upper) · [Du terrain](#3-du-terrain--une-case-sans-)
-  - [Les trois masques](#les-trois-masques-dune-position) — `occupied`, `movement`, `sight`
+  - [Les trois questions qu'on pose à une position](#les-trois-questions-quon-pose-à-une-position) — `occupied`, `movement`, `sight`
   - [Ce qu'une unité couvre](#ce-quune-unité-couvre) — `coverage`
     - [Les huit orientations](#les-huit-orientations) · [Les six formes](#les-six-formes)
+  - [Ce qu'une unité contrôle](#ce-quune-unité-contrôle--control) — `control`
+  - [Où le héros peut fuir](#où-le-héros-peut-fuir--escapes) — `escapes`
   - [Tous les messages d'erreur](#tous-les-messages-derreur)
 - [À venir](#à-venir)
 
 ---
 
-## Vue d'ensemble
+## Toutes les commandes
 
 | Commande, avec ses paramètres | Ce qu'elle fait |
 |---|---|
@@ -51,10 +53,11 @@
 | `npm run show-board sight "<position>"` | Ce qui **arrête un rayon** |
 | `npm run show-board coverage <case> <forme:portée[:orientation]> "<position>"` | Les cases qu'une forme **couvre** depuis cette case |
 | `npm run show-board control <case> "<position>"` | Les cases que l'**unité** posée là **contrôle**, terrain compris |
+| `npm run show-board escapes <case> "<position>"` | Les cases où le **héros** posé là peut **fuir**, et s'il est en échec |
 
 > Les quatre dernières prennent une **position** entre guillemets. Ce que c'est et comment ça s'écrit : **[Écrire une position](#écrire-une-position)**.
 
-Aucune commande n'accepte d'autre paramètre que ceux listés ci-dessus. Le premier argument de `show-board` dit **ce qu'on veut voir** — dix affichages possibles, détaillés [plus bas](#comment-la-commande-est-faite).
+Aucune commande n'accepte d'autre paramètre que ceux listés ci-dessus. Le premier argument de `show-board` dit **ce qu'on veut voir** — douze affichages possibles, détaillés [plus bas](#comment-la-commande-est-faite).
 
 **Passer des options :** `npm run <commande> -- <options>`. Le `--` sépare ce qui est pour npm de ce qui est pour la commande. Il est facultatif quand l'option ne commence pas par un tiret (`npm run show-board names` marche), mais **obligatoire dès qu'il y a un tiret** (`npm test -- -t "coins"`).
 
@@ -109,7 +112,15 @@ Lines        : 100% ( N/N )
 
 *(Les totaux montent à chaque story ; c'est la forme qui compte, pas le chiffre. La vraie sortie du jour est dans le compte rendu de la dernière story.)*
 
-**Le tableau vide est normal** : il ne liste que les fichiers qui pèchent. Dès qu'un morceau de code n'est pas exécuté, la ligne apparaît avec le numéro de ligne fautif, et **la commande sort en erreur** :
+**Le tableau vide est normal** : il ne liste que les fichiers qui pèchent.
+
+> ⚠️ **Mais du coup, un fichier qui sortirait de la mesure ne se verrait pas non plus.** Pour savoir **quels** fichiers ont été mesurés, lis `coverage/coverage-summary.json`, écrit à chaque lancement :
+>
+> ```bash
+> npm run coverage && node -e "const s=require('./coverage/coverage-summary.json'); console.log(Object.keys(s).filter(k => k !== 'total').join('\n'))"
+> ```
+>
+> Il doit en sortir **douze** aujourd'hui : onze dans `packages/engine` — les deux `index.ts` compris — et `scripts/board-views.ts`. Un de moins veut dire qu'un fichier de production est sorti de la mesure sans que le total le dise. Dès qu'un morceau de code n'est pas exécuté, la ligne apparaît avec le numéro de ligne fautif, et **la commande sort en erreur** :
 
 ```
  square.ts |   96.29 |      100 |      90 |   96.15 | 93
@@ -127,7 +138,7 @@ ERROR: Coverage for functions (94.11%) does not meet global threshold (100%)
 
 **Pourquoi 100 %.** Sur un moteur pur, sans interface ni réseau, c'est atteignable — et ça supprime toute discussion sur « est-ce que c'est assez testé ». L'application de l'Epic 4, elle, ne sera pas mesurée.
 
-**Les `index.ts` ne sont PAS exclus.** Un barillet qui cesserait d'être un simple barillet — une ligne de logique glissée dedans — sortirait sinon de la mesure sans que personne ne le voie.
+**Les `index.ts` ne sont PAS exclus.** Un fichier `index.ts` qui cesserait de se contenter de réexporter son dossier — une ligne de logique glissée dedans — sortirait sinon de la mesure sans que personne ne le voie.
 
 **Une seule exception, et elle est nommée.** `scripts/show-board.ts` lit `process.argv`, imprime et pose le code de sortie. Neuf lignes, **aucune branche** : tout ce qu'il dessine vit dans `scripts/board-views.ts`, qui **est** mesuré, et le formatage du message d'erreur aussi. Ce qui reste n'est pas mesurable — `board-views.test.ts` lance la commande **dans un sous-processus** pour vérifier les deux sorties et les deux codes, et v8 ne mesure pas un sous-processus.
 
@@ -205,7 +216,7 @@ npm run show-board  occupied  "h5:hero@upper"
                     veut voir  qui changent selon le cas
 ```
 
-Il y a **dix affichages possibles** : `numbers`, `names`, `set`, `neighbors`, `between`, `ray`, `occupied`, `movement`, `sight`, `coverage`. Sans rien préciser, on obtient `numbers`.
+Il y a **douze affichages possibles** : `numbers`, `names`, `set`, `neighbors`, `between`, `ray`, `occupied`, `movement`, `sight`, `coverage`, `control`, `escapes`. Sans rien préciser, on obtient `numbers`.
 
 > ⚠️ **Dans ses messages, le programme appelle ça une « view ».** C'est le mot anglais pour *affichage*, et tu le verras dans les erreurs :
 >
@@ -420,9 +431,9 @@ d4:pike@lower/cross:1        les quatre cases voisines
 h5:hero@upper                pas de `/` : cette unité n'atteint rien
 ```
 
-C'est **facultatif**, et son absence veut dire *« cette unité ne tient aucune case »*. Les six formes et les huit orientations sont détaillées plus bas, à [`coverage`](#les-six-formes).
+C'est **facultatif**, et son absence veut dire *« cette unité ne contrôle aucune case »*. Les six formes et les huit orientations sont détaillées plus bas, à [`coverage`](#les-six-formes).
 
-C'est cette portée-là qu'emploie l'affichage [`control`](#ce-quune-unité-tient--control). L'affichage `coverage`, lui, **ne lit pas la position** : on lui donne une forme à la main, pour voir ce qu'elle donnerait depuis n'importe quelle case.
+C'est cette portée-là qu'emploie l'affichage [`control`](#ce-quune-unité-contrôle--control). L'affichage `coverage`, lui, **ne lit pas la position** : on lui donne une forme à la main, pour voir ce qu'elle donnerait depuis n'importe quelle case.
 
 #### Les deux camps : `lower` et `upper`
 
@@ -454,10 +465,10 @@ Un terrain ne porte pas de nom. **On écrit ce qu'il fait**, avec un ou plusieur
 
 | Le mot | Ce que ça veut dire | Dans le jeu, ça ressemble à |
 |---|---|---|
-| `blocks-all` | **plus personne ne passe** sur cette case | un mur, une barricade |
-| `blocks-lower` | **le camp du bas ne passe pas** — celui du haut, si | une grille tenue par le camp du haut |
-| `blocks-upper` | **le camp du haut ne passe pas** — celui du bas, si | une grille tenue par le camp du bas |
-| `blocks-sight` | **les tirs s'arrêtent là** | une forêt, un mur |
+| `blocks-all` | **plus personne ne passe** sur cette case | le mur de force du Mage |
+| `blocks-lower` | **le camp du bas ne passe pas** — celui du haut, si | une forteresse du camp du haut |
+| `blocks-upper` | **le camp du haut ne passe pas** — celui du bas, si | une forteresse du camp du bas |
+| `blocks-sight` | **les tirs s'arrêtent là** | une forêt |
 | `cost-2` | **entrer coûte 2 points** de déplacement au lieu de 1 | un marais |
 | `range-up-1` | **celui qui s'y tient voit une case plus loin** | une colline |
 | `range-down-1` | **celui qui s'y tient voit une case moins loin** | un marais |
@@ -469,11 +480,13 @@ On les combine avec `+`, dans n'importe quel ordre :
 | Ce qu'on écrit | Ce que ça décrit |
 |---|---|
 | `e4:blocks-all` | une case où personne ne marche — mais **on peut tirer à travers** |
-| `e4:blocks-all+blocks-sight` | un **mur plein** : ni les gens, ni les tirs |
-| `f4:blocks-upper` | une **grille** : le camp du bas passe, le camp du haut non, et les tirs traversent |
+| `e4:blocks-all+blocks-sight` | un **sol muré** : ni les gens, ni les tirs |
+| `f4:blocks-upper` | une **forteresse** du camp du bas : il y passe, le camp du haut non, et les tirs traversent |
 | `c5:blocks-sight+cost-2` | une **forêt** : on y entre, ça coûte double, et ça arrête les tirs |
 
-**Aucun nom de carte n'est jamais écrit.** On dit `blocks-all`, pas « barricade ». C'est une règle d'architecture ([ADR-05](architecture.md)) : le moteur ne connaît aucune carte, seulement des propriétés. Quelle carte porte quelles propriétés est écrit dans [`cartes-communes.md`](cartes-communes.md).
+**Aucun nom de carte n'est jamais écrit.** On dit `blocks-upper`, pas « forteresse ». C'est une règle d'architecture ([ADR-05](architecture.md)) : le moteur ne connaît aucune carte, seulement des propriétés. Quelle carte porte quelles propriétés est écrit dans [`cartes-communes.md`](cartes-communes.md).
+
+> **Plus aucune carte du set commun ne barre le passage** : la Barricade et la Herse ont été supprimées le 2026-09-11, trop fortes sur 8 × 8. Ces trois mots servent toujours — `blocks-all` pour le **mur de force** du Mage (PRD §9.2), `blocks-lower` / `blocks-upper` pour la **forteresse** à venir.
 
 ##### Voir un terrain : il faut poser la bonne question
 
@@ -485,7 +498,7 @@ Chaque mot répond à **une** question, donc se voit avec **un** affichage :
 | `blocks-lower` | `movement lower` seulement |
 | `blocks-upper` | `movement upper` seulement |
 | `blocks-sight` | `sight` |
-| `range-up-1` · `range-down-1` | **`control`** — ils changent ce que l'unité posée dessus tient |
+| `range-up-1` · `range-down-1` | **`control`** — ils changent ce que l'unité posée dessus contrôle |
 | `cost-2` | *aucun pour l'instant* — le coût n'a pas encore d'affichage |
 
 Fabriquons un plateau qui ne contient **qu'un mur sur e4** — `"e4:blocks-all"` — et posons-lui **la mauvaise question** :
@@ -581,7 +594,7 @@ d4:pikeman@lower e6:hero@upper e4:blocks-all+blocks-sight f4:blocks-upper c5:blo
 
 ---
 
-### Les trois masques d'une position
+### Les trois questions qu'on pose à une position
 
 Les grilles sont montrées juste au-dessus, dans [Écrire une position](#3-du-terrain--une-case-sans-). Ce qu'il faut retenir tient en trois lignes :
 
@@ -631,7 +644,7 @@ C'est ce qui permet de voir tout de suite si ce qu'on a tapé dit ce qu'on croya
 
 ### Ce qu'une unité couvre
 
-`coverage` répond à la question qui porte le jeu : **une unité posée là, quelles cases tient-elle ?** Une case qu'une unité couvre est une case où le héros adverse ne peut pas mettre les pieds — c'est ce qui construit un mat.
+`coverage` répond à la question qui porte le jeu : **une unité posée là, quelles cases contrôle-t-elle ?** Une case qu'une unité couvre est une case où le héros adverse ne peut pas mettre les pieds — c'est ce qui construit un mat.
 
 ```
 npm run show-board coverage <case> <forme:portée[:orientation]> "<position>"
@@ -780,11 +793,19 @@ On tire **sur** l'obstacle, jamais **à travers**. Ce qui arrête un rayon est e
 
 Chacun sort en **code 1**, sauf mention contraire.
 
+> **Ce tableau est vérifié par les tests**, dans les deux sens — `scripts/documented-errors.test.ts` :
+>
+> - **chaque ligne est lancée** et son message comparé mot pour mot ;
+> - **le nombre de lignes est écrit dans le test**, donc en supprimer une le rend rouge ;
+> - **`scripts/board-views.ts` est relu** et chacun de ses refus doit figurer dans une ligne du tableau — pas dans une phrase à côté.
+>
+> *(Deux limites, dites franchement : les refus que lèvent le moteur ou `scripts/show-board.ts` ne sont vérifiés que dans le premier sens, et les grilles du reste du document ne sont pas vérifiées du tout — plusieurs sont volontairement abrégées ou montrent deux commandes côte à côte.)*
+
 **Sur la commande elle-même**
 
 | Ce qu'on tape | Le message |
 |---|---|
-| `npm run show-board zzz` | unknown view: zzz (expected numbers, names, set, neighbors, between, ray, occupied, movement, sight, control, coverage) |
+| `npm run show-board zzz` | unknown view: zzz (expected numbers, names, set, neighbors, between, ray, occupied, movement, sight, control, escapes, coverage) |
 | `npm run show-board names extra` | the "names" view takes 0 arguments, got 1 — for example: npm run show-board names |
 | `npm run show-board neighbors` | the "neighbors" view takes 1 argument, got 0 — for example: npm run show-board neighbors d4 |
 | `npm run show-board between h1` | the "between" view takes 2 arguments, got 1 — for example: npm run show-board between h1 h5 |
@@ -819,7 +840,14 @@ Chacun sort en **code 1**, sauf mention contraire.
 | `npm run show-board coverage h2 ray:4 "h5:hero@upper"` | missing facing in "ray:4": the ray shape needs one (expected n, ne, e, se, s, sw, w, nw) |
 | `npm run show-board coverage d4 cross:2:n "h5:hero@upper"` | unexpected facing "n" in "cross:2:n": the cross shape takes none |
 
-### Ce qu'une unité tient — `control`
+**Sur la case interrogée** — `control` et `escapes` demandent tous les deux **une case où quelqu'un se tient** :
+
+| Ce qu'on tape | Le message |
+|---|---|
+| `npm run show-board control a1 "d1:archer@lower/ray:4:n"` | no unit on a1: control is what a unit holds, so there has to be one |
+| `npm run show-board escapes a8 "h5:hero@upper"` | no unit on a8: escapes are the squares a hero can flee to, so there has to be one |
+
+### Ce qu'une unité contrôle — `control`
 
 `coverage` répond pour **une forme** qu'on lui donne à la main. `control` répond pour **l'unité qui est là**, avec ce que sa case lui apporte.
 
@@ -832,7 +860,7 @@ Deux arguments seulement : la case, et le plateau. Ce que l'unité sait faire es
 ```
 d1:archer@lower/ray:4:n      un archer : rayon droit, portée 4, vers le nord
 d4:pike@lower/cross:1        un piquier : les quatre cases voisines
-h5:hero@upper                pas de `/` : cette unité ne tient rien
+h5:hero@upper                pas de `/` : cette unité ne contrôle rien
 ```
 
 **Et la case où l'unité se tient fait partie de la réponse.** Le même archer, une case plus haut, sur une colline :
@@ -881,11 +909,70 @@ control — which squares does the unit on d2 hold, from where it stands?
   ⊙  the square you asked about
 ```
 
-**Quatre cases, puis cinq.** La même unité, la même carte : c'est la colline sous elle qui change ce qu'elle tient. C'est aussi pour ça que rien n'est jamais mémorisé — une unité qui se déplace change de portée, et la recherche de mat déplacera des unités des milliers de fois ([ADR-15](architecture.md)).
+**Quatre cases, puis cinq.** La même unité, la même carte : c'est la colline sous elle qui change ce qu'elle contrôle. C'est aussi pour ça que rien n'est jamais mémorisé — une unité qui se déplace change de portée, et pour chercher un mat on essaie un par un tous les coups possibles, ce qui déplace des unités des milliers de fois ([ADR-15](architecture.md)).
 
 *(La case interrogée est marquée `⊙`, donc on ne voit pas la colline dessous. Pour la voir, demander `sight` ou lire la ligne `position:`.)*
 
-> **Cette commande grandira.** Le contrôle **par camp**, l'échec et les cases de fuite s'ajouteront à la story 1.8, sur la même notation. Les affichages s'ajoutent ici au fur et à mesure.
+### Où le héros peut fuir — `escapes`
+
+```bash
+npm run show-board escapes <case> "<position>"
+```
+
+La case où se tient le héros, et le plateau. La première ligne dit aussi **dans quel état il est** : en échec, acculé, ou ni l'un ni l'autre.
+
+Une case voisine est une fuite **sauf** si elle est fermée, et il y a **quatre** façons de la fermer :
+
+| Ce qui ferme la case | L'affichage qui le montre |
+|---|---|
+| elle est **hors du plateau** | — |
+| elle est **occupée** par une unité, amie ou ennemie | `occupied` |
+| le **terrain la barre à son camp** — une forteresse adverse | `movement <son camp>` |
+| elle est **contrôlée** par le camp d'en face | `control` sur l'unité qui la contrôle |
+
+*(La troisième a été ajoutée le 2026-09-11 : elle manquait ici comme dans le code, et le moteur annonçait des fuites que le plateau refusait ensuite. Voir `Docs/PRD.md` §4.2.)*
+
+```bash
+npm run show-board escapes h5 "h5:hero@upper f5:melee@lower/star:1 h2:archer@lower/ray:4:n"
+```
+
+Affiche *(grille abrégée)* :
+
+```
+escapes — where can the hero on h5 flee to? (he is in CHECK)
+
+     a  b  c  d  e  f  g  h
+ 7   .  .  .  .  .  .  .  .
+ 6   .  .  .  .  .  .  .  .
+ 5   .  .  .  .  .  u  .  ⊙
+ 4   .  .  .  .  .  .  .  .
+ 3   .  .  .  .  .  .  .  .
+ 2   .  .  .  .  .  .  .  u
+
+  u  no — a unit is here
+  .  no — the square is empty
+  ⊙  the square you asked about
+```
+
+**Aucune fuite, et il est en échec.** La mêlée en f5 contrôle g4, g5 et g6 ; l'archer en h2 contrôle h4 et h6. Le `u` en f5 et en h2 montre les deux unités : elles sont là, mais ce ne sont pas des fuites.
+
+**Et h6 mérite une explication.** Le héros bloque lui-même le rayon qui le vise : sur le plateau tel quel, h6 n'est contrôlée par personne. Pour savoir s'il peut y aller, on **le retire du plateau** d'abord — le rayon fait alors ses quatre pas et h6 tombe. C'est la règle des échecs, et elle est écrite au [PRD §4.2](PRD.md).
+
+#### Acculé : nulle part où aller, sans être menacé
+
+```bash
+npm run show-board escapes h5 "h5:hero@upper f5:a@lower/star:1 g3:b@lower/star:1 g7:c@lower/star:1"
+```
+
+Affiche *(première ligne)* :
+
+```
+escapes — where can the hero on h5 flee to? (he is CORNERED — nowhere to go, and not in check)
+```
+
+Trois unités de mêlée ferment les cinq fuites **sans qu'aucune n'atteigne h5**. Le héros n'est pas en échec, mais il perd au coup suivant : il suffit d'ajouter une unité qui contrôle sa case. Le PRD §4.4 demande que ce soit annoncé aussi fort qu'un échec.
+
+> **Cette commande grandira.** Le **mat** demandera d'essayer tous les coups du défenseur — donc le tour de jeu (Epic 2) et les cartes (Epic 3). Les affichages s'ajoutent ici au fur et à mesure.
 
 ---
 
