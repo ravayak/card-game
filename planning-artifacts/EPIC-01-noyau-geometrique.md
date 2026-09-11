@@ -15,7 +15,7 @@ Elle se teste entièrement **sans interface et sans base de données**, en ligne
 ## Ce qui est dedans
 
 - Le plateau 8×8 représenté par des nombres (bitboards en `BigInt`).
-- Les **trois masques** d'une case : occupée · traversable (et ça peut différer selon le camp) · les tirs la traversent-ils.
+- Les **trois questions** posées à une case : occupée · traversable (et ça peut différer selon le camp) · les tirs la traversent-ils.
 - Les formes de portée : mêlée à 4 et à 8 cases, rayon droit, diagonales, cône, croix — avec **orientation** et **portée maximale**, arrêtées au premier obstacle.
 - Le **contrôle d'une unité**, calculé à partir de la case où elle se tient (donc du terrain sous elle).
 - Le contrôle **par camp**, l'**échec**, les **cases de fuite**, l'état **acculé**.
@@ -34,15 +34,15 @@ Rien. C'est le point de départ. Décisions applicables : [architecture](../Docs
 
 Chaque story porte ses propres tests, dès la première. Exemples :
 
-**Aucun de ces tests ne nomme une carte.** À ce stade, ni la Herse ni l'Archer n'existent — ce sont des cartes, elles naîtront en JSON à l'Epic 3. Le plateau ne connaît que des **propriétés** : cette case bloque-t-elle le déplacement et pour qui · bloque-t-elle les rayons · que donne-t-elle à qui l'occupe. Les tests fabriquent donc leurs données à la main *(code en anglais, cf. `.claude/rules/language.md`)* :
+**Aucun de ces tests ne nomme une carte.** À ce stade, ni la Tour de guet ni l'Archer n'existent — ce sont des cartes, elles naîtront en JSON à l'Epic 3. Le plateau ne connaît que des **propriétés** : cette case barre-t-elle le passage — **et à qui** · bloque-t-elle les rayons · que coûte-t-elle · que donne-t-elle à qui l'occupe. Les tests fabriquent donc leurs données à la main *(code en anglais, cf. `.claude/rules/language.md`)* :
 
 ```ts
 const board = { c3: { blocksMovement: "enemies", blocksSight: false } };
 ```
 
-> **Bon indicateur :** si le **code du moteur** devait nommer une carte, ce serait le signe qu'il a des cartes en dur — précisément ce que l'ADR-05 interdit. Le test « la carte Herse déclare-t-elle bien ces propriétés ? » existera aussi, mais à l'Epic 3.
+> **Bon indicateur :** si le **code du moteur** devait nommer une carte, ce serait le signe qu'il a des cartes en dur — précisément ce que l'ADR-05 interdit. Le test « la carte Tour de guet déclare-t-elle bien ces propriétés ? » existera aussi, mais à l'Epic 3.
 >
-> **Précision du 2026-09-10 (constat 12 de la review 1.4).** Ce que cette règle interdit, c'est qu'un **nom de carte entre dans le moteur**. Elle n'interdit pas qu'un test *appelle* ses données d'essai `BARRICADE` ou `PORTCULLIS` : c'est une constante locale au fichier de test, et la nommer `TERRAIN_A` rendrait le test illisible sans rien protéger. Le contrôle qui compte est mécanique : **`packages/engine/src/` ne contient aucun nom de carte hors commentaire**, et c'est vérifiable d'un `grep`. La story 1.4 nomme ses fixtures ; le moteur, lui, ne connaît que `blocksMovement`, `blocksSight` et `moveCost`.
+> **Précision du 2026-09-10, après la relecture de la story 1.4.** Ce que cette règle interdit, c'est qu'un **nom de carte entre dans le moteur**. Elle n'interdit pas qu'un test *appelle* ses données d'essai `WALLED` ou `FORTRESS` : c'est une constante locale au fichier de test, et la nommer `TERRAIN_A` rendrait le test illisible sans rien protéger. *(Ces deux noms décrivent un sol, pas une carte — c'est justement pour ça qu'ils ont remplacé `BARRICADE` et `PORTCULLIS` le 2026-09-11.)* Le contrôle qui compte est mécanique : **`packages/engine/src/` ne contient aucun nom de carte hors commentaire**, et c'est vérifiable d'un `grep`. La story 1.4 nomme ses fixtures ; le moteur, lui, ne connaît que `blocksMovement`, `blocksSight` et `moveCost`.
 
 | Story | Ce qui se teste immédiatement |
 |---|---|
@@ -63,14 +63,14 @@ C'est le critère d'acceptation de l'ensemble, pas le premier test qu'on écrit.
 2. **§5.2** — le voleur : même type de filet, mais h6 occupée par un allié et non contrôlée → une fuite reste.
 3. **§4.4** — l'acculé : trois mêlées en f5, g3, g7 → zéro case de fuite et **pas** en échec.
 
-Plus : la Herse bloque l'ennemi et pas son propriétaire, la Barricade coupe un rayon, une unité posée sur une colline contrôle une case de plus.
+Plus : un terrain **barre la route à un camp et pas à l'autre** *(c'est ce qui oblige à un jeu de cases par camp, et non un seul)*, une forêt coupe un rayon, un marais coûte double, une unité posée sur une colline contrôle une case de plus.
 
 ## Stories
 
 - **1.1** — Le paquet `engine` : squelette TypeScript, tests, zéro dépendance
 - **1.2** — `SquareSet` : le plateau en `BigInt`
 - **1.3** — Les tables précalculées : voisines, rayons, cases entre deux cases
-- **1.4** — Le plateau et ses trois masques
+- **1.4** — Le plateau et ses trois questions
 - **1.5** — La notation textuelle d'une position *(remontée : elle rend tous les tests suivants lisibles)*
 - **1.6** — Les formes de portée et l'orientation
 - **1.7** — Le contrôle d'une unité, à partir de la case où elle se tient
@@ -81,4 +81,4 @@ Plus : la Herse bloque l'ennemi et pas son propriétaire, la Barricade coupe un 
 >
 > Le principe : pour chaque mat, **la même position à une case près qui n'en est pas un**. Un test qui ne montre que des mats ne prouve pas qu'on sait les distinguer.
 
-> **Ce que les couleurs (ADR-17) changent ici : rien.** Cette epic est de la géométrie pure — cases, ensembles, plateau, notation, portées, contrôle, échec. Aucune de ses stories ne connaît une carte, une couleur ou un cristal. Le troisième contenu d'une case, l'**objet** (PRD §3.1), s'ajoutera au `Board` comme une troisième carte de cases, **sans masque nouveau** et sans reprendre une ligne de ce qui est écrit — voir l'amendement de l'ADR-15.
+> **Ce que les couleurs (ADR-17) changent ici : rien.** Cette epic est de la géométrie pure — cases, ensembles, plateau, notation, portées, contrôle, échec. Aucune de ses stories ne connaît une carte, une couleur ou un cristal. Le troisième contenu d'une case, l'**objet** (PRD §3.1), s'ajoutera au `Board` comme une troisième carte de cases, **sans jeu de cases nouveau** et sans reprendre une ligne de ce qui est écrit — voir l'amendement de l'ADR-15.

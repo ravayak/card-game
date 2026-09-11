@@ -49,14 +49,23 @@ Tout le jeu consiste à **construire un filet géométrique** autour du héros a
 | | Ce que c'est | Exemples | Durée |
 |---|---|---|---|
 | **Une unité** | quelqu'un se tient là | héros, minion | tant qu'elle vit |
-| **Un terrain** | ce que la case **est** | marais, forêt, barricade, herse | permanent |
+| **Un terrain** | ce que la case **est** | marais, forêt, colline, tour de guet | permanent |
 | **Un objet** | ce que la case **cache** | cristal à ramasser, piège qui paralyse | **se déclenche une fois, puis disparaît** |
 
 Une unité peut se tenir dans une forêt qui cache un piège. Les trois ne se déduisent jamais l'un de l'autre.
 
 **Le terrain modifie qui passe et ce que ça coûte. L'objet se déclenche quand quelqu'un arrive, puis s'efface.** C'est cette différence-là qui les sépare, pas leur thème.
 
-**Le terrain** ne contrôle rien, donc ne mate jamais. Trois propriétés indépendantes, que nos cartes actuelles exercent déjà : **bloquer le déplacement** — et ce blocage peut être asymétrique, la Herse arrêtant l'ennemi mais pas son propriétaire · **bloquer les rayons**, et donc le contrôle · **coûter** plus qu'une case nue à qui y entre. Une mécanique plus riche (cases qui améliorent la portée de leur occupant) reste possible sans rien réécrire : voir [architecture.md](architecture.md) ADR-15.
+**Le terrain ne contrôle rien, donc il ne mate jamais.** Quatre choses qu'il peut faire, indépendantes les unes des autres :
+
+| Ce qu'un terrain peut faire | Exemple |
+|---|---|
+| **coûter** plus qu'une case nue | un marais |
+| **arrêter les rayons**, donc le contrôle | une forêt |
+| **donner quelque chose à son occupant** | une colline : +1 de portée |
+| **barrer le passage** — et ce blocage peut être **asymétrique** | une **forteresse** : les siens passent, l'ennemi non |
+
+**ACTÉ le 2026-09-11 — la Barricade et la Herse sont supprimées, la mécanique reste.** Sur un plateau de 8 × 8, une carte qui ferme une case était trop forte pour la place disponible. Mais **le blocage asymétrique reste au modèle** : c'est ce dont la **forteresse** — ou la citadelle, ou la tour — aura besoin. Elle laissera passer son camp, arrêtera l'autre, et donnera quelque chose à qui l'occupe. Sa forme exacte est à concevoir (§12).
 
 **Les objets** — **ACTÉ sur le principe, à concevoir (§12).** Deux usages d'emblée :
 
@@ -110,7 +119,14 @@ Ce seul principe distribue les rôles de toute la production de cartes : les tir
 Une case adjacente au héros est **fermée** si elle est :
 - hors du plateau, **ou**
 - occupée par une unité, **amie ou ennemie**, **ou**
+- **barrée par le terrain** pour son camp — une forteresse adverse, **ou**
 - contrôlée par une unité ennemie.
+
+*(La troisième cause a été ajoutée le 2026-09-11 : elle manquait, et le moteur annonçait des fuites que le plateau refusait ensuite.)*
+
+**Ces cases sont celles où le héros peut *fuir*. Tuer une unité adverse est un autre coup**, pas une fuite — il est listé au §4.3 parmi les façons de résoudre un échec. Une case occupée par un ennemi est donc bien **fermée** : le héros ne s'y réfugie pas, il peut seulement y aller en tuant ce qui s'y trouve, et **à son tour**.
+
+*(Précisé le 2026-09-11. Le §4.2 et le §4.3 semblaient se contredire ; ils parlent de deux coups différents.)*
 
 **ACTÉ** — Les unités amies ferment les cases. Le mat du couloir des échecs existe donc ici : **ta propre garde peut devenir ton cercueil**. C'est un piège tactique voulu, pas un effet de bord.
 
@@ -119,7 +135,7 @@ Une case adjacente au héros est **fermée** si elle est :
 C'est la règle des échecs, mot pour mot : un roi en échec par une tour ne peut pas reculer sur la ligne d'échec, et tous les moteurs la mettent en œuvre en **retirant le roi** avant de calculer ses cases.
 
 ```
- 6   .  .  ×      h6 est couverte : le rayon traverse la case du héros
+ 6   .  .  ×      h6 est contrôlée : le rayon traverse la case du héros
  5   .  .  ♚  ←   échec
  4   .  .  ×
  3   .  .  A      l'archer, orienté au nord
@@ -145,7 +161,9 @@ Si l'échec persiste à la fin de son tour, le héros meurt. **Partie terminée.
 1. **Fin du tour de l'attaquant** — le moteur vérifie si le défenseur dispose d'au moins une résolution pendant son tour à venir : déplacements, activations, traits passifs de classe, **et sorts en main** (s'il a la carte, les cristaux et une cible légale). **Aucune → mat, partie terminée.** Le défenseur ne joue pas.
 2. **Fin du tour du défenseur** — s'il est encore en échec, il meurt. Il avait des issues et ne les a pas prises, ou a fait un pari.
 
-Un sort d'échappatoire ne compte que **s'il est en main au moment où le moteur cherche**. Le Voleur dont la Substitution dort encore dans le deck est maté comme n'importe qui — c'est ce qui rend l'invariant n°2 (§10) mécaniquement vrai. Et seul le moteur, qui voit les deux mains, peut prononcer le mat : l'attaquant, lui, ne peut jamais en être sûr. C'est l'information cachée à l'œuvre.
+**Avoir la carte ne suffit pas : il faut la jouer, à son tour, et pouvoir la payer.** Le pouvoir de classe est en main dès le premier tour (invariant n°2, §10), donc ce n'est jamais la carte qui manque — ce sont les **cristaux**, ou le tour qu'on n'a pas pris pour s'en servir. Le Voleur qui ne joue pas sa Substitution est maté comme n'importe qui, et **c'est vrai de toutes les classes**. **Et l'attaquant peut le calculer, comme aux échecs.** Le pouvoir de classe est connu des deux joueurs dès le premier tour, les cristaux de chacun sont visibles, le plateau aussi : A voit donc si B a de quoi payer sa sortie. Un B à sec a des coups **parfaitement prévisibles**.
+
+Ce qui reste caché, c'est le **reste de la main** — les cartes piochées, qui peuvent elles aussi résoudre un échec en interposant une unité ou en tuant le menaçant. L'attaquant sait donc si l'échappatoire de classe est payable ; il ne sait pas ce que la pioche a donné.
 
 **ACTÉ — Rester sur place n'est jamais une échappatoire.** Un héros en échec qui ne résout rien meurt à la fin de **son propre** tour, pas au tour suivant. Il ne voit même pas rejouer l'adversaire.
 
@@ -154,7 +172,8 @@ Un sort d'échappatoire ne compte que **s'il est en main au moment où le moteur
 Ce cadrage est plus lisible que la règle d'échecs (« coup illégal ») et donne exactement le même résultat. Il a un avantage décisif : il laisse au défenseur **un tour complet, cristaux et cartes compris**, ce qui donne aux sorts de classe la place de s'exprimer.
 
 - **ACTÉ** — Le héros ne peut jamais terminer son déplacement sur une case contrôlée par l'ennemi. L'interface doit le refuser, pas le punir.
-- **ACTÉ** — Le héros peut capturer une unité ennemie adjacente. L'attaquant doit donc **défendre** la pièce qui donne l'échec, comme aux échecs.
+- **ACTÉ** — Le héros peut tuer une unité ennemie adjacente et prendre sa place, **à son tour**. Ce n'est pas un privilège : **toute unité fait ça**, chacune à la portée de sa carte. Ça coûte une activation, comme le reste.
+- **ACTÉ — il n'existe pas de pièce « défendue ».** Aux échecs, un pion qui couvre une case en diagonale interdit au roi d'y prendre. Ici, rien de tel : la question ne se pose pas. **À prévoir** : une carte pourra un jour protéger une unité de cette façon, et le modèle doit pouvoir l'accueillir sans être repris.
 
 ### 4.4 Pas de pat — mais un état « acculé »
 
@@ -218,9 +237,9 @@ Au centre du plateau, ces deux mêmes unités n'auraient fermé que 5 fuites sur
 
 On différencie donc par la **forme**, les **immunités** et les **conditions** :
 
-- **Guerrier** — il est le seul héros autorisé à **terminer son déplacement sur une case contrôlée**. Il ne fuit pas, il **charge** : il entre volontairement en échec. Mais l'échec se constate à la fin de **son propre** tour (§4.3) — il doit donc le résoudre dans la foulée, avec sa seconde activation ou avec des cristaux, sinon il meurt sans même avoir vu rejouer l'adversaire. Charger engage **tout le reste du tour**. C'est une prise de tempo brutale, pas une porte de sortie : il n'est pas immatable, il est **plus cher à mater**. Trait secondaire : **immunisé au déplacement forcé** (voir la poussée du Chasseur, §9).
+- **Guerrier** — il est le seul héros autorisé à **traverser une case contrôlée et à y terminer son déplacement**. Il ne traverse en revanche **jamais** une case où quelqu'un se tient : ce n'est pas un passe-muraille, il accepte seulement d'être menacé. Il ne fuit pas, il **charge** : il entre volontairement en échec. Mais l'échec se constate à la fin de **son propre** tour (§4.3) — il doit donc le résoudre dans la foulée, avec sa seconde activation ou avec des cristaux, sinon il meurt sans même avoir vu rejouer l'adversaire. Charger engage **tout le reste du tour**. C'est une prise de tempo brutale, pas une porte de sortie : il n'est pas immatable, il est **plus cher à mater**. Trait secondaire : **immunisé au déplacement forcé** (voir la poussée du Chasseur, §9).
 - **Voleur** — il **échange sa case avec une unité amie adjacente**. Ses propres troupes ne le mettent donc **jamais** en cage : seules les cases **contrôlées** l'enferment.
-- **Mage** — déplacement ordinaire ; il traverse en revanche **ses propres murs**. Sa vraie mobilité est ailleurs : le Clignotement (§9), une carte, dépensée une fois.
+- **Mage** — déplacement ordinaire ; il traverse en revanche **ses propres murs**. Sa vraie mobilité est ailleurs : le Clignotement (§9), son pouvoir de classe — en main toute la partie, mais cher, et plus cher encore au second usage (invariant n°2, §10).
 - **Chasseur** — son **second déplacement du tour est gratuit s'il recule** (s'il s'éloigne de toute unité ennemie). Il décroche mieux que les autres sans jamais avancer plus vite.
 - **Prêtre** — déplacement ordinaire. Son trait ne le déplace pas, il **marque le sol** : quand une de ses unités meurt, **la case reste consacrée jusqu'à son prochain tour**, et ses cartes de retour peuvent y ramener quelqu'un. Sa sortie n'existe donc que **là où l'adversaire a tué** — plus le filet est propre, plus il a de matière.
 - **Druide** — déplacement ordinaire. Son trait ne le déplace pas non plus : **une fois par tour, il pose une créature adjacente à l'un de ses minions** au lieu de son camp. Il fait pousser un bloqueur là où il a déjà quelqu'un.
@@ -284,7 +303,7 @@ Pour le mater aussi, le **camp bas** doit **contrôler h6** — une mêlée en *
 ## 6. Les unités
 
 - **ACTÉ — il existe un plafond d'unités simultanées par camp, héros compris. OUVERT — sa valeur.** Aucun chiffre n'a été arrêté : ce qui est décidé, c'est qu'un plafond existe et qu'il est **indépendant des cristaux** — sans lui, la fin de partie se transforme en cohue et le rythme s'effondre. L'ordre de grandeur se lit sur le stock d'installation (§7.2) : à ~18 cristaux l'unité, 100 en achètent 5 à 6 ; il faut ensuite laisser de la place aux renforts invoqués en cours de partie. Le chiffre se calera sur table (§12), et **aucun document ne doit en afficher un tant qu'il n'est pas tranché**.
-- **Il n'y a pas de vitesse standard.** Le héros se déplace d'1 case ; **chaque unité porte la sienne**, de 0 à 4 selon la carte (voir le [catalogue gris](cartes-communes.md)). Certaines se déplacent de façon particulière (saut type cavalier).
+- **Il n'y a pas de vitesse standard.** Le héros se déplace d'1 case ; **chaque unité porte la sienne**, de 0 à 4 selon la carte (voir [cartes-communes.md](cartes-communes.md)). Certaines se déplacent de façon particulière (saut type cavalier).
 - **ACTÉ — Équilibrage par le rôle, pas par les chiffres.** Chaque unité a une faiblesse structurelle : le garde ne peut pas attaquer, la rapide est fragile, la puissante est lente.
 - **ACTÉ — Une activation = une attaque = une cible.** Tout l'équilibre du jeu repose là-dessus : c'est ce qui fait qu'**occuper coûte moins cher que tuer**, et donc qu'une unité bon marché peut taxer le tour d'une créature bien plus chère (§6.4).
 - **ACTÉ — Une créature invoquée n'est pas active le tour de son arrivée.** Elle ne peut ni se déplacer ni attaquer. **Mais sa zone de contrôle est active immédiatement** : elle contrôle ses cases dès qu'elle se pose. Elle paye donc son prix sans devenir un outil d'assassinat.
@@ -324,7 +343,7 @@ Dans les règles de base, « contrôler » et « tuer » sont la même portée. 
 | **Piquier** (l'étalon) | oui | oui | oui |
 | **Reine** | oui | **oui** | **non** — les minions traversent sa zone ; elle n'existe que pour menacer un héros |
 | **Pavois** | **oui** | non | non — un corps pur, qui arrête les rayons et rien d'autre |
-| **Herse** (terrain) | **oui** | non | non — et elle ne bouge jamais et ne meurt pas |
+| **Tour de guet** (terrain) | non | non | non — elle ne fait que **donner +2 de portée** à qui s'y tient |
 | **Bourreau** | oui | une seule case | **oui**, même à travers l'armure |
 
 Méthode pour inventer une carte : se demander **laquelle des trois on lui retire**.
@@ -415,7 +434,7 @@ C'est la séparation qui rend le jeu lisible : **le plateau s'ouvre incolore, l'
 
 **ACTÉ — Il pose ensuite celles qu'il veut, et garde les autres en main.** Les cartes posées à l'installation forment son armée de départ. Celles qu'il conserve restent jouables **à n'importe quel moment** de la partie.
 
-**ACTÉ — Poser à l'installation est gratuit ; jouer une carte grise gardée coûte des cristaux** (`cristaux ≈ prix / 7`, colonne du catalogue), de **n'importe quelle couleur**. Sans ce coût, garder serait toujours supérieur à poser — même prix, mais en voyant d'abord ce que fait l'adversaire — et la phase d'installation ne servirait plus à rien. L'arbitrage réel est donc : **s'engager tout de suite gratuitement, ou garder de la souplesse et la payer plus tard.** Une carte gardée arrive en outre **inerte** (§6), au fond de son camp.
+**ACTÉ — Poser à l'installation est gratuit ; jouer une carte grise gardée coûte des cristaux** (`cristaux ≈ prix / 7`, colonne de [cartes-communes.md](cartes-communes.md)), de **n'importe quelle couleur**. Sans ce coût, garder serait toujours supérieur à poser — même prix, mais en voyant d'abord ce que fait l'adversaire — et la phase d'installation ne servirait plus à rien. L'arbitrage réel est donc : **s'engager tout de suite gratuitement, ou garder de la souplesse et la payer plus tard.** Une carte gardée arrive en outre **inerte** (§6), au fond de son camp.
 
 - **ACTÉ** — Les cartes communes est **partagé par toutes les classes**. C'est le meilleur allié de l'équilibrage en solo : la grammaire de la menace est universelle, apprise une fois, valable partout.
 - **ACTÉ** — Chaque case classe × couleur a **aussi** ses propres créatures. Introduites **une par une**, et **après** que le gris a prouvé que le mat est fun.
@@ -620,8 +639,12 @@ Règles à ne jamais enfreindre en créant une carte. Chacune ferme un trou iden
 1. **Toute échappatoire a une géométrie et un coût.**
    Une classe dont la fuite est inconditionnelle est immatable, donc casse le jeu. Le mage ne se téléporte pas « ailleurs » mais **à 3 cases** — son anneau d'arrivée est lui-même matable. Le voleur a besoin d'une **unité amie** pour échanger — cette unité est visible, donc tuable ou repoussable. Contre un mage on mate par le contrôle du territoire ; contre un voleur on s'occupe d'abord de ses minions.
 
-2. **Les échappatoires sont des cartes, pas des pouvoirs permanents.**
-   Tirées au hasard, payées en cristaux, dépensées une fois. Le mage qui a brûlé son clignotement au tour 4 n'en a plus au tour 9. Une grande partie du jeu consiste à **forcer l'adversaire à dépenser sa sortie, puis mater**.
+2. **L'échappatoire est le pouvoir de classe du héros, et il se paye.**
+   Ce n'est **pas** une carte tirée au hasard : le joueur l'a **en main dès le premier tour et toute la partie**. Ce qui la borne n'est donc pas la pioche, c'est le **prix** — très élevé — et le fait qu'un second usage coûte encore plus cher.
+
+   La conséquence est que **le mat n'arrive pas quand l'adversaire n'a plus la carte, mais quand il ne peut plus la payer.** Une grande partie du jeu consiste à **le forcer à dépenser**, puis à frapper pendant qu'il est à sec.
+
+   **OUVERT** — le prix exact, la façon dont un second usage renchérit, et si le pouvoir est **passif** *(il se déclenche seul)* ou **joué** *(le joueur décide)*. Voir §12.
 
 3. **Aucune carte ne crée une menace mortelle dans le tour où elle est jouée.** (§7.4)
 
@@ -702,6 +725,13 @@ Fin de son tour, échec non résolu. **Mat.** Partie terminée en 12 tours, envi
 - **Classes ou peuples** — la structure retenue (cartes communes + créatures et sorts par case classe × couleur) permet de trancher plus tard. Une classe qui marche peut devenir un peuple en recevant des unités ; l'inverse est impossible.
 - **UI de signalement des menaces** — indispensable, et c'est un gros poste. Comment montrer les cases contrôlées sans noyer le plateau de rouge ? Piste : n'afficher que le contrôle **au voisinage du héros**, et les rayons à la demande.
 - **Le pouvoir de héros** — existe-t-il ? Et s'il existe, dépend-il de la classe seule, ou aussi de la couleur dominante ?
+- **Survivre une fois à un mat** — **ACTÉ que les pouvoirs de héros se jouent à son propre tour** : le mage se téléporte, le voleur échange sa place, le druide fait pousser un bloqueur. Aucune fenêtre de réponse n'est nécessaire pour ça, et il n'y en a pas.
+
+  Ce qui reste ouvert est plus étroit : **un effet qui se déclenche quand le héros est attaqué et lui laisse un tour de survie**, une fois dans la partie. Deux choses à trancher :
+
+  1. **Le prix.** L'invariant n°1 (§10) interdit l'échappatoire inconditionnelle. Une immunité doit donc coûter — une carte dépensée, une fois par partie, et rien d'autre.
+  2. **Ce qui la borne, c'est le prix.** Le moteur essaie tout ce que le défenseur pourrait faire, **traits passifs de classe et cartes en main compris** (§4.3) : il trouverait l'immunité dans les deux cas. Ce qui la rend acceptable est l'invariant n°2 — elle est toujours là, mais **elle se paye**, et un second usage coûte plus cher. Gratuite, elle sauverait le héros à chaque fois et l'invariant n°1 tomberait.
+- **La forteresse** — une **citadelle** ou une **tour** qui laisse passer son camp, arrête l'autre, et donne quelque chose à qui l'occupe. Retenue sur le principe le 2026-09-11, forme à concevoir : ce qu'elle donne *(de la portée ? une protection contre les tirs ?)*, et à quel prix. C'est elle qui reprendra le blocage asymétrique de l'ancienne Herse.
 - **Nom du jeu.**
 
 ---

@@ -1,6 +1,6 @@
-# Les cartes communes — catalogue des cartes
+# Les cartes communes
 
-> Catalogue **vivant** des **cartes communes** : les seules cartes que toutes les classes partagent, achetées avec le **stock de cristaux gris** de l'installation (§7.2 du [PRD](PRD.md)). Elles ne se piochent jamais.
+> La liste **vivante** des **cartes communes** : les seules cartes que toutes les classes partagent, achetées avec le **stock de cristaux gris** de l'installation (§7.2 du [PRD](PRD.md)). Elles ne se piochent jamais.
 > Les **règles** vivent dans le [PRD](PRD.md) ; ce document ne contient que du **contenu ajustable**. À terme, il devient la définition des cartes en données (une carte = un objet JSON).
 > Statut de chaque famille indiqué en tête de section. **PROPOSITION** = non validé, sujet à coupe.
 
@@ -16,11 +16,11 @@ La formule n'est pas une vérité, c'est une discipline : elle oblige à justifi
 
 **Stock d'installation : 100 cristaux gris**, disponibles au seul tour d'installation et perdus ensuite. **Plafond d'unités sur le plateau, héros compris : *non fixé* — voir [PRD §6](PRD.md#6-les-unités).**
 
-> ⚠️ **Ce catalogue est les cartes communes** *(anciennement « set commun »)*. C'est le **seul** pool partagé par toutes les classes. Il donne du **volume** — des corps, du blocage, du retrait simple — et **jamais d'identité** : pas de résurrection, pas de sacrifice, pas de croissance. Ces verbes appartiennent aux couleurs et n'en sortent pas (PRD §7.1, ADR-17).
+> ⚠️ **Ce fichier porte les cartes communes** *(anciennement « set commun »)*. C'est le **seul** pool partagé par toutes les classes. Il donne du **volume** — des corps, du blocage, du retrait simple — et **jamais d'identité** : pas de résurrection, pas de sacrifice, pas de croissance. Ces verbes appartiennent aux couleurs et n'en sortent pas (PRD §7.1, ADR-17).
 >
 > Il ne se pioche **jamais** : il s'achète à l'installation, en une fois.
 
-> **Le nom français est une traduction, pas la donnée.** Chaque carte porte son **`id` anglais** à côté de son nom : c'est lui qui partira en JSON à l'Epic 3, et lui seul est stable. « Archer » et « Herse » vivront dans un fichier de traduction ([règle de langue](../.claude/rules/language.md)). **Une carte ajoutée ici sans son `id` est incomplète.**
+> **Le nom français est une traduction, pas la donnée.** Chaque carte porte son **`id` anglais** à côté de son nom : c'est lui qui partira en JSON à l'Epic 3, et lui seul est stable. « Archer » et « Tour de guet » vivront dans un fichier de traduction ([règle de langue](../.claude/rules/language.md)). **Une carte ajoutée ici sans son `id` est incomplète.**
 
 **Comment ces cartes entrent en jeu.** Les cristaux gris **achètent les cartes**, pas des unités déjà posées. Au tour d'installation, le joueur dépense son stock, obtient ses cartes, puis **pose celles qu'il veut** dans son camp — c'est son armée de départ. **Celles qu'il ne pose pas restent en main** et sont jouables à tout moment.
 
@@ -152,41 +152,35 @@ Ses contres : chaque rayon se bloque avec **un seul corps** ; elle ne tue rien ;
 
 ## Famille 4 — Le terrain · **PROPOSITION**
 
-Des cartes qui ne sont pas des créatures. Elles n'utilisent que la première des trois choses qu'une unité fait (PRD §6.2) : **prendre une place**. Elles arrêtent les rayons et ferment des cases, mais ne contrôlent rien et ne tuent rien.
+Des cartes qui ne sont pas des créatures. Un terrain peut **coûter** plus qu'une case nue, **arrêter les rayons**, **donner** quelque chose à qui s'y tient, ou **barrer le passage** — et ce dernier blocage peut être asymétrique, laissant passer un camp et pas l'autre.
 
 > **Le terrain ne contrôle rien, donc il ne peut jamais mater.** C'est la seule famille sûre par construction.
 
-> **Une règle de terrain doit se déduire de l'objet.** Si l'on doit inventer une exception pour l'équilibrer, c'est que l'objet est mal choisi. La Barricade est pleine, elle arrête donc aussi les flèches ; la Herse est une grille, on tire à travers.
-
-| | **Barricade** | **Herse** |
-|---|---|---|
-| Ses propres minions et son héros | **bloqués** | **passent** |
-| Les ennemis | bloqués | bloqués |
-| Les rayons | **coupés** | passent |
+> **Une règle de terrain doit se déduire de l'objet.** Si l'on doit inventer une exception pour l'équilibrer, c'est que l'objet est mal choisi.
 
 | Carte · `id` | Prix | En main | Ce que c'est |
 |---|---|---|---|
-| **Barricade** `barricade` | **8** | 1 | Un mur plein. Bloque tout, rayons compris, amis comme ennemis. Max 2 |
-| **Herse** `portcullis` | **10** | 2 | Une grille. **Les siens la traversent, héros compris.** Pas les ennemis. Les rayons passent dans les deux sens. Max 2 |
 | **Tour de guet** `watchtower` | **12** | 2 | Une plateforme. L'unité qui s'y tient gagne **+2 de portée**. N'occupe rien, ne bloque rien |
-| **Sapeur** `sapper` | **14** | 2 | Unité, ne se bat pas. Une fois par partie, **érige une Barricade** sur une case adjacente vide |
 
-Trois traits communs à tout le terrain : **ça ne contrôle rien** (donc ça ne mate jamais), **ça ne meurt pas**, et **ça ne compte pas dans le plafond d'unités**. Posable uniquement dans son propre camp — sauf via le Sapeur.
+Trois traits communs à tout le terrain : **ça ne contrôle rien** (donc ça ne mate jamais), **ça ne meurt pas**, et **ça ne compte pas dans le plafond d'unités**. Posable uniquement dans son propre camp.
 
 **Notes de conception**
 
-- **La Barricade protège du contrôle mais immobilise ; la Herse laisse circuler mais ne protège de rien.** C'est ça qui les équilibre, et ça tient au cœur du jeu : **ce qui mate n'est pas les corps, c'est le contrôle.** Une Herse plantée devant son héros ne le sauve pas une seconde — le rayon de l'Archer adverse la traverse et continue de fermer les cases derrière. Elle canalise les déplacements, elle ne défend pas.
-- La **Barricade** coupe le rayon, mais elle enferme son propriétaire exactement comme le ferait un garde. Double tranchant honnête, sans exception inventée.
-- Le **Sapeur** est le seul moyen de poser du terrain **hors de son camp**. Il doit marcher jusque-là, lentement et sans défense : le mur qu'il construit était donc visible venir, et l'invariant d'anticipation (PRD §7.4) tient.
 - La **Tour de guet** est statique : le tireur doit venir à elle, ce qui l'immobilise. Elle échange de la portée contre de la liberté.
+- **À concevoir** : un terrain qui **protège** son occupant — une citadelle, une tour. Retenu sur le principe, forme ouverte : de quoi protège-t-il, et à quel prix ([PRD §12](PRD.md)).
 
----
+> ### ⛔ La Barricade, la Herse et le Sapeur sont supprimés — 2026-09-11
+>
+> Un terrain qui ferme physiquement une case est **trop fort sur 8 × 8** : il n'y a pas assez de place pour qu'un mur soit une décision plutôt qu'une sentence. Le **Sapeur** part avec eux : son seul pouvoir était d'ériger une Barricade.
+>
+> **Mais la mécanique reste**, et c'est la différence avec une suppression pure : le blocage **asymétrique** — laisser passer son camp, arrêter l'autre — sera repris par la **forteresse**, à concevoir. Le moteur la garde donc en état de marche.
 
 ## Journal des décisions
 
 - **2026-09-04** — Création du document. Barème et vocabulaire des portées arrêtés. Familles 1 (tireurs), 2 (corps) et 3 (cour) proposées.
 - **2026-09-04** — Renommages : **Sentinelle → Archer**, **Guetteur → Bastion**, **Limier → Éclaireur**. En découle le principe *un nom de carte doit dire ce que la carte fait*. Tourelle écartée (doublon de l'Archer).
 - **2026-09-04** — **Dame de compagnie** supprimée. **Reine** revue à la hausse : 8 directions portée 3, 24 cases, 48 points — elle était sous-payée face au Hallebardier.
-- **2026-09-04** — Famille 4 (terrain) arrêtée : **Barricade** (mur plein, bloque tout y compris les rayons) et **Herse** (grille : les siens passent, héros compris ; les rayons passent). Rempart et Poterne supprimés — c'étaient ces deux cartes sous d'autres noms. Principe retenu : *une règle de terrain doit se déduire de l'objet*. **Pool gris complet : 20 cartes.**
+- **2026-09-04** — Famille 4 (terrain) arrêtée : **Barricade** (mur plein, bloque tout y compris les rayons) et **Herse** (grille : les siens passent, héros compris ; les rayons passent). Rempart et Poterne supprimés — c'étaient ces deux cartes sous d'autres noms. Principe retenu : *une règle de terrain doit se déduire de l'objet*. **En tout : 20 cartes.**
+- **2026-09-11** — **Barricade, Herse et Sapeur supprimés.** Un terrain qui ferme physiquement une case est trop fort sur 8 × 8. **En tout : 17 cartes.** Le **blocage asymétrique reste au moteur** : c'est la **forteresse** — citadelle, tour — qui le reprendra, en laissant passer son camp et en donnant quelque chose à qui l'occupe. À concevoir.
 - **2026-09-04** — Les points **achètent des cartes**, pas des unités posées. On pose ce qu'on veut à l'installation (gratuit), on garde le reste en main (payé en cristaux plus tard). Les cartes communes ne se pioche pas ; seules les cartes de classe se piochent.
 - **2026-09-04** — Le **Pavois** perd l'échange de case avec le héros : doublon avec le trait signature du Voleur. Il devient **insensible aux tirs**. En découle le principe « les cartes communes ne résout jamais la tension centrale du jeu ».

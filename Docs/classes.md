@@ -1,6 +1,6 @@
 # Les classes — kits de sorts
 
-> Catalogue **vivant** des cartes de classe. Les **règles** vivent dans le [PRD](PRD.md), les cartes communes dans [cartes-communes.md](cartes-communes.md).
+> La liste **vivante** des cartes de classe. Les **règles** vivent dans le [PRD](PRD.md), les cartes communes dans [cartes-communes.md](cartes-communes.md).
 > Le deck piochable ne contient **que des cartes de classe** : les cartes communes s'achète en cristaux gris à l'installation et ne se pioche jamais (PRD §7.3).
 > ## ⛔ Ces kits ne sont pas un chantier ouvert
 >
@@ -12,7 +12,7 @@
 
 > **PROPOSITION** = non validé. Le **premier palier** ne retient que **Chasseur** et **Mage**, sans couleurs et **sans créature de classe** — uniquement des sorts. Le **second palier** ouvre la grille classe × couleur avec **Prêtre** et **Druide** (PRD §13).
 
-> **Le nom français est une traduction, pas la donnée.** Chaque carte porte son **`id` anglais** à côté de son nom : c'est lui qui partira en JSON à l'Epic 3, et lui seul est stable. « Archer » et « Herse » vivront dans un fichier de traduction ([règle de langue](../.claude/rules/language.md)). **Une carte ajoutée ici sans son `id` est incomplète.**
+> **Le nom français est une traduction, pas la donnée.** Chaque carte porte son **`id` anglais** à côté de son nom : c'est lui qui partira en JSON à l'Epic 3, et lui seul est stable. « Archer » et « Piquier » vivront dans un fichier de traduction ([règle de langue](../.claude/rules/language.md)). **Une carte ajoutée ici sans son `id` est incomplète.**
 
 ---
 
@@ -41,7 +41,7 @@ Valeurs de départ : **20 cartes**, **2 exemplaires maximum** par sort. Main de 
 
 ## Deux plafonds que rien ne dépasse
 
-Ces deux-là sont **actés** dans le PRD, et aucune carte de ce catalogue ne les franchit — je l'ai vérifié carte par carte :
+Ces deux-là sont **actés** dans le PRD, et aucune carte de ce fichier ne les franchit — je l'ai vérifié carte par carte :
 
 - **L'armure totale est plafonnée à 2**, toutes sources confondues (PRD §6.2). Au-delà, on empile et les points de vie reviennent par la fenêtre. *Bois dur*, *Symbiose* et *Gardien du bosquet* s'y arrêtent.
 - **La portée maximale d'un rayon est de 4 cases** (PRD §4.1). Une carte qui donne de la portée ne fait jamais dépasser ce plafond — ni *Croissance*, ni *Saison*, ni *Ramure*, ni *Œil du chasseur*, ni *Pacte*.
@@ -86,7 +86,7 @@ Corollaire pour les cartes cachées : **une carte jouée depuis la main peut co�
 | Sort · `id` | Coût | Effet |
 |---|---|---|
 | **Dissipation** `dispel` | 2 | Annule le contrôle d'une unité ennemie jusqu'à la fin de ton tour |
-| **Mur de force** `force-wall` | 2 | Une **Barricade temporaire** (2 tours) sur une case vide adjacente à une de tes unités |
+| **Mur de force** `force-wall` | 2 | Une case vide adjacente à une de tes unités devient **infranchissable et opaque** pendant 2 tours : personne n'y entre, aucun rayon ne la traverse. **Le Mage seul traverse les siens** *(trait de classe, PRD §5.1)* |
 | **Chaînes de givre** `frost-chains` | 2 | Une unité ennemie ne peut pas être activée au prochain tour adverse |
 | **Permutation** `swap` | 3 | Échange les positions de **deux de tes unités**, n'importe où sur le plateau |
 | **Foudre** `bolt` | 3 | Tue une unité à portée 4, **sans ligne de vue** |
@@ -196,9 +196,9 @@ Le nombre et la portée montent avec le temps.
 
 **Notes de conception**
 
-- **La croissance de portée est le levier le plus dangereux du jeu** : la portée fait le contrôle, le contrôle fait le mat, et l'invariant n°6 dit que *la surface totale menacée est le cadran d'équilibrage*. **Croissance**, **Saison** et **Vieille souche** sont donc les trois cartes à surveiller avant toutes les autres, et les seules du catalogue à modifier une caractéristique **définitivement**. Elles butent toutes les trois sur le plafond de 4 — ce qui veut dire qu'elles valent beaucoup sur un piquier à portée 1 et rien du tout sur un archer déjà à 4. **C'est ce qui les rend jouables** : leur puissance dépend de la cible, pas du nombre de tours.
+- **La croissance de portée est le levier le plus dangereux du jeu** : la portée fait le contrôle, le contrôle fait le mat, et l'invariant n°6 dit que *la surface totale menacée est le cadran d'équilibrage*. **Croissance**, **Saison** et **Vieille souche** sont donc les trois cartes à surveiller avant toutes les autres, et les seules de ce fichier à modifier une caractéristique **définitivement**. Elles butent toutes les trois sur le plafond de 4 — ce qui veut dire qu'elles valent beaucoup sur un piquier à portée 1 et rien du tout sur un archer déjà à 4. **C'est ce qui les rend jouables** : leur puissance dépend de la cible, pas du nombre de tours.
 - **Le vert n'a pas de sortie de secours.** Un Druide mono-vert compte sur son trait et sur **Pousse** à 1 — c'est peu cher, et c'est voulu : la vraie condition, c'est **d'avoir un minion au bon endroit**, ce qui se prépare plusieurs tours à l'avance. Même logique que le Voleur (§5.2).
-- **Ronces** est la seule carte du catalogue qui contrôle des cases **sans unité**. À surveiller : c'est exactement le genre d'effet que la frontière du §7.4 borde — il est acceptable parce que l'unité qui meurt était **visible et bien placée** depuis des tours.
+- **Ronces** est la seule carte de ce fichier qui contrôle des cases **sans unité**. À surveiller : c'est exactement le genre d'effet que la frontière du §7.4 borde — il est acceptable parce que l'unité qui meurt était **visible et bien placée** depuis des tours.
 
 ---
 

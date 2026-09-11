@@ -2,12 +2,12 @@
 
 > **Source de vérité** pour tous les choix techniques du projet. Une section par décision, façon ADR : *décision · pourquoi · ce qu'on a écarté*.
 > **ACTÉ** = stable · **OUVERT** = à trancher, avec ses critères et la phase où on tranche.
-> Le *jeu* est décrit dans [PRD.md](PRD.md), le catalogue dans [cartes-communes.md](cartes-communes.md) et [classes.md](classes.md). L'étude qui fonde plusieurs choix ci-dessous : [../planning-artifacts/etude-lichess.md](../planning-artifacts/etude-lichess.md).
+> Le *jeu* est décrit dans [PRD.md](PRD.md), les cartes dans [cartes-communes.md](cartes-communes.md) et [classes.md](classes.md). L'étude qui fonde plusieurs choix ci-dessous : [../planning-artifacts/etude-lichess.md](../planning-artifacts/etude-lichess.md).
 > Le document « Concevoir un Hearthstone 2 » est une **recherche** : ce qu'il liste (Phaser, PixiJS…) sont des options envisagées, pas des décisions. Les décisions sont ici.
 
 ---
 
-## Vue d'ensemble
+## Tout le document en un coup d'œil
 
 ```
 ┌──────────────────────────────────────────────────────────┐
@@ -213,11 +213,11 @@ supabase/migrations ──────────────────► le
 
 Le premier moment est une **preuve**, le second une **sanction**. L'un annonce « mat », l'autre punit l'erreur.
 
-**Ce que la recherche prend en compte.** *Tout* ce que le défenseur pourrait faire pendant son tour : ses déplacements, ses activations, ses **traits passifs de classe** (l'échange adjacent du Voleur, la charge du Guerrier), et ses **sorts en main** — s'il a la carte, les cristaux, et une cible légale. Un sort d'échappatoire ne sert que **joué à son tour** : s'il n'est pas en main au moment où le moteur cherche, il n'existe pas pour la recherche, et le mat est prononcé. C'est ce qui rend l'invariant n°2 du PRD (*les échappatoires sont des cartes, dépensées une fois*) mécaniquement vrai.
+**Ce qu'on essaie, en cherchant un mat.** *Tout* ce que le défenseur pourrait faire pendant son tour : ses déplacements, ses activations, ses **traits passifs de classe** (l'échange adjacent du Voleur, la charge du Guerrier), et ses **sorts en main** — s'il a la carte, les cristaux, et une cible légale. Un sort d'échappatoire ne sert que **joué à son tour**, et il faut pouvoir le payer : le pouvoir de classe est en main toute la partie (invariant n°2 du PRD), donc ce n'est jamais la carte qui manque, ce sont les **cristaux**. Un défenseur à sec n'a plus de résolution, et le mat est prononcé.
 
 **Information cachée.** Seul le moteur, qui voit les deux mains, peut prononcer le mat. L'attaquant ne peut jamais en être certain — il ne sait pas ce que le défenseur a en main. C'est voulu : c'est l'information cachée du PRD, et c'est ce qui distingue notre mat de celui des échecs sans en changer la logique.
 
-**Pourquoi.** Un moteur d'échecs ne constate pas l'échec : `checkmate = check && legalMoves.isEmpty`. Sans la recherche, on ne peut ni annoncer « mat », ni terminer la partie sans faire jouer un tour perdu d'avance, ni montrer les issues, ni avoir une IA. La recherche est de profondeur 1 et minuscule ; comme aux échecs, on n'énumère que les **évasions**. Son vrai coût est la **complétude** — d'où ADR-05.
+**Pourquoi.** Un moteur d'échecs ne constate pas l'échec : `checkmate = check && legalMoves.isEmpty`. Sans essayer un par un les coups du défenseur, on ne peut ni annoncer « mat », ni terminer la partie sans faire jouer un tour perdu d'avance, ni montrer les issues, ni avoir une IA. On n'essaie qu'**un seul coup d'avance**, et seulement ceux qui pourraient le sauver. Son vrai coût est la **complétude** — d'où ADR-05.
 **Écarté.** Évaluer le mat après chaque activation de l'attaquant plutôt qu'en fin de tour (ambigu : sa seconde activation peut encore changer la position) ; une recherche plus profonde (inutile, la règle est à un tour).
 ---
 
@@ -264,36 +264,42 @@ Le vrai obstacle n'est pas là : modéliser, gréer et animer un personnage 3D p
 
 ---
 
-## ADR-15 · Le terrain : une couche de premier rang, trois masques distincts — **ACTÉ** (mécaniques riches repoussées)
+## ADR-15 · Le terrain : une couche de premier rang, trois questions distinctes — **ACTÉ** (mécaniques riches repoussées)
 
-**Contexte.** Les cartes communes contient déjà du terrain (Barricade, Herse, Tour de guet). Une mécanique plus riche est envisagée **plus tard** — cases qui abîment, qui améliorent, qui coûtent double, tuiles de ressource. On ne l'implémente pas, on fait en sorte qu'elle n'exige aucune réécriture.
+**Contexte.** Les cartes communes contiennent déjà du terrain (Tour de guet), et la **forteresse** en ajoutera. Une mécanique plus riche est envisagée **plus tard** — cases qui abîment, qui améliorent, qui coûtent double, tuiles de ressource. On ne l'implémente pas, on fait en sorte qu'elle n'exige aucune réécriture.
 
 **Audit d'OpenDuelyst (code lu le 2026-09-08).** `CardType` = `Card · Entity · Unit · Spell · Tile · Artifact` : **la tuile est un type de carte de premier rang**. Le plateau tient trois listes séparées (`_private.units`, `_private.tiles`, `_private.spells`) et expose `getTileAtPosition(pos)`. Et `Tile extends Entity` : même classe de base qu'une unité, donc **modificateurs, déclencheurs et auras s'y appliquent sans second système**. Champs révélateurs : `isObstructing`, `depleted` / `dieOnDepleted` (tuile consommable), `canBeDispelled`, `occupant` (l'unité qui se tient dessus). En jeu : tuiles de mana consommées au premier passage, et *Shadow Creep* qui abîme l'occupant et peut recouvrir une tuile de mana. Une tuile par case, la nouvelle remplace l'ancienne.
 **Ce que Duelyst ne fait pas :** aucun terrain statique. `battleMapTemplate.coffee` ne contient que de la météo (pluie, neige, nuages) — zéro logique de jeu. Le plateau est toujours une grille 9×5 vide et identique. **Toute leur richesse de terrain vient des cartes**, jamais du plateau. Leçon reprise telle quelle : c'est le chemin le moins cher.
 
-**Décision — les trois masques.** Le plateau expose **trois masques indépendants**, jamais un seul « occupé » :
+**Décision — trois réponses, jamais une.** Le plateau répond à trois questions séparées, chacune par l'ensemble des cases qui répondent oui — et jamais par un seul « occupé » :
 
 | | Y a-t-il une **unité** ? | Bloque le déplacement | Bloque les rayons |
 |---|---|---|---|
 | **Piquier** (unité) | oui | oui, pour tous | oui |
-| **Barricade** | non — c'est du terrain | oui, pour tous | **oui** |
-| **Herse** | non — c'est du terrain | **ennemis seulement** | **non** |
+| **Forteresse** | non — c'est du terrain | **ennemis seulement** | non |
 | **Tour de guet** | non — c'est du terrain | non | non |
+| **Mur de force** (sort du Mage) | non — c'est du terrain | oui, pour tous | **oui** |
 
-- `occupied` — **où se tiennent les unités**, et rien d'autre. C'est la question que le moteur pose pour savoir ce qu'il peut attaquer et quelles cases de fuite sont prises. Une Barricade n'y est pas : ce n'est pas une unité, on ne l'attaque pas, elle ne meurt pas.
-- `blocksMovement(camp)` — **asymétrique** : la Herse arrête l'adversaire, pas son propriétaire.
+- `occupied` — **où se tiennent les unités**, et rien d'autre. C'est la question que le moteur pose pour savoir ce qu'il peut attaquer et quelles cases de fuite sont prises. Une forteresse n'y est pas : ce n'est pas une unité, on ne l'attaque pas, elle ne meurt pas.
+- `blocksMovement(camp)` — **asymétrique** : la forteresse arrête l'adversaire, pas son propriétaire.
 - `blocksSight` — ce qui arrête un rayon (ADR-03), et donc le **contrôle**, et donc le mat.
 
-> **Amendement du 2026-09-10 — story 1.4, constat 3 de sa review.** La première version de ce tableau portait une colonne « **Occupe la case** », à *oui* pour la Barricade et la Herse, à *non* pour la Tour de guet. Deux notions y étaient confondues :
+> **Amendement du 2026-09-11 — la Barricade et la Herse sont supprimées, les trois réponses restent.** Ces deux cartes ont donné leur nom à cette décision, et elles n'existent plus : sur 8 × 8, une carte qui ferme une case était trop forte (`cartes-communes.md`, famille 4). **Ce n'est pas une raison de simplifier le modèle.** La **forteresse** — citadelle, tour — reprend exactement le blocage asymétrique de l'ancienne Herse : elle laisse passer son camp, arrête l'autre, et donnera quelque chose à qui l'occupe. Et le blocage total ne disparaît pas non plus : c'est le **mur de force** du Mage (`Docs/classes.md`, PRD §9.2) — un terrain temporaire qui barre la route à tout le monde et arrête les rayons. Que le Mage traverse les siens n'est **pas** une quatrième valeur de `blocksMovement` : c'est un **trait de sa classe**, un crochet posé sur le déplacement du héros (ADR-05, PRD §5.1). Le terrain, lui, ne connaît personne. *(Tranché le 2026-09-11 : `Docs/classes.md` disait le contraire, et l'ADR se serait retrouvé sans aucune carte pour justifier `BLOCKS_EVERYBODY`.)*
+
+> **Amendement du 2026-09-10 — après la relecture de la story 1.4.** La première version de ce tableau portait une colonne « **Occupe la case** », à *oui* pour la Barricade et la Herse, à *non* pour la Tour de guet. Deux notions y étaient confondues :
 >
 > 1. **« une unité est là »** — ce que `occupied` renvoie, et qui ne concerne que les unités ;
 > 2. **« quelque chose remplit physiquement la case, on ne peut pas s'y tenir »** — qui n'a **pas besoin d'une propriété à part** : elle se lit sur `blocksMovement`. Sur les quatre lignes du tableau, « occupe » valait exactement « arrête quelqu'un ». La Tour de guet n'arrête personne, et c'est précisément pour ça qu'on peut monter dessus.
 >
-> Le plateau applique donc l'invariant à la place d'une propriété : **`withUnit` refuse une case dont le terrain barre le camp de l'unité**, et **`withTerrain` refuse d'enterrer une unité sous un terrain qui la barre**. Une unité du camp bas se tient sur sa propre Herse — elle la traverse — mais pas dans celle d'en face, ni dans une Barricade. Deux tests le retiennent, et les mutations correspondantes meurent.
+> Le plateau applique donc l'invariant à la place d'une propriété : **`withUnit` refuse une case dont le terrain barre le camp de l'unité**, et **`withTerrain` refuse d'enterrer une unité sous un terrain qui la barre**. Une unité du camp bas se tient sur sa propre forteresse — elle la traverse — mais pas dans celle d'en face. Deux tests le retiennent : casser l'une ou l'autre de ces deux refus rend la suite rouge.
 >
 > Sans cet amendement, celui qui écrira l'invocation à l'Epic 2 lirait ici que le plateau distingue « occuper » de « bloquer », et chercherait une propriété qui n'existe pas.
 
-Nos quatre cartes existantes exercent déjà les trois axes de façon indépendante. Un noyau né avec un unique `occupied` serait à refactoriser en trois semaines.
+> **Ce que cet amendement a coûté — ce que le relecteur de la story 1.8 a trouvé de bloquant.** Dire « ça se lit sur `blocksMovement` » était juste, mais insuffisant : **une phrase ne s'applique pas toute seule**. `escapesOf` a été écrit en ne regardant que les unités et le contrôle adverse. Un héros entouré de terrain infranchissable était donc déclaré libre de fuir là où `moveUnit` refusait ensuite de le poser — le moteur se contredisait sur la condition de victoire.
+>
+> **La règle complète, en un seul endroit : là où le sol barre le camp d'une unité, cette unité ne se pose pas, ne se déplace pas, et ne fuit pas.** Trois fonctions, un seul invariant. Toute fonction qui rend des cases où une unité pourrait aller doit soustraire `blocksMovement(side)`, et pas seulement `occupied()`. Corrigé le 2026-09-11 dans `check.ts`, avec un test qui vérifie que **chaque fuite annoncée est une case que le plateau accepte vraiment**.
+
+Les quatre lignes ci-dessus exercent les trois axes de façon indépendante. Un noyau né avec un unique `occupied` serait à refactoriser en trois semaines.
 
 **Décision — les cinq autres provisions.**
 1. **Le terrain est une couche de premier rang** du plateau : sa propre liste, un accès `terrainÀ(case)`, distinct des unités.
@@ -311,14 +317,14 @@ Ce n'est pas du terrain, et le confondre avec du terrain serait une faute de con
 | **Terrain** | modifie **qui passe** et **ce que ça coûte** | en permanence, passivement | il reste |
 | **Objet** | **donne** ou **paralyse** | quand une unité arrive dessus | il **disparaît** |
 
-**Ce que ça impose au `Board` :** une troisième carte de cases, à côté des unités et du terrain, et **aucun masque nouveau** — un objet n'entre ni dans `occupied`, ni dans `blocksMovement`, ni dans `blocksSight`. C'est purement additif : rien de ce qui est écrit dans l'Epic 01 n'est à reprendre.
+**Ce que ça impose au `Board` :** une troisième carte de cases, à côté des unités et du terrain, et **aucun jeu de cases nouveau** — un objet n'entre ni dans `occupied`, ni dans `blocksMovement`, ni dans `blocksSight`. C'est purement additif : rien de ce qui est écrit dans l'Epic 01 n'est à reprendre.
 
 **Deux contraintes qui viennent du PRD, et qui sont des règles de jeu, pas des détails :**
 
 1. **Un objet ne tue jamais et ne modifie jamais le contrôle.** Un piège rend son occupant **inerte** — il ne bouge plus, il n'attaque plus, **mais il contrôle toujours ses cases**. Sans ça, un objet caché changerait la géométrie du mat sans prévenir, et contredirait l'invariant « la menace est visible sur le plateau » (PRD §7.3).
 2. **Un objet peut être caché d'un camp.** C'est la seule information cachée qui vive **sur le plateau** — la main l'est déjà. C'est ADR-09 (Colyseus `StateView`) côté réseau ; côté moteur, ça veut dire que le plateau devra un jour savoir répondre « ce que ce camp voit », ce qu'il ne sait pas faire aujourd'hui. **Non implémenté, à concevoir avec les objets.**
 
-**Une case, un terrain.** Poser sur une case qui porte déjà un terrain **le remplace** — règle de Duelyst, la plus simple, et suffisante. *(Tranché le 2026-09-10 : c'est bien « remplace », et non « ou est refusé ». Le Sapeur érige une Barricade là où il se trouve, et il ne faut pas qu'un marais l'en empêche. Un test le retient depuis la story 1.4.)*
+**Une case, un terrain.** Poser sur une case qui porte déjà un terrain **le remplace** — règle de Duelyst, la plus simple, et suffisante. *(Tranché le 2026-09-10 : c'est bien « remplace », et non « ou est refusé ». Une carte qui érige un terrain le fait là où elle se trouve, et il ne faut pas qu'un marais l'en empêche. Un test le retient depuis la story 1.4.)*
 
 ### Le terrain qui confère des bonus et des malus (marais, forêt, colline…)
 
@@ -330,7 +336,7 @@ Ce n'est pas du terrain, et le confondre avec du terrain serait une faute de con
 
 **Décision — l'ordre de calcul, figé :**
 1. **caractéristiques effectives** = base de la carte + modificateurs du terrain occupé + auras (Banneret) + sorts (Œil du chasseur) ;
-2. **masques de contrôle**, calculés à partir des caractéristiques effectives — jamais des valeurs de la carte ;
+2. **jeux de cases contrôlées**, calculés à partir des caractéristiques effectives — jamais des valeurs de la carte ;
 3. **échec et cases de fuite** ;
 4. **recherche de mat** (ADR-11) — qui doit **recalculer les caractéristiques à chaque déplacement simulé**, puisque bouger sur un marais change l'unité.
 
@@ -350,7 +356,7 @@ La forêt est cohérente de bout en bout : opaque, donc un rayon s'y arrête *et
 - **Le terrain statique doit être symétrique** sur la carte, comme un échiquier — sinon un joueur commence avec la colline. Corollaire utile : la carte étant connue avant le déploiement, **elle influence l'achat des 100 points** (une carte à forêts favorise la mêlée, une carte dégagée les tireurs). De la variété de cartes sans une seule règle nouvelle.
 
 **Deux sources de terrain, mêmes règles.** Le **descripteur de carte** (statique, symétrique, public avant le déploiement) et les **cartes jouées** (dynamique, posé dans son camp, donc anticipable — PRD §7.4). Même schéma JSON, même moteur.
-**Écarté.** Un système de terrain séparé du système d'entités (deux moteurs de modificateurs à maintenir) ; un unique masque `occupied` (impossible d'exprimer la Herse) ; implémenter les mécaniques riches maintenant (hors MVP — le terrain actuel ne contrôle rien, donc ne peut jamais mater : c'est la famille la plus sûre du set).
+**Écarté.** Un système de terrain séparé du système d'entités (deux moteurs de modificateurs à maintenir) ; un unique jeu de cases `occupied` (impossible d'exprimer un blocage asymétrique, donc la forteresse) ; implémenter les mécaniques riches maintenant (hors MVP — le terrain actuel ne contrôle rien, donc ne peut jamais mater : c'est la famille la plus sûre du set).
 
 ---
 
@@ -378,7 +384,7 @@ Le moteur produit un état complet à chaque action ; l'interface le range dans 
 
 ## Ordre de construction (phases du récap §13, précisées)
 
-1. **Noyau géométrique** — `SquareSet`, tables, `controlOf(unit, board)`, `Board` et ses **trois masques** (ADR-15), déplacement en budget, caractéristiques effectives avant contrôle. Pur, testé. *Epic 1.*
+1. **Noyau géométrique** — `SquareSet`, tables, `controlOf(unit, board)`, `Board` et ses **trois jeux de cases** (ADR-15), déplacement en budget, caractéristiques effectives avant contrôle. Pur, testé. *Epic 1.*
 2. **Règles de partie** — `Position`, activations, cristaux, échec, acculé, mat (ADR-11), crochets de classe, notation. *Epic 2.*
 3. **Cartes** — vocabulaire des sélecteurs et effets, les 20 communes + 12 sorts en JSON. *Epic 3.*
 4. **Application et plateau** — monorepo, app `with-supabase`, composant Plateau en DOM, panneau de réglages, partie locale à deux. *Epic 4.*
@@ -395,7 +401,7 @@ Le moteur produit un état complet à chaque action ; l'interface le range dans 
 - **2026-09-08** — ADR-06 corrigé : le DOM n'est **pas** un candidat pour le rendu final. La cible est un plateau illustré en volume avec figurines 2D (Babylon) ; le DOM est la version 1, éventuellement conservée en variante légère. Ce qui reste ouvert : Babylon ou Three, l'ampleur du volume et des effets.
 - **2026-09-08** — ADR-16 : Legend State pour l'état de l'interface, dans `apps/web` seulement. Le moteur reste sans dépendance.
 - **2026-09-08** — ADR-15 étendu au terrain qui confère bonus et malus (marais, forêt, colline) : `controlOf(unit, board)` et l'ordre *caractéristiques effectives → contrôle → échec → mat* actés, vocabulaire illustré, règles de symétrie et de petitesse des effets sur le contrôle.
-- **2026-09-08** — ADR-15 : audit terrain d'OpenDuelyst (tuiles = entités de premier rang ; aucun terrain statique). Trois masques actés — occupation / blocage de déplacement par camp / blocage de vue — plus le déplacement en budget. Mécaniques riches repoussées, mais sans dette.
+- **2026-09-08** — ADR-15 : audit terrain d'OpenDuelyst (tuiles = entités de premier rang ; aucun terrain statique). Trois jeux de cases actés — occupation / blocage de déplacement par camp / blocage des rayons — plus le déplacement en budget. Mécaniques riches repoussées, mais sans dette.
 - **2026-09-07** — ADR-14 : le son, couche événement → son sur Web Audio, synthèse pour le MVP.
 - **2026-09-07** — ADR-09 : **Colyseus acté**, boardgame.io écarté (maintenance inactive). ADR-12 : documenté l'entrée des assets 2D dans Babylon (SpriteManager / SpritePackedManager + JSON TexturePacker / SpriteMap).
 - **2026-09-07** — ADR-03 : montée en charge et réversibilité. ADR-06 : rendu final creusé — Babylon fait la 2D (sprites, billboards, GUI, caméra orthographique), PixiJS sort des candidats ; Three/R3F noté comme alternative. ADR-09 : Supabase Realtime écarté, comparaison Colyseus / boardgame.io documentée. ADR-11 : les deux moments (preuve en fin de tour attaquant, sanction en fin de tour défenseur), la recherche inclut la main. ADR-12 : source des assets rouverte.

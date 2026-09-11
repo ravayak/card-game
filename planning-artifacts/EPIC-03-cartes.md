@@ -12,13 +12,13 @@ Pour dire à un joueur « tu es mat », le moteur doit vérifier qu'**aucun sort
 
 Une carte doit donc déclarer deux choses : **qui elle peut viser** et **ce qu'elle fait**. Le moteur possède un petit vocabulaire fixe ; les cartes le combinent. Une carte qui n'utilise que du vocabulaire existant s'ajoute **sans une ligne de code**.
 
-Concevoir ce vocabulaire — ni trop pauvre pour exprimer nos 32 cartes, ni si riche qu'il redevient un langage de programmation — est le vrai travail de cette epic.
+Concevoir ce vocabulaire — ni trop pauvre pour exprimer nos 29 cartes, ni si riche qu'il redevient un langage de programmation — est le vrai travail de cette epic.
 
 ## Ce qui est dedans
 
 - Le vocabulaire des cibles et des effets.
 - Le schéma JSON d'une carte, **sa couleur et son coût par couleur** (ADR-17), et un validateur qui refuse une carte mal écrite.
-- Les 20 cartes des **cartes communes**.
+- Les 17 cartes des **cartes communes**.
 - Les 12 sorts du Chasseur et du Mage, **sans couleur** — la leur n'est pas décidée (voir `classes.md`).
 - Le terrain, avec les champs déjà prévus (coût de déplacement, effet sur l'occupant…).
 
@@ -31,8 +31,8 @@ Les créatures propres aux classes · le Guerrier et le Voleur · les cartes lé
 L'ADR-17 arrive **après** l'écriture de cette epic et en déplace le périmètre :
 
 - **Le schéma d'une carte gagne deux choses** : sa `color` *(ou `generic`)*, et un `cost` **par couleur** — `{ "white": 4 }`, `{ "white": 2, "black": 2 }`, `{ "generic": 3 }`. Le moteur ne connaît que la liste des couleurs, injectée (ADR-04).
-- **Le « set commun » devient les cartes communes.** Les 20 cartes restent, mais elles ne portent **jamais d'identité** : des corps, du blocage, du retrait simple. Ni résurrection, ni sacrifice, ni croissance.
-- **Le périmètre double au palier suivant** : cinq pools classe × couleur — Prêtre blanc/noir, Druide blanc/noir/vert — soit **30 sorts de plus**, déjà proposés dans [`Docs/classes.md`](../Docs/classes.md). On passe de 32 cartes à **62**. C'est le risque n°1 du modèle, et il est éditorial, pas technique.
+- **Le « set commun » devient les cartes communes.** Les 17 cartes restent, mais elles ne portent **jamais d'identité** : des corps, du blocage, du retrait simple. Ni résurrection, ni sacrifice, ni croissance.
+- **Le périmètre double au palier suivant** : cinq pools classe × couleur — Prêtre blanc/noir, Druide blanc/noir/vert — soit **30 sorts de plus**, déjà proposés dans [`Docs/classes.md`](../Docs/classes.md). On passe de 29 cartes à **59**. C'est le risque n°1 du modèle, et il est éditorial, pas technique.
 - **Le test qui valide le modèle** est une carte, pas du code : le blanc du Prêtre et le blanc du Druide doivent être reconnaissables sans lire leur classe (PRD §13).
 
 ## Ce dont elle dépend
@@ -41,12 +41,12 @@ Les Epics 1 et 2. Décisions : ADR-05, 11, 15, **17**.
 
 ## Comment on sait que c'est fini
 
-Les 32 cartes sont en JSON, le validateur passe, et la recherche de mat **trouve** qu'un Mage avec un Clignotement en main n'est pas mat — et qu'il l'est sans.
+Les 29 cartes sont en JSON, le validateur passe, et en essayant un par un les coups du défenseur le moteur **trouve** qu'un Mage avec un Clignotement en main n'est pas mat — et qu'il l'est sans.
 
 ## Stories
 
 - **3.1** — Le vocabulaire des cibles et des effets *(le gros morceau)*
 - **3.2** — Le schéma JSON et son validateur
-- **3.3** — Les 20 cartes des cartes communes
+- **3.3** — Les 17 cartes des cartes communes
 - **3.4** — Les 12 sorts du Chasseur et du Mage
 - **3.5** — Le terrain
