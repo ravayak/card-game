@@ -108,7 +108,7 @@ describe('reading terrain — words together', () => {
     );
   });
 
-  it('reads a portcullis that also costs', () => {
+  it('reads a fortress that also costs', () => {
     const board = parsePosition('f4:blocks-upper+cost-3');
 
     expect(board.blocksMovement(UPPER).has(s('f4'))).toBe(true);
@@ -131,7 +131,7 @@ describe('the ground exists before what stands on it', () => {
   });
 
   it('lays every terrain before any unit, however they are interleaved', () => {
-    // The barricade is written last; the unit on e5 must still be refused,
+    // The blocking ground is written last; the unit on e5 must still be refused,
     // and the marsh must still be under the unit on c3.
     const board = parsePosition('c3:wader@lower e4:blocks-all c3:cost-2');
     expect(board.moveCost(s('c3'))).toBe(2);
@@ -332,7 +332,7 @@ describe('what it refuses', () => {
     expect(() => parsePosition('f4:blocks-upper f4:intruder@upper')).toThrow(/bars upper/);
   });
 
-  it('lets its owner stand on its own portcullis', () => {
+  it('lets its owner stand on its own fortress', () => {
     expect(parsePosition('f4:blocks-upper f4:holder@lower').unitAt(s('f4'))?.id).toBe('holder');
   });
 });

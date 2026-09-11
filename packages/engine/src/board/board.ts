@@ -3,8 +3,8 @@
  *
  * It answers three questions the rest of the engine asks constantly — who is
  * here, can this side pass, do shots go through — and they are three questions,
- * not one. A unit is in all three. A barricade is not "here" (it is terrain)
- * yet it blocks both movement and sight. A portcullis blocks the enemy only,
+ * not one. A unit is in all three. Terrain that stops everyone is not "here" — it is not a unit
+ * yet it blocks both movement and sight. A fortress blocks the enemy only,
  * and lets shots straight through. No answer can be derived from another.
  *
  * The units and the terrain are the single source of truth; the masks are
@@ -44,9 +44,9 @@ export function opposing(side: Side): Side {
 
 /** Terrain everyone walks through — a marsh, a wood. */
 export const BLOCKS_NOBODY = 'nobody';
-/** Terrain nobody walks into — a barricade. */
+/** Terrain nobody walks into — ground that stops everyone. */
 export const BLOCKS_EVERYBODY = 'everybody';
-/** Terrain only its owner walks into — a portcullis. */
+/** Terrain only its owner walks into — a fortress. */
 export const BLOCKS_ENEMIES = 'enemies';
 
 /** Who a piece of terrain stops. `MovementBlock` is read off this list. */
@@ -94,11 +94,11 @@ type TerrainProperties = {
 
 /**
  * Terrain is a set of properties, never a card name. `{ blocksMovement:
- * BLOCKS_ENEMIES, blocksSight: false }` *is* the portcullis, but the board does
+ * BLOCKS_ENEMIES, blocksSight: false }` *is* the fortress, but the board does
  * not know that (ADR-05, ADR-15).
  *
  * Terrain that stops enemies carries the owner that says who the enemies are,
- * and the **type demands it**: a portcullis without an owner cannot be written
+ * and the **type demands it**: a fortress without an owner cannot be written
  * at all, so nothing has to check for one while the game runs.
  */
 export type Terrain =
@@ -189,7 +189,7 @@ export class Board {
    *
    * - a square another unit already holds — two units never share a square;
    * - a square whose terrain bars this unit's camp — nobody stands inside a
-   *   barricade, and nobody stands inside the enemy's portcullis (ADR-15);
+   *   walled ground, and nobody stands inside the enemy's fortress (ADR-15);
    * - an `id` another unit already carries — the id is what recognises a unit
    *   from one turn to the next, so two units may never share one.
    */
@@ -250,7 +250,7 @@ export class Board {
 
   /**
    * The board with this terrain on that square. One square, one terrain: what
-   * was there is **replaced** (ADR-15) — the sapper raises a barricade over a
+   * was there is **replaced** (ADR-15) — ground that stops everyone replaces a
    * marsh and the marsh is gone.
    *
    * Refused when a unit stands there and the new terrain would bar it: that
@@ -300,7 +300,7 @@ export function unitMasks(units: Iterable<Unit>): {
 
 /**
  * What bars the way, **one mask per side**. Writing a single mask for both is
- * the silent bug of this board: everything would work except the portcullis,
+ * the silent bug of this board: everything would work except the fortress,
  * and only for its owner.
  */
 export function movementMasks(

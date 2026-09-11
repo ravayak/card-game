@@ -70,15 +70,15 @@ describe('what stops a ray', () => {
   });
 
   it('is stopped by terrain that blocks sight, whether or not it blocks anyone walking', () => {
-    // A barricade stops everyone; a wood stops nobody. Both stop a ray.
+    // A walled ground stops everyone; a wood stops nobody. Both stop a ray.
     for (const ground of ['blocks-all+blocks-sight', 'blocks-sight']) {
       const covered = coveredFrom(at(`${archer} h4:${ground}`), s('h2'), upTheFile);
       expect(names(covered), ground).toEqual(['h3', 'h4']);
     }
   });
 
-  it('goes straight through a portcullis — it is a grating, not a wall', () => {
-    // THE trap of this story: a portcullis is in blocksMovement, not blocksSight.
+  it('goes straight through a fortress — it is a grating, not a wall', () => {
+    // THE trap of this story: a fortress is in blocksMovement, not blocksSight.
     // Reading the wrong mask would stop the ray here and nowhere else.
     const covered = coveredFrom(at(`${archer} h4:blocks-upper`), s('h2'), upTheFile);
     expect(names(covered)).toEqual(['h3', 'h4', 'h5', 'h6']);
@@ -367,7 +367,7 @@ describe('the escape squares a hero has, position by position', () => {
     for (const behind of ['h4', 'h5', 'h6']) expect(held.has(s(behind)), behind).toBe(false);
   });
 
-  it('shoots straight through a portcullis, which stops feet and not arrows', () => {
+  it('shoots straight through a fortress, which stops feet and not arrows', () => {
     const held = heldAgainst('h5:hero@upper h2:archer@lower h3:blocks-upper', 'h5', [
       ['h2', { shape: RAY, range: 4, facing: 'n' }],
     ]);

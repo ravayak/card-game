@@ -161,7 +161,7 @@ describe('control is blocked the way coverage is', () => {
     expect(names(controlOf(unit, board))).toEqual(['d2', 'd3']);
   });
 
-  it('goes straight through a portcullis', () => {
+  it('goes straight through a fortress', () => {
     const { board, unit } = on(`${ARCHER} d3:blocks-upper`, 'd1');
     expect(names(controlOf(unit, board))).toEqual(['d2', 'd3', 'd4', 'd5']);
   });

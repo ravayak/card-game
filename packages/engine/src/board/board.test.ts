@@ -28,8 +28,8 @@ const names = (set: { squares(): number[] }) => set.squares().map(squareName);
 const unit = (id: string, side: Side, square: string): Unit => ({ id, side, square: s(square) });
 
 /** The shapes of terrain the common set needs, by their properties alone. */
-const BARRICADE: Terrain = { blocksMovement: BLOCKS_EVERYBODY, blocksSight: true, moveCost: BARE_MOVE_COST };
-const PORTCULLIS = (owner: Side): Terrain => ({
+const WALLED: Terrain = { blocksMovement: BLOCKS_EVERYBODY, blocksSight: true, moveCost: BARE_MOVE_COST };
+const FORTRESS = (owner: Side): Terrain => ({
   blocksMovement: BLOCKS_ENEMIES,
   blocksSight: false,
   moveCost: BARE_MOVE_COST,
@@ -97,12 +97,12 @@ describe('the three masks, each derived on its own', () => {
     });
 
     it('stops both sides', () => {
-      expect(barredSides(BARRICADE)).toEqual([LOWER, UPPER]);
+      expect(barredSides(WALLED)).toEqual([LOWER, UPPER]);
     });
 
     it('stops only the side facing the owner', () => {
-      expect(barredSides(PORTCULLIS(LOWER))).toEqual([UPPER]);
-      expect(barredSides(PORTCULLIS(UPPER))).toEqual([LOWER]);
+      expect(barredSides(FORTRESS(LOWER))).toEqual([UPPER]);
+      expect(barredSides(FORTRESS(UPPER))).toEqual([LOWER]);
     });
 
     it('answers for every way terrain can block, and never invents a camp', () => {
@@ -128,14 +128,14 @@ describe('the three masks, each derived on its own', () => {
       for (const side of SIDES) expect(names(barred[side])).toEqual(['d4']);
     });
 
-    it('gives the two sides different masks as soon as a portcullis is there', () => {
-      const barred = movementMasks(SquareSet.empty(), [[s('f4'), PORTCULLIS(LOWER)]]);
+    it('gives the two sides different masks as soon as a fortress is there', () => {
+      const barred = movementMasks(SquareSet.empty(), [[s('f4'), FORTRESS(LOWER)]]);
       expect(names(barred[LOWER])).toEqual([]);
       expect(names(barred[UPPER])).toEqual(['f4']);
     });
 
-    it('adds a barricade to both', () => {
-      const barred = movementMasks(SquareSet.empty(), [[s('e4'), BARRICADE]]);
+    it('adds ground that stops everyone to both', () => {
+      const barred = movementMasks(SquareSet.empty(), [[s('e4'), WALLED]]);
       for (const side of SIDES) expect(names(barred[side])).toEqual(['e4']);
     });
   });
@@ -148,8 +148,8 @@ describe('the three masks, each derived on its own', () => {
     it('adds what blocks sight and nothing else', () => {
       const stopped = sightMask(SquareSet.empty(), [
         [s('c5'), WOOD],
-        [s('e4'), BARRICADE],
-        [s('f4'), PORTCULLIS(LOWER)],
+        [s('e4'), WALLED],
+        [s('f4'), FORTRESS(LOWER)],
         [s('c3'), MARSH],
       ]);
       expect(names(stopped)).toEqual(['e4', 'c5']); // board order: e4 is 28, c5 is 34
@@ -188,8 +188,8 @@ describe('the three masks are three different questions', () => {
   // One of each, side by side, so the three answers can be compared directly.
   const board = Board.empty()
     .withUnit(unit('pikeman', LOWER, 'd4'))
-    .withTerrain(s('e4'), BARRICADE)
-    .withTerrain(s('f4'), PORTCULLIS(LOWER));
+    .withTerrain(s('e4'), WALLED)
+    .withTerrain(s('f4'), FORTRESS(LOWER));
 
   it('gives three different grids', () => {
     expect(names(board.occupied())).toEqual(['d4']);
@@ -202,10 +202,10 @@ describe('the three masks are three different questions', () => {
     expect(board.unitAt(s('e4'))).toBeUndefined();
     expect(board.unitAt(s('f4'))).toBeUndefined();
     expect(board.occupied().has(s('e4'))).toBe(false);
-    expect(board.terrainAt(s('e4'))).toBe(BARRICADE);
+    expect(board.terrainAt(s('e4'))).toBe(WALLED);
   });
 
-  describe('the portcullis', () => {
+  describe('the fortress', () => {
     it('lets its owner through and stops the enemy', () => {
       expect(board.blocksMovement(LOWER).has(s('f4'))).toBe(false);
       expect(board.blocksMovement(UPPER).has(s('f4'))).toBe(true);
@@ -216,7 +216,7 @@ describe('the three masks are three different questions', () => {
     });
 
     it('changes sides with its owner', () => {
-      const theirs = Board.empty().withTerrain(s('f4'), PORTCULLIS(UPPER));
+      const theirs = Board.empty().withTerrain(s('f4'), FORTRESS(UPPER));
       expect(theirs.blocksMovement(LOWER).has(s('f4'))).toBe(true);
       expect(theirs.blocksMovement(UPPER).has(s('f4'))).toBe(false);
     });
@@ -230,7 +230,7 @@ describe('the three masks are three different questions', () => {
     });
   });
 
-  describe('the barricade', () => {
+  describe('ground that stops everyone', () => {
     it('stops both sides and stops shots', () => {
       for (const side of SIDES) expect(board.blocksMovement(side).has(s('e4'))).toBe(true);
       expect(board.blocksSight().has(s('e4'))).toBe(true);
@@ -294,17 +294,17 @@ describe('units', () => {
 });
 
 describe('one square, one terrain', () => {
-  it('replaces what was there — the sapper raises a barricade over the marsh', () => {
-    const board = Board.empty().withTerrain(s('c3'), MARSH).withTerrain(s('c3'), BARRICADE);
+  it('replaces what was there — new ground replaces the old over the marsh', () => {
+    const board = Board.empty().withTerrain(s('c3'), MARSH).withTerrain(s('c3'), WALLED);
 
-    expect(board.terrainAt(s('c3'))).toBe(BARRICADE);
+    expect(board.terrainAt(s('c3'))).toBe(WALLED);
     expect(board.moveCost(s('c3'))).toBe(1); // the marsh and its 2 points are gone
     expect(board.blocksSight().has(s('c3'))).toBe(true);
     for (const side of SIDES) expect(board.blocksMovement(side).has(s('c3'))).toBe(true);
   });
 
-  it('replaces a portcullis with the enemy one, and the masks swap sides', () => {
-    const board = Board.empty().withTerrain(s('f4'), PORTCULLIS(LOWER)).withTerrain(s('f4'), PORTCULLIS(UPPER));
+  it('replaces a fortress with the enemy one, and the masks swap sides', () => {
+    const board = Board.empty().withTerrain(s('f4'), FORTRESS(LOWER)).withTerrain(s('f4'), FORTRESS(UPPER));
 
     expect(board.blocksMovement(LOWER).has(s('f4'))).toBe(true);
     expect(board.blocksMovement(UPPER).has(s('f4'))).toBe(false);
@@ -312,16 +312,16 @@ describe('one square, one terrain', () => {
 });
 
 describe('nobody stands where the ground bars them', () => {
-  const barricade = Board.empty().withTerrain(s('e4'), BARRICADE);
+  const walled = Board.empty().withTerrain(s('e4'), WALLED);
 
-  it('refuses to put a unit inside a barricade', () => {
+  it('refuses to put a unit inside ground that stops everyone', () => {
     for (const side of SIDES) {
-      expect(() => barricade.withUnit(unit('ghost', side, 'e4'))).toThrow(/e4 carries terrain that bars/);
+      expect(() => walled.withUnit(unit('ghost', side, 'e4'))).toThrow(/e4 carries terrain that bars/);
     }
   });
 
-  it('refuses to put a unit inside the enemy portcullis, and lets the owner stand in its own', () => {
-    const board = Board.empty().withTerrain(s('f4'), PORTCULLIS(LOWER));
+  it('refuses to put a unit inside the enemy fortress, and lets the owner stand in its own', () => {
+    const board = Board.empty().withTerrain(s('f4'), FORTRESS(LOWER));
 
     expect(() => board.withUnit(unit('intruder', UPPER, 'f4'))).toThrow(/bars upper/);
     expect(board.withUnit(unit('holder', LOWER, 'f4')).unitAt(s('f4'))?.id).toBe('holder');
@@ -337,19 +337,19 @@ describe('nobody stands where the ground bars them', () => {
   it('refuses to bury a standing unit under terrain that bars it', () => {
     const board = Board.empty().withUnit(unit('buried', LOWER, 'd4'));
 
-    expect(() => board.withTerrain(s('d4'), BARRICADE)).toThrow(/holds unit buried/);
-    expect(() => board.withTerrain(s('d4'), PORTCULLIS(UPPER))).toThrow(/bars lower/);
+    expect(() => board.withTerrain(s('d4'), WALLED)).toThrow(/holds unit buried/);
+    expect(() => board.withTerrain(s('d4'), FORTRESS(UPPER))).toThrow(/bars lower/);
   });
 
-  it('lays harmless ground under a standing unit, and its own portcullis too', () => {
+  it('lays harmless ground under a standing unit, and its own fortress too', () => {
     const board = Board.empty().withUnit(unit('wader', LOWER, 'd4'));
 
     expect(board.withTerrain(s('d4'), MARSH).moveCost(s('d4'))).toBe(2);
-    expect(board.withTerrain(s('d4'), PORTCULLIS(LOWER)).unitAt(s('d4'))?.id).toBe('wader');
+    expect(board.withTerrain(s('d4'), FORTRESS(LOWER)).unitAt(s('d4'))?.id).toBe('wader');
   });
 
   it('stops a move onto a square the ground bars', () => {
-    const board = barricade.withUnit(unit('runner', LOWER, 'd4'));
+    const board = walled.withUnit(unit('runner', LOWER, 'd4'));
     expect(() => board.moveUnit(s('d4'), s('e4'))).toThrow(/e4 carries terrain that bars/);
   });
 });
@@ -420,10 +420,10 @@ describe('moving', () => {
 
 describe('removing', () => {
   it('takes a unit off and leaves the terrain', () => {
-    const board = Board.empty().withTerrain(s('c3'), BARRICADE).withUnit(unit('doomed', LOWER, 'd4'));
+    const board = Board.empty().withTerrain(s('c3'), WALLED).withUnit(unit('doomed', LOWER, 'd4'));
     const after = board.withoutUnit(s('d4'));
     expect(after.occupied().isEmpty()).toBe(true);
-    expect(after.terrainAt(s('c3'))).toBe(BARRICADE);
+    expect(after.terrainAt(s('c3'))).toBe(WALLED);
   });
 
   it('takes terrain off and leaves the unit', () => {
@@ -448,7 +448,7 @@ describe('immutability', () => {
     board.withUnit(unit('second', UPPER, 'h8'));
     board.withoutUnit(s('d4'));
     board.moveUnit(s('d4'), s('e5'));
-    board.withTerrain(s('c3'), BARRICADE);
+    board.withTerrain(s('c3'), WALLED);
     board.withoutTerrain(s('c3'));
 
     expect(names(board.occupied())).toEqual(['d4']);
@@ -458,7 +458,7 @@ describe('immutability', () => {
   });
 
   it('hands back the same mask object every time — computed once, not per call', () => {
-    const board = Board.empty().withUnit(unit('a', LOWER, 'd4')).withTerrain(s('e4'), BARRICADE);
+    const board = Board.empty().withUnit(unit('a', LOWER, 'd4')).withTerrain(s('e4'), WALLED);
     expect(board.occupied()).toBe(board.occupied());
     expect(board.blocksSight()).toBe(board.blocksSight());
     for (const side of SIDES) {
@@ -474,10 +474,10 @@ describe('the masks always agree with what stands on the board', () => {
     const moves: Array<() => void> = [
       () => (board = board.withUnit(unit('u1', LOWER, 'a1'))),
       () => (board = board.withUnit(unit('u2', UPPER, 'h8'))),
-      () => (board = board.withTerrain(s('d4'), BARRICADE)),
+      () => (board = board.withTerrain(s('d4'), WALLED)),
       () => (board = board.moveUnit(s('a1'), s('b2'))),
       () => (board = board.withUnit(unit('u3', LOWER, 'a1'))),
-      () => (board = board.withTerrain(s('e5'), PORTCULLIS(UPPER))),
+      () => (board = board.withTerrain(s('e5'), FORTRESS(UPPER))),
       () => (board = board.withoutUnit(s('h8'))),
       () => (board = board.withoutTerrain(s('d4'))),
       () => (board = board.moveUnit(s('b2'), s('c3'))),
@@ -507,7 +507,7 @@ describe('squares off the board', () => {
       expect(() => board.moveCost(value)).toThrow(RangeError);
       expect(() => board.withUnit({ id: 'x', side: LOWER, square: value })).toThrow(RangeError);
       expect(() => board.withoutUnit(value)).toThrow(RangeError);
-      expect(() => board.withTerrain(value, BARRICADE)).toThrow(RangeError);
+      expect(() => board.withTerrain(value, WALLED)).toThrow(RangeError);
       expect(() => board.withoutTerrain(value)).toThrow(RangeError);
       expect(() => board.moveUnit(value, s('e5'))).toThrow(RangeError);
       expect(() => board.moveUnit(s('d4'), value)).toThrow(RangeError);

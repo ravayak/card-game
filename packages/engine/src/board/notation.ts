@@ -10,8 +10,8 @@
  *     e4:blocks-all+blocks-sight     f4:blocks-upper     c5:blocks-sight+cost-2
  *
  * Terrain is written by **what it does**, never by what it is: `blocks-all`,
- * never `barricade`. No card name enters the engine (ADR-05); a card called
- * Barricade will declare these very properties in JSON at Epic 3.
+ * never the name of whatever card put it there. No card name enters the engine
+ * (ADR-05); a card will declare these very properties in JSON at Epic 3.
  *
  * And the word names **the camp that is barred**, not the owner. `blocks-upper`
  * reads without turning the sentence around.
@@ -36,9 +36,9 @@ import { type Square, allSquares, squareFromName, squareName } from './square';
 
 /** Terrain nobody walks into. */
 const BLOCKS_ALL = 'blocks-all';
-/** Terrain the lower camp cannot enter — a portcullis held by the upper camp. */
+/** Terrain the lower camp cannot enter — a fortress held by the upper camp. */
 const BLOCKS_LOWER = 'blocks-lower';
-/** Terrain the upper camp cannot enter — a portcullis held by the lower camp. */
+/** Terrain the upper camp cannot enter — a fortress held by the lower camp. */
 const BLOCKS_UPPER = 'blocks-upper';
 /** Terrain a ray does not cross. */
 const BLOCKS_SIGHT = 'blocks-sight';
@@ -100,7 +100,7 @@ const RANGE_TRAIT = 'the range it gives';
  * same position would be accepted or refused depending on how it was typed.
  *
  * The board's own invariants apply and their messages come straight through: a
- * unit inside a barricade is refused here exactly as it is refused there.
+ * unit inside ground that stops everyone is refused here exactly as it is refused there.
  */
 export function parsePosition(text: string): Board {
   const ground = new Map<Square, Terrain>();

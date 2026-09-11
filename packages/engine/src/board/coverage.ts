@@ -86,7 +86,7 @@ export function needsFacing(shape: Shape): boolean {
  *
  * A ray stops at the first square that **blocks sight**, and that square is
  * covered: one shoots *at* the obstacle, not *through* it. It never stops on
- * `blocksMovement` — a portcullis is a grating, arrows go through.
+ * `blocksMovement` — a fortress is a grating, arrows go through.
  *
  * The board is passed in whole rather than a mask, so that a caller looking for
  * a hero's escapes can ask the question on a board the hero has been taken off
