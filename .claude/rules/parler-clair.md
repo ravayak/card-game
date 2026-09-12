@@ -25,6 +25,7 @@ Si un mot ne se comprend que **de l'intérieur** du code ou du métier, il est i
 | le **catalogue** | le nom du fichier : `Docs/cartes-communes.md` |
 | **borner** une carte | lui mettre une limite |
 | un **masque** | l'ensemble des cases qui répondent oui |
+| une **jumelle** *(inventé le 2026-09-12)* | la même position, avec une pièce déplacée d'une case |
 
 La liste s'allonge : **dès que l'utilisateur demande « c'est quoi ça ? », le mot vient ici avec sa traduction.**
 

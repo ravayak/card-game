@@ -108,6 +108,8 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | résolution (d'un échec) | `resolution` |
 | menace | `threat` |
 
+> ⚠️ **On écrit toujours « case de fuite », jamais « fuite » tout court.** *« Il lui reste une fuite »* ne veut rien dire en français : une fuite, c'est de l'eau qui coule. Ce dont on parle est une **case** — celle où le héros peut encore aller. *(Corrigé partout le 2026-09-12 : 127 emplois du mot nu dans 24 documents.)*
+
 ### Les pièces
 | Français | Anglais |
 |---|---|
@@ -144,6 +146,8 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | pioche / piocher | `deck` / `draw` |
 | plafond d'unités | `unitCap` |
 | coût de déplacement | `moveCost` |
+| vitesse *(les points de déplacement d'une unité)* | `speed` |
+| cases où une unité peut marcher | `reachableFrom` |
 
 > ⚠️ **Le mot « mana » n'existe plus.** La ressource s'appelle **cristal** — `crystal`. On ne consacre pas un liquide : un joueur possède un nombre entier de cristaux dont **chacun porte une couleur** (ADR-17). De même, « point de déploiement » disparaît : c'est un **cristal gris**, disponible au seul tour d'installation.
 >
