@@ -43,6 +43,7 @@ describe('the views', () => {
       sight: [POSITION],
       coverage: ['d4', 'star:1', POSITION],
       control: ['d4', 'd4:pikeman@lower/cross:1'],
+      reach: ['d4', 'd4:pikeman@lower/move-2'],
       escapes: ['d4', 'd4:hero@upper'],
     };
 
@@ -419,6 +420,79 @@ describe('the control view', () => {
     expect(marked(draw('control', ['d2', HILL]), 't')).toEqual([]);
     expect(marked(draw('control', ['d2', HILL]), 'T')).toEqual([]);
     expect(draw('control', ['d2', HILL])).toContain('position: d2:range-up-1');
+  });
+});
+
+/**
+ * The sentence each display puts in its legend, written down here.
+ *
+ * Three reviews in a row — 1.6, 1.7 and now 1.10 — found the same defect: the
+ * legend sentence could be replaced by anything at all and nothing turned red,
+ * while `Docs/commandes.md` publishes it word for word. One more test per
+ * display would only have covered the display of the day. This table covers
+ * every display there is, and refuses to leave one out.
+ */
+const LEGEND: Record<string, [string[], string]> = {
+  occupied: [['d4:pikeman@lower'], 'a unit is here'],
+  movement: [[LOWER, 'd4:pikeman@lower'], 'the lower camp cannot walk onto this square'],
+  sight: [['d4:pikeman@lower'], 'a ray stops here'],
+  coverage: [['d4', 'star:1', 'd4:pikeman@lower'], 'covered by the unit on d4'],
+  control: [['d4', 'd4:pikeman@lower/cross:1'], 'held by the unit on d4'],
+  reach: [['d4', 'd4:pikeman@lower/move-2'], 'the unit on d4 can walk here'],
+  escapes: [['d4', 'd4:hero@upper'], 'the hero on d4 may flee here'],
+};
+
+describe('the sentence a display puts in its legend', () => {
+  it('leaves out no display that draws one', () => {
+    // A display that answers yes or no about squares has a legend. The four
+    // that do not — numbers, names, set, neighbors, between, ray — say so by
+    // being absent, and this list is what makes their absence deliberate.
+    const withoutOne = ['numbers', 'names', 'set', 'neighbors', 'between', 'ray'];
+
+    expect([...Object.keys(LEGEND), ...withoutOne].sort()).toEqual(Object.keys(VIEWS).sort());
+  });
+
+  it.each(Object.entries(LEGEND))('is the same word for word — %s', (name, [args, sentence]) => {
+    const lines = draw(name, args).split('\n');
+
+    expect(lines.some((line) => line.endsWith(`yes — ${sentence}`) || line.includes(`yes — ${sentence},`)), sentence).toBe(true);
+  });
+});
+
+describe('the reach view', () => {
+  it('says how many points it is counting, in the question', () => {
+    expect(draw('reach', ['d4', 'd4:pike@lower/move-2']).split('\n')[0]).toBe(
+      'reach — where can the unit on d4 walk, with 2 points?',
+    );
+  });
+
+  it('counts one point in the singular — a detail, and it is read every time', () => {
+    expect(draw('reach', ['d4', 'd4:pike@lower/move-1']).split('\n')[0]).toBe(
+      'reach — where can the unit on d4 walk, with 1 point?',
+    );
+  });
+
+  it('says nought for a unit with no speed written at all', () => {
+    expect(draw('reach', ['d4', 'd4:tower@lower/cross:1']).split('\n')[0]).toBe(
+      'reach — where can the unit on d4 walk, with 0 points?',
+    );
+    // And it draws an empty grid rather than refusing: a motionless unit is a
+    // real answer, not a mistake.
+    expect(marked(draw('reach', ['d4', 'd4:tower@lower/cross:1']), '×')).toEqual([]);
+  });
+
+  it('draws the cheapest way round a marsh, not through it', () => {
+    // c2 is behind the marsh on c3, and reachable all the same: by d3, for 2.
+    const drawn = draw('reach', ['d4', 'd4:pike@lower/move-2 c3:cost-2']);
+
+    expect(marked(drawn, '×')).toContain('c2');
+    expect(marked(drawn, '×')).not.toContain('b2');
+  });
+
+  it('refuses a square with no unit on it', () => {
+    expect(() => draw('reach', ['a1', 'd4:pike@lower/move-2'])).toThrow(
+      'no unit on a1: reach is where a unit can walk, so there has to be one',
+    );
   });
 });
 

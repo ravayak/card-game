@@ -22,6 +22,7 @@
   - [Ce qu'une unité couvre](#ce-quune-unité-couvre) — `coverage`
     - [Les huit orientations](#les-huit-orientations) · [Les six formes](#les-six-formes)
   - [Ce qu'une unité contrôle](#ce-quune-unité-contrôle--control) — `control`
+  - [Jusqu'où une unité marche](#jusquoù-une-unité-marche--reach) — `reach`
   - [Où le héros peut fuir](#où-le-héros-peut-fuir--escapes) — `escapes`
   - [Tous les messages d'erreur](#tous-les-messages-derreur)
 - [À venir](#à-venir)
@@ -57,7 +58,7 @@
 
 > Les quatre dernières prennent une **position** entre guillemets. Ce que c'est et comment ça s'écrit : **[Écrire une position](#écrire-une-position)**.
 
-Aucune commande n'accepte d'autre paramètre que ceux listés ci-dessus. Le premier argument de `show-board` dit **ce qu'on veut voir** — douze affichages possibles, détaillés [plus bas](#comment-la-commande-est-faite).
+Aucune commande n'accepte d'autre paramètre que ceux listés ci-dessus. Le premier argument de `show-board` dit **ce qu'on veut voir** — treize affichages possibles, détaillés [plus bas](#comment-la-commande-est-faite).
 
 **Passer des options :** `npm run <commande> -- <options>`. Le `--` sépare ce qui est pour npm de ce qui est pour la commande. Il est facultatif quand l'option ne commence pas par un tiret (`npm run show-board names` marche), mais **obligatoire dès qu'il y a un tiret** (`npm test -- -t "coins"`).
 
@@ -216,7 +217,7 @@ npm run show-board  occupied  "h5:hero@upper"
                     veut voir  qui changent selon le cas
 ```
 
-Il y a **douze affichages possibles** : `numbers`, `names`, `set`, `neighbors`, `between`, `ray`, `occupied`, `movement`, `sight`, `coverage`, `control`, `escapes`. Sans rien préciser, on obtient `numbers`.
+Il y a **treize affichages possibles** : `numbers`, `names`, `set`, `neighbors`, `between`, `ray`, `occupied`, `movement`, `sight`, `coverage`, `control`, `reach`, `escapes`. Sans rien préciser, on obtient `numbers`.
 
 > ⚠️ **Dans ses messages, le programme appelle ça une « view ».** C'est le mot anglais pour *affichage*, et tu le verras dans les erreurs :
 >
@@ -430,6 +431,22 @@ d1:archer@lower/ray:4:n      un rayon droit, de 4 cases, vers le nord
 d4:pike@lower/cross:1        les quatre cases voisines
 h5:hero@upper                pas de `/` : cette unité n'atteint rien
 ```
+
+##### Jusqu'où elle marche, après un autre `/`
+
+Ce que l'unité **atteint** et jusqu'où elle **marche** sont deux choses. La seconde s'écrit `move-<points>` :
+
+```
+d4:pike@lower/cross:1/move-3   il atteint ses 4 voisines, et il marche avec 3 points
+d4:pike@lower/move-3           il marche, il n'atteint rien
+d4:tower@lower/cross:1         pas de « move- » : elle ne bouge pas du tout
+```
+
+**Les deux s'écrivent dans n'importe quel ordre**, et chacun une seule fois. Le programme les réécrit toujours dans le même : d'abord ce qu'elle atteint, puis jusqu'où elle marche.
+
+> **Pourquoi le mot `move-` et pas un chiffre nu.** `d4:pike@lower/cross:1/3` ne se lit pas : on ne saurait pas si le `3` est une portée ou des points de déplacement. C'est la même raison qui fait écrire `range-up-1` et non `range+1`.
+
+**Ce n'est pas un nombre de cases, c'est un budget.** Chaque case coûte 1, sauf celles qui coûtent plus — `cost-2` pour un marais. Avec 3 points, on va trois cases plus loin sur du sol nu, mais seulement deux si l'on traverse un marais. L'affichage [`reach`](#jusquoù-une-unité-marche--reach) le montre.
 
 C'est **facultatif**, et son absence veut dire *« cette unité ne contrôle aucune case »*. Les six formes et les huit orientations sont détaillées plus bas, à [`coverage`](#les-six-formes).
 
@@ -805,7 +822,7 @@ Chacun sort en **code 1**, sauf mention contraire.
 
 | Ce qu'on tape | Le message |
 |---|---|
-| `npm run show-board zzz` | unknown view: zzz (expected numbers, names, set, neighbors, between, ray, occupied, movement, sight, control, escapes, coverage) |
+| `npm run show-board zzz` | unknown view: zzz (expected numbers, names, set, neighbors, between, ray, occupied, movement, sight, control, reach, escapes, coverage) |
 | `npm run show-board names extra` | the "names" view takes 0 arguments, got 1 — for example: npm run show-board names |
 | `npm run show-board neighbors` | the "neighbors" view takes 1 argument, got 0 — for example: npm run show-board neighbors d4 |
 | `npm run show-board between h1` | the "between" view takes 2 arguments, got 1 — for example: npm run show-board between h1 h5 |
@@ -829,6 +846,9 @@ Chacun sort en **code 1**, sauf mention contraire.
 | `npm run show-board sight "c3:cost-2+cost-3"` | "c3:cost-2+cost-3" says the cost twice: a position describes a square, it does not update it |
 | `npm run show-board sight "c3:blocks-sight+"` | empty word in "c3:blocks-sight+": one + between two words, none at either end |
 | `npm run show-board occupied "d4:-@lower"` | bad unit id "-" in "d4:-@lower": letters, digits, dot, dash and underscore, starting with a letter or a digit |
+| `npm run show-board occupied "d4:pike@lower/move-x"` | bad speed "x" in "d4:pike@lower/move-x": expected a whole number, zero or more, as in move-3 |
+| `npm run show-board occupied "d4:pike@lower/move-1/move-2"` | "d4:pike@lower/move-1/move-2" says how far it walks twice: a placement says each thing once |
+| `npm run show-board occupied "d1:a@lower/ray:4:n/move-2/extra"` | malformed unit "d1:a@lower/ray:4:n/move-2/extra": two / at most, for what it reaches and how far it walks |
 
 **Sur une forme de portée**
 
@@ -840,11 +860,12 @@ Chacun sort en **code 1**, sauf mention contraire.
 | `npm run show-board coverage h2 ray:4 "h5:hero@upper"` | missing facing in "ray:4": the ray shape needs one (expected n, ne, e, se, s, sw, w, nw) |
 | `npm run show-board coverage d4 cross:2:n "h5:hero@upper"` | unexpected facing "n" in "cross:2:n": the cross shape takes none |
 
-**Sur la case interrogée** — `control` et `escapes` demandent tous les deux **une case où quelqu'un se tient** :
+**Sur la case interrogée** — `control`, `reach` et `escapes` demandent tous **une case où quelqu'un se tient** :
 
 | Ce qu'on tape | Le message |
 |---|---|
 | `npm run show-board control a1 "d1:archer@lower/ray:4:n"` | no unit on a1: control is what a unit holds, so there has to be one |
+| `npm run show-board reach a1 "d4:pike@lower/move-2"` | no unit on a1: reach is where a unit can walk, so there has to be one |
 | `npm run show-board escapes a8 "h5:hero@upper"` | no unit on a8: escapes are the squares a hero can flee to, so there has to be one |
 
 ### Ce qu'une unité contrôle — `control`
@@ -913,6 +934,53 @@ control — which squares does the unit on d2 hold, from where it stands?
 
 *(La case interrogée est marquée `⊙`, donc on ne voit pas la colline dessous. Pour la voir, demander `sight` ou lire la ligne `position:`.)*
 
+### Jusqu'où une unité marche — `reach`
+
+```bash
+npm run show-board reach <case> "<position>"
+```
+
+La case où l'unité se tient, et le plateau. **Les points de déplacement sont dans la position**, écrits après un `/` — voir [Jusqu'où elle marche](#jusquoù-elle-marche-après-un-autre-).
+
+Un piquier en d4 avec **2 points**, et un marais en **c3** qui coûte 2 :
+
+```bash
+npm run show-board reach d4 "d4:pike@lower/move-2 c3:cost-2"
+```
+
+Affiche :
+
+```
+reach — where can the unit on d4 walk, with 2 points?
+
+position: c3:cost-2 d4:pike@lower/move-2
+
+     a  b  c  d  e  f  g  h
+ 8   .  .  .  .  .  .  .  .
+ 7   .  .  .  .  .  .  .  .
+ 6   .  ×  ×  ×  ×  ×  .  .
+ 5   .  ×  ×  ×  ×  ×  .  .
+ 4   .  ×  ×  ⊙  ×  ×  .  .
+ 3   .  ×  T  ×  ×  ×  .  .
+ 2   .  .  ×  ×  ×  ×  .  .
+ 1   .  .  .  .  .  .  .  .
+
+  ×  yes — the unit on d4 can walk here
+  T  yes — the unit on d4 can walk here, and terrain is here
+  .  no — the square is empty
+  ⊙  the square you asked about
+```
+
+**Trois choses à lire sur ce dessin :**
+
+- **c3 est atteignable** *(le `T`)* : elle coûte 2, et il a exactement 2 points.
+- **c2 aussi**, alors qu'elle est derrière le marais. Il n'y passe pas : il fait le tour par d3, ce qui coûte 1 + 1 = 2. **Le chemin le moins cher gagne toujours.**
+- **b2 ne l'est pas.** Sa seule entrée est c3, et 2 + 1 = 3 dépasse le budget.
+
+**On ne traverse personne.** Ni un ami ni un ennemi : une unité voisine ferme sa case **et** le passage. Un terrain qui barre le camp de l'unité aussi — sa propre forteresse, non.
+
+**La case de départ n'est jamais dans la réponse** : on demande où elle peut **aller**.
+
 ### Où le héros peut fuir — `escapes`
 
 ```bash
@@ -921,7 +989,7 @@ npm run show-board escapes <case> "<position>"
 
 La case où se tient le héros, et le plateau. La première ligne dit aussi **dans quel état il est** : en échec, acculé, ou ni l'un ni l'autre.
 
-Une case voisine est une fuite **sauf** si elle est fermée, et il y a **quatre** façons de la fermer :
+Une case voisine est une case de fuite **sauf** si elle est fermée, et il y a **quatre** façons de la fermer :
 
 | Ce qui ferme la case | L'affichage qui le montre |
 |---|---|
@@ -930,7 +998,7 @@ Une case voisine est une fuite **sauf** si elle est fermée, et il y a **quatre*
 | le **terrain la barre à son camp** — une forteresse adverse | `movement <son camp>` |
 | elle est **contrôlée** par le camp d'en face | `control` sur l'unité qui la contrôle |
 
-*(La troisième a été ajoutée le 2026-09-11 : elle manquait ici comme dans le code, et le moteur annonçait des fuites que le plateau refusait ensuite. Voir `Docs/PRD.md` §4.2.)*
+*(La troisième a été ajoutée le 2026-09-11 : elle manquait ici comme dans le code, et le moteur annonçait des cases de fuite que le plateau refusait ensuite. Voir `Docs/PRD.md` §4.2.)*
 
 ```bash
 npm run show-board escapes h5 "h5:hero@upper f5:melee@lower/star:1 h2:archer@lower/ray:4:n"
@@ -954,7 +1022,7 @@ escapes — where can the hero on h5 flee to? (he is in CHECK)
   ⊙  the square you asked about
 ```
 
-**Aucune fuite, et il est en échec.** La mêlée en f5 contrôle g4, g5 et g6 ; l'archer en h2 contrôle h4 et h6. Le `u` en f5 et en h2 montre les deux unités : elles sont là, mais ce ne sont pas des fuites.
+**Aucune case de fuite, et il est en échec.** La mêlée en f5 contrôle g4, g5 et g6 ; l'archer en h2 contrôle h4 et h6. Le `u` en f5 et en h2 montre les deux unités : elles sont là, mais ce ne sont pas des cases de fuite.
 
 **Et h6 mérite une explication.** Le héros bloque lui-même le rayon qui le vise : sur le plateau tel quel, h6 n'est contrôlée par personne. Pour savoir s'il peut y aller, on **le retire du plateau** d'abord — le rayon fait alors ses quatre pas et h6 tombe. C'est la règle des échecs, et elle est écrite au [PRD §4.2](PRD.md).
 
@@ -970,7 +1038,7 @@ Affiche *(première ligne)* :
 escapes — where can the hero on h5 flee to? (he is CORNERED — nowhere to go, and not in check)
 ```
 
-Trois unités de mêlée ferment les cinq fuites **sans qu'aucune n'atteigne h5**. Le héros n'est pas en échec, mais il perd au coup suivant : il suffit d'ajouter une unité qui contrôle sa case. Le PRD §4.4 demande que ce soit annoncé aussi fort qu'un échec.
+Trois unités de mêlée ferment les cinq cases de fuite **sans qu'aucune n'atteigne h5**. Le héros n'est pas en échec, mais il perd au coup suivant : il suffit d'ajouter une unité qui contrôle sa case. Le PRD §4.4 demande que ce soit annoncé aussi fort qu'un échec.
 
 > **Cette commande grandira.** Le **mat** demandera d'essayer tous les coups du défenseur — donc le tour de jeu (Epic 2) et les cartes (Epic 3). Les affichages s'ajoutent ici au fur et à mesure.
 

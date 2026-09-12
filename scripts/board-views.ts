@@ -16,8 +16,10 @@ import {
   isInCheck,
   coveredFrom,
   neighbors,
+  MOTIONLESS,
   parseCoverage,
   parsePosition,
+  reachableFrom,
   ray,
   renderBoard,
   renderPosition,
@@ -131,6 +133,25 @@ export const VIEWS = {
         `held by the unit on ${from}`,
         board,
         controlOf(unit, board),
+        square(from),
+      );
+    },
+  },
+  reach: {
+    takes: 2,
+    example: ['reach', 'd4', 'd4:pike@lower/move-2 d5:cost-2 c4:friend@lower'],
+    draw: (from: string, text: string) => {
+      const board = parsePosition(text);
+      const unit = board.unitAt(square(from));
+      if (unit === undefined) {
+        throw new Error(`no unit on ${from}: reach is where a unit can walk, so there has to be one`);
+      }
+      const points = unit.speed ?? MOTIONLESS;
+      return drawn(
+        `reach — where can the unit on ${from} walk, with ${points} point${points === 1 ? '' : 's'}?`,
+        `the unit on ${from} can walk here`,
+        board,
+        reachableFrom(unit, board),
         square(from),
       );
     },
