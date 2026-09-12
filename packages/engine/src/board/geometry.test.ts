@@ -186,8 +186,16 @@ describe('rays from a square', () => {
 
 describe('between', () => {
   it('gives the squares of a straight gap — the PRD interposition', () => {
-    // PRD §4.5: the archer on h1 shoots at the hero on h5. These are the
+    // PRD §4.5: the archer on h2 shoots at the hero on h5. These are the two
     // squares a unit can step onto to cut the line.
+    //
+    // It said h1 until 2026-09-12, and h1 is where the archer is NOT: from
+    // there his four steps stop on the hero and h6 stays open, so it is no
+    // mate at all. Story 1.9 made that a test.
+    expect(names(between(s('h2'), s('h5')))).toEqual(['h3', 'h4']);
+  });
+
+  it('gives one more square from one square further back', () => {
     expect(names(between(s('h1'), s('h5')))).toEqual(['h2', 'h3', 'h4']);
   });
 

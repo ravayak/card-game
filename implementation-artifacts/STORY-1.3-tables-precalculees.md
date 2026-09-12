@@ -12,7 +12,7 @@ Relecture close, ses douze défauts traités. **97 tests**, couverture **100 %**
 
 Répondre instantanément à trois questions de géométrie pure, en les calculant **une fois pour toutes au démarrage** :
 
-- *quelles sont les cases voisines de d4 ?* — les fuites d'un héros
+- *quelles sont les cases voisines de d4 ?* — les cases de fuite d'un héros
 - *quelles cases séparent h1 de h5 ?* — l'interposition sur une ligne de tir
 - *quelles cases un tireur en h1 peut-il atteindre vers le nord ?* — la base des portées
 
@@ -109,7 +109,7 @@ C'est la propriété qui porte tout le jeu (PRD §3) : **au bord, un héros a mo
 | `between` symétrique | `between(a, b)` = `between(b, a)` sur les 4 096 paires |
 | `ray` | contient les deux extrémités et tout ce qui est entre · vide si non alignées |
 | `distance` | `d4` → `e5` = 1 · `a1` → `h8` = **7** · `a1` → `a8` = 7 · à soi-même = 0 |
-| **la position du PRD §4.5** | `between(h1, h5)` = les trois cases où l'on peut s'interposer contre l'archer |
+| **la position du PRD §4.5** | `between(h2, h5)` = **h3 et h4**, les deux cases où l'on peut s'interposer contre l'archer *(corrigé le 2026-09-12 : cette ligne disait `between(h1, h5)`, or l'archer du §4.5 est en **h2** — de h1 le héros s'échappe par h6, la story 1.9 en a fait un test)* |
 
 ## Comment on sait que c'est fini
 
