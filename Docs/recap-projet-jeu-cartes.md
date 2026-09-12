@@ -45,7 +45,7 @@ Un jeu de cartes **tactique sur grille** (type échiquier), inspiré de Hearthst
 
 ### 2.3 Questions ouvertes (mécaniques)
 
-- **OUVERT — Détail du « mat »** : compteur de N créatures (simple) vs vrai mat géométrique « menacé sans fuite » (profond, fidèle aux échecs). Décision de principe = mat géométrique ; implémentation repoussée. Conseil : **commencer par une seule règle de menace** (ex. encerclement : « héros à portée d'attaque + toutes ses cases de fuite adjacentes occupées ou menacées »), la faire marcher parfaitement, puis enrichir source par source.
+- **OUVERT — Détail du « mat »** : compteur de N créatures (simple) vs vrai mat géométrique « menacé sans case de fuite » (profond, fidèle aux échecs). Décision de principe = mat géométrique ; implémentation repoussée. Conseil : **commencer par une seule règle de menace** (ex. encerclement : « héros à portée d'attaque + toutes ses cases de fuite adjacentes occupées ou menacées »), la faire marcher parfaitement, puis enrichir source par source.
 - **OUVERT — Gestion du « pat »** (héros ni maté ni capable de bouger sans mourir) : nulle ? victoire aux points ? autre condition ? À décider pour éviter les parties sans fin.
 - **OUVERT — Signalement des menaces (UI)** : surligner les cases dangereuses, indiquer « échec », montrer d'où vient le danger. Indispensable : un mat n'est juste que s'il était anticipable. Gros poste d'UI, pas seulement de moteur.
 - **OUVERT — Chiffres de cadrage** : durée cible d'une partie, nombre exact d'unités, dimensions de la grille, nombre de classes de départ (viser 3-4).

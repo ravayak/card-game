@@ -94,7 +94,7 @@ Corollaire pour les cartes cachées : **une carte jouée depuis la main peut co�
 
 **Notes de conception**
 
-- **Clignotement** est bordé comme l'exige l'invariant n°1 : distance plafonnée, case d'arrivée libre et non contrôlée. On le contre en **couvrant son anneau d'arrivée**. À 4 cristaux pour une seule fuite, il ne se joue pas deux fois par partie sans y consacrer son économie.
+- **Clignotement** est bordé comme l'exige l'invariant n°1 : distance plafonnée, case d'arrivée libre et non contrôlée. On le contre en **couvrant son anneau d'arrivée**. À 4 cristaux pour une seule case de fuite, il ne se joue pas deux fois par partie sans y consacrer son économie.
 - **Mur de force** doit être posé **adjacent à une de tes unités** : le mur a donc « marché » jusque-là, il ne surgit pas de nulle part.
 - **Chaînes de givre** est la carte à surveiller du kit. Elle ne retire pas une activation, mais elle prive l'adversaire de l'unité qui portait son plan. Dans un jeu à 2 activations, geler la bonne pièce vaut presque un tour.
 

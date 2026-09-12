@@ -86,7 +86,7 @@ Le PRD illustre le mat avec cette position, et la story 1.9 doit la rejouer en t
 
 **2. Le héros bloque son propre dos.** Même avec une portée infinie, le héros en h5 est dans `blocksSight` : le rayon s'arrête **sur lui**. La case **derrière** la cible n'est jamais couverte.
 
-Or le héros a cinq fuites : g4, g5, g6, **h4**, **h6**. La mêlée en f5 en ferme trois. Il reste h4 et h6 — et **aucun tireur ne peut fermer les deux**, puisque le héros est assis entre elles et arrête le rayon. Le héros s'échappe en h6. **Ce n'est pas un mat.**
+Or le héros a cinq cases de fuite : g4, g5, g6, **h4**, **h6**. La mêlée en f5 en ferme trois. Il reste h4 et h6 — et **aucun tireur ne peut fermer les deux**, puisque le héros est assis entre elles et arrête le rayon. Le héros s'échappe en h6. **Ce n'est pas un mat.**
 
 ### La sortie, et elle vient des échecs
 
@@ -171,11 +171,11 @@ needsFacing(shape: Shape): boolean;
 
 ## Ce qui n'est pas dedans
 
-Le **contrôle** (1.7) — ici on dit quelles cases sont couvertes, pas ce que ça interdit à qui, ni ce que le terrain ajoute à l'occupant. L'échec et les fuites (1.8). Le déplacement, dont le saut de cavalier (2.3). Le coût du pivot, qui est une activation et donc de l'Epic 2. Les cartes (Epic 3) : ici aucune carte n'est nommée, seulement des formes.
+Le **contrôle** (1.7) — ici on dit quelles cases sont couvertes, pas ce que ça interdit à qui, ni ce que le terrain ajoute à l'occupant. L'échec et les cases de fuite (1.8). Le déplacement, dont le saut de cavalier (2.3). Le coût du pivot, qui est une activation et donc de l'Epic 2. Les cartes (Epic 3) : ici aucune carte n'est nommée, seulement des formes.
 
 ## Les arbitrages, tranchés le 2026-09-10
 
-1. **Le mat de référence du §4.5** — ✅ les deux corrections retenues : le héros est retiré du plateau quand on calcule ses fuites, **et** l'archer passe en h2 pour que h6 tombe dans sa portée. Le PRD est corrigé.
+1. **Le mat de référence du §4.5** — ✅ les deux corrections retenues : le héros est retiré du plateau quand on calcule ses cases de fuite, **et** l'archer passe en h2 pour que h6 tombe dans sa portée. Le PRD est corrigé.
 2. **Une forme est un jeu de directions relatives à l'orientation** — ✅ retenu.
 
 ## L'arbitrage tranché après discussion

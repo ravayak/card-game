@@ -19,7 +19,7 @@ Une unité posée quelque part, avec une forme, une portée et une orientation, 
 | `packages/engine/src/board/coverage.test.ts` | **45 tests** |
 | `packages/engine/src/board/index.ts` | Réexporte les formes, le type `Coverage` et les deux fonctions |
 | `scripts/board-views.ts` · `board-views.test.ts` | La vue `coverage` et sa notation `forme:portée[:orientation]` · **44 tests** *(30 avant)* |
-| `Docs/PRD.md` | **§4.2** — le héros est retiré du plateau quand on calcule ses fuites · **§4.5 et §11** — l'archer passe en h2 |
+| `Docs/PRD.md` | **§4.2** — le héros est retiré du plateau quand on calcule ses cases de fuite · **§4.5 et §11** — l'archer passe en h2 |
 | `Docs/commandes.md` · `.claude/rules/*` | La vue, le tableau des six formes, quatre messages d'erreur · quatre entrées de glossaire |
 
 ## Les mesures que j'annonce
@@ -53,10 +53,10 @@ Et deux recoupements avec la story 1.3, par un chemin de code différent — les
 
 | Position | Ce qu'elle éprouve |
 |---|---|
-| Le mat du **§4.5** | les cinq fuites fermées, aucune unité adjacente au héros |
+| Le mat du **§4.5** | les cinq cases de fuite fermées, aucune unité adjacente au héros |
 | **L'archer une case plus bas** | h6 reste ouverte — le déplacement était nécessaire, pas cosmétique |
-| Le héros au **centre** | les mêmes deux unités ne ferment que 4 fuites sur 8 : **e3, e4, e5 restent ouvertes** |
-| Le héros au **coin** | trois fuites au lieu de cinq, fermées par les mêmes deux unités |
+| Le héros au **centre** | les mêmes deux unités ne ferment que 4 cases de fuite sur 8 : **e3, e4, e5 restent ouvertes** |
+| Le héros au **coin** | trois cases de fuite au lieu de cinq, fermées par les mêmes deux unités |
 | L'évasion du **voleur, §5.2** | h6 est *occupée* par son propre garde mais **pas couverte** — il échange avec lui. Il faut une unité de plus, en g7 |
 | Un **mur posé par l'attaquant lui-même** | son propre rayon s'arrête dessus : h4, h5, h6 ne sont plus tenues |
 | Une **herse** sur la ligne de tir | le rayon passe : les quatre cases tombent |
@@ -110,7 +110,7 @@ Cette dernière est celle qui m'a appris quelque chose : **fermée et couverte s
 
 - **Rien n'est stagé ni commité.**
 - La story reste 🔨 **EN COURS** : aucune review n'a encore été faite.
-- Hors périmètre comme prévu : le **contrôle** (1.7) — ici on dit quelles cases sont couvertes, pas ce que ça interdit à qui, ni ce que le terrain ajoute à l'occupant · l'échec et les fuites (1.8) · le saut de cavalier, qui ignore les obstacles et sert à se déplacer (2.3) · le coût du pivot, qui est une activation (Epic 2).
+- Hors périmètre comme prévu : le **contrôle** (1.7) — ici on dit quelles cases sont couvertes, pas ce que ça interdit à qui, ni ce que le terrain ajoute à l'occupant · l'échec et les cases de fuite (1.8) · le saut de cavalier, qui ignore les obstacles et sert à se déplacer (2.3) · le coût du pivot, qui est une activation (Epic 2).
 
 
 ## Corrections après la review — 2026-09-10

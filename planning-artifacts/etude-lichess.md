@@ -87,8 +87,8 @@ scalachess et chessops représentent le plateau par des **bitboards** : un entie
 ```
 contrôle_ennemi        = OR de contrôle(u) pour chaque unité ennemie u
 en_échec               = contrôle_ennemi.has(case_héros)
-fuites_légales         = voisines(case_héros) & ~occupées & ~contrôle_ennemi
-acculé                 = fuites_légales.isEmpty && !en_échec
+cases_de_fuite         = voisines(case_héros) & ~occupées & ~contrôle_ennemi
+acculé                 = cases_de_fuite.isEmpty && !en_échec
 interpositions(tireur) = between(tireur, héros)
 ```
 
@@ -200,7 +200,7 @@ Lecture à reprendre quand on posera Colyseus.
 
 | | Quoi | D'où |
 |---|---|---|
-| **PRENDRE** | Bitboards 64 bits pour le plateau, le contrôle, les fuites | scalachess (MIT), pattern chessops |
+| **PRENDRE** | Bitboards 64 bits pour le plateau, le contrôle, les cases de fuite | scalachess (MIT), pattern chessops |
 | **PRENDRE** | `slidingAttacks` — le rayon bloqué au premier obstacle — augmenté d'une portée max et d'une orientation | scalachess (MIT) |
 | **PRENDRE** | Tables `between(a,b)` et `ray(a,b)` | scalachess (MIT) |
 | **PRENDRE** | `attackers(case, camp, occupation)` comme primitive unique du contrôle | scalachess |
@@ -224,7 +224,7 @@ Aperçu — le plan détaillé vient dans un second temps.
 3. **Tables précalculées** : voisines (8 directions), `between`, `ray`. Calculées au démarrage, en quelques millisecondes.
 4. **`controlOf(unité, occupation) → SquareSet`** — la boucle `slidingAttacks` avec forme de portée (rayon, cône, croix, mêlée), orientation, portée max. Une fonction, toutes les unités.
 5. **`Board`** immuable : unités par camp, occupation, terrain, et le **contrôle par camp** dérivé.
-6. **`Position`** immuable : board + tour + cristaux + activations + classes. Expose `enÉchec`, `fuites`, `acculé`, `résolutions()`, `mat`.
+6. **`Position`** immuable : board + tour + cristaux + activations + classes. Expose `enÉchec`, `cases de fuite`, `acculé`, `résolutions()`, `mat`.
 7. **Crochets de classe** (`Variant`) : les quatre traits de héros, plus les réglages numériques, injectés et remplaçables à chaud.
 8. **Générateur de résolutions** : les cinq familles du §2.3, puis les paires d'activations. `mat = enÉchec && résolutions.isEmpty`.
 9. **Notation textuelle** des positions, pour que chaque test tienne en une ligne.

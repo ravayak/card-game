@@ -10,7 +10,7 @@ Relecture close, ses huit défauts traités.
 
 ## Objectif
 
-Représenter **un ensemble de cases** — les cases contrôlées par un camp, les cases occupées, les fuites d'un héros — par **un seul nombre**, et savoir les combiner.
+Représenter **un ensemble de cases** — les cases contrôlées par un camp, les cases occupées, les cases de fuite d'un héros — par **un seul nombre**, et savoir les combiner.
 
 C'est la brique sur laquelle tout le moteur repose. Une fois qu'elle existe, le cœur du jeu s'écrit en trois lignes :
 

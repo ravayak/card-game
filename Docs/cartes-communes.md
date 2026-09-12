@@ -92,14 +92,14 @@ Ils ne contrôlent presque rien : ils **prennent de la place**. Ils arrêtent le
 | **Éclaireur** `scout` | mêlée orthogonale | 4 | 1 | **4** | **14** | 2 | **Ne contrôle rien le tour où il s'est déplacé.** Il doit se poster pour exister |
 | **Pavois** `pavise` | — | **0** | — | 1 | **15** | 2 | Ne tue jamais, ne contrôle rien. **Il ne peut pas être tué par un tir** — seule la mêlée le détruit |
 | **Piquier** `pikeman` | mêlée orthogonale | 4 | 1 | 2 | **16** | 2 | Aucune diagonale : il ne ferme jamais un coin. L'étalon du barème |
-| **Escorte** `escort` | mêlée large | 8 | 1 | *(liée au héros)* | **18** | 3 | **Aucune autonomie** — jamais activable seule. Et son corps ferme en permanence une fuite du héros |
+| **Escorte** `escort` | mêlée large | 8 | 1 | *(liée au héros)* | **18** | 3 | **Aucune autonomie** — jamais activable seule. Et son corps ferme en permanence une case de fuite du héros |
 | **Hallebardier** `halberdier` | mêlée large | 8 | 1 | 1 | **21** | 3 | Lent. Le vrai fermeur de cases, mais il n'attrape personne |
 
 **Notes de conception**
 
 - Le **Pavois** est le seul corps qu'un tireur ne peut pas retirer du plateau. Pour dégager une ligne qu'il bloque, il faut **envoyer un homme au contact**, donc l'exposer. C'est la protection naturelle de ses propres tireurs. Il garde sa faiblesse : il ferme quand même les cases de fuite de son héros.
 - Le **Limier** a été renommé **Éclaireur** (nom déjà employé dans la partie type du PRD).
-- L'**Escorte** est à double tranchant par construction : elle bloque les rayons qui visent le héros, mais son corps ferme une de ses fuites. Trois escortes autour du héros, et le bunker **est déjà la cage**. Elle s'équilibre toute seule.
+- L'**Escorte** est à double tranchant par construction : elle bloque les rayons qui visent le héros, mais son corps ferme une de ses cases de fuite. Trois escortes autour du héros, et le bunker **est déjà la cage**. Elle s'équilibre toute seule.
 - L'**Éclaireur** applique la règle « vitesse et contrôle sont antagonistes » (PRD §6.3) sous sa forme la plus littérale : il prend une position avant l'adversaire, il ne se bat pas.
 - **Propriété voulue :** la troupe coûte 14 à 21, les tireurs 19 à 24. **Les corps sont bon marché, le contrôle est cher.** C'est ce qui rend une armée équilibrée plus naturelle qu'une armée de snipers.
 

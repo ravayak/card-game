@@ -159,7 +159,7 @@ c3:cost-2+range-down-1           un marais : on y entre pour 2, et on y voit moi
 ## Ce qui n'est pas dedans
 
 - **Le contrôle par camp**, l'échec, les cases de fuite, l'acculé : story **1.8**. Ici on répond pour **une** unité.
-- **L'asymétrie héros / minion** (PRD §4.1) — *une case contrôlée est un mur pour un héros, franchissable pour un minion*. C'est une règle de **déplacement**, elle vit là où l'on déplace : 1.8 pour les fuites du héros, 2.3 pour le reste.
+- **L'asymétrie héros / minion** (PRD §4.1) — *une case contrôlée est un mur pour un héros, franchissable pour un minion*. C'est une règle de **déplacement**, elle vit là où l'on déplace : 1.8 pour les cases de fuite du héros, 2.3 pour le reste.
 - **La forêt « intouchable à distance »** (ADR-15). C'est une propriété de la **cible**, pas du tireur, et elle change la nature du calcul : il ne suffirait plus de partir de l'unité, il faudrait aussi filtrer les cases d'arrivée. À concevoir à part.
 - **Les auras et les sorts** qui modifient une portée — le Banneret, l'Œil du chasseur. `effectiveCoverage` est le point où ils se brancheront, et c'est tout ce que cette story leur doit.
 - **Tuer.** Contrôler et tuer sont la même portée dans les règles de base, mais le PRD §6.2 les sépare pour certaines cartes *(la Reine contrôle sans tuer)*. Ici on ne calcule que le contrôle.

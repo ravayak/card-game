@@ -44,7 +44,7 @@ Un ensemble de cases est désormais un seul nombre de 64 bits, avec les six opé
 | Écart | Pourquoi |
 |---|---|
 | **Le masque 64 bits vit dans le constructeur, pas dans `complement()`** | La story écrivait `complement() { return new SquareSet(this.value ^ ALL) }`. J'ai d'abord fait les deux — et découvert que le masque du constructeur devenait alors **intestable** : le supprimer ne changeait rien d'observable, puisque `complement()` masquait déjà. Deux gardes dont un seul est prouvable valent moins qu'un seul garde prouvé. Le masque est donc **uniquement** dans le constructeur, et `complement()` fait un simple `~`. Vérifié : retirer le masque tue la suite |
-| `renderSquareSet` prend deux marques optionnelles (`×` et `.`) | Les stories suivantes devront superposer plusieurs ensembles (contrôle, fuites, occupation) et auront besoin de symboles différents |
+| `renderSquareSet` prend deux marques optionnelles (`×` et `.`) | Les stories suivantes devront superposer plusieurs ensembles (contrôle, cases de fuite, occupation) et auront besoin de symboles différents |
 | `show-board set` accepte les espaces autour des virgules | `set h4, h5` fonctionne comme `set h4,h5`. Sinon l'erreur est incompréhensible pour qui tape à la main |
 
 ## Ce que j'ai vérifié moi-même, et comment

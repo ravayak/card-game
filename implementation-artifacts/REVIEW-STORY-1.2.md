@@ -116,7 +116,7 @@ Le seul reproche est en constat 3 : l'extrait de code de la parade n'a pas suivi
 
 - **Le piège a été traité mieux que la story ne le demandait.** Mettre le masque dans le constructeur privé plutôt que dans `complement()` transforme une précaution répétée en invariant qu'on ne peut pas violer de l'intérieur — et le raisonnement donné (« deux gardes dont un seul est prouvable valent moins qu'un seul garde prouvé ») est le bon, je l'ai vérifié en le cassant.
 - **Les tests tiennent debout.** 26 mutations, 26 tuées, y compris les deux qui cassent l'immuabilité — c'est la propriété la plus facile à croire acquise parce que TypeScript la déclare, et elle est ici réellement testée.
-- **Le test `reads the way the engine will use it`** (`:105`) rejoue la ligne des fuites annoncée dans l'objectif de la story. C'est le test qui dit à quoi sert la classe.
+- **Le test `reads the way the engine will use it`** (`:105`) rejoue la ligne des cases de fuite annoncée dans l'objectif de la story. C'est le test qui dit à quoi sert la classe.
 - **Aucune régression sur la 1.1** : `numbers`, `names` et le défaut sortent exactement comme avant, et `text.ts` n'a gagné qu'une fonction et un `import type`.
 - Les codes de sortie ont bien été relevés hors tube, comme annoncé — je les ai retrouvés à l'identique.
 
