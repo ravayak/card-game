@@ -59,6 +59,11 @@ export function isInCheck(hero: Unit, board: Board): boolean {
  *
  * Killing an adjacent enemy and taking its place is **not** a flight: it is
  * another move, made on the hero's own turn and costing an activation.
+ *
+ * **Not to be confused with `reachableFrom` (movement.ts)**, which looks alike
+ * and answers something else: how far a unit walks for its points. This one is
+ * one step and one step only, and it also takes away what the other camp
+ * controls — which has nothing to do with a budget.
  */
 export function escapesOf(hero: Unit, board: Board): SquareSet {
   assertStanding(hero, board);

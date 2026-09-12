@@ -66,12 +66,30 @@ const WORD_SEPARATOR = '+';
 const COST_SEPARATOR = '-';
 /** What separates a unit from what it reaches: `d1:archer@lower/ray:4:n`. */
 const COVERAGE_SEPARATOR = '/';
+/**
+ * How far a unit walks, written `move-3` after a `/`: `d4:pike@lower/move-3`.
+ *
+ * The word is spelt out for the same reason the terrain words are — a bare
+ * number after a `/` would be unreadable next to `ray:4:n`, and one could not
+ * tell a range from a speed.
+ */
+const MOVE = 'move';
 
 /**
  * What an id may be made of, so that it never swallows a separator. It starts
  * with a letter or a digit: `-` and `...` are not names.
  */
 const UNIT_ID = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/;
+
+/**
+ * A whole number as it is written back: no leading zero.
+ *
+ * `007` and `7` are the same number, but only one of them is what the renderer
+ * produces — so reading `move-007` and writing it back would give a different
+ * line for the same board, and the canonical form would be a lie. Refusing at
+ * reading time is the cheapest place to say so.
+ */
+const WHOLE_NUMBER = /^(0|[1-9]\d*)$/;
 
 /** The whole vocabulary, spelled out once — it is what an error message offers. */
 const VOCABULARY =
@@ -152,9 +170,15 @@ export function renderPosition(board: Board): string {
   }
 
   for (const unit of board.units()) {
+    // Written in one order only, so that two equal boards give the same line:
+    // what it reaches, then how far it walks.
     const reach =
       unit.coverage === undefined ? '' : `${COVERAGE_SEPARATOR}${coverageWords(unit.coverage)}`;
-    placements.push(`${squareName(unit.square)}${SQUARE_SEPARATOR}${unit.id}${SIDE_SEPARATOR}${unit.side}${reach}`);
+    const walk =
+      unit.speed === undefined ? '' : `${COVERAGE_SEPARATOR}${MOVE}${COST_SEPARATOR}${unit.speed}`;
+    placements.push(
+      `${squareName(unit.square)}${SQUARE_SEPARATOR}${unit.id}${SIDE_SEPARATOR}${unit.side}${reach}${walk}`,
+    );
   }
 
   return placements.join(PLACEMENT_SEPARATOR);
@@ -163,10 +187,10 @@ export function renderPosition(board: Board): string {
 // ------------------------------------------------------------------- reading
 
 function unitOn(square: Square, what: string, placement: string): Unit {
-  const [written, reach, ...spare] = what.split(COVERAGE_SEPARATOR);
-  if (written === undefined || spare.length > 0) {
+  const [written, ...groups] = what.split(COVERAGE_SEPARATOR);
+  if (written === undefined || groups.length > 2) {
     throw new SyntaxError(
-      `malformed unit "${placement}": one ${COVERAGE_SEPARATOR} at most, before what the unit reaches`,
+      `malformed unit "${placement}": two ${COVERAGE_SEPARATOR} at most, for what it reaches and how far it walks`,
     );
   }
 
@@ -186,7 +210,45 @@ function unitOn(square: Square, what: string, placement: string): Unit {
     throw new SyntaxError(`unknown camp "${camp}" in "${placement}": expected ${SIDES.join(' or ')}`);
   }
 
-  return reach === undefined ? { id, side, square } : { id, side, square, coverage: parseCoverage(reach, placement) };
+  let coverage: Coverage | undefined;
+  let speed: number | undefined;
+
+  // A group says either what the unit reaches or how far it walks, and the
+  // word tells which — so the two can be written in either order, and neither
+  // can be written twice without being noticed.
+  for (const group of groups) {
+    if (group.startsWith(`${MOVE}${COST_SEPARATOR}`)) {
+      if (speed !== undefined) {
+        throw new SyntaxError(`"${placement}" says how far it walks twice: a placement says each thing once`);
+      }
+      speed = parseSpeed(group, placement);
+    } else {
+      if (coverage !== undefined) {
+        throw new SyntaxError(`"${placement}" says what it reaches twice: a placement says each thing once`);
+      }
+      coverage = parseCoverage(group, placement);
+    }
+  }
+
+  return {
+    id,
+    side,
+    square,
+    ...(coverage === undefined ? {} : { coverage }),
+    ...(speed === undefined ? {} : { speed }),
+  };
+}
+
+/** `"move-3"` becomes 3. Zero is a real answer: some units do not move. */
+function parseSpeed(written: string, placement: string): number {
+  const points = written.slice(MOVE.length + COST_SEPARATOR.length);
+
+  if (!WHOLE_NUMBER.test(points)) {
+    throw new SyntaxError(
+      `bad speed "${points}" in "${placement}": expected a whole number, zero or more, as in ${MOVE}${COST_SEPARATOR}3`,
+    );
+  }
+  return Number(points);
 }
 
 /**
@@ -205,7 +267,7 @@ export function parseCoverage(written: string, inside = written): Coverage {
   if (!SHAPES.includes(shape as Shape)) {
     throw new SyntaxError(`unknown shape: ${shape} (expected ${SHAPES.join(', ')})`);
   }
-  if (!/^\d+$/.test(range)) {
+  if (!WHOLE_NUMBER.test(range)) {
     throw new SyntaxError(`bad range "${range}" in "${inside}": expected a whole number, zero or more`);
   }
 
@@ -307,7 +369,7 @@ function rangeBonusOf(word: string, placement: string): number {
   const up = word.startsWith(RANGE_UP);
   const written = word.slice((up ? RANGE_UP : RANGE_DOWN).length + COST_SEPARATOR.length);
 
-  if (!word.startsWith(`${up ? RANGE_UP : RANGE_DOWN}${COST_SEPARATOR}`) || !/^\d+$/.test(written)) {
+  if (!word.startsWith(`${up ? RANGE_UP : RANGE_DOWN}${COST_SEPARATOR}`) || !WHOLE_NUMBER.test(written)) {
     throw new SyntaxError(
       `bad range bonus "${word}" in "${placement}": expected a whole number, as in ${RANGE_UP}${COST_SEPARATOR}1 or ${RANGE_DOWN}${COST_SEPARATOR}1`,
     );

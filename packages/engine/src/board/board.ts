@@ -61,21 +61,31 @@ export type MovementBlock = (typeof MOVEMENT_BLOCKS)[number];
  */
 export const BARE_MOVE_COST = 1;
 
+/** A unit that does not move at all. There is no standard speed (PRD 6). */
+export const MOTIONLESS = 0;
+
 /**
- * What a unit is, and what it reaches.
+ * What a unit is, what it reaches, and how far it walks.
  *
  * `coverage` is what the unit's card gives it — a shape, a range, a facing.
  * Leaving it out means the unit covers nothing at all: that is the Pavise of
- * the common set, a body that stops rays and does nothing else (PRD §6.2).
+ * the common set, a body that stops rays and does nothing else (PRD 6.2).
  *
- * It is the **printed** value. What the unit actually reaches also depends on
- * the square it stands on, and that is `effectiveCoverage` (ADR-15).
+ * `speed` is how many points it may spend walking, 0 to 4 depending on the
+ * card (PRD 6: "there is no standard speed, each unit carries its own").
+ * Leaving it out means it does not move — same reading as `coverage`: what is
+ * not written is not there. Where those points take it is `reachableFrom`,
+ * because that depends on the ground, and the ground is the board's business.
+ *
+ * Both are the **printed** values. What the unit actually reaches also depends
+ * on the square it stands on, and that is `effectiveCoverage` (ADR-15).
  */
 export type Unit = {
   readonly id: string;
   readonly side: Side;
   readonly square: Square;
   readonly coverage?: Coverage;
+  readonly speed?: number;
 };
 
 type TerrainProperties = {

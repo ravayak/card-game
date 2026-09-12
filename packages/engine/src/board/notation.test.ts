@@ -349,6 +349,52 @@ describe('the reference mate of the PRD §4.5, in one line', () => {
 });
 
 
+describe('how far a unit walks', () => {
+  it('is read off the placement', () => {
+    const board = parsePosition('d4:pike@lower/move-3');
+
+    expect(board.unitAt(s('d4'))?.speed).toBe(3);
+  });
+
+  it('is absent when nothing says it — the unit does not move', () => {
+    expect(parsePosition('d4:tower@lower/cross:1').unitAt(s('d4'))?.speed).toBeUndefined();
+  });
+
+  it('is zero when zero is written, which is not the same as absent', () => {
+    expect(parsePosition('d4:tower@lower/move-0').unitAt(s('d4'))?.speed).toBe(0);
+  });
+
+  it('rides beside what the unit reaches, in either order', () => {
+    const written = parsePosition('d4:pike@lower/cross:1/move-3').unitAt(s('d4'));
+    const other = parsePosition('d4:pike@lower/move-3/cross:1').unitAt(s('d4'));
+
+    expect(written?.coverage).toEqual({ shape: 'cross', range: 1 });
+    expect(written?.speed).toBe(3);
+    expect(other).toEqual(written);
+  });
+
+  it('is written back in one order only, so a board gives one line', () => {
+    // Written either way round, read back the same way round.
+    expect(renderPosition(parsePosition('d4:pike@lower/move-3/cross:1'))).toBe(
+      'd4:pike@lower/cross:1/move-3',
+    );
+    expect(renderPosition(parsePosition('d4:pike@lower/move-3'))).toBe('d4:pike@lower/move-3');
+  });
+
+  it('is refused when it makes no sense', () => {
+    expect(() => parsePosition('d4:pike@lower/move-x')).toThrow(
+      'bad speed "x" in "d4:pike@lower/move-x": expected a whole number, zero or more, as in move-3',
+    );
+    expect(() => parsePosition('d4:pike@lower/move--1')).toThrow(/bad speed "-1"/);
+    // 007 and 7 are the same number, but only one is written back. Reading it
+    // would make a board give two different lines.
+    expect(() => parsePosition('d4:pike@lower/move-007')).toThrow(/bad speed "007"/);
+    expect(() => parsePosition('d4:pike@lower/move-1/move-2')).toThrow(
+      '"d4:pike@lower/move-1/move-2" says how far it walks twice: a placement says each thing once',
+    );
+  });
+});
+
 describe('what a unit reaches', () => {
   it('is left out by default — a body that covers nothing', () => {
     expect(parsePosition('h5:hero@upper').unitAt(s('h5'))?.coverage).toBeUndefined();
@@ -373,7 +419,11 @@ describe('what a unit reaches', () => {
     expect(() => parsePosition('d1:a@lower/disk:4:n')).toThrow(/unknown shape: disk/);
     expect(() => parsePosition('d1:a@lower/ray')).toThrow(/malformed coverage "ray" in "d1:a@lower\/ray"/);
     expect(() => parsePosition('d1:a@lower/ray:x:n')).toThrow(/bad range "x"/);
-    expect(() => parsePosition('d1:a@lower/ray:4:n/extra')).toThrow(/one \/ at most/);
+    expect(() => parsePosition('d1:a@lower/ray:04:n')).toThrow(/bad range "04"/);
+    expect(() => parsePosition('d1:a@lower/ray:4:n/move-2/extra')).toThrow(/two \/ at most/);
+    expect(() => parsePosition('d1:a@lower/ray:4:n/cross:1')).toThrow(
+      '"d1:a@lower/ray:4:n/cross:1" says what it reaches twice: a placement says each thing once',
+    );
   });
 
   it('refuses a facing at READING time, not at the first calculation', () => {

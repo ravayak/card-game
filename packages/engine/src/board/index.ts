@@ -1,5 +1,6 @@
 export {
   BARE_MOVE_COST,
+  MOTIONLESS,
   UPPER,
   BLOCKS_ENEMIES,
   BLOCKS_EVERYBODY,
@@ -43,6 +44,7 @@ export {
   step,
   type Direction,
 } from './geometry';
+export { reachableFrom } from './movement';
 export { parseCoverage, parsePosition, renderPosition } from './notation';
 export { renderBoard, renderSquareNumbers, renderSquareSet } from './text';
 export { SquareSet } from './square-set';
