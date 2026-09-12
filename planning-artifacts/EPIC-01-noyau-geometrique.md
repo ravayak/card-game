@@ -1,5 +1,23 @@
 # EPIC-01 — Le noyau géométrique
 
+## Statut : ✅ **DONE** — le 2026-09-12
+
+**Les dix stories sont terminées et relues.** 485 tests, couverture **100 %** *(596 instructions · 300 branches · 129 fonctions · 541 lignes)*, les deux vérifications de types vertes, le moteur sans une seule dépendance.
+
+Les critères d'acceptation, relancés le jour de la clôture :
+
+| Le critère | Ce que le moteur répond |
+|---|---|
+| **§4.5** — héros h5, mêlée f5, archer **h2** | en échec, **0** case de fuite |
+| **§5.2** — la dernière case fermée par sa propre garde | en échec, **0** case de fuite *(mat pour tout héros sauf le Voleur, dont le trait est l'Epic 2)* |
+| **§4.4** — trois mêlées en f5, g3, g7 | **acculé** : 0 case de fuite, **pas** en échec |
+| un terrain **barre un camp et pas l'autre** | `f4:blocks-upper` → **0** case barrée pour le camp bas, **1** pour le camp haut |
+| une **forêt** coupe un rayon | archer en h1, portée 4 vers le nord : **4** cases, plus qu'**2** avec une forêt en h3 |
+| un **marais** coûte double | piquier à 1 point : **8** cases sur sol nu, **7** avec un marais voisin |
+| une **colline** donne une case de plus | archer en d1 : **4** cases contrôlées au sol, **5** sur la colline |
+
+**Deux choses trouvées en la fermant**, et corrigées avant : *« le déplacement compté en points »* était au périmètre depuis le début et **aucune story ne l'avait pris** *(d'où la 1.10)* · et le critère du §5.2 annonçait *« une case de fuite reste »*, ce qui n'est vrai que du **Voleur** — il est passé à l'Epic 2, avec la story 2.5 qui portera son trait.
+
 ## Objectif
 
 Écrire la partie du moteur qui répond à **une seule question** : *quelles cases sont contrôlées, et le héros peut-il encore aller quelque part ?*
@@ -59,8 +77,8 @@ C'est pour ça que **la notation vient tôt** (story 1.5, juste après le platea
 
 C'est le critère d'acceptation de l'ensemble, pas le premier test qu'on écrit. Les trois positions de référence du [PRD](../Docs/PRD.md) passent, chacune en une ligne de notation :
 
-1. **§4.5** — le mat en deux unités : héros en h5, mêlée en f5, archer en h1 → en échec, zéro case de fuite.
-2. **§5.2** — le voleur : même type de filet, mais h6 occupée par un allié et non contrôlée → une fuite reste.
+1. **§4.5** — le mat en deux unités : héros en h5, mêlée en f5, archer en **h2** → en échec, zéro case de fuite. *(Corrigé le 2026-09-12 : cette ligne disait h1, et de h1 le héros s'échappe par h6 — la story 1.9 en a fait un test.)*
+2. **§5.2** — le même filet, mais h6 **occupée par un allié et non contrôlée** → **zéro case de fuite**, donc mat. *(Corrigé le 2026-09-12 : cette ligne disait « une case de fuite reste ». C'est vrai du **Voleur**, qui échange sa place avec sa garde — mais son trait est un crochet de classe, donc l'Epic 2. Pour tout autre héros, et donc pour ce moteur, cette position est un mat. Le critère « une case de fuite reste » est passé à l'Epic 2.)*
 3. **§4.4** — l'acculé : trois mêlées en f5, g3, g7 → zéro case de fuite et **pas** en échec.
 
 Plus : un terrain **barre la route à un camp et pas à l'autre** *(c'est ce qui oblige à un jeu de cases par camp, et non un seul)*, une forêt coupe un rayon, un marais coûte double, une unité posée sur une colline contrôle une case de plus.
@@ -76,6 +94,7 @@ Plus : un terrain **barre la route à un camp et pas à l'autre** *(c'est ce qui
 - **1.7** — Le contrôle d'une unité, à partir de la case où elle se tient
 - **1.8** — Contrôle par camp, échec, cases de fuite, acculé
 - **1.9** — **Une batterie de positions**, pas seulement les deux du PRD
+- **1.10** — Le déplacement compté en points *(ajoutée le 2026-09-12 : elle était dans le périmètre de l'epic depuis le début et aucune story ne l'avait prise)*
 
 > **Ce que la 1.9 doit couvrir, décidé le 2026-09-10.** Deux positions de référence ne suffisent pas à éprouver un mat. Elle portera au minimum : le mat au **bord** et le mat au **coin** · un mat **manqué d'une case** pour chaque façon de le manquer — hors de portée, orientation tournée, rayon bloqué, case seulement occupée et non couverte · le héros au **centre**, qui ne se mate pas avec deux unités · les deux positions du PRD *(§4.5 et §5.2)* · et le cas du **voleur**, dont les gardes ne l'emprisonnent pas.
 >

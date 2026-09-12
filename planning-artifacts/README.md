@@ -23,8 +23,8 @@ implementation-artifacts/  STORY-1.1-...  STORY-1.2-...      le comment, en dét
 
 | Epic | Sujet | État |
 |---|---|---|
-| [EPIC-01](EPIC-01-noyau-geometrique.md) | Le noyau géométrique | stories à écrire |
-| [EPIC-02](EPIC-02-regles-de-partie.md) | Les règles de partie | en attente |
+| [EPIC-01](EPIC-01-noyau-geometrique.md) | Le noyau géométrique | ✅ **terminée le 2026-09-12** — dix stories, 485 tests, couverture 100 % |
+| [EPIC-02](EPIC-02-regles-de-partie.md) | Les règles de partie | **la suivante** |
 | [EPIC-03](EPIC-03-cartes.md) | Les cartes | en attente |
 | [EPIC-04](EPIC-04-application-et-plateau.md) | L'application et le plateau | en attente |
 

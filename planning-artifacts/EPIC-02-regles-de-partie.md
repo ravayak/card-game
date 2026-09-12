@@ -27,6 +27,8 @@ L'Epic 1 terminée. Décisions : ADR-02, 04, 11, 14, **17**.
 
 La partie type du [PRD §11](../Docs/PRD.md) se rejoue en test, du déploiement au mat au tour 12, et le moteur produit le même résultat. Et : un héros en échec qui a une issue et ne la prend pas meurt en fin de son tour ; un héros sans aucune issue est déclaré mat à la fin du tour adverse et ne joue pas.
 
+**Plus un critère hérité de l'Epic 1** *(déplacé le 2026-09-12)* : la position du [PRD §5.2](../Docs/PRD.md) — héros en h5, ses gardes en g5 et h6, l'ennemi en h1, f6 et f3 — est un **mat pour tout héros**, et **pas pour le Voleur**, à qui il reste h6 parce qu'il échange sa place avec sa garde. C'est le crochet de classe de la story 2.5. L'Epic 1 ne pouvait pas le prouver : elle ne connaît aucune classe.
+
 ## Stories
 
 - **2.1** — L'état de partie, les actions, le journal d'événements
