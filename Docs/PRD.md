@@ -122,9 +122,9 @@ Une case adjacente au héros est **fermée** si elle est :
 - **barrée par le terrain** pour son camp — une forteresse adverse, **ou**
 - contrôlée par une unité ennemie.
 
-*(La troisième cause a été ajoutée le 2026-09-11 : elle manquait, et le moteur annonçait des fuites que le plateau refusait ensuite.)*
+*(La troisième cause a été ajoutée le 2026-09-11 : elle manquait, et le moteur annonçait des cases de fuite que le plateau refusait ensuite.)*
 
-**Ces cases sont celles où le héros peut *fuir*. Tuer une unité adverse est un autre coup**, pas une fuite — il est listé au §4.3 parmi les façons de résoudre un échec. Une case occupée par un ennemi est donc bien **fermée** : le héros ne s'y réfugie pas, il peut seulement y aller en tuant ce qui s'y trouve, et **à son tour**.
+**Ces cases sont celles où le héros peut *fuir*. Tuer une unité adverse est un autre coup**, pas une case de fuite — il est listé au §4.3 parmi les façons de résoudre un échec. Une case occupée par un ennemi est donc bien **fermée** : le héros ne s'y réfugie pas, il peut seulement y aller en tuant ce qui s'y trouve, et **à son tour**.
 
 *(Précisé le 2026-09-11. Le §4.2 et le §4.3 semblaient se contredire ; ils parlent de deux coups différents.)*
 
@@ -146,7 +146,17 @@ C'est la règle des échecs, mot pour mot : un roi en échec par une tour ne peu
 ### 4.3 Échec et mat
 
 - **Échec** = la case occupée par le héros est contrôlée par une unité ennemie.
-- **Mat** = échec pour lequel le défenseur **n'a aucune résolution** durant le tour qu'il s'apprête à jouer. Prononcé par le moteur **à la fin du tour de l'attaquant**, partie terminée à l'instant — voir *les deux moments* ci-dessous.
+- **Mat** = le héros est en échec et **n'a aucune case où aller**. Prononcé par le moteur **à la fin du tour de l'attaquant**, partie terminée à l'instant.
+
+> ## ACTÉ le 2026-09-12 — au tour de l'attaquant, le défenseur est **passif**
+>
+> Quand le héros est attaqué, **ce n'est pas au défenseur de jouer**. Il ne bloque pas, il ne tue pas, il ne joue aucune carte. Il ne fait rien.
+>
+> **Le mat se lit donc sur la position, comme aux échecs** : le héros est en échec, et aucune de ses cases voisines n'est ouverte. C'est le **mat de base**, et il ne demande ni le tour, ni les cartes.
+>
+> **La seule chose qui puisse lui rendre une option à cet instant est un sort réactif** — une carte qu'il a jouée **plus tôt, à son propre tour**, et qui se déclenche au moment où le héros est attaqué. Elle entre alors dans le calcul de ses options.
+>
+> **C'est cela, et rien d'autre, qui distinguera notre mat de celui des échecs.** Sans sort réactif en jeu, les deux sont identiques.
 
 **ACTÉ — L'échec se constate, et le joueur a son tour entier pour le résoudre.** Quatre manières de le faire :
 1. **Fuir** — déplacer le héros sur une case libre non contrôlée.
@@ -156,20 +166,20 @@ C'est la règle des échecs, mot pour mot : un roi en échec par une tour ne peu
 
 Si l'échec persiste à la fin de son tour, le héros meurt. **Partie terminée.**
 
-**ACTÉ — Les deux moments.** Le mat des échecs est immédiat ; le nôtre aussi. Ce qui s'ajoute, c'est la sanction.
+**ACTÉ — Les deux moments.**
 
-1. **Fin du tour de l'attaquant** — le moteur vérifie si le défenseur dispose d'au moins une résolution pendant son tour à venir : déplacements, activations, traits passifs de classe, **et sorts en main** (s'il a la carte, les cristaux et une cible légale). **Aucune → mat, partie terminée.** Le défenseur ne joue pas.
-2. **Fin du tour du défenseur** — s'il est encore en échec, il meurt. Il avait des issues et ne les a pas prises, ou a fait un pari.
+1. **Fin du tour de l'attaquant** — le moteur regarde **la position**. Le héros est-il en échec, et lui reste-t-il une case où aller ? En échec sans aucune case : **mat, partie terminée**, le défenseur ne joue pas. *(Sauf s'il a un sort réactif en jeu, qui lui rend une option — voir l'encadré du 2026-09-12 ci-dessus.)*
+2. **Fin du tour du défenseur** — s'il a pu jouer et qu'il est **encore** en échec, il meurt. Là, il avait ses quatre manières de s'en sortir et ne les a pas prises, ou a fait un pari.
 
-**Avoir la carte ne suffit pas : il faut la jouer, à son tour, et pouvoir la payer.** Le pouvoir de classe est en main dès le premier tour (invariant n°2, §10), donc ce n'est jamais la carte qui manque — ce sont les **cristaux**, ou le tour qu'on n'a pas pris pour s'en servir. Le Voleur qui ne joue pas sa Substitution est maté comme n'importe qui, et **c'est vrai de toutes les classes**. **Et l'attaquant peut le calculer, comme aux échecs.** Le pouvoir de classe est connu des deux joueurs dès le premier tour, les cristaux de chacun sont visibles, le plateau aussi : A voit donc si B a de quoi payer sa sortie. Un B à sec a des coups **parfaitement prévisibles**.
+**La différence entre les deux moments est celle entre la position et le tour.** Au premier, le défenseur ne fait rien : on ne lit que le plateau. Au second, il a joué : on lui demande des comptes.
 
-Ce qui reste caché, c'est le **reste de la main** — les cartes piochées, qui peuvent elles aussi résoudre un échec en interposant une unité ou en tuant le menaçant. L'attaquant sait donc si l'échappatoire de classe est payable ; il ne sait pas ce que la pioche a donné.
+*(Corrigé le 2026-09-12. La version précédente disait que le moteur vérifiait, au premier moment, si le défenseur « dispose d'au moins une résolution pendant son tour à venir », sorts en main compris. C'était faux : au tour de l'attaquant, le défenseur est passif.)*
 
 **ACTÉ — Rester sur place n'est jamais une échappatoire.** Un héros en échec qui ne résout rien meurt à la fin de **son propre** tour, pas au tour suivant. Il ne voit même pas rejouer l'adversaire.
 
-**Tout pouvoir de classe est une manière de plus de résoudre un échec** — la téléportation du mage, l'échange du voleur, la charge du guerrier, le repli du chasseur. **Le mat est le moment où aucune ne fonctionne.** C'est la grille de lecture à appliquer à chaque nouvelle carte : un pouvoir qui résout un échec *sans condition* casse le jeu (invariant n°1).
+**Tout pouvoir de classe est une manière de plus de résoudre un échec** — la téléportation du mage, l'échange du voleur, la charge du guerrier, le repli du chasseur. C'est la grille de lecture à appliquer à chaque nouvelle carte : un pouvoir qui résout un échec *sans condition* casse le jeu (invariant n°1).
 
-Ce cadrage est plus lisible que la règle d'échecs (« coup illégal ») et donne exactement le même résultat. Il a un avantage décisif : il laisse au défenseur **un tour complet, cristaux et cartes compris**, ce qui donne aux sorts de classe la place de s'exprimer.
+**Mais ces pouvoirs se jouent à son tour, donc ils ne servent que contre un échec qui n'est pas déjà un mat.** Un héros maté ne joue pas : il n'a pas de tour où sortir sa carte. C'est ce qui donnera leur place aux **sorts réactifs**, joués d'avance et déclenchés par l'attaque — les seuls qui puissent défaire un mat.
 
 - **ACTÉ** — Le héros ne peut jamais terminer son déplacement sur une case contrôlée par l'ennemi. L'interface doit le refuser, pas le punir.
 - **ACTÉ** — Le héros peut tuer une unité ennemie adjacente et prendre sa place, **à son tour**. Ce n'est pas un privilège : **toute unité fait ça**, chacune à la portée de sa carte. Ça coûte une activation, comme le reste.
@@ -183,7 +193,7 @@ Ce cadrage est plus lisible que la règle d'échecs (« coup illégal ») et don
 
 **C'est une manœuvre, pas un accident.** Fermer le cercle *sans* donner l'échec est une tactique légitime et forte : on installe le piège en silence — l'adversaire n'étant pas en échec, rien ne l'oblige à réagir — puis on referme quand on veut. Ça donne à la traque un rythme en deux temps, **construire puis frapper**, et c'est le pendant direct du filet de mat aux échecs.
 
-Géométriquement c'est atteignable et bon marché. Reprendre le diagramme du §4.5 et retirer l'archer de h1 : trois unités de mêlée en **f5**, **g3** et **g7** contrôlent ensemble g4, g5, g6, h4 et h6 — les cinq fuites — sans qu'aucune n'atteigne **h5**. Héros enfermé, pas en échec, trois unités.
+Géométriquement c'est atteignable et bon marché. Reprendre le diagramme du §4.5 et retirer l'archer de h2 : trois unités de mêlée en **f5**, **g3** et **g7** contrôlent ensemble g4, g5, g6, h4 et h6 — les cinq cases de fuite — sans qu'aucune n'atteigne **h5**. Héros enfermé, pas en échec, trois unités.
 
 **Le seul vrai risque restant** est une **partie infinie** où aucun camp ne parvient à mater.
 
@@ -201,21 +211,33 @@ Le héros du **camp haut** est en **h5**, collé au bord droit. Le **camp bas** 
  6  .  .  .  .  .  .  ×  ×
  5  .  .  .  .  .  M  ×  ♚   <- échec (archer h2)
  4  .  .  .  .  .  .  ×  ×
- 3  .  .  .  .  .  .  .  ·   <- sur le rayon, mais ce n'est pas une fuite
+ 3  .  .  .  .  .  .  .  ·   <- sur le rayon, mais ce n'est pas une case de fuite
  2  .  .  .  .  .  .  .  A
  1  .  .  .  .  .  .  .  .
 ```
 
 Le héros au bord n'a que **5** cases de fuite : g4, g5, g6, h4, h6.
 
-- La mêlée en **f5** contrôle ses 8 voisines, dont **g4, g5, g6**. Trois fuites fermées avec une seule unité.
-- L'archer en **h2** tire vers le nord. Son rayon fait **4 pas** : h3, h4, h5 — et **h6**, parce que le héros est retiré du plateau quand on calcule ses fuites (§4.2). Les deux dernières fuites fermées, et l'échec est donné.
+- La mêlée en **f5** contrôle ses 8 voisines, dont **g4, g5, g6**. Trois cases de fuite fermées avec une seule unité.
+- L'archer en **h2** tire vers le nord. Son rayon fait **4 pas** : h3, h4, h5 — et **h6**, parce que le héros est retiré du plateau quand on calcule ses cases de fuite (§4.2). Les deux dernières cases de fuite fermées, et l'échec est donné.
 
 **Pourquoi h2 et pas h1.** De h1, le rayon atteindrait h2, h3, h4, h5 : **h6 serait hors de portée** et le héros s'échapperait par là. Une case plus haut, et les quatre pas tombent exactement où il faut. **La portée limitée est ce qui distingue ce jeu des échecs** : une tour couvre toute la colonne, notre archer non — il doit s'avancer, donc s'exposer.
 
 **Mat en deux unités.** Aucune n'est adjacente au héros : il ne peut même pas en capturer une.
 
-Au centre du plateau, ces deux mêmes unités n'auraient fermé que 5 fuites sur 8. **C'est le bord qui tue.**
+Au centre du plateau, ces deux mêmes unités n'auraient fermé que 5 cases de fuite sur 8. **C'est le bord qui tue.**
+
+**Mesuré le 2026-09-12** *(story 1.9)*, en cherchant le plus petit filet possible avec deux sortes d'unités seulement — la mêlée *(étoile, portée 1)* et l'archer *(rayon droit, portée 4)* :
+
+| Le héros est | Il faut, sans qu'aucune unité ne le touche |
+|---|---|
+| au **coin** | **2** unités |
+| au **bord** | **2** unités |
+| au **centre** | **3** unités |
+
+*« Sans qu'aucune unité ne le touche »* est la seule mesure qui vaille : une unité **collée** au héros mate au bord comme au coin avec une seule pièce, mais il la tue et prend sa place. Le filet qui compte est celui qu'il ne peut pas casser.
+
+**Le coin ne coûte pas moins cher que le bord** — trois cases à fermer au lieu de cinq, mais il faut toujours deux unités. Ce qui coûte, c'est le centre.
 
 ---
 
@@ -252,7 +274,7 @@ Chacun se déplace différemment, aucun ne casse la géométrie du mat.
 
 **Voleur et mage ne font pas la même chose, et la distinction est structurante.** Le mage passe **à travers l'espace** : distance plafonnée, case d'arrivée libre et non contrôlée — on le contre en **couvrant son anneau d'arrivée**. Le voleur passe **par ses alliés** : il lui faut une unité amie bien placée, visible plusieurs tours à l'avance — on le contre en **tuant ses alliés ou en contrôlant leurs cases**. Deux géométries bornées, deux parades distinctes. C'est l'invariant n°1 appliqué.
 
-Et dans les deux cas, **rester sur place n'est jamais une échappatoire** (§4.3). Un pouvoir de fuite n'est pas un droit de rester : c'est une manière de plus de résoudre l'échec.
+Et dans les deux cas, **rester sur place n'est jamais une échappatoire** (§4.3). Un pouvoir de case de fuite n'est pas un droit de rester : c'est une manière de plus de résoudre l'échec.
 
 **Ce que le trait du voleur annule exactement, et à quel prix : voir §5.2.**
 
@@ -284,7 +306,7 @@ Le héros voleur du **camp haut** est en **h5**, ses gardes en **g5** et **h6**.
 
 L'archer contrôle h2, h3, **h4** et **h5** — son tir s'arrête sur le héros. **Échec.** La mêlée en f6 contrôle **g5**, **g6** et g7 ; celle en f3 contrôle **g4**.
 
-Les cinq fuites du héros :
+Les cinq cases de fuite du héros :
 
 | Case | État |
 |---|---|
@@ -330,7 +352,7 @@ Trois garde-fous :
 
 Une unité posée sur le plateau fait jusqu'à **trois choses indépendantes**. Les cartes mémorables sont celles qui n'en font pas trois.
 
-**Elle prend une place.** Elle occupe une case, donc elle **arrête les rayons** qui la traversent, et si elle est à côté de son propre héros, elle lui **ferme une fuite**. Elle fait ça même si elle est incapable de se battre.
+**Elle prend une place.** Elle occupe une case, donc elle **arrête les rayons** qui la traversent, et si elle est à côté de son propre héros, elle lui **ferme une case de fuite**. Elle fait ça même si elle est incapable de se battre.
 
 **Elle contrôle des cases.** Toute case à sa portée devient une case où le héros ennemi **ne peut pas mettre les pieds**. Elle n'a besoin ni de bouger, ni d'attaquer, ni qu'il se passe quoi que ce soit. **C'est ce qui construit un mat.**
 
@@ -350,7 +372,7 @@ Méthode pour inventer une carte : se demander **laquelle des trois on lui retir
 
 ### 6.3 Les deux règles d'équilibrage
 
-**Vitesse et contrôle ne vont jamais ensemble.** Une unité à la fois rapide et contrôlante rattrape le héros à chaque fuite et referme la case qu'il vient d'atteindre : il ne rompt jamais le contact, et le mat devient automatique. Donc **ce qui court vite ne tient pas de terrain ; ce qui ferme beaucoup de cases est lent ou immobile.**
+**Vitesse et contrôle ne vont jamais ensemble.** Une unité à la fois rapide et contrôlante rattrape le héros à chaque case de fuite et referme la case qu'il vient d'atteindre : il ne rompt jamais le contact, et le mat devient automatique. Donc **ce qui court vite ne tient pas de terrain ; ce qui ferme beaucoup de cases est lent ou immobile.**
 
 **Le prix se calcule** — indicatif, à retoucher après le test papier :
 
@@ -407,7 +429,7 @@ Effet secondaire, plus précieux que les morts infligées : **une zone d'effet n
 
 **Soupapes, dans cet ordre**, si le test papier montre que les grosses cartes restent trop fragiles : (1) **armure imprimée 1 ou 2** — tuer une armure 2 coûte 3 activations, soit un tour et demi de l'adversaire entier ; (2) en dernier recours seulement, des points de vie sur les légendaires — mais cela rouvre l'arithmétique que §6.1 avait fermée.
 
-**Condition 3 — ici, « grosse » veut dire grande zone, pas grande santé.** Une créature qui **contrôle 12 cases** redessine la géométrie du plateau à la seconde où elle se pose : le héros adverse doit revoir toutes ses fuites, et l'adversaire doit dépenser un tour entier *et* exposer une unité pour la tuer. Elle a déjà gagné son prix.
+**Condition 3 — ici, « grosse » veut dire grande zone, pas grande santé.** Une créature qui **contrôle 12 cases** redessine la géométrie du plateau à la seconde où elle se pose : le héros adverse doit revoir toutes ses cases de fuite, et l'adversaire doit dépenser un tour entier *et* exposer une unité pour la tuer. Elle a déjà gagné son prix.
 
 **Corollaire défensif — on ne protège jamais le héros, on lui ouvre de l'espace.** Il n'a pas de points de vie et le mat n'est pas un coup reçu : aucune carte ne peut le « rendre résistant ». Les seules défenses possibles sont géométriques — lui rendre une case, couper une ligne, tuer un contrôleur, le déplacer.
 
@@ -599,7 +621,7 @@ Les deux ne se recouvrent jamais, et c'est ce qui fait que la case produit quelq
 
 ### 9.2 Le verbe de chaque classe
 
-Reprenons la position de mat du §4.5 — héros du camp haut en h5, mêlée du camp bas en f5, archer du camp bas en h1. Voici comment chaque classe s'en tire :
+Reprenons la position de mat du §4.5 — héros du camp haut en h5, mêlée du camp bas en f5, archer du camp bas en **h2**. Voici comment chaque classe s'en tire :
 
 ### Guerrier — *tenir*
 Il bouche le tir : il déplace un garde en **h4**. La ligne de l'archer s'arrête là, h5 n'est plus en échec, et h6 se rouvre. Coût : une unité immobilisée pour toujours. Variante propre à la classe : son bouclier rend h6 vivable malgré la menace, et le héros y monte.
@@ -607,10 +629,10 @@ En attaque, ses unités sont des **ancres** : impossibles à pousser ou télépo
 
 ### Mage — *déplacer*
 Il coupe sans rien dépenser : un mur de force sur **h3** produit le même effet que le garde du guerrier, sans engager d'unité, et disparaît en deux tours. Sortie de secours plus chère : le héros clignote en c3 et tout le filet du camp bas ne sert plus à rien.
-En attaque, il ferme des cases **sans unité** — le mur verrouille une fuite sans exposer personne.
+En attaque, il ferme des cases **sans unité** — le mur verrouille une case de fuite sans exposer personne.
 
 ### Chasseur — *atteindre*
-Il repousse le fermeur : un tir sur la mêlée en f5 la renvoie en **e5**. Elle ne contrôle plus g4, g5 ni g6 — trois fuites rouvertes d'un coup, le héros sort en g6.
+Il repousse le fermeur : un tir sur la mêlée en f5 la renvoie en **e5**. Elle ne contrôle plus g4, g5 ni g6 — trois cases de fuite rouvertes d'un coup, le héros sort en g6.
 En attaque, ses rayons ferment des cases **de loin, sans jamais s'exposer**, et sa poussée exécute l'arc stratégique du jeu : acculer le héros adverse au bord.
 
 ### Voleur — *contourner*
@@ -637,7 +659,7 @@ La différence avec le mur du Mage est nette : le mur est **immatériel et tempo
 Règles à ne jamais enfreindre en créant une carte. Chacune ferme un trou identifié.
 
 1. **Toute échappatoire a une géométrie et un coût.**
-   Une classe dont la fuite est inconditionnelle est immatable, donc casse le jeu. Le mage ne se téléporte pas « ailleurs » mais **à 3 cases** — son anneau d'arrivée est lui-même matable. Le voleur a besoin d'une **unité amie** pour échanger — cette unité est visible, donc tuable ou repoussable. Contre un mage on mate par le contrôle du territoire ; contre un voleur on s'occupe d'abord de ses minions.
+   Une classe dont la case de fuite est inconditionnelle est immatable, donc casse le jeu. Le mage ne se téléporte pas « ailleurs » mais **à 3 cases** — son anneau d'arrivée est lui-même matable. Le voleur a besoin d'une **unité amie** pour échanger — cette unité est visible, donc tuable ou repoussable. Contre un mage on mate par le contrôle du territoire ; contre un voleur on s'occupe d'abord de ses minions.
 
 2. **L'échappatoire est le pouvoir de classe du héros, et il se paye.**
    Ce n'est **pas** une carte tirée au hasard : le joueur l'a **en main dès le premier tour et toute la partie**. Ce qui la borne n'est donc pas la pioche, c'est le **prix** — très élevé — et le fait qu'un second usage coûte encore plus cher.
@@ -683,7 +705,7 @@ A avance son Archer sur la colonne e : il tire vers le nord et contrôle **e8**.
 B a son tour entier pour répondre. Il a trois options : interposer un lancier en e7, fuir en d8 ou f8, ou détruire l'Archer. Il fuit en **f8** — c'est gratuit en apparence, mais ça lui coûte une activation et ça pousse son héros vers le flanc droit. **Exactement là où A l'attend.**
 
 ### Tours 5 à 7 — la traque
-A referme méthodiquement. Ses tirs couvrent les colonnes g et h ; ses lanciers montent verrouiller les cases de repli vers le centre. Chaque tour, B a encore une fuite — mais toujours une seule, et toujours vers la droite.
+A referme méthodiquement. Ses tirs couvrent les colonnes g et h ; ses lanciers montent verrouiller les cases de repli vers le centre. Chaque tour, B a encore une case de fuite — mais toujours une seule, et toujours vers la droite.
 
 Au tour 6, B comprend et joue son **Clignotement** : son héros se téléporte de f6 vers **c5**, à 3 cases, hors du filet. A perd trois tours de construction.
 
@@ -730,7 +752,9 @@ Fin de son tour, échec non résolu. **Mat.** Partie terminée en 12 tours, envi
   Ce qui reste ouvert est plus étroit : **un effet qui se déclenche quand le héros est attaqué et lui laisse un tour de survie**, une fois dans la partie. Deux choses à trancher :
 
   1. **Le prix.** L'invariant n°1 (§10) interdit l'échappatoire inconditionnelle. Une immunité doit donc coûter — une carte dépensée, une fois par partie, et rien d'autre.
-  2. **Ce qui la borne, c'est le prix.** Le moteur essaie tout ce que le défenseur pourrait faire, **traits passifs de classe et cartes en main compris** (§4.3) : il trouverait l'immunité dans les deux cas. Ce qui la rend acceptable est l'invariant n°2 — elle est toujours là, mais **elle se paye**, et un second usage coûte plus cher. Gratuite, elle sauverait le héros à chaque fois et l'invariant n°1 tomberait.
+  2. **Ce qui la borne, c'est le prix.** Ce qui rend cette immunité acceptable est l'invariant n°2 : elle est toujours là, mais **elle se paye**, et un second usage coûte plus cher. Gratuite, elle sauverait le héros à chaque fois et l'invariant n°1 tomberait.
+
+     *(Corrigé le 2026-09-12. Cette phrase disait que « le moteur essaie tout ce que le défenseur pourrait faire, traits passifs de classe et cartes en main compris (§4.3) ». C'était l'ancien modèle, et elle citait le §4.3 comme autorité alors qu'il dit le contraire depuis le même jour : **au tour de l'attaquant, le défenseur est passif**, et seule une carte réactive **déjà jouée** peut le sauver. C'est exactement l'effet dont parle ce paragraphe.)*
 - **La forteresse** — une **citadelle** ou une **tour** qui laisse passer son camp, arrête l'autre, et donne quelque chose à qui l'occupe. Retenue sur le principe le 2026-09-11, forme à concevoir : ce qu'elle donne *(de la portée ? une protection contre les tirs ?)*, et à quel prix. C'est elle qui reprendra le blocage asymétrique de l'ancienne Herse.
 - **Nom du jeu.**
 
