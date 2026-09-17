@@ -162,7 +162,7 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | cible / sélecteur | `target` |
 | effet | `effect` |
 | invoquer | `summon` |
-| jouer une carte | `play` |
+| jouer une carte | `playCard` *(une action parmi d'autres — `play` tout court est réservé, voir « Le tour »)* |
 
 ### Le tour
 | Français | Anglais |
@@ -173,6 +173,19 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | événement | `event` |
 | état | `state` |
 | partie | `match` *(`game` est trop vague)* |
+| jouer une action sur une partie | `play(match, action)` — **la seule porte** du moteur |
+| camp au trait | `toPlay` |
+| le camp qui ouvre la partie | `OPENING_SIDE` |
+| finir son tour | `endTurn` |
+| abandonner | `resign` · la raison : `RESIGNATION` |
+| refus *(l'action n'est pas acceptée, et c'est un événement)* | `refused` |
+| raison d'un refus *(un nom, jamais une phrase)* | `Refusal` — `matchIsOver` · `notYourTurn` · `unknownAction` · `unknownSide` |
+| issue *(qui a gagné, et pourquoi)* | `Outcome` · `winner` · `because` |
+| raison d'une fin de partie | `Reason` — `resignation`, et bientôt le mat et la mort du héros |
+| ce que `play` rend *(la partie d'après et les événements)* | `Played` |
+| partie terminée | `over` |
+
+> ⚠️ **`play` a un seul sens : appliquer une action à une partie.** Tranché le 2026-09-12 à la story 2.1. Jouer une carte sera une **action** comme les autres, `playCard`, qui passera par `play` comme tout le reste. Avant cette date, le glossaire donnait `play` pour « jouer une carte » : c'est corrigé ci-dessus.
 
 ## Pas de chaîne de caractères en dur
 
