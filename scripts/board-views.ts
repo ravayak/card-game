@@ -7,6 +7,7 @@
  * the few lines that read the arguments and print the result.
  */
 import {
+  ACTIONS,
   allSquares,
   between,
   type Board,
@@ -17,11 +18,15 @@ import {
   coveredFrom,
   neighbors,
   MOTIONLESS,
+  newMatch,
   parseCoverage,
   parsePosition,
+  play,
   reachableFrom,
   ray,
   renderBoard,
+  renderEvents,
+  renderMatch,
   renderPosition,
   renderSquareNumbers,
   renderSquareSet,
@@ -179,6 +184,32 @@ export const VIEWS = {
         escapesOf(hero, board),
         square(from),
       );
+    },
+  },
+  play: {
+    takes: 3,
+    example: ['play', 'upper', 'resign', 'h5:hero@upper d4:pike@lower/cross:1'],
+    draw: (by: string, name: string, text: string) => {
+      // A fresh match on that position — turn one, the opening camp to play —
+      // then one action, and everything it produced. The action is written as
+      // the engine names it.
+      const camp = side(by);
+      const type = ACTIONS.find((known) => known === name);
+      if (type === undefined) {
+        throw new Error(`unknown action: ${name} (expected ${ACTIONS.join(', ')})`);
+      }
+      const before = newMatch(parsePosition(text));
+      const played = play(before, { type, by: camp });
+
+      return [
+        `play — what happens when ${camp} plays ${type}, on a match about to start`,
+        '',
+        `before: ${renderMatch(before)}`,
+        '',
+        renderEvents(played.events),
+        '',
+        `after: ${renderMatch(played.match)}`,
+      ].join('\n');
     },
   },
   coverage: {

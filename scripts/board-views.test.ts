@@ -44,13 +44,19 @@ describe('the views', () => {
       coverage: ['d4', 'star:1', POSITION],
       control: ['d4', 'd4:pikeman@lower/cross:1'],
       reach: ['d4', 'd4:pikeman@lower/move-2'],
+      play: ['upper', 'resign', 'd4:pikeman@lower'],
       escapes: ['d4', 'd4:hero@upper'],
     };
+
+    // Every display draws the grid, except the one that tells what happened
+    // to a match — that one shows the position as a line, and a before and an
+    // after. Named here so that a new display has to say which kind it is.
+    const TELLS_A_STORY = new Set(['play']);
 
     for (const [name, view] of Object.entries(VIEWS)) {
       const args = sample[name] ?? [];
       expect(args, `${name} is called with what it declares`).toHaveLength(view.takes);
-      expect(draw(name, args), name).toContain('a  b  c  d');
+      expect(draw(name, args), name).toContain(TELLS_A_STORY.has(name) ? 'before: ' : 'a  b  c  d');
     }
   });
 
@@ -444,10 +450,10 @@ const LEGEND: Record<string, [string[], string]> = {
 
 describe('the sentence a display puts in its legend', () => {
   it('leaves out no display that draws one', () => {
-    // A display that answers yes or no about squares has a legend. The four
-    // that do not — numbers, names, set, neighbors, between, ray — say so by
-    // being absent, and this list is what makes their absence deliberate.
-    const withoutOne = ['numbers', 'names', 'set', 'neighbors', 'between', 'ray'];
+    // A display that answers yes or no about squares has a legend. Those that
+    // do not — the grids of squares, and `play`, which tells a story instead —
+    // say so by being absent, and this list is what makes that deliberate.
+    const withoutOne = ['numbers', 'names', 'set', 'neighbors', 'between', 'ray', 'play'];
 
     expect([...Object.keys(LEGEND), ...withoutOne].sort()).toEqual(Object.keys(VIEWS).sort());
   });
@@ -493,6 +499,51 @@ describe('the reach view', () => {
     expect(() => draw('reach', ['a1', 'd4:pike@lower/move-2'])).toThrow(
       'no unit on a1: reach is where a unit can walk, so there has to be one',
     );
+  });
+});
+
+describe('the play view', () => {
+  const FRESH = 'h5:hero@upper d4:pike@lower/cross:1';
+
+  it('tells the whole story: before, what happened, after', () => {
+    expect(draw('play', ['upper', 'resign', FRESH])).toBe(
+      [
+        'play — what happens when upper plays resign, on a match about to start',
+        '',
+        'before: turn 1 — lower to play',
+        'position: d4:pike@lower/cross:1 h5:hero@upper',
+        '',
+        'upper resigned',
+        'over — lower wins by resignation',
+        '',
+        'after: over — lower wins by resignation',
+        'position: d4:pike@lower/cross:1 h5:hero@upper',
+      ].join('\n'),
+    );
+  });
+
+  it('shows a refusal of the engine as what it is — an event, not an error', () => {
+    const lines = draw('play', ['upper', 'endTurn', FRESH]).split('\n');
+
+    expect(lines).toContain('refused endTurn by upper: it is not upper to play');
+    expect(lines).toContain('after: turn 1 — lower to play');
+  });
+
+  it('hands the move over when the right camp ends the turn', () => {
+    const lines = draw('play', ['lower', 'endTurn', FRESH]).split('\n');
+
+    expect(lines).toContain('lower ended their turn');
+    expect(lines).toContain('after: turn 1 — upper to play');
+  });
+
+  it('refuses an action the command does not know — before the engine sees it', () => {
+    expect(() => draw('play', ['lower', 'dance', FRESH])).toThrow(
+      'unknown action: dance (expected endTurn, resign)',
+    );
+  });
+
+  it('refuses a camp that is not one', () => {
+    expect(() => draw('play', ['red', 'resign', FRESH])).toThrow('not a side: red (expected lower or upper)');
   });
 });
 

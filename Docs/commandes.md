@@ -24,6 +24,7 @@
   - [Ce qu'une unité contrôle](#ce-quune-unité-contrôle--control) — `control`
   - [Jusqu'où une unité marche](#jusquoù-une-unité-marche--reach) — `reach`
   - [Où le héros peut fuir](#où-le-héros-peut-fuir--escapes) — `escapes`
+  - [Jouer une action sur une partie](#jouer-une-action-sur-une-partie--play) — `play`
   - [Tous les messages d'erreur](#tous-les-messages-derreur)
 - [À venir](#à-venir)
 
@@ -54,11 +55,13 @@
 | `npm run show-board sight "<position>"` | Ce qui **arrête un rayon** |
 | `npm run show-board coverage <case> <forme:portée[:orientation]> "<position>"` | Les cases qu'une forme **couvre** depuis cette case |
 | `npm run show-board control <case> "<position>"` | Les cases que l'**unité** posée là **contrôle**, terrain compris |
+| `npm run show-board reach <case> "<position>"` | Les cases où l'**unité** posée là peut **marcher**, avec ses points |
 | `npm run show-board escapes <case> "<position>"` | Les cases où le **héros** posé là peut **fuir**, et s'il est en échec |
+| `npm run show-board play <camp> <action> "<position>"` | Une **partie** qui commence sur cette position, **une action** jouée, et tout ce qui s'est passé |
 
-> Les quatre dernières prennent une **position** entre guillemets. Ce que c'est et comment ça s'écrit : **[Écrire une position](#écrire-une-position)**.
+> Toutes celles qui se terminent par `"<position>"` prennent le plateau entre guillemets. Ce que c'est et comment ça s'écrit : **[Écrire une position](#écrire-une-position)**.
 
-Aucune commande n'accepte d'autre paramètre que ceux listés ci-dessus. Le premier argument de `show-board` dit **ce qu'on veut voir** — treize affichages possibles, détaillés [plus bas](#comment-la-commande-est-faite).
+Aucune commande n'accepte d'autre paramètre que ceux listés ci-dessus. Le premier argument de `show-board` dit **ce qu'on veut voir** — quatorze affichages possibles, détaillés [plus bas](#comment-la-commande-est-faite).
 
 **Passer des options :** `npm run <commande> -- <options>`. Le `--` sépare ce qui est pour npm de ce qui est pour la commande. Il est facultatif quand l'option ne commence pas par un tiret (`npm run show-board names` marche), mais **obligatoire dès qu'il y a un tiret** (`npm test -- -t "coins"`).
 
@@ -217,7 +220,7 @@ npm run show-board  occupied  "h5:hero@upper"
                     veut voir  qui changent selon le cas
 ```
 
-Il y a **treize affichages possibles** : `numbers`, `names`, `set`, `neighbors`, `between`, `ray`, `occupied`, `movement`, `sight`, `coverage`, `control`, `reach`, `escapes`. Sans rien préciser, on obtient `numbers`.
+Il y a **quatorze affichages possibles** : `numbers`, `names`, `set`, `neighbors`, `between`, `ray`, `occupied`, `movement`, `sight`, `coverage`, `control`, `reach`, `escapes`, `play`. Sans rien préciser, on obtient `numbers`.
 
 > ⚠️ **Dans ses messages, le programme appelle ça une « view ».** C'est le mot anglais pour *affichage*, et tu le verras dans les erreurs :
 >
@@ -806,6 +809,64 @@ On tire **sur** l'obstacle, jamais **à travers**. Ce qui arrête un rayon est e
 
 ---
 
+### Jouer une action sur une partie — `play`
+
+Jusqu'ici tout décrivait un **plateau**. Cet affichage-là décrit une **partie** : qui a le trait, quel tour, et ce qui se passe quand un camp fait quelque chose.
+
+```bash
+npm run show-board play <camp> <action> "<position>"
+```
+
+Il fabrique une partie **qui commence** sur cette position — tour 1, le camp du bas au trait — puis lui fait jouer **une** action, et raconte tout : l'état d'avant, ce qui s'est passé, l'état d'après.
+
+Deux actions existent pour l'instant, et c'est le moteur qui les nomme :
+
+| L'action | Ce qu'elle fait | Qui peut la jouer |
+|---|---|---|
+| `endTurn` | passe le trait à l'autre camp | seulement le camp au trait |
+| `resign` | abandonne : l'autre camp gagne | n'importe quel camp, à tout moment |
+
+```bash
+npm run show-board play upper resign "h5:hero@upper d4:pike@lower/cross:1"
+```
+
+Affiche :
+
+```
+play — what happens when upper plays resign, on a match about to start
+
+before: turn 1 — lower to play
+position: d4:pike@lower/cross:1 h5:hero@upper
+
+upper resigned
+over — lower wins by resignation
+
+after: over — lower wins by resignation
+position: d4:pike@lower/cross:1 h5:hero@upper
+```
+
+**Le camp du haut a abandonné alors que ce n'était pas à lui de jouer, et c'est accepté** : abandonner est une décision, pas un coup *(`Docs/PRD.md` §4.6)*.
+
+**Un refus du moteur n'est pas une erreur.** Demandez au camp du haut de finir le tour quand c'est au bas de jouer :
+
+```bash
+npm run show-board play upper endTurn "h5:hero@upper"
+```
+
+```
+play — what happens when upper plays endTurn, on a match about to start
+
+before: turn 1 — lower to play
+position: h5:hero@upper
+
+refused endTurn by upper: it is not upper to play
+
+after: turn 1 — lower to play
+position: h5:hero@upper
+```
+
+La commande sort en **code 0** : le moteur a répondu, et sa réponse est *non*. L'état d'après est identique à l'état d'avant — c'est la règle, un refus ne change rien. Les seules **erreurs** de cet affichage sont un camp ou une action que la commande ne connaît pas *(voir le tableau plus bas)*.
+
 ### Tous les messages d'erreur
 
 Chacun sort en **code 1**, sauf mention contraire.
@@ -822,7 +883,7 @@ Chacun sort en **code 1**, sauf mention contraire.
 
 | Ce qu'on tape | Le message |
 |---|---|
-| `npm run show-board zzz` | unknown view: zzz (expected numbers, names, set, neighbors, between, ray, occupied, movement, sight, control, reach, escapes, coverage) |
+| `npm run show-board zzz` | unknown view: zzz (expected numbers, names, set, neighbors, between, ray, occupied, movement, sight, control, reach, escapes, play, coverage) |
 | `npm run show-board names extra` | the "names" view takes 0 arguments, got 1 — for example: npm run show-board names |
 | `npm run show-board neighbors` | the "neighbors" view takes 1 argument, got 0 — for example: npm run show-board neighbors d4 |
 | `npm run show-board between h1` | the "between" view takes 2 arguments, got 1 — for example: npm run show-board between h1 h5 |
@@ -867,6 +928,12 @@ Chacun sort en **code 1**, sauf mention contraire.
 | `npm run show-board control a1 "d1:archer@lower/ray:4:n"` | no unit on a1: control is what a unit holds, so there has to be one |
 | `npm run show-board reach a1 "d4:pike@lower/move-2"` | no unit on a1: reach is where a unit can walk, so there has to be one |
 | `npm run show-board escapes a8 "h5:hero@upper"` | no unit on a8: escapes are the squares a hero can flee to, so there has to be one |
+
+**Sur une action** — `play` ne connaît que les actions que le moteur nomme :
+
+| Ce qu'on tape | Le message |
+|---|---|
+| `npm run show-board play lower dance "h5:hero@upper"` | unknown action: dance (expected endTurn, resign) |
 
 ### Ce qu'une unité contrôle — `control`
 
