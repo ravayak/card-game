@@ -241,6 +241,24 @@ Au centre du plateau, ces deux mêmes unités n'auraient fermé que 5 cases de f
 
 ---
 
+### 4.6 Ce qui termine une partie
+
+Trois choses, et trois seulement.
+
+| Ce qui arrive | Quand | Qui gagne |
+|---|---|---|
+| **Mat** | à la fin du tour de l'attaquant : le héros adverse est en échec et n'a aucune case de fuite | l'attaquant |
+| **Le héros meurt** | à la fin de son **propre** tour, s'il est encore en échec et n'a rien résolu | l'autre camp |
+| **Abandon** | quand le joueur le décide | l'autre camp |
+
+**ACTÉ le 2026-09-12 — un joueur peut abandonner.** C'est une décision, pas un coup : elle ne coûte ni activation ni cristal, elle ne se joue pas sur le plateau, et **elle ne demande pas d'être à son tour**. On abandonne quand on a compris qu'on a perdu, y compris pendant que l'adversaire réfléchit.
+
+C'est la seule action du jeu qui ne dépend pas de savoir à qui est le trait. Toutes les autres attendent leur tour.
+
+> **Ce qui reste OUVERT** : faut-il une confirmation, et faut-il empêcher d'abandonner au tout premier tour pour décourager les départs immédiats en partie classée ? Ce sont des questions d'interface et de classement, pas de moteur.
+
+---
+
 ## 5. Le héros
 
 - **ACTÉ** — Le héros n'a **pas de points de vie** et n'encaisse pas. Il est fragile et doit le rester.

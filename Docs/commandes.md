@@ -930,7 +930,7 @@ control — which squares does the unit on d2 hold, from where it stands?
   ⊙  the square you asked about
 ```
 
-**Quatre cases, puis cinq.** La même unité, la même carte : c'est la colline sous elle qui change ce qu'elle contrôle. C'est aussi pour ça que rien n'est jamais mémorisé — une unité qui se déplace change de portée, et pour chercher un mat on essaie un par un tous les coups possibles, ce qui déplace des unités des milliers de fois ([ADR-15](architecture.md)).
+**Quatre cases, puis cinq.** La même unité, la même carte : c'est la colline sous elle qui change ce qu'elle contrôle. C'est aussi pour ça que rien n'est jamais mémorisé — une unité qui se déplace change de portée, et le contrôle est recalculé à chaque position ([ADR-15](architecture.md)).
 
 *(La case interrogée est marquée `⊙`, donc on ne voit pas la colline dessous. Pour la voir, demander `sight` ou lire la ligne `position:`.)*
 
@@ -1040,7 +1040,7 @@ escapes — where can the hero on h5 flee to? (he is CORNERED — nowhere to go,
 
 Trois unités de mêlée ferment les cinq cases de fuite **sans qu'aucune n'atteigne h5**. Le héros n'est pas en échec, mais il perd au coup suivant : il suffit d'ajouter une unité qui contrôle sa case. Le PRD §4.4 demande que ce soit annoncé aussi fort qu'un échec.
 
-> **Cette commande grandira.** Le **mat** demandera d'essayer tous les coups du défenseur — donc le tour de jeu (Epic 2) et les cartes (Epic 3). Les affichages s'ajoutent ici au fur et à mesure.
+> **Le mat, c'est ceci plus l'échec.** En échec et aucune case de fuite : mat *(`Docs/PRD.md` §4.3)*. Ce que le moteur ne sait pas encore faire est de le **prononcer** à la fin du tour de l'attaquant — c'est l'Epic 2, story 2.6.
 
 ---
 

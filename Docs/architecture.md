@@ -205,20 +205,29 @@ supabase/migrations ──────────────────► le
 
 ---
 
-## ADR-11 · Le mat par recherche de résolutions, profondeur 1 — **ACTÉ**
+## ADR-11 · Le mat se lit sur la position — **ACTÉ**, réécrit le 2026-09-12
+
+> ⚠️ **Ce que cet ADR disait avant, et qui était faux.** Il annonçait *« le mat par recherche de résolutions, profondeur 1 »* : à la fin du tour de l'attaquant, le moteur aurait essayé un par un tout ce que le défenseur pourrait faire à son tour à venir — déplacements, activations, traits de classe, sorts en main.
+>
+> **Au tour de l'attaquant, le défenseur est passif.** Ce n'est pas à lui de jouer : il ne bloque pas, il ne tue pas, il ne joue aucune carte. Le mat se lit donc **sur la position**, et rien d'autre. *(`Docs/PRD.md` §4.3, encadré du 2026-09-12.)*
+>
+> **Ce que ça change pour l'Epic 2 :** la story 2.6 ne construit plus de recherche. Elle prononce le mat à partir de ce que l'Epic 1 sait déjà dire, et pose la sanction du second moment.
+
 **Décision.** Deux moments d'évaluation, distincts.
 
-1. **À la fin du tour de l'attaquant**, le moteur cherche si le défenseur dispose d'**au moins une résolution** pendant le tour qu'il s'apprête à jouer — fuir, bloquer, éliminer, neutraliser par un sort, trait de classe — puis les paires d'activations. **S'il n'en existe aucune : mat, partie terminée à l'instant.** Le défenseur ne joue pas. C'est le mat des échecs, immédiat.
+1. **À la fin du tour de l'attaquant**, le moteur regarde la position : le héros du défenseur est-il en échec, et lui reste-t-il une case où aller ? **En échec sans aucune case de fuite : mat, partie terminée à l'instant.** Le défenseur ne joue pas. C'est le mat des échecs, immédiat, et c'est `isInCheck(hero, board) && escapesOf(hero, board).isEmpty()` — deux fonctions que l'Epic 1 a livrées.
 2. **À la fin du tour du défenseur**, si son héros est encore en échec : il meurt. Il avait des issues et ne les a pas prises — ou a fait un pari (le Guerrier qui charge). C'est la règle du PRD §4.3.
 
 Le premier moment est une **preuve**, le second une **sanction**. L'un annonce « mat », l'autre punit l'erreur.
 
-**Ce qu'on essaie, en cherchant un mat.** *Tout* ce que le défenseur pourrait faire pendant son tour : ses déplacements, ses activations, ses **traits passifs de classe** (l'échange adjacent du Voleur, la charge du Guerrier), et ses **sorts en main** — s'il a la carte, les cristaux, et une cible légale. Un sort d'échappatoire ne sert que **joué à son tour**, et il faut pouvoir le payer : le pouvoir de classe est en main toute la partie (invariant n°2 du PRD), donc ce n'est jamais la carte qui manque, ce sont les **cristaux**. Un défenseur à sec n'a plus de résolution, et le mat est prononcé.
+**Ce qui pourra un jour défaire un mat : un sort réactif.** Une carte que le défenseur a jouée **plus tôt, à son propre tour**, et qui se déclenche au moment où son héros est attaqué. C'est la **seule** chose qui puisse lui rendre une option à cet instant, et **c'est ce qui distinguera notre mat de celui des échecs**. Elle n'existe pas encore : Epic 3.
 
-**Information cachée.** Seul le moteur, qui voit les deux mains, peut prononcer le mat. L'attaquant ne peut jamais en être certain — il ne sait pas ce que le défenseur a en main. C'est voulu : c'est l'information cachée du PRD, et c'est ce qui distingue notre mat de celui des échecs sans en changer la logique.
+**Les quatre manières de résoudre un échec** — fuir, bloquer, éliminer, neutraliser — appartiennent au **tour du défenseur**, donc au second moment. Elles répondent à un échec qui **n'est pas** un mat. Les confondre avec le premier moment est l'erreur que cet ADR portait.
 
-**Pourquoi.** Un moteur d'échecs ne constate pas l'échec : `checkmate = check && legalMoves.isEmpty`. Sans essayer un par un les coups du défenseur, on ne peut ni annoncer « mat », ni terminer la partie sans faire jouer un tour perdu d'avance, ni montrer les issues, ni avoir une IA. On n'essaie qu'**un seul coup d'avance**, et seulement ceux qui pourraient le sauver. Son vrai coût est la **complétude** — d'où ADR-05.
-**Écarté.** Évaluer le mat après chaque activation de l'attaquant plutôt qu'en fin de tour (ambigu : sa seconde activation peut encore changer la position) ; une recherche plus profonde (inutile, la règle est à un tour).
+**Deux traits de classe restent à brancher dans le premier moment**, parce qu'ils changent ce que « case de fuite » veut dire pour ce héros-là : le Voleur, dont la propre garde ne l'emprisonne jamais, et le Guerrier, qui peut terminer son déplacement sur une case contrôlée. Ce sont des crochets sur `escapesOf`, pas une recherche *(story 2.5)*.
+
+**Pourquoi.** Parce que c'est la règle, et parce que c'est ce qui coûte le moins cher : lire une position au lieu d'essayer des milliers de coups. Un moteur d'échecs écrit `checkmate = check && legalMoves.isEmpty` ; le nôtre écrit `check && escapes.isEmpty`, et il est **plus simple** que celui des échecs — nous ne comptons ni l'interposition ni la prise du menaçant parmi les issues du premier moment.
+**Écarté.** Essayer un par un les coups du défenseur à venir *(c'est ce que disait la version d'avant : ce n'est pas son tour)* ; évaluer le mat après chaque activation de l'attaquant plutôt qu'en fin de tour (ambigu : sa seconde activation peut encore changer la position).
 ---
 
 ## ADR-12 · Assets : une couche verbe → visuel — **ACTÉ** · source des assets — **OUVERT**

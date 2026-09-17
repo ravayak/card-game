@@ -1,11 +1,12 @@
 /**
  * Whether a hero is threatened, and where he can still go.
  *
- * Three questions the board alone can answer, and one it cannot. It cannot say
- * "mate": that means trying, one by one, every move the defender could make on
- * his turn — moving his hero, moving or attacking with each of his units,
- * playing his class power if he can pay for it, playing each card in his hand.
- * That needs the turn and the cards, which come later.
+ * Three questions the board alone can answer — and together they answer a
+ * fourth. Mate is read on the position: the hero is in check and has no escape
+ * square. At the attacker's turn the defender is passive; he does not block,
+ * kill or play a card, because it is not his turn (PRD 4.3, ADR-11). What the
+ * board cannot do is *pronounce* it at the end of a turn — that needs the turn,
+ * Epic 2 — and a reactive spell played earlier could one day undo it, Epic 3.
  *
  * **The two questions are asked on two different boards**, and this is the
  * thing to get right. Check is read on the board as it stands: the ray aiming

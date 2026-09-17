@@ -11,8 +11,8 @@ Faire tourner une partie complète : deux joueurs, chacun son tour, jusqu'au mat
 - Le déplacement (en points) et l'attaque (**une activation, une cible, une mort**).
 - L'**installation** avant la partie — un stock de cristaux gris, perdu ensuite — et les cartes gardées en main.
 - Les **crochets de classe** : les quatre traits de héros branchés, sans `if` dans le moteur.
-- La **recherche de résolutions** et le mat : les deux moments — preuve à la fin du tour de l'attaquant, sanction à la fin du tour du défenseur.
-- La fin de partie, et la limite de tours.
+- **Le mat et la sanction** : les deux moments — à la fin du tour de l'attaquant on **lit la position** *(en échec, aucune case de fuite → mat)*, à la fin du tour du défenseur on sanctionne l'échec qu'il n'a pas résolu. *(Corrigé le 2026-09-12 : cette ligne disait « la recherche de résolutions ». Il n'y a pas de recherche — au tour de l'attaquant le défenseur est passif, voir l'ADR-11 réécrit.)*
+- La fin de partie — **mat, mort du héros, abandon** *(`Docs/PRD.md` §4.6)* — et la limite de tours.
 - La **configuration injectée** : tous les chiffres réglables, rien en dur.
 
 ## Ce qui n'y est pas
@@ -36,6 +36,6 @@ La partie type du [PRD §11](../Docs/PRD.md) se rejoue en test, du déploiement 
 - **2.3** — Déplacement et attaque
 - **2.4** — Le déploiement à points et la main de départ
 - **2.5** — Les crochets de classe
-- **2.6** — La recherche de résolutions et le mat
+- **2.6** — Le mat, et la sanction en fin de tour
 - **2.7** — La fin de partie
 - **2.8** — La configuration injectée
