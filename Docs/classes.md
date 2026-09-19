@@ -60,7 +60,7 @@ Corollaire pour les cartes cachées : **une carte jouée depuis la main peut co�
 
 ## Chasseur — *atteindre* · **PROPOSITION**
 
-**Trait du héros** (PRD §5.1) : son **second déplacement du tour est gratuit s'il recule** — s'il s'éloigne de toute unité ennemie.
+**Trait du héros** (PRD §5.1) : **à revoir depuis le 2026-09-19**. Il disait *« son second déplacement du tour est gratuit s'il recule »* ; une unité ne se déplace plus qu'une fois par tour, le trait attend sa nouvelle forme. L'intention reste : il décroche mieux que les autres.
 
 | Sort · `id` | Coût | Effet |
 |---|---|---|

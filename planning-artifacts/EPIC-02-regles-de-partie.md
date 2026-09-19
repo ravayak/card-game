@@ -7,7 +7,7 @@ Faire tourner une partie complète : deux joueurs, chacun son tour, jusqu'au mat
 ## Ce qui est dedans
 
 - L'état d'une partie et le **journal des événements** : une action entre, des événements sortent, un nouvel état est produit. Rien n'est modifié sur place.
-- Le tour : **tu gagnes un cristal et tu choisis sa couleur**, puis **tes cristaux dépensés redeviennent disponibles** — deux choses distinctes, et au plafond de 10 les cristaux reviennent sans qu'on en gagne ni qu'on en consacre — pioche, constat d'échec, **2 activations libres**, fin de tour.
+- Le tour : **tu gagnes un cristal et tu choisis sa couleur**, puis **tes cristaux dépensés redeviennent disponibles** — deux choses distinctes, et au plafond de 10 les cristaux reviennent sans qu'on en gagne ni qu'on en consacre — pioche, échec annoncé, **2 activations libres**, fin de tour.
 - Le déplacement (en points) et l'attaque (**une activation, une cible, une mort**).
 - L'**installation** avant la partie — un stock de cristaux gris, perdu ensuite — et les cartes gardées en main.
 - Les **crochets de classe** : les quatre traits de héros branchés, sans `if` dans le moteur.

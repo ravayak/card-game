@@ -64,6 +64,7 @@ Une unité peut se tenir dans une forêt qui cache un piège. Les trois ne se d�
 | **arrêter les rayons**, donc le contrôle | une forêt |
 | **donner quelque chose à son occupant** | une colline : +1 de portée |
 | **barrer le passage** — et ce blocage peut être **asymétrique** | une **forteresse** : les siens passent, l'ennemi non |
+| **abriter son occupant des tirs** — *à concevoir, posé le 2026-09-19* | une **montagne** : qui s'y tient n'est pas atteignable à distance, mais tire normalement ; une forteresse aussi |
 
 **ACTÉ le 2026-09-11 — la Barricade et la Herse sont supprimées, la mécanique reste.** Sur un plateau de 8 × 8, une carte qui ferme une case était trop forte pour la place disponible. Mais **le blocage asymétrique reste au modèle** : c'est ce dont la **forteresse** — ou la citadelle, ou la tour — aura besoin. Elle laissera passer son camp, arrêtera l'autre, et donnera quelque chose à qui l'occupe. Sa forme exacte est à concevoir (§12).
 
@@ -124,7 +125,7 @@ Une case adjacente au héros est **fermée** si elle est :
 
 *(La troisième cause a été ajoutée le 2026-09-11 : elle manquait, et le moteur annonçait des cases de fuite que le plateau refusait ensuite.)*
 
-**Ces cases sont celles où le héros peut *fuir*. Tuer une unité adverse est un autre coup**, pas une case de fuite — il est listé au §4.3 parmi les façons de résoudre un échec. Une case occupée par un ennemi est donc bien **fermée** : le héros ne s'y réfugie pas, il peut seulement y aller en tuant ce qui s'y trouve, et **à son tour**.
+**Ces cases sont celles où le héros peut *fuir*. Tuer une unité adverse est un autre coup**, pas une case de fuite — il est listé au §4.3 parmi les façons de résoudre un échec. Une case occupée par un ennemi est donc bien **fermée** : le héros ne s'y réfugie pas, il peut seulement **tuer ce qui s'y trouve, sans y aller**, et **à son tour** — la case se libère, il ira au coup d'après s'il lui reste une activation.
 
 *(Précisé le 2026-09-11. Le §4.2 et le §4.3 semblaient se contredire ; ils parlent de deux coups différents.)*
 
@@ -182,7 +183,7 @@ Si l'échec persiste à la fin de son tour, le héros meurt. **Partie terminée.
 **Mais ces pouvoirs se jouent à son tour, donc ils ne servent que contre un échec qui n'est pas déjà un mat.** Un héros maté ne joue pas : il n'a pas de tour où sortir sa carte. C'est ce qui donnera leur place aux **sorts réactifs**, joués d'avance et déclenchés par l'attaque — les seuls qui puissent défaire un mat.
 
 - **ACTÉ** — Le héros ne peut jamais terminer son déplacement sur une case contrôlée par l'ennemi. L'interface doit le refuser, pas le punir.
-- **ACTÉ** — Le héros peut tuer une unité ennemie adjacente et prendre sa place, **à son tour**. Ce n'est pas un privilège : **toute unité fait ça**, chacune à la portée de sa carte. Ça coûte une activation, comme le reste.
+- **ACTÉ** — Le héros peut tuer une unité ennemie adjacente, **à son tour**, et **il reste où il est** : personne ne bouge en tuant *(§4.1 ; tranché le 2026-09-19 — cette ligne disait « et prendre sa place », c'était une contradiction avec le §4.1)*. Ce n'est pas un privilège : **toute unité fait ça**, chacune à la portée de sa carte. Ça coûte une activation, comme le reste.
 - **ACTÉ — il n'existe pas de pièce « défendue ».** Aux échecs, un pion qui couvre une case en diagonale interdit au roi d'y prendre. Ici, rien de tel : la question ne se pose pas. **À prévoir** : une carte pourra un jour protéger une unité de cette façon, et le modèle doit pouvoir l'accueillir sans être repris.
 
 ### 4.4 Pas de pat — mais un état « acculé »
@@ -223,7 +224,7 @@ Le héros au bord n'a que **5** cases de fuite : g4, g5, g6, h4, h6.
 
 **Pourquoi h2 et pas h1.** De h1, le rayon atteindrait h2, h3, h4, h5 : **h6 serait hors de portée** et le héros s'échapperait par là. Une case plus haut, et les quatre pas tombent exactement où il faut. **La portée limitée est ce qui distingue ce jeu des échecs** : une tour couvre toute la colonne, notre archer non — il doit s'avancer, donc s'exposer.
 
-**Mat en deux unités.** Aucune n'est adjacente au héros : il ne peut même pas en capturer une.
+**Mat en deux unités.** Aucune n'est adjacente au héros : il ne peut même pas en tuer une.
 
 Au centre du plateau, ces deux mêmes unités n'auraient fermé que 5 cases de fuite sur 8. **C'est le bord qui tue.**
 
@@ -264,7 +265,7 @@ C'est la seule action du jeu qui ne dépend pas de savoir à qui est le trait. T
 - **ACTÉ** — Le héros n'a **pas de points de vie** et n'encaisse pas. Il est fragile et doit le rester.
 - **ACTÉ** — Il se déplace d'**1 case par tour**, dans les **8 directions**, comme un roi d'échecs. Lent et vulnérable.
 - **ACTÉ** — Il porte les **cristaux** et joue les cartes.
-- **ACTÉ** — Il peut capturer une unité ennemie adjacente.
+- **ACTÉ** — Il peut tuer une unité ennemie adjacente — **héros adverse compris** — sans bouger. Il ne porte pas de portée et **ne contrôle rien** : deux héros peuvent se tenir côte à côte, et celui qui a le trait frappe. *(Tranché le 2026-09-19 : « on n'est pas aux échecs ».)*
 - Des buffs, bonus ou points d'**armure** temporaires pourront lui être conférés par des cartes — jamais une barre de vie permanente.
 
 **Conséquence à assumer.** Un héros à 8 directions est difficile à enfermer. C'est ce qui **oblige** les unités à longue portée à exister et à être fortes : une seule d'entre elles doit pouvoir fermer plusieurs cases d'un coup. Sans elles, le filet ne se referme jamais. C'est le rôle de la tour et du fou aux échecs.
@@ -273,14 +274,14 @@ C'est la seule action du jeu qui ne dépend pas de savoir à qui est le trait. T
 
 **ACTÉ — Tous les héros se déplacent d'1 case.** La distance de déplacement du héros est **le curseur le plus sensible du jeu**, parce que la condition de victoire est purement géométrique : un héros à 1 case a **8** cases de fuite à fermer, un héros à 2 cases en a **24**. Ce n'est pas une nuance de saveur, c'est un facteur 3 sur la difficulté du mat — avec le petit nombre d'unités que ce jeu met sur le plateau, un héros à 2 cases est en pratique **immatable**. Donner 2 cases à une classe, c'est recréer l'échappatoire inconditionnelle que l'invariant n°1 interdit.
 
-**Et la vitesse variable existe déjà, pour tout le monde :** avec 2 activations libres, n'importe quel héros peut se déplacer deux fois dans le tour, au prix de son tour entier. Le sprint est déjà dans le jeu. Ce qu'on différencie, c'est **ce qu'il coûte et ce qu'il permet**.
+**ACTÉ le 2026-09-19 — une unité, héros compris, ne se déplace qu'une fois par tour.** Il n'y a pas de sprint : les deux activations vont à deux unités différentes, ou à un déplacement puis une attaque de la même. *(Cette ligne disait l'inverse — « n'importe quel héros peut se déplacer deux fois dans le tour, au prix de son tour entier ».)* Ce qu'on différencie, c'est **ce qu'un déplacement coûte et ce qu'il permet**.
 
 On différencie donc par la **forme**, les **immunités** et les **conditions** :
 
 - **Guerrier** — il est le seul héros autorisé à **traverser une case contrôlée et à y terminer son déplacement**. Il ne traverse en revanche **jamais** une case où quelqu'un se tient : ce n'est pas un passe-muraille, il accepte seulement d'être menacé. Il ne fuit pas, il **charge** : il entre volontairement en échec. Mais l'échec se constate à la fin de **son propre** tour (§4.3) — il doit donc le résoudre dans la foulée, avec sa seconde activation ou avec des cristaux, sinon il meurt sans même avoir vu rejouer l'adversaire. Charger engage **tout le reste du tour**. C'est une prise de tempo brutale, pas une porte de sortie : il n'est pas immatable, il est **plus cher à mater**. Trait secondaire : **immunisé au déplacement forcé** (voir la poussée du Chasseur, §9).
 - **Voleur** — il **échange sa case avec une unité amie adjacente**. Ses propres troupes ne le mettent donc **jamais** en cage : seules les cases **contrôlées** l'enferment.
 - **Mage** — déplacement ordinaire ; il traverse en revanche **ses propres murs**. Sa vraie mobilité est ailleurs : le Clignotement (§9), son pouvoir de classe — en main toute la partie, mais cher, et plus cher encore au second usage (invariant n°2, §10).
-- **Chasseur** — son **second déplacement du tour est gratuit s'il recule** (s'il s'éloigne de toute unité ennemie). Il décroche mieux que les autres sans jamais avancer plus vite.
+- **Chasseur** — **À REVOIR depuis le 2026-09-19.** Son trait disait : *« son second déplacement du tour est gratuit s'il recule »*. Il n'y a plus de second déplacement dans un tour ; le trait n'a plus de sens tel quel et attend sa nouvelle forme. L'intention reste : il décroche mieux que les autres sans jamais avancer plus vite.
 - **Prêtre** — déplacement ordinaire. Son trait ne le déplace pas, il **marque le sol** : quand une de ses unités meurt, **la case reste consacrée jusqu'à son prochain tour**, et ses cartes de retour peuvent y ramener quelqu'un. Sa sortie n'existe donc que **là où l'adversaire a tué** — plus le filet est propre, plus il a de matière.
 - **Druide** — déplacement ordinaire. Son trait ne le déplace pas non plus : **une fois par tour, il pose une créature adjacente à l'un de ses minions** au lieu de son camp. Il fait pousser un bloqueur là où il a déjà quelqu'un.
 
@@ -296,7 +297,7 @@ Et dans les deux cas, **rester sur place n'est jamais une échappatoire** (§4.3
 
 **Ce que le trait du voleur annule exactement, et à quel prix : voir §5.2.**
 
-**Deuxième condition de mort — OUVERT.** Un héros peut aussi tuer le héros adverse directement (flèche d'un chasseur, coup d'épée d'un guerrier). Comme tout le reste, cette frappe obéit à la géométrie : elle exige une **ligne dégagée** entre les deux héros — au moins un chemin libre de tout obstacle — ce qui oblige l'attaquant à s'avancer à portée et donc à s'exposer. Mécanique validée sur le principe, **repoussée après le MVP** : le mat doit être prouvé fun d'abord.
+**Deuxième condition de mort — ACTÉ le 2026-09-19 pour le corps à corps, OUVERT à distance.** Un héros tue le héros adverse **qui se tient à côté de lui**, d'une activation, et la partie s'arrête là. Un héros à deux cases de l'autre, au tour de ce dernier, meurt — un pas, une frappe — **sauf si la case intermédiaire est contrôlée** par ses propres unités : le contrôle est le bouclier du héros contre l'autre héros. **Seuls les héros se tuent** : un minion met le héros en échec, il ne le tue jamais. La frappe **à distance** (flèche d'un chasseur), qui exigerait une ligne dégagée, reste **repoussée après le MVP**.
 
 **Nuance importante pour l'équilibrage.** Fermer des cases n'est donc pas l'*unique* voie vers la victoire. Mais c'est la seule qui n'exige pas d'exposer son propre héros — elle reste donc le terme dominant du calcul de prix (§6.3).
 
@@ -504,6 +505,7 @@ La **garde** est le sous-ensemble défensif de cette liste : des unités bon mar
 - **ACTÉ** — Le **deck** (ce qu'on pioche pendant la partie) porte les **cartes de classe** : sorts et créatures de la case classe × couleur du héros. Les cartes grises ne se piochent pas — elles sont **achetées à l'installation** (§7.1), donc toutes disponibles dès le premier tour, posées ou en main.
 - **OUVERT** — Taille de la main de départ, puisque les cartes grises conservées s'ajoutent aux cartes de classe piochées.
 - **OUVERT** — Taille du deck.
+- **ACTÉ le 2026-09-18 — un deck vide ne punit pas.** Quand il n'y a plus rien à piocher, le joueur ne pioche pas et **continue avec ce qu'il a**. Ni fatigue — le héros n'a pas de points de vie — ni défaite : perdre sur le deck vide serait une seconde condition de victoire, étrangère à la position, alors que tout le jeu repose sur *« on le tue en l'enfermant »*. Une partie qui traîne, c'est la limite de tours qui la termine. **Le moteur le signale** tout de même, pour que l'interface puisse l'afficher.
 
 **Pourquoi le hasard est sain ici.** Le hasard ne touche jamais la géométrie de la mort : la menace est visible sur le plateau et met plusieurs tours à se construire. La pioche décide de tes **moyens**, jamais de ton **danger**. C'est de l'aléatoire *connu avant de décider*, le seul type sain.
 
@@ -590,6 +592,9 @@ Une troisième couleur ne s'interdit pas, elle **s'auto-limite** : 3 ou 4 crista
 
 - **ACTÉ** — **2 activations par tour**, réparties **librement**. Une activation = déplacer ou attaquer avec une unité, héros compris.
 - Le héros n'a **aucun privilège** : le bouger consomme une activation.
+- **ACTÉ le 2026-09-19** — **Une unité ne se déplace qu'une fois par tour.** Elle peut se déplacer puis attaquer, ou attaquer deux fois ; jamais marcher deux fois (§5.1).
+- **ACTÉ le 2026-09-19** — **Un déplacement va jusqu'à la vitesse de l'unité, pour une activation** — deux cases ou une, même prix. Le prix d'une case se paie **en y entrant**. **Une case trop chère pour ses points se prend seule, en payant autant d'activations qu'il faut** : le héros, qui a 1 point, entre dans un marais *(coût 2)* pour ses deux activations, et en ressort pour une. Jamais un chemin de plusieurs cases sur deux activations — ce serait le sprint.
+- **ACTÉ le 2026-09-19** — **Personne ne bouge en tuant** (§4.1). L'attaquant reste où il est, la cible disparaît — ou perd un point d'armure (§6.1).
 
 **Pourquoi ce point est décisif.** Si le déplacement du héros était gratuit, fuir ne coûterait rien et le mat n'arriverait jamais — le héros danserait indéfiniment pendant que ses minions travaillent. Avec un budget commun, fuir te coûte **la moitié de ton tour**. Être traqué doit faire mal.
 
@@ -598,7 +603,9 @@ Une troisième couleur ne s'interdit pas, elle **s'auto-limite** : 3 ou 4 crista
 1. **Tu gagnes un cristal** *(jusqu'à 10)*, et **tu choisis sa couleur** — définitivement. Au plafond, tu n'en gagnes plus, donc tu n'en consacres plus.
 2. **Tes cristaux dépensés reviennent.** Tous redeviennent disponibles, avec la couleur qu'ils avaient déjà. Ce que tu n'avais pas dépensé ne s'ajoute pas.
 3. **Pioche** d'une carte.
-4. **Constat d'échec** — si le héros est menacé, l'interface l'annonce.
+
+   > **ACTÉ le 2026-09-18 — la couleur se choisit AVANT de piocher, donc à l'aveugle.** Ce n'est pas un détail d'ordre : qui pioche d'abord voit sa nouvelle carte et choisit sa couleur en fonction. L'ordre écrit ici est l'ordre joué. Le moteur rend les cristaux dépensés, donne le nouveau, attend la couleur, **puis** fait piocher.
+4. **Échec annoncé** — si le héros est menacé, l'interface le dit.
 5. **Phase libre** — jouer des cartes (cristaux) et dépenser 2 activations, dans l'ordre voulu.
 6. **Fin de tour** — si l'échec persiste, le héros meurt.
 
@@ -737,7 +744,7 @@ B tente de contre-attaquer sur le flanc gauche et de menacer le héros de A — 
 ### Tour 12 — le mat
 Le héros de B est en **h5**. A active sa mêlée en **f5** : elle contrôle g4, g5 et g6. Puis son archer monte en **h2** et tire vers le nord : h3, h4, h5 — et **h6**, la case derrière le héros (§4.2).
 
-**Échec.** B a son tour. Il n'a plus de clignotement. Ses cinq cases de fuite sont fermées. Aucune des deux unités de A n'est adjacente, donc son héros ne peut rien capturer. Il n'a pas d'unité à interposer sur la colonne h à temps, et ses tirs n'atteignent ni f5 ni h2.
+**Échec.** B a son tour. Il n'a plus de clignotement. Ses cinq cases de fuite sont fermées. Aucune des deux unités de A n'est adjacente, donc son héros ne peut rien tuer. Il n'a pas d'unité à interposer sur la colonne h à temps, et ses tirs n'atteignent ni f5 ni h2.
 
 Fin de son tour, échec non résolu. **Mat.** Partie terminée en 12 tours, environ 12 minutes.
 
