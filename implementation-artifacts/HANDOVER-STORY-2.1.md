@@ -3,7 +3,7 @@
 *Rédigé le 2026-09-12, réécrit le 2026-09-13 après relecture.*
 *Ce document dit ce que j'**affirme** avoir fait. Il est à confronter au code, pas à croire.*
 
-## Statut : 🔨 **EN COURS** — les 11 défauts de la relecture traités, en attente de l'accord de l'utilisateur
+## Statut : ✅ **DONE** — le 2026-09-17 : les 11 défauts traités, relecture close
 
 ## En une phrase
 

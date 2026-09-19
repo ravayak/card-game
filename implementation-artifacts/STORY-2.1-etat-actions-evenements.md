@@ -4,7 +4,7 @@
 > Décisions applicables : [architecture](../Docs/architecture.md) **ADR-02** *(le moteur est pur et immuable, `(état, action) → { événements, nouvel état }`)*, ADR-04 *(aucun chiffre en dur)* · [`Docs/PRD.md`](../Docs/PRD.md) §4.3, **§4.6 *(ce qui termine une partie)***, §8.3.
 > **Rien n'est codé avant validation de cette story.**
 
-## Statut : 🔨 **EN COURS** — validée le 2026-09-12
+## Statut : ✅ **DONE** — le 2026-09-17, sa relecture étant close
 
 ## Ce qu'elle fait, en une phrase
 
