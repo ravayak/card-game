@@ -11,11 +11,14 @@
  * read when something looks wrong.
  */
 import { SIDES, type Side, opposing } from '../board';
-import { type Action, END_TURN, RESIGN } from './action';
+import { type Action, ATTACK, CONSECRATE, END_TURN, MOVE, RESIGN } from './action';
+import { attack, move } from './activation';
 import {
-  type Event,
+  AWAITING_CONSECRATION,
+  CONSECRATED,
   MATCH_IS_OVER,
   MATCH_OVER,
+  NOTHING_TO_CONSECRATE,
   NOT_YOUR_TURN,
   REFUSED,
   RESIGNED,
@@ -23,11 +26,11 @@ import {
   TURN_BEGAN,
   TURN_ENDED,
   UNKNOWN_ACTION,
+  UNKNOWN_COLOR,
   UNKNOWN_SIDE,
 } from './event';
-import { type Match, OPENING_SIDE, RESIGNATION } from './match';
-
-export type Played = { readonly match: Match; readonly events: readonly Event[] };
+import { CONSECRATING, type Match, OPENING_SIDE, RESIGNATION } from './match';
+import { type Played, beginTurn, finishTurnStart, withSide } from './turn';
 
 export function play(match: Match, action: Action): Played {
   if (match.over !== undefined) return refused(match, action, MATCH_IS_OVER);
@@ -40,24 +43,30 @@ export function play(match: Match, action: Action): Played {
   switch (action.type) {
     case END_TURN: {
       if (action.by !== match.toPlay) return refused(match, action, NOT_YOUR_TURN);
+      // A turn is not over until its colour is chosen: choosing at the end,
+      // knowing what one needed, is what "for good" forbids.
+      if (match.phase === CONSECRATING) return refused(match, action, AWAITING_CONSECRATION);
 
       const next = opposing(match.toPlay);
       // One turn is both camps having played, so the number moves on when the
       // opening camp gets the move back — not at every hand-over.
       const turn = next === OPENING_SIDE ? match.turn + 1 : match.turn;
+      const begun = beginTurn({ ...match, toPlay: next, turn }, next);
 
       return {
-        match: { ...match, toPlay: next, turn },
+        match: begun.match,
         events: [
           { type: TURN_ENDED, side: match.toPlay },
           { type: TURN_BEGAN, side: next, turn },
+          ...begun.events,
         ],
       };
     }
 
     case RESIGN: {
       // A decision, not a move: it costs nothing and waits for nobody's turn
-      // (PRD 4.6). The only action that does not look at `toPlay`.
+      // (PRD 4.6). The only action that does not look at `toPlay` — nor at the
+      // phase: one may give up while a colour is owed.
       const winner = opposing(action.by);
 
       return {
@@ -67,6 +76,38 @@ export function play(match: Match, action: Action): Played {
           { type: MATCH_OVER, winner, because: RESIGNATION },
         ],
       };
+    }
+
+    case CONSECRATE: {
+      if (action.by !== match.toPlay) return refused(match, action, NOT_YOUR_TURN);
+      // Nothing owed — at the cap, or already done this turn: the phase says so.
+      if (match.phase !== CONSECRATING) return refused(match, action, NOTHING_TO_CONSECRATE);
+      if (!match.rules.colors.includes(action.color)) return refused(match, action, UNKNOWN_COLOR);
+
+      // The crystal takes its colour, for good — then the rest of the start of
+      // the turn, which was waiting on it: the draw, the check, the activations.
+      const side = match.sides[action.by];
+      const consecrated = withSide(match, action.by, {
+        ...side,
+        crystals: { ...side.crystals, available: [...side.crystals.available, action.color] },
+      });
+      const finished = finishTurnStart(consecrated, action.by);
+
+      return {
+        match: finished.match,
+        events: [{ type: CONSECRATED, side: action.by, color: action.color }, ...finished.events],
+      };
+    }
+
+    case MOVE:
+    case ATTACK: {
+      if (action.by !== match.toPlay) return refused(match, action, NOT_YOUR_TURN);
+      if (match.phase === CONSECRATING) return refused(match, action, AWAITING_CONSECRATION);
+
+      // The activation itself lives in activation.ts; it answers a refusal's
+      // name or the match after, and only here does the name become an event.
+      const result = action.type === MOVE ? move(match, action) : attack(match, action);
+      return typeof result === 'string' ? refused(match, action, result) : result;
     }
 
     default:

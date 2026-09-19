@@ -24,7 +24,7 @@
   - [Ce qu'une unité contrôle](#ce-quune-unité-contrôle--control) — `control`
   - [Jusqu'où une unité marche](#jusquoù-une-unité-marche--reach) — `reach`
   - [Où le héros peut fuir](#où-le-héros-peut-fuir--escapes) — `escapes`
-  - [Jouer une action sur une partie](#jouer-une-action-sur-une-partie--play) — `play`
+  - [Jouer des actions sur une partie](#jouer-des-actions-sur-une-partie--play) — `play`
   - [Tous les messages d'erreur](#tous-les-messages-derreur)
 - [À venir](#à-venir)
 
@@ -57,7 +57,7 @@
 | `npm run show-board control <case> "<position>"` | Les cases que l'**unité** posée là **contrôle**, terrain compris |
 | `npm run show-board reach <case> "<position>"` | Les cases où l'**unité** posée là peut **marcher**, avec ses points |
 | `npm run show-board escapes <case> "<position>"` | Les cases où le **héros** posé là peut **fuir**, et s'il est en échec |
-| `npm run show-board play <camp> <action> "<position>"` | Une **partie** qui commence sur cette position, **une action** jouée, et tout ce qui s'est passé |
+| `npm run show-board play <camp> <action[,action,…]> "<position>"` | Une **partie** qui commence sur cette position, des actions jouées **l'une après l'autre**, et tout ce qui s'est passé |
 
 > Toutes celles qui se terminent par `"<position>"` prennent le plateau entre guillemets. Ce que c'est et comment ça s'écrit : **[Écrire une position](#écrire-une-position)**.
 
@@ -451,6 +451,33 @@ d4:tower@lower/cross:1         pas de « move- » : elle ne bouge pas du tout
 
 **Ce n'est pas un nombre de cases, c'est un budget.** Chaque case coûte 1, sauf celles qui coûtent plus — `cost-2` pour un marais. Avec 3 points, on va trois cases plus loin sur du sol nu, mais seulement deux si l'on traverse un marais. L'affichage [`reach`](#jusquoù-une-unité-marche--reach) le montre.
 
+##### L'armure qu'elle porte, après un autre `/`
+
+Une attaque tue, sauf si l'unité porte de l'armure : elle encaisse alors le coup et perd un point *(`Docs/PRD.md` §6.1)*. Ça s'écrit `armor-<points>`, un ou plus :
+
+```
+e5:ogre@upper/cross:1/armor-1    il survit à la première attaque, meurt à la seconde
+e5:ogre@upper/armor-2            deux coups à encaisser
+```
+
+**Zéro ne s'écrit pas** : une unité sans armure s'écrit sans le mot, et une unité qui a perdu son dernier point est réécrite sans lui. `armor-0` est refusé.
+
+##### Le héros, après un dernier `/`
+
+Le héros est une pièce comme les autres — il se tient, il peut atteindre, il peut marcher — et **la partie a besoin de savoir lequel c'est**. Ça s'écrit `/hero`, avec les autres groupes dans n'importe quel ordre :
+
+```
+e1:king@lower/hero                     le héros du camp bas, qui n'atteint rien et ne bouge pas
+e1:king@lower/move-1/hero              le même, qui marche d'une case — c'est ce qu'une partie attend
+e8:queen@upper/cross:1/move-1/hero     celui du haut, qui atteint ses voisines et marche d'une case
+```
+
+**Un seul par camp.** Un second `/hero` du même camp est refusé par le plateau *(voir le tableau des erreurs)*. Le plateau seul n'a pas besoin de héros — tous les affichages de ce document marchent sans — mais **une partie en exige un par camp**, sinon personne n'est en échec.
+
+**Le héros marche avec `move-1`, comme toute unité** : sans vitesse écrite, il ne bouge pas. Sa portée, elle, ne s'écrit pas : il frappe ce qui se tient à côté de lui, c'est une règle du héros, et il ne contrôle rien.
+
+**Quatre groupes au plus** après le camp — ce qu'elle atteint, jusqu'où elle marche, son armure, et `hero` — chacun une fois, dans n'importe quel ordre. Le programme les réécrit toujours dans celui-là.
+
 C'est **facultatif**, et son absence veut dire *« cette unité ne contrôle aucune case »*. Les six formes et les huit orientations sont détaillées plus bas, à [`coverage`](#les-six-formes).
 
 C'est cette portée-là qu'emploie l'affichage [`control`](#ce-quune-unité-contrôle--control). L'affichage `coverage`, lui, **ne lit pas la position** : on lui donne une forme à la main, pour voir ce qu'elle donnerait depuis n'importe quelle case.
@@ -809,63 +836,96 @@ On tire **sur** l'obstacle, jamais **à travers**. Ce qui arrête un rayon est e
 
 ---
 
-### Jouer une action sur une partie — `play`
+### Jouer des actions sur une partie — `play`
 
-Jusqu'ici tout décrivait un **plateau**. Cet affichage-là décrit une **partie** : qui a le trait, quel tour, et ce qui se passe quand un camp fait quelque chose.
+Jusqu'ici tout décrivait un **plateau**. Cet affichage-là décrit une **partie** : qui a le trait, quel tour, ce que chaque camp possède, et ce qui se passe quand un camp fait quelque chose.
 
 ```bash
-npm run show-board play <camp> <action> "<position>"
+npm run show-board play <camp> <action[,action,…]> "<position>"
 ```
 
-Il fabrique une partie **qui commence** sur cette position — tour 1, le camp du bas au trait — puis lui fait jouer **une** action, et raconte tout : l'état d'avant, ce qui s'est passé, l'état d'après.
+Il fabrique une partie **qui commence** sur cette position, lui fait jouer les actions **l'une après l'autre**, toutes du même camp, et raconte tout : l'état d'avant, chaque action avec ce qu'elle a produit, l'état d'après.
 
-Deux actions existent pour l'instant, et c'est le moteur qui les nomme :
+**La position doit porter un héros par camp** — `e1:king@lower/move-1/hero e8:queen@upper/move-1/hero` — sinon la partie est refusée : sans héros, personne à mettre en échec. Et pour qu'un héros marche, il lui faut sa vitesse, `move-1`, comme à toute unité.
 
-| L'action | Ce qu'elle fait | Qui peut la jouer |
+**Une partie qui commence n'est pas encore libre de jouer.** Le camp du bas ouvre, il gagne son premier cristal, et **il lui doit une couleur** avant tout le reste. C'est le début de tour du `Docs/PRD.md` §8.3 : cristaux, couleur, pioche, échec, activations — la couleur **avant** la pioche, donc à l'aveugle. D'où la première action de presque toute liste : `consecrate:<couleur>`.
+
+Cinq actions existent, et c'est le moteur qui les nomme :
+
+| L'action | Ce qu'elle fait | Refusée quand |
 |---|---|---|
-| `endTurn` | passe le trait à l'autre camp | seulement le camp au trait |
-| `resign` | abandonne : l'autre camp gagne | n'importe quel camp, à tout moment |
+| `consecrate:<couleur>` | donne sa couleur au cristal qu'on vient de gagner — puis la pioche, l'échec, les activations | pas le camp au trait · rien à consacrer · couleur inconnue |
+| `move:<de>:<à>` | déplace l'unité en `<de>` jusqu'en `<à>`, pour une activation — ou plusieurs, si la case voisine coûte plus que sa vitesse : autant que le prix contient de fois la vitesse, arrondi au-dessus | pas son tour · une couleur est due · plus d'activation · pas d'unité à soi en `<de>` · elle a déjà bougé ce tour · trop loin · **le héros** vers une case contrôlée par l'ennemi |
+| `attack:<de>:<cible>` | l'unité en `<de>` tue l'unité ennemie en `<cible>`, **sans bouger**, pour une activation — ou lui retire un point d'armure | pas son tour · une couleur est due · plus d'activation · pas d'unité à soi en `<de>` · rien d'ennemi en `<cible>` · hors de portée · un minion qui vise le héros |
+| `endTurn` | passe le trait à l'autre camp, dont le tour commence | pas son tour · une couleur est due |
+| `resign` | abandonne : l'autre camp gagne | jamais — n'importe quel camp, à tout moment |
+
+Les règles du jeu qui s'y lisent : **une unité ne se déplace qu'une fois par tour** ; **une case contrôlée est un mur pour le héros, pas pour un minion** ; **une unité frappe là où elle contrôle, le héros frappe ce qui est à côté de lui** ; **un minion met le héros en échec, il ne le tue pas — seuls les héros se tuent**, et la partie s'arrête là.
+
+Les couleurs, le plafond de cristaux et le nombre d'activations sont **les réglages de la commande**, pas du moteur : `white`, `black`, `green` · 10 · 2. Les decks sont des cartes factices, `card-1` à `card-6`.
 
 ```bash
-npm run show-board play upper resign "h5:hero@upper d4:pike@lower/cross:1"
+npm run show-board play lower consecrate:white,move:c2:c3,attack:c3:c4 "e1:king@lower/move-1/hero e8:queen@upper/move-1/hero c2:pike@lower/cross:1/move-2 c4:orc@upper"
 ```
 
 Affiche :
 
 ```
-play — what happens when upper plays resign, on a match about to start
+play — what happens when lower plays consecrate:white,move:c2:c3,attack:c3:c4, on a match about to start
 
-before: turn 1 — lower to play
-position: d4:pike@lower/cross:1 h5:hero@upper
+before: turn 1 — lower to play, consecrating
+position: e1:king@lower/move-1/hero c2:pike@lower/cross:1/move-2 c4:orc@upper e8:queen@upper/move-1/hero
+lower: crystals none + one to consecrate · hand 0 · deck 3 · activations 0
+upper: crystals none · hand 0 · deck 3 · activations 0
 
-upper resigned
-over — lower wins by resignation
+> consecrate:white
+lower consecrates it white
+lower draws card-1
 
-after: over — lower wins by resignation
-position: d4:pike@lower/cross:1 h5:hero@upper
-```
+> move:c2:c3
+lower moves pike from c2 to c3
+lower spends 1 activation — 1 left
 
-**Le camp du haut a abandonné alors que ce n'était pas à lui de jouer, et c'est accepté** : abandonner est une décision, pas un coup *(`Docs/PRD.md` §4.6)*.
-
-**Un refus du moteur n'est pas une erreur.** Demandez au camp du haut de finir le tour quand c'est au bas de jouer :
-
-```bash
-npm run show-board play upper endTurn "h5:hero@upper"
-```
-
-```
-play — what happens when upper plays endTurn, on a match about to start
-
-before: turn 1 — lower to play
-position: h5:hero@upper
-
-refused endTurn by upper: it is not upper to play
+> attack:c3:c4
+pike kills orc on c4
+lower spends 1 activation — 0 left
 
 after: turn 1 — lower to play
-position: h5:hero@upper
+position: e1:king@lower/move-1/hero c3:pike@lower/cross:1/move-2 e8:queen@upper/move-1/hero
+lower: crystals white · hand 1 · deck 2 · activations 0
+upper: crystals none · hand 0 · deck 3 · activations 0
 ```
 
-La commande sort en **code 0** : le moteur a répondu, et sa réponse est *non*. L'état d'après est identique à l'état d'avant — c'est la règle, un refus ne change rien. Les seules **erreurs** de cet affichage sont un camp ou une action que la commande ne connaît pas *(voir le tableau plus bas)*.
+À lire de haut en bas : avant, le camp du bas **doit une couleur** *(`consecrating`, `+ one to consecrate`)* et n'a rien pioché. Il choisit blanc — et seulement alors il pioche, et reçoit ses deux activations. Le piquier marche d'une case *(il en avait deux, pour le même prix)*, puis tue l'orc sur c4 **sans y aller** : il est toujours en c3 dans l'état d'après. La ligne d'état d'un camp se lit : ses cristaux par couleur, puis sa main, son deck et ses activations.
+
+**Un refus du moteur n'est pas une erreur.** Demandez au camp du bas de finir son tour alors qu'il doit encore sa couleur :
+
+```bash
+npm run show-board play lower endTurn "e1:king@lower/move-1/hero e8:queen@upper/move-1/hero"
+```
+
+```
+play — what happens when lower plays endTurn, on a match about to start
+
+before: turn 1 — lower to play, consecrating
+position: e1:king@lower/move-1/hero e8:queen@upper/move-1/hero
+lower: crystals none + one to consecrate · hand 0 · deck 3 · activations 0
+upper: crystals none · hand 0 · deck 3 · activations 0
+
+> endTurn
+refused endTurn by lower: lower still has a crystal to consecrate
+
+after: turn 1 — lower to play, consecrating
+position: e1:king@lower/move-1/hero e8:queen@upper/move-1/hero
+lower: crystals none + one to consecrate · hand 0 · deck 3 · activations 0
+upper: crystals none · hand 0 · deck 3 · activations 0
+```
+
+La commande sort en **code 0** : le moteur a répondu, et sa réponse est *non*. L'état d'après est identique à l'état d'avant — c'est la règle, un refus ne change rien. **Un refus au milieu d'une liste n'arrête pas la liste** : les actions suivantes se jouent sur la même partie.
+
+**Toutes les actions d'une liste sont du même camp.** Pour voir un tour passer à l'autre camp, `consecrate:white,endTurn` suffit ; pour voir l'autre camp jouer ensuite, il faudrait une seconde commande, et il n'y en a pas.
+
+Les **erreurs** de cet affichage — code 1 — sont un camp, une action ou une écriture que la commande ne connaît pas, et une position où un camp n'a pas de héros *(voir le tableau plus bas)*.
 
 ### Tous les messages d'erreur
 
@@ -909,7 +969,10 @@ Chacun sort en **code 1**, sauf mention contraire.
 | `npm run show-board occupied "d4:-@lower"` | bad unit id "-" in "d4:-@lower": letters, digits, dot, dash and underscore, starting with a letter or a digit |
 | `npm run show-board occupied "d4:pike@lower/move-x"` | bad speed "x" in "d4:pike@lower/move-x": expected a whole number, zero or more, as in move-3 |
 | `npm run show-board occupied "d4:pike@lower/move-1/move-2"` | "d4:pike@lower/move-1/move-2" says how far it walks twice: a placement says each thing once |
-| `npm run show-board occupied "d1:a@lower/ray:4:n/move-2/extra"` | malformed unit "d1:a@lower/ray:4:n/move-2/extra": two / at most, for what it reaches and how far it walks |
+| `npm run show-board occupied "d1:a@lower/ray:4:n/move-2/armor-1/hero/extra"` | malformed unit "d1:a@lower/ray:4:n/move-2/armor-1/hero/extra": four / at most — what it reaches, how far it walks, its armor, and hero |
+| `npm run show-board occupied "e5:ogre@upper/armor-0"` | bad armor "0" in "e5:ogre@upper/armor-0": expected a whole number, one or more, as in armor-1 — none is written by writing nothing |
+| `npm run show-board occupied "e1:king@lower/hero/hero"` | "e1:king@lower/hero/hero" says hero twice: a placement says each thing once |
+| `npm run show-board occupied "e1:king@lower/hero e2:duke@lower/hero"` | lower already has a hero, king on e1: one hero per camp |
 
 **Sur une forme de portée**
 
@@ -929,11 +992,16 @@ Chacun sort en **code 1**, sauf mention contraire.
 | `npm run show-board reach a1 "d4:pike@lower/move-2"` | no unit on a1: reach is where a unit can walk, so there has to be one |
 | `npm run show-board escapes a8 "h5:hero@upper"` | no unit on a8: escapes are the squares a hero can flee to, so there has to be one |
 
-**Sur une action** — `play` ne connaît que les actions que le moteur nomme :
+**Sur une action** — `play` ne connaît que les actions que le moteur nomme, et une partie exige un héros par camp :
 
 | Ce qu'on tape | Le message |
 |---|---|
-| `npm run show-board play lower dance "h5:hero@upper"` | unknown action: dance (expected endTurn, resign) |
+| `npm run show-board play lower dance "e1:king@lower/hero e8:queen@upper/hero"` | unknown action: dance (expected endTurn, resign, consecrate, move, attack) |
+| `npm run show-board play lower consecrate "e1:king@lower/hero e8:queen@upper/hero"` | consecrate needs one colour after a colon, as in consecrate:white |
+| `npm run show-board play lower endTurn:white "e1:king@lower/hero e8:queen@upper/hero"` | endTurn takes nothing after a colon |
+| `npm run show-board play lower move:e1 "e1:king@lower/hero e8:queen@upper/hero"` | move needs two squares after colons, as in move:c2:c3 |
+| `npm run show-board play lower attack:e1:e2:e3 "e1:king@lower/hero e8:queen@upper/hero"` | attack needs two squares after colons, as in attack:c2:c3 |
+| `npm run show-board play lower resign "e1:king@lower e8:queen@upper/hero"` | lower has no hero on this board: mark one unit with /hero |
 
 ### Ce qu'une unité contrôle — `control`
 

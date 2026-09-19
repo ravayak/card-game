@@ -1,27 +1,54 @@
 import { describe, expect, it } from 'vitest';
 
-import { parsePosition } from '../board';
+import { parsePosition, squareFromName } from '../board';
 import { type Action } from './action';
 import { type Event } from './event';
-import { newMatch } from './match';
 import { play } from './play';
 import { renderEvents, renderMatch } from './text';
+import { newMatch } from './turn';
 
-const start = () => newMatch(parsePosition('h5:hero@upper d4:pike@lower/cross:1'));
+const RULES = { colors: ['red', 'blue'], crystalCap: 4, activationsPerTurn: 3 };
+const BOARD = 'e1:king@lower/hero e8:queen@upper/hero';
+const DECKS = { lower: { deck: ['l1', 'l2'] }, upper: { deck: ['u1'] } };
 
 /** Written in clear on purpose — see the note at the top of play.test.ts. */
 const event = (raw: object): Event => raw as Event;
 const action = (raw: object): Action => raw as Action;
 
+const fresh = () => newMatch(parsePosition(BOARD), RULES, DECKS).match;
+
 describe('a match, written out', () => {
-  it('says the turn, whose move it is, and the position', () => {
-    expect(renderMatch(start())).toBe(
-      'turn 1 — lower to play\nposition: d4:pike@lower/cross:1 h5:hero@upper',
+  it('says the turn, whose move it is, the phase, the position, and what each camp holds', () => {
+    expect(renderMatch(fresh())).toBe(
+      [
+        'turn 1 — lower to play, consecrating',
+        'position: e1:king@lower/hero e8:queen@upper/hero',
+        'lower: crystals none + one to consecrate · hand 0 · deck 2 · activations 0',
+        'upper: crystals none · hand 0 · deck 1 · activations 0',
+      ].join('\n'),
     );
   });
 
+  it('lists the crystals by colour, and the spent ones apart', () => {
+    const start = {
+      ...DECKS,
+      upper: { ...DECKS.upper, crystals: { available: ['red', 'blue'], spent: ['red'] } },
+    };
+    const lines = renderMatch(newMatch(parsePosition(BOARD), RULES, start).match).split('\n');
+
+    expect(lines[3]).toBe('upper: crystals red blue (spent red) · hand 0 · deck 1 · activations 0');
+  });
+
+  it('drops the phase once the colour is chosen, and counts what was drawn', () => {
+    const chosen = play(fresh(), action({ type: 'consecrate', by: 'lower', color: 'red' })).match;
+    const lines = renderMatch(chosen).split('\n');
+
+    expect(lines[0]).toBe('turn 1 — lower to play');
+    expect(lines[2]).toBe('lower: crystals red · hand 1 · deck 1 · activations 3');
+  });
+
   it('says who won and why, once it is over', () => {
-    const over = play(start(), action({ type: 'resign', by: 'lower' })).match;
+    const over = play(fresh(), action({ type: 'resign', by: 'lower' })).match;
 
     expect(renderMatch(over).split('\n')[0]).toBe('over — upper wins by resignation');
   });
@@ -32,6 +59,18 @@ describe('events, written out', () => {
     const lines = renderEvents([
       event({ type: 'turnEnded', side: 'lower' }),
       event({ type: 'turnBegan', side: 'upper', turn: 1 }),
+      event({ type: 'crystalsReturned', side: 'upper', count: 3 }),
+      event({ type: 'crystalsReturned', side: 'upper', count: 1 }),
+      event({ type: 'crystalGained', side: 'upper' }),
+      event({ type: 'consecrated', side: 'upper', color: 'blue' }),
+      event({ type: 'drew', side: 'upper', card: 'u1' }),
+      event({ type: 'deckEmpty', side: 'upper' }),
+      event({ type: 'inCheck', side: 'upper' }),
+      event({ type: 'moved', side: 'upper', id: 'pike', from: squareFromName('c7'), to: squareFromName('c5') }),
+      event({ type: 'killed', side: 'lower', id: 'orc', square: squareFromName('c4'), by: 'pike' }),
+      event({ type: 'armorLost', side: 'lower', id: 'ogre', square: squareFromName('d4'), left: 1, by: 'pike' }),
+      event({ type: 'activationsSpent', side: 'upper', count: 2, left: 0 }),
+      event({ type: 'activationsSpent', side: 'upper', count: 1, left: 2 }),
       event({ type: 'resigned', side: 'upper' }),
       event({ type: 'matchOver', winner: 'lower', because: 'resignation' }),
       event({ type: 'refused', action: { type: 'endTurn', by: 'upper' }, because: 'notYourTurn' }),
@@ -40,6 +79,18 @@ describe('events, written out', () => {
     expect(lines).toEqual([
       'lower ended their turn',
       'turn 1 — upper to play',
+      'upper gets 3 spent crystals back',
+      'upper gets 1 spent crystal back',
+      'upper gains a crystal — waiting for its colour',
+      'upper consecrates it blue',
+      'upper draws u1',
+      'upper has nothing left to draw',
+      'upper is in check',
+      'upper moves pike from c7 to c5',
+      'pike kills orc on c4',
+      'pike strikes ogre on d4 — 1 armor left',
+      'upper spends 2 activations — 0 left',
+      'upper spends 1 activation — 2 left',
       'upper resigned',
       'over — lower wins by resignation',
       'refused endTurn by upper: it is not upper to play',
@@ -48,13 +99,26 @@ describe('events, written out', () => {
 
   it('puts words on every reason a refusal can have', () => {
     // The engine keeps a name; this is where the name becomes a sentence. All
-    // four, so that a reason added without its words shows up here.
-    const by = { type: 'endTurn', by: 'red' };
+    // fourteen, so that a reason added without its words shows up here.
+    const turn = { type: 'endTurn', by: 'red' };
+    const colour = { type: 'consecrate', by: 'lower', color: 'pink' };
+    const walk = { type: 'move', by: 'lower', from: squareFromName('e2'), to: squareFromName('e4') };
+    const blow = { type: 'attack', by: 'lower', from: squareFromName('e2'), target: squareFromName('e3') };
     const lines = renderEvents([
-      event({ type: 'refused', action: by, because: 'matchIsOver' }),
-      event({ type: 'refused', action: by, because: 'notYourTurn' }),
+      event({ type: 'refused', action: turn, because: 'matchIsOver' }),
+      event({ type: 'refused', action: turn, because: 'notYourTurn' }),
       event({ type: 'refused', action: { type: 'dance', by: 'lower' }, because: 'unknownAction' }),
-      event({ type: 'refused', action: by, because: 'unknownSide' }),
+      event({ type: 'refused', action: turn, because: 'unknownSide' }),
+      event({ type: 'refused', action: colour, because: 'nothingToConsecrate' }),
+      event({ type: 'refused', action: colour, because: 'unknownColor' }),
+      event({ type: 'refused', action: { type: 'endTurn', by: 'lower' }, because: 'awaitingConsecration' }),
+      event({ type: 'refused', action: walk, because: 'notEnoughActivations' }),
+      event({ type: 'refused', action: walk, because: 'notYourUnit' }),
+      event({ type: 'refused', action: walk, because: 'alreadyMoved' }),
+      event({ type: 'refused', action: walk, because: 'outOfReach' }),
+      event({ type: 'refused', action: walk, because: 'squareIsControlled' }),
+      event({ type: 'refused', action: blow, because: 'nothingToAttack' }),
+      event({ type: 'refused', action: blow, because: 'heroIsNotATarget' }),
     ]).split('\n');
 
     expect(lines).toEqual([
@@ -62,6 +126,16 @@ describe('events, written out', () => {
       'refused endTurn by red: it is not red to play',
       'refused dance by lower: unknown action: dance',
       'refused endTurn by red: unknown camp: red',
+      'refused consecrate pink by lower: nothing to consecrate',
+      'refused consecrate pink by lower: unknown colour',
+      'refused endTurn by lower: lower still has a crystal to consecrate',
+      'refused move e2 e4 by lower: not enough activations left',
+      'refused move e2 e4 by lower: no unit of lower there',
+      'refused move e2 e4 by lower: that unit has already moved this turn',
+      'refused move e2 e4 by lower: out of reach',
+      'refused move e2 e4 by lower: the hero cannot end on a controlled square',
+      'refused attack e2 e3 by lower: nothing to attack there',
+      'refused attack e2 e3 by lower: only a hero may strike the hero — a minion puts him in check',
     ]);
   });
 

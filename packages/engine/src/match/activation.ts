@@ -1,0 +1,163 @@
+/**
+ * The turn proper: what an activation buys (PRD 8.2).
+ *
+ * An activation moves one unit or makes one unit strike, hero included — the
+ * hero has no privilege, moving him costs the same. Two rules settled on
+ * 2026-09-19 shape everything here:
+ *
+ * - **A unit walks once a turn.** No sprint: the second `move` of the same
+ *   unit is refused, whatever it has left. Striking after walking is fine.
+ * - **A dear square is taken alone, for as many activations as it costs.**
+ *   One activation buys the unit its speed in points (1.10). A neighbouring
+ *   square that costs more — a marsh, for a hero with one point — can still be
+ *   entered, but by itself and for `ceil(cost / speed)` activations. Never a
+ *   longer path spread over two activations: that would be the sprint again.
+ *
+ * And the strike (PRD 4.1, 6.1): nobody moves by killing, the victim simply
+ * goes — or loses a blow of armour. A minion never kills the hero, it puts him
+ * in check; only a hero kills a hero, and the match ends there.
+ *
+ * Each function answers a refusal's name, or the match after the action. The
+ * caller (`play`) turns the name into the event.
+ */
+import {
+  MOTIONLESS,
+  type Board,
+  type Side,
+  type Square,
+  type Unit,
+  controlOf,
+  escapesOf,
+  neighbors,
+  reachableFrom,
+} from '../board';
+import { type ATTACK, type Action, type MOVE } from './action';
+import {
+  ACTIVATIONS_SPENT,
+  ALREADY_MOVED,
+  ARMOR_LOST,
+  type Event,
+  HERO_IS_NOT_A_TARGET,
+  KILLED,
+  MATCH_OVER,
+  MOVED,
+  NOTHING_TO_ATTACK,
+  NOT_ENOUGH_ACTIVATIONS,
+  NOT_YOUR_UNIT,
+  OUT_OF_REACH,
+  type Refusal,
+  SQUARE_IS_CONTROLLED,
+} from './event';
+import { HERO_DIED, type Match } from './match';
+import { type Played, withSide } from './turn';
+
+type Move = Extract<Action, { type: typeof MOVE }>;
+type Attack = Extract<Action, { type: typeof ATTACK }>;
+
+/** The unit on that square, if it is the camp's own. */
+function own(board: Board, square: Square, by: Side): Unit | undefined {
+  const unit = board.unitAt(square);
+  return unit !== undefined && unit.side === by ? unit : undefined;
+}
+
+/** How many activations a square costs a unit: one per `speed` points, rounded up. */
+function activationsFor(cost: number, speed: number): number {
+  return Math.ceil(cost / speed);
+}
+
+export function move(match: Match, action: Move): Played | Refusal {
+  const camp = match.sides[action.by];
+  const board = match.board;
+  if (camp.activations === 0) return NOT_ENOUGH_ACTIVATIONS;
+
+  const unit = own(board, action.from, action.by);
+  if (unit === undefined) return NOT_YOUR_UNIT;
+  if (camp.movedThisTurn.includes(unit.id)) return ALREADY_MOVED;
+
+  const speed = unit.speed ?? MOTIONLESS;
+  if (speed === MOTIONLESS) return OUT_OF_REACH;
+
+  // One step away, free, and not barred for this camp — where a dear square
+  // may still be taken alone. `escapesOf` starts from the same set and takes
+  // away what the enemy controls, which is why the two are compared.
+  const steps = neighbors(action.from).minus(board.blocksMovement(unit.side));
+
+  if (unit.hero === true) {
+    if (!escapesOf(unit, board).has(action.to)) {
+      return steps.has(action.to) ? SQUARE_IS_CONTROLLED : OUT_OF_REACH;
+    }
+  } else if (!reachableFrom(unit, board).has(action.to) && !steps.has(action.to)) {
+    return OUT_OF_REACH;
+  }
+
+  // Within its speed, the destination costs at most the speed, so this is one
+  // activation; a dear neighbour costs more, and that is the second rule.
+  const count = activationsFor(board.moveCost(action.to), speed);
+  if (count > camp.activations) return NOT_ENOUGH_ACTIVATIONS;
+  const left = camp.activations - count;
+
+  const after = withSide({ ...match, board: board.moveUnit(action.from, action.to) }, action.by, {
+    ...camp,
+    activations: left,
+    movedThisTurn: [...camp.movedThisTurn, unit.id],
+  });
+
+  return {
+    match: after,
+    events: [
+      { type: MOVED, side: action.by, id: unit.id, from: action.from, to: action.to },
+      { type: ACTIVATIONS_SPENT, side: action.by, count, left },
+    ],
+  };
+}
+
+export function attack(match: Match, action: Attack): Played | Refusal {
+  const camp = match.sides[action.by];
+  const board = match.board;
+  if (camp.activations === 0) return NOT_ENOUGH_ACTIVATIONS;
+
+  const unit = own(board, action.from, action.by);
+  if (unit === undefined) return NOT_YOUR_UNIT;
+
+  const target = board.unitAt(action.target);
+  if (target === undefined || target.side === unit.side) return NOTHING_TO_ATTACK;
+
+  // A unit strikes where it controls (PRD 6.2: the same reach, in the base
+  // rules). The hero carries no reach: he strikes what stands next to him.
+  const reach = unit.hero === true ? neighbors(action.from) : controlOf(unit, board);
+  if (!reach.has(action.target)) return OUT_OF_REACH;
+  if (target.hero === true && unit.hero !== true) return HERO_IS_NOT_A_TARGET;
+
+  const count = 1;
+  const left = camp.activations - count;
+  const spent: Event = { type: ACTIVATIONS_SPENT, side: action.by, count, left };
+  const struck = { side: target.side, id: target.id, square: target.square, by: unit.id };
+
+  if (target.armor !== undefined) {
+    // A blow taken, not damage dealt: one token comes off (PRD 6.1). At zero
+    // the word is not written any more — none is the absence of armour.
+    const { armor, ...bare } = target;
+    const remaining = armor - 1;
+    const survivor: Unit = remaining === 0 ? bare : { ...bare, armor: remaining };
+    const after = withSide(
+      { ...match, board: board.withoutUnit(target.square).withUnit(survivor) },
+      action.by,
+      { ...camp, activations: left },
+    );
+    return { match: after, events: [{ type: ARMOR_LOST, ...struck, left: remaining }, spent] };
+  }
+
+  const after = withSide({ ...match, board: board.withoutUnit(target.square) }, action.by, {
+    ...camp,
+    activations: left,
+  });
+  const events: Event[] = [{ type: KILLED, ...struck }, spent];
+
+  if (target.hero !== true) return { match: after, events };
+
+  // Only a hero gets here (checked above), and a camp without a hero has lost.
+  return {
+    match: { ...after, over: { winner: action.by, because: HERO_DIED } },
+    events: [...events, { type: MATCH_OVER, winner: action.by, because: HERO_DIED }],
+  };
+}

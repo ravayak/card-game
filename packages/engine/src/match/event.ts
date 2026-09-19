@@ -9,9 +9,10 @@
  * refusal is an **answer** — the interface has to display it, a log has to keep
  * it. Errors are kept for what should never happen at all.
  */
-import { type Side } from '../board';
+import { type Side, type Square } from '../board';
 import { type Action } from './action';
-import { type Reason } from './match';
+import { type CardId, type Reason } from './match';
+import { type Color } from './rules';
 
 /**
  * Why an action was refused — a **name**, not a sentence. The sentence is the
@@ -23,7 +24,42 @@ export const MATCH_IS_OVER = 'matchIsOver';
 export const NOT_YOUR_TURN = 'notYourTurn';
 export const UNKNOWN_ACTION = 'unknownAction';
 export const UNKNOWN_SIDE = 'unknownSide';
-export const REFUSALS = Object.freeze([MATCH_IS_OVER, NOT_YOUR_TURN, UNKNOWN_ACTION, UNKNOWN_SIDE] as const);
+/** `consecrate` with nothing owed — at the cap, or already done this turn. */
+export const NOTHING_TO_CONSECRATE = 'nothingToConsecrate';
+/** A colour the rules do not list. */
+export const UNKNOWN_COLOR = 'unknownColor';
+/** Anything but consecrating (or resigning) while a colour is owed. */
+export const AWAITING_CONSECRATION = 'awaitingConsecration';
+/** None left, or fewer than the square costs (PRD 8.2). */
+export const NOT_ENOUGH_ACTIVATIONS = 'notEnoughActivations';
+/** Nothing on that square, or something of the other camp. */
+export const NOT_YOUR_UNIT = 'notYourUnit';
+/** A unit moves once a turn (settled 2026-09-19). */
+export const ALREADY_MOVED = 'alreadyMoved';
+/** Too far, the way barred, the square taken — to walk to or to strike at. */
+export const OUT_OF_REACH = 'outOfReach';
+/** The hero, and only him: a controlled square is a wall for him (PRD 4.1). */
+export const SQUARE_IS_CONTROLLED = 'squareIsControlled';
+/** No enemy on that square. */
+export const NOTHING_TO_ATTACK = 'nothingToAttack';
+/** A minion aiming at the hero: minions put him in check, only heroes kill heroes. */
+export const HERO_IS_NOT_A_TARGET = 'heroIsNotATarget';
+export const REFUSALS = Object.freeze([
+  MATCH_IS_OVER,
+  NOT_YOUR_TURN,
+  UNKNOWN_ACTION,
+  UNKNOWN_SIDE,
+  NOTHING_TO_CONSECRATE,
+  UNKNOWN_COLOR,
+  AWAITING_CONSECRATION,
+  NOT_ENOUGH_ACTIVATIONS,
+  NOT_YOUR_UNIT,
+  ALREADY_MOVED,
+  OUT_OF_REACH,
+  SQUARE_IS_CONTROLLED,
+  NOTHING_TO_ATTACK,
+  HERO_IS_NOT_A_TARGET,
+] as const);
 export type Refusal = (typeof REFUSALS)[number];
 
 export const TURN_ENDED = 'turnEnded';
@@ -31,8 +67,36 @@ export const TURN_BEGAN = 'turnBegan';
 export const RESIGNED = 'resigned';
 export const MATCH_OVER = 'matchOver';
 export const REFUSED = 'refused';
+/** The start of a turn, in the order it happens (PRD 8.3). */
+export const CRYSTALS_RETURNED = 'crystalsReturned';
+export const CRYSTAL_GAINED = 'crystalGained';
+export const CONSECRATED = 'consecrated';
+export const DREW = 'drew';
+export const DECK_EMPTY = 'deckEmpty';
+export const IN_CHECK = 'inCheck';
+/** The turn proper: a unit walked, a unit died or lost a blow, an activation went. */
+export const MOVED = 'moved';
+export const KILLED = 'killed';
+export const ARMOR_LOST = 'armorLost';
+export const ACTIVATIONS_SPENT = 'activationsSpent';
 
-export const EVENTS = Object.freeze([TURN_ENDED, TURN_BEGAN, RESIGNED, MATCH_OVER, REFUSED] as const);
+export const EVENTS = Object.freeze([
+  TURN_ENDED,
+  TURN_BEGAN,
+  RESIGNED,
+  MATCH_OVER,
+  REFUSED,
+  CRYSTALS_RETURNED,
+  CRYSTAL_GAINED,
+  CONSECRATED,
+  DREW,
+  DECK_EMPTY,
+  IN_CHECK,
+  MOVED,
+  KILLED,
+  ARMOR_LOST,
+  ACTIVATIONS_SPENT,
+] as const);
 export type EventType = (typeof EVENTS)[number];
 
 export type Event =
@@ -40,4 +104,27 @@ export type Event =
   | { readonly type: typeof TURN_BEGAN; readonly side: Side; readonly turn: number }
   | { readonly type: typeof RESIGNED; readonly side: Side }
   | { readonly type: typeof MATCH_OVER; readonly winner: Side; readonly because: Reason }
-  | { readonly type: typeof REFUSED; readonly action: Action; readonly because: Refusal };
+  | { readonly type: typeof REFUSED; readonly action: Action; readonly because: Refusal }
+  /** How many came back — only said when some did. */
+  | { readonly type: typeof CRYSTALS_RETURNED; readonly side: Side; readonly count: number }
+  | { readonly type: typeof CRYSTAL_GAINED; readonly side: Side }
+  | { readonly type: typeof CONSECRATED; readonly side: Side; readonly color: Color }
+  | { readonly type: typeof DREW; readonly side: Side; readonly card: CardId }
+  /** Nothing left to draw. No penalty (PRD 7.3) — but it is said, never silent. */
+  | { readonly type: typeof DECK_EMPTY; readonly side: Side }
+  /** Said at the start of the turn, so the player knows before acting (PRD 8.3). */
+  | { readonly type: typeof IN_CHECK; readonly side: Side }
+  | { readonly type: typeof MOVED; readonly side: Side; readonly id: string; readonly from: Square; readonly to: Square }
+  /** `side` and `square` are the victim's; `by` is the killer's id. */
+  | { readonly type: typeof KILLED; readonly side: Side; readonly id: string; readonly square: Square; readonly by: string }
+  /** One blow taken; `left` is what remains, zero meaning the next one kills. */
+  | {
+      readonly type: typeof ARMOR_LOST;
+      readonly side: Side;
+      readonly id: string;
+      readonly square: Square;
+      readonly left: number;
+      readonly by: string;
+    }
+  /** `count` went on this action; `left` is what the camp still has this turn. */
+  | { readonly type: typeof ACTIVATIONS_SPENT; readonly side: Side; readonly count: number; readonly left: number };

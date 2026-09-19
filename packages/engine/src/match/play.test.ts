@@ -1,200 +1,235 @@
 import { describe, expect, it } from 'vitest';
 
-import { LOWER, UPPER, parsePosition, renderPosition } from '../board';
+import { LOWER, UPPER, parsePosition, renderPosition, squareFromName } from '../board';
 import { ACTIONS, type Action } from './action';
 import { EVENTS, REFUSALS } from './event';
-import { FIRST_TURN, type Match, OPENING_SIDE, OUTCOMES, newMatch } from './match';
+import { type Match, OUTCOMES, PHASES, type SideStart } from './match';
 import { play } from './play';
+import { type Rules } from './rules';
+import { newMatch } from './turn';
 
 /**
- * Every name the engine hands out — event types, refusal names, the reason a
- * match ended — is written **in clear** in these tests, never imported from the
- * module under test. An `expect` that compares `TURN_ENDED` to `TURN_ENDED`
- * would pass whatever the constant held, and these are the very values the
- * interface and the server will read tomorrow. (Reviews 1.4, 1.5 and 2.1 all
- * found the same hole; this file is where it stops.)
+ * Every name the engine hands out — event types, refusal names, phases, the
+ * reason a match ended — is written **in clear** in these tests, never
+ * imported from the module under test. An `expect` that compares `TURN_ENDED`
+ * to `TURN_ENDED` would pass whatever the constant held, and these are the very
+ * values the interface and the server will read tomorrow.
+ *
+ * And the rules used here are NOT the game's: two colours that are not in the
+ * PRD, a cap of 4, three activations. A test at cap 10 would pass just as well
+ * if the engine had 10 written inside it.
+ *
+ * This file is about the door: which actions pass, which are refused, and
+ * why. What the start of a turn does is in turn.test.ts; the rules a match is
+ * made with, in rules.test.ts.
  */
-const start = () => newMatch(parsePosition('h5:hero@upper d4:pike@lower/cross:1'));
+const RULES: Rules = { colors: ['red', 'blue'], crystalCap: 4, activationsPerTurn: 3 };
+const BOARD = 'e1:king@lower/move-1/hero e8:queen@upper/move-1/hero d2:orc@upper';
+const DECKS: Record<'lower' | 'upper', SideStart> = {
+  lower: { deck: ['l1', 'l2', 'l3'] },
+  upper: { deck: ['u1', 'u2'] },
+};
+
+/** A match just made: turn one, the lower camp owing a colour. */
+const fresh = (position = BOARD, start = DECKS) => newMatch(parsePosition(position), RULES, start);
+/** The same, once the lower camp has chosen: turn one, phase free. */
+const ready = (position = BOARD, start = DECKS) =>
+  play(fresh(position, start).match, consecrate(LOWER, 'red')).match;
+
+const endTurn = (by: string): Action => ({ type: 'endTurn', by } as Action);
+const resign = (by: string): Action => ({ type: 'resign', by } as Action);
+const consecrate = (by: string, color: string): Action => ({ type: 'consecrate', by, color } as Action);
+const move = (by: string, from: string, to: string): Action =>
+  ({ type: 'move', by, from: squareFromName(from), to: squareFromName(to) } as Action);
+const attack = (by: string, from: string, target: string): Action =>
+  ({ type: 'attack', by, from: squareFromName(from), target: squareFromName(target) } as Action);
+
+/** End the turn, and have the next camp choose its colour if it owes one. */
+const nextTurn = (match: Match, color = 'red'): Match => {
+  const handed = play(match, endTurn(match.toPlay)).match;
+  return handed.phase === 'consecrating' ? play(handed, consecrate(handed.toPlay, color)).match : handed;
+};
 
 /**
  * Everything one can observe about a match, as plain values. Comparing two of
  * these is comparing two matches field by field — which is what "the match
- * handed in has not moved" has to mean, since the board is a class and a
- * shallow look at it would prove nothing.
+ * handed in has not moved" has to mean.
  */
 const seen = (match: Match) => ({
   position: renderPosition(match.board),
   toPlay: match.toPlay,
   turn: match.turn,
+  phase: match.phase,
   over: match.over,
+  sides: match.sides,
 });
 
-const endTurn = (by: string): Action => ({ type: 'endTurn', by } as Action);
-const resign = (by: string): Action => ({ type: 'resign', by } as Action);
-
-describe('a new match', () => {
-  it('starts at turn one, with the opening camp to play, and nobody has won', () => {
-    const match = start();
-
-    expect(match.turn).toBe(1);
-    expect(match.toPlay).toBe('lower');
-    expect(match.over).toBeUndefined();
-  });
-
-  it('opens with the lower camp — what the sample game of PRD 11 does', () => {
-    // Not a rule of the PRD yet, so it is one named constant, and this test is
-    // what will fall the day it is decided otherwise.
-    expect(OPENING_SIDE).toBe('lower');
-    expect(FIRST_TURN).toBe(1);
-  });
-});
+const types = (events: readonly { type: string }[]) => events.map((event) => event.type);
 
 describe('the match handed in is never touched', () => {
-  it('is the same, field by field, after a turn has been ended', () => {
-    const before = start();
-    const snapshot = seen(before);
+  it('is the same, field by field, after every kind of action', () => {
+    for (const [label, match, action] of [
+      ['consecrate', fresh().match, consecrate(LOWER, 'red')],
+      ['endTurn', ready(), endTurn(LOWER)],
+      ['resign', ready(), resign(UPPER)],
+      ['move', ready(), move(LOWER, 'e1', 'f1')],
+      ['attack', ready(), attack(LOWER, 'e1', 'd2')],
+    ] as const) {
+      const snapshot = JSON.stringify(seen(match));
 
-    play(before, endTurn(LOWER));
+      play(match, action);
 
-    expect(seen(before)).toEqual(snapshot);
-  });
-
-  it('is the same after a resignation too', () => {
-    const before = start();
-    const snapshot = seen(before);
-
-    play(before, resign(UPPER));
-
-    expect(seen(before)).toEqual(snapshot);
-    expect(before.over).toBeUndefined();
+      expect(JSON.stringify(seen(match)), label).toBe(snapshot);
+    }
   });
 
   it('comes back as ANOTHER match when something happened', () => {
-    const before = start();
+    const before = ready();
 
     expect(play(before, endTurn(LOWER)).match).not.toBe(before);
     expect(play(before, resign(LOWER)).match).not.toBe(before);
+    expect(play(before, move(LOWER, 'e1', 'f1')).match).not.toBe(before);
+    expect(play(before, attack(LOWER, 'e1', 'd2')).match).not.toBe(before);
+    expect(play(fresh().match, consecrate(LOWER, 'red')).match).not.toBe(fresh().match);
+  });
+});
+
+describe('consecrating', () => {
+  it('gives the new crystal its colour and leaves the old ones theirs', () => {
+    const start = { ...DECKS, lower: { ...DECKS.lower, crystals: { available: ['red'], spent: [] } } };
+    const { match, events } = play(fresh(BOARD, start).match, consecrate(LOWER, 'blue'));
+
+    expect(match.sides.lower.crystals.available).toEqual(['red', 'blue']);
+    expect(match.phase).toBe('free');
+    expect(events[0]).toEqual({ type: 'consecrated', side: 'lower', color: 'blue' });
+  });
+
+  it('is for the camp whose move it is', () => {
+    const before = fresh().match;
+    const { match, events } = play(before, consecrate(UPPER, 'red'));
+
+    expect(match).toBe(before);
+    expect(events).toEqual([
+      { type: 'refused', action: consecrate(UPPER, 'red'), because: 'notYourTurn' },
+    ]);
+  });
+
+  it('is refused when nothing is owed — twice in a turn, or at the cap', () => {
+    const once = ready();
+    const twice = play(once, consecrate(LOWER, 'blue'));
+
+    expect(twice.match).toBe(once);
+    expect(twice.events).toEqual([
+      { type: 'refused', action: consecrate(LOWER, 'blue'), because: 'nothingToConsecrate' },
+    ]);
+
+    const atCap = { ...DECKS, lower: { ...DECKS.lower, crystals: { available: ['red', 'red', 'blue', 'blue'], spent: [] } } };
+    const capped = fresh(BOARD, atCap).match;
+    const refused = play(capped, consecrate(LOWER, 'blue'));
+
+    expect(refused.match).toBe(capped);
+    expect(refused.events).toEqual([
+      { type: 'refused', action: consecrate(LOWER, 'blue'), because: 'nothingToConsecrate' },
+    ]);
+  });
+
+  it('refuses a colour the rules do not list — the game’s own colours included', () => {
+    // The rules of these tests know red and blue. 'white' is a colour of the
+    // game, and it is refused here: the engine has no colour of its own.
+    const before = fresh().match;
+
+    for (const color of ['white', 'green', 'RED', '']) {
+      const { match, events } = play(before, consecrate(LOWER, color));
+      expect(match, color).toBe(before);
+      expect(events, color).toEqual([
+        { type: 'refused', action: consecrate(LOWER, color), because: 'unknownColor' },
+      ]);
+    }
+  });
+});
+
+describe('while a colour is owed', () => {
+  it('the turn cannot be ended', () => {
+    const before = fresh().match;
+    const { match, events } = play(before, endTurn(LOWER));
+
+    expect(match).toBe(before);
+    expect(events).toEqual([{ type: 'refused', action: endTurn(LOWER), because: 'awaitingConsecration' }]);
+  });
+
+  it('and the other camp is told it is not its turn — not that a colour is owed', () => {
+    // The colour owed is the business of the camp that owes it. To anyone
+    // else, the answer is the same as at any other moment: not your turn.
+    const before = fresh().match;
+    const { match, events } = play(before, endTurn(UPPER));
+
+    expect(match).toBe(before);
+    expect(events).toEqual([{ type: 'refused', action: endTurn(UPPER), because: 'notYourTurn' }]);
+  });
+
+  it('one may still give up', () => {
+    const { match } = play(fresh().match, resign(LOWER));
+
+    expect(match.over).toEqual({ winner: 'upper', because: 'resignation' });
+  });
+
+  it('the other camp may give up too', () => {
+    const { match } = play(fresh().match, resign(UPPER));
+
+    expect(match.over).toEqual({ winner: 'lower', because: 'resignation' });
   });
 });
 
 describe('ending a turn', () => {
-  it('hands the move to the other camp, and back', () => {
-    const one = play(start(), endTurn(LOWER)).match;
-    const two = play(one, endTurn(UPPER)).match;
+  it('hands the move over, counts a turn when the opening camp gets it back, and begins the next', () => {
+    const one = play(ready(), endTurn(LOWER));
+    expect(one.match.toPlay).toBe('upper');
+    expect(one.match.turn).toBe(1);
+    expect(types(one.events)).toEqual(['turnEnded', 'turnBegan', 'crystalGained']);
+    expect(one.events[1]).toEqual({ type: 'turnBegan', side: 'upper', turn: 1 });
 
-    expect(one.toPlay).toBe('upper');
+    const two = nextTurn(nextTurn(ready()));
     expect(two.toPlay).toBe('lower');
-  });
-
-  it('counts a turn when the opening camp gets the move back, not at every hand-over', () => {
-    const one = play(start(), endTurn(LOWER)).match;
-    const two = play(one, endTurn(UPPER)).match;
-    const three = play(two, endTurn(LOWER)).match;
-
-    expect(one.turn).toBe(1); // upper still plays turn 1
-    expect(two.turn).toBe(2); // lower opens turn 2
-    expect(three.turn).toBe(2);
-  });
-
-  it('says the turn ended, then that the next one began — and nothing else', () => {
-    const { events } = play(start(), endTurn(LOWER));
-
-    expect(events).toEqual([
-      { type: 'turnEnded', side: 'lower' },
-      { type: 'turnBegan', side: 'upper', turn: 1 },
-    ]);
-  });
-
-  it('says the number of the turn that begins', () => {
-    const one = play(start(), endTurn(LOWER)).match;
-    const { events } = play(one, endTurn(UPPER));
-
-    expect(events[1]).toEqual({ type: 'turnBegan', side: 'lower', turn: 2 });
+    expect(two.turn).toBe(2);
   });
 
   it('is only for the camp whose move it is', () => {
-    const before = start();
+    const before = ready();
     const { match, events } = play(before, endTurn(UPPER));
 
-    expect(match).toBe(before); // the same one, not a copy
-    expect(events).toEqual([
-      { type: 'refused', action: { type: 'endTurn', by: 'upper' }, because: 'notYourTurn' },
-    ]);
-  });
-
-  it('leaves the board alone', () => {
-    const before = start();
-    const after = play(before, endTurn(LOWER)).match;
-
-    expect(after.board).toBe(before.board);
+    expect(match).toBe(before);
+    expect(events).toEqual([{ type: 'refused', action: endTurn(UPPER), because: 'notYourTurn' }]);
   });
 });
 
 describe('resigning', () => {
-  it('ends the match, and the other camp wins', () => {
-    const { match, events } = play(start(), resign(LOWER));
-
-    expect(match.over).toEqual({ winner: 'upper', because: 'resignation' });
-    expect(events).toEqual([
-      { type: 'resigned', side: 'lower' },
-      { type: 'matchOver', winner: 'upper', because: 'resignation' },
-    ]);
-  });
-
-  it('waits for nobody’s turn — the camp NOT to play may resign', () => {
-    // The one action that does not look at whose move it is (PRD 4.6). It is
-    // also what tells the two actions apart: treating them alike fails either
-    // this test or the one that refuses `endTurn` to the wrong camp.
-    const before = start();
-    expect(before.toPlay).toBe('lower');
-
-    const { match } = play(before, resign(UPPER));
+  it('ends the match, the other camp wins, and it waits for nobody’s turn', () => {
+    const { match, events } = play(ready(), resign(UPPER));
 
     expect(match.over).toEqual({ winner: 'lower', because: 'resignation' });
-  });
-
-  it('does not touch the move or the turn', () => {
-    const before = play(start(), endTurn(LOWER)).match;
-    const after = play(before, resign(LOWER)).match;
-
-    expect(after.toPlay).toBe(before.toPlay);
-    expect(after.turn).toBe(before.turn);
+    expect(events).toEqual([
+      { type: 'resigned', side: 'upper' },
+      { type: 'matchOver', winner: 'lower', because: 'resignation' },
+    ]);
   });
 });
 
 describe('a match that is over', () => {
-  const finished = () => play(start(), resign(UPPER)).match;
-
   it('refuses everything, with the same match back', () => {
-    const over = finished();
+    const over = play(ready(), resign(UPPER)).match;
 
-    for (const action of [endTurn(LOWER), endTurn(UPPER), resign(LOWER), resign(UPPER)]) {
+    for (const action of [endTurn(LOWER), resign(LOWER), consecrate(LOWER, 'red')]) {
       const { match, events } = play(over, action);
 
       expect(match, action.type).toBe(over);
       expect(events, action.type).toEqual([{ type: 'refused', action, because: 'matchIsOver' }]);
     }
   });
-
-  it('was reached through the front door, not by writing the field by hand', () => {
-    expect(finished().over?.because).toBe('resignation');
-  });
 });
 
 describe('what is refused', () => {
-  it('changes nothing and says only that', () => {
-    const before = start();
-    const { match, events } = play(before, endTurn(UPPER));
-
-    expect(match).toBe(before);
-    expect(events).toHaveLength(1);
-    expect(events[0]?.type).toBe('refused');
-  });
-
   it('includes an action the engine does not know — refused, never ignored', () => {
-    // The type forbids it; a caller in plain JavaScript can still do it. Were
-    // `play` to ignore the type and end the turn regardless, this would show.
-    const before = start();
+    const before = ready();
     const dance = { type: 'dance', by: 'lower' } as unknown as Action;
     const { match, events } = play(before, dance);
 
@@ -202,13 +237,10 @@ describe('what is refused', () => {
     expect(events).toEqual([{ type: 'refused', action: dance, because: 'unknownAction' }]);
   });
 
-  it('includes a camp that is not one — for BOTH actions, the same way', () => {
-    // `opposing('red')` would quietly answer `lower`, and a resignation by
-    // nobody would hand the lower camp the win. The unknown type was thought
-    // of; the unknown camp had not been, and the two actions disagreed.
-    const before = start();
+  it('includes a camp that is not one — for every action, the same way', () => {
+    const before = ready();
 
-    for (const action of [endTurn('red'), resign('red')]) {
+    for (const action of [endTurn('red'), resign('red'), consecrate('red', 'red'), move('red', 'e1', 'f1'), attack('red', 'e1', 'd2')]) {
       const { match, events } = play(before, action);
 
       expect(match, action.type).toBe(before);
@@ -220,46 +252,76 @@ describe('what is refused', () => {
 describe('replaying', () => {
   it('gives the same matches and the same events, twice over', () => {
     const script: Action[] = [
+      consecrate(LOWER, 'red'),
       endTurn(LOWER),
+      endTurn(UPPER), // refused: a colour is owed
+      consecrate(UPPER, 'blue'),
       endTurn(UPPER),
-      endTurn(UPPER), // refused
-      endTurn(LOWER),
+      consecrate(LOWER, 'blue'),
       resign(UPPER),
       endTurn(LOWER), // refused, over
     ];
     const run = () => {
-      let match = start();
+      let match = fresh().match;
       const trail: unknown[] = [];
       for (const action of script) {
         const played = play(match, action);
         trail.push(seen(played.match), played.events);
         match = played.match;
       }
-      return trail;
+      return JSON.stringify(trail);
     };
 
-    expect(run()).toEqual(run());
+    expect(run()).toBe(run());
   });
 });
 
 describe('the names the engine hands out', () => {
-  // Each list is pinned in clear. A story that adds to one has to come back
-  // here — and a value that quietly changed would no longer match what the
-  // interface and the server were written against.
-
-  it('knows exactly these two actions', () => {
-    expect([...ACTIONS]).toEqual(['endTurn', 'resign']);
+  it('knows exactly these five actions', () => {
+    expect([...ACTIONS]).toEqual(['endTurn', 'resign', 'consecrate', 'move', 'attack']);
   });
 
-  it('can say exactly these five things', () => {
-    expect([...EVENTS]).toEqual(['turnEnded', 'turnBegan', 'resigned', 'matchOver', 'refused']);
+  it('can say exactly these fifteen things', () => {
+    expect([...EVENTS]).toEqual([
+      'turnEnded',
+      'turnBegan',
+      'resigned',
+      'matchOver',
+      'refused',
+      'crystalsReturned',
+      'crystalGained',
+      'consecrated',
+      'drew',
+      'deckEmpty',
+      'inCheck',
+      'moved',
+      'killed',
+      'armorLost',
+      'activationsSpent',
+    ]);
   });
 
-  it('refuses for exactly these four reasons', () => {
-    expect([...REFUSALS]).toEqual(['matchIsOver', 'notYourTurn', 'unknownAction', 'unknownSide']);
+  it('refuses for exactly these fourteen reasons', () => {
+    expect([...REFUSALS]).toEqual([
+      'matchIsOver',
+      'notYourTurn',
+      'unknownAction',
+      'unknownSide',
+      'nothingToConsecrate',
+      'unknownColor',
+      'awaitingConsecration',
+      'notEnoughActivations',
+      'notYourUnit',
+      'alreadyMoved',
+      'outOfReach',
+      'squareIsControlled',
+      'nothingToAttack',
+      'heroIsNotATarget',
+    ]);
   });
 
-  it('ends a match for exactly this one reason, so far', () => {
-    expect([...OUTCOMES]).toEqual(['resignation']);
+  it('has exactly these two phases, and ends a match for these two reasons, so far', () => {
+    expect([...PHASES]).toEqual(['consecrating', 'free']);
+    expect([...OUTCOMES]).toEqual(['resignation', 'heroDied']);
   });
 });

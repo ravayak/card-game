@@ -44,7 +44,7 @@ describe('the views', () => {
       coverage: ['d4', 'star:1', POSITION],
       control: ['d4', 'd4:pikeman@lower/cross:1'],
       reach: ['d4', 'd4:pikeman@lower/move-2'],
-      play: ['upper', 'resign', 'd4:pikeman@lower'],
+      play: ['upper', 'resign', 'e1:king@lower/hero e8:queen@upper/hero'],
       escapes: ['d4', 'd4:hero@upper'],
     };
 
@@ -503,43 +503,88 @@ describe('the reach view', () => {
 });
 
 describe('the play view', () => {
-  const FRESH = 'h5:hero@upper d4:pike@lower/cross:1';
+  const FRESH = 'e1:king@lower/move-1/hero e8:queen@upper/move-1/hero';
 
-  it('tells the whole story: before, what happened, after', () => {
-    expect(draw('play', ['upper', 'resign', FRESH])).toBe(
+  it('tells the whole story: before, each action and what it did, after', () => {
+    const position = 'e1:king@lower/move-1/hero e8:queen@upper/move-1/hero c2:pike@lower/cross:1/move-2 c4:orc@upper';
+
+    expect(draw('play', ['lower', 'consecrate:white,move:c2:c3,attack:c3:c4', position])).toBe(
       [
-        'play — what happens when upper plays resign, on a match about to start',
+        'play — what happens when lower plays consecrate:white,move:c2:c3,attack:c3:c4, on a match about to start',
         '',
-        'before: turn 1 — lower to play',
-        'position: d4:pike@lower/cross:1 h5:hero@upper',
+        'before: turn 1 — lower to play, consecrating',
+        'position: e1:king@lower/move-1/hero c2:pike@lower/cross:1/move-2 c4:orc@upper e8:queen@upper/move-1/hero',
+        'lower: crystals none + one to consecrate · hand 0 · deck 3 · activations 0',
+        'upper: crystals none · hand 0 · deck 3 · activations 0',
         '',
-        'upper resigned',
-        'over — lower wins by resignation',
+        '> consecrate:white',
+        'lower consecrates it white',
+        'lower draws card-1',
         '',
-        'after: over — lower wins by resignation',
-        'position: d4:pike@lower/cross:1 h5:hero@upper',
+        '> move:c2:c3',
+        'lower moves pike from c2 to c3',
+        'lower spends 1 activation — 1 left',
+        '',
+        '> attack:c3:c4',
+        'pike kills orc on c4',
+        'lower spends 1 activation — 0 left',
+        '',
+        'after: turn 1 — lower to play',
+        'position: e1:king@lower/move-1/hero c3:pike@lower/cross:1/move-2 e8:queen@upper/move-1/hero',
+        'lower: crystals white · hand 1 · deck 2 · activations 0',
+        'upper: crystals none · hand 0 · deck 3 · activations 0',
       ].join('\n'),
     );
   });
 
-  it('shows a refusal of the engine as what it is — an event, not an error', () => {
-    const lines = draw('play', ['upper', 'endTurn', FRESH]).split('\n');
+  it('goes on after a refusal in the middle of the list, with the same match', () => {
+    const lines = draw('play', ['lower', 'consecrate:white,move:e1:e3,move:e1:e2', FRESH]).split('\n');
 
-    expect(lines).toContain('refused endTurn by upper: it is not upper to play');
-    expect(lines).toContain('after: turn 1 — lower to play');
+    expect(lines).toContain('refused move e1 e3 by lower: out of reach');
+    expect(lines).toContain('lower moves king from e1 to e2');
+    expect(lines).toContain('position: e2:king@lower/move-1/hero e8:queen@upper/move-1/hero');
   });
 
-  it('hands the move over when the right camp ends the turn', () => {
+  it('shows a refusal of the engine as what it is — an event, not an error', () => {
+    // A fresh match owes a colour, so ending the turn is refused for that.
     const lines = draw('play', ['lower', 'endTurn', FRESH]).split('\n');
 
-    expect(lines).toContain('lower ended their turn');
-    expect(lines).toContain('after: turn 1 — upper to play');
+    expect(lines).toContain('refused endTurn by lower: lower still has a crystal to consecrate');
+    expect(lines).toContain('after: turn 1 — lower to play, consecrating');
+  });
+
+  it('lets the other camp give up at any moment', () => {
+    const lines = draw('play', ['upper', 'resign', FRESH]).split('\n');
+
+    expect(lines).toContain('upper resigned');
+    expect(lines).toContain('after: over — lower wins by resignation');
   });
 
   it('refuses an action the command does not know — before the engine sees it', () => {
     expect(() => draw('play', ['lower', 'dance', FRESH])).toThrow(
-      'unknown action: dance (expected endTurn, resign)',
+      'unknown action: dance (expected endTurn, resign, consecrate, move, attack)',
     );
+    // and in the middle of a list too, before anything is played
+    expect(() => draw('play', ['lower', 'consecrate:white,dance', FRESH])).toThrow('unknown action: dance');
+  });
+
+  it('refuses consecrate without its colour, and a colour on an action that takes none', () => {
+    expect(() => draw('play', ['lower', 'consecrate', FRESH])).toThrow(
+      'consecrate needs one colour after a colon, as in consecrate:white',
+    );
+    expect(() => draw('play', ['lower', 'consecrate:', FRESH])).toThrow('needs one colour');
+    expect(() => draw('play', ['lower', 'consecrate:white:more', FRESH])).toThrow('needs one colour');
+    expect(() => draw('play', ['lower', 'endTurn:white', FRESH])).toThrow('endTurn takes nothing after a colon');
+  });
+
+  it('refuses move and attack without their two squares', () => {
+    expect(() => draw('play', ['lower', 'move:e1', FRESH])).toThrow(
+      'move needs two squares after colons, as in move:c2:c3',
+    );
+    expect(() => draw('play', ['lower', 'attack:e1:e2:e3', FRESH])).toThrow(
+      'attack needs two squares after colons, as in attack:c2:c3',
+    );
+    expect(() => draw('play', ['lower', 'move:e1:z9', FRESH])).toThrow(/not a square name/);
   });
 
   it('refuses a camp that is not one', () => {

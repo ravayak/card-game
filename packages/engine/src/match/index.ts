@@ -1,29 +1,59 @@
-export { ACTIONS, type Action, type ActionType, END_TURN, RESIGN } from './action';
+export { ACTIONS, ATTACK, type Action, type ActionType, CONSECRATE, END_TURN, MOVE, RESIGN } from './action';
 export {
+  ACTIVATIONS_SPENT,
+  ALREADY_MOVED,
+  ARMOR_LOST,
+  AWAITING_CONSECRATION,
+  CONSECRATED,
+  CRYSTALS_RETURNED,
+  CRYSTAL_GAINED,
+  DECK_EMPTY,
+  DREW,
   EVENTS,
   type Event,
   type EventType,
+  HERO_IS_NOT_A_TARGET,
+  IN_CHECK,
+  KILLED,
   MATCH_IS_OVER,
   MATCH_OVER,
+  MOVED,
+  NOTHING_TO_ATTACK,
+  NOTHING_TO_CONSECRATE,
+  NOT_ENOUGH_ACTIVATIONS,
   NOT_YOUR_TURN,
+  NOT_YOUR_UNIT,
+  OUT_OF_REACH,
   REFUSALS,
   REFUSED,
   RESIGNED,
   type Refusal,
+  SQUARE_IS_CONTROLLED,
   TURN_BEGAN,
   TURN_ENDED,
   UNKNOWN_ACTION,
+  UNKNOWN_COLOR,
   UNKNOWN_SIDE,
 } from './event';
 export {
+  CONSECRATING,
+  type CardId,
+  type Crystals,
   FIRST_TURN,
+  FREE,
+  HERO_DIED,
   type Match,
   OPENING_SIDE,
   OUTCOMES,
   type Outcome,
-  type Reason,
+  PHASES,
+  type Phase,
   RESIGNATION,
-  newMatch,
+  type Reason,
+  type SideStart,
+  type SideState,
 } from './match';
-export { type Played, play } from './play';
+export { play } from './play';
+export { type Color, type Rules, assertRules } from './rules';
 export { renderEvents, renderMatch } from './text';
+export { type Played, newMatch } from './turn';

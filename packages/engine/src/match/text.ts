@@ -2,31 +2,80 @@
  * Reading a match, and what it said, by eye. Same purpose as `board/text.ts`:
  * text comes back, the caller prints it.
  */
-import { renderPosition } from '../board';
+import { SIDES, type Side, renderPosition, squareName } from '../board';
+import { ATTACK, type Action, CONSECRATE, MOVE } from './action';
 import {
+  ACTIVATIONS_SPENT,
+  ALREADY_MOVED,
+  ARMOR_LOST,
+  AWAITING_CONSECRATION,
+  CONSECRATED,
+  CRYSTALS_RETURNED,
+  CRYSTAL_GAINED,
+  DECK_EMPTY,
+  DREW,
   type Event,
+  HERO_IS_NOT_A_TARGET,
+  IN_CHECK,
+  KILLED,
   MATCH_IS_OVER,
   MATCH_OVER,
+  MOVED,
+  NOTHING_TO_ATTACK,
+  NOTHING_TO_CONSECRATE,
+  NOT_ENOUGH_ACTIVATIONS,
   NOT_YOUR_TURN,
+  NOT_YOUR_UNIT,
+  OUT_OF_REACH,
   REFUSED,
   RESIGNED,
   type Refusal,
+  SQUARE_IS_CONTROLLED,
   TURN_BEGAN,
   TURN_ENDED,
   UNKNOWN_ACTION,
+  UNKNOWN_COLOR,
   UNKNOWN_SIDE,
 } from './event';
-import { type Action } from './action';
-import { type Match } from './match';
+import { CONSECRATING, type Match, type SideState } from './match';
 
-/** `turn 3 — upper to play`, or who won and why, then the position. */
+/**
+ * The heading, the position, then one line per camp:
+ *
+ *     turn 4 — upper to play, consecrating
+ *     position: …
+ *     lower: crystals white white black black · hand 2 · deck 10 · activations 0
+ *     upper: crystals white white black black + one to consecrate · hand 3 · deck 9 · activations 0
+ */
 export function renderMatch(match: Match): string {
   const heading =
     match.over === undefined
-      ? `turn ${match.turn} — ${match.toPlay} to play`
+      ? `turn ${match.turn} — ${match.toPlay} to play${match.phase === CONSECRATING ? ', consecrating' : ''}`
       : `over — ${match.over.winner} wins by ${match.over.because}`;
 
-  return `${heading}\nposition: ${renderPosition(match.board)}`;
+  return [
+    heading,
+    `position: ${renderPosition(match.board)}`,
+    ...SIDES.map((side) => `${side}: ${renderSide(match.sides[side], owesColor(match, side))}`),
+  ].join('\n');
+}
+
+/** Only the camp to play can owe a colour, and only while the phase says so. */
+function owesColor(match: Match, side: Side): boolean {
+  return match.phase === CONSECRATING && match.toPlay === side;
+}
+
+function renderSide(side: SideState, owes: boolean): string {
+  const available = side.crystals.available.length === 0 ? 'none' : side.crystals.available.join(' ');
+  const spent = side.crystals.spent.length === 0 ? '' : ` (spent ${side.crystals.spent.join(' ')})`;
+  const owed = owes ? ' + one to consecrate' : '';
+
+  return [
+    `crystals ${available}${spent}${owed}`,
+    `hand ${side.hand.length}`,
+    `deck ${side.deck.length}`,
+    `activations ${side.activations}`,
+  ].join(' · ');
 }
 
 /** One line per event, in the order they happened. */
@@ -45,7 +94,27 @@ function renderEvent(event: Event): string {
     case MATCH_OVER:
       return `over — ${event.winner} wins by ${event.because}`;
     case REFUSED:
-      return `refused ${event.action.type} by ${event.action.by}: ${reasonFor(event.because, event.action)}`;
+      return `refused ${describe(event.action)}: ${reasonFor(event.because, event.action)}`;
+    case CRYSTALS_RETURNED:
+      return `${event.side} gets ${event.count} spent crystal${event.count === 1 ? '' : 's'} back`;
+    case CRYSTAL_GAINED:
+      return `${event.side} gains a crystal — waiting for its colour`;
+    case CONSECRATED:
+      return `${event.side} consecrates it ${event.color}`;
+    case DREW:
+      return `${event.side} draws ${event.card}`;
+    case DECK_EMPTY:
+      return `${event.side} has nothing left to draw`;
+    case IN_CHECK:
+      return `${event.side} is in check`;
+    case MOVED:
+      return `${event.side} moves ${event.id} from ${squareName(event.from)} to ${squareName(event.to)}`;
+    case KILLED:
+      return `${event.by} kills ${event.id} on ${squareName(event.square)}`;
+    case ARMOR_LOST:
+      return `${event.by} strikes ${event.id} on ${squareName(event.square)} — ${event.left} armor left`;
+    case ACTIVATIONS_SPENT:
+      return `${event.side} spends ${event.count} activation${event.count === 1 ? '' : 's'} — ${event.left} left`;
   }
 }
 
@@ -60,5 +129,40 @@ function reasonFor(refusal: Refusal, action: Action): string {
       return `unknown action: ${action.type}`;
     case UNKNOWN_SIDE:
       return `unknown camp: ${action.by}`;
+    case NOTHING_TO_CONSECRATE:
+      return 'nothing to consecrate';
+    case UNKNOWN_COLOR:
+      return 'unknown colour';
+    case AWAITING_CONSECRATION:
+      return `${action.by} still has a crystal to consecrate`;
+    case NOT_ENOUGH_ACTIVATIONS:
+      return 'not enough activations left';
+    case NOT_YOUR_UNIT:
+      return `no unit of ${action.by} there`;
+    case ALREADY_MOVED:
+      return 'that unit has already moved this turn';
+    case OUT_OF_REACH:
+      return 'out of reach';
+    case SQUARE_IS_CONTROLLED:
+      return 'the hero cannot end on a controlled square';
+    case NOTHING_TO_ATTACK:
+      return 'nothing to attack there';
+    case HERO_IS_NOT_A_TARGET:
+      return 'only a hero may strike the hero — a minion puts him in check';
+  }
+}
+
+
+/** `endTurn by lower`, `consecrate white by lower`, `move e2 e4 by lower` — what was asked, in full. */
+function describe(action: Action): string {
+  switch (action.type) {
+    case CONSECRATE:
+      return `${action.type} ${action.color} by ${action.by}`;
+    case MOVE:
+      return `${action.type} ${squareName(action.from)} ${squareName(action.to)} by ${action.by}`;
+    case ATTACK:
+      return `${action.type} ${squareName(action.from)} ${squareName(action.target)} by ${action.by}`;
+    default:
+      return `${action.type} by ${action.by}`;
   }
 }

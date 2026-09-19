@@ -77,8 +77,19 @@ export const MOTIONLESS = 0;
  * not written is not there. Where those points take it is `reachableFrom`,
  * because that depends on the ground, and the ground is the board's business.
  *
- * Both are the **printed** values. What the unit actually reaches also depends
- * on the square it stands on, and that is `effectiveCoverage` (ADR-15).
+ * `armor` is how many blows the unit takes before dying — a token one removes,
+ * never a number one adds to (PRD 6.1). Absent means none, and that is the
+ * troop: armour is the exception.
+ *
+ * `hero` marks the one unit each camp cannot lose. The hero is a piece on the
+ * board like any other — it stands, it may cover, it may walk — and the board
+ * holds exactly one per camp. What being the hero *means* (check, escapes,
+ * mate) is the business of `check.ts` and of the match; the board only knows
+ * which one it is.
+ *
+ * Both `coverage` and `speed` are the **printed** values. What the unit
+ * actually reaches also depends on the square it stands on, and that is
+ * `effectiveCoverage` (ADR-15).
  */
 export type Unit = {
   readonly id: string;
@@ -86,6 +97,9 @@ export type Unit = {
   readonly square: Square;
   readonly coverage?: Coverage;
   readonly speed?: number;
+  /** Blows it can still take before dying (PRD 6.1). Absent means none. */
+  readonly armor?: number;
+  readonly hero?: boolean;
 };
 
 type TerrainProperties = {
@@ -227,7 +241,19 @@ export class Board {
       );
     }
 
+    const crowned = unit.hero === true ? this.heroOf(unit.side) : undefined;
+    if (crowned !== undefined) {
+      throw new Error(
+        `${unit.side} already has a hero, ${crowned.id} on ${squareName(crowned.square)}: one hero per camp`,
+      );
+    }
+
     return new Board(withEntry(this.unitsBySquare, unit.square, unit), this.terrainBySquare);
+  }
+
+  /** The hero of that camp, if one stands on the board. */
+  heroOf(side: Side): Unit | undefined {
+    return this.units().find((unit) => unit.side === side && unit.hero === true);
   }
 
   /** The unit carrying this id, wherever it stands. */

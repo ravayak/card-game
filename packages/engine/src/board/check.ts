@@ -58,8 +58,9 @@ export function isInCheck(hero: Unit, board: Board): boolean {
  * ground bars it, so an escape that ignored this would promise a move the board
  * would then refuse.
  *
- * Killing an adjacent enemy and taking its place is **not** a flight: it is
- * another move, made on the hero's own turn and costing an activation.
+ * Killing an adjacent enemy is **not** a flight: it is another action, made on
+ * the hero's own turn and costing an activation — and the hero stays where he
+ * is; nobody moves by killing (PRD 4.1, settled 2026-09-19).
  *
  * **Not to be confused with `reachableFrom` (movement.ts)**, which looks alike
  * and answers something else: how far a unit walks for its points. This one is

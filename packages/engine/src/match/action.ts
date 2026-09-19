@@ -1,20 +1,32 @@
 /**
  * What a player can ask of a match.
  *
- * Two actions at this story, and they are the only two that need no rule of
- * economy. They differ on the one point that matters: ending a turn is only
- * for the camp whose move it is, resigning is for anyone at any moment
- * (PRD 4.6). Every other action arrives with its own rule, story by story.
+ * Every action arrives with its own rule, story by story. Ending a turn and
+ * resigning need no rule of economy (2.1); consecrating gives the crystal just
+ * gained its colour, once and for all (2.2, PRD 8.1); moving and attacking
+ * each spend an activation (2.3, PRD 8.2).
  */
-import { type Side } from '../board';
+import { type Side, type Square } from '../board';
+import { type Color } from './rules';
 
 export const END_TURN = 'endTurn';
 export const RESIGN = 'resign';
+export const CONSECRATE = 'consecrate';
+export const MOVE = 'move';
+export const ATTACK = 'attack';
 
 /** Every action the engine knows. A story that adds one adds it here. */
-export const ACTIONS = Object.freeze([END_TURN, RESIGN] as const);
+export const ACTIONS = Object.freeze([END_TURN, RESIGN, CONSECRATE, MOVE, ATTACK] as const);
 export type ActionType = (typeof ACTIONS)[number];
 
+/**
+ * Units are named by the square they stand on, as chess moves are — never by
+ * id: the id says which card, the square says which piece, and two pikes are
+ * two pieces.
+ */
 export type Action =
   | { readonly type: typeof END_TURN; readonly by: Side }
-  | { readonly type: typeof RESIGN; readonly by: Side };
+  | { readonly type: typeof RESIGN; readonly by: Side }
+  | { readonly type: typeof CONSECRATE; readonly by: Side; readonly color: Color }
+  | { readonly type: typeof MOVE; readonly by: Side; readonly from: Square; readonly to: Square }
+  | { readonly type: typeof ATTACK; readonly by: Side; readonly from: Square; readonly target: Square };

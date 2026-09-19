@@ -349,6 +349,51 @@ describe('the reference mate of the PRD §4.5, in one line', () => {
 });
 
 
+describe('the hero', () => {
+  it('is read off the placement', () => {
+    expect(parsePosition('e1:king@lower/hero').unitAt(s('e1'))?.hero).toBe(true);
+  });
+
+  it('is absent when nothing says it — an ordinary unit', () => {
+    expect(parsePosition('e1:king@lower').unitAt(s('e1'))?.hero).toBeUndefined();
+  });
+
+  it('rides with the other two groups, in any order', () => {
+    for (const written of [
+      'e1:king@lower/hero/cross:1/move-1',
+      'e1:king@lower/cross:1/hero/move-1',
+      'e1:king@lower/move-1/cross:1/hero',
+    ]) {
+      const king = parsePosition(written).unitAt(s('e1'));
+      expect(king?.hero, written).toBe(true);
+      expect(king?.speed, written).toBe(1);
+      expect(king?.coverage, written).toEqual({ shape: 'cross', range: 1 });
+    }
+  });
+
+  it('is written back last, so a board gives one line', () => {
+    expect(renderPosition(parsePosition('e1:king@lower/hero/move-1/cross:1'))).toBe(
+      'e1:king@lower/cross:1/move-1/hero',
+    );
+  });
+
+  it('is refused twice on one unit, and refused twice in one camp', () => {
+    expect(() => parsePosition('e1:king@lower/hero/hero')).toThrow(
+      '"e1:king@lower/hero/hero" says hero twice: a placement says each thing once',
+    );
+    expect(() => parsePosition('e1:king@lower/hero e2:duke@lower/hero')).toThrow(
+      'lower already has a hero, king on e1: one hero per camp',
+    );
+  });
+
+  it('is one per camp, so each camp may have its own', () => {
+    const board = parsePosition('e1:king@lower/hero e8:queen@upper/hero');
+
+    expect(board.heroOf(LOWER)?.id).toBe('king');
+    expect(board.heroOf(UPPER)?.id).toBe('queen');
+  });
+});
+
 describe('how far a unit walks', () => {
   it('is read off the placement', () => {
     const board = parsePosition('d4:pike@lower/move-3');
@@ -395,6 +440,39 @@ describe('how far a unit walks', () => {
   });
 });
 
+describe('the armour a unit wears', () => {
+  it('is read off the placement — blows it can still take', () => {
+    expect(parsePosition('e5:ogre@upper/armor-2').unitAt(s('e5'))?.armor).toBe(2);
+  });
+
+  it('is absent when nothing says it — the troop has none', () => {
+    expect(parsePosition('e5:pike@upper/cross:1').unitAt(s('e5'))?.armor).toBeUndefined();
+  });
+
+  it('rides with the rest in any order, and is written back in one', () => {
+    for (const written of [
+      'e5:ogre@upper/cross:1/move-1/armor-1/hero',
+      'e5:ogre@upper/armor-1/hero/cross:1/move-1',
+      'e5:ogre@upper/hero/armor-1/move-1/cross:1',
+    ]) {
+      const ogre = parsePosition(written).unitAt(s('e5'));
+      expect(ogre?.armor, written).toBe(1);
+      expect(renderPosition(parsePosition(written)), written).toBe('e5:ogre@upper/cross:1/move-1/armor-1/hero');
+    }
+  });
+
+  it('is refused when it makes no sense — and zero is written by writing nothing', () => {
+    expect(() => parsePosition('e5:ogre@upper/armor-0')).toThrow(
+      'bad armor "0" in "e5:ogre@upper/armor-0": expected a whole number, one or more, as in armor-1 — none is written by writing nothing',
+    );
+    expect(() => parsePosition('e5:ogre@upper/armor-x')).toThrow(/bad armor "x"/);
+    expect(() => parsePosition('e5:ogre@upper/armor-01')).toThrow(/bad armor "01"/);
+    expect(() => parsePosition('e5:ogre@upper/armor-1/armor-2')).toThrow(
+      '"e5:ogre@upper/armor-1/armor-2" says its armor twice: a placement says each thing once',
+    );
+  });
+});
+
 describe('what a unit reaches', () => {
   it('is left out by default — a body that covers nothing', () => {
     expect(parsePosition('h5:hero@upper').unitAt(s('h5'))?.coverage).toBeUndefined();
@@ -420,7 +498,9 @@ describe('what a unit reaches', () => {
     expect(() => parsePosition('d1:a@lower/ray')).toThrow(/malformed coverage "ray" in "d1:a@lower\/ray"/);
     expect(() => parsePosition('d1:a@lower/ray:x:n')).toThrow(/bad range "x"/);
     expect(() => parsePosition('d1:a@lower/ray:04:n')).toThrow(/bad range "04"/);
-    expect(() => parsePosition('d1:a@lower/ray:4:n/move-2/extra')).toThrow(/two \/ at most/);
+    expect(() => parsePosition('d1:a@lower/ray:4:n/move-2/armor-1/hero/extra')).toThrow(
+      'malformed unit "d1:a@lower/ray:4:n/move-2/armor-1/hero/extra": four / at most — what it reaches, how far it walks, its armor, and hero',
+    );
     expect(() => parsePosition('d1:a@lower/ray:4:n/cross:1')).toThrow(
       '"d1:a@lower/ray:4:n/cross:1" says what it reaches twice: a placement says each thing once',
     );

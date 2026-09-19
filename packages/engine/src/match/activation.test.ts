@@ -1,0 +1,438 @@
+import { describe, expect, it } from 'vitest';
+
+import { LOWER, UPPER, parsePosition, renderPosition, squareFromName } from '../board';
+import { type Action } from './action';
+import { type Event } from './event';
+import { type Match, type SideStart } from './match';
+import { play } from './play';
+import { type Rules } from './rules';
+import { newMatch } from './turn';
+
+/**
+ * Moving and striking, through the door. Every value is written **in clear**
+ * — see the note at the top of play.test.ts — and the rules are NOT the
+ * game's: three activations a turn, so that "one more than the rules allow"
+ * is not "three" by accident.
+ */
+const RULES: Rules = { colors: ['red', 'blue'], crystalCap: 4, activationsPerTurn: 3 };
+const HEROES = 'e1:king@lower/move-1/hero e8:queen@upper/move-1/hero';
+const DECKS: Record<'lower' | 'upper', SideStart> = {
+  lower: { deck: ['l1', 'l2', 'l3'] },
+  upper: { deck: ['u1', 'u2'] },
+};
+
+const sq = squareFromName;
+const move = (by: string, from: string, to: string): Action =>
+  ({ type: 'move', by, from: sq(from), to: sq(to) } as Action);
+const attack = (by: string, from: string, target: string): Action =>
+  ({ type: 'attack', by, from: sq(from), target: sq(target) } as Action);
+const consecrate = (by: string, color: string): Action => ({ type: 'consecrate', by, color } as Action);
+const endTurn = (by: string): Action => ({ type: 'endTurn', by } as Action);
+
+/** A match on that position, the lower camp having chosen: turn one, phase free, 3 activations. */
+const ready = (more = '', rules = RULES): Match => {
+  const fresh = newMatch(parsePosition(`${HEROES} ${more}`), rules, DECKS);
+  return play(fresh.match, consecrate(LOWER, 'red')).match;
+};
+/** The same, then several actions in a row; the last one's answer. */
+const after = (match: Match, ...actions: Action[]) =>
+  actions.reduce((played, action) => play(played.match, action), { match, events: [] as readonly Event[] });
+
+const types = (events: readonly Event[]) => events.map((event) => event.type);
+/** The one reason of a single refusal — or nothing, when the action went through. */
+const refusal = (events: readonly Event[]) => {
+  const [only] = events;
+  return events.length === 1 && only?.type === 'refused' ? only.because : undefined;
+};
+
+describe('moving a minion', () => {
+  it('walks it there, and spends one activation', () => {
+    const before = ready('c2:pike@lower/cross:1/move-2');
+    const { match, events } = play(before, move(LOWER, 'c2', 'c3'));
+
+    expect(renderPosition(match.board)).toBe(
+      'e1:king@lower/move-1/hero c3:pike@lower/cross:1/move-2 e8:queen@upper/move-1/hero',
+    );
+    expect(events).toEqual([
+      { type: 'moved', side: 'lower', id: 'pike', from: sq('c2'), to: sq('c3') },
+      { type: 'activationsSpent', side: 'lower', count: 1, left: 2 },
+    ]);
+  });
+
+  it('goes as far as its speed, for the same one activation', () => {
+    const { events } = play(ready('c2:pike@lower/move-2'), move(LOWER, 'c2', 'c4'));
+
+    expect(types(events)).toEqual(['moved', 'activationsSpent']);
+  });
+
+  it('is refused beyond its speed, or through what stands in the way', () => {
+    expect(refusal(play(ready('c2:pike@lower/move-2'), move(LOWER, 'c2', 'c5')).events)).toBe('outOfReach');
+    // The three squares between c2 and c4 taken by friends: no way through in two.
+    expect(
+      refusal(play(ready('c2:pike@lower/move-2 b3:w@lower c3:x@lower d3:y@lower'), move(LOWER, 'c2', 'c4')).events),
+    ).toBe('outOfReach');
+    expect(refusal(play(ready('c2:tower@lower/move-0'), move(LOWER, 'c2', 'c3')).events)).toBe('outOfReach');
+    expect(refusal(play(ready('c2:tower@lower'), move(LOWER, 'c2', 'c3')).events)).toBe('outOfReach');
+  });
+
+  it('is refused onto a neighbour that is taken or barred — refused, never thrown', () => {
+    // These squares are one step away, so they miss `reachableFrom` and reach
+    // the dear-square path; that path has to keep them out too, or the board
+    // would throw on the way in instead of the door answering.
+    for (const [more, why] of [
+      ['c2:pike@lower/move-1 c3:friend@lower', 'a friend stands there'],
+      ['c2:pike@lower/move-1 c3:orc@upper', 'an enemy stands there'],
+      ['c2:pike@lower/move-1 c3:blocks-all', 'walled ground'],
+      ['c2:pike@lower/move-1 c3:blocks-lower', 'the enemy fortress'],
+      ['c2:pike@lower/move-1 c3:cost-2 c3:orc@upper', 'a marsh with an enemy in it'],
+    ] as const) {
+      const before = ready(more);
+      const { match, events } = play(before, move(LOWER, 'c2', 'c3'));
+      expect(refusal(events), why).toBe('outOfReach');
+      expect(match, why).toBe(before);
+    }
+    // and the hero, onto his own unit or a wall, the same way
+    expect(refusal(play(ready('e2:friend@lower'), move(LOWER, 'e1', 'e2')).events)).toBe('outOfReach');
+    expect(refusal(play(ready('e2:blocks-all'), move(LOWER, 'e1', 'e2')).events)).toBe('outOfReach');
+  });
+
+  it('may end on a controlled square — a wall for a hero, not for a minion', () => {
+    // The archer on e5 shoots south: e4 to e1 are its squares.
+    const { events } = play(ready('d3:pike@lower/move-1 e5:archer@upper/ray:4:s'), move(LOWER, 'd3', 'e3'));
+
+    expect(types(events)).toEqual(['moved', 'activationsSpent']);
+  });
+});
+
+describe('a dear square is taken alone', () => {
+  it('costs a speed-1 unit two activations for a marsh next to it', () => {
+    const { match, events } = play(ready('c2:pike@lower/move-1 c3:cost-2'), move(LOWER, 'c2', 'c3'));
+
+    expect(events).toEqual([
+      { type: 'moved', side: 'lower', id: 'pike', from: sq('c2'), to: sq('c3') },
+      { type: 'activationsSpent', side: 'lower', count: 2, left: 1 },
+    ]);
+    expect(match.sides.lower.activations).toBe(1);
+  });
+
+  it('is refused when the activations left do not pay for it', () => {
+    const one = ready('c2:pike@lower/move-1 c3:cost-2', { ...RULES, activationsPerTurn: 1 });
+
+    expect(refusal(play(one, move(LOWER, 'c2', 'c3')).events)).toBe('notEnoughActivations');
+    expect(one.sides.lower.activations).toBe(1);
+  });
+
+  it('costs a speed-2 unit one activation — but never marsh AND a bare square in one go', () => {
+    // Marsh on b3, c3 and d3: every way to c4 costs 3.
+    const board = 'c2:pike@lower/move-2 b3:cost-2 c3:cost-2 d3:cost-2';
+
+    expect(types(play(ready(board), move(LOWER, 'c2', 'c3')).events)).toEqual(['moved', 'activationsSpent']);
+    // c4 would be 3 points: not a single dear square, a path — the sprint
+    expect(refusal(play(ready(board), move(LOWER, 'c2', 'c4')).events)).toBe('outOfReach');
+  });
+
+  it('is only ever a neighbour: a dear square two steps away is out of reach', () => {
+    expect(refusal(play(ready('c2:pike@lower/move-1 c4:cost-2'), move(LOWER, 'c2', 'c4')).events)).toBe(
+      'outOfReach',
+    );
+  });
+});
+
+describe('moving the hero', () => {
+  it('is one square, in any of eight directions, for one activation', () => {
+    const { events } = play(ready(), move(LOWER, 'e1', 'd2'));
+
+    expect(events).toEqual([
+      { type: 'moved', side: 'lower', id: 'king', from: sq('e1'), to: sq('d2') },
+      { type: 'activationsSpent', side: 'lower', count: 1, left: 2 },
+    ]);
+    expect(refusal(play(ready(), move(LOWER, 'e1', 'e3')).events)).toBe('outOfReach');
+  });
+
+  it('never ends on a square the enemy controls — and the same match comes back', () => {
+    const before = ready('e5:archer@upper/ray:4:s'); // e4, e3, e2, e1
+    const { match, events } = play(before, move(LOWER, 'e1', 'e2'));
+
+    expect(match).toBe(before);
+    expect(events).toEqual([{ type: 'refused', action: move(LOWER, 'e1', 'e2'), because: 'squareIsControlled' }]);
+    expect(types(play(before, move(LOWER, 'e1', 'd2')).events)).toEqual(['moved', 'activationsSpent']);
+  });
+
+  it('does not hide behind himself: the square behind him on the line of fire is controlled too', () => {
+    // King on e3 in the archer's line; e2 is behind him. `escapesOf` knows;
+    // this proves `move` asks it.
+    const position = 'e3:king@lower/move-1/hero e8:queen@upper/move-1/hero e5:archer@upper/ray:4:s';
+    const hero = play(newMatch(parsePosition(position), RULES, DECKS).match, consecrate(LOWER, 'red')).match;
+
+    expect(refusal(play(hero, move(LOWER, 'e3', 'e2')).events)).toBe('squareIsControlled');
+    expect(refusal(play(hero, move(LOWER, 'e3', 'd3')).events)).toBeUndefined();
+  });
+
+  it('enters a marsh for two activations, and leaves it for one', () => {
+    const { match, events } = play(ready('e2:cost-2'), move(LOWER, 'e1', 'e2'));
+    expect(events).toEqual([
+      { type: 'moved', side: 'lower', id: 'king', from: sq('e1'), to: sq('e2') },
+      { type: 'activationsSpent', side: 'lower', count: 2, left: 1 },
+    ]);
+
+    // Standing in the marsh, the next turn: out for one.
+    const back = play(play(match, endTurn(LOWER)).match, consecrate(UPPER, 'red')).match;
+    const again = play(play(back, endTurn(UPPER)).match, consecrate(LOWER, 'blue')).match;
+    expect(play(again, move(LOWER, 'e2', 'e3')).events[1]).toEqual({
+      type: 'activationsSpent',
+      side: 'lower',
+      count: 1,
+      left: 2,
+    });
+  });
+
+  it('cannot enter the marsh with a single activation left', () => {
+    const one = ready('e2:cost-2', { ...RULES, activationsPerTurn: 1 });
+
+    expect(refusal(play(one, move(LOWER, 'e1', 'e2')).events)).toBe('notEnoughActivations');
+  });
+
+  it('does not move at all without a speed written on him', () => {
+    const still = play(
+      newMatch(parsePosition('e1:king@lower/hero e8:queen@upper/hero'), RULES, DECKS).match,
+      consecrate(LOWER, 'red'),
+    ).match;
+
+    expect(refusal(play(still, move(LOWER, 'e1', 'e2')).events)).toBe('outOfReach');
+  });
+});
+
+describe('a unit moves once a turn', () => {
+  const board = 'c2:pike@lower/cross:1/move-1 c4:orc@upper';
+
+  it('refuses the second move of the same unit, whatever is left', () => {
+    const once = play(ready(board), move(LOWER, 'c2', 'c3'));
+    const twice = play(once.match, move(LOWER, 'c3', 'c4'));
+
+    expect(once.match.sides.lower.activations).toBe(2);
+    expect(refusal(twice.events)).toBe('alreadyMoved');
+    expect(twice.match).toBe(once.match);
+  });
+
+  it('lets it strike after walking, walk after striking, and strike twice — only the second walk is out', () => {
+    const walked = play(ready(board), move(LOWER, 'c2', 'c3')).match;
+    const struck = play(walked, attack(LOWER, 'c3', 'c4'));
+    expect(types(struck.events)).toEqual(['killed', 'activationsSpent']);
+
+    const strikeFirst = ready('c2:pike@lower/cross:1/move-1 c3:orc@upper');
+    const thenWalk = after(strikeFirst, attack(LOWER, 'c2', 'c3'), move(LOWER, 'c2', 'c3'));
+    expect(types(thenWalk.events)).toEqual(['moved', 'activationsSpent']);
+    expect(thenWalk.match.sides.lower.movedThisTurn).toEqual(['pike']);
+
+    const twice = after(ready('c2:pike@lower/cross:1 c3:orc@upper b2:goblin@upper'), attack(LOWER, 'c2', 'c3'), attack(LOWER, 'c2', 'b2'));
+    expect(types(twice.events)).toEqual(['killed', 'activationsSpent']);
+  });
+
+  it('lets a different unit move, and the same one again next turn', () => {
+    const walked = play(ready(board), move(LOWER, 'c2', 'c3')).match;
+    expect(types(play(walked, move(LOWER, 'e1', 'd1')).events)).toEqual(['moved', 'activationsSpent']);
+
+    const upper = play(play(walked, endTurn(LOWER)).match, consecrate(UPPER, 'red')).match;
+    const next = play(play(upper, endTurn(UPPER)).match, consecrate(LOWER, 'blue')).match;
+    expect(next.sides.lower.movedThisTurn).toEqual([]);
+    expect(types(play(next, move(LOWER, 'c3', 'b3')).events)).toEqual(['moved', 'activationsSpent']);
+  });
+});
+
+describe('striking', () => {
+  it('kills the target where it stands, and the striker stays put', () => {
+    const before = ready('c3:pike@lower/cross:1 c4:orc@upper');
+    const { match, events } = play(before, attack(LOWER, 'c3', 'c4'));
+
+    expect(renderPosition(match.board)).toBe('e1:king@lower/move-1/hero c3:pike@lower/cross:1 e8:queen@upper/move-1/hero');
+    expect(events).toEqual([
+      { type: 'killed', side: 'upper', id: 'orc', square: sq('c4'), by: 'pike' },
+      { type: 'activationsSpent', side: 'lower', count: 1, left: 2 },
+    ]);
+    expect(match.sides.lower.activations).toBe(2); // the state, not only the event
+    expect(match.sides.lower.movedThisTurn).toEqual([]); // striking is not walking
+    expect(match.over).toBeUndefined();
+  });
+
+  it('reaches exactly what the unit controls — not the diagonal of a cross, not behind a blocker', () => {
+    expect(refusal(play(ready('c3:pike@lower/cross:1 d4:orc@upper'), attack(LOWER, 'c3', 'd4')).events)).toBe(
+      'outOfReach',
+    );
+    // The ray stops on the first body: a2 is struck, a3 is safe behind it.
+    const ray = ready('a1:archer@lower/ray:4:n a2:shield@upper a3:orc@upper');
+    expect(refusal(play(ray, attack(LOWER, 'a1', 'a3')).events)).toBe('outOfReach');
+    expect(types(play(ray, attack(LOWER, 'a1', 'a2')).events)).toEqual(['killed', 'activationsSpent']);
+  });
+
+  it('needs an enemy on the square', () => {
+    const board = ready('c3:pike@lower/cross:1 c2:friend@lower');
+
+    expect(refusal(play(board, attack(LOWER, 'c3', 'c4')).events)).toBe('nothingToAttack');
+    expect(refusal(play(board, attack(LOWER, 'c3', 'c2')).events)).toBe('nothingToAttack');
+  });
+
+  it('is refused to a minion aiming at the hero — a minion puts him in check, no more', () => {
+    // The pike on e7 has the upper hero on e8 in its cross.
+    const { match, events } = play(ready('e7:pike@lower/cross:1'), attack(LOWER, 'e7', 'e8'));
+
+    expect(refusal(events)).toBe('heroIsNotATarget');
+    expect(match.over).toBeUndefined();
+  });
+});
+
+describe('the hero striking', () => {
+  it('kills what stands next to him — a minion, or the other hero, and then the match is over', () => {
+    const minion = play(ready('d2:orc@upper'), attack(LOWER, 'e1', 'd2'));
+    expect(types(minion.events)).toEqual(['killed', 'activationsSpent']);
+    expect(minion.match.over).toBeUndefined();
+
+    // The upper hero came down to e2, next to the lower one.
+    const position = 'e1:king@lower/move-1/hero e2:queen@upper/move-1/hero';
+    const duel = play(newMatch(parsePosition(position), RULES, DECKS).match, consecrate(LOWER, 'red')).match;
+    const { match, events } = play(duel, attack(LOWER, 'e1', 'e2'));
+
+    expect(events).toEqual([
+      { type: 'killed', side: 'upper', id: 'queen', square: sq('e2'), by: 'king' },
+      { type: 'activationsSpent', side: 'lower', count: 1, left: 2 },
+      { type: 'matchOver', winner: 'lower', because: 'heroDied' },
+    ]);
+    expect(match.over).toEqual({ winner: 'lower', because: 'heroDied' });
+    expect(refusal(play(match, move(LOWER, 'e1', 'd1')).events)).toBe('matchIsOver');
+  });
+
+  it('reaches no further than his neighbours', () => {
+    expect(refusal(play(ready('e3:orc@upper'), attack(LOWER, 'e1', 'e3')).events)).toBe('outOfReach');
+  });
+
+  it('walks up to the other hero and strikes him in the same turn — control is the only shield', () => {
+    // Queen on e3: the king steps to e2 (not controlled — the queen carries no
+    // reach), then strikes. Two activations, one dead hero.
+    const position = 'e1:king@lower/move-1/hero e3:queen@upper/move-1/hero';
+    const start = play(newMatch(parsePosition(position), RULES, DECKS).match, consecrate(LOWER, 'red')).match;
+    const { match } = after(start, move(LOWER, 'e1', 'e2'), attack(LOWER, 'e2', 'e3'));
+
+    expect(match.over).toEqual({ winner: 'lower', because: 'heroDied' });
+  });
+});
+
+describe('armour', () => {
+  it('takes the blow: one token off, the unit still there, the next blow kills', () => {
+    const first = play(ready('c3:pike@lower/cross:1 c4:ogre@upper/armor-1'), attack(LOWER, 'c3', 'c4'));
+
+    expect(first.events).toEqual([
+      { type: 'armorLost', side: 'upper', id: 'ogre', square: sq('c4'), left: 0, by: 'pike' },
+      { type: 'activationsSpent', side: 'lower', count: 1, left: 2 },
+    ]);
+    expect(renderPosition(first.match.board)).toContain('c4:ogre@upper'); // and no armour written any more
+    expect(renderPosition(first.match.board)).not.toContain('armor');
+    expect(first.match.sides.lower.activations).toBe(2); // the blow cost the same as a kill
+
+    const second = play(first.match, attack(LOWER, 'c3', 'c4'));
+    expect(types(second.events)).toEqual(['killed', 'activationsSpent']);
+  });
+
+  it('counts down from two', () => {
+    const { match, events } = play(ready('c3:pike@lower/cross:1 c4:ogre@upper/armor-2'), attack(LOWER, 'c3', 'c4'));
+
+    expect(events[0]).toEqual({ type: 'armorLost', side: 'upper', id: 'ogre', square: sq('c4'), left: 1, by: 'pike' });
+    expect(renderPosition(match.board)).toContain('c4:ogre@upper/armor-1');
+  });
+
+  it('protects a hero from the other hero too', () => {
+    const position = 'e1:king@lower/move-1/hero e2:queen@upper/move-1/armor-1/hero';
+    const duel = play(newMatch(parsePosition(position), RULES, DECKS).match, consecrate(LOWER, 'red')).match;
+    const { match, events } = play(duel, attack(LOWER, 'e1', 'e2'));
+
+    expect(types(events)).toEqual(['armorLost', 'activationsSpent']);
+    expect(match.over).toBeUndefined();
+  });
+});
+
+describe('the activations', () => {
+  it('run out: one action more than the rules give is refused, and costs nothing', () => {
+    const board = 'a2:a@lower/move-1 b2:b@lower/move-1 c2:c@lower/move-1 d2:d@lower/move-1';
+    const three = after(ready(board), move(LOWER, 'a2', 'a3'), move(LOWER, 'b2', 'b3'), move(LOWER, 'c2', 'c3'));
+    expect(three.match.sides.lower.activations).toBe(0);
+
+    const fourth = play(three.match, move(LOWER, 'd2', 'd3'));
+    expect(refusal(fourth.events)).toBe('notEnoughActivations');
+    expect(fourth.match).toBe(three.match);
+
+    // Striking is no cheaper.
+    const struck = play(after(ready(`${board} e2:orc@upper`), move(LOWER, 'a2', 'a3'), move(LOWER, 'b2', 'b3'), move(LOWER, 'c2', 'c3')).match, attack(LOWER, 'e1', 'e2'));
+    expect(refusal(struck.events)).toBe('notEnoughActivations');
+  });
+
+  it('come back in full at the next turn of that camp', () => {
+    const spent = after(ready('a2:a@lower/move-1'), move(LOWER, 'a2', 'a3'), move(LOWER, 'e1', 'd1')).match;
+    expect(spent.sides.lower.activations).toBe(1);
+
+    const upper = play(play(spent, endTurn(LOWER)).match, consecrate(UPPER, 'red')).match;
+    const next = play(play(upper, endTurn(UPPER)).match, consecrate(LOWER, 'blue')).match;
+    expect(next.sides.lower.activations).toBe(3);
+  });
+});
+
+describe('what is refused before anything is looked at', () => {
+  it('needs a unit of one’s own on the square, for both actions', () => {
+    const board = ready('c3:pike@lower/cross:1 c5:orc@upper');
+
+    for (const action of [move(LOWER, 'c4', 'c5'), move(LOWER, 'c5', 'c6'), attack(LOWER, 'c4', 'c5'), attack(LOWER, 'c5', 'c3')]) {
+      expect(refusal(play(board, action).events), JSON.stringify(action)).toBe('notYourUnit');
+    }
+  });
+
+  it('waits for the colour, like everything but resigning', () => {
+    const owed = newMatch(parsePosition(`${HEROES} c2:pike@lower/move-1`), RULES, DECKS).match;
+
+    expect(refusal(play(owed, move(LOWER, 'c2', 'c3')).events)).toBe('awaitingConsecration');
+    expect(refusal(play(owed, attack(LOWER, 'c2', 'c3')).events)).toBe('awaitingConsecration');
+  });
+
+  it('answers the camp before the phase, for both — the colour owed is the business of the camp that owes it', () => {
+    const owed = newMatch(parsePosition(`${HEROES} c2:pike@lower/move-1 e7:orc@upper`), RULES, DECKS).match;
+
+    expect(refusal(play(owed, move(UPPER, 'e8', 'd8')).events)).toBe('notYourTurn');
+    expect(refusal(play(owed, attack(UPPER, 'e8', 'e7')).events)).toBe('notYourTurn');
+  });
+
+  it('answers whether the square can be reached before what it costs', () => {
+    // A marsh two steps away, one activation left: out of reach — not unpaid.
+    const one = ready('c2:pike@lower/move-1 c4:cost-2', { ...RULES, activationsPerTurn: 1 });
+    expect(refusal(play(one, move(LOWER, 'c2', 'c4')).events)).toBe('outOfReach');
+    // A controlled marsh next to the hero, one activation left: controlled — not unpaid.
+    const hero = ready('e2:cost-2 e5:archer@upper/ray:4:s', { ...RULES, activationsPerTurn: 1 });
+    expect(refusal(play(hero, move(LOWER, 'e1', 'e2')).events)).toBe('squareIsControlled');
+  });
+
+  it('answers, for a strike: activations, then the unit, then the target, then reach, then who may be struck', () => {
+    const board = 'a2:a@lower/move-1 b2:b@lower/move-1 c2:c@lower/move-1 d2:pike@lower/cross:1 d3:orc@upper';
+    const dry = after(ready(board), move(LOWER, 'a2', 'a3'), move(LOWER, 'b2', 'b3'), move(LOWER, 'c2', 'c3')).match;
+
+    // nothing left AND no unit of mine there: the activations
+    expect(refusal(play(dry, attack(LOWER, 'h1', 'd3')).events)).toBe('notEnoughActivations');
+    // nothing left AND nothing to attack: the activations
+    expect(refusal(play(dry, attack(LOWER, 'd2', 'd4')).events)).toBe('notEnoughActivations');
+    // no unit of mine AND nothing to attack: the unit
+    expect(refusal(play(ready(board), attack(LOWER, 'h1', 'h2')).events)).toBe('notYourUnit');
+    // nothing to attack AND out of reach: the target
+    expect(refusal(play(ready(board), attack(LOWER, 'd2', 'h8')).events)).toBe('nothingToAttack');
+    // the hero out of reach: out of reach — the reach first, as for a move onto
+    // a controlled square far away; the standing rule only when the blow could land
+    expect(refusal(play(ready(board), attack(LOWER, 'd2', 'e8')).events)).toBe('outOfReach');
+    expect(refusal(play(ready('e7:pike@lower/cross:1'), attack(LOWER, 'e7', 'e8')).events)).toBe('heroIsNotATarget');
+  });
+
+  it('answers in a fixed order: camp, activations, unit, already moved, then the square', () => {
+    const board = 'a2:a@lower/move-1 b2:b@lower/move-1 c2:c@lower/move-1';
+    const dry = after(ready(board), move(LOWER, 'a2', 'a3'), move(LOWER, 'b2', 'b3'), move(LOWER, 'c2', 'c3')).match;
+
+    // wrong camp AND nothing left: the camp
+    expect(refusal(play(dry, move(UPPER, 'e8', 'e7')).events)).toBe('notYourTurn');
+    // nothing left AND an empty square: the activations
+    expect(refusal(play(dry, move(LOWER, 'h8', 'h7')).events)).toBe('notEnoughActivations');
+    // already moved AND out of reach: already moved
+    const once = play(ready(board), move(LOWER, 'a2', 'a3')).match;
+    expect(refusal(play(once, move(LOWER, 'a3', 'a8')).events)).toBe('alreadyMoved');
+  });
+});

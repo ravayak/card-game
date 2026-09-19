@@ -74,6 +74,15 @@ const COVERAGE_SEPARATOR = '/';
  * tell a range from a speed.
  */
 const MOVE = 'move';
+/** The one unit a camp cannot lose, written `/hero`: `e1:king@lower/hero`. */
+const HERO = 'hero';
+/**
+ * The blows a unit can still take before dying, written `armor-1` after a `/`
+ * (PRD 6.1: armour is counted in blows, never in damage). Zero is not written:
+ * a unit without armour has none, and one that lost its last point is written
+ * without the word again.
+ */
+const ARMOR = 'armor';
 
 /**
  * What an id may be made of, so that it never swallows a separator. It starts
@@ -171,13 +180,16 @@ export function renderPosition(board: Board): string {
 
   for (const unit of board.units()) {
     // Written in one order only, so that two equal boards give the same line:
-    // what it reaches, then how far it walks.
+    // what it reaches, how far it walks, its armour, then whether it is the hero.
     const reach =
       unit.coverage === undefined ? '' : `${COVERAGE_SEPARATOR}${coverageWords(unit.coverage)}`;
     const walk =
       unit.speed === undefined ? '' : `${COVERAGE_SEPARATOR}${MOVE}${COST_SEPARATOR}${unit.speed}`;
+    const plate =
+      unit.armor === undefined ? '' : `${COVERAGE_SEPARATOR}${ARMOR}${COST_SEPARATOR}${unit.armor}`;
+    const crown = unit.hero === true ? `${COVERAGE_SEPARATOR}${HERO}` : '';
     placements.push(
-      `${squareName(unit.square)}${SQUARE_SEPARATOR}${unit.id}${SIDE_SEPARATOR}${unit.side}${reach}${walk}`,
+      `${squareName(unit.square)}${SQUARE_SEPARATOR}${unit.id}${SIDE_SEPARATOR}${unit.side}${reach}${walk}${plate}${crown}`,
     );
   }
 
@@ -188,9 +200,9 @@ export function renderPosition(board: Board): string {
 
 function unitOn(square: Square, what: string, placement: string): Unit {
   const [written, ...groups] = what.split(COVERAGE_SEPARATOR);
-  if (written === undefined || groups.length > 2) {
+  if (written === undefined || groups.length > 4) {
     throw new SyntaxError(
-      `malformed unit "${placement}": two ${COVERAGE_SEPARATOR} at most, for what it reaches and how far it walks`,
+      `malformed unit "${placement}": four ${COVERAGE_SEPARATOR} at most — what it reaches, how far it walks, its ${ARMOR}, and ${HERO}`,
     );
   }
 
@@ -212,16 +224,26 @@ function unitOn(square: Square, what: string, placement: string): Unit {
 
   let coverage: Coverage | undefined;
   let speed: number | undefined;
+  let armor: number | undefined;
+  let hero = false;
 
-  // A group says either what the unit reaches or how far it walks, and the
-  // word tells which — so the two can be written in either order, and neither
-  // can be written twice without being noticed.
+  // A group says what the unit reaches, how far it walks, what armour it
+  // wears, or that it is the hero — and the word tells which. So they can be
+  // written in any order, and none can be written twice without being noticed.
   for (const group of groups) {
-    if (group.startsWith(`${MOVE}${COST_SEPARATOR}`)) {
+    if (group === HERO) {
+      if (hero) throw new SyntaxError(`"${placement}" says ${HERO} twice: a placement says each thing once`);
+      hero = true;
+    } else if (group.startsWith(`${MOVE}${COST_SEPARATOR}`)) {
       if (speed !== undefined) {
         throw new SyntaxError(`"${placement}" says how far it walks twice: a placement says each thing once`);
       }
       speed = parseSpeed(group, placement);
+    } else if (group.startsWith(`${ARMOR}${COST_SEPARATOR}`)) {
+      if (armor !== undefined) {
+        throw new SyntaxError(`"${placement}" says its ${ARMOR} twice: a placement says each thing once`);
+      }
+      armor = parseArmor(group, placement);
     } else {
       if (coverage !== undefined) {
         throw new SyntaxError(`"${placement}" says what it reaches twice: a placement says each thing once`);
@@ -236,7 +258,21 @@ function unitOn(square: Square, what: string, placement: string): Unit {
     square,
     ...(coverage === undefined ? {} : { coverage }),
     ...(speed === undefined ? {} : { speed }),
+    ...(armor === undefined ? {} : { armor }),
+    ...(hero ? { hero } : {}),
   };
+}
+
+/** `"armor-1"` becomes 1. Zero is refused: no armour is written by writing nothing. */
+function parseArmor(written: string, placement: string): number {
+  const blows = written.slice(ARMOR.length + COST_SEPARATOR.length);
+
+  if (!WHOLE_NUMBER.test(blows) || Number(blows) === 0) {
+    throw new SyntaxError(
+      `bad ${ARMOR} "${blows}" in "${placement}": expected a whole number, one or more, as in ${ARMOR}${COST_SEPARATOR}1 — none is written by writing nothing`,
+    );
+  }
+  return Number(blows);
 }
 
 /** `"move-3"` becomes 3. Zero is a real answer: some units do not move. */

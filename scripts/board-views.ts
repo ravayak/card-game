@@ -8,6 +8,12 @@
  */
 import {
   ACTIONS,
+  ATTACK,
+  MOVE,
+  type Action,
+  CONSECRATE,
+  LOWER,
+  UPPER,
   allSquares,
   between,
   type Board,
@@ -188,28 +194,34 @@ export const VIEWS = {
   },
   play: {
     takes: 3,
-    example: ['play', 'upper', 'resign', 'h5:hero@upper d4:pike@lower/cross:1'],
-    draw: (by: string, name: string, text: string) => {
-      // A fresh match on that position — turn one, the opening camp to play —
-      // then one action, and everything it produced. The action is written as
-      // the engine names it.
+    example: [
+      'play',
+      'lower',
+      'consecrate:white,move:c2:c3,attack:c3:c4',
+      'e1:king@lower/move-1/hero e8:queen@upper/move-1/hero c2:pike@lower/cross:1/move-2 c4:orc@upper',
+    ],
+    draw: (by: string, written: string, text: string) => {
+      // A fresh match on that position — turn one, the opening camp's turn
+      // already begun, so it owes a colour — then the actions one after the
+      // other, all by the same camp, and everything each one produced. An
+      // action is written as the engine names it, what it needs after colons:
+      // `consecrate:white`, `move:c2:c3`, `attack:c3:c4`.
       const camp = side(by);
-      const type = ACTIONS.find((known) => known === name);
-      if (type === undefined) {
-        throw new Error(`unknown action: ${name} (expected ${ACTIONS.join(', ')})`);
-      }
-      const before = newMatch(parsePosition(text));
-      const played = play(before, { type, by: camp });
+      const ones = written.split(ACTION_SEPARATOR);
+      const actions = ones.map((one) => actionOf(one, camp));
+      const started = newMatch(parsePosition(text), DEMO_RULES, DEMO_START);
 
-      return [
-        `play — what happens when ${camp} plays ${type}, on a match about to start`,
-        '',
-        `before: ${renderMatch(before)}`,
-        '',
-        renderEvents(played.events),
-        '',
-        `after: ${renderMatch(played.match)}`,
-      ].join('\n');
+      const lines = [`play — what happens when ${camp} plays ${written}, on a match about to start`, ''];
+      lines.push(`before: ${renderMatch(started.match)}`);
+      let match = started.match;
+      actions.forEach((action, i) => {
+        const played = play(match, action);
+        lines.push('', `> ${ones[i]}`, renderEvents(played.events));
+        match = played.match;
+      });
+      lines.push('', `after: ${renderMatch(match)}`);
+
+      return lines.join('\n');
     },
   },
   coverage: {
@@ -298,6 +310,53 @@ function drawn(question: string, yes: string, board: Board, answer: SquareSet, .
 /** The set, with the squares it was asked about shown as ⊙ rather than ×. */
 function mark(set: SquareSet, ...asked: Square[]): string {
   return renderBoard((s) => (asked.includes(s) ? ASKED : set.has(s) ? '×' : '.'));
+}
+
+/**
+ * What a match is played with here. This is the script's own configuration —
+ * the engine is handed these numbers, it does not know them (ADR-04). The decks
+ * are placeholders: a card is an id the engine moves without reading.
+ */
+const DEMO_RULES = { colors: ['white', 'black', 'green'], crystalCap: 10, activationsPerTurn: 2 };
+const DEMO_START = {
+  [LOWER]: { deck: ['card-1', 'card-2', 'card-3'] },
+  [UPPER]: { deck: ['card-4', 'card-5', 'card-6'] },
+};
+
+/** Several actions in one argument: `consecrate:white,move:c2:c3`. */
+const ACTION_SEPARATOR = ',';
+
+/**
+ * One action as the command writes it: the engine's name, then what it needs
+ * after colons — `endTurn`, `resign`, `consecrate:<colour>`,
+ * `move:<from>:<to>`, `attack:<from>:<target>`.
+ */
+function actionOf(written: string, by: Side): Action {
+  const [name, ...parts] = written.split(':');
+  const type = ACTIONS.find((known) => known === name);
+  if (type === undefined) {
+    throw new Error(`unknown action: ${name} (expected ${ACTIONS.join(', ')})`);
+  }
+  switch (type) {
+    case CONSECRATE: {
+      const [color] = parts;
+      if (color === undefined || color.length === 0 || parts.length > 1) {
+        throw new Error(`${CONSECRATE} needs one colour after a colon, as in ${CONSECRATE}:white`);
+      }
+      return { type, by, color };
+    }
+    case MOVE:
+    case ATTACK: {
+      const [from, to] = parts;
+      if (from === undefined || to === undefined || parts.length > 2) {
+        throw new Error(`${type} needs two squares after colons, as in ${type}:c2:c3`);
+      }
+      return type === MOVE ? { type, by, from: square(from), to: square(to) } : { type, by, from: square(from), target: square(to) };
+    }
+    default:
+      if (parts.length > 0) throw new Error(`${type} takes nothing after a colon`);
+      return { type, by };
+  }
 }
 
 function side(name: string): Side {

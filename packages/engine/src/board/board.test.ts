@@ -468,6 +468,34 @@ describe('immutability', () => {
   });
 });
 
+describe('the hero', () => {
+  const king = (side: Side, square: string): Unit => ({ ...unit('king', side, square), hero: true });
+
+  it('is found by camp, and only when one stands there', () => {
+    const board = Board.empty().withUnit(king(LOWER, 'e1'));
+
+    expect(board.heroOf(LOWER)?.id).toBe('king');
+    expect(board.heroOf(UPPER)).toBeUndefined();
+  });
+
+  it('is one per camp — a second one is refused, with the first one named', () => {
+    const board = Board.empty().withUnit(king(LOWER, 'e1'));
+
+    expect(() => board.withUnit({ ...unit('duke', LOWER, 'd1'), hero: true })).toThrow(
+      'lower already has a hero, king on e1: one hero per camp',
+    );
+    // The other camp is free to have its own.
+    expect(() => board.withUnit({ ...unit('queen', UPPER, 'e8'), hero: true })).not.toThrow();
+  });
+
+  it('is an ordinary unit to everything else — it stands, it is a body, it moves', () => {
+    const board = Board.empty().withUnit(king(LOWER, 'e1'));
+
+    expect(board.occupied().has(s('e1'))).toBe(true);
+    expect(board.moveUnit(s('e1'), s('e2')).heroOf(LOWER)?.square).toBe(s('e2'));
+  });
+});
+
 describe('the masks always agree with what stands on the board', () => {
   it('bars every occupied square to both sides — what escapesOf leans on', () => {
     // `escapesOf` (check.ts) asks `blocksMovement(side)` alone and relies on it
