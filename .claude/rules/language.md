@@ -117,6 +117,7 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | camp bas *(rangées 1-2)* | `LOWER` |
 | camp haut *(rangées 7-8)* | `UPPER` |
 | héros | `hero` |
+| marque du héros *(dans la notation d'une position : `e1:king@lower/hero`)* | `/hero` · sur l'unité : `hero: true` · pour le trouver : `board.heroOf(side)` |
 | unité | `unit` |
 | minion | `minion` |
 | classe | `class` *(attention au mot réservé : préférer `heroClass`)* |
@@ -126,7 +127,7 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 > ⚠️ **Deux « pièges » différents, et il ne faut pas les confondre.** Le **`trap`** est un **objet de case** (§3.1 du PRD) : il est posé sur le plateau, il paralyse, il disparaît. Le **`snare`** est la **carte du Chasseur** : elle tue le premier minion ennemi qui entre sur une case de son camp. Même mot en français, deux notions distinctes — d'où deux identifiants.
 | blanc · noir · vert | `white` · `black` · `green` |
 | inerte *(ne bouge ni n'attaque, mais contrôle toujours)* | `inert` |
-| armure | `armor` |
+| armure *(des coups à encaisser, jamais des dégâts — `/armor-1` dans la notation, absent = aucune)* | `armor` |
 | garde | `guard` |
 | tireur | `shooter` |
 | mêlée | `melee` |
@@ -140,6 +141,7 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | gris / incolore | `generic` |
 | pool *(les cartes d'une case classe × couleur)* | `pool` |
 | activation | `activation` |
+| dépenser des activations *(l'événement : combien, et ce qui reste)* | `activationsSpent` — `count` · `left` |
 | installation *(le tour zéro)* | `setup` |
 | liste d'armée | `army` |
 | main | `hand` |
@@ -148,6 +150,13 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | coût de déplacement | `moveCost` |
 | vitesse *(les points de déplacement d'une unité)* | `speed` |
 | cases où une unité peut marcher | `reachableFrom` |
+| réglages *(ce qui se règle et que le moteur ne connaît pas par cœur)* | `Rules` — `colors` · `crystalCap` · `activationsPerTurn` |
+| plafond de cristaux *(10 dans le PRD, `rules.crystalCap` dans le moteur)* | `crystalCap` |
+| activations par tour *(2 dans le PRD, `rules.activationsPerTurn` dans le moteur)* | `activationsPerTurn` |
+| une couleur *(le moteur n'en connaît aucune : la liste vient des `rules`)* | `Color` |
+| cristaux disponibles / dépensés | `crystals.available` / `crystals.spent` |
+| cristal en attente de sa couleur | `phase === 'consecrating'` — **et rien d'autre** : le camp ne le répète pas *(un `pending` a existé une journée, retiré à la relecture de la 2.2 : deux champs pour un fait)* |
+| identifiant d'une carte *(que le moteur déplace sans la lire, jusqu'à l'Epic 3)* | `CardId` |
 
 > ⚠️ **Le mot « mana » n'existe plus.** La ressource s'appelle **cristal** — `crystal`. On ne consacre pas un liquide : un joueur possède un nombre entier de cristaux dont **chacun porte une couleur** (ADR-17). De même, « point de déploiement » disparaît : c'est un **cristal gris**, disponible au seul tour d'installation.
 >
@@ -177,13 +186,27 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | camp au trait | `toPlay` |
 | le camp qui ouvre la partie | `OPENING_SIDE` |
 | finir son tour | `endTurn` |
+| déplacer une unité *(une case de départ, une d'arrivée)* | `move { from, to }` |
+| attaquer *(une case de départ, une cible ; personne ne bouge en tuant)* | `attack { from, target }` |
+| ce qu'une activation achète *(le fichier)* | `activation.ts` — `move`, `attack` |
+| une unité a marché *(l'événement)* | `moved` |
+| une unité est morte *(l'événement — `by` : qui l'a tuée)* | `killed` |
+| une unité a encaissé un coup *(l'événement — `left` : l'armure qui reste)* | `armorLost` |
+| les unités qui ont déjà bougé ce tour *(une liste sur `SideState`, vidée au début du tour — pas `moved`, qui est l'événement)* | `movedThisTurn` |
 | abandonner | `resign` · la raison : `RESIGNATION` |
 | refus *(l'action n'est pas acceptée, et c'est un événement)* | `refused` |
-| raison d'un refus *(un nom, jamais une phrase)* | `Refusal` — `matchIsOver` · `notYourTurn` · `unknownAction` · `unknownSide` |
+| raison d'un refus *(un nom, jamais une phrase)* | `Refusal` — `matchIsOver` · `notYourTurn` · `unknownAction` · `unknownSide` · `nothingToConsecrate` · `unknownColor` · `awaitingConsecration` · `notEnoughActivations` · `notYourUnit` · `alreadyMoved` · `outOfReach` · `squareIsControlled` · `nothingToAttack` · `heroIsNotATarget` |
 | issue *(qui a gagné, et pourquoi)* | `Outcome` · `winner` · `because` |
-| raison d'une fin de partie | `Reason` — `resignation`, et bientôt le mat et la mort du héros |
+| raison d'une fin de partie | `Reason` — `resignation` · `heroDied` *(frappé par l'autre héros, ou laissé en échec en fin de tour — 2.6)* · et bientôt le mat |
 | ce que `play` rend *(la partie d'après et les événements)* | `Played` |
 | partie terminée | `over` |
+| phase *(où en est le tour)* | `Phase` — `consecrating` *(un cristal attend sa couleur, rien d'autre ne passe)* · `free` *(le tour proprement dit)* |
+| créer une partie *(le tour 1 déjà commencé pour le camp qui ouvre)* | `newMatch(board, rules, start)` |
+| début de tour, première moitié *(les cristaux reviennent, un cristal est gagné, on attend la couleur)* | `beginTurn` |
+| début de tour, seconde moitié *(la pioche, l'échec annoncé, les activations)* | `finishTurnStart` |
+| ce qu'un camp a au départ *(son deck, et au besoin une main et des cristaux)* | `SideStart` |
+| ce qu'un camp possède *(cristaux, main, deck, activations)* | `SideState` |
+| les événements du début de tour | `crystalsReturned` · `crystalGained` · `consecrated` · `drew` · `deckEmpty` · `inCheck` |
 
 > ⚠️ **`play` a un seul sens : appliquer une action à une partie.** Tranché le 2026-09-12 à la story 2.1. Jouer une carte sera une **action** comme les autres, `playCard`, qui passera par `play` comme tout le reste. Avant cette date, le glossaire donnait `play` pour « jouer une carte » : c'est corrigé ci-dessus.
 
