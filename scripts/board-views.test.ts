@@ -46,17 +46,19 @@ describe('the views', () => {
       reach: ['d4', 'd4:pikeman@lower/move-2'],
       play: ['upper', 'resign', 'e1:king@lower/hero e8:queen@upper/hero'],
       escapes: ['d4', 'd4:hero@upper'],
+      homeZone: [UPPER],
+      setup: ['hero:d1', 'hero:e8'],
     };
 
-    // Every display draws the grid, except the one that tells what happened
-    // to a match — that one shows the position as a line, and a before and an
-    // after. Named here so that a new display has to say which kind it is.
-    const TELLS_A_STORY = new Set(['play']);
+    // Every display draws the grid, except the two that tell what happened
+    // to a match — those show the position as a line. Named here so that a
+    // new display has to say which kind it is.
+    const TELLS_A_STORY: Record<string, string> = { play: 'before: ', setup: 'position: ' };
 
     for (const [name, view] of Object.entries(VIEWS)) {
       const args = sample[name] ?? [];
       expect(args, `${name} is called with what it declares`).toHaveLength(view.takes);
-      expect(draw(name, args), name).toContain(TELLS_A_STORY.has(name) ? 'before: ' : 'a  b  c  d');
+      expect(draw(name, args), name).toContain(TELLS_A_STORY[name] ?? 'a  b  c  d');
     }
   });
 
@@ -446,6 +448,7 @@ const LEGEND: Record<string, [string[], string]> = {
   control: [['d4', 'd4:pikeman@lower/cross:1'], 'held by the unit on d4'],
   reach: [['d4', 'd4:pikeman@lower/move-2'], 'the unit on d4 can walk here'],
   escapes: [['d4', 'd4:hero@upper'], 'the hero on d4 may flee here'],
+  homeZone: [[UPPER], 'the upper camp deploys here'],
 };
 
 describe('the sentence a display puts in its legend', () => {
@@ -453,7 +456,7 @@ describe('the sentence a display puts in its legend', () => {
     // A display that answers yes or no about squares has a legend. Those that
     // do not — the grids of squares, and `play`, which tells a story instead —
     // say so by being absent, and this list is what makes that deliberate.
-    const withoutOne = ['numbers', 'names', 'set', 'neighbors', 'between', 'ray', 'play'];
+    const withoutOne = ['numbers', 'names', 'set', 'neighbors', 'between', 'ray', 'play', 'setup'];
 
     expect([...Object.keys(LEGEND), ...withoutOne].sort()).toEqual(Object.keys(VIEWS).sort());
   });
@@ -514,8 +517,8 @@ describe('the play view', () => {
         '',
         'before: turn 1 — lower to play, consecrating',
         'position: e1:king@lower/move-1/hero c2:pike@lower/cross:1/move-2 c4:orc@upper e8:queen@upper/move-1/hero',
-        'lower: crystals none + one to consecrate · hand 0 · deck 3 · activations 0',
-        'upper: crystals none · hand 0 · deck 3 · activations 0',
+        'lower: crystals none + one to consecrate · hand 0 · deck 6 · activations 0',
+        'upper: crystals none · hand 0 · deck 6 · activations 0',
         '',
         '> consecrate:white',
         'lower consecrates it white',
@@ -531,8 +534,8 @@ describe('the play view', () => {
         '',
         'after: turn 1 — lower to play',
         'position: e1:king@lower/move-1/hero c3:pike@lower/cross:1/move-2 e8:queen@upper/move-1/hero',
-        'lower: crystals white · hand 1 · deck 2 · activations 0',
-        'upper: crystals none · hand 0 · deck 3 · activations 0',
+        'lower: crystals white · hand 1 · deck 5 · activations 0',
+        'upper: crystals none · hand 0 · deck 6 · activations 0',
       ].join('\n'),
     );
   });
@@ -589,6 +592,66 @@ describe('the play view', () => {
 
   it('refuses a camp that is not one', () => {
     expect(() => draw('play', ['red', 'resign', FRESH])).toThrow('not a side: red (expected lower or upper)');
+  });
+});
+
+describe('the homeZone view', () => {
+  it('draws the two ranks at the camp’s own end — and only those', () => {
+    const lines = draw('homeZone', [LOWER]).split('\n');
+
+    expect(lines[0]).toBe('homeZone lower — where does the lower camp deploy?');
+    expect(lines.filter((line) => line.includes('×') && !line.includes('yes'))).toHaveLength(2); // the two ranks; the legend line is left out
+    expect(lines.some((line) => line.startsWith('position:'))).toBe(false); // no position was given, none is repeated
+    expect(lines.find((line) => line.startsWith(' 2'))).toBe(' 2   ×  ×  ×  ×  ×  ×  ×  ×');
+    expect(lines.find((line) => line.startsWith(' 7'))).toBe(' 7   .  .  .  .  .  .  .  .');
+  });
+});
+
+describe('the setup view', () => {
+  const LOWER_LINE = 'hero:d1 pikeman:c2 pikeman:e2 archer:b1:n scout:b2 +pavise -card-2';
+  const UPPER_LINE = 'hero:e8 pikeman:d7 ogre:f7';
+
+  it('tells what each camp did, who opens, and the match that begins — hands named', () => {
+    expect(draw('setup', [LOWER_LINE, UPPER_LINE])).toBe(
+      [
+        'setup — before turn one: what each camp bought, placed and kept',
+        '',
+        'lower: spends 11 of 18 generic crystals · keeps in hand pavise · puts back card-2',
+        'upper: spends 7 of 18 generic crystals · keeps in hand nothing · puts back nothing',
+        '',
+        'upper opens — kept 11 generic crystals against 7',
+        'upper gains a crystal — waiting for its colour',
+        '',
+        'turn 1 — upper to play, consecrating',
+        'position: b1:archer-1@lower/ray:4:n/move-1 d1:hero-lower@lower/move-1/hero b2:scout-1@lower/cross:1/move-3 c2:pikeman-1@lower/cross:1/move-1 e2:pikeman-2@lower/cross:1/move-1 d7:pikeman-3@upper/cross:1/move-1 f7:ogre-1@upper/star:1/armor-1 e8:hero-upper@upper/move-1/hero',
+        'lower: crystals none · hand 5 · deck 2 · activations 0',
+        'upper: crystals none + one to consecrate · hand 4 · deck 2 · activations 0',
+        'lower holds pavise, card-1, card-3, card-4, card-5 — deck card-6, card-2',
+        'upper holds card-7, card-8, card-9, card-10 — deck card-11, card-12',
+      ].join('\n'),
+    );
+  });
+
+  it('refuses a line it cannot read — before the engine sees it', () => {
+    expect(() => draw('setup', ['pikeman:c2', 'hero:e8'])).toThrow('lower has no hero: write hero:<square>, as in hero:d1');
+    expect(() => draw('setup', ['hero:d1 hero:d2', 'hero:e8'])).toThrow('lower writes hero twice');
+    expect(() => draw('setup', ['hero:d1:n', 'hero:e8'])).toThrow('hero takes no facing');
+    expect(() => draw('setup', ['hero:d1 foo', 'hero:e8'])).toThrow(
+      'cannot read "foo": expected hero:<square>, <card>:<square>[:<facing>], +<card> or -<card>',
+    );
+    expect(() => draw('setup', ['hero:d1 archer:b1:x', 'hero:e8'])).toThrow(
+      'not a direction: x (expected n, ne, e, se, s, sw, w, nw)',
+    );
+  });
+
+  it('hands the engine’s refusals on, word for word', () => {
+    expect(() => draw('setup', ['hero:d1 archer:b1', 'hero:e8'])).toThrow('archer on b1 needs a facing');
+    expect(() => draw('setup', ['hero:d1 +ghost', 'hero:e8'])).toThrow('lower buys ghost, a card the list does not know');
+    expect(() => draw('setup', ['hero:d1 -card-9', 'hero:e8'])).toThrow('lower puts back card-9, which is not in its opening hand');
+    expect(() => draw('setup', ['hero:d3', 'hero:e8'])).toThrow('lower places its hero on d3, outside its home zone');
+    expect(() => draw('setup', ['hero:d1 ogre:a1 ogre:b1 ogre:c1 ogre:d2', 'hero:e8'])).toThrow(
+      'lower spends 20 generic crystals of 18',
+    );
   });
 });
 

@@ -11,7 +11,8 @@
  */
 import { type Side, type Square } from '../board';
 import { type Action } from './action';
-import { type CardId, type Reason } from './match';
+import { type CardId } from '../cards';
+import { type Reason } from './match';
 import { type Color } from './rules';
 
 /**
@@ -79,6 +80,8 @@ export const MOVED = 'moved';
 export const KILLED = 'killed';
 export const ARMOR_LOST = 'armorLost';
 export const ACTIVATIONS_SPENT = 'activationsSpent';
+/** Before turn one: who opens, and the generic crystals each camp kept to bid for it (PRD 7.2). */
+export const INITIATIVE = 'initiative';
 
 export const EVENTS = Object.freeze([
   TURN_ENDED,
@@ -96,6 +99,7 @@ export const EVENTS = Object.freeze([
   KILLED,
   ARMOR_LOST,
   ACTIVATIONS_SPENT,
+  INITIATIVE,
 ] as const);
 export type EventType = (typeof EVENTS)[number];
 
@@ -127,4 +131,6 @@ export type Event =
       readonly by: string;
     }
   /** `count` went on this action; `left` is what the camp still has this turn. */
-  | { readonly type: typeof ACTIVATIONS_SPENT; readonly side: Side; readonly count: number; readonly left: number };
+  | { readonly type: typeof ACTIVATIONS_SPENT; readonly side: Side; readonly count: number; readonly left: number }
+  /** `side` opens; `kept` is what each camp had left of its generic crystals. */
+  | { readonly type: typeof INITIATIVE; readonly side: Side; readonly kept: Readonly<Record<Side, number>> };

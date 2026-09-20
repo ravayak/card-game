@@ -14,7 +14,7 @@ import { newMatch } from './turn';
  * game's: three activations a turn, so that "one more than the rules allow"
  * is not "three" by accident.
  */
-const RULES: Rules = { colors: ['red', 'blue'], crystalCap: 4, activationsPerTurn: 3 };
+const RULES: Rules = { colors: ['red', 'blue'], crystalCap: 4, activationsPerTurn: 3, genericCrystals: 7, handSize: 2, heroSpeed: 1 };
 const HEROES = 'e1:king@lower/move-1/hero e8:queen@upper/move-1/hero';
 const DECKS: Record<'lower' | 'upper', SideStart> = {
   lower: { deck: ['l1', 'l2', 'l3'] },

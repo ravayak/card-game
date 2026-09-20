@@ -25,6 +25,8 @@
   - [Jusqu'où une unité marche](#jusquoù-une-unité-marche--reach) — `reach`
   - [Où le héros peut fuir](#où-le-héros-peut-fuir--escapes) — `escapes`
   - [Jouer des actions sur une partie](#jouer-des-actions-sur-une-partie--play) — `play`
+  - [Où un camp déploie](#où-un-camp-déploie--homezone) — `homeZone`
+  - [Le déploiement, avant le tour 1](#le-déploiement-avant-le-tour-1--setup) — `setup`
   - [Tous les messages d'erreur](#tous-les-messages-derreur)
 - [À venir](#à-venir)
 
@@ -52,16 +54,18 @@
 | `npm run show-board ray <a> <b>` | La ligne entière passant par deux cases |
 | `npm run show-board occupied "<position>"` | Les cases où se tiennent des **unités** |
 | `npm run show-board movement <camp> "<position>"` | Ce qui **barre la route** à ce camp — `lower` ou `upper` |
+| `npm run show-board homeZone <camp>` | Les seize cases où ce camp **déploie** — ses deux rangées |
 | `npm run show-board sight "<position>"` | Ce qui **arrête un rayon** |
 | `npm run show-board coverage <case> <forme:portée[:orientation]> "<position>"` | Les cases qu'une forme **couvre** depuis cette case |
 | `npm run show-board control <case> "<position>"` | Les cases que l'**unité** posée là **contrôle**, terrain compris |
 | `npm run show-board reach <case> "<position>"` | Les cases où l'**unité** posée là peut **marcher**, avec ses points |
 | `npm run show-board escapes <case> "<position>"` | Les cases où le **héros** posé là peut **fuir**, et s'il est en échec |
 | `npm run show-board play <camp> <action[,action,…]> "<position>"` | Une **partie** qui commence sur cette position, des actions jouées **l'une après l'autre**, et tout ce qui s'est passé |
+| `npm run show-board setup "<camp bas>" "<camp haut>"` | Le **déploiement** : ce que chaque camp achète, pose, garde et remet — puis qui ouvre, et la partie qui commence |
 
 > Toutes celles qui se terminent par `"<position>"` prennent le plateau entre guillemets. Ce que c'est et comment ça s'écrit : **[Écrire une position](#écrire-une-position)**.
 
-Aucune commande n'accepte d'autre paramètre que ceux listés ci-dessus. Le premier argument de `show-board` dit **ce qu'on veut voir** — quatorze affichages possibles, détaillés [plus bas](#comment-la-commande-est-faite).
+Aucune commande n'accepte d'autre paramètre que ceux listés ci-dessus. Le premier argument de `show-board` dit **ce qu'on veut voir** — seize affichages possibles, détaillés [plus bas](#comment-la-commande-est-faite).
 
 **Passer des options :** `npm run <commande> -- <options>`. Le `--` sépare ce qui est pour npm de ce qui est pour la commande. Il est facultatif quand l'option ne commence pas par un tiret (`npm run show-board names` marche), mais **obligatoire dès qu'il y a un tiret** (`npm test -- -t "coins"`).
 
@@ -197,7 +201,7 @@ npm run typecheck:engine
 error TS2584: Cannot find name 'console'.
 ```
 
-Le moteur doit **renvoyer** une chaîne, jamais l'afficher — l'appelant décide quoi en faire. Si tu as besoin de déboguer, ajoute une fonction dans `packages/engine/src/board/text.ts` qui renvoie du texte, et affiche-la depuis `scripts/`.
+Le moteur doit **renvoyer** une chaîne, jamais l'afficher — celui qui s'en sert — l'écran de jeu, ou ici la commande — décide quoi en faire. Si tu as besoin de déboguer, ajoute une fonction dans `packages/engine/src/board/text.ts` qui renvoie du texte, et affiche-la depuis `scripts/`.
 
 `npm run typecheck` passerait sans rien dire dans ce cas : **c'est bien `typecheck:engine` qui tient la frontière.**
 
@@ -220,7 +224,7 @@ npm run show-board  occupied  "h5:hero@upper"
                     veut voir  qui changent selon le cas
 ```
 
-Il y a **quatorze affichages possibles** : `numbers`, `names`, `set`, `neighbors`, `between`, `ray`, `occupied`, `movement`, `sight`, `coverage`, `control`, `reach`, `escapes`, `play`. Sans rien préciser, on obtient `numbers`.
+Il y a **seize affichages possibles** : `numbers`, `names`, `set`, `neighbors`, `between`, `ray`, `occupied`, `movement`, `homeZone`, `sight`, `coverage`, `control`, `reach`, `escapes`, `play`, `setup`. Sans rien préciser, on obtient `numbers`.
 
 > ⚠️ **Dans ses messages, le programme appelle ça une « view ».** C'est le mot anglais pour *affichage*, et tu le verras dans les erreurs :
 >
@@ -862,7 +866,7 @@ Cinq actions existent, et c'est le moteur qui les nomme :
 
 Les règles du jeu qui s'y lisent : **une unité ne se déplace qu'une fois par tour** ; **une case contrôlée est un mur pour le héros, pas pour un minion** ; **une unité frappe là où elle contrôle, le héros frappe ce qui est à côté de lui** ; **un minion met le héros en échec, il ne le tue pas — seuls les héros se tuent**, et la partie s'arrête là.
 
-Les couleurs, le plafond de cristaux et le nombre d'activations sont **les réglages de la commande**, pas du moteur : `white`, `black`, `green` · 10 · 2. Les decks sont des cartes factices, `card-1` à `card-6`.
+Les couleurs, le plafond de cristaux et le nombre d'activations sont **les réglages de la commande**, pas du moteur : `white`, `black`, `green` · 10 · 2. Les decks sont des cartes factices : `card-1` à `card-6` pour le bas, `card-7` à `card-12` pour le haut.
 
 ```bash
 npm run show-board play lower consecrate:white,move:c2:c3,attack:c3:c4 "e1:king@lower/move-1/hero e8:queen@upper/move-1/hero c2:pike@lower/cross:1/move-2 c4:orc@upper"
@@ -875,8 +879,8 @@ play — what happens when lower plays consecrate:white,move:c2:c3,attack:c3:c4,
 
 before: turn 1 — lower to play, consecrating
 position: e1:king@lower/move-1/hero c2:pike@lower/cross:1/move-2 c4:orc@upper e8:queen@upper/move-1/hero
-lower: crystals none + one to consecrate · hand 0 · deck 3 · activations 0
-upper: crystals none · hand 0 · deck 3 · activations 0
+lower: crystals none + one to consecrate · hand 0 · deck 6 · activations 0
+upper: crystals none · hand 0 · deck 6 · activations 0
 
 > consecrate:white
 lower consecrates it white
@@ -892,8 +896,8 @@ lower spends 1 activation — 0 left
 
 after: turn 1 — lower to play
 position: e1:king@lower/move-1/hero c3:pike@lower/cross:1/move-2 e8:queen@upper/move-1/hero
-lower: crystals white · hand 1 · deck 2 · activations 0
-upper: crystals none · hand 0 · deck 3 · activations 0
+lower: crystals white · hand 1 · deck 5 · activations 0
+upper: crystals none · hand 0 · deck 6 · activations 0
 ```
 
 À lire de haut en bas : avant, le camp du bas **doit une couleur** *(`consecrating`, `+ one to consecrate`)* et n'a rien pioché. Il choisit blanc — et seulement alors il pioche, et reçoit ses deux activations. Le piquier marche d'une case *(il en avait deux, pour le même prix)*, puis tue l'orc sur c4 **sans y aller** : il est toujours en c3 dans l'état d'après. La ligne d'état d'un camp se lit : ses cristaux par couleur, puis sa main, son deck et ses activations.
@@ -909,16 +913,16 @@ play — what happens when lower plays endTurn, on a match about to start
 
 before: turn 1 — lower to play, consecrating
 position: e1:king@lower/move-1/hero e8:queen@upper/move-1/hero
-lower: crystals none + one to consecrate · hand 0 · deck 3 · activations 0
-upper: crystals none · hand 0 · deck 3 · activations 0
+lower: crystals none + one to consecrate · hand 0 · deck 6 · activations 0
+upper: crystals none · hand 0 · deck 6 · activations 0
 
 > endTurn
 refused endTurn by lower: lower still has a crystal to consecrate
 
 after: turn 1 — lower to play, consecrating
 position: e1:king@lower/move-1/hero e8:queen@upper/move-1/hero
-lower: crystals none + one to consecrate · hand 0 · deck 3 · activations 0
-upper: crystals none · hand 0 · deck 3 · activations 0
+lower: crystals none + one to consecrate · hand 0 · deck 6 · activations 0
+upper: crystals none · hand 0 · deck 6 · activations 0
 ```
 
 La commande sort en **code 0** : le moteur a répondu, et sa réponse est *non*. L'état d'après est identique à l'état d'avant — c'est la règle, un refus ne change rien. **Un refus au milieu d'une liste n'arrête pas la liste** : les actions suivantes se jouent sur la même partie.
@@ -943,7 +947,7 @@ Chacun sort en **code 1**, sauf mention contraire.
 
 | Ce qu'on tape | Le message |
 |---|---|
-| `npm run show-board zzz` | unknown view: zzz (expected numbers, names, set, neighbors, between, ray, occupied, movement, sight, control, reach, escapes, play, coverage) |
+| `npm run show-board zzz` | unknown view: zzz (expected numbers, names, set, neighbors, between, ray, occupied, movement, homeZone, sight, control, reach, escapes, play, setup, coverage) |
 | `npm run show-board names extra` | the "names" view takes 0 arguments, got 1 — for example: npm run show-board names |
 | `npm run show-board neighbors` | the "neighbors" view takes 1 argument, got 0 — for example: npm run show-board neighbors d4 |
 | `npm run show-board between h1` | the "between" view takes 2 arguments, got 1 — for example: npm run show-board between h1 h5 |
@@ -1002,6 +1006,19 @@ Chacun sort en **code 1**, sauf mention contraire.
 | `npm run show-board play lower move:e1 "e1:king@lower/hero e8:queen@upper/hero"` | move needs two squares after colons, as in move:c2:c3 |
 | `npm run show-board play lower attack:e1:e2:e3 "e1:king@lower/hero e8:queen@upper/hero"` | attack needs two squares after colons, as in attack:c2:c3 |
 | `npm run show-board play lower resign "e1:king@lower e8:queen@upper/hero"` | lower has no hero on this board: mark one unit with /hero |
+| `npm run show-board setup "pikeman:c2" "hero:e8"` | lower has no hero: write hero:<square>, as in hero:d1 |
+| `npm run show-board setup "hero:d1 hero:d2" "hero:e8"` | lower writes hero twice |
+| `npm run show-board setup "hero:d1:n" "hero:e8"` | hero takes no facing |
+| `npm run show-board setup "hero:d1 foo" "hero:e8"` | cannot read "foo": expected hero:<square>, <card>:<square>[:<facing>], +<card> or -<card> |
+| `npm run show-board setup "hero:d1 archer:b1:x" "hero:e8"` | not a direction: x (expected n, ne, e, se, s, sw, w, nw) |
+| `npm run show-board setup "hero:d1 archer:b1" "hero:e8"` | archer on b1 needs a facing |
+| `npm run show-board setup "hero:d1 pikeman:c2:n" "hero:e8"` | pikeman on c2 takes no facing |
+| `npm run show-board setup "hero:d1 +ghost" "hero:e8"` | lower buys ghost, a card the list does not know |
+| `npm run show-board setup "hero:d1 -card-9" "hero:e8"` | lower puts back card-9, which is not in its opening hand |
+| `npm run show-board setup "hero:d3" "hero:e8"` | lower places its hero on d3, outside its home zone |
+| `npm run show-board setup "hero:d1 pikeman:c3" "hero:e8"` | lower places pikeman on c3, outside its home zone |
+| `npm run show-board setup "hero:d1 ogre:a1 ogre:b1 ogre:c1 ogre:d2" "hero:e8"` | lower spends 20 generic crystals of 18 |
+| `npm run show-board setup "hero:d1 pikeman:d1" "hero:e8"` | square d1 already holds unit hero-lower: two units never share a square |
 
 ### Ce qu'une unité contrôle — `control`
 
@@ -1176,6 +1193,84 @@ escapes — where can the hero on h5 flee to? (he is CORNERED — nowhere to go,
 Trois unités de mêlée ferment les cinq cases de fuite **sans qu'aucune n'atteigne h5**. Le héros n'est pas en échec, mais il perd au coup suivant : il suffit d'ajouter une unité qui contrôle sa case. Le PRD §4.4 demande que ce soit annoncé aussi fort qu'un échec.
 
 > **Le mat, c'est ceci plus l'échec.** En échec et aucune case de fuite : mat *(`Docs/PRD.md` §4.3)*. Ce que le moteur ne sait pas encore faire est de le **prononcer** à la fin du tour de l'attaquant — c'est l'Epic 2, story 2.6.
+
+### Où un camp déploie — `homeZone`
+
+```bash
+npm run show-board homeZone <camp>
+```
+
+Les seize cases où un camp pose son armée avant le tour 1 : **les deux rangées de son bout du plateau** — 1 et 2 pour `lower`, 7 et 8 pour `upper` *(`Docs/PRD.md` §3, « camp bas » et « camp haut »)*. Ce n'est pas une moitié de plateau : le milieu n'appartient à personne.
+
+```bash
+npm run show-board homeZone upper
+```
+
+Affiche :
+
+```
+homeZone upper — where does the upper camp deploy?
+
+     a  b  c  d  e  f  g  h
+ 8   ×  ×  ×  ×  ×  ×  ×  ×
+ 7   ×  ×  ×  ×  ×  ×  ×  ×
+ 6   .  .  .  .  .  .  .  .
+ 5   .  .  .  .  .  .  .  .
+ 4   .  .  .  .  .  .  .  .
+ 3   .  .  .  .  .  .  .  .
+ 2   .  .  .  .  .  .  .  .
+ 1   .  .  .  .  .  .  .  .
+
+  ×  yes — the upper camp deploys here
+  .  no — the square is empty
+```
+
+### Le déploiement, avant le tour 1 — `setup`
+
+```bash
+npm run show-board setup "<camp bas>" "<camp haut>"
+```
+
+Avant le tour 1, chaque camp **achète** des cartes communes avec ses cristaux gris, **pose** celles qu'il veut dans son camp avec son héros, **garde** les autres en main, **pioche** sa main de départ et **remet** celles qui ne lui conviennent pas — sans voir l'autre. Le moteur vérifie tout, donne **l'initiative au camp qui a gardé le plus de cristaux**, et fabrique la partie *(`Docs/PRD.md` §7.1 à §7.3)*.
+
+Chaque camp s'écrit sur une ligne, **une carte par mot** :
+
+| Le mot | Ce qu'il veut dire |
+|---|---|
+| `hero:d1` | le héros, en d1 — obligatoire, une fois |
+| `pikeman:c2` | une carte achetée **et posée** en c2 |
+| `archer:b1:n` | la même chose, avec son orientation — obligatoire pour un rayon, refusée pour le reste |
+| `+pavise` | une carte achetée **et gardée en main** |
+| `-card-2` | une carte de la main de départ **remise sous le deck** |
+
+Les cartes, leurs prix, les decks et les réglages sont **ceux de la commande**, factices : `pikeman` 2 · `archer` 3 · `scout` 2 · `pavise` 2 · `ogre` 5, sur un stock de 18 cristaux gris ; des decks de six cartes, `card-1` à `card-6` pour le bas, `card-7` à `card-12` pour le haut ; une main de départ de 4.
+
+```bash
+npm run show-board setup "hero:d1 pikeman:c2 pikeman:e2 archer:b1:n scout:b2 +pavise -card-2" "hero:e8 pikeman:d7 ogre:f7"
+```
+
+Affiche :
+
+```
+setup — before turn one: what each camp bought, placed and kept
+
+lower: spends 11 of 18 generic crystals · keeps in hand pavise · puts back card-2
+upper: spends 7 of 18 generic crystals · keeps in hand nothing · puts back nothing
+
+upper opens — kept 11 generic crystals against 7
+upper gains a crystal — waiting for its colour
+
+turn 1 — upper to play, consecrating
+position: b1:archer-1@lower/ray:4:n/move-1 d1:hero-lower@lower/move-1/hero b2:scout-1@lower/cross:1/move-3 c2:pikeman-1@lower/cross:1/move-1 e2:pikeman-2@lower/cross:1/move-1 d7:pikeman-3@upper/cross:1/move-1 f7:ogre-1@upper/star:1/armor-1 e8:hero-upper@upper/move-1/hero
+lower: crystals none · hand 5 · deck 2 · activations 0
+upper: crystals none + one to consecrate · hand 4 · deck 2 · activations 0
+lower holds pavise, card-1, card-3, card-4, card-5 — deck card-6, card-2
+upper holds card-7, card-8, card-9, card-10 — deck card-11, card-12
+```
+
+À lire de haut en bas. Le bas a dépensé 11 et gardé 7 ; le haut a dépensé 7 et gardé 11 : **le haut ouvre**, et c'est lui qui doit une couleur. Les unités posées portent ce que leur carte dit — le piquier sa croix et sa vitesse, l'ogre son étoile et son armure — et un numéro, parce que deux piquiers sont deux pièces : `pikeman-1`, `pikeman-2`, `pikeman-3` sur tout le plateau. Le bas a remis `card-2` : elle est **sous** son deck, il a pioché `card-5` à la place, et sa main compte le Pavois gardé. Le héros marche d'une case, `move-1`, comme le réglage le dit.
+
+**Ce qui est refusé l'est en entier** — on ne commence pas une partie à moitié posée — et sort en **code 1** avec la raison : acheter au-delà du stock, poser une carte qu'on n'a pas achetée, poser hors de son camp ou sur une case prise, un rayon sans orientation, remettre une carte qui n'est pas dans la main de départ *(voir le tableau des erreurs)*.
 
 ---
 

@@ -9,6 +9,7 @@ export {
   MOVEMENT_BLOCKS,
   SIDES,
   LOWER,
+  homeZone,
   opposing,
   type MovementBlock,
   type Side,

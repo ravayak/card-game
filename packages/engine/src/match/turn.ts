@@ -37,17 +37,24 @@ export type Played = { readonly match: Match; readonly events: readonly Event[] 
  * A match about to start on that board: turn one, and the opening camp's turn
  * already begun — its first crystal gained and waiting for a colour.
  *
- * Both camps need a hero on the board: without one there is nobody to put in
- * check, and the whole game is about him.
+ * `opening` is the camp that won the initiative (`setup`); left out, the lower
+ * camp opens, as at a tie. Both camps need a hero on the board: without one
+ * there is nobody to put in check, and the whole game is about him.
  */
-export function newMatch(board: Board, rules: Rules, start: Readonly<Record<Side, SideStart>>): Played {
+export function newMatch(
+  board: Board,
+  rules: Rules,
+  start: Readonly<Record<Side, SideStart>>,
+  opening: Side = OPENING_SIDE,
+): Played {
   assertRules(rules);
-  heroOf(board, OPENING_SIDE);
-  heroOf(board, opposing(OPENING_SIDE));
+  heroOf(board, opening);
+  heroOf(board, opposing(opening));
 
   const match: Match = {
     board,
-    toPlay: OPENING_SIDE,
+    toPlay: opening,
+    opening,
     turn: FIRST_TURN,
     phase: FREE,
     sides: {
@@ -57,7 +64,7 @@ export function newMatch(board: Board, rules: Rules, start: Readonly<Record<Side
     rules,
   };
 
-  return beginTurn(match, OPENING_SIDE);
+  return beginTurn(match, opening);
 }
 
 /** Steps 1 and 2. Ends in `consecrating` under the cap, or goes straight on. */

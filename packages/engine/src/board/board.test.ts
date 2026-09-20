@@ -14,6 +14,7 @@ import {
   type Unit,
   LOWER,
   barredSides,
+  homeZone,
   movementMasks,
   opposing,
   sightMask,
@@ -44,6 +45,19 @@ describe('sides', () => {
     expect(opposing(LOWER)).toBe(UPPER);
     expect(opposing(UPPER)).toBe(LOWER);
     for (const side of SIDES) expect(opposing(opposing(side))).toBe(side);
+  });
+
+  it('each deploys on the two ranks at its own end — sixteen squares, and the two never touch', () => {
+    expect(names(homeZone(LOWER))).toEqual([
+      'a1', 'b1', 'c1', 'd1', 'e1', 'f1', 'g1', 'h1',
+      'a2', 'b2', 'c2', 'd2', 'e2', 'f2', 'g2', 'h2',
+    ]);
+    expect(names(homeZone(UPPER))).toEqual([
+      'a7', 'b7', 'c7', 'd7', 'e7', 'f7', 'g7', 'h7',
+      'a8', 'b8', 'c8', 'd8', 'e8', 'f8', 'g8', 'h8',
+    ]);
+    expect(homeZone(LOWER).intersect(homeZone(UPPER)).isEmpty()).toBe(true);
+    expect(homeZone(LOWER).has(s('d3'))).toBe(false); // the middle belongs to nobody
   });
 });
 

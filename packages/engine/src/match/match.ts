@@ -7,18 +7,17 @@
  * can read.
  */
 import { type Board, LOWER, type Side } from '../board';
+import { type CardId } from '../cards';
 import { type Color, type Rules } from './rules';
 
 /** Turns are numbered from one, and one turn is both camps having played. */
 export const FIRST_TURN = 1;
 
 /**
- * The camp that opens a match, and opens every numbered turn after it.
- *
- * The PRD does not state it as a rule. Its sample game does it, though (PRD 11:
- * A stands on d1, so A is the lower camp, and "turn 4 — A moves… B has his
- * whole turn to answer"). Named here so that changing it is one line, not a
- * hunt.
+ * The camp that opens when nobody has won the initiative: the tie of the bid
+ * (PRD 7.2, settled 2026-09-20 — the camp that kept the most grey crystals
+ * opens; at a tie, the lower camp), and the default of every match made
+ * without a bid. Which camp actually opens a given match is `Match.opening`.
  */
 export const OPENING_SIDE: Side = LOWER;
 
@@ -53,9 +52,6 @@ export const FREE = 'free';
 export const PHASES = Object.freeze([CONSECRATING, FREE] as const);
 export type Phase = (typeof PHASES)[number];
 
-/** A card the engine moves around without reading: Epic 3 gives it a meaning. */
-export type CardId = string;
-
 /**
  * A camp's crystals. Each one is its colour, and nothing else: counting is the
  * length, paying is taking some out. What was spent this turn comes back at the
@@ -86,7 +82,9 @@ export type Match = {
   readonly board: Board;
   /** Whose move it is. */
   readonly toPlay: Side;
-  /** Goes up when `OPENING_SIDE` gets the move back, not at every hand-over. */
+  /** The camp that opened, and opens every numbered turn: the one that won the initiative. */
+  readonly opening: Side;
+  /** Goes up when `opening` gets the move back, not at every hand-over. */
   readonly turn: number;
   readonly phase: Phase;
   readonly sides: Readonly<Record<Side, SideState>>;

@@ -18,6 +18,14 @@ export type Rules = {
   readonly crystalCap: number;
   /** How many activations a camp gets each turn — PRD 8.2 says 2. */
   readonly activationsPerTurn: number;
+  /** The generic (grey) crystals each camp spends on its army before turn one — PRD 7.2 says 18, to be tuned. */
+  readonly genericCrystals: number;
+  /** How many cards of its deck a camp starts with — PRD 7.3 says 4. */
+  readonly handSize: number;
+  /** How far a hero walks for one activation — PRD 5 says one square. */
+  readonly heroSpeed: number;
+  /** How many units a camp may field at once, hero included — PRD 6: not settled; absent means no cap. */
+  readonly unitCap?: number;
 };
 
 /** Rules that cannot be played with are a mistake of the caller, not a refusal. */
@@ -31,9 +39,16 @@ export function assertRules(rules: Rules): void {
   for (const [name, value] of [
     ['crystalCap', rules.crystalCap],
     ['activationsPerTurn', rules.activationsPerTurn],
+    ['genericCrystals', rules.genericCrystals],
+    ['handSize', rules.handSize],
+    ['heroSpeed', rules.heroSpeed],
   ] as const) {
     if (!Number.isInteger(value) || value < 0) {
       throw new RangeError(`rules.${name} is ${value}: expected a whole number, zero or more`);
     }
+  }
+  // A cap that leaves no room for the hero is not a cap, it is a match nobody can start.
+  if (rules.unitCap !== undefined && (!Number.isInteger(rules.unitCap) || rules.unitCap < 1)) {
+    throw new RangeError(`rules.unitCap is ${rules.unitCap}: expected a whole number, one or more — or nothing, for no cap`);
   }
 }

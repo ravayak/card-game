@@ -1,0 +1,52 @@
+/**
+ * What the engine knows of a card — which is very little, on purpose.
+ *
+ * A card has an id, a **cost by colour** (ADR-17: `{ generic: 3 }` for a grey
+ * card, payable with any three crystals; `{ white: 4 }` for a white one, four
+ * white crystals and nothing else) on the one scale every card shares (PRD 6.3,
+ * settled 2026-09-20: one to ten in all), and the unit it puts on the board.
+ * Nothing else yet: effects and targets are Epic 3, and they will be added to
+ * this type, not around it.
+ *
+ * The engine never holds a list of cards. It is handed one, match by match,
+ * the way it is handed the rules (ADR-04).
+ */
+import { type Coverage } from '../board';
+
+export type CardId = string;
+
+/** The "colour" of a cost any crystal may pay — the grey of the common cards (ADR-17). */
+export const GENERIC = 'generic';
+
+/**
+ * How many crystals of each colour a card asks for. The keys are colours the
+ * rules list, or `generic`; a coloured cost has no generic part (ADR-17).
+ */
+export type Cost = Readonly<Record<string, number>>;
+
+/**
+ * The unit a card puts down, as printed — without a facing: that is chosen
+ * when the unit is placed, because it depends on where it stands. An empty
+ * object is a body that reaches nothing and does not move: the Pavise.
+ */
+export type UnitTemplate = {
+  readonly coverage?: Omit<Coverage, 'facing'>;
+  readonly speed?: number;
+  readonly armor?: number;
+};
+
+export type Card = {
+  readonly id: CardId;
+  readonly cost: Cost;
+  readonly unit: UnitTemplate;
+};
+
+/** The card with that id, or nothing — the engine is handed the list, it does not own one. */
+export function cardCalled(id: CardId, cards: readonly Card[]): Card | undefined {
+  return cards.find((card) => card.id === id);
+}
+
+/** All the crystals a card asks for, whatever their colour — what the grey stock pays at setup. */
+export function totalCost(card: Card): number {
+  return Object.values(card.cost).reduce((sum, count) => sum + count, 0);
+}

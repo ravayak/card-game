@@ -7,7 +7,7 @@ import { play } from './play';
 import { renderEvents, renderMatch } from './text';
 import { newMatch } from './turn';
 
-const RULES = { colors: ['red', 'blue'], crystalCap: 4, activationsPerTurn: 3 };
+const RULES = { colors: ['red', 'blue'], crystalCap: 4, activationsPerTurn: 3, genericCrystals: 7, handSize: 2, heroSpeed: 1 };
 const BOARD = 'e1:king@lower/hero e8:queen@upper/hero';
 const DECKS = { lower: { deck: ['l1', 'l2'] }, upper: { deck: ['u1'] } };
 
@@ -71,6 +71,7 @@ describe('events, written out', () => {
       event({ type: 'armorLost', side: 'lower', id: 'ogre', square: squareFromName('d4'), left: 1, by: 'pike' }),
       event({ type: 'activationsSpent', side: 'upper', count: 2, left: 0 }),
       event({ type: 'activationsSpent', side: 'upper', count: 1, left: 2 }),
+      event({ type: 'initiative', side: 'upper', kept: { lower: 7, upper: 12 } }),
       event({ type: 'resigned', side: 'upper' }),
       event({ type: 'matchOver', winner: 'lower', because: 'resignation' }),
       event({ type: 'refused', action: { type: 'endTurn', by: 'upper' }, because: 'notYourTurn' }),
@@ -91,6 +92,7 @@ describe('events, written out', () => {
       'pike strikes ogre on d4 — 1 armor left',
       'upper spends 2 activations — 0 left',
       'upper spends 1 activation — 2 left',
+      'upper opens — kept 12 generic crystals against 7',
       'upper resigned',
       'over — lower wins by resignation',
       'refused endTurn by upper: it is not upper to play',

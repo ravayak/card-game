@@ -3,12 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { type Rules, assertRules } from './rules';
 
 /** Not the game's numbers, on purpose — see the note at the top of play.test.ts. */
-const RULES: Rules = { colors: ['red', 'blue'], crystalCap: 4, activationsPerTurn: 3 };
+const RULES: Rules = { colors: ['red', 'blue'], crystalCap: 4, activationsPerTurn: 3, genericCrystals: 7, handSize: 2, heroSpeed: 1 };
 
 describe('rules a match can be played with', () => {
-  it('pass — and so do a single colour, a cap of zero, and no activations at all', () => {
+  it('pass — and so do a single colour, zeros everywhere, and a unit cap of one', () => {
     expect(() => assertRules(RULES)).not.toThrow();
-    expect(() => assertRules({ colors: ['red'], crystalCap: 0, activationsPerTurn: 0 })).not.toThrow();
+    expect(() =>
+      assertRules({ colors: ['red'], crystalCap: 0, activationsPerTurn: 0, genericCrystals: 0, handSize: 0, heroSpeed: 0 }),
+    ).not.toThrow();
+    expect(() => assertRules({ ...RULES, unitCap: 1 })).not.toThrow();
   });
 
   it('need at least one colour', () => {
@@ -23,18 +26,29 @@ describe('rules a match can be played with', () => {
     );
   });
 
-  it('take a whole number, zero or more, for the cap and for the activations', () => {
+  it('take a whole number, zero or more, for every count', () => {
     for (const [wrong, written] of [
       [-1, '-1'],
       [1.5, '1.5'],
       [Number.NaN, 'NaN'],
       [Number.POSITIVE_INFINITY, 'Infinity'],
     ] as const) {
-      expect(() => assertRules({ ...RULES, crystalCap: wrong }), written).toThrow(
-        new RangeError(`rules.crystalCap is ${written}: expected a whole number, zero or more`),
-      );
-      expect(() => assertRules({ ...RULES, activationsPerTurn: wrong }), written).toThrow(
-        new RangeError(`rules.activationsPerTurn is ${written}: expected a whole number, zero or more`),
+      for (const name of ['crystalCap', 'activationsPerTurn', 'genericCrystals', 'handSize', 'heroSpeed'] as const) {
+        expect(() => assertRules({ ...RULES, [name]: wrong }), `${name} ${written}`).toThrow(
+          new RangeError(`rules.${name} is ${written}: expected a whole number, zero or more`),
+        );
+      }
+    }
+  });
+
+  it('take a unit cap of one or more, or none at all — zero would leave no room for the hero', () => {
+    for (const [wrong, written] of [
+      [0, '0'],
+      [-1, '-1'],
+      [2.5, '2.5'],
+    ] as const) {
+      expect(() => assertRules({ ...RULES, unitCap: wrong }), written).toThrow(
+        new RangeError(`rules.unitCap is ${written}: expected a whole number, one or more — or nothing, for no cap`),
       );
     }
   });

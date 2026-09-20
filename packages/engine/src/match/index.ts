@@ -13,6 +13,7 @@ export {
   type Event,
   type EventType,
   HERO_IS_NOT_A_TARGET,
+  INITIATIVE,
   IN_CHECK,
   KILLED,
   MATCH_IS_OVER,
@@ -37,7 +38,6 @@ export {
 } from './event';
 export {
   CONSECRATING,
-  type CardId,
   type Crystals,
   FIRST_TURN,
   FREE,
@@ -56,4 +56,5 @@ export {
 export { play } from './play';
 export { type Color, type Rules, assertRules } from './rules';
 export { renderEvents, renderMatch } from './text';
+export { type Deployment, type PlacedCard, setup } from './setup';
 export { type Played, newMatch } from './turn';

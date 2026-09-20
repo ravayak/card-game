@@ -13,7 +13,7 @@
  * cannot drift out of step (ADR-02).
  */
 import type { Coverage } from './coverage';
-import { SQUARE_COUNT, type Square, isSquare, squareName } from './square';
+import { FILE_COUNT, RANK_COUNT, SQUARE_COUNT, type Square, isSquare, squareName, squareOf } from './square';
 import { SquareSet } from './square-set';
 
 // ------------------------------------------------------------------ the sides
@@ -38,6 +38,27 @@ export type Side = (typeof SIDES)[number];
 
 export function opposing(side: Side): Side {
   return side === LOWER ? UPPER : LOWER;
+}
+
+/**
+ * How many ranks deep a camp's own end of the board goes: ranks 1-2, ranks 7-8
+ * (PRD 3). Geometry, like the eight files — not a setting: a deeper zone would
+ * be another board, not another rule.
+ */
+const HOME_ZONE_DEPTH = 2;
+
+/**
+ * The squares a camp deploys on — its "camp" in the PRD's second sense (§3):
+ * the two ranks at its own end, sixteen squares. Not a half of the board; the
+ * middle belongs to nobody.
+ */
+export function homeZone(side: Side): SquareSet {
+  const squares: Square[] = [];
+  for (let depth = 0; depth < HOME_ZONE_DEPTH; depth += 1) {
+    const rank = side === LOWER ? depth : RANK_COUNT - 1 - depth;
+    for (let file = 0; file < FILE_COUNT; file += 1) squares.push(squareOf(file, rank));
+  }
+  return SquareSet.of(...squares);
 }
 
 // ---------------------------------------------------------------- the terrain

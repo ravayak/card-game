@@ -2,7 +2,7 @@
  * Reading a match, and what it said, by eye. Same purpose as `board/text.ts`:
  * text comes back, the caller prints it.
  */
-import { SIDES, type Side, renderPosition, squareName } from '../board';
+import { SIDES, type Side, opposing, renderPosition, squareName } from '../board';
 import { ATTACK, type Action, CONSECRATE, MOVE } from './action';
 import {
   ACTIVATIONS_SPENT,
@@ -16,6 +16,7 @@ import {
   DREW,
   type Event,
   HERO_IS_NOT_A_TARGET,
+  INITIATIVE,
   IN_CHECK,
   KILLED,
   MATCH_IS_OVER,
@@ -115,6 +116,8 @@ function renderEvent(event: Event): string {
       return `${event.by} strikes ${event.id} on ${squareName(event.square)} — ${event.left} armor left`;
     case ACTIVATIONS_SPENT:
       return `${event.side} spends ${event.count} activation${event.count === 1 ? '' : 's'} — ${event.left} left`;
+    case INITIATIVE:
+      return `${event.side} opens — kept ${event.kept[event.side]} generic crystals against ${event.kept[opposing(event.side)]}`;
   }
 }
 

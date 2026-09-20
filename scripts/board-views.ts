@@ -11,13 +11,19 @@ import {
   ATTACK,
   MOVE,
   type Action,
+  Board,
+  type Card,
   CONSECRATE,
+  type Deployment,
+  DIRECTIONS,
+  GENERIC,
+  type Direction,
   LOWER,
   UPPER,
   allSquares,
   between,
-  type Board,
   controlOf,
+  homeZone,
   escapesOf,
   isCornered,
   isInCheck,
@@ -36,12 +42,14 @@ import {
   renderPosition,
   renderSquareNumbers,
   renderSquareSet,
+  setup,
   type Side,
   SIDES,
   type Square,
   squareFromName,
   squareName,
   SquareSet,
+  totalCost,
 } from '@card/engine';
 
 /** The square a view was asked about, told apart from the squares it answers. */
@@ -119,6 +127,19 @@ export const VIEWS = {
         `the ${asked} camp cannot walk onto this square`,
         board,
         board.blocksMovement(asked),
+      );
+    },
+  },
+  homeZone: {
+    takes: 1,
+    example: ['homeZone', 'upper'],
+    draw: (camp: string) => {
+      const asked = side(camp);
+      return drawn(
+        `homeZone ${asked} — where does the ${asked} camp deploy?`,
+        `the ${asked} camp deploys here`,
+        Board.empty(),
+        homeZone(asked),
       );
     },
   },
@@ -224,6 +245,34 @@ export const VIEWS = {
       return lines.join('\n');
     },
   },
+  setup: {
+    takes: 2,
+    example: ['setup', 'hero:d1 pikeman:c2 pikeman:e2 archer:b1:n scout:b2 +pavise -card-2', 'hero:e8 pikeman:d7 ogre:f7'],
+    draw: (lower: string, upper: string) => {
+      // Before turn one: each camp on one line, a card per word — `hero:d1`,
+      // `<card>:<square>[:<facing>]` for what is placed, `+<card>` for what is
+      // bought and kept in hand, `-<card>` for what is put back at the mulligan.
+      // The cards, their costs and the decks are the script's own, like the rules.
+      const choices = { [LOWER]: deploymentOf(lower, LOWER), [UPPER]: deploymentOf(upper, UPPER) };
+      const { match, events } = setup(DEMO_RULES, DEMO_CARDS, choices);
+
+      return [
+        'setup — before turn one: what each camp bought, placed and kept',
+        '',
+        ...SIDES.map((camp) => `${camp}: ${describeDeployment(choices[camp])}`),
+        '',
+        renderEvents(events),
+        '',
+        renderMatch(match),
+        // The match counts the cards; a development tool may name them — the
+        // mulligan cannot be checked otherwise.
+        ...SIDES.map(
+          (camp) =>
+            `${camp} holds ${match.sides[camp].hand.join(', ')} — deck ${match.sides[camp].deck.join(', ')}`,
+        ),
+      ].join('\n');
+    },
+  },
   coverage: {
     takes: 3,
     example: ['coverage', 'h2', 'ray:4:n', 'h5:hero@upper f5:melee@lower h2:archer@lower'],
@@ -304,7 +353,11 @@ function drawn(question: string, yes: string, board: Board, answer: SquareSet, .
     })
     .join('\n');
 
-  return `${question}\n\nposition: ${renderPosition(board)}\n\n${grid}\n\n${legend}`;
+  // A display that was given no position — `homeZone` — has none to repeat.
+  const position = renderPosition(board);
+  const heading = position.length === 0 ? question : `${question}\n\nposition: ${position}`;
+
+  return `${heading}\n\n${grid}\n\n${legend}`;
 }
 
 /** The set, with the squares it was asked about shown as ⊙ rather than ×. */
@@ -317,11 +370,83 @@ function mark(set: SquareSet, ...asked: Square[]): string {
  * the engine is handed these numbers, it does not know them (ADR-04). The decks
  * are placeholders: a card is an id the engine moves without reading.
  */
-const DEMO_RULES = { colors: ['white', 'black', 'green'], crystalCap: 10, activationsPerTurn: 2 };
-const DEMO_START = {
-  [LOWER]: { deck: ['card-1', 'card-2', 'card-3'] },
-  [UPPER]: { deck: ['card-4', 'card-5', 'card-6'] },
+const DEMO_RULES = { colors: ['white', 'black', 'green'], crystalCap: 10, activationsPerTurn: 2, genericCrystals: 18, handSize: 4, heroSpeed: 1 };
+const DEMO_DECKS: Readonly<Record<Side, readonly string[]>> = {
+  [LOWER]: ['card-1', 'card-2', 'card-3', 'card-4', 'card-5', 'card-6'],
+  [UPPER]: ['card-7', 'card-8', 'card-9', 'card-10', 'card-11', 'card-12'],
 };
+const DEMO_START = {
+  [LOWER]: { deck: DEMO_DECKS[LOWER] },
+  [UPPER]: { deck: DEMO_DECKS[UPPER] },
+};
+/** Five cards to deploy with, priced by colour on the one scale (ADR-17) — made up, like everything above. */
+const DEMO_CARDS: readonly Card[] = [
+  { id: 'pikeman', cost: { [GENERIC]: 2 }, unit: { coverage: { shape: 'cross', range: 1 }, speed: 1 } },
+  { id: 'archer', cost: { [GENERIC]: 3 }, unit: { coverage: { shape: 'ray', range: 4 }, speed: 1 } },
+  { id: 'scout', cost: { [GENERIC]: 2 }, unit: { coverage: { shape: 'cross', range: 1 }, speed: 3 } },
+  { id: 'pavise', cost: { [GENERIC]: 2 }, unit: {} },
+  { id: 'ogre', cost: { [GENERIC]: 5 }, unit: { coverage: { shape: 'star', range: 1 }, armor: 1 } },
+];
+
+const HERO_WORD = 'hero';
+const KEPT_MARK = '+';
+const PUT_BACK_MARK = '-';
+
+/** One camp's line of the setup display, read word by word. */
+function deploymentOf(line: string, camp: Side): Deployment {
+  let hero: Deployment['hero'] | undefined;
+  const bought: string[] = [];
+  const placed: Deployment['placed'][number][] = [];
+  const putBack: string[] = [];
+
+  for (const word of line.trim().split(/\s+/).filter((w) => w.length > 0)) {
+    if (word.startsWith(KEPT_MARK)) {
+      bought.push(word.slice(KEPT_MARK.length));
+    } else if (word.startsWith(PUT_BACK_MARK)) {
+      putBack.push(word.slice(PUT_BACK_MARK.length));
+    } else {
+      const [card, at, facing, ...extra] = word.split(':');
+      if (card === undefined || at === undefined || extra.length > 0) {
+        throw new Error(
+          `cannot read "${word}": expected ${HERO_WORD}:<square>, <card>:<square>[:<facing>], ${KEPT_MARK}<card> or ${PUT_BACK_MARK}<card>`,
+        );
+      }
+      if (card === HERO_WORD) {
+        if (hero !== undefined) throw new Error(`${camp} writes ${HERO_WORD} twice`);
+        if (facing !== undefined) throw new Error(`${HERO_WORD} takes no facing`);
+        hero = { id: `${HERO_WORD}-${camp}`, square: square(at) };
+      } else {
+        bought.push(card);
+        placed.push({ card, square: square(at), ...(facing === undefined ? {} : { facing: direction(facing) }) });
+      }
+    }
+  }
+  if (hero === undefined) throw new Error(`${camp} has no ${HERO_WORD}: write ${HERO_WORD}:<square>, as in ${HERO_WORD}:d1`);
+
+  return { hero, bought, placed, deck: DEMO_DECKS[camp], putBack };
+}
+
+/**
+ * What a camp spent and kept, from its own choices — the engine says the rest.
+ * Called after `setup` accepted them, so every card is known: the cost of a
+ * card is the sum of the costs of the cards with its id, which is one card.
+ */
+function describeDeployment(camp: Deployment): string {
+  const costOf = (id: string): number => DEMO_CARDS.filter((card) => card.id === id).reduce((sum, card) => sum + totalCost(card), 0);
+  const spent = camp.bought.reduce((sum, id) => sum + costOf(id), 0);
+  const inHand = [...camp.bought];
+  for (const { card } of camp.placed) inHand.splice(inHand.indexOf(card), 1);
+  const kept = inHand.length === 0 ? 'nothing' : inHand.join(', ');
+  const back = camp.putBack.length === 0 ? 'nothing' : camp.putBack.join(', ');
+
+  return `spends ${spent} of ${DEMO_RULES.genericCrystals} generic crystals · keeps in hand ${kept} · puts back ${back}`;
+}
+
+function direction(name: string): Direction {
+  const value = name as Direction;
+  if (!DIRECTIONS.includes(value)) throw new Error(`not a direction: ${name} (expected ${DIRECTIONS.join(', ')})`);
+  return value;
+}
 
 /** Several actions in one argument: `consecrate:white,move:c2:c3`. */
 const ACTION_SEPARATOR = ',';

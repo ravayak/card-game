@@ -29,7 +29,7 @@ import {
   UNKNOWN_COLOR,
   UNKNOWN_SIDE,
 } from './event';
-import { CONSECRATING, type Match, OPENING_SIDE, RESIGNATION } from './match';
+import { CONSECRATING, type Match, RESIGNATION } from './match';
 import { type Played, beginTurn, finishTurnStart, withSide } from './turn';
 
 export function play(match: Match, action: Action): Played {
@@ -50,7 +50,7 @@ export function play(match: Match, action: Action): Played {
       const next = opposing(match.toPlay);
       // One turn is both camps having played, so the number moves on when the
       // opening camp gets the move back — not at every hand-over.
-      const turn = next === OPENING_SIDE ? match.turn + 1 : match.turn;
+      const turn = next === match.opening ? match.turn + 1 : match.turn;
       const begun = beginTurn({ ...match, toPlay: next, turn }, next);
 
       return {
