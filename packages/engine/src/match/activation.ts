@@ -17,6 +17,10 @@
  * goes — or loses a blow of armour. A minion never kills the hero, it puts him
  * in check; only a hero kills a hero, and the match ends there.
  *
+ * The hero's class changes his step through **hooks** (`classes/`), never
+ * through his name: the Thief steps onto a friend and the two swap, the
+ * Warrior may end on a held square — and stays in check there (PRD 5.1).
+ *
  * Each function answers a refusal's name, or the match after the action. The
  * caller (`play`) turns the name into the event.
  */
@@ -31,6 +35,7 @@ import {
   neighbors,
   reachableFrom,
 } from '../board';
+import { hooksOf } from '../classes';
 import { type ATTACK, type Action, type MOVE } from './action';
 import {
   ACTIVATIONS_SPENT,
@@ -47,6 +52,7 @@ import {
   OUT_OF_REACH,
   type Refusal,
   SQUARE_IS_CONTROLLED,
+  SWAPPED,
 } from './event';
 import { HERO_DIED, type Match } from './match';
 import { type Played, withSide } from './turn';
@@ -80,11 +86,21 @@ export function move(match: Match, action: Move): Played | Refusal {
   // One step away, free, and not barred for this camp — where a dear square
   // may still be taken alone. `escapesOf` starts from the same set and takes
   // away what the enemy controls, which is why the two are compared.
-  const steps = neighbors(action.from).minus(board.blocksMovement(unit.side));
+  const around = neighbors(action.from);
+  const steps = around.minus(board.blocksMovement(unit.side));
+  // The friend the hero would trade places with — only a Thief has one, and
+  // only next to him (PRD 5.2, "adjacente"): a friend further away, or his own
+  // square, is out of reach like for anyone.
+  const hooks = hooksOf(unit);
+  const friend = hooks.swapsWithFriend && around.has(action.to) ? own(board, action.to, unit.side) : undefined;
 
   if (unit.hero === true) {
-    if (!escapesOf(unit, board).has(action.to)) {
-      return steps.has(action.to) ? SQUARE_IS_CONTROLLED : OUT_OF_REACH;
+    // His escapes already read his class: a friend's square for the Thief.
+    // The Warrior's charge is not an escape (he stays in check) but it is a
+    // step he may take: a free neighbour the enemy holds.
+    const charge = hooks.endsOnControlled && steps.has(action.to);
+    if (!escapesOf(unit, board).has(action.to) && !charge) {
+      return steps.has(action.to) || friend !== undefined ? SQUARE_IS_CONTROLLED : OUT_OF_REACH;
     }
   } else if (!reachableFrom(unit, board).has(action.to) && !steps.has(action.to)) {
     return OUT_OF_REACH;
@@ -96,19 +112,19 @@ export function move(match: Match, action: Move): Played | Refusal {
   if (count > camp.activations) return NOT_ENOUGH_ACTIVATIONS;
   const left = camp.activations - count;
 
-  const after = withSide({ ...match, board: board.moveUnit(action.from, action.to) }, action.by, {
+  const walked = friend === undefined ? board.moveUnit(action.from, action.to) : board.swapUnits(action.from, action.to);
+  const after = withSide({ ...match, board: walked }, action.by, {
     ...camp,
     activations: left,
+    // The friend was displaced, not moved: he still has his own step.
     movedThisTurn: [...camp.movedThisTurn, unit.id],
   });
+  const step: Event =
+    friend === undefined
+      ? { type: MOVED, side: action.by, id: unit.id, from: action.from, to: action.to }
+      : { type: SWAPPED, side: action.by, id: unit.id, with: friend.id, from: action.from, to: action.to };
 
-  return {
-    match: after,
-    events: [
-      { type: MOVED, side: action.by, id: unit.id, from: action.from, to: action.to },
-      { type: ACTIVATIONS_SPENT, side: action.by, count, left },
-    ],
-  };
+  return { match: after, events: [step, { type: ACTIVATIONS_SPENT, side: action.by, count, left }] };
 }
 
 export function attack(match: Match, action: Attack): Played | Refusal {

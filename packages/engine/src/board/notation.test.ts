@@ -394,6 +394,31 @@ describe('the hero', () => {
   });
 });
 
+describe('the class of the hero', () => {
+  it('is written after the mark, with a colon, and read back the same way', () => {
+    const thief = parsePosition('h5:king@upper/hero:thief').unitAt(s('h5'));
+    expect(thief?.hero).toBe(true);
+    expect(thief?.heroClass).toBe('thief');
+    expect(renderPosition(parsePosition('h5:king@upper/hero:thief/move-1'))).toBe('h5:king@upper/move-1/hero:thief');
+  });
+
+  it('is absent when the mark stands alone — the base hero, no trait', () => {
+    expect(parsePosition('e1:king@lower/hero').unitAt(s('e1'))?.heroClass).toBeUndefined();
+    expect(renderPosition(parsePosition('e1:king@lower/hero'))).toBe('e1:king@lower/hero');
+  });
+
+  it('is one of the six classes, and nothing follows it', () => {
+    expect(() => parsePosition('e1:king@lower/hero:elf')).toThrow(
+      'unknown hero class "elf" in "e1:king@lower/hero:elf": expected warrior, mage, hunter, thief, priest, druid',
+    );
+    expect(() => parsePosition('e1:king@lower/hero:thief:x')).toThrow(
+      'malformed hero "hero:thief:x" in "e1:king@lower/hero:thief:x": hero, or hero:<class>, and nothing after',
+    );
+    expect(() => parsePosition('e1:king@lower/hero:')).toThrow(/unknown hero class ""/);
+    expect(() => parsePosition('e1:king@lower/hero:thief/hero')).toThrow(/says hero twice/);
+  });
+});
+
 describe('how far a unit walks', () => {
   it('is read off the placement', () => {
     const board = parsePosition('d4:pike@lower/move-3');

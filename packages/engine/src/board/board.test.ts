@@ -171,6 +171,25 @@ describe('the three masks, each derived on its own', () => {
   });
 });
 
+describe('swapping two units', () => {
+  it('trades their squares and nothing else', () => {
+    const board = Board.empty().withUnit(unit('king', UPPER, 'h5')).withUnit({ ...unit('guard', UPPER, 'h6'), speed: 1 });
+    const swapped = board.swapUnits(s('h5'), s('h6'));
+
+    expect(swapped.unitAt(s('h6'))).toEqual({ id: 'king', side: UPPER, square: s('h6') });
+    expect(swapped.unitAt(s('h5'))).toEqual({ id: 'guard', side: UPPER, square: s('h5'), speed: 1 });
+    expect(swapped.units()).toHaveLength(2);
+    expect(board.unitAt(s('h5'))?.id).toBe('king'); // the board handed in has not moved
+  });
+
+  it('needs a unit on both squares', () => {
+    const board = Board.empty().withUnit(unit('king', UPPER, 'h5'));
+
+    expect(() => board.swapUnits(s('h5'), s('h6'))).toThrow('no unit on h6: two units are needed to swap');
+    expect(() => board.swapUnits(s('g5'), s('h5'))).toThrow('no unit on g5: two units are needed to swap');
+  });
+});
+
 describe('an empty board', () => {
   const board = Board.empty();
 

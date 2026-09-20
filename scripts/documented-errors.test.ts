@@ -78,7 +78,7 @@ const messageFragmentsOfTheViews = (): string[] => {
 };
 
 /** How many rows the document carries. Written down so one cannot vanish. */
-const ROWS_WRITTEN_DOWN = 47;
+const ROWS_WRITTEN_DOWN = 49;
 
 describe(`every error message written in ${DOC}`, () => {
   const rows = documentedErrors();

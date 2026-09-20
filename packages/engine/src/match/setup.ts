@@ -31,6 +31,7 @@ import {
   squareName,
 } from '../board';
 import { type Card, type CardId, GENERIC, cardCalled, totalCost } from '../cards';
+import { HERO_CLASSES, type HeroClassId } from '../classes';
 import { INITIATIVE } from './event';
 import { OPENING_SIDE, type SideStart } from './match';
 import { type Rules } from './rules';
@@ -48,7 +49,8 @@ export type PlacedCard = {
 
 /** What one camp decided before turn one. */
 export type Deployment = {
-  readonly hero: { readonly id: string; readonly square: Square };
+  /** The hero: where he stands, and what he is — a class, or none for the base hero. */
+  readonly hero: { readonly id: string; readonly square: Square; readonly heroClass?: HeroClassId };
   /** Bought with the grey crystals; the same card may be bought twice. */
   readonly bought: readonly CardId[];
   /** Placed on the board, out of what was bought. The rest goes to the hand. */
@@ -99,7 +101,18 @@ export function setup(
     if (!zone.has(camp.hero.square)) {
       throw new Error(`${side} places its hero on ${squareName(camp.hero.square)}, outside its home zone`);
     }
-    board = board.withUnit({ id: camp.hero.id, side, square: camp.hero.square, speed: rules.heroSpeed, hero: true });
+    const heroClass = camp.hero.heroClass;
+    if (heroClass !== undefined && !HERO_CLASSES.includes(heroClass)) {
+      throw new Error(`${side}'s hero is of class ${heroClass}, which is not one: expected ${HERO_CLASSES.join(', ')}`);
+    }
+    board = board.withUnit({
+      id: camp.hero.id,
+      side,
+      square: camp.hero.square,
+      speed: rules.heroSpeed,
+      hero: true,
+      ...(heroClass === undefined ? {} : { heroClass }),
+    });
 
     // Each placed card is taken out of what was bought; what is left is the hand.
     const inHand = [...camp.bought];

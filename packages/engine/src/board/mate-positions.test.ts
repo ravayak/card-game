@@ -83,10 +83,9 @@ const ENTRIES: readonly Entry[] = [
     escapesLeft: [],
     nearMiss: {
       // h6 is held by nobody: it was closed only because a friend stood there.
-      // The thief swaps places with his own guard (PRD 5.2), so for him the
-      // position above is this one. His trait is a class hook and the engine
-      // has none yet: THIS TEST MUST FALL the day it arrives, and whoever
-      // brings it writes the second half of the rule here.
+      // Take the guard away and the square opens for anyone. The thief does
+      // not need him taken away — he swaps places with him — and that is the
+      // second half of the rule, class by class, further down.
       position: 'h5:hero@upper g5:guard1@upper h1:archer@lower/ray:4:n f6:m1@lower/star:1 f3:m2@lower/star:1',
       escapesReopened: ['h6'],
       stillInCheck: true,
@@ -287,6 +286,46 @@ describe('the same position, with the one thing that changes it', () => {
 });
 
 /**
+ * The criterion of Epic 2, from PRD 5.2: this position is a mate for every
+ * hero — and not for the Thief, who has h6 left because he swaps places with
+ * his own guard. Written class by class, in clear, so that wiring a hook onto
+ * the wrong question shows: the Warrior's charge is NOT an escape, and adding
+ * the friends' squares BEFORE taking the held ones away would open g5.
+ */
+describe('the criterion of Epic 2 — PRD 5.2, class by class', () => {
+  const guards = 'g5:guard1@upper h6:guard2@upper';
+  const attackers = 'h1:archer@lower/ray:4:n f6:m1@lower/star:1 f3:m2@lower/star:1';
+  const position = (crown: string, more = '') => `h5:hero@upper/${crown} ${guards} ${attackers} ${more}`.trim();
+
+  it.each([['hero'], ['hero:warrior'], ['hero:mage'], ['hero:hunter'], ['hero:priest'], ['hero:druid']])(
+    'is a mate for %s',
+    (crown) => {
+      const { board, hero } = read(position(crown), 'h5');
+
+      expect(isInCheck(hero, board)).toBe(true);
+      expect(escapesFrom(position(crown), 'h5')).toEqual([]);
+    },
+  );
+
+  it('is not a mate for the thief: h6 is his guard, and nobody holds it — g5 is his guard too, but f6 holds it', () => {
+    const { board, hero } = read(position('hero:thief'), 'h5');
+
+    expect(isInCheck(hero, board)).toBe(true);
+    expect(escapesFrom(position('hero:thief'), 'h5')).toEqual(['h6']);
+  });
+
+  it('mates the thief too, for one more unit — a melee on g7 holds h6', () => {
+    expect(escapesFrom(position('hero:thief', 'g7:m3@lower/star:1'), 'h5')).toEqual([]);
+  });
+
+  it('never opens a square held by the enemy for the thief, whoever stands on it', () => {
+    // Every neighbour a friend, every neighbour held: nothing.
+    const caged = 'h5:hero@upper/hero:thief g4:a@upper g5:b@upper g6:c@upper h4:d@upper h6:e@upper f5:m@lower/star:1 f3:n@lower/star:1 f7:o@lower/star:1 h2:p@lower/ray:4:n h8:q@lower/ray:4:s';
+    expect(escapesFrom(caged, 'h5')).toEqual([]);
+  });
+});
+
+/**
  * What a mate costs, depending on where the hero stands.
  *
  * PRD 4.5 ends on "it is the edge that kills", and PRD 4.4 says the strategic
@@ -294,7 +333,8 @@ describe('the same position, with the one thing that changes it', () => {
  * figure.
  *
  * The cheap mates are the ones where a unit stands **next to** the hero, and
- * they are worth nothing: he kills it and takes its square (PRD 4.3). What
+ * they are worth nothing: he kills it, and the square it held is open again
+ * (PRD 4.3 — he does not take its place, nobody moves by killing). What
  * counts is the net where **no unit is adjacent** — the one he cannot break.
  * Two shapes are allowed, and the figure is only true of those two: the melee
  * (star, range 1) and the archer (straight ray, range 4, eight facings).

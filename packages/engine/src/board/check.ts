@@ -15,6 +15,7 @@
  * very ray aiming at him, and the square *behind* him would look safe when it
  * is not (PRD §4.2, and the same rule in chess).
  */
+import { hooksOf } from '../classes';
 import type { Board, Side, Unit } from './board';
 import { opposing } from './board';
 import { controlOf } from './control';
@@ -52,6 +53,14 @@ export function isInCheck(hero: Unit, board: Board): boolean {
  * when the **ground bars his camp** — a fortress lets its owner through and
  * stops the other side — or when the other camp **holds** it.
  *
+ * **Unless his class says otherwise** — through a hook, never through his
+ * name (`classes/`). The Thief swaps places with a friend next to him, so a
+ * friend's square is open to him: his own guard is never his coffin (PRD
+ * 5.2). A held square stays closed, friend on it or not — the holding is taken
+ * away last. The Warrior's charge onto a held square is **not** an escape: he
+ * is still in check there. It is a step he may take on his own turn (`move`),
+ * and the position of PRD 5.2 mates him like anyone else.
+ *
  * The ground and the holding are two different things: a marsh costs and does
  * not close, a wood hides and does not close, an enemy fortress closes without
  * anyone holding anything. The board already refuses to place a unit where the
@@ -80,7 +89,11 @@ export function escapesOf(hero: Unit, board: Board): SquareSet {
   // `movementMasks`). Subtracting `occupied()` as well would be a line that
   // removes nothing, so the two questions are asked with one call, and
   // `board.test.ts` holds that dependency in place with a test of its own.
-  return neighbors(hero.square).minus(board.blocksMovement(hero.side)).minus(held);
+  const around = neighbors(hero.square);
+  const open = around.minus(board.blocksMovement(hero.side));
+  const friends = hooksOf(hero).swapsWithFriend ? around.intersect(board.unitsOf(hero.side)) : SquareSet.empty();
+
+  return open.union(friends).minus(held);
 }
 
 /**

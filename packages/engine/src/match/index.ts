@@ -30,6 +30,7 @@ export {
   RESIGNED,
   type Refusal,
   SQUARE_IS_CONTROLLED,
+  SWAPPED,
   TURN_BEGAN,
   TURN_ENDED,
   UNKNOWN_ACTION,

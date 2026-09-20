@@ -144,6 +144,16 @@ describe('the hero', () => {
     expect(match.board.heroOf(UPPER)).toEqual({ id: 'queen', side: 'upper', square: sq('e8'), speed: 2, hero: true });
   });
 
+  it('carries his class when he has one — and only a class there is', () => {
+    const thief = both({ hero: { id: 'king', square: sq('e1'), heroClass: 'thief' } });
+    expect(renderPosition(thief.match.board)).toBe('e1:king@lower/move-2/hero:thief e8:queen@upper/move-2/hero');
+
+    const elf = { id: 'king', square: sq('e1'), heroClass: 'elf' } as unknown as Deployment['hero'];
+    expect(() => both({ hero: elf })).toThrow(
+      "lower's hero is of class elf, which is not one: expected warrior, mage, hunter, thief, priest, druid",
+    );
+  });
+
   it('is refused when missing — refused, not a crash, even from plain JavaScript', () => {
     const headless = { ...quiet('upper'), hero: undefined } as unknown as Deployment;
 

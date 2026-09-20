@@ -260,7 +260,52 @@ describe('the square behind the hero — the whole point of taking him off the b
   });
 });
 
+describe('where the thief can go — his class, through its hook', () => {
+  // The thief swaps places with a friend NEXT to him (PRD 5.2). Three clauses,
+  // one test each, so that a hook wired too wide shows.
+  it('opens the square of a friend next to him — and only next to him', () => {
+    const { board, unit } = on('d4:king@upper/hero:thief e4:guard@upper d6:far@upper', 'd4');
+
+    expect(names(escapesOf(unit, board))).toEqual(['c3', 'c4', 'c5', 'd3', 'd5', 'e3', 'e4', 'e5']);
+    expect(escapesOf(unit, board).has(s('d6'))).toBe(false); // two squares away: not his to swap with
+  });
+
+  it('never opens the square of an enemy next to him — one does not swap with an enemy', () => {
+    const { board, unit } = on('d4:king@upper/hero:thief e4:orc@lower', 'd4');
+
+    expect(escapesOf(unit, board).has(s('e4'))).toBe(false);
+    expect(names(escapesOf(unit, board))).toEqual(['c3', 'c4', 'c5', 'd3', 'd5', 'e3', 'e5']);
+  });
+
+  it('never opens a held square, friend on it or not', () => {
+    // The archer on e1 shoots north and stops on the guard: e2, e3, e4 are
+    // held, e5 behind the guard is not. The guard stands on a held square.
+    const { board, unit } = on('d4:king@upper/hero:thief e4:guard@upper e1:archer@lower/ray:4:n', 'd4');
+
+    expect(escapesOf(unit, board).has(s('e4'))).toBe(false);
+    expect(names(escapesOf(unit, board))).toEqual(['c3', 'c4', 'c5', 'd3', 'd5', 'e5']);
+  });
+
+  it('gives nothing more to any other class, nor to the hero without one', () => {
+    for (const crown of ['hero', 'hero:warrior', 'hero:mage', 'hero:hunter', 'hero:priest', 'hero:druid']) {
+      const { board, unit } = on(`d4:king@upper/${crown} e4:guard@upper`, 'd4');
+      expect(escapesOf(unit, board).has(s('e4')), crown).toBe(false);
+    }
+  });
+});
+
 describe('cornered', () => {
+  it('is never the doing of his own guards for the thief — he swaps with them', () => {
+    // Every neighbour a friend, nobody held: the base hero is cornered, the thief is not.
+    const ring = 'c3:a@upper c4:b@upper c5:c@upper d3:d@upper d5:e@upper e3:f@upper e4:g@upper e5:h@upper';
+    const base = on(`d4:king@upper/hero ${ring}`, 'd4');
+    const thief = on(`d4:king@upper/hero:thief ${ring}`, 'd4');
+
+    expect(isCornered(base.unit, base.board)).toBe(true);
+    expect(isCornered(thief.unit, thief.board)).toBe(false);
+    expect(names(escapesOf(thief.unit, thief.board))).toEqual(['c3', 'c4', 'c5', 'd3', 'd5', 'e3', 'e4', 'e5']);
+  });
+
   // PRD §4.4: three melee units close the five escapes without reaching h5.
   const CORNERED = 'h5:hero@upper f5:a@lower/star:1 g3:b@lower/star:1 g7:c@lower/star:1';
 

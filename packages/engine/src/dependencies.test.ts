@@ -34,6 +34,36 @@ describe('the engine package', () => {
 
     expect(offenders).toEqual([]);
   });
+
+  it('has folders that import each other only through their index, never deeper', () => {
+    // `from '../board'`, never `from '../board/square'`: a folder is a domain,
+    // and its index says what it offers (project-structure rule).
+    const offenders: string[] = [];
+
+    for (const file of productionFiles(SRC)) {
+      const source = readFileSync(file, 'utf8');
+      for (const match of source.matchAll(/(?:^|\n)\s*import\s[^'"]*['"](\.\.\/[^'"]+)['"]/g)) {
+        const specifier = match[1] as string;
+        if (specifier.split('/').length > 2) offenders.push(`${file.slice(SRC.length + 1)} imports "${specifier}"`);
+      }
+    }
+
+    expect(offenders).toEqual([]);
+  });
+
+  it('keeps classes/ free of any import: the board and the match read it, never the other way round', () => {
+    const offenders: string[] = [];
+
+    for (const file of productionFiles(join(SRC, 'classes'))) {
+      const source = readFileSync(file, 'utf8');
+      for (const match of source.matchAll(/(?:^|\n)\s*import\s[^'"]*['"]([^'"]+)['"]/g)) {
+        const specifier = match[1] as string;
+        if (!specifier.startsWith('./')) offenders.push(`${file.slice(SRC.length + 1)} imports "${specifier}"`);
+      }
+    }
+
+    expect(offenders).toEqual([]);
+  });
 });
 
 /** Every `.ts` file of the engine that ships, so tests importing vitest are fine. */

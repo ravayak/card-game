@@ -202,6 +202,93 @@ describe('moving the hero', () => {
   });
 });
 
+describe('the hero’s class, through its hooks', () => {
+  // PRD 5.2: the upper hero on h5, his guards on g5 and h6; an archer on h1
+  // shooting north, melees on f6 and f3. Upper plays: lower consecrates, ends
+  // its turn, upper consecrates.
+  const NET = 'g5:guard1@upper/move-1 h6:guard2@upper/move-1 h1:archer@lower/ray:4:n f6:m1@lower/star:1 f3:m2@lower/star:1';
+  const upperToPlay = (crown: string) => {
+    const position = `e1:king@lower/move-1/hero h5:hero@upper/move-1/${crown} ${NET}`;
+    const lowerReady = play(newMatch(parsePosition(position), RULES, DECKS).match, consecrate(LOWER, 'red')).match;
+    return play(play(lowerReady, endTurn(LOWER)).match, consecrate(UPPER, 'red')).match;
+  };
+
+  it('lets the thief swap places with his guard — one activation, the guard keeps his own step', () => {
+    const before = upperToPlay('hero:thief');
+    const { match, events } = play(before, move(UPPER, 'h5', 'h6'));
+
+    expect(events).toEqual([
+      { type: 'swapped', side: 'upper', id: 'hero', with: 'guard2', from: sq('h5'), to: sq('h6') },
+      { type: 'activationsSpent', side: 'upper', count: 1, left: 2 },
+    ]);
+    expect(match.board.unitAt(sq('h6'))?.id).toBe('hero');
+    expect(match.board.unitAt(sq('h5'))?.id).toBe('guard2');
+    expect(match.sides.upper.movedThisTurn).toEqual(['hero']);
+    // the guard was displaced, not moved: he may still walk
+    expect(types(play(match, move(UPPER, 'h5', 'h4')).events)).toEqual(['moved', 'activationsSpent']);
+  });
+
+  it('never swaps onto a held square, nor with an enemy — and nobody else swaps at all', () => {
+    // g5: his guard, but f6 holds it
+    expect(refusal(play(upperToPlay('hero:thief'), move(UPPER, 'h5', 'g5')).events)).toBe('squareIsControlled');
+    // an enemy next to him: out of reach, as for everyone
+    const withEnemy = play(newMatch(parsePosition('e1:king@lower/move-1/hero h5:hero@upper/move-1/hero:thief h6:orc@lower g5:guard1@upper'), RULES, DECKS).match, consecrate(LOWER, 'red')).match;
+    const upperNext = play(play(withEnemy, endTurn(LOWER)).match, consecrate(UPPER, 'red')).match;
+    expect(refusal(play(upperNext, move(UPPER, 'h5', 'h6')).events)).toBe('outOfReach');
+    // a mage, a hero without a class: a friend's square is out of reach
+    expect(refusal(play(upperToPlay('hero:mage'), move(UPPER, 'h5', 'h6')).events)).toBe('outOfReach');
+    expect(refusal(play(upperToPlay('hero'), move(UPPER, 'h5', 'h6')).events)).toBe('outOfReach');
+  });
+
+  it('only swaps with a friend NEXT to him — a friend further away, or his own square, is out of reach', () => {
+    const before = upperToPlay('hero:thief');
+    // h7: his guard's square? No — put a friend two squares away instead.
+    const far = play(newMatch(parsePosition('e1:king@lower/move-1/hero h5:hero@upper/move-1/hero:thief h7:guard@upper'), RULES, DECKS).match, consecrate(LOWER, 'red')).match;
+    const upperNext = play(play(far, endTurn(LOWER)).match, consecrate(UPPER, 'red')).match;
+
+    expect(refusal(play(upperNext, move(UPPER, 'h5', 'h7')).events)).toBe('outOfReach');
+    expect(refusal(play(before, move(UPPER, 'h5', 'h5')).events)).toBe('outOfReach');
+  });
+
+  it('pays for the friend’s square like for any square: a marsh costs its two activations', () => {
+    // The rule of the dear square (2.3) applies to the swap: entering the
+    // square is what costs, whoever was standing on it.
+    const marsh = play(newMatch(parsePosition('e1:king@lower/move-1/hero h5:hero@upper/move-1/hero:thief h6:guard@upper h6:cost-2'), RULES, DECKS).match, consecrate(LOWER, 'red')).match;
+    const upperNext = play(play(marsh, endTurn(LOWER)).match, consecrate(UPPER, 'red')).match;
+    const { events } = play(upperNext, move(UPPER, 'h5', 'h6'));
+
+    expect(types(events)).toEqual(['swapped', 'activationsSpent']);
+    expect(events[1]).toEqual({ type: 'activationsSpent', side: 'upper', count: 2, left: 1 });
+  });
+
+  it('swaps with a friend who has already walked this turn — he is displaced, not moved again', () => {
+    const clean = play(newMatch(parsePosition('e1:king@lower/move-1/hero h5:hero@upper/move-1/hero:thief g5:guard@upper/move-1'), RULES, DECKS).match, consecrate(LOWER, 'red')).match;
+    const upperNext = play(play(clean, endTurn(LOWER)).match, consecrate(UPPER, 'red')).match;
+    const guardMoved = play(upperNext, move(UPPER, 'g5', 'g6')).match; // the guard walks, and stays next to the hero
+    expect(guardMoved.sides.upper.movedThisTurn).toEqual(['guard']);
+
+    const { match, events } = play(guardMoved, move(UPPER, 'h5', 'g6'));
+    expect(types(events)).toEqual(['swapped', 'activationsSpent']);
+    expect(match.sides.upper.movedThisTurn).toEqual(['guard', 'hero']); // the guard's own walk, then the hero's
+    expect(refusal(play(match, move(UPPER, 'h5', 'h4')).events)).toBe('alreadyMoved'); // the guard, now on h5, walked already
+  });
+
+  it('lets the warrior charge onto a held square — still in check, on purpose', () => {
+    const { match, events } = play(upperToPlay('hero:warrior'), move(UPPER, 'h5', 'h4')); // h4: the archer's
+
+    expect(types(events)).toEqual(['moved', 'activationsSpent']);
+    expect(match.board.unitAt(sq('h4'))?.id).toBe('hero');
+    // but never through a body: his own guard's square stays closed to him
+    expect(refusal(play(upperToPlay('hero:warrior'), move(UPPER, 'h5', 'h6')).events)).toBe('outOfReach');
+  });
+
+  it('refuses the held square to everyone else', () => {
+    for (const crown of ['hero', 'hero:mage', 'hero:hunter', 'hero:thief', 'hero:priest', 'hero:druid']) {
+      expect(refusal(play(upperToPlay(crown), move(UPPER, 'h5', 'h4')).events), crown).toBe('squareIsControlled');
+    }
+  });
+});
+
 describe('a unit moves once a turn', () => {
   const board = 'c2:pike@lower/cross:1/move-1 c4:orc@upper';
 

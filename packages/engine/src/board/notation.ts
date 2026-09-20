@@ -16,6 +16,7 @@
  * And the word names **the camp that is barred**, not the owner. `blocks-upper`
  * reads without turning the sentence around.
  */
+import { HERO_CLASSES, type HeroClassId } from '../classes';
 import {
   BARE_MOVE_COST,
   BLOCKS_ENEMIES,
@@ -74,8 +75,12 @@ const COVERAGE_SEPARATOR = '/';
  * tell a range from a speed.
  */
 const MOVE = 'move';
-/** The one unit a camp cannot lose, written `/hero`: `e1:king@lower/hero`. */
+/**
+ * The one unit a camp cannot lose, written `/hero`: `e1:king@lower/hero` —
+ * or `/hero:thief`, with his class after a colon, when he has one.
+ */
 const HERO = 'hero';
+const CLASS_SEPARATOR = ':';
 /**
  * The blows a unit can still take before dying, written `armor-1` after a `/`
  * (PRD 6.1: armour is counted in blows, never in damage). Zero is not written:
@@ -187,7 +192,10 @@ export function renderPosition(board: Board): string {
       unit.speed === undefined ? '' : `${COVERAGE_SEPARATOR}${MOVE}${COST_SEPARATOR}${unit.speed}`;
     const plate =
       unit.armor === undefined ? '' : `${COVERAGE_SEPARATOR}${ARMOR}${COST_SEPARATOR}${unit.armor}`;
-    const crown = unit.hero === true ? `${COVERAGE_SEPARATOR}${HERO}` : '';
+    const crown =
+      unit.hero === true
+        ? `${COVERAGE_SEPARATOR}${HERO}${unit.heroClass === undefined ? '' : `${CLASS_SEPARATOR}${unit.heroClass}`}`
+        : '';
     placements.push(
       `${squareName(unit.square)}${SQUARE_SEPARATOR}${unit.id}${SIDE_SEPARATOR}${unit.side}${reach}${walk}${plate}${crown}`,
     );
@@ -226,14 +234,16 @@ function unitOn(square: Square, what: string, placement: string): Unit {
   let speed: number | undefined;
   let armor: number | undefined;
   let hero = false;
+  let heroClass: HeroClassId | undefined;
 
   // A group says what the unit reaches, how far it walks, what armour it
   // wears, or that it is the hero — and the word tells which. So they can be
   // written in any order, and none can be written twice without being noticed.
   for (const group of groups) {
-    if (group === HERO) {
+    if (group === HERO || group.startsWith(`${HERO}${CLASS_SEPARATOR}`)) {
       if (hero) throw new SyntaxError(`"${placement}" says ${HERO} twice: a placement says each thing once`);
       hero = true;
+      heroClass = parseHeroClass(group, placement);
     } else if (group.startsWith(`${MOVE}${COST_SEPARATOR}`)) {
       if (speed !== undefined) {
         throw new SyntaxError(`"${placement}" says how far it walks twice: a placement says each thing once`);
@@ -260,7 +270,22 @@ function unitOn(square: Square, what: string, placement: string): Unit {
     ...(speed === undefined ? {} : { speed }),
     ...(armor === undefined ? {} : { armor }),
     ...(hero ? { hero } : {}),
+    ...(heroClass === undefined ? {} : { heroClass }),
   };
+}
+
+/** `"hero"` gives no class, `"hero:thief"` gives the Thief; anything else is refused. */
+function parseHeroClass(group: string, placement: string): HeroClassId | undefined {
+  const [, written, ...extra] = group.split(CLASS_SEPARATOR);
+  if (written === undefined) return undefined;
+  if (extra.length > 0) {
+    throw new SyntaxError(`malformed ${HERO} "${group}" in "${placement}": ${HERO}, or ${HERO}${CLASS_SEPARATOR}<class>, and nothing after`);
+  }
+  const heroClass = HERO_CLASSES.find((known) => known === written);
+  if (heroClass === undefined) {
+    throw new SyntaxError(`unknown hero class "${written}" in "${placement}": expected ${HERO_CLASSES.join(', ')}`);
+  }
+  return heroClass;
 }
 
 /** `"armor-1"` becomes 1. Zero is refused: no armour is written by writing nothing. */

@@ -77,6 +77,8 @@ export const DECK_EMPTY = 'deckEmpty';
 export const IN_CHECK = 'inCheck';
 /** The turn proper: a unit walked, a unit died or lost a blow, an activation went. */
 export const MOVED = 'moved';
+/** The hero traded places with a friend next to him — the Thief's step (PRD 5.1). */
+export const SWAPPED = 'swapped';
 export const KILLED = 'killed';
 export const ARMOR_LOST = 'armorLost';
 export const ACTIVATIONS_SPENT = 'activationsSpent';
@@ -96,6 +98,7 @@ export const EVENTS = Object.freeze([
   DECK_EMPTY,
   IN_CHECK,
   MOVED,
+  SWAPPED,
   KILLED,
   ARMOR_LOST,
   ACTIVATIONS_SPENT,
@@ -119,6 +122,15 @@ export type Event =
   /** Said at the start of the turn, so the player knows before acting (PRD 8.3). */
   | { readonly type: typeof IN_CHECK; readonly side: Side }
   | { readonly type: typeof MOVED; readonly side: Side; readonly id: string; readonly from: Square; readonly to: Square }
+  /** `id` went from `from` to `to`; `with` went the other way, displaced, not moved. */
+  | {
+      readonly type: typeof SWAPPED;
+      readonly side: Side;
+      readonly id: string;
+      readonly with: string;
+      readonly from: Square;
+      readonly to: Square;
+    }
   /** `side` and `square` are the victim's; `by` is the killer's id. */
   | { readonly type: typeof KILLED; readonly side: Side; readonly id: string; readonly square: Square; readonly by: string }
   /** One blow taken; `left` is what remains, zero meaning the next one kills. */

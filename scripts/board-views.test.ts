@@ -635,9 +635,11 @@ describe('the setup view', () => {
   it('refuses a line it cannot read — before the engine sees it', () => {
     expect(() => draw('setup', ['pikeman:c2', 'hero:e8'])).toThrow('lower has no hero: write hero:<square>, as in hero:d1');
     expect(() => draw('setup', ['hero:d1 hero:d2', 'hero:e8'])).toThrow('lower writes hero twice');
-    expect(() => draw('setup', ['hero:d1:n', 'hero:e8'])).toThrow('hero takes no facing');
+    expect(() => draw('setup', ['hero:d1:elf', 'hero:e8'])).toThrow(
+      "lower's hero is of class elf, which is not one: expected warrior, mage, hunter, thief, priest, druid",
+    );
     expect(() => draw('setup', ['hero:d1 foo', 'hero:e8'])).toThrow(
-      'cannot read "foo": expected hero:<square>, <card>:<square>[:<facing>], +<card> or -<card>',
+      'cannot read "foo": expected hero:<square>[:<class>], <card>:<square>[:<facing>], +<card> or -<card>',
     );
     expect(() => draw('setup', ['hero:d1 archer:b1:x', 'hero:e8'])).toThrow(
       'not a direction: x (expected n, ne, e, se, s, sw, w, nw)',
@@ -652,6 +654,37 @@ describe('the setup view', () => {
     expect(() => draw('setup', ['hero:d1 ogre:a1 ogre:b1 ogre:c1 ogre:d2', 'hero:e8'])).toThrow(
       'lower spends 20 generic crystals of 18',
     );
+  });
+});
+
+describe('the class of the hero, through the displays', () => {
+  const NET = 'h5:hero@upper/hero:thief g5:guard1@upper h6:guard2@upper h1:archer@lower/ray:4:n f6:m1@lower/star:1 f3:m2@lower/star:1';
+
+  it('escapes: the thief has h6, his guard’s square, where anyone else has nothing', () => {
+    // The heading says check either way — pronouncing the mate is story 2.6.
+    // The grid tells them apart: h6 is a yes with a unit on it (U) for the
+    // thief, a no with a unit on it (u) for anyone else.
+    const thief = draw('escapes', ['h5', NET]).split('\n');
+    expect(thief[0]).toBe('escapes — where can the hero on h5 flee to? (he is in CHECK)');
+    expect(thief.find((line) => line.startsWith(' 6'))).toBe(' 6   .  .  .  .  .  u  .  U');
+
+    const anyone = draw('escapes', ['h5', NET.replace('/hero:thief', '/hero')]).split('\n');
+    expect(anyone[0]).toBe('escapes — where can the hero on h5 flee to? (he is in CHECK)');
+    expect(anyone.find((line) => line.startsWith(' 6'))).toBe(' 6   .  .  .  .  .  u  .  u');
+  });
+
+  it('setup: writes the class with the hero', () => {
+    const lines = draw('setup', ['hero:d1:thief', 'hero:e8:warrior']).split('\n');
+    expect(lines.find((line) => line.startsWith('position:'))).toBe(
+      'position: d1:hero-lower@lower/move-1/hero:thief e8:hero-upper@upper/move-1/hero:warrior',
+    );
+  });
+
+  it('play: the thief swaps places with his guard', () => {
+    const position = 'e1:king@lower/move-1/hero:thief e2:guard@lower/move-1 e8:queen@upper/move-1/hero';
+    const lines = draw('play', ['lower', 'consecrate:white,move:e1:e2', position]).split('\n');
+    expect(lines).toContain('lower swaps king on e1 with guard on e2');
+    expect(lines).toContain('position: e1:guard@lower/move-1 e2:king@lower/move-1/hero:thief e8:queen@upper/move-1/hero');
   });
 });
 

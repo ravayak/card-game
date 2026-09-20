@@ -17,6 +17,7 @@ import {
   type Deployment,
   DIRECTIONS,
   GENERIC,
+  type HeroClassId,
   type Direction,
   LOWER,
   UPPER,
@@ -249,8 +250,8 @@ export const VIEWS = {
     takes: 2,
     example: ['setup', 'hero:d1 pikeman:c2 pikeman:e2 archer:b1:n scout:b2 +pavise -card-2', 'hero:e8 pikeman:d7 ogre:f7'],
     draw: (lower: string, upper: string) => {
-      // Before turn one: each camp on one line, a card per word — `hero:d1`,
-      // `<card>:<square>[:<facing>]` for what is placed, `+<card>` for what is
+      // Before turn one: each camp on one line, a card per word — `hero:d1`
+      // or `hero:d1:thief`, `<card>:<square>[:<facing>]` for what is placed, `+<card>` for what is
       // bought and kept in hand, `-<card>` for what is put back at the mulligan.
       // The cards, their costs and the decks are the script's own, like the rules.
       const choices = { [LOWER]: deploymentOf(lower, LOWER), [UPPER]: deploymentOf(upper, UPPER) };
@@ -408,13 +409,14 @@ function deploymentOf(line: string, camp: Side): Deployment {
       const [card, at, facing, ...extra] = word.split(':');
       if (card === undefined || at === undefined || extra.length > 0) {
         throw new Error(
-          `cannot read "${word}": expected ${HERO_WORD}:<square>, <card>:<square>[:<facing>], ${KEPT_MARK}<card> or ${PUT_BACK_MARK}<card>`,
+          `cannot read "${word}": expected ${HERO_WORD}:<square>[:<class>], <card>:<square>[:<facing>], ${KEPT_MARK}<card> or ${PUT_BACK_MARK}<card>`,
         );
       }
       if (card === HERO_WORD) {
+        // `hero:d1`, or `hero:d1:thief` — the third word is his class, which
+        // the engine checks against the list.
         if (hero !== undefined) throw new Error(`${camp} writes ${HERO_WORD} twice`);
-        if (facing !== undefined) throw new Error(`${HERO_WORD} takes no facing`);
-        hero = { id: `${HERO_WORD}-${camp}`, square: square(at) };
+        hero = { id: `${HERO_WORD}-${camp}`, square: square(at), ...(facing === undefined ? {} : { heroClass: facing as HeroClassId }) };
       } else {
         bought.push(card);
         placed.push({ card, square: square(at), ...(facing === undefined ? {} : { facing: direction(facing) }) });

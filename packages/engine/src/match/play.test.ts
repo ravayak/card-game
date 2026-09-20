@@ -282,7 +282,7 @@ describe('the names the engine hands out', () => {
     expect([...ACTIONS]).toEqual(['endTurn', 'resign', 'consecrate', 'move', 'attack']);
   });
 
-  it('can say exactly these sixteen things', () => {
+  it('can say exactly these seventeen things', () => {
     expect([...EVENTS]).toEqual([
       'turnEnded',
       'turnBegan',
@@ -296,6 +296,7 @@ describe('the names the engine hands out', () => {
       'deckEmpty',
       'inCheck',
       'moved',
+      'swapped',
       'killed',
       'armorLost',
       'activationsSpent',

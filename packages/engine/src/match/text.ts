@@ -32,6 +32,7 @@ import {
   RESIGNED,
   type Refusal,
   SQUARE_IS_CONTROLLED,
+  SWAPPED,
   TURN_BEGAN,
   TURN_ENDED,
   UNKNOWN_ACTION,
@@ -110,6 +111,8 @@ function renderEvent(event: Event): string {
       return `${event.side} is in check`;
     case MOVED:
       return `${event.side} moves ${event.id} from ${squareName(event.from)} to ${squareName(event.to)}`;
+    case SWAPPED:
+      return `${event.side} swaps ${event.id} on ${squareName(event.from)} with ${event.with} on ${squareName(event.to)}`;
     case KILLED:
       return `${event.by} kills ${event.id} on ${squareName(event.square)}`;
     case ARMOR_LOST:

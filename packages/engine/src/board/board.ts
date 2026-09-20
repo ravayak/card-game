@@ -12,6 +12,7 @@
  * the bottom of this file. Since a board is never modified in place, they
  * cannot drift out of step (ADR-02).
  */
+import { type HeroClassId } from '../classes';
 import type { Coverage } from './coverage';
 import { FILE_COUNT, RANK_COUNT, SQUARE_COUNT, type Square, isSquare, squareName, squareOf } from './square';
 import { SquareSet } from './square-set';
@@ -106,7 +107,9 @@ export const MOTIONLESS = 0;
  * board like any other — it stands, it may cover, it may walk — and the board
  * holds exactly one per camp. What being the hero *means* (check, escapes,
  * mate) is the business of `check.ts` and of the match; the board only knows
- * which one it is.
+ * which one it is. `heroClass` is what the hero is — a Thief, a Warrior — and
+ * it changes what he may do with his step, through hooks (`classes/`), never
+ * through a test on the name. A hero without a class is the base hero.
  *
  * Both `coverage` and `speed` are the **printed** values. What the unit
  * actually reaches also depends on the square it stands on, and that is
@@ -121,6 +124,7 @@ export type Unit = {
   /** Blows it can still take before dying (PRD 6.1). Absent means none. */
   readonly armor?: number;
   readonly hero?: boolean;
+  readonly heroClass?: HeroClassId;
 };
 
 type TerrainProperties = {
@@ -290,6 +294,19 @@ export class Board {
     assertSquare(square);
     if (!this.unitsBySquare.has(square)) return this;
     return new Board(withoutEntry(this.unitsBySquare, square), this.terrainBySquare);
+  }
+
+  /**
+   * The two units on those squares trade places — the Thief and the friend he
+   * steps onto. Both squares have to hold a unit; the board says so otherwise.
+   */
+  swapUnits(a: Square, b: Square): Board {
+    const first = this.unitAt(a);
+    const second = this.unitAt(b);
+    if (first === undefined || second === undefined) {
+      throw new Error(`no unit on ${squareName(first === undefined ? a : b)}: two units are needed to swap`);
+    }
+    return this.withoutUnit(a).withoutUnit(b).withUnit({ ...first, square: b }).withUnit({ ...second, square: a });
   }
 
   /**

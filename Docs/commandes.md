@@ -480,6 +480,8 @@ e8:queen@upper/cross:1/move-1/hero     celui du haut, qui atteint ses voisines e
 
 **Le héros marche avec `move-1`, comme toute unité** : sans vitesse écrite, il ne bouge pas. Sa portée, elle, ne s'écrit pas : il frappe ce qui se tient à côté de lui, c'est une règle du héros, et il ne contrôle rien.
 
+**Sa classe s'écrit après la marque, avec deux-points** : `h5:king@upper/hero:thief`. Six classes existent — `warrior`, `mage`, `hunter`, `thief`, `priest`, `druid` — et la classe change ce que le héros peut faire de ses pas *(`Docs/PRD.md` §5.1)* : le **Voleur** échange sa place avec une unité amie voisine, le **Guerrier** peut terminer son pas sur une case contrôlée. Les autres n'ont pas encore de trait branché. Sans classe, `hero` tout seul : le héros de base.
+
 **Quatre groupes au plus** après le camp — ce qu'elle atteint, jusqu'où elle marche, son armure, et `hero` — chacun une fois, dans n'importe quel ordre. Le programme les réécrit toujours dans celui-là.
 
 C'est **facultatif**, et son absence veut dire *« cette unité ne contrôle aucune case »*. Les six formes et les huit orientations sont détaillées plus bas, à [`coverage`](#les-six-formes).
@@ -977,6 +979,8 @@ Chacun sort en **code 1**, sauf mention contraire.
 | `npm run show-board occupied "e5:ogre@upper/armor-0"` | bad armor "0" in "e5:ogre@upper/armor-0": expected a whole number, one or more, as in armor-1 — none is written by writing nothing |
 | `npm run show-board occupied "e1:king@lower/hero/hero"` | "e1:king@lower/hero/hero" says hero twice: a placement says each thing once |
 | `npm run show-board occupied "e1:king@lower/hero e2:duke@lower/hero"` | lower already has a hero, king on e1: one hero per camp |
+| `npm run show-board occupied "e1:king@lower/hero:elf"` | unknown hero class "elf" in "e1:king@lower/hero:elf": expected warrior, mage, hunter, thief, priest, druid |
+| `npm run show-board occupied "e1:king@lower/hero:thief:x"` | malformed hero "hero:thief:x" in "e1:king@lower/hero:thief:x": hero, or hero:<class>, and nothing after |
 
 **Sur une forme de portée**
 
@@ -1008,8 +1012,8 @@ Chacun sort en **code 1**, sauf mention contraire.
 | `npm run show-board play lower resign "e1:king@lower e8:queen@upper/hero"` | lower has no hero on this board: mark one unit with /hero |
 | `npm run show-board setup "pikeman:c2" "hero:e8"` | lower has no hero: write hero:<square>, as in hero:d1 |
 | `npm run show-board setup "hero:d1 hero:d2" "hero:e8"` | lower writes hero twice |
-| `npm run show-board setup "hero:d1:n" "hero:e8"` | hero takes no facing |
-| `npm run show-board setup "hero:d1 foo" "hero:e8"` | cannot read "foo": expected hero:<square>, <card>:<square>[:<facing>], +<card> or -<card> |
+| `npm run show-board setup "hero:d1:elf" "hero:e8"` | lower's hero is of class elf, which is not one: expected warrior, mage, hunter, thief, priest, druid |
+| `npm run show-board setup "hero:d1 foo" "hero:e8"` | cannot read "foo": expected hero:<square>[:<class>], <card>:<square>[:<facing>], +<card> or -<card> |
 | `npm run show-board setup "hero:d1 archer:b1:x" "hero:e8"` | not a direction: x (expected n, ne, e, se, s, sw, w, nw) |
 | `npm run show-board setup "hero:d1 archer:b1" "hero:e8"` | archer on b1 needs a facing |
 | `npm run show-board setup "hero:d1 pikeman:c2:n" "hero:e8"` | pikeman on c2 takes no facing |
@@ -1194,6 +1198,20 @@ Trois unités de mêlée ferment les cinq cases de fuite **sans qu'aucune n'atte
 
 > **Le mat, c'est ceci plus l'échec.** En échec et aucune case de fuite : mat *(`Docs/PRD.md` §4.3)*. Ce que le moteur ne sait pas encore faire est de le **prononcer** à la fin du tour de l'attaquant — c'est l'Epic 2, story 2.6.
 
+#### La classe du héros change ses cases de fuite
+
+La position du `Docs/PRD.md` §5.2 : le héros du haut en h5, ses gardes en g5 et h6, un archer ennemi en h1 qui tire vers le nord, deux mêlées en f6 et f3.
+
+```bash
+npm run show-board escapes h5 "h5:hero@upper/hero g5:guard1@upper h6:guard2@upper h1:archer@lower/ray:4:n f6:m1@lower/star:1 f3:m2@lower/star:1"
+```
+
+Pour ce héros sans classe — comme pour un Guerrier, un Mage, un Chasseur — la rangée 6 se lit `.  .  .  .  .  u  .  u` : g6 et h6 sont des **non**. h6 est fermée par sa propre garde. **Aucune case de fuite, en échec : c'est mat.**
+
+Le même, en **Voleur** — `h5:hero@upper/hero:thief` : la rangée 6 devient `.  .  .  .  .  u  .  U`. h6 est un **oui** avec une unité dessus : c'est sa garde, il échange avec elle. g5, sa garde aussi, reste fermée — f6 la contrôle, et on n'échange pas vers une case contrôlée. **Une case de fuite : pas mat.** Pour le mater aussi, il faut une mêlée en g7 : *« mater un voleur coûte une unité de plus »*.
+
+Le Guerrier, lui, peut **marcher** sur h4, que l'archer contrôle — mais ce n'est pas une case de fuite : il y est toujours en échec. `escapes` ne la montre pas ; `play` accepte le pas.
+
 ### Où un camp déploie — `homeZone`
 
 ```bash
@@ -1238,6 +1256,7 @@ Chaque camp s'écrit sur une ligne, **une carte par mot** :
 | Le mot | Ce qu'il veut dire |
 |---|---|
 | `hero:d1` | le héros, en d1 — obligatoire, une fois |
+| `hero:d1:thief` | le même, avec sa classe : `warrior`, `mage`, `hunter`, `thief`, `priest` ou `druid` |
 | `pikeman:c2` | une carte achetée **et posée** en c2 |
 | `archer:b1:n` | la même chose, avec son orientation — obligatoire pour un rayon, refusée pour le reste |
 | `+pavise` | une carte achetée **et gardée en main** |
