@@ -120,7 +120,9 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | marque du héros *(dans la notation d'une position : `e1:king@lower/hero`)* | `/hero` · sur l'unité : `hero: true` · pour le trouver : `board.heroOf(side)` |
 | unité | `unit` |
 | minion | `minion` |
-| classe | `class` *(attention au mot réservé : préférer `heroClass`)* |
+| classe *(du héros — écrite sur lui : `/hero:thief`)* | `heroClass` · la liste : `HERO_CLASSES` · le dossier : `classes/` |
+| crochet *(une question que le moteur pose sur le pas du héros, et que sa classe répond — jamais un test sur son nom)* | `Hooks` — `endsOnControlled` *(le Guerrier charge)* · `swapsWithFriend` *(le Voleur échange)* · `hooksOf(hero)` · `NO_HOOKS` |
+| échanger sa place *(le Voleur et un ami voisin ; l'ami est déplacé, pas déplacé de son propre chef)* | `swapped` · `board.swapUnits(a, b)` |
 | guerrier · mage · chasseur · voleur | `warrior` · `mage` · `hunter` · `thief` |
 | prêtre · druide | `priest` · `druid` |
 

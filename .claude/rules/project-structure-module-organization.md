@@ -40,6 +40,8 @@ packages/engine/src/
   match/                    Epic 2 — le tour, les activations, les cristaux, le mat
   cards/                    ce que le moteur sait d'une carte : `Card` (id, coût par couleur, unité posée)
                             depuis la 2.4 — l'Epic 3 y ajoute les sélecteurs et les effets
+  classes/                  les classes de héros et leurs crochets (2.5) — ne dépend de rien ;
+                            le plateau et la partie le lisent, jamais l'inverse
 ```
 
 **Règles :**
