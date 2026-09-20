@@ -38,7 +38,8 @@ packages/engine/src/
     …                       square-set, tables, control, notation
 
   match/                    Epic 2 — le tour, les activations, les cristaux, le mat
-  cards/                    Epic 3 — les sélecteurs et les effets
+  cards/                    ce que le moteur sait d'une carte : `Card` (id, coût par couleur, unité posée)
+                            depuis la 2.4 — l'Epic 3 y ajoute les sélecteurs et les effets
 ```
 
 **Règles :**

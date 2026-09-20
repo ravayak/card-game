@@ -142,11 +142,19 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | pool *(les cartes d'une case classe × couleur)* | `pool` |
 | activation | `activation` |
 | dépenser des activations *(l'événement : combien, et ce qui reste)* | `activationsSpent` — `count` · `left` |
-| installation *(le tour zéro)* | `setup` |
+| installation *(le tour zéro)* | `setup(rules, cards, choices)` — la fonction qui fabrique la partie |
+| ce qu'un camp a décidé avant le tour 1 | `Deployment` — `hero` · `bought` · `placed` · `deck` · `putBack` |
+| poser une carte *(laquelle, où, orientée comment — pas `Placement`, qui est le mot de la notation)* | `PlacedCard` — `card` · `square` · `facing` |
+| acheter / poser / garder en main | `bought` / `placed` / *ce qui est acheté sans être posé* |
+| remettre des cartes au mulligan | `putBack` — sous le deck, dans l'ordre remis |
+| stock de cristaux gris *(gris = `generic`, comme partout)* | `genericCrystals` *(18 dans le PRD, `rules.genericCrystals` dans le moteur)* |
+| main de départ | `handSize` *(4 dans le PRD)* |
+| vitesse du héros | `heroSpeed` *(1 dans le PRD)* |
+| initiative *(qui ouvre — le camp qui a gardé le plus de cristaux gris ; l'événement le dit avec `kept`)* | `initiative` · `Match.opening` |
 | liste d'armée | `army` |
 | main | `hand` |
 | pioche / piocher | `deck` / `draw` |
-| plafond d'unités | `unitCap` |
+| plafond d'unités *(facultatif dans `Rules` : absent, pas de plafond)* | `unitCap` |
 | coût de déplacement | `moveCost` |
 | vitesse *(les points de déplacement d'une unité)* | `speed` |
 | cases où une unité peut marcher | `reachableFrom` |
@@ -156,7 +164,7 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | une couleur *(le moteur n'en connaît aucune : la liste vient des `rules`)* | `Color` |
 | cristaux disponibles / dépensés | `crystals.available` / `crystals.spent` |
 | cristal en attente de sa couleur | `phase === 'consecrating'` — **et rien d'autre** : le camp ne le répète pas *(un `pending` a existé une journée, retiré à la relecture de la 2.2 : deux champs pour un fait)* |
-| identifiant d'une carte *(que le moteur déplace sans la lire, jusqu'à l'Epic 3)* | `CardId` |
+| identifiant d'une carte *(dans un deck ou une main, le moteur ne fait que le déplacer ; au déploiement, il cherche la carte dans la liste reçue)* | `CardId` |
 
 > ⚠️ **Le mot « mana » n'existe plus.** La ressource s'appelle **cristal** — `crystal`. On ne consacre pas un liquide : un joueur possède un nombre entier de cristaux dont **chacun porte une couleur** (ADR-17). De même, « point de déploiement » disparaît : c'est un **cristal gris**, disponible au seul tour d'installation.
 >
@@ -165,7 +173,10 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 ### Les cartes
 | Français | Anglais |
 |---|---|
-| carte | `card` |
+| carte | `card` · le type : `Card` — `id` · `cost` · `unit` |
+| ce qu'une carte coûte *(par couleur, ADR-17 — `{ generic: 3 }` pour une grise ; une seule échelle de 1 à 10 en tout)* | `cost: Cost` *(jamais `price`)* · le total : `totalCost(card)` |
+| l'unité qu'une carte pose, telle qu'imprimée *(sans orientation)* | `UnitTemplate` |
+| la carte qui porte cet identifiant, dans la liste reçue | `cardCalled(id, cards)` |
 | cartes communes | `generic` |
 | sort | `spell` |
 | cible / sélecteur | `target` |
@@ -184,7 +195,7 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | partie | `match` *(`game` est trop vague)* |
 | jouer une action sur une partie | `play(match, action)` — **la seule porte** du moteur |
 | camp au trait | `toPlay` |
-| le camp qui ouvre la partie | `OPENING_SIDE` |
+| le camp qui ouvre *(cette partie-ci)* | `Match.opening` · à égalité et par défaut : `OPENING_SIDE`, le bas |
 | finir son tour | `endTurn` |
 | déplacer une unité *(une case de départ, une d'arrivée)* | `move { from, to }` |
 | attaquer *(une case de départ, une cible ; personne ne bouge en tuant)* | `attack { from, target }` |

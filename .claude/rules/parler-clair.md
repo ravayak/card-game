@@ -27,6 +27,8 @@ Si un mot ne se comprend que **de l'intérieur** du code ou du métier, il est i
 | un **masque** | l'ensemble des cases qui répondent oui |
 | une **jumelle** *(inventé le 2026-09-12)* | la même position, avec une pièce déplacée d'une case |
 | le **tuyau** | le chemin par lequel tout passe — et dire lequel |
+| **l'appelant** *(2026-09-20)* | ce qui se sert du moteur : **l'écran de jeu**, et plus tard le serveur. Le moteur calcule ; l'écran montre et recueille les choix |
+| **sur table** · **le test papier** | après avoir joué de vraies parties |
 
 La liste s'allonge : **dès que l'utilisateur demande « c'est quoi ça ? », le mot vient ici avec sa traduction.**
 
