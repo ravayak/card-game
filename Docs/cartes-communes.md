@@ -14,7 +14,9 @@ Quatre paliers de référence : **terrain 5** · **troupe 12-16** · **spéciali
 
 La formule n'est pas une vérité, c'est une discipline : elle oblige à justifier chaque prix. Détail et raisonnement : PRD §6.3.
 
-**Stock d'installation : 100 cristaux gris**, disponibles au seul tour d'installation et perdus ensuite. **Plafond d'unités sur le plateau, héros compris : *non fixé* — voir [PRD §6](PRD.md#6-les-unités).**
+**Stock d'installation : 18 cristaux gris pour commencer** *(ACTÉ le 2026-09-20, à ajuster)*, disponibles au seul tour d'installation et perdus ensuite. Ce qui n'est pas dépensé achète **l'initiative** : le camp qui garde le plus ouvre la partie.
+
+> ⚠️ **ACTÉ le 2026-09-20 — une seule échelle de prix, en cristaux, de 1 à 10** (PRD §6.3). **Les prix en points de ce fichier sont à réécrire** sur cette échelle : standard 1-2, moyenne 3-4, forte 5-6, légende 8-10. La formule reste l'outil pour les décider. Tant que ce n'est pas fait, les colonnes « prix » et « cristaux » ci-dessous sont périmées. **Plafond d'unités sur le plateau, héros compris : *non fixé* — voir [PRD §6](PRD.md#6-les-unités).**
 
 > ⚠️ **Ce fichier porte les cartes communes** *(anciennement « set commun »)*. C'est le **seul** pool partagé par toutes les classes. Il donne du **volume** — des corps, du blocage, du retrait simple — et **jamais d'identité** : pas de résurrection, pas de sacrifice, pas de croissance. Ces verbes appartiennent aux couleurs et n'en sortent pas (PRD §7.1, ADR-17).
 >
@@ -24,7 +26,7 @@ La formule n'est pas une vérité, c'est une discipline : elle oblige à justifi
 
 **Comment ces cartes entrent en jeu.** Les cristaux gris **achètent les cartes**, pas des unités déjà posées. Au tour d'installation, le joueur dépense son stock, obtient ses cartes, puis **pose celles qu'il veut** dans son camp — c'est son armée de départ. **Celles qu'il ne pose pas restent en main** et sont jouables à tout moment.
 
-Poser à l'installation est **gratuit**. Jouer une carte gardée en main coûte des **cristaux** (`cristaux ≈ prix / 7`), de **n'importe quelle couleur**, et l'unité arrive **inerte**. L'arbitrage : s'engager tout de suite gratuitement, ou garder de la souplesse et la payer plus tard.
+Poser à l'installation est **gratuit**. Jouer une carte gardée en main coûte **son prix en cristaux**, de **n'importe quelle couleur**, et l'unité arrive **inerte**. L'arbitrage : s'engager tout de suite gratuitement, ou garder de la souplesse et la payer plus tard.
 
 Les cartes communes **ne se pioche jamais** : il s'achète. Seules les cartes de classe, qui portent une couleur, se piochent.
 
@@ -140,7 +142,7 @@ Ses contres : chaque rayon se bloque avec **un seul corps** ; elle ne tue rien ;
 **Notes de conception**
 
 - Le **Fou du Roi** mord dans le cœur du jeu : être traqué coûte aussi son économie. Le joueur acculé perd du terrain *et* des cristaux — l'écart se creuse au lieu de se combler, donc les parties se décident.
-- Le **Héraut** est la carte la plus dangereuse du set. Les activations sont la ressource la plus rare, donc une troisième activation conditionnelle est l'effet le plus fort qu'on puisse imprimer. Cher, et contraint d'être **adjacent** à l'unité qu'il commande, donc de voyager au front sans défense. **À surveiller en priorité au test papier.**
+- Le **Héraut** est la carte la plus dangereuse du set. Les activations sont la ressource la plus rare, donc une troisième activation conditionnelle est l'effet le plus fort qu'on puisse imprimer. Cher, et contraint d'être **adjacent** à l'unité qu'il commande, donc de voyager au front sans défense. **À surveiller en priorité dès les premières vraies parties.**
 - Le **Confesseur** n'est **pas un bouclier** : il ne rend pas le héros résistant, il lui **rend une case où aller**. Rappel du principe (PRD §6.4) : *on ne protège jamais le héros, on lui ouvre de l'espace.* Il est le seul anti-mat des cartes communes. Sans lui, seules les classes à téléportation seraient viables face à un bon filet.
 - **Écarté :** l'idée d'une carte « information » (révéler la main adverse). Dans un jeu où toute la menace est visible sur le plateau, elle n'a presque aucune valeur.
 

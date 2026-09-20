@@ -34,7 +34,7 @@ La partie type du [PRD §11](../Docs/PRD.md) se rejoue en test, du déploiement 
 - **2.1** — L'état de partie, les actions, le journal d'événements
 - **2.2** — Le tour : cristaux, consécration, pioche, activations
 - **2.3** — Déplacement et attaque
-- **2.4** — Le déploiement à points et la main de départ
+- **2.4** — Le déploiement, l'enchère d'initiative et la main de départ
 - **2.5** — Les crochets de classe
 - **2.6** — Le mat, et la sanction en fin de tour
 - **2.7** — La fin de partie

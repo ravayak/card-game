@@ -2,7 +2,7 @@
 
 > *Nom de code : à trouver.*
 > **Ce document décrit CE QU'ON FAIT** (règles, boucle de jeu, public, différenciateur). Il n'est pas technique — l'architecture vit dans [recap-projet-jeu-cartes.md](recap-projet-jeu-cartes.md).
-> Conventions : **ACTÉ** = stable · **OUVERT** = à trancher · *(valeur de départ)* = chiffre proposé, à valider sur table.
+> Conventions : **ACTÉ** = stable · **OUVERT** = à trancher · *(valeur de départ)* = chiffre proposé, à valider en jouant de vraies parties.
 > Version 1 — issue des sessions de conception. Sert de base au MVP.
 
 ---
@@ -343,7 +343,7 @@ Pour le mater aussi, le **camp bas** doit **contrôler h6** — une mêlée en *
 
 ## 6. Les unités
 
-- **ACTÉ — il existe un plafond d'unités simultanées par camp, héros compris. OUVERT — sa valeur.** Aucun chiffre n'a été arrêté : ce qui est décidé, c'est qu'un plafond existe et qu'il est **indépendant des cristaux** — sans lui, la fin de partie se transforme en cohue et le rythme s'effondre. L'ordre de grandeur se lit sur le stock d'installation (§7.2) : à ~18 cristaux l'unité, 100 en achètent 5 à 6 ; il faut ensuite laisser de la place aux renforts invoqués en cours de partie. Le chiffre se calera sur table (§12), et **aucun document ne doit en afficher un tant qu'il n'est pas tranché**.
+- **ACTÉ — il existe un plafond d'unités simultanées par camp, héros compris. OUVERT — sa valeur.** Aucun chiffre n'a été arrêté : ce qui est décidé, c'est qu'un plafond existe et qu'il est **indépendant des cristaux** — sans lui, la fin de partie se transforme en cohue et le rythme s'effondre. L'ordre de grandeur se lit sur le stock d'installation (§7.2) : à 1 à 6 cristaux l'unité, un stock de 18 en achète cinq ou six ; il faut ensuite laisser de la place aux renforts invoqués en cours de partie. Le chiffre se calera en jouant de vraies parties (§12), et **aucun document ne doit en afficher un tant qu'il n'est pas tranché**.
 - **Il n'y a pas de vitesse standard.** Le héros se déplace d'1 case ; **chaque unité porte la sienne**, de 0 à 4 selon la carte (voir [cartes-communes.md](cartes-communes.md)). Certaines se déplacent de façon particulière (saut type cavalier).
 - **ACTÉ — Équilibrage par le rôle, pas par les chiffres.** Chaque unité a une faiblesse structurelle : le garde ne peut pas attaquer, la rapide est fragile, la puissante est lente.
 - **ACTÉ — Une activation = une attaque = une cible.** Tout l'équilibre du jeu repose là-dessus : c'est ce qui fait qu'**occuper coûte moins cher que tuer**, et donc qu'une unité bon marché peut taxer le tour d'une créature bien plus chère (§6.4).
@@ -393,9 +393,11 @@ Méthode pour inventer une carte : se demander **laquelle des trois on lui retir
 
 **Vitesse et contrôle ne vont jamais ensemble.** Une unité à la fois rapide et contrôlante rattrape le héros à chaque case de fuite et referme la case qu'il vient d'atteindre : il ne rompt jamais le contact, et le mat devient automatique. Donc **ce qui court vite ne tient pas de terrain ; ce qui ferme beaucoup de cases est lent ou immobile.**
 
-**Le prix se calcule** — indicatif, à retoucher après le test papier :
+**Le prix se calcule** — indicatif, à retoucher après de vraies parties :
 
 `Prix = 2 × (cases contrôlées) + 2 × (portée max) + 3 × (déplacement) + effets − faiblesses`
+
+> **ACTÉ le 2026-09-20 — une seule échelle de prix pour toutes les cartes : des cristaux, de 1 à 10.** Grises ou de couleur, à l'installation ou en partie, une carte coûte un nombre entier de cristaux, et 10 — le plafond d'une partie (§8.1) — est le prix le plus élevé qui existe. La formule ci-dessus est l'outil du concepteur pour *décider* d'un prix ; son résultat est ramené sur cette échelle avant d'être écrit sur la carte. Repères : **standard 1-2** *(la troupe, la garde)* · **moyenne 3-4** *(les spécialistes)* · **forte 5-6** *(les pièces maîtresses)* · **légende 8-10**, presque un tour entier de cristaux. Les prix en points de `Docs/cartes-communes.md` sont à réécrire sur cette échelle.
 
 Ce n'est pas une vérité, c'est une **discipline** : la formule oblige à dire *pourquoi* une carte coûte ce qu'elle coûte, au lieu de poser un chiffre à l'instinct qu'on ne saura plus justifier. Seuls les rapports entre les termes sont défendables :
 
@@ -446,7 +448,7 @@ Elle est donc difficile à tuer **parce que sa zone est grande**, pas parce qu'e
 
 Effet secondaire, plus précieux que les morts infligées : **une zone d'effet ne tue pas plus, elle disperse.** L'adversaire cesse de grouper ses unités et doit approcher en éventail, ce qui lui coûte des tours. Dans un jeu où l'on gagne en refermant un filet, **forcer l'adversaire à s'éparpiller est une forme de défense**.
 
-**Soupapes, dans cet ordre**, si le test papier montre que les grosses cartes restent trop fragiles : (1) **armure imprimée 1 ou 2** — tuer une armure 2 coûte 3 activations, soit un tour et demi de l'adversaire entier ; (2) en dernier recours seulement, des points de vie sur les légendaires — mais cela rouvre l'arithmétique que §6.1 avait fermée.
+**Soupapes, dans cet ordre**, si de vraies parties montrent que les grosses cartes restent trop fragiles : (1) **armure imprimée 1 ou 2** — tuer une armure 2 coûte 3 activations, soit un tour et demi de l'adversaire entier ; (2) en dernier recours seulement, des points de vie sur les légendaires — mais cela rouvre l'arithmétique que §6.1 avait fermée.
 
 **Condition 3 — ici, « grosse » veut dire grande zone, pas grande santé.** Une créature qui **contrôle 12 cases** redessine la géométrie du plateau à la seconde où elle se pose : le héros adverse doit revoir toutes ses cases de fuite, et l'adversaire doit dépenser un tour entier *et* exposer une unité pour la tuer. Elle a déjà gagné son prix.
 
@@ -475,7 +477,7 @@ C'est la séparation qui rend le jeu lisible : **le plateau s'ouvre incolore, l'
 
 **ACTÉ — Il pose ensuite celles qu'il veut, et garde les autres en main.** Les cartes posées à l'installation forment son armée de départ. Celles qu'il conserve restent jouables **à n'importe quel moment** de la partie.
 
-**ACTÉ — Poser à l'installation est gratuit ; jouer une carte grise gardée coûte des cristaux** (`cristaux ≈ prix / 7`, colonne de [cartes-communes.md](cartes-communes.md)), de **n'importe quelle couleur**. Sans ce coût, garder serait toujours supérieur à poser — même prix, mais en voyant d'abord ce que fait l'adversaire — et la phase d'installation ne servirait plus à rien. L'arbitrage réel est donc : **s'engager tout de suite gratuitement, ou garder de la souplesse et la payer plus tard.** Une carte gardée arrive en outre **inerte** (§6), au fond de son camp.
+**ACTÉ — Poser à l'installation est gratuit ; jouer une carte grise gardée coûte son prix en cristaux**, de **n'importe quelle couleur** *(le 2026-09-20 : plus de « prix ÷ 7 » — une seule échelle, §6.3)*. Sans ce coût, garder serait toujours supérieur à poser — même prix, mais en voyant d'abord ce que fait l'adversaire — et la phase d'installation ne servirait plus à rien. L'arbitrage réel est donc : **s'engager tout de suite gratuitement, ou garder de la souplesse et la payer plus tard.** Une carte gardée arrive en outre **inerte** (§6), au fond de son camp.
 
 - **ACTÉ** — Les cartes communes est **partagé par toutes les classes**. C'est le meilleur allié de l'équilibrage en solo : la grammaire de la menace est universelle, apprise une fois, valable partout.
 - **ACTÉ** — Chaque case classe × couleur a **aussi** ses propres créatures. Introduites **une par une**, et **après** que le gris a prouvé que le mat est fun.
@@ -483,11 +485,11 @@ C'est la séparation qui rend le jeu lisible : **le plateau s'ouvre incolore, l'
 
 ### 7.2 La liste d'armée et la garde
 
-**ACTÉ — Avant le premier tour, chaque joueur compose et déploie une armée de départ, payée en points.** C'est le modèle du jeu de figurines : le plus lisible qui soit, et le plus facile à équilibrer seul.
+**ACTÉ — Avant le premier tour, chaque joueur compose et déploie une armée de départ, payée en cristaux gris.** C'est le modèle du jeu de figurines : le plus lisible qui soit, et le plus facile à équilibrer seul.
 
-- **Un stock de cristaux gris** *(100)*, identique pour les deux joueurs, disponible **au seul tour d'installation** et **perdu ensuite**. Chaque carte des cartes communes a un prix ; on achète ce qu'on veut dans la limite du stock.
+- **Un stock de cristaux gris** — **18 pour commencer** *(ACTÉ le 2026-09-20 : de quoi acheter trois cartes standards, deux moyennes et une forte ; à ajuster après de vraies parties)* —, identique pour les deux joueurs, disponible **au seul tour d'installation** et **perdu ensuite**. Chaque carte des cartes communes a un prix en cristaux ; on achète ce qu'on veut dans la limite du stock.
 - Les cartes achetées que l'on décide de poser le sont **librement sur le plateau**, dans son propre camp, avec le héros. C'est la position d'ouverture. **Celles qu'on ne pose pas partent en main** et restent jouables à tout moment (§7.1).
-- **ACTÉ** — Le déploiement est **visible** : la base commune n'est pas secrète, chacun voit l'armée de départ adverse. *(OUVERT : pose alternée à la vue de tous, ou simultanée puis révélation.)*
+- **ACTÉ le 2026-09-20** — Le déploiement est **caché** : chacun compose et pose son armée sans voir l'autre, et **découvre l'armée adverse au tour 1**. *(Cette ligne disait « visible », avec la pose alternée en option : tranché dans l'autre sens.)*
 - **ACTÉ** — Les unités déployées comptent dans le **plafond d'unités** (§6).
 
 La **garde** est le sous-ensemble défensif de cette liste : des unités bon marché dont le rôle est de **boucher les lignes de tir** et de fermer les approches du héros.
@@ -496,15 +498,14 @@ La **garde** est le sous-ensemble défensif de cette liste : des unités bon mar
 
 **Le dosage de la garde est la première décision de la partie, et elle coûte dans les deux sens.** Trop peu : sur un plateau vide rien ne bloque les rayons, ton héros est exposé tôt. Trop : tu fermes tes **propres** cases de fuite (§4.2) et tu te construis ta cage.
 
-**ACTÉ — les cristaux gris non dépensés se convertissent.** Sans contrepartie, tout le monde dépenserait 100 % du stock et le déploiement léger n'existerait jamais. Ce qui reste se change en **avantage de début de partie** : une carte de plus en main, un cristal consacré d'avance au tour 1, ou l'initiative. C'est ce qui fait exister le pari offensif. **OUVERT** — combien de cristaux pour quel avantage.
+**ACTÉ le 2026-09-20 — les cristaux gris non dépensés achètent l'initiative.** Sans contrepartie, tout le monde dépenserait tout son stock et le déploiement léger n'existerait jamais. Ce qui reste est une **enchère** : **le camp qui a gardé le plus de cristaux gris ouvre la partie** ; à égalité, le camp du bas. Pas de taux de change à inventer — ce sont les joueurs qui fixent le prix de l'initiative en déployant moins. C'est ce qui fait exister le pari offensif. Une carte de plus en main ou un cristal consacré d'avance, envisagés d'abord, attendent d'avoir mesuré ce qu'ils valent.
 
 ### 7.3 Main et pioche
 
-- **ACTÉ** — Pioche **aléatoire**, *(1 carte par tour)*, main de *(5)* cartes.
-- **ACTÉ** — Mulligan généreux en début de partie.
+- **ACTÉ** — Pioche **aléatoire**, 1 carte par tour, **main de départ de 4 cartes** et **deck de 30** *(le 2026-09-20 : 4, comme un huitième du deck — ce que font Hearthstone, Runeterra ou Duelyst ; à revoir après de vraies parties)*.
+- **ACTÉ le 2026-09-20 — le mulligan** : avant le tour 1, une fois, le joueur **remet les cartes de sa main de départ qui ne lui conviennent pas** — autant qu'il veut — **sous son deck**, et en repioche autant. Les cartes grises gardées à l'installation ne se remettent pas : elles n'ont pas été piochées.
 - **ACTÉ** — Le **deck** (ce qu'on pioche pendant la partie) porte les **cartes de classe** : sorts et créatures de la case classe × couleur du héros. Les cartes grises ne se piochent pas — elles sont **achetées à l'installation** (§7.1), donc toutes disponibles dès le premier tour, posées ou en main.
-- **OUVERT** — Taille de la main de départ, puisque les cartes grises conservées s'ajoutent aux cartes de classe piochées.
-- **OUVERT** — Taille du deck.
+- **La main de départ, c'est 4 cartes de classe piochées, plus les grises gardées** : la taille totale dépend de ce qu'on a choisi de ne pas poser.
 - **ACTÉ le 2026-09-18 — un deck vide ne punit pas.** Quand il n'y a plus rien à piocher, le joueur ne pioche pas et **continue avec ce qu'il a**. Ni fatigue — le héros n'a pas de points de vie — ni défaite : perdre sur le deck vide serait une seconde condition de victoire, étrangère à la position, alors que tout le jeu repose sur *« on le tue en l'enfermant »*. Une partie qui traîne, c'est la limite de tours qui la termine. **Le moteur le signale** tout de même, pour que l'interface puisse l'afficher.
 
 **Pourquoi le hasard est sain ici.** Le hasard ne touche jamais la géométrie de la mort : la menace est visible sur le plateau et met plusieurs tours à se construire. La pioche décide de tes **moyens**, jamais de ton **danger**. C'est de l'aléatoire *connu avant de décider*, le seul type sain.
@@ -711,13 +712,13 @@ Règles à ne jamais enfreindre en créant une carte. Chacune ferme un trou iden
 **Joueur A — Chasseur** (camp bas, rangées 1-2). **Joueur B — Mage** (camp haut, rangées 7-8).
 
 ### Déploiement — avant le tour 1
-Chacun dépense ses 100 cristaux gris dans les cartes communes et pose son armée dans son camp.
+Chacun dépense ses cristaux gris dans les cartes communes et pose son armée dans son camp, sans voir l'autre.
 
 A joue solide : héros en **d1**, deux Lanciers en **c2** et **e2**, un Archer (tir en ligne) en **b1**, un Éclaireur en **b2**. Budget épuisé.
 
-B joue léger : héros en **e8**, un seul Lancier en **d7**, une Gargouille en **f7**. Il conserve 30 points, qu'il convertit en une carte supplémentaire en main — il parie sur ses sorts plutôt que sur ses murs.
+B joue léger : héros en **e8**, un seul Lancier en **d7**, une Gargouille en **f7**. Il garde des cristaux — plus que A, qui a tout dépensé : **c'est lui qui ouvrira la partie**. Il parie sur ses sorts et sur le tempo plutôt que sur ses murs.
 
-Les lignes de B sont moins bien bouchées. C'est un pari assumé, et il le paiera au tour 4. Chacun pioche ensuite sa main de 5 et mulligane.
+Les lignes de B sont moins bien bouchées. C'est un pari assumé, et il le paiera au tour 4. Chacun pioche ensuite sa main de 4, remet ce qui ne lui convient pas, et découvre l'armée adverse.
 
 ### Tours 1 à 3 — le développement
 Les deux camps avancent leurs lanciers vers le centre et posent leurs premières créatures dans leur camp. Les cristaux montent jusqu'à 3. Personne ne menace personne : on prend du terrain et on lit les portées adverses. A pose un second archer ; B pose une Gargouille qui contrôle deux diagonales.
@@ -727,7 +728,7 @@ Rien de spectaculaire — mais c'est ici que la partie se joue. A oriente ses ti
 ### Tour 4 — le premier échec
 A avance son Archer sur la colonne e : il tire vers le nord et contrôle **e8**. **Échec.**
 
-B a son tour entier pour répondre. Il a trois options : interposer un lancier en e7, fuir en d8 ou f8, ou détruire l'Archer. Il fuit en **f8** — c'est gratuit en apparence, mais ça lui coûte une activation et ça pousse son héros vers le flanc droit. **Exactement là où A l'attend.**
+B a son tour entier — le suivant, puisque c'est lui qui ouvre chaque tour et A qui le ferme — pour répondre. Il a trois options : interposer un lancier en e7, fuir en d8 ou f8, ou détruire l'Archer. Il fuit en **f8** — c'est gratuit en apparence, mais ça lui coûte une activation et ça pousse son héros vers le flanc droit. **Exactement là où A l'attend.**
 
 ### Tours 5 à 7 — la traque
 A referme méthodiquement. Ses tirs couvrent les colonnes g et h ; ses lanciers montent verrouiller les cases de repli vers le centre. Chaque tour, B a encore une case de fuite — mais toujours une seule, et toujours vers la droite.
@@ -758,13 +759,13 @@ Fin de son tour, échec non résolu. **Mat.** Partie terminée en 12 tours, envi
 
 ## 12. Questions ouvertes
 
-- **Chiffres** — **plafond d'unités** *(jamais fixé ; le moteur le lit dans sa configuration, ADR-04)*, taille de la main, cartes piochées par tour, nombre de cartes de garde, courbe des cristaux. À caler sur table.
-- **Installation** — stock exact de cristaux gris, **taux de conversion** de ce qui n'est pas dépensé, pose alternée ou simultanée (§7.2).
+- **Chiffres** — **plafond d'unités** *(jamais fixé ; le moteur le lit dans sa configuration, ADR-04)*, taille de la main, cartes piochées par tour, nombre de cartes de garde, courbe des cristaux. À caler en jouant de vraies parties.
+- **Installation** — le stock de cristaux gris *(18 pour commencer)*, à ajuster après de vraies parties ; le déploiement caché et l'enchère d'initiative sont actés (§7.2).
 - **Les couleurs** — combien par classe (deux ou trois) · le plafond de coût des cartes communes et son quota par deck, seul endroit où un quota reste probablement nécessaire (§7.1) · la **reconsécration** : carte rare, ou mécanique de base (§8.1) · le coût maximum d'une carte, piste **10**, qui tombe sur le plafond de cristaux et n'est pas un hasard.
 - **Les objets de case** — un cristal à ramasser, un piège qui paralyse. Décidé sur le principe (§3.1), à concevoir : qui les pose, sont-ils visibles, que devient un piège déclenché.
-- **Trait du Guerrier** — charger sur une case contrôlée reste le trait le plus puissant des quatre, même borné par l'obligation de résoudre l'échec dans le tour même (§5.1). À surveiller au test papier : s'il rend le mat sensiblement plus cher, le restreindre (une fois par tour, ou conditionné à de l'armure).
+- **Trait du Guerrier** — charger sur une case contrôlée reste le trait le plus puissant des quatre, même borné par l'obligation de résoudre l'échec dans le tour même (§5.1). À surveiller en jouant : s'il rend le mat sensiblement plus cher, le restreindre (une fois par tour, ou conditionné à de l'armure).
 - **Portée de la Substitution du voleur** — 3 cases est une hypothèse. Son déplacement de base (échange adjacent) est en revanche **ACTÉ** et suffit à le caractériser.
-- **Coefficients de la formule de prix** (§6.3) — arbitraires par construction. C'est le premier réglage à revoir après le test papier.
+- **Coefficients de la formule de prix** (§6.3) — arbitraires par construction. C'est le premier réglage à revoir après de vraies parties.
 - **Portée maximale des rayons** — 4 cases est une hypothèse ; c'est le réglage qui décide si un héros mal gardé est puni tôt ou tard.
 - **Vitesse de refermeture du filet** — il n'existe pas de « vitesse des unités » globale : chaque carte a la sienne. La vraie question est le rapport entre ce que l'attaquant referme en **2 activations** et la **seule case** que le héros ouvre en fuyant. Sur les cartes actuelles, un Archer qui **pivote** referme jusqu'à 4 cases sans bouger, un Piquier qui avance en ferme jusqu'à 4 autres : l'attaquant tient à peu près le rythme. **La vitesse du filet vient du pivot des tireurs, pas de la marche des troupes** — si le mat tombe trop vite, le levier est donc de rendre le pivot plus cher, pas de ralentir les déplacements.
 - **Attaque héros contre héros** — validée sur le principe, à concevoir après le MVP.
