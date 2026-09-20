@@ -61,7 +61,7 @@ Le moteur ne doit **jamais** aller chercher quoi que ce soit à l'extérieur. Tr
 | Tentation | Ce qu'on fait à la place |
 |---|---|
 | Charger les cartes depuis un fichier | On les **injecte**. `packages/cards` est du JSON ; c'est l'application ou le serveur qui le lit et le passe au moteur |
-| Écrire dans la console pour déboguer | Le moteur **renvoie une chaîne**, l'appelant l'affiche |
+| Écrire dans la console pour déboguer | Le moteur **renvoie une chaîne**, celui qui s'en sert — l'écran de jeu, ou la commande — l'affiche |
 | Tirer au hasard, lire l'heure | On **injecte** le tirage et l'horloge |
 
 Le troisième point n'est pas qu'une question de propreté. Un moteur qui appelle lui-même `Math.random()` ou `Date.now()` est **impossible à rejouer** : le même enchaînement d'actions donne deux parties différentes. En injectant les deux, une partie se rejoue à l'identique — ce qui compte pour tester la recherche de mat (ADR-11), pour les replays, et pour reproduire un bug qu'un joueur signale.
@@ -92,7 +92,7 @@ Babylon.js ne remet rien de tout ça en cause : il vit dans `apps/web`. Le moteu
 ## ADR-04 · Règles injectées, chiffres en config — **ACTÉ**
 
 **Décision.** Le moteur ne contient pas les règles de classe en dur : il expose des **crochets** (le pattern `Variant` de scalachess) qu'un objet de règles implémente — *le héros peut-il terminer son déplacement sur une case contrôlée ? peut-il aller sur la case d'un allié ? traverse-t-il ses murs ?* Chaque classe est un jeu de crochets. Tous les **nombres** (vitesse du héros, portée max des rayons, activations par tour, budget de déploiement, plafond d'unités, prix des cartes) vivent dans un fichier de **config** injecté au moteur.
-**Pourquoi.** Dix variantes d'échecs ne sont que des surcharges de crochets chez lichess ; nos six classes idem. Et comme on a **sauté le test papier**, la première version jouable *est* le test : il faut pouvoir changer « héros à 1 case » en « 2 cases » **en cours de partie**, depuis un **panneau de réglages**, sans recompiler. Ce panneau est un livrable du MVP, pas un confort.
+**Pourquoi.** Dix variantes d'échecs ne sont que des surcharges de crochets chez lichess ; nos six classes idem. Et comme on a **sauté les parties sur papier**, la première version jouable *est* le test : il faut pouvoir changer « héros à 1 case » en « 2 cases » **en cours de partie**, depuis un **panneau de réglages**, sans recompiler. Ce panneau est un livrable du MVP, pas un confort.
 **Écarté.** `if (classe === 'guerrier')` disséminés dans le moteur ; constantes compilées.
 
 ---
@@ -224,7 +224,7 @@ Le premier moment est une **preuve**, le second une **sanction**. L'un annonce �
 
 **Les quatre manières de résoudre un échec** — fuir, bloquer, éliminer, neutraliser — appartiennent au **tour du défenseur**, donc au second moment. Elles répondent à un échec qui **n'est pas** un mat. Les confondre avec le premier moment est l'erreur que cet ADR portait.
 
-**Deux traits de classe restent à brancher dans le premier moment**, parce qu'ils changent ce que « case de fuite » veut dire pour ce héros-là : le Voleur, dont la propre garde ne l'emprisonne jamais, et le Guerrier, qui peut terminer son déplacement sur une case contrôlée. Ce sont des crochets sur `escapesOf`, pas une recherche *(story 2.5)*.
+**Un trait de classe change ce que « case de fuite » veut dire, et un seul : celui du Voleur**, dont la propre garde ne l'emprisonne jamais — un crochet sur `escapesOf`, branché à la story 2.5. **Le Guerrier n'en est pas un** : il peut *marcher* sur une case contrôlée, mais il y est toujours en échec — ce n'est pas une case de fuite, et la position du PRD §5.2 le mate comme les autres (*« il n'est pas immatable, il est plus cher à mater »*, §5.1). Son crochet est sur le pas, dans `move`, pas sur `escapesOf`. *(Corrigé le 2026-09-20 : cette phrase rangeait les deux crochets au même endroit.)*
 
 **Pourquoi.** Parce que c'est la règle, et parce que c'est ce qui coûte le moins cher : lire une position au lieu d'essayer des milliers de coups. Un moteur d'échecs écrit `checkmate = check && legalMoves.isEmpty` ; le nôtre écrit `check && escapes.isEmpty`, et il est **plus simple** que celui des échecs — nous ne comptons ni l'interposition ni la prise du menaçant parmi les issues du premier moment.
 **Écarté.** Essayer un par un les coups du défenseur à venir *(c'est ce que disait la version d'avant : ce n'est pas son tour)* ; évaluer le mat après chaque activation de l'attaquant plutôt qu'en fin de tour (ambigu : sa seconde activation peut encore changer la position).
@@ -347,7 +347,7 @@ Ce n'est pas du terrain, et le confondre avec du terrain serait une faute de con
 1. **caractéristiques effectives** = base de la carte + modificateurs du terrain occupé + auras (Banneret) + sorts (Œil du chasseur) ;
 2. **jeux de cases contrôlées**, calculés à partir des caractéristiques effectives — jamais des valeurs de la carte ;
 3. **échec et cases de fuite** ;
-4. **recherche de mat** (ADR-11) — qui doit **recalculer les caractéristiques à chaque déplacement simulé**, puisque bouger sur un marais change l'unité.
+4. **le mat, lu sur la position** (ADR-11) — en échec et aucune case de fuite. Rien n'est simulé : les caractéristiques effectives de l'étape 1 suffisent. *(Corrigé le 2026-09-20 : cette ligne parlait encore d'une « recherche de mat » avec des « déplacements simulés », l'ancien modèle.)*
 
 **Vocabulaire, illustré.** Les mêmes champs suffisent à exprimer les terrains classiques :
 

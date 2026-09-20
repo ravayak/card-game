@@ -10,7 +10,7 @@ Faire tourner une partie complète : deux joueurs, chacun son tour, jusqu'au mat
 - Le tour : **tu gagnes un cristal et tu choisis sa couleur**, puis **tes cristaux dépensés redeviennent disponibles** — deux choses distinctes, et au plafond de 10 les cristaux reviennent sans qu'on en gagne ni qu'on en consacre — pioche, échec annoncé, **2 activations libres**, fin de tour.
 - Le déplacement (en points) et l'attaque (**une activation, une cible, une mort**).
 - L'**installation** avant la partie — un stock de cristaux gris, perdu ensuite — et les cartes gardées en main.
-- Les **crochets de classe** : les quatre traits de héros branchés, sans `if` dans le moteur.
+- Les **crochets de classe** : les traits de héros branchés comme des crochets, sans `if` dans le moteur — deux à la 2.5, le Voleur et le Guerrier ; les autres viendront avec ce qu'ils touchent *(le mur du Mage, la poussée du Chasseur : leurs cartes, Epic 3)*.
 - **Le mat et la sanction** : les deux moments — à la fin du tour de l'attaquant on **lit la position** *(en échec, aucune case de fuite → mat)*, à la fin du tour du défenseur on sanctionne l'échec qu'il n'a pas résolu. *(Corrigé le 2026-09-12 : cette ligne disait « la recherche de résolutions ». Il n'y a pas de recherche — au tour de l'attaquant le défenseur est passif, voir l'ADR-11 réécrit.)*
 - La fin de partie — **mat, mort du héros, abandon** *(`Docs/PRD.md` §4.6)* — et la limite de tours.
 - La **configuration injectée** : tous les chiffres réglables, rien en dur.
