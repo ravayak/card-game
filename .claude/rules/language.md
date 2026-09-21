@@ -102,8 +102,10 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | croix · étoile · rien | `cross` · `star` · `nothing` |
 | orientation | `facing` |
 | échec | `check` |
-| mat | `checkmate` |
-| acculé | `cornered` |
+| mat *(l'issue, et l'événement — le même mot)* | `checkmate` |
+| la fin du tour *(la lecture de la position avant de passer la main : la sanction, le mat, l'acculé — « les deux moments » du PRD §4.3)* | `endOfTurn` — `end-of-turn.ts` |
+| la sanction *(en échec à la fin de son propre tour, le héros meurt)* | `heroDied` — l'événement porte `square`, l'issue porte le mot |
+| acculé *(l'état, et l'événement dit à la fin du tour de l'attaquant)* | `cornered` |
 | case de fuite | `escape` |
 | résolution (d'un échec) | `resolution` |
 | menace | `threat` |
@@ -210,7 +212,7 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | refus *(l'action n'est pas acceptée, et c'est un événement)* | `refused` |
 | raison d'un refus *(un nom, jamais une phrase)* | `Refusal` — `matchIsOver` · `notYourTurn` · `unknownAction` · `unknownSide` · `nothingToConsecrate` · `unknownColor` · `awaitingConsecration` · `notEnoughActivations` · `notYourUnit` · `alreadyMoved` · `outOfReach` · `squareIsControlled` · `nothingToAttack` · `heroIsNotATarget` |
 | issue *(qui a gagné, et pourquoi)* | `Outcome` · `winner` · `because` |
-| raison d'une fin de partie | `Reason` — `resignation` · `heroDied` *(frappé par l'autre héros, ou laissé en échec en fin de tour — 2.6)* · et bientôt le mat |
+| raison d'une fin de partie | `Reason` — `resignation` · `heroDied` *(frappé par l'autre héros, ou laissé en échec en fin de tour)* · `checkmate` |
 | ce que `play` rend *(la partie d'après et les événements)* | `Played` |
 | partie terminée | `over` |
 | phase *(où en est le tour)* | `Phase` — `consecrating` *(un cristal attend sa couleur, rien d'autre ne passe)* · `free` *(le tour proprement dit)* |
