@@ -34,13 +34,14 @@ import {
   type Refusal,
   SQUARE_IS_CONTROLLED,
   SWAPPED,
+  TIMED_OUT,
   TURN_BEGAN,
   TURN_ENDED,
   UNKNOWN_ACTION,
   UNKNOWN_COLOR,
   UNKNOWN_SIDE,
 } from './event';
-import { CHECKMATE, CONSECRATING, HERO_DIED, type Match, type SideState } from './match';
+import { CHECKMATE, CONSECRATING, HERO_DIED, type Match, type Outcome, type SideState, turnsWithoutAttack } from './match';
 
 /**
  * The heading, the position, then one line per camp:
@@ -51,10 +52,13 @@ import { CHECKMATE, CONSECRATING, HERO_DIED, type Match, type SideState } from '
  *     upper: crystals white white black black + one to consecrate · hand 3 · deck 9 · activations 0
  */
 export function renderMatch(match: Match): string {
+  const quiet = turnsWithoutAttack(match);
   const heading =
     match.over === undefined
-      ? `turn ${match.turn} — ${match.toPlay} to play${match.phase === CONSECRATING ? ', consecrating' : ''}`
-      : `over — ${match.over.winner} wins by ${match.over.because}`;
+      ? `turn ${match.turn} — ${match.toPlay} to play${match.phase === CONSECRATING ? ', consecrating' : ''}${
+          quiet === 0 ? '' : ` · ${quiet} turn${quiet === 1 ? '' : 's'} without an attack`
+        }`
+      : `over — ${outcomeWords(match.over)}`;
 
   return [
     heading,
@@ -66,6 +70,11 @@ export function renderMatch(match: Match): string {
 /** Only the camp to play can owe a colour, and only while the phase says so. */
 function owesColor(match: Match, side: Side): boolean {
   return match.phase === CONSECRATING && match.toPlay === side;
+}
+
+/** `lower wins by checkmate`, or `draw by noAttack` — the same words for the heading and the event. */
+function outcomeWords(outcome: Outcome): string {
+  return outcome.winner === undefined ? `draw by ${outcome.because}` : `${outcome.winner} wins by ${outcome.because}`;
 }
 
 function renderSide(side: SideState, owes: boolean): string {
@@ -95,7 +104,7 @@ function renderEvent(event: Event): string {
     case RESIGNED:
       return `${event.side} resigned`;
     case MATCH_OVER:
-      return `over — ${event.winner} wins by ${event.because}`;
+      return `over — ${outcomeWords(event)}`;
     case REFUSED:
       return `refused ${describe(event.action)}: ${reasonFor(event.because, event.action)}`;
     case CRYSTALS_RETURNED:
@@ -128,6 +137,8 @@ function renderEvent(event: Event): string {
       return `${event.side} is checkmated — in check, nowhere to go`;
     case CORNERED:
       return `${event.side} is cornered — nowhere to go, one blow from mate`;
+    case TIMED_OUT:
+      return `${event.side} ran out of time`;
   }
 }
 

@@ -156,14 +156,16 @@ export function attack(match: Match, action: Attack): Played | Refusal {
     const remaining = armor - 1;
     const survivor: Unit = remaining === 0 ? bare : { ...bare, armor: remaining };
     const after = withSide(
-      { ...match, board: board.withoutUnit(target.square).withUnit(survivor) },
+      { ...match, board: board.withoutUnit(target.square).withUnit(survivor), lastAttackTurn: match.turn },
       action.by,
       { ...camp, activations: left },
     );
     return { match: after, events: [{ type: ARMOR_LOST, ...struck, left: remaining }, spent] };
   }
 
-  const after = withSide({ ...match, board: board.withoutUnit(target.square) }, action.by, {
+  // An accepted strike, killing or not, is an attack: the draw counter of
+  // PRD 4.4 — full turns without one — starts again after this turn (2.7).
+  const after = withSide({ ...match, board: board.withoutUnit(target.square), lastAttackTurn: match.turn }, action.by, {
     ...camp,
     activations: left,
   });

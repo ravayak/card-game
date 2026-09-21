@@ -585,6 +585,13 @@ describe('the play view', () => {
     expect(lines).toContain('after: turn 1 — lower to play, consecrating');
   });
 
+  it('records the clock’s verdict — timeout — from either camp, at any moment', () => {
+    const lines = draw('play', ['upper', 'timeout', FRESH]).split('\n');
+
+    expect(lines).toContain('upper ran out of time');
+    expect(lines).toContain('after: over — lower wins by timeout');
+  });
+
   it('lets the other camp give up at any moment', () => {
     const lines = draw('play', ['upper', 'resign', FRESH]).split('\n');
 
@@ -594,7 +601,7 @@ describe('the play view', () => {
 
   it('refuses an action the command does not know — before the engine sees it', () => {
     expect(() => draw('play', ['lower', 'dance', FRESH])).toThrow(
-      'unknown action: dance (expected endTurn, resign, consecrate, move, attack)',
+      'unknown action: dance (expected endTurn, resign, consecrate, move, attack, timeout)',
     );
     // and in the middle of a list too, before anything is played
     expect(() => draw('play', ['lower', 'consecrate:white,dance', FRESH])).toThrow('unknown action: dance');

@@ -41,6 +41,19 @@ describe('rules a match can be played with', () => {
     }
   });
 
+  it('take a draw after one or more turns without an attack, or none at all', () => {
+    expect(() => assertRules({ ...RULES, drawAfterTurnsWithoutAttack: 1 })).not.toThrow();
+    for (const [wrong, written] of [
+      [0, '0'],
+      [-3, '-3'],
+      [2.5, '2.5'],
+    ] as const) {
+      expect(() => assertRules({ ...RULES, drawAfterTurnsWithoutAttack: wrong }), written).toThrow(
+        new RangeError(`rules.drawAfterTurnsWithoutAttack is ${written}: expected a whole number, one or more — or nothing, for no such draw`),
+      );
+    }
+  });
+
   it('take a unit cap of one or more, or none at all — zero would leave no room for the hero', () => {
     for (const [wrong, written] of [
       [0, '0'],

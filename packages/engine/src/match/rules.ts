@@ -26,6 +26,12 @@ export type Rules = {
   readonly heroSpeed: number;
   /** How many units a camp may field at once, hero included — PRD 6: not settled; absent means no cap. */
   readonly unitCap?: number;
+  /**
+   * After this many full turns without any accepted attack, the match is a
+   * draw — chess's fifty-move rule, automatic (PRD 4.4 says 50). Absent means
+   * no such draw.
+   */
+  readonly drawAfterTurnsWithoutAttack?: number;
 };
 
 /** Rules that cannot be played with are a mistake of the caller, not a refusal. */
@@ -50,5 +56,11 @@ export function assertRules(rules: Rules): void {
   // A cap that leaves no room for the hero is not a cap, it is a match nobody can start.
   if (rules.unitCap !== undefined && (!Number.isInteger(rules.unitCap) || rules.unitCap < 1)) {
     throw new RangeError(`rules.unitCap is ${rules.unitCap}: expected a whole number, one or more — or nothing, for no cap`);
+  }
+  const quiet = rules.drawAfterTurnsWithoutAttack;
+  if (quiet !== undefined && (!Number.isInteger(quiet) || quiet < 1)) {
+    throw new RangeError(
+      `rules.drawAfterTurnsWithoutAttack is ${quiet}: expected a whole number, one or more — or nothing, for no such draw`,
+    );
   }
 }

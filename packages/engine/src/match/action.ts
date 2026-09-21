@@ -7,6 +7,7 @@
  * each spend an activation (2.3, PRD 8.2).
  */
 import { type Side, type Square } from '../board';
+import { TIMEOUT } from './match';
 import { type Color } from './rules';
 
 export const END_TURN = 'endTurn';
@@ -14,9 +15,10 @@ export const RESIGN = 'resign';
 export const CONSECRATE = 'consecrate';
 export const MOVE = 'move';
 export const ATTACK = 'attack';
+// `timeout` — the clock of that camp ran out — is the reason's word (`match.ts`), used as the action's too.
 
 /** Every action the engine knows. A story that adds one adds it here. */
-export const ACTIONS = Object.freeze([END_TURN, RESIGN, CONSECRATE, MOVE, ATTACK] as const);
+export const ACTIONS = Object.freeze([END_TURN, RESIGN, CONSECRATE, MOVE, ATTACK, TIMEOUT] as const);
 export type ActionType = (typeof ACTIONS)[number];
 
 /**
@@ -29,4 +31,5 @@ export type Action =
   | { readonly type: typeof RESIGN; readonly by: Side }
   | { readonly type: typeof CONSECRATE; readonly by: Side; readonly color: Color }
   | { readonly type: typeof MOVE; readonly by: Side; readonly from: Square; readonly to: Square }
-  | { readonly type: typeof ATTACK; readonly by: Side; readonly from: Square; readonly target: Square };
+  | { readonly type: typeof ATTACK; readonly by: Side; readonly from: Square; readonly target: Square }
+  | { readonly type: typeof TIMEOUT; readonly by: Side };

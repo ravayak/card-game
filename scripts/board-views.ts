@@ -371,7 +371,15 @@ function mark(set: SquareSet, ...asked: Square[]): string {
  * the engine is handed these numbers, it does not know them (ADR-04). The decks
  * are placeholders: a card is an id the engine moves without reading.
  */
-const DEMO_RULES = { colors: ['white', 'black', 'green'], crystalCap: 10, activationsPerTurn: 2, genericCrystals: 18, handSize: 4, heroSpeed: 1 };
+const DEMO_RULES = {
+  colors: ['white', 'black', 'green'],
+  crystalCap: 10,
+  activationsPerTurn: 2,
+  genericCrystals: 18,
+  handSize: 4,
+  heroSpeed: 1,
+  drawAfterTurnsWithoutAttack: 50,
+};
 const DEMO_DECKS: Readonly<Record<Side, readonly string[]>> = {
   [LOWER]: ['card-1', 'card-2', 'card-3', 'card-4', 'card-5', 'card-6'],
   [UPPER]: ['card-7', 'card-8', 'card-9', 'card-10', 'card-11', 'card-12'],
@@ -455,7 +463,7 @@ const ACTION_SEPARATOR = ',';
 
 /**
  * One action as the command writes it: the engine's name, then what it needs
- * after colons — `endTurn`, `resign`, `consecrate:<colour>`,
+ * after colons — `endTurn`, `resign`, `timeout`, `consecrate:<colour>`,
  * `move:<from>:<to>`, `attack:<from>:<target>`.
  */
 function actionOf(written: string, by: Side): Action {

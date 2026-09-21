@@ -60,6 +60,7 @@ const seen = (match: Match) => ({
   toPlay: match.toPlay,
   opening: match.opening,
   turn: match.turn,
+  lastAttackTurn: match.lastAttackTurn,
   phase: match.phase,
   over: match.over,
   sides: match.sides,
@@ -203,6 +204,39 @@ describe('ending a turn', () => {
   });
 });
 
+describe('the clock running out — said from outside, like resigning', () => {
+  const timeout = (by: string): Action => ({ type: 'timeout', by } as Action);
+
+  it('ends the match against the camp whose clock fell, whoever’s turn it is, whatever the phase', () => {
+    for (const [label, match] of [
+      ['its own turn', ready()],
+      ['the other camp’s turn', play(ready(), endTurn(LOWER)).match],
+      ['while a colour is owed', fresh().match],
+    ] as const) {
+      const { match: after, events } = play(match, timeout(LOWER));
+      expect(after.over, label).toEqual({ winner: 'upper', because: 'timeout' });
+      expect(events, label).toEqual([
+        { type: 'timedOut', side: 'lower' },
+        { type: 'matchOver', winner: 'upper', because: 'timeout' },
+      ]);
+    }
+    expect(play(ready(), timeout(UPPER)).match.over).toEqual({ winner: 'lower', because: 'timeout' });
+  });
+
+  it('is refused once the match is over, and for a camp that is not one', () => {
+    const over = play(ready(), resign(LOWER)).match;
+    expect(play(over, timeout(UPPER)).events).toEqual([{ type: 'refused', action: timeout(UPPER), because: 'matchIsOver' }]);
+    expect(play(ready(), timeout('red')).events).toEqual([{ type: 'refused', action: timeout('red'), because: 'unknownSide' }]);
+  });
+
+  it('leaves the match handed in untouched', () => {
+    const before = ready();
+    const snapshot = JSON.stringify(seen(before));
+    play(before, timeout(LOWER));
+    expect(JSON.stringify(seen(before))).toBe(snapshot);
+  });
+});
+
 describe('resigning', () => {
   it('ends the match, the other camp wins, and it waits for nobody’s turn', () => {
     const { match, events } = play(ready(), resign(UPPER));
@@ -278,11 +312,11 @@ describe('replaying', () => {
 });
 
 describe('the names the engine hands out', () => {
-  it('knows exactly these five actions', () => {
-    expect([...ACTIONS]).toEqual(['endTurn', 'resign', 'consecrate', 'move', 'attack']);
+  it('knows exactly these six actions', () => {
+    expect([...ACTIONS]).toEqual(['endTurn', 'resign', 'consecrate', 'move', 'attack', 'timeout']);
   });
 
-  it('can say exactly these twenty things', () => {
+  it('can say exactly these twenty-one things', () => {
     expect([...EVENTS]).toEqual([
       'turnEnded',
       'turnBegan',
@@ -304,6 +338,7 @@ describe('the names the engine hands out', () => {
       'heroDied',
       'checkmate',
       'cornered',
+      'timedOut',
     ]);
   });
 
@@ -326,8 +361,8 @@ describe('the names the engine hands out', () => {
     ]);
   });
 
-  it('has exactly these two phases, and ends a match for these three reasons', () => {
+  it('has exactly these two phases, and ends a match for these five reasons', () => {
     expect([...PHASES]).toEqual(['consecrating', 'free']);
-    expect([...OUTCOMES]).toEqual(['resignation', 'heroDied', 'checkmate']);
+    expect([...OUTCOMES]).toEqual(['resignation', 'heroDied', 'checkmate', 'timeout', 'noAttack']);
   });
 });

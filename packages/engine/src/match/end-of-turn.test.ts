@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { LOWER, UPPER, parsePosition, renderPosition, squareFromName } from '../board';
+import { LOWER, type Side, UPPER, opposing, parsePosition, renderPosition, squareFromName } from '../board';
 import { type Action } from './action';
 import { type Event } from './event';
-import { type Match, type SideStart } from './match';
+import { type Match, type SideStart, turnsWithoutAttack } from './match';
 import { endOfTurn } from './end-of-turn';
 import { play } from './play';
 import { type Rules } from './rules';
@@ -189,6 +189,128 @@ describe('cornered, told at the end of the attacker’s turn', () => {
     const { events } = play(lowerReady('e1:king@lower/move-1/hero h5:hero@upper/move-1/hero f5:a@lower/star:1'), endTurn(LOWER));
 
     expect(types(events)).toEqual(['turnEnded', 'turnBegan', 'crystalGained']);
+  });
+});
+
+describe('the draw for want of an attack — chess’s fifty-move rule, made automatic', () => {
+  // Two full turns without an accepted attack, and the match is a draw. The
+  // rules of these tests say 2 where the PRD says 50.
+  const QUIET: Rules = { ...RULES, drawAfterTurnsWithoutAttack: 2 };
+  const CALM = 'e1:king@lower/move-1/hero e8:queen@upper/move-1/hero c3:pike@lower/cross:1 c4:orc@upper/armor-1 d3:goblin@upper';
+
+  /** Both camps play their half of the turn — the one to play first, then the other — doing nothing. */
+  const fullTurn = (match: Match): Match => {
+    const first = play(play(match, endTurn(match.toPlay)).match, consecrate(opposing(match.toPlay), 'red'));
+    return play(play(first.match, endTurn(first.match.toPlay)).match, consecrate(match.toPlay, 'red')).match;
+  };
+  const start = (rules = QUIET, opening: Side = LOWER) =>
+    play(newMatch(parsePosition(CALM), rules, DECKS, opening).match, consecrate(opening, 'red')).match;
+
+  it('counts full turns — the first half of the last one leaves the match going, the second ends it', () => {
+    const one = fullTurn(start()); // turn 1 done: lower and upper both played
+    expect(turnsWithoutAttack(one)).toBe(1);
+    expect(one.turn).toBe(2);
+
+    const half = play(one, endTurn(LOWER)); // turn 2, first half: still going
+    expect(half.match.over).toBeUndefined();
+    expect(turnsWithoutAttack(half.match)).toBe(1);
+
+    const upper = play(half.match, consecrate(UPPER, 'red')).match;
+    const { match, events } = play(upper, endTurn(UPPER)); // turn 2, second half: two full turns
+    expect(events).toEqual([{ type: 'turnEnded', side: 'upper' }, { type: 'matchOver', because: 'noAttack' }]);
+    expect(match.over).toEqual({ because: 'noAttack' });
+    expect(match.over?.winner).toBeUndefined();
+    expect(match.toPlay).toBe('upper'); // nothing was handed over
+    expect(play(match, endTurn(LOWER)).events).toEqual([{ type: 'refused', action: endTurn(LOWER), because: 'matchIsOver' }]);
+    expect(play(match, resign(UPPER)).events).toEqual([{ type: 'refused', action: resign(UPPER), because: 'matchIsOver' }]);
+  });
+
+  it('ends at the second half whoever opened — upper opening, it is lower’s endTurn that closes the turn', () => {
+    const one = fullTurn(start(QUIET, UPPER)); // upper then lower
+    expect(turnsWithoutAttack(one)).toBe(1);
+
+    const lowerToClose = play(play(one, endTurn(UPPER)).match, consecrate(LOWER, 'red')).match;
+    expect(lowerToClose.over).toBeUndefined();
+    expect(play(lowerToClose, endTurn(LOWER)).match.over).toEqual({ because: 'noAttack' });
+  });
+
+  it('never happens without the setting', () => {
+    let match = start(RULES);
+    for (let i = 0; i < 5; i += 1) match = fullTurn(match);
+
+    expect(match.over).toBeUndefined();
+    expect(turnsWithoutAttack(match)).toBe(5); // counted all the same, for the screen to show
+    expect(match.turn).toBe(6);
+  });
+
+  it('starts again at zero on an accepted attack — killing or only denting armour — not on a refused one, nor on a move', () => {
+    const one = fullTurn(start({ ...RULES, drawAfterTurnsWithoutAttack: 3 })); // lower to play, count 1
+    expect(turnsWithoutAttack(one)).toBe(1);
+
+    const refused = play(one, attack(LOWER, 'c3', 'h8')); // nothing there: refused
+    expect(turnsWithoutAttack(refused.match)).toBe(1);
+
+    // a step is not an attack: the count stays — else the draw would never fall in a real match
+    const walked = play(one, move(LOWER, 'e1', 'd1'));
+    expect(types(walked.events)).toEqual(['moved', 'activationsSpent']);
+    expect(turnsWithoutAttack(walked.match)).toBe(1);
+
+    // a kill straight away, from a count of one
+    const killed = play(one, attack(LOWER, 'c3', 'd3')); // the goblin has no armour
+    expect(types(killed.events)).toEqual(['killed', 'activationsSpent']);
+    expect(turnsWithoutAttack(killed.match)).toBe(0);
+
+    // a dent straight away, from a count of one
+    const dented = play(one, attack(LOWER, 'c3', 'c4')); // the orc keeps one armour: armorLost, not killed
+    expect(types(dented.events)).toEqual(['armorLost', 'activationsSpent']);
+    expect(turnsWithoutAttack(dented.match)).toBe(0);
+  });
+
+  it('does not count the turn the attack happened in — that turn was not one without an attack', () => {
+    // Setting 2. Turn 1 calm (count 1). An attack in turn 2: at the end of turn 2 the
+    // count is 0, not 1 — turn 2 had an attack. Turns 3 and 4 calm: the draw falls
+    // at the end of turn 4. The story's example: an attack in turn 12, a draw at the
+    // end of turn 62.
+    const one = fullTurn(start()); // count 1, lower to play turn 2
+    const struck = play(one, attack(LOWER, 'c3', 'd3')).match; // count 0
+    const upper = play(play(struck, endTurn(LOWER)).match, consecrate(UPPER, 'red')).match;
+    const two = play(play(upper, endTurn(UPPER)).match, consecrate(LOWER, 'red')).match; // turn 2 done
+    expect(two.over).toBeUndefined();
+    expect(turnsWithoutAttack(two)).toBe(0);
+
+    const three = fullTurn(two); // turn 3 done: 1
+    expect(three.over).toBeUndefined();
+    expect(turnsWithoutAttack(three)).toBe(1);
+
+    const upperAgain = play(play(three, endTurn(LOWER)).match, consecrate(UPPER, 'red')).match;
+    expect(play(upperAgain, endTurn(UPPER)).match.over).toEqual({ because: 'noAttack' }); // end of turn 4
+  });
+
+  it('comes after the sanction too: a hero left in check on the last turn dies, the match is not drawn', () => {
+    // Setting 1: the first full turn would be a draw — but lower, who closes it,
+    // is in check by an upper archer on e4 aiming south and ends its turn there.
+    // The sanction is read first: lower dies, no draw.
+    const lowerInCheck = 'e1:king@lower/move-1/hero e4:bow@upper/ray:4:s h5:hero@upper/move-1/hero';
+    const first = play(newMatch(parsePosition(lowerInCheck), { ...RULES, drawAfterTurnsWithoutAttack: 1 }, DECKS, UPPER).match, consecrate(UPPER, 'red')).match;
+    const lowerNext = play(play(first, endTurn(UPPER)).match, consecrate(LOWER, 'red')).match;
+    const { match, events } = play(lowerNext, endTurn(LOWER));
+    expect(types(events)).toEqual(['turnEnded', 'heroDied', 'matchOver']);
+    expect(match.over).toEqual({ winner: 'upper', because: 'heroDied' });
+  });
+
+  it('comes after the mate: a mate on the last turn is a mate', () => {
+    // Setting 1: the very first full turn would be a draw. Upper opens and does
+    // nothing; lower walks its archer from g2 to h2 — turn 12 of PRD 11 — and
+    // ends the turn: a mate, said before the draw counter is even looked at.
+    const almost = 'e1:king@lower/move-1/hero h5:hero@upper/move-1/hero f5:melee@lower/star:1 g2:archer@lower/ray:4:n/move-1';
+    const upperFirst = play(newMatch(parsePosition(almost), { ...RULES, drawAfterTurnsWithoutAttack: 1 }, DECKS, UPPER).match, consecrate(UPPER, 'red')).match;
+    const lowerToPlay = play(play(upperFirst, endTurn(UPPER)).match, consecrate(LOWER, 'red')).match;
+    const archerUp = play(lowerToPlay, move(LOWER, 'g2', 'h2'));
+    expect(types(archerUp.events)).toEqual(['moved', 'activationsSpent']);
+    const { match, events } = play(archerUp.match, endTurn(LOWER)); // second half of turn 1
+
+    expect(types(events)).toEqual(['turnEnded', 'checkmate', 'matchOver']);
+    expect(match.over).toEqual({ winner: 'lower', because: 'checkmate' });
   });
 });
 

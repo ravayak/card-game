@@ -55,6 +55,17 @@ describe('a match, written out', () => {
     const turn12 = newMatch(parsePosition('e1:king@lower/move-1/hero h5:hero@upper/move-1/hero f5:melee@lower/star:1 h2:archer@lower/ray:4:n'), RULES, DECKS).match;
     const mated = play(play(turn12, action({ type: 'consecrate', by: 'lower', color: 'red' })).match, action({ type: 'endTurn', by: 'lower' })).match;
     expect(renderMatch(mated).split('\n')[0]).toBe('over — lower wins by checkmate');
+
+    // A draw has no winner: the heading says so, and the words are the event's.
+    const drawn = { ...mated, over: { because: 'noAttack' } } as typeof mated;
+    expect(renderMatch(drawn).split('\n')[0]).toBe('over — draw by noAttack');
+  });
+
+  it('counts the turns without an attack in the heading, once there is one', () => {
+    // Turn 2 in progress, no attack ever: one full turn is complete. Turn 14, the last attack in turn 1: twelve.
+    const calm = newMatch(parsePosition(BOARD), RULES, DECKS).match;
+    expect(renderMatch({ ...calm, turn: 2 }).split('\n')[0]).toBe('turn 2 — lower to play, consecrating · 1 turn without an attack');
+    expect(renderMatch({ ...calm, turn: 14, lastAttackTurn: 1, phase: 'free' } as typeof calm).split('\n')[0]).toBe('turn 14 — lower to play · 12 turns without an attack');
   });
 });
 
@@ -80,6 +91,8 @@ describe('events, written out', () => {
       event({ type: 'heroDied', side: 'upper', square: squareFromName('h5') }),
       event({ type: 'checkmate', side: 'upper' }),
       event({ type: 'cornered', side: 'upper' }),
+      event({ type: 'timedOut', side: 'upper' }),
+      event({ type: 'matchOver', because: 'noAttack' }),
       event({ type: 'resigned', side: 'upper' }),
       event({ type: 'matchOver', winner: 'lower', because: 'resignation' }),
       event({ type: 'refused', action: { type: 'endTurn', by: 'upper' }, because: 'notYourTurn' }),
@@ -105,6 +118,8 @@ describe('events, written out', () => {
       "upper's hero dies on h5 — still in check at the end of its turn",
       'upper is checkmated — in check, nowhere to go',
       'upper is cornered — nowhere to go, one blow from mate',
+      'upper ran out of time',
+      'over — draw by noAttack',
       'upper resigned',
       'over — lower wins by resignation',
       'refused endTurn by upper: it is not upper to play',

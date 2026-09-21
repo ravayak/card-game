@@ -30,11 +30,16 @@ export const OPENING_SIDE: Side = LOWER;
 export const RESIGNATION = 'resignation';
 export const HERO_DIED = 'heroDied';
 export const CHECKMATE = 'checkmate';
-export const OUTCOMES = Object.freeze([RESIGNATION, HERO_DIED, CHECKMATE] as const);
+/** The clock ran out — said by the screen or the server that holds it; the engine keeps no time (2.7). */
+export const TIMEOUT = 'timeout';
+/** A draw: that many full turns without any accepted attack — chess's fifty-move rule (2.7). */
+export const NO_ATTACK = 'noAttack';
+export const OUTCOMES = Object.freeze([RESIGNATION, HERO_DIED, CHECKMATE, TIMEOUT, NO_ATTACK] as const);
 export type Reason = (typeof OUTCOMES)[number];
 
 export type Outcome = {
-  readonly winner: Side;
+  /** Absent for a draw. */
+  readonly winner?: Side;
   readonly because: Reason;
 };
 
@@ -88,6 +93,12 @@ export type Match = {
   readonly opening: Side;
   /** Goes up when `opening` gets the move back, not at every hand-over. */
   readonly turn: number;
+  /**
+   * The turn of the last accepted attack, 0 for none. The draw counter of PRD
+   * 4.4 is read off it (`turnsWithoutAttack`): the turn an attack happens in
+   * is not a turn without one, so it never counts (settled 2026-09-21).
+   */
+  readonly lastAttackTurn: number;
   readonly phase: Phase;
   readonly sides: Readonly<Record<Side, SideState>>;
   readonly rules: Rules;
@@ -111,4 +122,16 @@ export function sideState(start: SideStart): SideState {
     activations: 0,
     movedThisTurn: [],
   };
+}
+
+/** No attack yet: the turn before the first one. */
+export const NO_ATTACK_YET = 0;
+
+/**
+ * Full turns completed without an accepted attack — chess's fifty-move count.
+ * `turn` is the turn in progress, so `turn - 1` turns are complete; the turn of
+ * the last attack does not count.
+ */
+export function turnsWithoutAttack(match: Match): number {
+  return Math.max(0, match.turn - 1 - match.lastAttackTurn);
 }

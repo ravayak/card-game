@@ -13,7 +13,7 @@
 import { SIDES, type Side, opposing } from '../board';
 import { type Action, ATTACK, CONSECRATE, END_TURN, MOVE, RESIGN } from './action';
 import { attack, move } from './activation';
-import { endOfTurn } from './end-of-turn';
+import { endOfTurn, fullTurnCompleted } from './end-of-turn';
 import {
   AWAITING_CONSECRATION,
   CONSECRATED,
@@ -25,13 +25,14 @@ import {
   REFUSED,
   RESIGNED,
   type Refusal,
+  TIMED_OUT,
   TURN_BEGAN,
   TURN_ENDED,
   UNKNOWN_ACTION,
   UNKNOWN_COLOR,
   UNKNOWN_SIDE,
 } from './event';
-import { CONSECRATING, type Match, RESIGNATION } from './match';
+import { CONSECRATING, type Match, RESIGNATION, TIMEOUT } from './match';
 import { type Played, beginTurn, finishTurnStart, withSide } from './turn';
 
 export function play(match: Match, action: Action): Played {
@@ -58,13 +59,18 @@ export function play(match: Match, action: Action): Played {
 
       const next = opposing(match.toPlay);
       // One turn is both camps having played, so the number moves on when the
-      // opening camp gets the move back — not at every hand-over.
+      // opening camp gets the move back — not at every hand-over. That is also
+      // when the draw counter moves (end-of-turn.ts), and a draw hands nothing over.
+      const completed = next === match.opening ? fullTurnCompleted(closed.match) : { match: closed.match, events: [] };
+      const said = [ended, ...closed.events, ...completed.events];
+      if (completed.match.over !== undefined) return { match: completed.match, events: said };
+
       const turn = next === match.opening ? match.turn + 1 : match.turn;
-      const begun = beginTurn({ ...closed.match, toPlay: next, turn }, next);
+      const begun = beginTurn({ ...completed.match, toPlay: next, turn }, next);
 
       return {
         match: begun.match,
-        events: [ended, ...closed.events, { type: TURN_BEGAN, side: next, turn }, ...begun.events],
+        events: [...said, { type: TURN_BEGAN, side: next, turn }, ...begun.events],
       };
     }
 
@@ -79,6 +85,21 @@ export function play(match: Match, action: Action): Played {
         events: [
           { type: RESIGNED, side: action.by },
           { type: MATCH_OVER, winner, because: RESIGNATION },
+        ],
+      };
+    }
+
+    case TIMEOUT: {
+      // The clock's verdict, not a player's move: the engine keeps no time, the
+      // screen or the server that holds the clock says who ran out (PRD 4.4).
+      // Like resigning, it waits for nobody's turn nor phase.
+      const winner = opposing(action.by);
+
+      return {
+        match: { ...match, over: { winner, because: TIMEOUT } },
+        events: [
+          { type: TIMED_OUT, side: action.by },
+          { type: MATCH_OVER, winner, because: TIMEOUT },
         ],
       };
     }

@@ -24,6 +24,7 @@ import {
   FIRST_TURN,
   FREE,
   type Match,
+  NO_ATTACK_YET,
   OPENING_SIDE,
   type SideStart,
   type SideState,
@@ -56,6 +57,7 @@ export function newMatch(
     toPlay: opening,
     opening,
     turn: FIRST_TURN,
+    lastAttackTurn: NO_ATTACK_YET,
     phase: FREE,
     sides: {
       [LOWER]: sideState(start[LOWER]),

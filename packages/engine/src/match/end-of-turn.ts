@@ -17,10 +17,16 @@
  *      as loudly as a check, and nothing more — the match goes on.
  *
  * Nothing is computed here that the board did not already answer.
+ *
+ * And when a **full turn** has passed — both camps having played — the draw
+ * count is read: the turns completed since the last accepted attack, the turn
+ * of that attack not counting; at the number the rules give, the match is a
+ * draw (PRD 4.4, chess's fifty-move rule, automatic; settled 2026-09-21). An
+ * attack, killing or only denting armour, marks its turn (`activation.ts`).
  */
 import { type Side, escapesOf, isCornered, isInCheck, opposing } from '../board';
 import { CORNERED, type Event, MATCH_OVER } from './event';
-import { CHECKMATE, HERO_DIED, type Match } from './match';
+import { CHECKMATE, HERO_DIED, type Match, NO_ATTACK, turnsWithoutAttack } from './match';
 import { type Played, heroOf } from './turn';
 
 export function endOfTurn(match: Match, side: Side): Played {
@@ -51,4 +57,25 @@ export function endOfTurn(match: Match, side: Side): Played {
 
   const events: Event[] = isCornered(theirs, board) ? [{ type: CORNERED, side: other }] : [];
   return { match, events };
+}
+
+/**
+ * A full turn is over: the draw counter goes up, and the match is a draw when
+ * it reaches the rules' number — with no winner. Read after `endOfTurn`: a
+ * mate on the last turn is a mate.
+ */
+export function fullTurnCompleted(match: Match): Played {
+  // This turn is complete but `turn` has not moved yet, so the count of quiet
+  // turns after it is one more than what the match reads mid-turn. Nothing is
+  // stored: the turn of the last attack says it all.
+  const quiet = turnsWithoutAttack(match) + 1;
+  const limit = match.rules.drawAfterTurnsWithoutAttack;
+
+  if (limit !== undefined && quiet >= limit) {
+    return {
+      match: { ...match, over: { because: NO_ATTACK } },
+      events: [{ type: MATCH_OVER, because: NO_ATTACK }],
+    };
+  }
+  return { match, events: [] };
 }

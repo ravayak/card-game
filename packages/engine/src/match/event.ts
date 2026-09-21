@@ -92,6 +92,8 @@ export const INITIATIVE = 'initiative';
  * The first two share their name with the reason the match ended.
  */
 export const CORNERED = 'cornered';
+/** That camp's clock ran out (2.7). The reason shares the word. */
+export const TIMED_OUT = 'timedOut';
 
 export const EVENTS = Object.freeze([
   TURN_ENDED,
@@ -114,6 +116,7 @@ export const EVENTS = Object.freeze([
   HERO_DIED,
   CHECKMATE,
   CORNERED,
+  TIMED_OUT,
 ] as const);
 export type EventType = (typeof EVENTS)[number];
 
@@ -121,7 +124,8 @@ export type Event =
   | { readonly type: typeof TURN_ENDED; readonly side: Side }
   | { readonly type: typeof TURN_BEGAN; readonly side: Side; readonly turn: number }
   | { readonly type: typeof RESIGNED; readonly side: Side }
-  | { readonly type: typeof MATCH_OVER; readonly winner: Side; readonly because: Reason }
+  /** No `winner` for a draw. */
+  | { readonly type: typeof MATCH_OVER; readonly winner?: Side; readonly because: Reason }
   | { readonly type: typeof REFUSED; readonly action: Action; readonly because: Refusal }
   /** How many came back — only said when some did. */
   | { readonly type: typeof CRYSTALS_RETURNED; readonly side: Side; readonly count: number }
@@ -162,4 +166,5 @@ export type Event =
   /** That camp's hero is in check with nowhere to go: it does not play. */
   | { readonly type: typeof CHECKMATE; readonly side: Side }
   /** That camp's hero has nowhere to go, without being in check: one blow from mate. */
-  | { readonly type: typeof CORNERED; readonly side: Side };
+  | { readonly type: typeof CORNERED; readonly side: Side }
+  | { readonly type: typeof TIMED_OUT; readonly side: Side };

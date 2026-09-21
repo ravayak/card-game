@@ -32,6 +32,7 @@ export {
   type Refusal,
   SQUARE_IS_CONTROLLED,
   SWAPPED,
+  TIMED_OUT,
   TURN_BEGAN,
   TURN_ENDED,
   UNKNOWN_ACTION,
@@ -41,6 +42,10 @@ export {
 export {
   CHECKMATE,
   CONSECRATING,
+  NO_ATTACK,
+  NO_ATTACK_YET,
+  TIMEOUT,
+  turnsWithoutAttack,
   type Crystals,
   FIRST_TURN,
   FREE,

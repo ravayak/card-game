@@ -856,7 +856,7 @@ Il fabrique une partie **qui commence** sur cette position, lui fait jouer les a
 
 **Une partie qui commence n'est pas encore libre de jouer.** Le camp du bas ouvre, il gagne son premier cristal, et **il lui doit une couleur** avant tout le reste. C'est le début de tour du `Docs/PRD.md` §8.3 : cristaux, couleur, pioche, échec, activations — la couleur **avant** la pioche, donc à l'aveugle. D'où la première action de presque toute liste : `consecrate:<couleur>`.
 
-Cinq actions existent, et c'est le moteur qui les nomme :
+Six actions existent, et c'est le moteur qui les nomme :
 
 | L'action | Ce qu'elle fait | Refusée quand |
 |---|---|---|
@@ -865,10 +865,11 @@ Cinq actions existent, et c'est le moteur qui les nomme :
 | `attack:<de>:<cible>` | l'unité en `<de>` tue l'unité ennemie en `<cible>`, **sans bouger**, pour une activation — ou lui retire un point d'armure | pas son tour · une couleur est due · plus d'activation · pas d'unité à soi en `<de>` · rien d'ennemi en `<cible>` · hors de portée · un minion qui vise le héros |
 | `endTurn` | passe le trait à l'autre camp, dont le tour commence | pas son tour · une couleur est due |
 | `resign` | abandonne : l'autre camp gagne | jamais — n'importe quel camp, à tout moment |
+| `timeout` | **la pendule de ce camp est tombée à zéro** : l'autre camp gagne. Ce n'est pas le joueur qui la joue, c'est l'écran ou le serveur qui tient la pendule — le moteur ne compte pas le temps | jamais — à tout moment, comme `resign` |
 
-Les règles du jeu qui s'y lisent : **une unité ne se déplace qu'une fois par tour** ; **une case contrôlée est un mur pour le héros, pas pour un minion** ; **une unité frappe là où elle contrôle, le héros frappe ce qui est à côté de lui** ; **un minion met le héros en échec, il ne le tue pas — seuls les héros se tuent**, et la partie s'arrête là.
+Les règles du jeu qui s'y lisent : **une unité ne se déplace qu'une fois par tour** ; **cinquante tours pleins sans qu'aucune unité n'en attaque une autre, et la partie est nulle** — `over — draw by noAttack`, le compte s'affiche dans l'en-tête dès le premier tour calme ; **une case contrôlée est un mur pour le héros, pas pour un minion** ; **une unité frappe là où elle contrôle, le héros frappe ce qui est à côté de lui** ; **un minion met le héros en échec, il ne le tue pas — seuls les héros se tuent**, et la partie s'arrête là.
 
-Les couleurs, le plafond de cristaux et le nombre d'activations sont **les réglages de la commande**, pas du moteur : `white`, `black`, `green` · 10 · 2. Les decks sont des cartes factices : `card-1` à `card-6` pour le bas, `card-7` à `card-12` pour le haut.
+Les couleurs, le plafond de cristaux, le nombre d'activations et le nombre de tours sans attaque avant la nulle sont **les réglages de la commande**, pas du moteur : `white`, `black`, `green` · 10 · 2 · 50. Les decks sont des cartes factices : `card-1` à `card-6` pour le bas, `card-7` à `card-12` pour le haut.
 
 ```bash
 npm run show-board play lower consecrate:white,move:c2:c3,attack:c3:c4 "e1:king@lower/move-1/hero e8:queen@upper/move-1/hero c2:pike@lower/cross:1/move-2 c4:orc@upper"
@@ -1037,7 +1038,7 @@ Chacun sort en **code 1**, sauf mention contraire.
 
 | Ce qu'on tape | Le message |
 |---|---|
-| `npm run show-board play lower dance "e1:king@lower/hero e8:queen@upper/hero"` | unknown action: dance (expected endTurn, resign, consecrate, move, attack) |
+| `npm run show-board play lower dance "e1:king@lower/hero e8:queen@upper/hero"` | unknown action: dance (expected endTurn, resign, consecrate, move, attack, timeout) |
 | `npm run show-board play lower consecrate "e1:king@lower/hero e8:queen@upper/hero"` | consecrate needs one colour after a colon, as in consecrate:white |
 | `npm run show-board play lower endTurn:white "e1:king@lower/hero e8:queen@upper/hero"` | endTurn takes nothing after a colon |
 | `npm run show-board play lower move:e1 "e1:king@lower/hero e8:queen@upper/hero"` | move needs two squares after colons, as in move:c2:c3 |
