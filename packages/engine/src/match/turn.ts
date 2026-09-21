@@ -129,9 +129,10 @@ export function withSide(match: Match, side: Side, state: SideState): Match {
 /**
  * That camp's hero — which has to be there. Without one there is nobody to put
  * in check, and the whole game is about him. Checked when a match is made, and
- * asked the same way ever after, so the two can never disagree.
+ * asked the same way ever after — here, at the start of a turn, and at its end
+ * (`end-of-turn.ts`) — so that no two places can disagree.
  */
-function heroOf(board: Board, side: Side): Unit {
+export function heroOf(board: Board, side: Side): Unit {
   const hero = board.heroOf(side);
   if (hero === undefined) throw new Error(`${side} has no hero on this board: mark one unit with /hero`);
   return hero;

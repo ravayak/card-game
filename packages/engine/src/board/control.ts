@@ -14,7 +14,8 @@
  *      (+ auras and spells, later — they will be added here and nowhere else);
  *   2. the mask, computed from the **effective** values, never from the card's;
  *   3. check and escapes (story 1.8);
- *   4. the mate search, which recomputes all of it at every simulated move.
+ *   4. the mate, read on the position at the end of a turn (ADR-11) — nothing
+ *      is simulated; the effective values of step 1 are what it reads.
  *
  * Step 4 is what forbids remembering anything on the unit: moving onto a marsh
  * changes the unit, so a control set kept from an earlier board would be wrong

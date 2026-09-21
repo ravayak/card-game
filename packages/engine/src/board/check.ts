@@ -27,7 +27,7 @@ import { SquareSet } from './square-set';
  * Every square this camp holds, on this board.
  *
  * Nothing is remembered: a unit that moves changes what it holds, and the mate
- * search will move units around thousands of times (ADR-15).
+ * is read on the position as it stands, after every move (ADR-11, ADR-15).
  */
 export function controlOfSide(side: Side, board: Board): SquareSet {
   let held = SquareSet.empty();

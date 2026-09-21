@@ -12,7 +12,7 @@
 import { type Side, type Square } from '../board';
 import { type Action } from './action';
 import { type CardId } from '../cards';
-import { type Reason } from './match';
+import { CHECKMATE, HERO_DIED, type Reason } from './match';
 import { type Color } from './rules';
 
 /**
@@ -84,6 +84,14 @@ export const ARMOR_LOST = 'armorLost';
 export const ACTIVATIONS_SPENT = 'activationsSpent';
 /** Before turn one: who opens, and the generic crystals each camp kept to bid for it (PRD 7.2). */
 export const INITIATIVE = 'initiative';
+/**
+ * Read on the position at the end of a turn (PRD 4.3, the two moments):
+ * `heroDied` — the camp ending its turn is still in check, its hero dies;
+ * `checkmate` — the other hero is in check with no escape, he does not play;
+ * `cornered` — the other hero has no escape but is not in check (PRD 4.4).
+ * The first two share their name with the reason the match ended.
+ */
+export const CORNERED = 'cornered';
 
 export const EVENTS = Object.freeze([
   TURN_ENDED,
@@ -103,6 +111,9 @@ export const EVENTS = Object.freeze([
   ARMOR_LOST,
   ACTIVATIONS_SPENT,
   INITIATIVE,
+  HERO_DIED,
+  CHECKMATE,
+  CORNERED,
 ] as const);
 export type EventType = (typeof EVENTS)[number];
 
@@ -145,4 +156,10 @@ export type Event =
   /** `count` went on this action; `left` is what the camp still has this turn. */
   | { readonly type: typeof ACTIVATIONS_SPENT; readonly side: Side; readonly count: number; readonly left: number }
   /** `side` opens; `kept` is what each camp had left of its generic crystals. */
-  | { readonly type: typeof INITIATIVE; readonly side: Side; readonly kept: Readonly<Record<Side, number>> };
+  | { readonly type: typeof INITIATIVE; readonly side: Side; readonly kept: Readonly<Record<Side, number>> }
+  /** That camp's hero, still in check at the end of its own turn, dies where he stood. */
+  | { readonly type: typeof HERO_DIED; readonly side: Side; readonly square: Square }
+  /** That camp's hero is in check with nowhere to go: it does not play. */
+  | { readonly type: typeof CHECKMATE; readonly side: Side }
+  /** That camp's hero has nowhere to go, without being in check: one blow from mate. */
+  | { readonly type: typeof CORNERED; readonly side: Side };

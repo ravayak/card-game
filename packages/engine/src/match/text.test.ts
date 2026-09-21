@@ -49,8 +49,12 @@ describe('a match, written out', () => {
 
   it('says who won and why, once it is over', () => {
     const over = play(fresh(), action({ type: 'resign', by: 'lower' })).match;
-
     expect(renderMatch(over).split('\n')[0]).toBe('over — upper wins by resignation');
+
+    // PRD 11, turn 12: the melee on f5, the archer on h2, the upper hero on h5.
+    const turn12 = newMatch(parsePosition('e1:king@lower/move-1/hero h5:hero@upper/move-1/hero f5:melee@lower/star:1 h2:archer@lower/ray:4:n'), RULES, DECKS).match;
+    const mated = play(play(turn12, action({ type: 'consecrate', by: 'lower', color: 'red' })).match, action({ type: 'endTurn', by: 'lower' })).match;
+    expect(renderMatch(mated).split('\n')[0]).toBe('over — lower wins by checkmate');
   });
 });
 
@@ -73,6 +77,9 @@ describe('events, written out', () => {
       event({ type: 'activationsSpent', side: 'upper', count: 2, left: 0 }),
       event({ type: 'activationsSpent', side: 'upper', count: 1, left: 2 }),
       event({ type: 'initiative', side: 'upper', kept: { lower: 7, upper: 12 } }),
+      event({ type: 'heroDied', side: 'upper', square: squareFromName('h5') }),
+      event({ type: 'checkmate', side: 'upper' }),
+      event({ type: 'cornered', side: 'upper' }),
       event({ type: 'resigned', side: 'upper' }),
       event({ type: 'matchOver', winner: 'lower', because: 'resignation' }),
       event({ type: 'refused', action: { type: 'endTurn', by: 'upper' }, because: 'notYourTurn' }),
@@ -95,6 +102,9 @@ describe('events, written out', () => {
       'upper spends 2 activations — 0 left',
       'upper spends 1 activation — 2 left',
       'upper opens — kept 12 generic crystals against 7',
+      "upper's hero dies on h5 — still in check at the end of its turn",
+      'upper is checkmated — in check, nowhere to go',
+      'upper is cornered — nowhere to go, one blow from mate',
       'upper resigned',
       'over — lower wins by resignation',
       'refused endTurn by upper: it is not upper to play',

@@ -13,9 +13,11 @@
 import { SIDES, type Side, opposing } from '../board';
 import { type Action, ATTACK, CONSECRATE, END_TURN, MOVE, RESIGN } from './action';
 import { attack, move } from './activation';
+import { endOfTurn } from './end-of-turn';
 import {
   AWAITING_CONSECRATION,
   CONSECRATED,
+  type Event,
   MATCH_IS_OVER,
   MATCH_OVER,
   NOTHING_TO_CONSECRATE,
@@ -47,19 +49,22 @@ export function play(match: Match, action: Action): Played {
       // knowing what one needed, is what "for good" forbids.
       if (match.phase === CONSECRATING) return refused(match, action, AWAITING_CONSECRATION);
 
+      // The position is read before the move is handed over: the sanction, the
+      // mate, the cornered hero (end-of-turn.ts). A match that ends here does
+      // not hand over — nobody gains a crystal, nobody draws.
+      const ended: Event = { type: TURN_ENDED, side: match.toPlay };
+      const closed = endOfTurn(match, match.toPlay);
+      if (closed.match.over !== undefined) return { match: closed.match, events: [ended, ...closed.events] };
+
       const next = opposing(match.toPlay);
       // One turn is both camps having played, so the number moves on when the
       // opening camp gets the move back — not at every hand-over.
       const turn = next === match.opening ? match.turn + 1 : match.turn;
-      const begun = beginTurn({ ...match, toPlay: next, turn }, next);
+      const begun = beginTurn({ ...closed.match, toPlay: next, turn }, next);
 
       return {
         match: begun.match,
-        events: [
-          { type: TURN_ENDED, side: match.toPlay },
-          { type: TURN_BEGAN, side: next, turn },
-          ...begun.events,
-        ],
+        events: [ended, ...closed.events, { type: TURN_BEGAN, side: next, turn }, ...begun.events],
       };
     }
 

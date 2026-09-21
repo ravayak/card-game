@@ -282,7 +282,7 @@ describe('the names the engine hands out', () => {
     expect([...ACTIONS]).toEqual(['endTurn', 'resign', 'consecrate', 'move', 'attack']);
   });
 
-  it('can say exactly these seventeen things', () => {
+  it('can say exactly these twenty things', () => {
     expect([...EVENTS]).toEqual([
       'turnEnded',
       'turnBegan',
@@ -301,6 +301,9 @@ describe('the names the engine hands out', () => {
       'armorLost',
       'activationsSpent',
       'initiative',
+      'heroDied',
+      'checkmate',
+      'cornered',
     ]);
   });
 
@@ -323,8 +326,8 @@ describe('the names the engine hands out', () => {
     ]);
   });
 
-  it('has exactly these two phases, and ends a match for these two reasons, so far', () => {
+  it('has exactly these two phases, and ends a match for these three reasons', () => {
     expect([...PHASES]).toEqual(['consecrating', 'free']);
-    expect([...OUTCOMES]).toEqual(['resignation', 'heroDied']);
+    expect([...OUTCOMES]).toEqual(['resignation', 'heroDied', 'checkmate']);
   });
 });

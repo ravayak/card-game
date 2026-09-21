@@ -931,6 +931,39 @@ La commande sort en **code 0** : le moteur a répondu, et sa réponse est *non*.
 
 **Toutes les actions d'une liste sont du même camp.** Pour voir un tour passer à l'autre camp, `consecrate:white,endTurn` suffit ; pour voir l'autre camp jouer ensuite, il faudrait une seconde commande, et il n'y en a pas.
 
+#### La fin du tour : le mat, la mort du héros, l'acculé
+
+À chaque `endTurn`, **avant** de passer la main, le moteur lit la position *(`Docs/PRD.md` §4.3, « les deux moments »)* : le camp qui finit son tour **en échec perd son héros** ; sinon, le héros adverse **en échec sans aucune case de fuite est mat** ; sinon, s'il n'a aucune case de fuite sans être en échec, il est **acculé**, et on le dit. Le tour 12 de la partie type du `Docs/PRD.md` §11 — la mêlée en f5, l'archer en h2 qui tire vers le nord, le héros du haut en h5 :
+
+```bash
+npm run show-board play lower consecrate:white,endTurn "e1:king@lower/move-1/hero h5:hero@upper/move-1/hero f5:melee@lower/star:1 h2:archer@lower/ray:4:n"
+```
+
+```
+play — what happens when lower plays consecrate:white,endTurn, on a match about to start
+
+before: turn 1 — lower to play, consecrating
+position: e1:king@lower/move-1/hero h2:archer@lower/ray:4:n f5:melee@lower/star:1 h5:hero@upper/move-1/hero
+lower: crystals none + one to consecrate · hand 0 · deck 6 · activations 0
+upper: crystals none · hand 0 · deck 6 · activations 0
+
+> consecrate:white
+lower consecrates it white
+lower draws card-1
+
+> endTurn
+lower ended their turn
+upper is checkmated — in check, nowhere to go
+over — lower wins by checkmate
+
+after: over — lower wins by checkmate
+position: e1:king@lower/move-1/hero h2:archer@lower/ray:4:n f5:melee@lower/star:1 h5:hero@upper/move-1/hero
+lower: crystals white · hand 1 · deck 5 · activations 2
+upper: crystals none · hand 0 · deck 6 · activations 0
+```
+
+**La partie s'arrête là** : pas de `turn 1 — upper to play`, le haut ne gagne pas de cristal, ne pioche pas — il ne joue pas. Le héros maté reste sur sa case : c'est la position qui parle. Avec l'archer en h1 au lieu de h2, h6 n'est plus tirée : une case de fuite reste, le tour passe, et le haut est prévenu de l'échec au début de son tour. S'il finit son tour toujours en échec, c'est `upper's hero dies on h5 — still in check at the end of its turn`, et le bas gagne — **d'où que vienne l'échec**, même s'il a lui-même écarté le bloqueur qui coupait le rayon.
+
 Les **erreurs** de cet affichage — code 1 — sont un camp, une action ou une écriture que la commande ne connaît pas, et une position où un camp n'a pas de héros *(voir le tableau plus bas)*.
 
 ### Tous les messages d'erreur

@@ -4,8 +4,8 @@
  *
  * The board has exactly 64 squares and an integer exactly 64 bits, so merging
  * two sets is one bitwise OR rather than a loop over arrays. That is what makes
- * the control masks and the checkmate search instant even though they touch the
- * whole board on every action.
+ * the control masks and the reading of a mate instant even though they touch
+ * the whole board on every action.
  *
  * Every operation returns a new set: nothing here is ever modified in place
  * (ADR-02).

@@ -5,6 +5,7 @@ export {
   ARMOR_LOST,
   AWAITING_CONSECRATION,
   CONSECRATED,
+  CORNERED,
   CRYSTALS_RETURNED,
   CRYSTAL_GAINED,
   DECK_EMPTY,
@@ -38,6 +39,7 @@ export {
   UNKNOWN_SIDE,
 } from './event';
 export {
+  CHECKMATE,
   CONSECRATING,
   type Crystals,
   FIRST_TURN,

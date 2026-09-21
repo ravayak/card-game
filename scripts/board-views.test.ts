@@ -540,6 +540,35 @@ describe('the play view', () => {
     );
   });
 
+  it('pronounces the mate of turn 12 (PRD 11) at the end of the attacker’s turn — and nobody plays on', () => {
+    const turn12 = 'e1:king@lower/move-1/hero h5:hero@upper/move-1/hero f5:melee@lower/star:1 h2:archer@lower/ray:4:n';
+
+    expect(draw('play', ['lower', 'consecrate:white,endTurn', turn12])).toBe(
+      [
+        'play — what happens when lower plays consecrate:white,endTurn, on a match about to start',
+        '',
+        'before: turn 1 — lower to play, consecrating',
+        'position: e1:king@lower/move-1/hero h2:archer@lower/ray:4:n f5:melee@lower/star:1 h5:hero@upper/move-1/hero',
+        'lower: crystals none + one to consecrate · hand 0 · deck 6 · activations 0',
+        'upper: crystals none · hand 0 · deck 6 · activations 0',
+        '',
+        '> consecrate:white',
+        'lower consecrates it white',
+        'lower draws card-1',
+        '',
+        '> endTurn',
+        'lower ended their turn',
+        'upper is checkmated — in check, nowhere to go',
+        'over — lower wins by checkmate',
+        '',
+        'after: over — lower wins by checkmate',
+        'position: e1:king@lower/move-1/hero h2:archer@lower/ray:4:n f5:melee@lower/star:1 h5:hero@upper/move-1/hero',
+        'lower: crystals white · hand 1 · deck 5 · activations 2',
+        'upper: crystals none · hand 0 · deck 6 · activations 0',
+      ].join('\n'),
+    );
+  });
+
   it('goes on after a refusal in the middle of the list, with the same match', () => {
     const lines = draw('play', ['lower', 'consecrate:white,move:e1:e3,move:e1:e2', FRESH]).split('\n');
 

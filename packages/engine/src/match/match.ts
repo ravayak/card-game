@@ -22,13 +22,15 @@ export const FIRST_TURN = 1;
 export const OPENING_SIDE: Side = LOWER;
 
 /**
- * Why a match ended. `heroDied` is the "death of the hero" of PRD 4.6 — struck
- * by the other hero (2.3), or left in check at the end of his own turn (2.6).
- * Story 2.6 adds mate.
+ * Why a match ended (PRD 4.6). `heroDied` is the death of the hero — struck by
+ * the other hero (2.3), or left in check at the end of his own turn (2.6);
+ * `checkmate` is read on the position at the end of the attacker's turn (2.6).
+ * The same words name the events that say so: one word for one fact.
  */
 export const RESIGNATION = 'resignation';
 export const HERO_DIED = 'heroDied';
-export const OUTCOMES = Object.freeze([RESIGNATION, HERO_DIED] as const);
+export const CHECKMATE = 'checkmate';
+export const OUTCOMES = Object.freeze([RESIGNATION, HERO_DIED, CHECKMATE] as const);
 export type Reason = (typeof OUTCOMES)[number];
 
 export type Outcome = {

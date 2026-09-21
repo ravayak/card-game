@@ -204,13 +204,13 @@ describe('moving the hero', () => {
 
 describe('the hero’s class, through its hooks', () => {
   // PRD 5.2: the upper hero on h5, his guards on g5 and h6; an archer on h1
-  // shooting north, melees on f6 and f3. Upper plays: lower consecrates, ends
-  // its turn, upper consecrates.
+  // shooting north, melees on f6 and f3. Upper OPENS the match (the bid went
+  // its way) and consecrates: were lower to end a turn on this position, the
+  // hero would be mated (2.6) and upper would never play.
   const NET = 'g5:guard1@upper/move-1 h6:guard2@upper/move-1 h1:archer@lower/ray:4:n f6:m1@lower/star:1 f3:m2@lower/star:1';
   const upperToPlay = (crown: string) => {
     const position = `e1:king@lower/move-1/hero h5:hero@upper/move-1/${crown} ${NET}`;
-    const lowerReady = play(newMatch(parsePosition(position), RULES, DECKS).match, consecrate(LOWER, 'red')).match;
-    return play(play(lowerReady, endTurn(LOWER)).match, consecrate(UPPER, 'red')).match;
+    return play(newMatch(parsePosition(position), RULES, DECKS, UPPER).match, consecrate(UPPER, 'red')).match;
   };
 
   it('lets the thief swap places with his guard — one activation, the guard keeps his own step', () => {

@@ -10,6 +10,7 @@ import {
   ARMOR_LOST,
   AWAITING_CONSECRATION,
   CONSECRATED,
+  CORNERED,
   CRYSTALS_RETURNED,
   CRYSTAL_GAINED,
   DECK_EMPTY,
@@ -39,7 +40,7 @@ import {
   UNKNOWN_COLOR,
   UNKNOWN_SIDE,
 } from './event';
-import { CONSECRATING, type Match, type SideState } from './match';
+import { CHECKMATE, CONSECRATING, HERO_DIED, type Match, type SideState } from './match';
 
 /**
  * The heading, the position, then one line per camp:
@@ -121,6 +122,12 @@ function renderEvent(event: Event): string {
       return `${event.side} spends ${event.count} activation${event.count === 1 ? '' : 's'} — ${event.left} left`;
     case INITIATIVE:
       return `${event.side} opens — kept ${event.kept[event.side]} generic crystals against ${event.kept[opposing(event.side)]}`;
+    case HERO_DIED:
+      return `${event.side}'s hero dies on ${squareName(event.square)} — still in check at the end of its turn`;
+    case CHECKMATE:
+      return `${event.side} is checkmated — in check, nowhere to go`;
+    case CORNERED:
+      return `${event.side} is cornered — nowhere to go, one blow from mate`;
   }
 }
 

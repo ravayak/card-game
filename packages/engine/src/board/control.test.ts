@@ -60,7 +60,7 @@ describe('the terrain that counts is the one under the shooter', () => {
   });
 });
 
-describe('nothing is remembered — the mate search moves units around', () => {
+describe('nothing is remembered — units move, and the control is read again', () => {
   it('drops back to four when the unit steps off the hill', () => {
     const POSITION = 'd2:range-up-1 d2:archer@lower/ray:4:n';
     const before = on(POSITION, 'd2');
