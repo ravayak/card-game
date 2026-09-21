@@ -244,12 +244,12 @@ Au centre du plateau, ces deux mêmes unités n'auraient fermé que 5 cases de f
 
 ### 4.6 Ce qui termine une partie
 
-Trois choses, et trois seulement.
+Trois choses, et trois seulement — la mort du héros ayant deux causes.
 
 | Ce qui arrive | Quand | Qui gagne |
 |---|---|---|
 | **Mat** | à la fin du tour de l'attaquant : le héros adverse est en échec et n'a aucune case de fuite | l'attaquant |
-| **Le héros meurt** | à la fin de son **propre** tour, s'il est encore en échec et n'a rien résolu | l'autre camp |
+| **Le héros meurt** | à la fin de son **propre** tour, s'il est encore en échec — **d'où que vienne l'échec** *(ACTÉ le 2026-09-20 : subi, ou provoqué en chargeant ou en écartant son propre bloqueur)* — ou **frappé par le héros adverse** qui se tient à côté de lui *(§5, le 2026-09-19)* | l'autre camp |
 | **Abandon** | quand le joueur le décide | l'autre camp |
 
 **ACTÉ le 2026-09-12 — un joueur peut abandonner.** C'est une décision, pas un coup : elle ne coûte ni activation ni cristal, elle ne se joue pas sur le plateau, et **elle ne demande pas d'être à son tour**. On abandonne quand on a compris qu'on a perdu, y compris pendant que l'adversaire réfléchit.
@@ -745,9 +745,9 @@ B tente de contre-attaquer sur le flanc gauche et de menacer le héros de A — 
 ### Tour 12 — le mat
 Le héros de B est en **h5**. A active sa mêlée en **f5** : elle contrôle g4, g5 et g6. Puis son archer monte en **h2** et tire vers le nord : h3, h4, h5 — et **h6**, la case derrière le héros (§4.2).
 
-**Échec.** B a son tour. Il n'a plus de clignotement. Ses cinq cases de fuite sont fermées. Aucune des deux unités de A n'est adjacente, donc son héros ne peut rien tuer. Il n'a pas d'unité à interposer sur la colonne h à temps, et ses tirs n'atteignent ni f5 ni h2.
+**Échec** — et A finit son tour. Le moteur lit la position (§4.3, le premier moment) : le héros de B est en échec, et ses cinq cases de fuite sont fermées. **Mat, à la fin du tour de A. B ne joue pas.** Il n'aurait rien pu faire : plus de clignotement, aucune des deux unités de A à côté de lui, et ce n'est de toute façon pas son tour — le défenseur est passif.
 
-Fin de son tour, échec non résolu. **Mat.** Partie terminée en 12 tours, environ 12 minutes.
+Partie terminée en 12 tours, environ 12 minutes. *(Corrigé le 2026-09-21 : ce paragraphe faisait jouer B son tour, chercher une interposition, et mourir « échec non résolu » — l'ancien modèle, contredit par le §4.3 depuis le 2026-09-12. La story 2.6 rejoue cette position : `endTurn` de A, mat.)*
 
 ### Ce que ce déroulé démontre
 - La menace est **lente et visible** : B a vu venir le filet dès le tour 5. Il a perdu parce qu'il a mal joué, pas parce qu'il a été surpris.
