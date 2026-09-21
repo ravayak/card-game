@@ -17,7 +17,7 @@ Rendre le jeu jouable : deux joueurs sur la même machine, chacun son tour, du d
 
 ## Ce qui n'y est pas
 
-Le réseau · les comptes et la sauvegarde · l'art · le son (l'ADR-14 est prêt, l'implémentation vient après) · le rendu en volume.
+Le réseau · les comptes et la sauvegarde · l'art · le son (l'ADR-14 est prêt, l'implémentation vient après) · le rendu en volume · **l'horloge** — la règle est actée (PRD §4.4), le moteur reçoit déjà `timeout` (story 2.7), mais **l'algorithme de la pendule est à reprendre de lichess** (`lila`, `Clock` : délai réseau, incrément, déconnexion), pas à réinventer ; il viendra avec le serveur, qui doit faire autorité sur le temps.
 
 ## Ce dont elle dépend
 
@@ -27,7 +27,7 @@ Les Epics 1, 2 et 3. Décisions : ADR-04, 06, 07, 13, 16.
 
 Deux personnes jouent trois parties d'affilée **et veulent en faire une quatrième**. C'est le critère du [PRD §13](../Docs/PRD.md).
 
-Et, parce qu'on a sauté le test papier : on peut changer un chiffre pendant une partie et voir immédiatement l'effet sur le plateau.
+Et, parce qu'on a sauté les parties sur papier : on peut changer un chiffre pendant une partie et voir immédiatement l'effet sur le plateau.
 
 ## Stories
 
