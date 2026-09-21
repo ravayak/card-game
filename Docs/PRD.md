@@ -199,7 +199,10 @@ Géométriquement c'est atteignable et bon marché. Reprendre le diagramme du §
 **Le seul vrai risque restant** est une **partie infinie** où aucun camp ne parvient à mater.
 
 - **ACTÉ** — Réponse principale : **une horloge**, comme aux échecs, avec plusieurs cadences (rapide / classique). Le temps tranche.
-- Filet de sécurité : plafond dur de tours *(60)*, puis victoire aux points (unités survivantes, territoire contrôlé). **OUVERT** — critère exact à définir.
+
+  > **Noté le 2026-09-21 — l'algorithme d'une pendule n'est pas évident, et il existe déjà.** Compensation du délai réseau, incrément par coup, temps ajouté par l'arbitre, pendule qui tombe pendant que l'adversaire est absent, reprise après déconnexion : **le reprendre de lichess** — `lila`, sa classe `Clock`, et la façon dont le serveur fait autorité sur le temps — plutôt que le réinventer. **Ce n'est pas pour tout de suite** (§13) : le moteur ne fait que recevoir le verdict de la pendule, `timeout` (story 2.7).
+- **ACTÉ le 2026-09-21 — pas de victoire aux points, et pas de plafond de tours.** À la place, **la nulle par inaction, comme aux échecs** : quand **50 tours pleins** — les deux camps ayant joué — ont passé sans qu'aucune unité n'en attaque une autre, la partie est **nulle**, automatiquement. Toute attaque acceptée — qui tue, ou qui n'entame qu'une armure, le coup du héros compris — remet le compte à zéro. *(Aux échecs : la règle des 50 coups, que le joueur réclame, et celle des 75, que l'arbitre applique d'office. Ici ni réclamation ni arbitre : 50, d'office. Le nombre est un réglage.)*
+- **ACTÉ le 2026-09-21 — toute partie est chronométrée** : la pendule à zéro fait perdre. Un mode amical sans pendule est l'affaire de l'écran, pas du moteur, qui ne fait que recevoir le verdict.
 
 ### 4.5 Illustration — un mat en deux unités
 
@@ -244,13 +247,15 @@ Au centre du plateau, ces deux mêmes unités n'auraient fermé que 5 cases de f
 
 ### 4.6 Ce qui termine une partie
 
-Trois choses, et trois seulement — la mort du héros ayant deux causes.
+Cinq choses — la mort du héros ayant deux causes —, dont une seule sans vainqueur.
 
 | Ce qui arrive | Quand | Qui gagne |
 |---|---|---|
 | **Mat** | à la fin du tour de l'attaquant : le héros adverse est en échec et n'a aucune case de fuite | l'attaquant |
 | **Le héros meurt** | à la fin de son **propre** tour, s'il est encore en échec — **d'où que vienne l'échec** *(ACTÉ le 2026-09-20 : subi, ou provoqué en chargeant ou en écartant son propre bloqueur)* — ou **frappé par le héros adverse** qui se tient à côté de lui *(§5, le 2026-09-19)* | l'autre camp |
 | **Abandon** | quand le joueur le décide | l'autre camp |
+| **La pendule à zéro** *(le 2026-09-21)* | quand l'horloge le dit — le moteur ne compte pas le temps | l'autre camp |
+| **La nulle par inaction** *(le 2026-09-21)* | à la fin du 50ᵉ tour plein sans qu'aucune unité n'en ait attaqué une autre (§4.4) | personne |
 
 **ACTÉ le 2026-09-12 — un joueur peut abandonner.** C'est une décision, pas un coup : elle ne coûte ni activation ni cristal, elle ne se joue pas sur le plateau, et **elle ne demande pas d'être à son tour**. On abandonne quand on a compris qu'on a perdu, y compris pendant que l'adversaire réfléchit.
 
@@ -769,7 +774,7 @@ Partie terminée en 12 tours, environ 12 minutes. *(Corrigé le 2026-09-21 : ce 
 - **Portée maximale des rayons** — 4 cases est une hypothèse ; c'est le réglage qui décide si un héros mal gardé est puni tôt ou tard.
 - **Vitesse de refermeture du filet** — il n'existe pas de « vitesse des unités » globale : chaque carte a la sienne. La vraie question est le rapport entre ce que l'attaquant referme en **2 activations** et la **seule case** que le héros ouvre en fuyant. Sur les cartes actuelles, un Archer qui **pivote** referme jusqu'à 4 cases sans bouger, un Piquier qui avance en ferme jusqu'à 4 autres : l'attaquant tient à peu près le rythme. **La vitesse du filet vient du pivot des tireurs, pas de la marche des troupes** — si le mat tombe trop vite, le levier est donc de rendre le pivot plus cher, pas de ralentir les déplacements.
 - **Attaque héros contre héros** — validée sur le principe, à concevoir après le MVP.
-- **Départage d'une partie infinie** — critère aux points à définir (§4.4).
+- ~~**Départage d'une partie infinie** — critère aux points à définir (§4.4).~~ **Tranché le 2026-09-21** : pas de points ; la nulle au bout de 50 tours pleins sans attaque, et la pendule (§4.4).
 - **Classes ou peuples** — la structure retenue (cartes communes + créatures et sorts par case classe × couleur) permet de trancher plus tard. Une classe qui marche peut devenir un peuple en recevant des unités ; l'inverse est impossible.
 - **UI de signalement des menaces** — indispensable, et c'est un gros poste. Comment montrer les cases contrôlées sans noyer le plateau de rouge ? Piste : n'afficher que le contrôle **au voisinage du héros**, et les rayons à la demande.
 - **Le pouvoir de héros** — existe-t-il ? Et s'il existe, dépend-il de la classe seule, ou aussi de la couleur dominante ?
@@ -827,7 +832,7 @@ Cinq cases, plus le gris. Le blanc apparaît chez les deux classes, et **c'est f
 - L'armure — elle arrive avec le Guerrier, hors MVP.
 - Les cartes légendaires et le mot-clé d'activation immédiate.
 - Le voleur et le guerrier.
-- L'horloge et les cadences.
+- L'horloge et les cadences — **la règle est actée** (§4.4 : toute partie est chronométrée, la pendule à zéro fait perdre), l'implémentation vient après, reprise de lichess. Le moteur sait déjà recevoir le verdict de la pendule (story 2.7).
 - Le mode solo et l'IA.
 - Le mobile.
 
