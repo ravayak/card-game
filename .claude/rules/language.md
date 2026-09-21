@@ -209,10 +209,13 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | une unité a encaissé un coup *(l'événement — `left` : l'armure qui reste)* | `armorLost` |
 | les unités qui ont déjà bougé ce tour *(une liste sur `SideState`, vidée au début du tour — pas `moved`, qui est l'événement)* | `movedThisTurn` |
 | abandonner | `resign` · la raison : `RESIGNATION` |
+| la pendule à zéro *(l'action que l'écran ou le serveur envoie, la raison, un seul mot — le moteur ne compte pas le temps)* | `timeout` · l'événement : `timedOut` |
+| la nulle par inaction *(50 tours pleins sans attaque acceptée — la règle des 50 coups des échecs, d'office ; le tour de l'attaque ne compte pas)* | la raison : `noAttack` · le tour de la dernière attaque : `Match.lastAttackTurn` *(0 = jamais, `NO_ATTACK_YET`)* · le compte, lu dessus : `turnsWithoutAttack(match)` · le réglage : `rules.drawAfterTurnsWithoutAttack` |
+| tour plein *(les deux camps ont joué)* | `fullTurnCompleted` — dans `end-of-turn.ts` |
 | refus *(l'action n'est pas acceptée, et c'est un événement)* | `refused` |
 | raison d'un refus *(un nom, jamais une phrase)* | `Refusal` — `matchIsOver` · `notYourTurn` · `unknownAction` · `unknownSide` · `nothingToConsecrate` · `unknownColor` · `awaitingConsecration` · `notEnoughActivations` · `notYourUnit` · `alreadyMoved` · `outOfReach` · `squareIsControlled` · `nothingToAttack` · `heroIsNotATarget` |
-| issue *(qui a gagné, et pourquoi)* | `Outcome` · `winner` · `because` |
-| raison d'une fin de partie | `Reason` — `resignation` · `heroDied` *(frappé par l'autre héros, ou laissé en échec en fin de tour)* · `checkmate` |
+| issue *(qui a gagné, et pourquoi — `winner` absent pour une nulle)* | `Outcome` · `winner?` · `because` |
+| raison d'une fin de partie | `Reason` — `resignation` · `heroDied` *(frappé par l'autre héros, ou laissé en échec en fin de tour)* · `checkmate` · `timeout` · `noAttack` |
 | ce que `play` rend *(la partie d'après et les événements)* | `Played` |
 | partie terminée | `over` |
 | phase *(où en est le tour)* | `Phase` — `consecrating` *(un cristal attend sa couleur, rien d'autre ne passe)* · `free` *(le tour proprement dit)* |
