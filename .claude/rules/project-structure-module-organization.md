@@ -6,6 +6,7 @@ tsconfig.base.json        options TypeScript partagées
 
 packages/
   engine/                 le moteur de règles — TypeScript pur, ZÉRO dépendance
+  rules/                  les réglages — default.json, les chiffres du PRD (ADR-04)
   cards/                  les cartes — JSON
 
 apps/
@@ -60,7 +61,7 @@ C'est ce qui a manqué à la story 1.3 : tout `show-board.ts` était hors mesure
 ## Les frontières, à ne jamais franchir
 
 - **`packages/engine` n'importe rien.** Ni React, ni Legend State, ni Supabase, ni Babylon, ni le DOM. Aucune dépendance npm non plus. Un test le vérifie et échoue sinon.
-- **`packages/cards` ne contient que des données.** Pas de logique.
+- **`packages/rules` et `packages/cards` ne contiennent que des données.** Pas de logique. Le moteur ne les lit pas : la commande et l'écran les lui donnent. Leur **test**, lui, a le droit d'appeler le moteur pour vérifier que la donnée est jouable — c'est alors une `devDependencies` déclarée, comme dans `packages/rules/package.json`.
 - **Le sens des dépendances est unique** : `apps/*` → `packages/*`. Jamais l'inverse.
 - **Le composant Plateau ne connaît aucune règle** (ADR-06) : il reçoit ce qu'il doit afficher, il renvoie un clic.
 
@@ -70,6 +71,7 @@ C'est ce qui a manqué à la story 1.3 : tout `show-board.ts` était hors mesure
 |---|---|
 | Une règle de jeu | `packages/engine` |
 | Une carte | `packages/cards` |
+| Un chiffre qui règle le jeu | `Rules` dans le moteur, sa valeur dans `packages/rules/default.json` |
 | Un écran, un composant | `apps/web` |
 | Une décision technique | `Docs/architecture.md` |
 | Une règle de jeu **décidée** | `Docs/PRD.md` |

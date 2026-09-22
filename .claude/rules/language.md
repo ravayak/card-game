@@ -153,7 +153,10 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | remettre des cartes au mulligan | `putBack` — sous le deck, dans l'ordre remis |
 | stock de cristaux gris *(gris = `generic`, comme partout)* | `genericCrystals` *(18 dans le PRD, `rules.genericCrystals` dans le moteur)* |
 | main de départ | `handSize` *(4 dans le PRD)* |
-| vitesse du héros | `heroSpeed` *(1 dans le PRD)* |
+| vitesse du héros *(ses points : le héros marche toujours d'une case, ses points disent ce qu'une case chère lui coûte)* | `heroSpeed` *(1 dans le PRD)* |
+| cartes piochées par tour | `drawPerTurn` *(1 dans le PRD)* |
+| portée maximale des rayons *(ce qu'une carte a le droit d'imprimer — vérifié à l'installation ; la colline ajoute son +1 par-dessus)* | `maxRange` *(4 dans le PRD)* |
+| profondeur du camp *(sur combien de rangées on déploie)* | `homeZoneDepth` *(2 dans le PRD)* · la plus grande : `HOME_ZONE_MAX_DEPTH`, la moitié du plateau |
 | initiative *(qui ouvre — le camp qui a gardé le plus de cristaux gris ; l'événement le dit avec `kept`)* | `initiative` · `Match.opening` |
 | liste d'armée | `army` |
 | main | `hand` |
@@ -162,8 +165,10 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | coût de déplacement | `moveCost` |
 | vitesse *(les points de déplacement d'une unité)* | `speed` |
 | cases où une unité peut marcher | `reachableFrom` |
-| réglages *(ce qui se règle et que le moteur ne connaît pas par cœur)* | `Rules` — `colors` · `crystalCap` · `activationsPerTurn` |
-| plafond de cristaux *(10 dans le PRD, `rules.crystalCap` dans le moteur)* | `crystalCap` |
+| réglages *(ce qui se règle et que le moteur ne connaît pas par cœur — la liste complète est le type)* | `Rules` — `colors` · `crystalCap` · `activationsPerTurn` · `drawPerTurn` · `heroSpeed` · `maxRange` · `homeZoneDepth` · `genericCrystals` · `handSize` · `unitCap?` · `drawAfterTurnsWithoutAttack?` |
+| les réglages par défaut *(les chiffres du PRD, en données — le moteur ne lit pas ce fichier, on les lui donne)* | `packages/rules/default.json` |
+| changer les réglages en cours de partie *(le bouton du panneau de réglages — pas une action : personne ne la joue)* | `withRules(match, rules)` — `with-rules.ts` |
+| plafond de cristaux *(10 dans le PRD, `rules.crystalCap` dans le moteur — il borne le gain du début de tour, pas ce qu'on possède : une carte pourra faire monter au-dessus, Epic 3)* | `crystalCap` |
 | activations par tour *(2 dans le PRD, `rules.activationsPerTurn` dans le moteur)* | `activationsPerTurn` |
 | une couleur *(le moteur n'en connaît aucune : la liste vient des `rules`)* | `Color` |
 | cristaux disponibles / dépensés | `crystals.available` / `crystals.spent` |
