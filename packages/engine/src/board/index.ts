@@ -9,6 +9,7 @@ export {
   MOVEMENT_BLOCKS,
   SIDES,
   LOWER,
+  HOME_ZONE_MAX_DEPTH,
   homeZone,
   opposing,
   type MovementBlock,

@@ -5,7 +5,7 @@
     "types": ["node"]
   },
   "include": [
-    "packages/*/src/**/*.ts",
+    "packages/*/**/*.ts",
     "scripts/**/*.ts",
     "*.config.ts"
   ]

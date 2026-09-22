@@ -2,7 +2,7 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
-    include: ['packages/*/src/**/*.test.ts', 'scripts/**/*.test.ts'],
+    include: ['packages/*/**/*.test.ts', 'scripts/**/*.test.ts'],
     coverage: {
       provider: 'v8',
       // `text` prints the total; its per-file table comes out empty when
@@ -14,7 +14,12 @@ export default defineConfig({
       reportsDirectory: 'coverage',
       // The engine AND the scripts. Leaving scripts out cost us a real bug in
       // story 1.3 (a constant used before it was declared), found by hand.
-      include: ['packages/*/src/**/*.ts', 'scripts/**/*.ts'],
+      // `packages/**`, not `packages/*/src/**`: a data package keeps its files
+      // at its own root (`packages/rules`), and one that says `src` would let
+      // a production file posted there slip out of the measurement — found by
+      // the review of story 2.8, with a dead file that kept the run at 100%.
+      // This list and the one above must stay the same shape.
+      include: ['packages/**/*.ts', 'scripts/**/*.ts'],
       exclude: [
         // Test files, of course.
         '**/*.test.ts',

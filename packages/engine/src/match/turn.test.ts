@@ -13,7 +13,7 @@ import { newMatch } from './turn';
  * — see the note at the top of play.test.ts — and the rules are NOT the
  * game's: a cap of 4, three activations, two colours the PRD does not have.
  */
-const RULES: Rules = { colors: ['red', 'blue'], crystalCap: 4, activationsPerTurn: 3, genericCrystals: 7, handSize: 2, heroSpeed: 1 };
+const RULES: Rules = { colors: ['red', 'blue'], crystalCap: 4, activationsPerTurn: 3, drawPerTurn: 1, maxRange: 5, homeZoneDepth: 3, genericCrystals: 7, handSize: 2, heroSpeed: 1 };
 const BOARD = 'e1:king@lower/hero e8:queen@upper/hero';
 /** An archer on e4 shoots south at the lower king. */
 const THREATENED = 'e1:king@lower/hero e8:queen@upper/hero e4:archer@upper/ray:4:s';
@@ -206,6 +206,40 @@ describe('drawing', () => {
     expect(match.over).toBeUndefined();
     expect(match.phase).toBe('free');
     expect(match.sides.lower.hand).toEqual([]);
+  });
+
+  it('draws as many cards as the rules say — one event per card, top of the deck first', () => {
+    const two = fresh(BOARD, DECKS, { ...RULES, drawPerTurn: 2 }).match;
+    const { match, events } = play(two, consecrate(LOWER, 'red'));
+
+    expect(types(events)).toEqual(['consecrated', 'drew', 'drew']);
+    expect(events.slice(1)).toEqual([
+      { type: 'drew', side: 'lower', card: 'l1' },
+      { type: 'drew', side: 'lower', card: 'l2' },
+    ]);
+    expect(match.sides.lower.hand).toEqual(['l1', 'l2']);
+    expect(match.sides.lower.deck).toEqual(['l3']);
+  });
+
+  it('draws what is left when the deck is shorter, then says once that it is empty', () => {
+    const three = fresh(BOARD, { ...DECKS, lower: { deck: ['l1', 'l2'] } }, { ...RULES, drawPerTurn: 3 }).match;
+    const { match, events } = play(three, consecrate(LOWER, 'red'));
+
+    expect(types(events)).toEqual(['consecrated', 'drew', 'drew', 'deckEmpty']);
+    expect(match.sides.lower.hand).toEqual(['l1', 'l2']);
+    expect(match.sides.lower.deck).toEqual([]);
+  });
+
+  it('draws nothing, and says nothing about it, when the rules say zero', () => {
+    const none = fresh(BOARD, DECKS, { ...RULES, drawPerTurn: 0 }).match;
+    const { match, events } = play(none, consecrate(LOWER, 'red'));
+
+    expect(types(events)).toEqual(['consecrated']);
+    expect(match.sides.lower.hand).toEqual([]);
+    expect(match.sides.lower.deck).toEqual(['l1', 'l2', 'l3']);
+    // And an empty deck is not worth a word either: nothing was asked of it.
+    const emptyAndNone = fresh(BOARD, { ...DECKS, lower: { deck: [] } }, { ...RULES, drawPerTurn: 0 }).match;
+    expect(types(play(emptyAndNone, consecrate(LOWER, 'red')).events)).toEqual(['consecrated']);
   });
 });
 

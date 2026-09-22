@@ -42,21 +42,21 @@ export function opposing(side: Side): Side {
 }
 
 /**
- * How many ranks deep a camp's own end of the board goes: ranks 1-2, ranks 7-8
- * (PRD 3). Geometry, like the eight files — not a setting: a deeper zone would
- * be another board, not another rule.
+ * The deepest a camp may go — half the board. One rank more and the two camps
+ * would share a rank, and a square would belong to both.
  */
-const HOME_ZONE_DEPTH = 2;
+export const HOME_ZONE_MAX_DEPTH = RANK_COUNT / 2;
 
 /**
  * The squares a camp deploys on — its "camp" in the PRD's second sense (§3):
- * the two ranks at its own end, sixteen squares. Not a half of the board; the
- * middle belongs to nobody.
+ * `depth` ranks at its own end — two in the PRD, sixteen squares. Not a half
+ * of the board; the middle belongs to nobody. How deep is a setting
+ * (`rules.homeZoneDepth`, ADR-04), checked with the rules: this trusts it.
  */
-export function homeZone(side: Side): SquareSet {
+export function homeZone(side: Side, depth: number): SquareSet {
   const squares: Square[] = [];
-  for (let depth = 0; depth < HOME_ZONE_DEPTH; depth += 1) {
-    const rank = side === LOWER ? depth : RANK_COUNT - 1 - depth;
+  for (let deep = 0; deep < depth; deep += 1) {
+    const rank = side === LOWER ? deep : RANK_COUNT - 1 - deep;
     for (let file = 0; file < FILE_COUNT; file += 1) squares.push(squareOf(file, rank));
   }
   return SquareSet.of(...squares);

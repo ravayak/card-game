@@ -34,7 +34,7 @@ import { type Card, type CardId, GENERIC, cardCalled, totalCost } from '../cards
 import { HERO_CLASSES, type HeroClassId } from '../classes';
 import { INITIATIVE } from './event';
 import { OPENING_SIDE, type SideStart } from './match';
-import { type Rules } from './rules';
+import { type Rules, assertRules } from './rules';
 import { type Played, newMatch } from './turn';
 
 /**
@@ -72,6 +72,8 @@ export function setup(
   choices: Readonly<Record<Side, Deployment>>,
   ground: Board = Board.empty(),
 ): Played {
+  // Checked first: the home zone and the range cap below read the rules before newMatch does.
+  assertRules(rules);
   if (ground.units().length > 0) {
     throw new Error(`the ground already holds ${ground.units().length} unit(s): setup places every unit itself`);
   }
@@ -81,14 +83,18 @@ export function setup(
 
   for (const side of SIDES) {
     const camp = choices[side];
-    const zone = homeZone(side);
+    const zone = homeZone(side, rules.homeZoneDepth);
     // The type says a camp has a hero; a caller in plain JavaScript can leave it out.
     if (camp.hero === undefined) throw new Error(`${side} has no hero: give it one, as in hero: { id, square }`);
 
     // The budget is what was bought — placed or not. Bought and kept still
     // costs. Only grey cards are bought before turn one (PRD 7.1, ADR-17):
-    // a card asking for a colour is refused, not paid for with grey.
-    const spent = camp.bought.reduce((sum, id) => sum + totalCost(generic(known(id, cards, `${side} buys`), side)), 0);
+    // a card asking for a colour is refused, not paid for with grey. And no
+    // card may print a range beyond the cap (PRD 4.1).
+    const spent = camp.bought.reduce(
+      (sum, id) => sum + totalCost(withinRange(generic(known(id, cards, `${side} buys`), side), rules.maxRange, side)),
+      0,
+    );
     if (spent > rules.genericCrystals) {
       throw new Error(`${side} spends ${spent} generic crystals of ${rules.genericCrystals}`);
     }
@@ -144,6 +150,15 @@ function generic(card: Card, side: Side): Card {
   const colours = Object.keys(card.cost).filter((colour) => colour !== GENERIC);
   if (colours.length > 0) {
     throw new Error(`${side} buys ${card.id}, which asks for ${colours.join(' and ')}: only generic cards are bought before turn one`);
+  }
+  return card;
+}
+
+/** The card, if its printed range is within the cap — the rays have a longest reach (PRD 4.1). */
+function withinRange(card: Card, maxRange: number, side: Side): Card {
+  const range = card.unit.coverage?.range;
+  if (range !== undefined && range > maxRange) {
+    throw new Error(`${side} buys ${card.id}, whose range ${range} exceeds the ${maxRange} the rules allow`);
   }
   return card;
 }

@@ -52,6 +52,7 @@ import {
   SquareSet,
   totalCost,
 } from '@card/engine';
+import defaultRules from '@card/rules/default.json';
 
 /** The square a view was asked about, told apart from the squares it answers. */
 const ASKED = '⊙';
@@ -140,7 +141,7 @@ export const VIEWS = {
         `homeZone ${asked} — where does the ${asked} camp deploy?`,
         `the ${asked} camp deploys here`,
         Board.empty(),
-        homeZone(asked),
+        homeZone(asked, defaultRules.homeZoneDepth),
       );
     },
   },
@@ -231,7 +232,7 @@ export const VIEWS = {
       const camp = side(by);
       const ones = written.split(ACTION_SEPARATOR);
       const actions = ones.map((one) => actionOf(one, camp));
-      const started = newMatch(parsePosition(text), DEMO_RULES, DEMO_START);
+      const started = newMatch(parsePosition(text), defaultRules, DEMO_START);
 
       const lines = [`play — what happens when ${camp} plays ${written}, on a match about to start`, ''];
       lines.push(`before: ${renderMatch(started.match)}`);
@@ -255,7 +256,7 @@ export const VIEWS = {
       // bought and kept in hand, `-<card>` for what is put back at the mulligan.
       // The cards, their costs and the decks are the script's own, like the rules.
       const choices = { [LOWER]: deploymentOf(lower, LOWER), [UPPER]: deploymentOf(upper, UPPER) };
-      const { match, events } = setup(DEMO_RULES, DEMO_CARDS, choices);
+      const { match, events } = setup(defaultRules, DEMO_CARDS, choices);
 
       return [
         'setup — before turn one: what each camp bought, placed and kept',
@@ -367,19 +368,11 @@ function mark(set: SquareSet, ...asked: Square[]): string {
 }
 
 /**
- * What a match is played with here. This is the script's own configuration —
- * the engine is handed these numbers, it does not know them (ADR-04). The decks
- * are placeholders: a card is an id the engine moves without reading.
+ * What a match is played with here: the PRD's numbers, read from
+ * `packages/rules/default.json` — the one file that holds them (ADR-04). The
+ * engine is handed them, it does not know them. The decks are placeholders: a
+ * card is an id the engine moves without reading.
  */
-const DEMO_RULES = {
-  colors: ['white', 'black', 'green'],
-  crystalCap: 10,
-  activationsPerTurn: 2,
-  genericCrystals: 18,
-  handSize: 4,
-  heroSpeed: 1,
-  drawAfterTurnsWithoutAttack: 50,
-};
 const DEMO_DECKS: Readonly<Record<Side, readonly string[]>> = {
   [LOWER]: ['card-1', 'card-2', 'card-3', 'card-4', 'card-5', 'card-6'],
   [UPPER]: ['card-7', 'card-8', 'card-9', 'card-10', 'card-11', 'card-12'],
@@ -449,7 +442,7 @@ function describeDeployment(camp: Deployment): string {
   const kept = inHand.length === 0 ? 'nothing' : inHand.join(', ');
   const back = camp.putBack.length === 0 ? 'nothing' : camp.putBack.join(', ');
 
-  return `spends ${spent} of ${DEMO_RULES.genericCrystals} generic crystals · keeps in hand ${kept} · puts back ${back}`;
+  return `spends ${spent} of ${defaultRules.genericCrystals} generic crystals · keeps in hand ${kept} · puts back ${back}`;
 }
 
 function direction(name: string): Direction {

@@ -1,0 +1,12 @@
+{
+  "colors": ["white", "black", "green"],
+  "crystalCap": 10,
+  "activationsPerTurn": 2,
+  "drawPerTurn": 1,
+  "heroSpeed": 1,
+  "maxRange": 4,
+  "homeZoneDepth": 2,
+  "genericCrystals": 18,
+  "handSize": 4,
+  "drawAfterTurnsWithoutAttack": 50
+}

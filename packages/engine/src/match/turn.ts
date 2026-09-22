@@ -99,16 +99,13 @@ export function finishTurnStart(match: Match, side: Side): Played {
   const before = match.sides[side];
   const events: Event[] = [];
 
-  const [top, ...rest] = before.deck;
-  let hand = before.hand;
-  let deck = before.deck;
-  if (top === undefined) {
-    events.push({ type: DECK_EMPTY, side });
-  } else {
-    hand = [...hand, top];
-    deck = rest;
-    events.push({ type: DREW, side, card: top });
-  }
+  // As many cards as the rules say, from the top; one `drew` each. A deck that
+  // runs out first says so once, and the camp goes on with what it has (PRD 7.3).
+  const drawn = before.deck.slice(0, match.rules.drawPerTurn);
+  const hand = [...before.hand, ...drawn];
+  const deck = before.deck.slice(drawn.length);
+  for (const card of drawn) events.push({ type: DREW, side, card });
+  if (drawn.length < match.rules.drawPerTurn) events.push({ type: DECK_EMPTY, side });
 
   if (isInCheck(heroOf(match.board, side), match.board)) events.push({ type: IN_CHECK, side });
 

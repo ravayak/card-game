@@ -13,13 +13,15 @@ import { type Deployment, setup } from './setup';
  * a stock of 7 generic crystals, a hand of 2, a hero that walks 2, cards at made-up
  * prices — by colour, as ADR-17 wants, all generic here.
  */
-const RULES: Rules = { colors: ['red', 'blue'], crystalCap: 4, activationsPerTurn: 3, genericCrystals: 7, handSize: 2, heroSpeed: 2 };
+const RULES: Rules = { colors: ['red', 'blue'], crystalCap: 4, activationsPerTurn: 3, drawPerTurn: 1, maxRange: 5, homeZoneDepth: 2, genericCrystals: 7, handSize: 2, heroSpeed: 2 };
 const CARDS: readonly Card[] = [
   { id: 'pike', cost: { generic: 2 }, unit: { coverage: { shape: 'cross', range: 1 }, speed: 1 } },
   { id: 'bow', cost: { generic: 3 }, unit: { coverage: { shape: 'ray', range: 4 }, speed: 1 } },
   { id: 'wall', cost: { generic: 1 }, unit: {} },
   { id: 'ogre', cost: { generic: 4 }, unit: { coverage: { shape: 'star', range: 1 }, armor: 1 } },
   { id: 'rite', cost: { white: 2, black: 2 }, unit: {} }, // a coloured card: never bought before turn one
+  { id: 'longbow', cost: { generic: 3 }, unit: { coverage: { shape: 'ray', range: 6 }, speed: 1 } }, // prints more than the rules allow
+  { id: 'crossbow', cost: { generic: 3 }, unit: { coverage: { shape: 'ray', range: 5 }, speed: 1 } }, // exactly the cap
 ];
 
 const sq = squareFromName;
@@ -48,6 +50,19 @@ describe('what a deployment buys and places', () => {
       'b1:bow-1@lower/ray:4:n/move-1 e1:king@lower/move-2/hero c2:pike-1@lower/cross:1/move-1 f2:pike-2@lower/cross:1/move-1 e8:queen@upper/move-2/hero',
     );
     expect(match.sides.lower.hand).toEqual(['l1', 'l2']); // nothing kept: the hand is the deck's first two
+  });
+
+  it('puts down the armour a card prints — and nothing where the card prints none', () => {
+    const { match } = both({ bought: ['ogre', 'wall'], placed: [at('ogre', 'c2'), at('wall', 'd2')] });
+
+    expect(match.board.unitAt(sq('c2'))).toEqual({
+      id: 'ogre-1',
+      side: 'lower',
+      square: sq('c2'),
+      coverage: { shape: 'star', range: 1 },
+      armor: 1,
+    });
+    expect(match.board.unitAt(sq('d2'))).toEqual({ id: 'wall-1', side: 'lower', square: sq('d2') });
   });
 
   it('keeps in hand what was bought and not placed — and that still costs', () => {
@@ -79,6 +94,23 @@ describe('what a deployment buys and places', () => {
     );
     expect(() => both({ bought: ['wall', 'wall', 'wall', 'wall'] })).not.toThrow(); // generic, four of them: 4
   });
+
+  it('refuses a card whose printed range exceeds the cap — the number comes from the rules (PRD 4.1)', () => {
+    expect(() => both({ bought: ['longbow'] })).toThrow('lower buys longbow, whose range 6 exceeds the 5 the rules allow');
+    expect(() => both({}, { bought: ['longbow'] })).toThrow('upper buys longbow, whose range 6 exceeds the 5 the rules allow');
+    expect(() => both({ bought: ['crossbow'] })).not.toThrow(); // 5 of 5: the cap is reached, not exceeded
+    expect(() => both({ bought: ['wall'] })).not.toThrow(); // no range at all: nothing to cap
+    const shorter = { ...RULES, maxRange: 3 };
+    expect(() => setup(shorter, CARDS, { lower: { ...quiet('lower'), bought: ['bow'] }, upper: quiet('upper') })).toThrow(
+      'lower buys bow, whose range 4 exceeds the 3 the rules allow',
+    );
+  });
+
+  it('checks the rules before anything else — bad rules are a mistake, told first', () => {
+    expect(() => setup({ ...RULES, homeZoneDepth: 0 }, CARDS, { lower: quiet('lower'), upper: quiet('upper') })).toThrow(
+      new RangeError('rules.homeZoneDepth is 0: expected a whole number from 1 to 4 — deeper, the two camps would meet'),
+    );
+  });
 });
 
 describe('where a camp may place', () => {
@@ -95,6 +127,18 @@ describe('where a camp may place', () => {
   it('holds for the hero too', () => {
     expect(() => both({ hero: { id: 'king', square: sq('e3') } })).toThrow('lower places its hero on e3, outside its home zone');
     expect(() => both({}, { hero: { id: 'queen', square: sq('e1') } })).toThrow('upper places its hero on e1, outside its home zone');
+  });
+
+  it('goes as deep as the rules say — three ranks, and d3 is home while d4 is not', () => {
+    const deeper = { ...RULES, homeZoneDepth: 3 };
+    const on = (lower: Partial<Deployment>, upper: Partial<Deployment> = {}) =>
+      setup(deeper, CARDS, { lower: { ...quiet('lower'), ...lower }, upper: { ...quiet('upper'), ...upper } });
+
+    expect(() => on({ bought: ['wall'], placed: [at('wall', 'd3')] })).not.toThrow();
+    expect(() => on({ bought: ['wall'], placed: [at('wall', 'd4')] })).toThrow('lower places wall on d4, outside its home zone');
+    expect(() => on({}, { bought: ['wall'], placed: [at('wall', 'd6')] })).not.toThrow();
+    expect(() => on({}, { bought: ['wall'], placed: [at('wall', 'd5')] })).toThrow('upper places wall on d5, outside its home zone');
+    expect(() => on({ hero: { id: 'king', square: sq('e3') } })).not.toThrow();
   });
 
   it('never puts two on one square — the board says so', () => {

@@ -1,0 +1,12 @@
+{
+  "name": "@card/rules",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The settings a match is played with — the PRD's numbers, as data. The engine is handed them, it never reads them.",
+  "exports": {
+    "./default.json": "./default.json"
+  },
+  "devDependencies": {
+    "@card/engine": "*"
+  }
+}

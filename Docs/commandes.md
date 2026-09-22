@@ -54,7 +54,7 @@
 | `npm run show-board ray <a> <b>` | La ligne entière passant par deux cases |
 | `npm run show-board occupied "<position>"` | Les cases où se tiennent des **unités** |
 | `npm run show-board movement <camp> "<position>"` | Ce qui **barre la route** à ce camp — `lower` ou `upper` |
-| `npm run show-board homeZone <camp>` | Les seize cases où ce camp **déploie** — ses deux rangées |
+| `npm run show-board homeZone <camp>` | Les cases où ce camp **déploie** — ses deux rangées, seize cases, avec les réglages par défaut |
 | `npm run show-board sight "<position>"` | Ce qui **arrête un rayon** |
 | `npm run show-board coverage <case> <forme:portée[:orientation]> "<position>"` | Les cases qu'une forme **couvre** depuis cette case |
 | `npm run show-board control <case> "<position>"` | Les cases que l'**unité** posée là **contrôle**, terrain compris |
@@ -869,7 +869,7 @@ Six actions existent, et c'est le moteur qui les nomme :
 
 Les règles du jeu qui s'y lisent : **une unité ne se déplace qu'une fois par tour** ; **cinquante tours pleins sans qu'aucune unité n'en attaque une autre, et la partie est nulle** — `over — draw by noAttack`, le compte s'affiche dans l'en-tête dès le premier tour calme ; **une case contrôlée est un mur pour le héros, pas pour un minion** ; **une unité frappe là où elle contrôle, le héros frappe ce qui est à côté de lui** ; **un minion met le héros en échec, il ne le tue pas — seuls les héros se tuent**, et la partie s'arrête là.
 
-Les couleurs, le plafond de cristaux, le nombre d'activations et le nombre de tours sans attaque avant la nulle sont **les réglages de la commande**, pas du moteur : `white`, `black`, `green` · 10 · 2 · 50. Les decks sont des cartes factices : `card-1` à `card-6` pour le bas, `card-7` à `card-12` pour le haut.
+Les réglages — les couleurs, le plafond de cristaux, le nombre d'activations, la pioche, la vitesse du héros, le nombre de tours sans attaque avant la nulle… — sont **ceux de `packages/rules/default.json`**, le fichier qui porte les chiffres du PRD : `white`, `black`, `green` · 10 · 2 · 1 · 1 · 50. Le moteur ne les connaît pas, la commande les lui donne (ADR-04) ; pour jouer avec d'autres chiffres, on change le fichier. Les decks sont des cartes factices : `card-1` à `card-6` pour le bas, `card-7` à `card-12` pour le haut.
 
 ```bash
 npm run show-board play lower consecrate:white,move:c2:c3,attack:c3:c4 "e1:king@lower/move-1/hero e8:queen@upper/move-1/hero c2:pike@lower/cross:1/move-2 c4:orc@upper"
@@ -1252,7 +1252,7 @@ Le Guerrier, lui, peut **marcher** sur h4, que l'archer contrôle — mais ce n'
 npm run show-board homeZone <camp>
 ```
 
-Les seize cases où un camp pose son armée avant le tour 1 : **les deux rangées de son bout du plateau** — 1 et 2 pour `lower`, 7 et 8 pour `upper` *(`Docs/PRD.md` §3, « camp bas » et « camp haut »)*. Ce n'est pas une moitié de plateau : le milieu n'appartient à personne.
+Les cases où un camp pose son armée avant le tour 1 : **les rangées de son bout du plateau** — 1 et 2 pour `lower`, 7 et 8 pour `upper` *(`Docs/PRD.md` §3, « camp bas » et « camp haut »)*, seize cases. Ce n'est pas une moitié de plateau : le milieu n'appartient à personne. **Combien de rangées est un réglage**, `homeZoneDepth` dans `packages/rules/default.json` — 2 aujourd'hui ; la commande lit ce fichier.
 
 ```bash
 npm run show-board homeZone upper
@@ -1296,7 +1296,7 @@ Chaque camp s'écrit sur une ligne, **une carte par mot** :
 | `+pavise` | une carte achetée **et gardée en main** |
 | `-card-2` | une carte de la main de départ **remise sous le deck** |
 
-Les cartes, leurs prix, les decks et les réglages sont **ceux de la commande**, factices : `pikeman` 2 · `archer` 3 · `scout` 2 · `pavise` 2 · `ogre` 5, sur un stock de 18 cristaux gris ; des decks de six cartes, `card-1` à `card-6` pour le bas, `card-7` à `card-12` pour le haut ; une main de départ de 4.
+Les cartes, leurs prix et les decks sont **ceux de la commande**, factices : `pikeman` 2 · `archer` 3 · `scout` 2 · `pavise` 2 · `ogre` 5 ; des decks de six cartes, `card-1` à `card-6` pour le bas, `card-7` à `card-12` pour le haut. Les réglages sont ceux de `packages/rules/default.json` : un stock de 18 cristaux gris, une main de départ de 4, un camp de deux rangées, une portée imprimée de 4 au plus — une carte qui tire plus loin est refusée à l'installation.
 
 ```bash
 npm run show-board setup "hero:d1 pikeman:c2 pikeman:e2 archer:b1:n scout:b2 +pavise -card-2" "hero:e8 pikeman:d7 ogre:f7"

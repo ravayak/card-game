@@ -66,3 +66,4 @@ export { type Color, type Rules, assertRules } from './rules';
 export { renderEvents, renderMatch } from './text';
 export { type Deployment, type PlacedCard, setup } from './setup';
 export { type Played, newMatch } from './turn';
+export { withRules } from './with-rules';

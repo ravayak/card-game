@@ -7,7 +7,7 @@ import { play } from './play';
 import { renderEvents, renderMatch } from './text';
 import { newMatch } from './turn';
 
-const RULES = { colors: ['red', 'blue'], crystalCap: 4, activationsPerTurn: 3, genericCrystals: 7, handSize: 2, heroSpeed: 1 };
+const RULES = { colors: ['red', 'blue'], crystalCap: 4, activationsPerTurn: 3, drawPerTurn: 1, maxRange: 5, homeZoneDepth: 3, genericCrystals: 7, handSize: 2, heroSpeed: 1 };
 const BOARD = 'e1:king@lower/hero e8:queen@upper/hero';
 const DECKS = { lower: { deck: ['l1', 'l2'] }, upper: { deck: ['u1'] } };
 
