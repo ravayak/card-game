@@ -38,7 +38,7 @@ Tout le jeu consiste à **construire un filet géométrique** autour du héros a
 ## 3. Le plateau
 
 - **ACTÉ** — Grille **8×8**, cases carrées, comme un échiquier.
-- Chaque joueur a un **camp** : les rangées 1-2 pour le joueur A — le **camp bas** — et 7-8 pour le joueur B — le **camp haut**. Le moteur les nomme `LOWER` et `UPPER` ; **jamais « blanc » et « noir »**, qui ne veulent rien dire ici (voir le [glossaire](../.claude/rules/language.md)).
+- Chaque joueur a un **camp** : les rangées 1-2 pour le joueur A — le **camp bas** — et 7-8 pour le joueur B — le **camp haut**. Le moteur les nomme `LOWER` et `UPPER` ; **jamais « blanc » et « noir »**, qui ne veulent rien dire ici (voir le [glossaire](../.claude/rules/language.md)). *Combien de rangées est un réglage — `homeZoneDepth`, 2 aujourd'hui (ADR-04, le 2026-09-22). Le plateau 8×8, lui, ne l'est pas : c'est le socle du moteur.*
 - **Zone d'invocation** : un joueur ne peut faire apparaître une créature que **dans son propre camp** *(rangées 1-2 / 7-8)*.
 - Le bord du plateau **ferme** les cases : un héros collé au bord a 5 cases de fuite au lieu de 8, dans un coin il en a 3.
 
@@ -557,6 +557,8 @@ Un exemple, tour par tour :
 - **Ce que tu n'as pas dépensé ne s'accumule pas.** Au tour 7 tu as 7 cristaux, pas 11. Sinon ne rien faire serait récompensé, et un joueur pourrait garder ses cristaux trois tours pour lâcher un tour d'explosion que personne ne voit venir.
 
 Le cristal gagné est **utilisable dans le tour même** : au tour 1, tu peux dépenser ton unique cristal.
+
+**À prévoir — l'accélération des cristaux** *(décidé le 2026-09-22, à concevoir avec les cartes, Epic 3)*. Un cristal par tour est la règle de base, pas un réglage. Mais des cartes pourront **faire gagner un cristal de plus** — ce que Hearthstone fait avec la croissance de mana —, et **passer au-dessus du plafond de 10** : le plafond arrête le gain du début de tour, pas ce qu'un joueur peut posséder. Le moteur est déjà bâti ainsi ; les cartes qui le font, leur prix et un éventuel plafond absolu restent à concevoir.
 - Aucune limite au **nombre** de cartes jouées par tour — seuls les cristaux limitent, et le plafond d'unités empêche le débordement.
 
 #### La consécration — le cristal gagné choisit sa couleur, définitivement
