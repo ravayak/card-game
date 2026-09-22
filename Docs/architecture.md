@@ -403,6 +403,7 @@ Le moteur produit un état complet à chaque action ; l'interface le range dans 
 
 ## Journal
 
+- **2026-09-22** — ADR-04 tenu, à la story 2.8 : les réglages sont le type `Rules` — dix champs, dont `drawPerTurn`, `maxRange` et `homeZoneDepth` ajoutés ce jour —, leurs valeurs vivent dans `packages/rules/default.json`, et `withRules(match, rules)` les change en cours de partie. Reste fixe, volontairement : le plateau 8 × 8 (le socle, 64 bits) et un cristal par tour (l'accélération viendra des cartes et pourra dépasser le plafond, PRD §8.1).
 - **2026-09-09** — ADR-02 corrigé après relecture de la story 1.1 : la compilation ne tient que les **globales**, pas les **imports**. La promesse était plus forte que la preuve ; un second garde-fou, par test, couvre les imports.
 - **2026-09-09** — ADR-02 : « tout ce qui est impur est injecté » (cartes, affichage, hasard, horloge), et le garde-fou structurel `lib: ["ES2022"], types: []` qui fait échouer la compilation plutôt que de compter sur la vigilance.
 - **2026-09-09** — ADR-07 complété : un dépôt, trois déploiements séparés (Vercel, hôte Node permanent, CLI Supabase) et les conséquences (`transpilePackages`, compilation nécessaire pour le serveur Colyseus).

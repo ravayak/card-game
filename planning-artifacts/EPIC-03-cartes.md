@@ -41,7 +41,9 @@ Les Epics 1 et 2. Décisions : ADR-05, 11, 15, **17**.
 
 ## Comment on sait que c'est fini
 
-Les 29 cartes sont en JSON, le validateur passe, et en essayant un par un les coups du défenseur le moteur **trouve** qu'un Mage avec un Clignotement en main n'est pas mat — et qu'il l'est sans.
+Les 29 cartes sont en JSON, le validateur passe, et un Mage qui a **déjà** un Clignotement en jeu n'est pas mat, alors qu'il l'est sans. *(Corrigé le 2026-09-22 : cette phrase disait que le moteur « essaie un par un les coups du défenseur ». Il ne le fait pas et ne le fera pas — au tour de l'attaquant le défenseur est passif, seule une carte réactive jouée avant peut le sauver ; ADR-11 et PRD §4.3, réécrits le 2026-09-12.)*
+
+**Et le critère hérité de l'Epic 2** *(le 2026-09-22, à sa clôture)* : **la partie type du [PRD §11](../Docs/PRD.md) rejouée de bout en bout**, du déploiement au mat au tour 12. L'Epic 2 en a rejoué le déploiement et le tour 12 ; les tours 1 à 11 demandent le Clignotement, donc une carte — c'est ici que ça se joue.
 
 ## Stories
 
