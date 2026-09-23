@@ -19,6 +19,10 @@ Rendre le jeu jouable : deux joueurs sur la même machine, chacun son tour, du d
 
 Le réseau · les comptes et la sauvegarde · l'art · le son (l'ADR-14 est prêt, l'implémentation vient après) · le rendu en volume · **l'horloge** — la règle est actée (PRD §4.4), le moteur reçoit déjà `timeout` (story 2.7), mais **l'algorithme de la pendule est à reprendre de lichess** (`lila`, `Clock` : délai réseau, incrément, déconnexion), pas à réinventer ; il viendra avec le serveur, qui doit faire autorité sur le temps.
 
+**Un préalable côté moteur.** Le **Chasseur** est l'une des deux classes du MVP, et son trait — *un second pas gratuit dans le tour s'il l'éloigne de tout ennemi* (PRD §5.1, rétabli le 2026-09-22) — **n'est pas codé**. C'est un crochet de classe de plus, comme ceux du Guerrier et du Voleur (story 2.5) : une story courte, à faire avant de jouer.
+
+**Ce qui n'y est pas non plus : le pouvoir de héros.** Le bouton réutilisable à la Hearthstone n'existe pas et n'est pas prévu. Si les traits de classe se révèlent trop maigres en jouant, le PRD §12 dit sous quelles formes on le rouvrira — notamment **une carte qui revient en main à chaque tour**.
+
 ## Ce dont elle dépend
 
 Les Epics 1, 2 et 3. Décisions : ADR-04, 06, 07, 13, 16.
