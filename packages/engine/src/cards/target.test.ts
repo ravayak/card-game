@@ -1,0 +1,184 @@
+import { describe, expect, it } from 'vitest';
+import { LOWER, type Side, UPPER, parsePosition, squareFromName, squareName } from '../board';
+import {
+  AWAY_FROM_ENEMIES,
+  EMPTY,
+  ENEMY,
+  FRIEND,
+  HERO,
+  HOME_ZONE,
+  MINION,
+  MUSTS,
+  ROLES,
+  SQUARE,
+  UNCONTROLLED,
+  UNIT,
+  WHATS,
+  WHOSES,
+  squaresFor,
+} from './target';
+
+/**
+ * Written in clear, never read back from the code under test. The depth of a
+ * home zone is the PRD's two; every other figure here is the position's.
+ */
+const DEPTH = 2;
+const s = squareFromName;
+const names = (set: { squares(): number[] }) => set.squares().map(squareName);
+const on = (position: string, side: Side = LOWER, chosen: string[] = []) => ({
+  board: parsePosition(position),
+  side,
+  chosen: chosen.map(s),
+  homeZoneDepth: DEPTH,
+});
+
+/** A lower hero on d4, a friend on d5, two enemies: a minion on f4 and the upper hero on d8. */
+const BOARD = 'd4:king@lower/hero d5:guard@lower e6:orc@upper f4:archer@upper d8:queen@upper/hero';
+
+describe('the words a choice is written with', () => {
+  it('are these, and no others', () => {
+    expect([...WHATS]).toEqual(['square', 'unit']);
+    expect([...WHOSES]).toEqual(['friend', 'enemy']);
+    expect([...ROLES]).toEqual(['hero', 'minion']);
+    expect([...MUSTS]).toEqual(['empty', 'uncontrolled', 'homeZone', 'awayFromEnemies']);
+  });
+});
+
+describe('what a choice allows', () => {
+  it('takes every square of the board when nothing narrows it — the hero\'s own square included', () => {
+    const allowed = squaresFor({ what: SQUARE }, on(BOARD));
+
+    expect(allowed.size()).toBe(64);
+    // Nothing is set aside by hand: a card that must not name his square says
+    // `empty`, and a card that exchanges two of your units has to name him.
+    expect(allowed.has(s('d4'))).toBe(true);
+  });
+
+  it('counts the range from the hero, in hero steps', () => {
+    const allowed = squaresFor({ what: SQUARE, range: 1 }, on(BOARD));
+
+    expect(names(allowed)).toEqual(['c3', 'd3', 'e3', 'c4', 'd4', 'e4', 'c5', 'd5', 'e5']);
+  });
+
+  it('takes only squares a unit stands on when asked for a unit', () => {
+    expect(names(squaresFor({ what: UNIT }, on(BOARD)))).toEqual(['d4', 'f4', 'd5', 'e6', 'd8']);
+  });
+
+  it('tells friend from enemy, from the point of view of the side asking', () => {
+    expect(names(squaresFor({ what: UNIT, whose: FRIEND }, on(BOARD)))).toEqual(['d4', 'd5']); // his own hero is a friend
+    expect(names(squaresFor({ what: UNIT, whose: ENEMY }, on(BOARD)))).toEqual(['f4', 'e6', 'd8']);
+    // The same board, asked by the other camp: friend and enemy change hands.
+    expect(names(squaresFor({ what: UNIT, whose: FRIEND }, on(BOARD, UPPER)))).toEqual(['f4', 'e6', 'd8']);
+  });
+
+  it('tells hero from minion', () => {
+    expect(names(squaresFor({ what: UNIT, role: HERO }, on(BOARD)))).toEqual(['d4', 'd8']); // both of them
+    expect(names(squaresFor({ what: UNIT, whose: ENEMY, role: HERO }, on(BOARD)))).toEqual(['d8']);
+    expect(names(squaresFor({ what: UNIT, whose: ENEMY, role: MINION }, on(BOARD)))).toEqual(['f4', 'e6']);
+  });
+
+  it('counts the range from a choice already made, not from the hero', () => {
+    // From the friend on d5, one square — a ring around d5, not around d4.
+    const allowed = squaresFor({ what: SQUARE, from: 0, range: 1 }, on(BOARD, LOWER, ['d5']));
+
+    expect(names(allowed)).toEqual(['c4', 'd4', 'e4', 'c5', 'd5', 'e5', 'c6', 'd6', 'e6']);
+  });
+
+  it('works with no choice made at all — nothing has to be passed', () => {
+    const allowed = squaresFor({ what: UNIT, whose: ENEMY, range: 4 }, {
+      board: parsePosition(BOARD),
+      side: LOWER,
+      homeZoneDepth: DEPTH,
+    });
+
+    expect(names(allowed)).toEqual(['f4', 'e6', 'd8']);
+  });
+
+  it('refuses to count from a choice that has not been made — that is a card written wrong', () => {
+    expect(() => squaresFor({ what: SQUARE, from: 1, range: 1 }, on(BOARD))).toThrow(
+      new RangeError('a choice counts from choice 1, which has not been made'),
+    );
+  });
+
+  it('ignores obstacles unless sight is asked for', () => {
+    // The file of d4: the enemy hero on d8, four steps up, nothing between.
+    const clear = 'd4:king@lower/hero f4:archer@upper d8:queen@upper/hero';
+    expect(squaresFor({ what: UNIT, whose: ENEMY, range: 4, sight: true }, on(clear)).has(s('d8'))).toBe(true);
+
+    // A wall on d6 closes the line — but only for a choice that asks for sight.
+    const walled = `${clear} d6:blocks-all+blocks-sight`;
+    expect(squaresFor({ what: UNIT, whose: ENEMY, range: 4 }, on(walled)).has(s('d8'))).toBe(true);
+    expect(squaresFor({ what: UNIT, whose: ENEMY, range: 4, sight: true }, on(walled)).has(s('d8'))).toBe(false);
+
+    // And a body closes it just as well, friend or enemy: the guard on d5.
+    const guarded = `${clear} d5:guard@lower`;
+    expect(squaresFor({ what: UNIT, whose: ENEMY, range: 4, sight: true }, on(guarded)).has(s('d8'))).toBe(false);
+  });
+
+  it('asks for a straight line when it asks for sight — a knight-jump away is not on one', () => {
+    // e6 is neither on a file, a rank nor a diagonal of d4.
+    expect(squaresFor({ what: UNIT, whose: ENEMY, range: 4 }, on(BOARD)).has(s('e6'))).toBe(true);
+    expect(squaresFor({ what: UNIT, whose: ENEMY, range: 4, sight: true }, on(BOARD)).has(s('e6'))).toBe(false);
+  });
+});
+
+describe('the conditions a square must meet', () => {
+  it('empty — nobody on it, and the ground does not bar the side', () => {
+    const allowed = squaresFor({ what: SQUARE, range: 1, must: [EMPTY] }, on(BOARD));
+    expect(names(allowed)).toEqual(['c3', 'd3', 'e3', 'c4', 'e4', 'c5', 'e5']); // d5 holds the guard
+
+    // Ground that bars the lower camp closes c4 for it, and not for the other.
+    const barred = `${BOARD} c4:blocks-lower`;
+    expect(squaresFor({ what: SQUARE, range: 1, must: [EMPTY] }, on(barred)).has(s('c4'))).toBe(false);
+  });
+
+  it('uncontrolled — read on a board the hero has been taken off, as escapes are', () => {
+    // An upper archer on d7 shooting south: it holds d6 and d5, and the hero on
+    // d4 stops the ray. d3, behind him, is NOT safe: he is about to leave.
+    const position = 'd4:king@lower/hero d7:archer@upper/ray:4:s d8:queen@upper/hero';
+    const allowed = squaresFor({ what: SQUARE, range: 1, must: [UNCONTROLLED] }, on(position));
+
+    expect(allowed.has(s('d5'))).toBe(false);
+    expect(allowed.has(s('d3'))).toBe(false); // the ray reopens the moment he goes
+    expect(allowed.has(s('c3'))).toBe(true);
+  });
+
+  it('homeZone — the two ranks of the side asking', () => {
+    const lower = squaresFor({ what: SQUARE, must: [HOME_ZONE] }, on(BOARD));
+    const upper = squaresFor({ what: SQUARE, must: [HOME_ZONE] }, on(BOARD, UPPER));
+
+    expect(lower.size()).toBe(16);
+    expect(lower.has(s('h2'))).toBe(true);
+    expect(lower.has(s('h3'))).toBe(false);
+    expect(upper.has(s('h7'))).toBe(true);
+    expect(upper.has(s('h2'))).toBe(false);
+  });
+
+  it('awayFromEnemies — strictly farther from EVERY enemy than the square left behind', () => {
+    // The hero on d4; enemies on e6, f4 and d8. Only the squares that put more
+    // distance between him and all three at once.
+    const allowed = squaresFor({ what: SQUARE, range: 1, must: [AWAY_FROM_ENEMIES] }, on(BOARD));
+
+    expect(names(allowed)).toEqual(['c3']);
+    // c4 is farther from f4, no farther from d8: not away from every enemy.
+    expect(allowed.has(s('c4'))).toBe(false);
+  });
+
+  it('takes all the conditions at once, not one of them', () => {
+    const both = squaresFor({ what: SQUARE, range: 1, must: [EMPTY, AWAY_FROM_ENEMIES] }, on(BOARD));
+    expect(names(both)).toEqual(['c3']);
+
+    // A body on c3, and the same choice allows nothing at all.
+    expect(squaresFor({ what: SQUARE, range: 1, must: [EMPTY, AWAY_FROM_ENEMIES] }, on(`${BOARD} c3:pike@lower`)).isEmpty()).toBe(
+      true,
+    );
+  });
+});
+
+describe('what it refuses', () => {
+  it('needs a hero on the board for the side asking', () => {
+    expect(() => squaresFor({ what: SQUARE }, on('d4:king@lower d8:queen@upper/hero'))).toThrow(
+      'lower has no hero: mark one unit with /hero',
+    );
+  });
+});

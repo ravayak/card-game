@@ -12,6 +12,7 @@
  * the way it is handed the rules (ADR-04).
  */
 import { type Coverage } from '../board';
+import { type Spell } from './effect';
 
 export type CardId = string;
 
@@ -35,10 +36,20 @@ export type UnitTemplate = {
   readonly armor?: number;
 };
 
+/**
+ * A card puts a unit down, or it does something — and a card that does neither
+ * is a card written wrong, which the validator of story 3.2 will refuse.
+ *
+ * A creature prints its `unit` and needs no `spell`: played from the hand, it
+ * is summoned on an empty square of its own camp, inert for the turn (PRD 7.1).
+ * A card that wants to be put down elsewhere says so by carrying a `spell` of
+ * its own, with its choices — the printed unit is what `summon` puts down.
+ */
 export type Card = {
   readonly id: CardId;
   readonly cost: Cost;
-  readonly unit: UnitTemplate;
+  readonly unit?: UnitTemplate;
+  readonly spell?: Spell;
 };
 
 /** The card with that id, or nothing — the engine is handed the list, it does not own one. */

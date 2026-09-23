@@ -7,7 +7,7 @@
  * can read.
  */
 import { type Board, LOWER, type Side } from '../board';
-import { type CardId } from '../cards';
+import { type Card, type CardId } from '../cards';
 import { type Color, type Rules } from './rules';
 
 /** Turns are numbered from one, and one turn is both camps having played. */
@@ -102,6 +102,13 @@ export type Match = {
   readonly phase: Phase;
   readonly sides: Readonly<Record<Side, SideState>>;
   readonly rules: Rules;
+  /**
+   * The cards this match is played with — handed in, like the rules (ADR-02):
+   * the engine owns no list and reads no file. A deck and a hand hold nothing
+   * but ids; this is where an id is looked up when a card is played. Empty
+   * when nobody handed any in, and then no card can be played.
+   */
+  readonly cards: readonly Card[];
   /** Absent while the match is being played. */
   readonly over?: Outcome;
 };

@@ -18,6 +18,7 @@
  * nothing to consecrate, after `consecrate` otherwise.
  */
 import { type Board, LOWER, type Side, UPPER, type Unit, isInCheck, opposing } from '../board';
+import { type Card } from '../cards';
 import { CRYSTALS_RETURNED, CRYSTAL_GAINED, DECK_EMPTY, DREW, type Event, IN_CHECK } from './event';
 import {
   CONSECRATING,
@@ -47,6 +48,7 @@ export function newMatch(
   rules: Rules,
   start: Readonly<Record<Side, SideStart>>,
   opening: Side = OPENING_SIDE,
+  cards: readonly Card[] = [],
 ): Played {
   assertRules(rules);
   heroOf(board, opening);
@@ -64,6 +66,7 @@ export function newMatch(
       [UPPER]: sideState(start[UPPER]),
     },
     rules,
+    cards,
   };
 
   return beginTurn(match, opening);

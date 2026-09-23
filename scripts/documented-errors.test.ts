@@ -78,7 +78,7 @@ const messageFragmentsOfTheViews = (): string[] => {
 };
 
 /** How many rows the document carries. Written down so one cannot vanish. */
-const ROWS_WRITTEN_DOWN = 49;
+const ROWS_WRITTEN_DOWN = 50; // 50 since 3.1: playCard needs a card
 
 describe(`every error message written in ${DOC}`, () => {
   const rows = documentedErrors();

@@ -3,19 +3,26 @@
  * text comes back, the caller prints it.
  */
 import { SIDES, type Side, opposing, renderPosition, squareName } from '../board';
-import { ATTACK, type Action, CONSECRATE, MOVE } from './action';
+import { ATTACK, type Action, CONSECRATE, MOVE, PLAY_CARD } from './action';
 import {
   ACTIVATIONS_SPENT,
+  ACTIVATION_GIVEN,
   ALREADY_MOVED,
   ARMOR_LOST,
   AWAITING_CONSECRATION,
+  BAD_CHOICE,
+  CARD_NOT_IN_HAND,
+  CARD_PLAYED,
   CONSECRATED,
   CORNERED,
   CRYSTALS_RETURNED,
+  CRYSTALS_SPENT,
   CRYSTAL_GAINED,
   DECK_EMPTY,
   DREW,
   type Event,
+  FACED,
+  GROUNDED,
   HERO_IS_NOT_A_TARGET,
   INITIATIVE,
   IN_CHECK,
@@ -26,13 +33,18 @@ import {
   NOTHING_TO_ATTACK,
   NOTHING_TO_CONSECRATE,
   NOT_ENOUGH_ACTIVATIONS,
+  NOT_ENOUGH_CRYSTALS,
   NOT_YOUR_TURN,
   NOT_YOUR_UNIT,
   OUT_OF_REACH,
+  PUSHED,
   REFUSED,
   RESIGNED,
   type Refusal,
   SQUARE_IS_CONTROLLED,
+  SUMMONED,
+  SWAPPED_PLACES,
+  TELEPORTED,
   SWAPPED,
   TIMED_OUT,
   TURN_BEGAN,
@@ -139,6 +151,24 @@ function renderEvent(event: Event): string {
       return `${event.side} is cornered — nowhere to go, one blow from mate`;
     case TIMED_OUT:
       return `${event.side} ran out of time`;
+    case CARD_PLAYED:
+      return `${event.side} plays ${event.card}`;
+    case CRYSTALS_SPENT:
+      return `${event.side} pays ${event.colors.length === 0 ? 'nothing' : event.colors.join(', ')}`;
+    case SUMMONED:
+      return `${event.side} summons ${event.id} on ${squareName(event.square)} — inert this turn`;
+    case GROUNDED:
+      return `${event.side} lays ground on ${squareName(event.square)}`;
+    case TELEPORTED:
+      return `${event.side} teleports ${event.id} from ${squareName(event.from)} to ${squareName(event.to)}`;
+    case PUSHED:
+      return `${event.id} is pushed from ${squareName(event.from)} to ${squareName(event.to)}`;
+    case SWAPPED_PLACES:
+      return `${event.side} exchanges ${event.id} on ${squareName(event.from)} with ${event.with} on ${squareName(event.to)}`;
+    case ACTIVATION_GIVEN:
+      return `${event.side} is given an activation — ${event.left} left`;
+    case FACED:
+      return `${event.side} turns ${event.id} to face ${event.facing}`;
   }
 }
 
@@ -173,6 +203,12 @@ function reasonFor(refusal: Refusal, action: Action): string {
       return 'nothing to attack there';
     case HERO_IS_NOT_A_TARGET:
       return 'only a hero may strike the hero — a minion puts him in check';
+    case CARD_NOT_IN_HAND:
+      return 'that card is not in hand';
+    case NOT_ENOUGH_CRYSTALS:
+      return 'those crystals do not pay for it';
+    case BAD_CHOICE:
+      return 'that is not a square the card allows';
   }
 }
 
@@ -186,6 +222,8 @@ function describe(action: Action): string {
       return `${action.type} ${squareName(action.from)} ${squareName(action.to)} by ${action.by}`;
     case ATTACK:
       return `${action.type} ${squareName(action.from)} ${squareName(action.target)} by ${action.by}`;
+    case PLAY_CARD:
+      return `${action.type} ${action.card}${action.choices.map((square) => ` ${squareName(square)}`).join('')} by ${action.by}`;
     default:
       return `${action.type} by ${action.by}`;
   }

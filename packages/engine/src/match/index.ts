@@ -1,8 +1,20 @@
-export { ACTIONS, ATTACK, type Action, type ActionType, CONSECRATE, END_TURN, MOVE, RESIGN } from './action';
+export { ACTIONS, ATTACK, type Action, type ActionType, CONSECRATE, END_TURN, MOVE, PLAY_CARD, RESIGN } from './action';
 export {
   ACTIVATIONS_SPENT,
+  ACTIVATION_GIVEN,
   ALREADY_MOVED,
   ARMOR_LOST,
+  BAD_CHOICE,
+  CARD_NOT_IN_HAND,
+  CARD_PLAYED,
+  CRYSTALS_SPENT,
+  FACED,
+  GROUNDED,
+  NOT_ENOUGH_CRYSTALS,
+  PUSHED,
+  SUMMONED,
+  SWAPPED_PLACES,
+  TELEPORTED,
   AWAITING_CONSECRATION,
   CONSECRATED,
   CORNERED,
@@ -62,6 +74,7 @@ export {
   type SideState,
 } from './match';
 export { play } from './play';
+export { crystalsFor } from './spell';
 export { type Color, type Rules, assertRules } from './rules';
 export { renderEvents, renderMatch } from './text';
 export { type Deployment, type PlacedCard, setup } from './setup';

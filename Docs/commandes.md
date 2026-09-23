@@ -880,7 +880,7 @@ Il fabrique une partie **qui commence** sur cette position, lui fait jouer les a
 
 **Une partie qui commence n'est pas encore libre de jouer.** Le camp du bas ouvre, il gagne son premier cristal, et **il lui doit une couleur** avant tout le reste. C'est le début de tour du `Docs/PRD.md` §8.3 : cristaux, couleur, pioche, échec, activations — la couleur **avant** la pioche, donc à l'aveugle. D'où la première action de presque toute liste : `consecrate:<couleur>`.
 
-Six actions existent, et c'est le moteur qui les nomme :
+Sept actions existent, et c'est le moteur qui les nomme :
 
 | L'action | Ce qu'elle fait | Refusée quand |
 |---|---|---|
@@ -888,8 +888,24 @@ Six actions existent, et c'est le moteur qui les nomme :
 | `move:<de>:<à>` | déplace l'unité en `<de>` jusqu'en `<à>`, pour une activation — ou plusieurs, si la case voisine coûte plus que sa vitesse : autant que le prix contient de fois la vitesse, arrondi au-dessus | pas son tour · une couleur est due · plus d'activation · pas d'unité à soi en `<de>` · elle a déjà bougé ce tour · trop loin · **le héros** vers une case contrôlée par l'ennemi |
 | `attack:<de>:<cible>` | l'unité en `<de>` tue l'unité ennemie en `<cible>`, **sans bouger**, pour une activation — ou lui retire un point d'armure | pas son tour · une couleur est due · plus d'activation · pas d'unité à soi en `<de>` · rien d'ennemi en `<cible>` · hors de portée · un minion qui vise le héros |
 | `endTurn` | passe le trait à l'autre camp, dont le tour commence | pas son tour · une couleur est due |
+| `playCard:<carte>[:<case>…]` | **joue une carte de la main** : la carte, puis les cases qu'elle demande, dans l'ordre. Elle coûte des cristaux et **aucune activation** *(PRD §8.1)*. La commande paie pour le joueur, avec les couleurs dont il a le plus — c'est ce qu'un écran proposera en un clic | pas son tour · une couleur est due · la carte n'est pas en main · les cristaux ne suffisent pas · une case que la carte n'autorise pas |
 | `resign` | abandonne : l'autre camp gagne | jamais — n'importe quel camp, à tout moment |
 | `timeout` | **la pendule de ce camp est tombée à zéro** : l'autre camp gagne. Ce n'est pas le joueur qui la joue, c'est l'écran ou le serveur qui tient la pendule — le moteur ne compte pas le temps | jamais — à tout moment, comme `resign` |
+
+**Une carte jouée, de bout en bout.** La commande joue avec cinq créatures factices et **un sort**, `bolt` — *« tue un minion ennemi à quatre cases, à travers tout »*, un cristal. Il est sur le dessus du deck du bas, donc dans sa main dès la première pioche :
+
+```bash
+npm run show-board play lower consecrate:white,playCard:bolt:d2 "e1:king@lower/move-1/hero e8:queen@upper/move-1/hero d2:orc@upper"
+```
+
+```
+> playCard:bolt:d2
+lower plays bolt
+lower pays white
+bolt kills orc on d2
+```
+
+**Trois lignes pour une carte** : elle quitte la main, elle est payée, elle fait ce qu'elle dit. Le sort n'existe nulle part dans le code du moteur — il est écrit en données, et c'est tout l'objet de l'Epic 3.
 
 Les règles du jeu qui s'y lisent : **une unité ne se déplace qu'une fois par tour** ; **cinquante tours pleins sans qu'aucune unité n'en attaque une autre, et la partie est nulle** — `over — draw by noAttack`, le compte s'affiche dans l'en-tête dès le premier tour calme ; **une case contrôlée est un mur pour le héros, pas pour un minion** ; **une unité frappe là où elle contrôle, le héros frappe ce qui est à côté de lui** ; **un minion met le héros en échec, il ne le tue pas — seuls les héros se tuent**, et la partie s'arrête là.
 
@@ -911,7 +927,7 @@ upper: crystals none · hand 0 · deck 6 · activations 0
 
 > consecrate:white
 lower consecrates it white
-lower draws card-1
+lower draws bolt
 
 > move:c2:c3
 lower moves pike from c2 to c3
@@ -974,7 +990,7 @@ upper: crystals none · hand 0 · deck 6 · activations 0
 
 > consecrate:white
 lower consecrates it white
-lower draws card-1
+lower draws bolt
 
 > endTurn
 lower ended their turn
@@ -1062,11 +1078,12 @@ Chacun sort en **code 1**, sauf mention contraire.
 
 | Ce qu'on tape | Le message |
 |---|---|
-| `npm run show-board play lower dance "e1:king@lower/hero e8:queen@upper/hero"` | unknown action: dance (expected endTurn, resign, consecrate, move, attack, timeout) |
+| `npm run show-board play lower dance "e1:king@lower/hero e8:queen@upper/hero"` | unknown action: dance (expected endTurn, resign, consecrate, move, attack, playCard, timeout) |
 | `npm run show-board play lower consecrate "e1:king@lower/hero e8:queen@upper/hero"` | consecrate needs one colour after a colon, as in consecrate:white |
 | `npm run show-board play lower endTurn:white "e1:king@lower/hero e8:queen@upper/hero"` | endTurn takes nothing after a colon |
 | `npm run show-board play lower move:e1 "e1:king@lower/hero e8:queen@upper/hero"` | move needs two squares after colons, as in move:c2:c3 |
 | `npm run show-board play lower attack:e1:e2:e3 "e1:king@lower/hero e8:queen@upper/hero"` | attack needs two squares after colons, as in attack:c2:c3 |
+| `npm run show-board play lower playCard "e1:king@lower/hero e8:queen@upper/hero"` | playCard needs a card after a colon, as in playCard:bolt:d4 |
 | `npm run show-board play lower resign "e1:king@lower e8:queen@upper/hero"` | lower has no hero on this board: mark one unit with /hero |
 | `npm run show-board setup "pikeman:c2" "hero:e8"` | lower has no hero: write hero:<square>, as in hero:d1 |
 | `npm run show-board setup "hero:d1 hero:d2" "hero:e8"` | lower writes hero twice |
@@ -1341,7 +1358,7 @@ turn 1 — upper to play, consecrating
 position: b1:archer-1@lower/ray:4:n/move-1 d1:hero-lower@lower/move-1/hero b2:scout-1@lower/cross:1/move-3 c2:pikeman-1@lower/cross:1/move-1 e2:pikeman-2@lower/cross:1/move-1 d7:pikeman-3@upper/cross:1/move-1 f7:ogre-1@upper/star:1/armor-1 e8:hero-upper@upper/move-1/hero
 lower: crystals none · hand 5 · deck 2 · activations 0
 upper: crystals none + one to consecrate · hand 4 · deck 2 · activations 0
-lower holds pavise, card-1, card-3, card-4, card-5 — deck card-6, card-2
+lower holds pavise, bolt, card-3, card-4, card-5 — deck card-6, card-2
 upper holds card-7, card-8, card-9, card-10 — deck card-11, card-12
 ```
 

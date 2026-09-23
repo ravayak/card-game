@@ -552,7 +552,7 @@ describe('the play view', () => {
         '',
         '> consecrate:white',
         'lower consecrates it white',
-        'lower draws card-1',
+        'lower draws bolt',
         '',
         '> move:c2:c3',
         'lower moves pike from c2 to c3',
@@ -584,7 +584,7 @@ describe('the play view', () => {
         '',
         '> consecrate:white',
         'lower consecrates it white',
-        'lower draws card-1',
+        'lower draws bolt',
         '',
         '> endTurn',
         'lower ended their turn',
@@ -629,9 +629,37 @@ describe('the play view', () => {
     expect(lines).toContain('after: over — lower wins by resignation');
   });
 
+  it('plays a card, and pays for it with what the camp holds', () => {
+    const lines = draw('play', ['lower', 'consecrate:white,playCard:bolt:d2', 'e1:king@lower/move-1/hero e8:queen@upper/move-1/hero d2:orc@upper']).split('\n');
+
+    expect(lines).toContain('lower plays bolt');
+    expect(lines).toContain('lower pays white'); // the command paid: nothing was written
+    expect(lines).toContain('bolt kills orc on d2');
+  });
+
+  it('refuses a card the list does not know, with an empty payment', () => {
+    const lines = draw('play', ['lower', 'consecrate:white,playCard:ghost', 'e1:king@lower/move-1/hero e8:queen@upper/move-1/hero']).split('\n');
+
+    expect(lines).toContain('refused playCard ghost by lower: that card is not in hand');
+  });
+
+  it('hands over nothing when the camp cannot pay — and the engine refuses', () => {
+    // Played before the colour is chosen: the camp holds no crystal yet, so
+    // there is nothing to suggest, and the phase refuses it anyway.
+    const lines = draw('play', ['lower', 'playCard:bolt:d2', 'e1:king@lower/move-1/hero e8:queen@upper/move-1/hero d2:orc@upper']).split('\n');
+
+    expect(lines).toContain('refused playCard bolt d2 by lower: lower still has a crystal to consecrate');
+  });
+
+  it('refuses a card written without one', () => {
+    expect(() => draw('play', ['lower', 'playCard', 'e1:king@lower/hero e8:queen@upper/hero'])).toThrow(
+      'playCard needs a card after a colon, as in playCard:bolt:d4',
+    );
+  });
+
   it('refuses an action the command does not know — before the engine sees it', () => {
     expect(() => draw('play', ['lower', 'dance', FRESH])).toThrow(
-      'unknown action: dance (expected endTurn, resign, consecrate, move, attack, timeout)',
+      'unknown action: dance (expected endTurn, resign, consecrate, move, attack, playCard, timeout)',
     );
     // and in the middle of a list too, before anything is played
     expect(() => draw('play', ['lower', 'consecrate:white,dance', FRESH])).toThrow('unknown action: dance');
@@ -692,7 +720,7 @@ describe('the setup view', () => {
         'position: b1:archer-1@lower/ray:4:n/move-1 d1:hero-lower@lower/move-1/hero b2:scout-1@lower/cross:1/move-3 c2:pikeman-1@lower/cross:1/move-1 e2:pikeman-2@lower/cross:1/move-1 d7:pikeman-3@upper/cross:1/move-1 f7:ogre-1@upper/star:1/armor-1 e8:hero-upper@upper/move-1/hero',
         'lower: crystals none · hand 5 · deck 2 · activations 0',
         'upper: crystals none + one to consecrate · hand 4 · deck 2 · activations 0',
-        'lower holds pavise, card-1, card-3, card-4, card-5 — deck card-6, card-2',
+        'lower holds pavise, bolt, card-3, card-4, card-5 — deck card-6, card-2',
         'upper holds card-7, card-8, card-9, card-10 — deck card-11, card-12',
       ].join('\n'),
     );

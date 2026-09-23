@@ -11,7 +11,7 @@
  * read when something looks wrong.
  */
 import { SIDES, type Side, opposing } from '../board';
-import { type Action, ATTACK, CONSECRATE, END_TURN, MOVE, RESIGN } from './action';
+import { type Action, ATTACK, CONSECRATE, END_TURN, MOVE, PLAY_CARD, RESIGN } from './action';
 import { attack, move } from './activation';
 import { endOfTurn, fullTurnCompleted } from './end-of-turn';
 import {
@@ -33,6 +33,7 @@ import {
   UNKNOWN_SIDE,
 } from './event';
 import { CONSECRATING, type Match, RESIGNATION, TIMEOUT } from './match';
+import { playCard } from './spell';
 import { type Played, beginTurn, finishTurnStart, withSide } from './turn';
 
 export function play(match: Match, action: Action): Played {
@@ -134,6 +135,16 @@ export function play(match: Match, action: Action): Played {
       // name or the match after, and only here does the name become an event.
       const result = action.type === MOVE ? move(match, action) : attack(match, action);
       return typeof result === 'string' ? refused(match, action, result) : result;
+    }
+
+    case PLAY_CARD: {
+      if (action.by !== match.toPlay) return refused(match, action, NOT_YOUR_TURN);
+      if (match.phase === CONSECRATING) return refused(match, action, AWAITING_CONSECRATION);
+
+      // Same shape as an activation: spell.ts answers a refusal's name or the
+      // match after. A card costs crystals and no activation (PRD 8.1).
+      const played = playCard(match, action);
+      return typeof played === 'string' ? refused(match, action, played) : played;
     }
 
     default:

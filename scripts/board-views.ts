@@ -35,6 +35,10 @@ import {
   parseCoverage,
   parsePosition,
   play,
+  PLAY_CARD,
+  cardCalled,
+  crystalsFor,
+  type Match,
   reachableFrom,
   ray,
   renderBoard,
@@ -232,13 +236,13 @@ export const VIEWS = {
       const camp = side(by);
       const ones = written.split(ACTION_SEPARATOR);
       const actions = ones.map((one) => actionOf(one, camp));
-      const started = newMatch(parsePosition(text), defaultRules, DEMO_START);
+      const started = newMatch(parsePosition(text), defaultRules, DEMO_START, undefined, DEMO_CARDS);
 
       const lines = [`play — what happens when ${camp} plays ${written}, on a match about to start`, ''];
       lines.push(`before: ${renderMatch(started.match)}`);
       let match = started.match;
       actions.forEach((action, i) => {
-        const played = play(match, action);
+        const played = play(match, paid(action, match));
         lines.push('', `> ${ones[i]}`, renderEvents(played.events));
         match = played.match;
       });
@@ -374,7 +378,9 @@ function mark(set: SquareSet, ...asked: Square[]): string {
  * card is an id the engine moves without reading.
  */
 const DEMO_DECKS: Readonly<Record<Side, readonly string[]>> = {
-  [LOWER]: ['card-1', 'card-2', 'card-3', 'card-4', 'card-5', 'card-6'],
+  // `bolt` on top, so that the first draw of the lower camp puts a real card in
+  // its hand and `play` can show one being played.
+  [LOWER]: ['bolt', 'card-2', 'card-3', 'card-4', 'card-5', 'card-6'],
   [UPPER]: ['card-7', 'card-8', 'card-9', 'card-10', 'card-11', 'card-12'],
 };
 const DEMO_START = {
@@ -388,6 +394,16 @@ const DEMO_CARDS: readonly Card[] = [
   { id: 'scout', cost: { [GENERIC]: 2 }, unit: { coverage: { shape: 'cross', range: 1 }, speed: 3 } },
   { id: 'pavise', cost: { [GENERIC]: 2 }, unit: {} },
   { id: 'ogre', cost: { [GENERIC]: 5 }, unit: { coverage: { shape: 'star', range: 1 }, armor: 1 } },
+  // One spell, to show a card being played: it kills an enemy minion four
+  // squares off, through anything — made up, like everything above.
+  {
+    id: 'bolt',
+    cost: { [GENERIC]: 1 },
+    spell: {
+      choices: [{ what: 'unit', whose: 'enemy', role: 'minion', range: 4 }],
+      effect: { does: 'kill', what: 0 },
+    },
+  },
 ];
 
 const HERO_WORD = 'hero';
@@ -457,7 +473,7 @@ const ACTION_SEPARATOR = ',';
 /**
  * One action as the command writes it: the engine's name, then what it needs
  * after colons — `endTurn`, `resign`, `timeout`, `consecrate:<colour>`,
- * `move:<from>:<to>`, `attack:<from>:<target>`.
+ * `move:<from>:<to>`, `attack:<from>:<target>`, `playCard:<card>[:<square>…]`.
  */
 function actionOf(written: string, by: Side): Action {
   const [name, ...parts] = written.split(':');
@@ -481,10 +497,33 @@ function actionOf(written: string, by: Side): Action {
       }
       return type === MOVE ? { type, by, from: square(from), to: square(to) } : { type, by, from: square(from), target: square(to) };
     }
+    case PLAY_CARD: {
+      const [card, ...squares] = parts;
+      if (card === undefined || card.length === 0) {
+        throw new Error(`${PLAY_CARD} needs a card after a colon, as in ${PLAY_CARD}:bolt:d4`);
+      }
+      // The payment is not written: the command pays for the player, with the
+      // colours he holds most of — what a screen offers in one click (3.1).
+      return { type, by, card, choices: squares.map(square), pay: [] };
+    }
     default:
       if (parts.length > 0) throw new Error(`${type} takes nothing after a colon`);
       return { type, by };
   }
+}
+
+/**
+ * The command pays for the player: a card written without its crystals is
+ * played with the ones its camp holds most of, which is what a screen offers
+ * in one click (3.1). A card the list does not know keeps an empty payment and
+ * is refused by the engine, as it should be.
+ */
+function paid(action: Action, match: Match): Action {
+  if (action.type !== PLAY_CARD) return action;
+
+  const card = cardCalled(action.card, DEMO_CARDS);
+  if (card === undefined) return action;
+  return { ...action, pay: crystalsFor(card, match.sides[action.by].crystals.available) ?? [] };
 }
 
 function side(name: string): Side {

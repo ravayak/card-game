@@ -30,7 +30,7 @@ import {
   needsFacing,
   squareName,
 } from '../board';
-import { type Card, type CardId, GENERIC, cardCalled, totalCost } from '../cards';
+import { type Card, type CardId, GENERIC, type UnitTemplate, cardCalled, totalCost } from '../cards';
 import { HERO_CLASSES, type HeroClassId } from '../classes';
 import { INITIATIVE } from './event';
 import { OPENING_SIDE, type SideStart } from './match';
@@ -140,7 +140,7 @@ export function setup(
   }
 
   const opening = kept[LOWER] > kept[UPPER] ? LOWER : kept[UPPER] > kept[LOWER] ? UPPER : OPENING_SIDE;
-  const begun = newMatch(board, rules, start, opening);
+  const begun = newMatch(board, rules, start, opening, cards);
 
   return { match: begun.match, events: [{ type: INITIATIVE, side: opening, kept }, ...begun.events] };
 }
@@ -154,9 +154,17 @@ function generic(card: Card, side: Side): Card {
   return card;
 }
 
+/** The unit a card prints — a spell prints none, and is not put on the board. */
+function printed(card: Card, side: Side): UnitTemplate {
+  if (card.unit === undefined) {
+    throw new Error(`${side} places ${card.id}, which is a spell: a spell is played from the hand, never deployed`);
+  }
+  return card.unit;
+}
+
 /** The card, if its printed range is within the cap — the rays have a longest reach (PRD 4.1). */
 function withinRange(card: Card, maxRange: number, side: Side): Card {
-  const range = card.unit.coverage?.range;
+  const range = card.unit?.coverage?.range;
   if (range !== undefined && range > maxRange) {
     throw new Error(`${side} buys ${card.id}, whose range ${range} exceeds the ${maxRange} the rules allow`);
   }
@@ -177,7 +185,8 @@ function known(id: CardId, cards: readonly Card[], who: string): Card {
  */
 function unitOf(card: Card, placement: PlacedCard, side: Side, board: Board): Unit {
   const where = `${card.id} on ${squareName(placement.square)}`;
-  const shape = card.unit.coverage?.shape;
+  const template = printed(card, side);
+  const shape = template.coverage?.shape;
   if (shape !== undefined && needsFacing(shape) && placement.facing === undefined) {
     throw new Error(`${where} needs a facing`);
   }
@@ -191,17 +200,17 @@ function unitOf(card: Card, placement: PlacedCard, side: Side, board: Board): Un
 
   const alike = board.units().filter((unit) => unit.id === card.id || unit.id.startsWith(`${card.id}-`)).length;
   const coverage =
-    card.unit.coverage === undefined
+    template.coverage === undefined
       ? undefined
-      : { ...card.unit.coverage, ...(placement.facing === undefined ? {} : { facing: placement.facing }) };
+      : { ...template.coverage, ...(placement.facing === undefined ? {} : { facing: placement.facing }) };
 
   return {
     id: `${card.id}-${alike + 1}`,
     side,
     square: placement.square,
     ...(coverage === undefined ? {} : { coverage }),
-    ...(card.unit.speed === undefined ? {} : { speed: card.unit.speed }),
-    ...(card.unit.armor === undefined ? {} : { armor: card.unit.armor }),
+    ...(template.speed === undefined ? {} : { speed: template.speed }),
+    ...(template.armor === undefined ? {} : { armor: template.armor }),
   };
 }
 

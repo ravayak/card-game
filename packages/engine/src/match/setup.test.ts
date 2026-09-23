@@ -95,6 +95,20 @@ describe('what a deployment buys and places', () => {
     expect(() => both({ bought: ['wall', 'wall', 'wall', 'wall'] })).not.toThrow(); // generic, four of them: 4
   });
 
+  it('refuses to deploy a spell — a spell is played from the hand, never put on the board', () => {
+    expect(() => both({ bought: ['rite'] })).toThrow(
+      'lower buys rite, which asks for white and black: only generic cards are bought before turn one',
+    );
+    // A grey spell gets past the colour check, and is stopped at the placement.
+    const spells = [...CARDS, { id: 'trick', cost: { generic: 1 }, spell: { choices: [], effect: { does: 'giveActivation' as const } } }];
+    expect(() =>
+      setup(RULES, spells, {
+        lower: { ...quiet('lower'), bought: ['trick'], placed: [at('trick', 'c2')] },
+        upper: quiet('upper'),
+      }),
+    ).toThrow('lower places trick, which is a spell: a spell is played from the hand, never deployed');
+  });
+
   it('refuses a card whose printed range exceeds the cap — the number comes from the rules (PRD 4.1)', () => {
     expect(() => both({ bought: ['longbow'] })).toThrow('lower buys longbow, whose range 6 exceeds the 5 the rules allow');
     expect(() => both({}, { bought: ['longbow'] })).toThrow('upper buys longbow, whose range 6 exceeds the 5 the rules allow');

@@ -1,0 +1,174 @@
+/**
+ * What a card aims at — the *selector* of ADR-05, and the words a player's
+ * choices are written with.
+ *
+ * A spell carries a **list of choices**, in the order the screen asks for them.
+ * Each one says what may be picked; `squaresFor` answers with the squares that
+ * may be clicked, and nothing else in the engine decides what is legal. An
+ * effect then names a choice by its number, which is how "next to the unit you
+ * just picked" is said without a word of its own.
+ *
+ * The engine never reads a card: it is handed the list, match by match (ADR-02).
+ */
+import {
+  type Board,
+  type Side,
+  type Square,
+  SquareSet,
+  allSquares,
+  areAligned,
+  between,
+  controlOfSide,
+  distance,
+  homeZone,
+  opposing,
+} from '../board';
+
+/** A square of the board, or whoever stands on it. */
+export const SQUARE = 'square';
+export const UNIT = 'unit';
+export const WHATS = [SQUARE, UNIT] as const;
+export type What = (typeof WHATS)[number];
+
+/** Whose unit — left out, anyone's. */
+export const FRIEND = 'friend';
+export const ENEMY = 'enemy';
+export const WHOSES = [FRIEND, ENEMY] as const;
+export type Whose = (typeof WHOSES)[number];
+
+/** Which unit — left out, hero or minion alike. */
+export const HERO = 'hero';
+export const MINION = 'minion';
+export const ROLES = [HERO, MINION] as const;
+export type Role = (typeof ROLES)[number];
+
+/** Where the range is counted from: the player's own hero, or a choice already made. */
+export const FROM_HERO = 'hero';
+
+/** Conditions a square must meet. */
+export const EMPTY = 'empty';
+export const UNCONTROLLED = 'uncontrolled';
+export const HOME_ZONE = 'homeZone';
+export const AWAY_FROM_ENEMIES = 'awayFromEnemies';
+export const MUSTS = [EMPTY, UNCONTROLLED, HOME_ZONE, AWAY_FROM_ENEMIES] as const;
+export type Must = (typeof MUSTS)[number];
+
+export type Target = {
+  readonly what: What;
+  readonly whose?: Whose;
+  readonly role?: Role;
+  /**
+   * `hero` — the player's own hero — or the number of a choice already made.
+   * Left out with a `range`, the range is counted from the hero all the same;
+   * it is written for the cards that count from somewhere else.
+   */
+  readonly from?: typeof FROM_HERO | number;
+  /** How many hero steps away at most. Left out: the whole board. */
+  readonly range?: number;
+  /** `true`: a clear line is needed. **Left out: obstacles are ignored.** */
+  readonly sight?: boolean;
+  readonly must?: readonly Must[];
+};
+
+/**
+ * Everything `squaresFor` needs besides the choice itself: the board, whose
+ * choice it is, what was chosen before — in order — and how deep a home zone
+ * goes, which is a setting the engine is handed (`rules.homeZoneDepth`).
+ */
+export type Aiming = {
+  readonly board: Board;
+  readonly side: Side;
+  readonly chosen?: readonly Square[];
+  readonly homeZoneDepth: number;
+};
+
+/**
+ * The squares this choice allows — what the screen may let the player click,
+ * and what the engine checks again when it receives the click.
+ *
+ * `hero` is the side's own hero, which the board always holds (PRD 5).
+ */
+export function squaresFor(target: Target, aiming: Aiming): SquareSet {
+  const origin = originOf(target, heroSquare(aiming.board, aiming.side), aiming.chosen ?? []);
+
+  // The square the range is counted from is not set aside: the conditions
+  // decide. A destination asks for `empty`, so the hero's own square falls out
+  // by itself; a card that exchanges two of your units has to be able to name
+  // him. One hidden rule here would cost the Permutation of the Mage.
+  let allowed = SquareSet.empty();
+  for (const square of allSquares()) {
+    if (allows(target, aiming, origin, square)) allowed = allowed.with(square);
+  }
+
+  return allowed;
+}
+
+/** Where the range is counted from. */
+function originOf(target: Target, hero: Square, chosen: readonly Square[]): Square {
+  if (typeof target.from !== 'number') return hero;
+
+  const earlier = chosen[target.from];
+  if (earlier === undefined) {
+    throw new RangeError(`a choice counts from choice ${target.from}, which has not been made`);
+  }
+  return earlier;
+}
+
+function allows(target: Target, aiming: Aiming, origin: Square, square: Square): boolean {
+  const { board, side } = aiming;
+  if (target.range !== undefined && distance(origin, square) > target.range) return false;
+  // A clear line: the two are on one, and nothing stops a ray between them (PRD 4.1).
+  if (target.sight === true && !clearLine(board, origin, square)) return false;
+
+  if (target.what === UNIT) {
+    const unit = board.unitAt(square);
+    if (unit === undefined) return false;
+    if (target.whose === FRIEND && unit.side !== side) return false;
+    if (target.whose === ENEMY && unit.side === side) return false;
+    if (target.role === HERO && unit.hero !== true) return false;
+    if (target.role === MINION && unit.hero === true) return false;
+  }
+
+  for (const must of target.must ?? []) {
+    if (!meets(must, aiming, origin, square)) return false;
+  }
+
+  return true;
+}
+
+function clearLine(board: Board, origin: Square, square: Square): boolean {
+  if (!areAligned(origin, square)) return false;
+  return board.blocksSight().intersect(between(origin, square)).isEmpty();
+}
+
+function meets(must: Must, aiming: Aiming, origin: Square, square: Square): boolean {
+  const { board, side } = aiming;
+  switch (must) {
+    case EMPTY:
+      return board.unitAt(square) === undefined && !board.blocksMovement(side).has(square);
+    case UNCONTROLLED:
+      // Read on a board the side's hero has been taken off, exactly as escapes
+      // are (PRD 4.2): he is about to leave, and he must not hide behind
+      // himself — the ray he blocks reopens the moment he goes.
+      return !controlOfSide(opposing(side), board.withoutUnit(heroSquare(board, side))).has(square);
+    case HOME_ZONE:
+      return homeZone(side, aiming.homeZoneDepth).has(square);
+    case AWAY_FROM_ENEMIES:
+      return farther(board, side, origin, square);
+  }
+}
+
+/** Strictly farther from EVERY enemy unit than the square left behind. */
+function farther(board: Board, side: Side, origin: Square, square: Square): boolean {
+  return board
+    .units()
+    .filter((unit) => unit.side !== side)
+    .every((enemy) => distance(square, enemy.square) > distance(origin, enemy.square));
+}
+
+/** The side's hero, which a match always has (PRD 5) — the same guard as everywhere else. */
+function heroSquare(board: Board, side: Side): Square {
+  const hero = board.heroOf(side);
+  if (hero === undefined) throw new Error(`${side} has no hero: mark one unit with /hero`);
+  return hero.square;
+}

@@ -312,11 +312,11 @@ describe('replaying', () => {
 });
 
 describe('the names the engine hands out', () => {
-  it('knows exactly these six actions', () => {
-    expect([...ACTIONS]).toEqual(['endTurn', 'resign', 'consecrate', 'move', 'attack', 'timeout']);
+  it('knows exactly these seven actions', () => {
+    expect([...ACTIONS]).toEqual(['endTurn', 'resign', 'consecrate', 'move', 'attack', 'playCard', 'timeout']);
   });
 
-  it('can say exactly these twenty-one things', () => {
+  it('can say exactly these thirty things', () => {
     expect([...EVENTS]).toEqual([
       'turnEnded',
       'turnBegan',
@@ -339,10 +339,19 @@ describe('the names the engine hands out', () => {
       'checkmate',
       'cornered',
       'timedOut',
+      'cardPlayed',
+      'crystalsSpent',
+      'summoned',
+      'grounded',
+      'teleported',
+      'pushed',
+      'swappedPlaces',
+      'activationGiven',
+      'faced',
     ]);
   });
 
-  it('refuses for exactly these fourteen reasons', () => {
+  it('refuses for exactly these seventeen reasons', () => {
     expect([...REFUSALS]).toEqual([
       'matchIsOver',
       'notYourTurn',
@@ -358,6 +367,9 @@ describe('the names the engine hands out', () => {
       'squareIsControlled',
       'nothingToAttack',
       'heroIsNotATarget',
+      'cardNotInHand',
+      'notEnoughCrystals',
+      'badChoice',
     ]);
   });
 

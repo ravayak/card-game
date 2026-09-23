@@ -9,7 +9,7 @@
  * refusal is an **answer** — the interface has to display it, a log has to keep
  * it. Errors are kept for what should never happen at all.
  */
-import { type Side, type Square } from '../board';
+import { type Direction, type Side, type Square } from '../board';
 import { type Action } from './action';
 import { type CardId } from '../cards';
 import { CHECKMATE, HERO_DIED, type Reason } from './match';
@@ -45,6 +45,12 @@ export const SQUARE_IS_CONTROLLED = 'squareIsControlled';
 export const NOTHING_TO_ATTACK = 'nothingToAttack';
 /** A minion aiming at the hero: minions put him in check, only heroes kill heroes. */
 export const HERO_IS_NOT_A_TARGET = 'heroIsNotATarget';
+/** That card is not in the camp's hand — or the list handed in does not know it. */
+export const CARD_NOT_IN_HAND = 'cardNotInHand';
+/** The crystals offered do not pay the card, or the camp does not hold them (ADR-17). */
+export const NOT_ENOUGH_CRYSTALS = 'notEnoughCrystals';
+/** A square picked that the card does not allow — or the wrong number of them. */
+export const BAD_CHOICE = 'badChoice';
 export const REFUSALS = Object.freeze([
   MATCH_IS_OVER,
   NOT_YOUR_TURN,
@@ -60,6 +66,9 @@ export const REFUSALS = Object.freeze([
   SQUARE_IS_CONTROLLED,
   NOTHING_TO_ATTACK,
   HERO_IS_NOT_A_TARGET,
+  CARD_NOT_IN_HAND,
+  NOT_ENOUGH_CRYSTALS,
+  BAD_CHOICE,
 ] as const);
 export type Refusal = (typeof REFUSALS)[number];
 
@@ -94,6 +103,24 @@ export const INITIATIVE = 'initiative';
 export const CORNERED = 'cornered';
 /** That camp's clock ran out (2.7). The reason shares the word. */
 export const TIMED_OUT = 'timedOut';
+/** A card left the hand and was paid for (3.1). What it did follows, event by event. */
+export const CARD_PLAYED = 'cardPlayed';
+/** The crystals it cost, by colour — the ones the player chose to hand over. */
+export const CRYSTALS_SPENT = 'crystalsSpent';
+/** A creature arrived on the board, inert for this turn (PRD 7.1). */
+export const SUMMONED = 'summoned';
+/** Terrain was put down — a watchtower, a wall of force. */
+export const GROUNDED = 'grounded';
+/** A unit crossed without walking: it was not a move, nothing was stepped over. */
+export const TELEPORTED = 'teleported';
+/** A unit was pushed one square, against its will. */
+export const PUSHED = 'pushed';
+/** Two friendly units exchanged their squares — neither of them walked. */
+export const SWAPPED_PLACES = 'swappedPlaces';
+/** An activation was handed back to the camp. */
+export const ACTIVATION_GIVEN = 'activationGiven';
+/** A unit turned towards another direction — a shooter's pivot. */
+export const FACED = 'faced';
 
 export const EVENTS = Object.freeze([
   TURN_ENDED,
@@ -117,6 +144,15 @@ export const EVENTS = Object.freeze([
   CHECKMATE,
   CORNERED,
   TIMED_OUT,
+  CARD_PLAYED,
+  CRYSTALS_SPENT,
+  SUMMONED,
+  GROUNDED,
+  TELEPORTED,
+  PUSHED,
+  SWAPPED_PLACES,
+  ACTIVATION_GIVEN,
+  FACED,
 ] as const);
 export type EventType = (typeof EVENTS)[number];
 
@@ -167,4 +203,35 @@ export type Event =
   | { readonly type: typeof CHECKMATE; readonly side: Side }
   /** That camp's hero has nowhere to go, without being in check: one blow from mate. */
   | { readonly type: typeof CORNERED; readonly side: Side }
-  | { readonly type: typeof TIMED_OUT; readonly side: Side };
+  | { readonly type: typeof TIMED_OUT; readonly side: Side }
+  | { readonly type: typeof CARD_PLAYED; readonly side: Side; readonly card: CardId }
+  /** The colours actually handed over — what the player chose, not what he was asked. */
+  | { readonly type: typeof CRYSTALS_SPENT; readonly side: Side; readonly colors: readonly Color[] }
+  | { readonly type: typeof SUMMONED; readonly side: Side; readonly id: string; readonly square: Square }
+  | { readonly type: typeof GROUNDED; readonly side: Side; readonly square: Square }
+  | {
+      readonly type: typeof TELEPORTED;
+      readonly side: Side;
+      readonly id: string;
+      readonly from: Square;
+      readonly to: Square;
+    }
+  | {
+      readonly type: typeof PUSHED;
+      readonly side: Side;
+      readonly id: string;
+      readonly from: Square;
+      readonly to: Square;
+    }
+  /** Both squares, and both ids: nobody walked, so neither of them has moved this turn. */
+  | {
+      readonly type: typeof SWAPPED_PLACES;
+      readonly side: Side;
+      readonly id: string;
+      readonly with: string;
+      readonly from: Square;
+      readonly to: Square;
+    }
+  /** `left` is what the camp has now — the same word as `activationsSpent`. */
+  | { readonly type: typeof ACTIVATION_GIVEN; readonly side: Side; readonly left: number }
+  | { readonly type: typeof FACED; readonly side: Side; readonly id: string; readonly facing: Direction };

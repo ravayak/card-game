@@ -7,6 +7,7 @@
  * each spend an activation (2.3, PRD 8.2).
  */
 import { type Side, type Square } from '../board';
+import { type CardId } from '../cards';
 import { TIMEOUT } from './match';
 import { type Color } from './rules';
 
@@ -15,10 +16,11 @@ export const RESIGN = 'resign';
 export const CONSECRATE = 'consecrate';
 export const MOVE = 'move';
 export const ATTACK = 'attack';
+export const PLAY_CARD = 'playCard';
 // `timeout` — the clock of that camp ran out — is the reason's word (`match.ts`), used as the action's too.
 
 /** Every action the engine knows. A story that adds one adds it here. */
-export const ACTIONS = Object.freeze([END_TURN, RESIGN, CONSECRATE, MOVE, ATTACK, TIMEOUT] as const);
+export const ACTIONS = Object.freeze([END_TURN, RESIGN, CONSECRATE, MOVE, ATTACK, PLAY_CARD, TIMEOUT] as const);
 export type ActionType = (typeof ACTIONS)[number];
 
 /**
@@ -32,4 +34,18 @@ export type Action =
   | { readonly type: typeof CONSECRATE; readonly by: Side; readonly color: Color }
   | { readonly type: typeof MOVE; readonly by: Side; readonly from: Square; readonly to: Square }
   | { readonly type: typeof ATTACK; readonly by: Side; readonly from: Square; readonly target: Square }
+  /**
+   * A card from the hand: what was picked, in the order the card asks, and the
+   * crystals handed over. The payment is the player's — he may hold six ways
+   * of paying `{ generic: 3 }`, and which colours he keeps is a decision of
+   * the game (3.1). The screen may work one out for him; the engine takes what
+   * it is given and checks it.
+   */
+  | {
+      readonly type: typeof PLAY_CARD;
+      readonly by: Side;
+      readonly card: CardId;
+      readonly choices: readonly Square[];
+      readonly pay: readonly Color[];
+    }
   | { readonly type: typeof TIMEOUT; readonly by: Side };
