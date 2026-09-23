@@ -62,7 +62,8 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | entre deux cases | `between` |
 | rayon | `ray` |
 | ligne de vue | `sight` |
-| bloquer les rayons | `blocksSight` |
+| bloquer les rayons | `blocksSight` — *tout* ce qui arrête un rayon, **unités comprises** |
+| **le couvert** *(le terrain qui arrête les rayons, vu de celui qui s'y cache : le rayon s'arrête avant lui, et seule une case voisine l'atteint)* | `cover` — `board.cover()` · le masque : `coverMask(terrain)` |
 | jeu de cases *(l'ensemble des cases qui répondent oui à une question)* | `SquareSet` |
 | bloquer le déplacement | `blocksMovement` |
 | position *(ce qu'il y a sur le plateau à un instant)* | `position` |
