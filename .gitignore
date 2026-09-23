@@ -17,3 +17,6 @@ coverage/
 
 .claude/settings.local.json
 .claude/*.tmp.*
+
+# Les dépôts lus comme manuels de conception — jamais commités (2,3 Go), voir /etude
+inspiration/
