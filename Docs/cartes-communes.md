@@ -8,15 +8,15 @@
 
 ## Barème de prix
 
-`Prix = 2 × (cases contrôlées) + 2 × (portée max) + 3 × (déplacement) + effets − faiblesses`
+**Un prix, en cristaux, de 1 à 10** *(PRD §6.3, acté le 2026-09-20)*. Le même chiffre sert aux deux moments : acheter la carte à l'installation avec le stock de cristaux gris, ou la jouer plus tard depuis sa main en cristaux de n'importe quelle couleur. **Deux prix pour une carte n'avaient pas de sens** — c'était l'ancienne échelle en points *(alignement du 2026-09-22 : la colonne « en main » de ce document **était** déjà ce prix en cristaux ; les points, qui allaient de 12 à 48, ont disparu)*.
 
-Quatre paliers de référence : **terrain 5** · **troupe 12-16** · **spécialiste 18-22** · **pièce maîtresse 26+**.
+Quatre paliers de référence : **terrain 2** · **troupe 2-3** · **spécialiste 3-4** · **pièce maîtresse 5 et plus**.
 
-La formule n'est pas une vérité, c'est une discipline : elle oblige à justifier chaque prix. Détail et raisonnement : PRD §6.3.
+Pour **classer** les cartes entre elles, la formule reste l'outil : `2 × (cases contrôlées) + 2 × (portée max) + 3 × (déplacement) + effets − faiblesses`. Elle donne un rang, pas un prix ; le prix est le palier où ce rang tombe. Elle n'est pas une vérité, c'est une discipline : elle oblige à justifier chaque carte. Détail et raisonnement : PRD §6.3.
 
 **Stock d'installation : 18 cristaux gris pour commencer** *(ACTÉ le 2026-09-20, à ajuster)*, disponibles au seul tour d'installation et perdus ensuite. Ce qui n'est pas dépensé achète **l'initiative** : le camp qui garde le plus ouvre la partie.
 
-> ⚠️ **ACTÉ le 2026-09-20 — une seule échelle de prix, en cristaux, de 1 à 10** (PRD §6.3). **Les prix en points de ce fichier sont à réécrire** sur cette échelle : standard 1-2, moyenne 3-4, forte 5-6, légende 8-10. La formule reste l'outil pour les décider. Tant que ce n'est pas fait, les colonnes « prix » et « cristaux » ci-dessous sont périmées. **Plafond d'unités sur le plateau, héros compris : *non fixé* — voir [PRD §6](PRD.md#6-les-unités).**
+> ✅ **Fait le 2026-09-22 — les prix sont alignés sur les cristaux.** Une seule colonne **Coût**, de 1 à 10, pour l'achat comme pour la main. **Plafond d'unités sur le plateau, héros compris : *non fixé* — voir [PRD §6](PRD.md#6-les-unités).**
 
 > ⚠️ **Ce fichier porte les cartes communes** *(anciennement « set commun »)*. C'est le **seul** pool partagé par toutes les classes. Il donne du **volume** — des corps, du blocage, du retrait simple — et **jamais d'identité** : pas de résurrection, pas de sacrifice, pas de croissance. Ces verbes appartiennent aux couleurs et n'en sortent pas (PRD §7.1, ADR-17).
 >
@@ -67,21 +67,21 @@ Rappel structurant (PRD §4.1) : les rayons sont **directionnels**, donc tout ti
 
 Ce sont eux qui matent. Leurs formes définissent le vocabulaire dont tout le reste hérite.
 
-| Carte · `id` | Forme | Contrôle | Portée | Dépl. | Prix | En main | Faiblesse structurelle |
-|---|---|---|---|---|---|---|---|
-| **Archer** `archer` | rayon droit | 4 | 4 | 1 | **19** | 3 | Angles morts totaux. Un corps interposé annule tout son travail. Pivoter coûte une activation |
-| **Frondeur** `slinger` | 2 rayons diagonaux avant | 6 | 3 | 1 | **21** | 3 | **Aucune case orthogonale** : incapable de verrouiller une colonne. Il ne ferme que les coins |
-| **Arquebusier** `arquebusier` | cône | 6 | 2 | 2 | **22** | 3 | Portée courte : il doit s'avancer pour servir, donc il s'expose. C'est le tireur d'assaut |
-| **Bastion** `bastion` | croix courte | 8 | 2 | **0** | **20** | 3 | **Immobile toute la partie.** Aucun angle mort, mais il ne poursuivra jamais personne : il tient un point, c'est tout |
+| Carte · `id` | Forme | Contrôle | Portée | Dépl. | Coût | Faiblesse structurelle |
+|---|---|---|---|---|---|---|
+| **Archer** `archer` | rayon droit | 4 | 4 | 1 | **3** | Angles morts totaux. Un corps interposé annule tout son travail. Pivoter coûte une activation |
+| **Frondeur** `slinger` | 2 rayons diagonaux avant | 6 | 3 | 1 | **3** | **Aucune case orthogonale** : incapable de verrouiller une colonne. Il ne ferme que les coins |
+| **Arquebusier** `arquebusier` | cône | 6 | 2 | 2 | **3** | Portée courte : il doit s'avancer pour servir, donc il s'expose. C'est le tireur d'assaut |
+| **Bastion** `bastion` | croix courte | 8 | 2 | **0** | **3** | **Immobile toute la partie.** Aucun angle mort, mais il ne poursuivra jamais personne : il tient un point, c'est tout |
 
 
-**Écartée pour l'instant — à rétablir d'un mot :** la **Tourelle** (rayon droit, portée 6, immobile, 24). Doublon fonctionnel avec l'Archer, dont elle n'est qu'une version immobile et plus longue. Conservée ici pour mémoire.
+**Écartée pour l'instant — à rétablir d'un mot :** la **Tourelle** (rayon droit, portée 6, immobile, **4**). Doublon fonctionnel avec l'Archer, dont elle n'est qu'une version immobile et plus longue. Conservée ici pour mémoire.
 
 **Notes de conception**
 
 - Le **Frondeur** est le complément exact du Piquier : celui-ci contrôle les 4 orthogonales, celui-là les diagonales. Ensemble ils ferment les 8 cases autour d'un héros — séparément, jamais.
 - Le **Bastion** est l'exception assumée au principe de l'angle mort : il n'en a pas. Acceptable uniquement parce qu'il est immobile et de portée 2 — on ne le flanque pas, on passe à côté. C'est une forteresse, pas un chasseur.
-- **Propriété voulue :** tous les tireurs coûtent 19 à 24 points. Avec 100 points, on ne peut s'en offrir que **deux** si l'on veut aussi de la troupe. Ce qui mate est donc structurellement rare.
+- **Propriété voulue :** tous les tireurs coûtent **3**. Sur un stock de **18 cristaux gris**, on peut s'en offrir quatre — mais il resterait 6 cristaux pour toute la troupe, et une armée de tireurs sans corps se fait flanquer. En pratique on en prend **deux**. Ce qui mate est donc structurellement rare.
 
 ---
 
@@ -89,13 +89,13 @@ Ce sont eux qui matent. Leurs formes définissent le vocabulaire dont tout le re
 
 Ils ne contrôlent presque rien : ils **prennent de la place**. Ils arrêtent les rayons, protègent les flancs des tireurs, et ferment les cases au contact.
 
-| Carte · `id` | Forme | Contrôle | Portée | Dépl. | Prix | En main | Faiblesse structurelle |
-|---|---|---|---|---|---|---|---|
-| **Éclaireur** `scout` | mêlée orthogonale | 4 | 1 | **4** | **14** | 2 | **Ne contrôle rien le tour où il s'est déplacé.** Il doit se poster pour exister |
-| **Pavois** `pavise` | — | **0** | — | 1 | **15** | 2 | Ne tue jamais, ne contrôle rien. **Il ne peut pas être tué par un tir** — seule la mêlée le détruit |
-| **Piquier** `pikeman` | mêlée orthogonale | 4 | 1 | 2 | **16** | 2 | Aucune diagonale : il ne ferme jamais un coin. L'étalon du barème |
-| **Escorte** `escort` | mêlée large | 8 | 1 | *(liée au héros)* | **18** | 3 | **Aucune autonomie** — jamais activable seule. Et son corps ferme en permanence une case de fuite du héros |
-| **Hallebardier** `halberdier` | mêlée large | 8 | 1 | 1 | **21** | 3 | Lent. Le vrai fermeur de cases, mais il n'attrape personne |
+| Carte · `id` | Forme | Contrôle | Portée | Dépl. | Coût | Faiblesse structurelle |
+|---|---|---|---|---|---|---|
+| **Éclaireur** `scout` | mêlée orthogonale | 4 | 1 | **4** | **2** | **Ne contrôle rien le tour où il s'est déplacé.** Il doit se poster pour exister |
+| **Pavois** `pavise` | — | **0** | — | 1 | **2** | Ne tue jamais, ne contrôle rien. **Il ne peut pas être tué par un tir** — seule la mêlée le détruit |
+| **Piquier** `pikeman` | mêlée orthogonale | 4 | 1 | 2 | **2** | Aucune diagonale : il ne ferme jamais un coin. L'étalon du barème |
+| **Escorte** `escort` | mêlée large | 8 | 1 | *(liée au héros)* | **3** | **Aucune autonomie** — jamais activable seule. Et son corps ferme en permanence une case de fuite du héros |
+| **Hallebardier** `halberdier` | mêlée large | 8 | 1 | 1 | **3** | Lent. Le vrai fermeur de cases, mais il n'attrape personne |
 
 **Notes de conception**
 
@@ -103,7 +103,7 @@ Ils ne contrôlent presque rien : ils **prennent de la place**. Ils arrêtent le
 - Le **Limier** a été renommé **Éclaireur** (nom déjà employé dans la partie type du PRD).
 - L'**Escorte** est à double tranchant par construction : elle bloque les rayons qui visent le héros, mais son corps ferme une de ses cases de fuite. Trois escortes autour du héros, et le bunker **est déjà la cage**. Elle s'équilibre toute seule.
 - L'**Éclaireur** applique la règle « vitesse et contrôle sont antagonistes » (PRD §6.3) sous sa forme la plus littérale : il prend une position avant l'adversaire, il ne se bat pas.
-- **Propriété voulue :** la troupe coûte 14 à 21, les tireurs 19 à 24. **Les corps sont bon marché, le contrôle est cher.** C'est ce qui rend une armée équilibrée plus naturelle qu'une armée de snipers.
+- **Propriété voulue :** la troupe coûte **2 à 3**, les tireurs **3**. **Les corps sont bon marché, le contrôle est cher** — l'écart est plus serré qu'avant l'alignement sur les cristaux, et c'est à surveiller en jouant : si un tireur ne coûte qu'un cristal de plus qu'un piquier, l'armée de tireurs redevient tentante.
 
 ---
 
@@ -113,15 +113,15 @@ Chaque carte de cour touche **une seule** des six ressources du jeu : les crista
 
 > **La cour ne se bat pas.** Presque aucune de ces cartes ne contrôle ni ne tue. Ce sont des fardeaux qu'il faut escorter — acheter une carte de cour, c'est aussi acheter la garde qui la protège. C'est ce qui les équilibre.
 
-| Carte · `id` | Ressource | Effet | Prix | En main |
-|---|---|---|---|---|
-| **Fou du Roi** `jester` | cristaux | +1 cristal à chaque tour où le héros ne s'est pas déplacé | **12** | 2 |
-| **Chambellan** `chamberlain` | cartes | Une fois par tour : regarde la carte du dessus de ton deck, garde-la ou enterre-la | **14** | 2 |
-| **Confesseur** `confessor` | contrôle *(défensif)* | Chaque tour, **annule le contrôle ennemi sur une case adjacente** de son choix | **18** | 3 |
-| **Banneret** `banneret` | mobilité *(aura)* | Les unités amies adjacentes gagnent **+1 déplacement** | **20** | 3 |
-| **Héraut** `herald` | activations | Une fois par tour, **offre une activation** à une unité amie adjacente | **22** | 3 |
-| **Cavalier** `rider` | mobilité | Saut de cavalier, **ignore les obstacles**, mêlée large à l'arrivée | **26** | 4 |
-| **Reine** `queen` | contrôle *(offensif)* | **8 directions, portée 3 — 24 cases contrôlées. Elle ne tue pas.** | **48** | 7 |
+| Carte · `id` | Ressource | Effet | Coût |
+|---|---|---|---|
+| **Fou du Roi** `jester` | cristaux | +1 cristal à chaque tour où le héros ne s'est pas déplacé | **2** |
+| **Chambellan** `chamberlain` | cartes | Une fois par tour : regarde la carte du dessus de ton deck, garde-la ou enterre-la | **2** |
+| **Confesseur** `confessor` | contrôle *(défensif)* | Chaque tour, **annule le contrôle ennemi sur une case adjacente** de son choix | **3** |
+| **Banneret** `banneret` | mobilité *(aura)* | Les unités amies adjacentes gagnent **+1 déplacement** | **3** |
+| **Héraut** `herald` | activations | Une fois par tour, **offre une activation** à une unité amie adjacente | **3** |
+| **Cavalier** `rider` | mobilité | Saut de cavalier, **ignore les obstacles**, mêlée large à l'arrivée | **4** |
+| **Reine** `queen` | contrôle *(offensif)* | **8 directions, portée 3 — 24 cases contrôlées. Elle ne tue pas.** | **7** |
 
 **La Reine, en détail.** Elle contrôle les 8 directions sur 3 cases :
 
@@ -137,7 +137,7 @@ Chaque carte de cour touche **une seule** des six ressources du jeu : les crista
 
 Là où elle se tient, le roi adverse ne s'approche pas. Mais **elle contrôle des lignes, pas une surface** : sa zone est pleine de trous, toutes les cases hors de ses huit rayons restent libres. Vérifié : même collé à elle, un héros garde deux cases de fuite. **Elle ne mate jamais seule** — elle prépare le mat, quelqu'un d'autre le porte.
 
-Ses contres : chaque rayon se bloque avec **un seul corps** ; elle ne tue rien ; n'importe quelle mêlée la tue en un coup. À 48 points — près de la moitié du budget — l'acheter, c'est **construire toute son armée autour d'elle**, avec juste de quoi l'escorter. C'est un choix stratégique entier.
+Ses contres : chaque rayon se bloque avec **un seul corps** ; elle ne tue rien ; n'importe quelle mêlée la tue en un coup. À **7 cristaux sur les 18** du stock, l'acheter, c'est **construire toute son armée autour d'elle** — il reste 11 cristaux, soit quatre corps et rien d'autre. C'est un choix stratégique entier.
 
 **Notes de conception**
 
@@ -160,9 +160,9 @@ Des cartes qui ne sont pas des créatures. Un terrain peut **coûter** plus qu'u
 
 > **Une règle de terrain doit se déduire de l'objet.** Si l'on doit inventer une exception pour l'équilibrer, c'est que l'objet est mal choisi.
 
-| Carte · `id` | Prix | En main | Ce que c'est |
-|---|---|---|---|
-| **Tour de guet** `watchtower` | **12** | 2 | Une plateforme. L'unité qui s'y tient gagne **+2 de portée**. N'occupe rien, ne bloque rien |
+| Carte · `id` | Coût | Ce que c'est |
+|---|---|---|
+| **Tour de guet** `watchtower` | **2** | Une plateforme. L'unité qui s'y tient gagne **+2 de portée**. N'occupe rien, ne bloque rien |
 
 Trois traits communs à tout le terrain : **ça ne contrôle rien** (donc ça ne mate jamais), **ça ne meurt pas**, et **ça ne compte pas dans le plafond d'unités**. Posable uniquement dans son propre camp.
 
@@ -178,6 +178,8 @@ Trois traits communs à tout le terrain : **ça ne contrôle rien** (donc ça ne
 > **Mais la mécanique reste**, et c'est la différence avec une suppression pure : le blocage **asymétrique** — laisser passer son camp, arrêter l'autre — sera repris par la **forteresse**, à concevoir. Le moteur la garde donc en état de marche.
 
 ## Journal des décisions
+
+- **2026-09-22** — **Les prix sont alignés sur les cristaux.** Les deux colonnes « prix » *(en points, de 12 à 48)* et « en main » *(en cristaux)* n'en font plus qu'une : **Coût**, de 1 à 10, la même pour acheter à l'installation et pour jouer depuis la main. Les valeurs retenues sont celles de l'ancienne colonne « en main » — elles étaient déjà sur la bonne échelle. Les paliers deviennent : terrain 2 · troupe 2-3 · spécialiste 3-4 · pièce maîtresse 5 et plus ; la Reine passe de 48 points à **7 cristaux**, toujours près de la moitié du stock de 18.
 
 - **2026-09-04** — Création du document. Barème et vocabulaire des portées arrêtés. Familles 1 (tireurs), 2 (corps) et 3 (cour) proposées.
 - **2026-09-04** — Renommages : **Sentinelle → Archer**, **Guetteur → Bastion**, **Limier → Éclaireur**. En découle le principe *un nom de carte doit dire ce que la carte fait*. Tourelle écartée (doublon de l'Archer).
