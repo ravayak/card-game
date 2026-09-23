@@ -156,9 +156,12 @@ describe('control is blocked the way coverage is', () => {
     }
   });
 
-  it('stops on terrain that blocks sight', () => {
-    const { board, unit } = on(`${ARCHER} d3:blocks-sight`, 'd1');
-    expect(names(controlOf(unit, board))).toEqual(['d2', 'd3']);
+  it('stops short of cover, and holds it only from right beside it', () => {
+    const far = on(`${ARCHER} d3:blocks-sight`, 'd1');
+    expect(names(controlOf(far.unit, far.board))).toEqual(['d2']);
+
+    const next = on(`${ARCHER} d2:blocks-sight`, 'd1');
+    expect(names(controlOf(next.unit, next.board))).toEqual(['d2']);
   });
 
   it('goes straight through a fortress', () => {

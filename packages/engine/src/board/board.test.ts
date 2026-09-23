@@ -18,6 +18,7 @@ import {
   homeZone,
   movementMasks,
   opposing,
+  coverMask,
   sightMask,
   unitMasks,
 } from './board';
@@ -181,6 +182,31 @@ describe('the three masks, each derived on its own', () => {
         [s('c3'), MARSH],
       ]);
       expect(names(stopped)).toEqual(['e4', 'c5']); // board order: e4 is 28, c5 is 34
+    });
+  });
+
+  describe('coverMask — the ground that hides its occupant', () => {
+    it('is what blocks sight, and nothing else', () => {
+      const ground = coverMask([
+        [s('c5'), WOOD],
+        [s('e4'), WALLED],
+        [s('f4'), FORTRESS(LOWER)],
+        [s('c3'), MARSH],
+      ]);
+      expect(names(ground)).toEqual(['e4', 'c5']);
+    });
+
+    it('leaves the units out — a body stops a ray but hides nobody', () => {
+      // This is the whole difference with sightMask: a shooter must be able to
+      // hit the body standing in its line, or it would never kill anything.
+      const board = Board.empty().withUnit(unit('body', LOWER, 'd4'));
+      expect(names(board.blocksSight())).toEqual(['d4']);
+      expect(board.cover().isEmpty()).toBe(true);
+    });
+
+    it('is what the board hands back', () => {
+      const board = Board.empty().withTerrain(s('c5'), WOOD).withTerrain(s('c3'), MARSH);
+      expect(names(board.cover())).toEqual(['c5']); // the marsh hides nobody
     });
   });
 });

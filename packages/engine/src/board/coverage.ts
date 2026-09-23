@@ -88,6 +88,13 @@ export function needsFacing(shape: Shape): boolean {
  * covered: one shoots *at* the obstacle, not *through* it. It never stops on
  * `blocksMovement` — a fortress is a grating, arrows go through.
  *
+ * One exception, and it is the whole point of cover: ground that stops a ray —
+ * a wood — **hides whoever stands on it** (PRD 3.1, settled 2026-09-22). The
+ * ray stops *before* it, and the square is covered only when the shooter is
+ * right beside it: one sees what is next to oneself. A unit standing in the
+ * way is not cover and is covered as ever, at any distance — otherwise no
+ * shooter would ever kill anything, the target being the obstacle itself.
+ *
  * The board is passed in whole rather than a mask, so that a caller looking for
  * a hero's escapes can ask the question on a board the hero has been taken off
  * (PRD §4.2) — otherwise the hero would block the very ray aiming at him, and
@@ -121,6 +128,12 @@ function coveredAlong(board: Board, from: Square, direction: Direction, range: n
   for (let taken = 0; taken < range; taken++) {
     const next = step(square, direction);
     if (next === undefined) break; // the edge of the board
+
+    // Cover hides its occupant from everything but its neighbours: beyond the
+    // first step, the ray stops short of it. `taken` is 0 on that first step,
+    // the neighbouring square. "One square" is geometry, like `neighbors()` —
+    // deliberately not a setting (ADR-04, journal of 2026-09-23).
+    if (taken > 0 && board.cover().has(next)) break;
 
     covered = covered.with(next);
     if (board.blocksSight().has(next)) break; // covered, and the ray stops there

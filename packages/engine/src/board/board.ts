@@ -168,6 +168,7 @@ export class Board {
   private readonly unitsOfMask: Readonly<Record<Side, SquareSet>>;
   private readonly blocksMovementMask: Readonly<Record<Side, SquareSet>>;
   private readonly blocksSightMask: SquareSet;
+  private readonly coverMask: SquareSet;
 
   private constructor(units: ReadonlyMap<Square, Unit>, terrain: ReadonlyMap<Square, Terrain>) {
     this.unitsBySquare = units;
@@ -178,6 +179,7 @@ export class Board {
     this.unitsOfMask = bySide;
     this.blocksMovementMask = movementMasks(occupied, terrain);
     this.blocksSightMask = sightMask(occupied, terrain);
+    this.coverMask = coverMask(terrain);
   }
 
   static empty(): Board {
@@ -217,9 +219,23 @@ export class Board {
     return this.blocksMovementMask[side];
   }
 
-  /** What stops a ray. */
+  /** What stops a ray — the ground that stops it, and every unit standing. */
   blocksSight(): SquareSet {
     return this.blocksSightMask;
+  }
+
+  /**
+   * The cover: ground that stops a ray — a wood, walled ground. It **hides
+   * whoever stands on it** from anything that is not next to him (PRD 3.1,
+   * settled 2026-09-22): a ray stops *before* the cover, and only a unit
+   * standing right beside it reaches in.
+   *
+   * Told apart from `blocksSight` because a unit stops a ray too, and a unit
+   * hides nobody — least of all itself: a shooter has to be able to hit the
+   * body standing in its line, or no shooter would ever kill anything.
+   */
+  cover(): SquareSet {
+    return this.coverMask;
   }
 
   /** What stepping onto this square costs a unit that spends movement points. */
@@ -402,6 +418,17 @@ export function barredSides(terrain: Terrain): readonly Side[] {
     case BLOCKS_ENEMIES:
       return [opposing(terrain.owner)];
   }
+}
+
+/** The ground that stops a ray, units left out — the cover of `Board.cover()`. */
+export function coverMask(terrain: Iterable<readonly [Square, Terrain]>): SquareSet {
+  let ground = SquareSet.empty();
+
+  for (const [square, feature] of terrain) {
+    if (feature.blocksSight) ground = ground.with(square);
+  }
+
+  return ground;
 }
 
 /** What stops a ray: every unit, plus the terrain that blocks sight. */

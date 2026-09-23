@@ -521,7 +521,7 @@ Un terrain ne porte pas de nom. **On écrit ce qu'il fait**, avec un ou plusieur
 | `blocks-all` | **plus personne ne passe** sur cette case | le mur de force du Mage |
 | `blocks-lower` | **le camp du bas ne passe pas** — celui du haut, si | une forteresse du camp du haut |
 | `blocks-upper` | **le camp du haut ne passe pas** — celui du bas, si | une forteresse du camp du bas |
-| `blocks-sight` | **les tirs s'arrêtent là** | une forêt |
+| `blocks-sight` | **le couvert** : les tirs s'arrêtent **avant** cette case, et celui qui s'y tient n'est frappé que depuis une case voisine | une forêt |
 | `cost-2` | **entrer coûte 2 points** de déplacement au lieu de 1 | un marais |
 | `range-up-1` | **celui qui s'y tient voit une case plus loin** | une colline |
 | `range-down-1` | **celui qui s'y tient voit une case moins loin** | un marais |
@@ -535,7 +535,7 @@ On les combine avec `+`, dans n'importe quel ordre :
 | `e4:blocks-all` | une case où personne ne marche — mais **on peut tirer à travers** |
 | `e4:blocks-all+blocks-sight` | un **sol muré** : ni les gens, ni les tirs |
 | `f4:blocks-upper` | une **forteresse** du camp du bas : il y passe, le camp du haut non, et les tirs traversent |
-| `c5:blocks-sight+cost-2` | une **forêt** : on y entre, ça coûte double, et ça arrête les tirs |
+| `c5:blocks-sight+cost-2` | une **forêt** : on y entre, ça coûte double, et elle **cache celui qui est dedans** |
 
 **Aucun nom de carte n'est jamais écrit.** On dit `blocks-upper`, pas « forteresse ». C'est une règle d'architecture ([ADR-05](architecture.md)) : le moteur ne connaît aucune carte, seulement des propriétés. Quelle carte porte quelles propriétés est écrit dans [`cartes-communes.md`](cartes-communes.md).
 
@@ -809,7 +809,7 @@ coverage — which squares does the unit on h2 cover, with ray:4:n?
 
 **h6 tombe** : sans personne pour l'arrêter, le rayon va au bout de ses quatre pas.
 
-##### Un rayon s'arrête au premier obstacle — et cette case-là est couverte
+##### Un rayon s'arrête au premier corps — et ce corps-là est couvert
 
 C'est la règle qui surprend le plus. Une portée de 5 ne veut **pas** dire cinq cases couvertes : elle veut dire *jusqu'à cinq pas, et pas un de plus*. S'il y a quelqu'un en chemin, le rayon s'arrête **sur lui**.
 
@@ -838,7 +838,31 @@ coverage — which squares does the unit on d1 cover, with ray:5:n?
 
 **Trois cases couvertes, pas cinq.** Le `U` sur d4 dit tout : cette case est **couverte** *(majuscule)* **et une unité s'y trouve**. C'est elle qui a arrêté le rayon — d5 et d6 restent hors d'atteinte, alors même que la portée le permettrait.
 
-On tire **sur** l'obstacle, jamais **à travers**. Ce qui arrête un rayon est exactement ce qui répond `×` à l'affichage `sight`.
+On tire **sur** le corps, jamais **à travers**. *(Le terrain, lui, ne se comporte pas comme un corps : voir la sous-section suivante. Répondre `×` à l'affichage `sight` veut dire « le rayon s'arrête ici » — pas « cette case est couverte ».)*
+
+##### Sauf le couvert : le rayon s'arrête *avant*
+
+Une **unité** arrête le rayon et le reçoit. Un **terrain** qui arrête les rayons — une forêt — fait autre chose : il **cache celui qui s'y tient**. Le rayon s'arrête **avant** lui *(PRD §3.1, acté le 2026-09-22)*.
+
+```bash
+npm run show-board coverage d1 ray:5:n "d4:blocks-sight+cost-2"
+```
+
+Affiche *(grille abrégée)* :
+
+```
+ 4   .  .  .  t  .  .  .  .
+ 3   .  .  .  ×  .  .  .  .
+ 2   .  .  .  ×  .  .  .  .
+ 1   .  .  .  ⊙  .  .  .  .
+
+  ×  yes — covered by the unit on d1
+  t  no — terrain is here
+```
+
+**Deux cases, et d4 n'en fait pas partie** — le `t` est en minuscule : la forêt n'est pas couverte. Un héros traqué peut donc s'y réfugier.
+
+**La seule exception à l'exception :** une case de couvert **voisine** du tireur est couverte. On voit ce qui est à côté de soi — c'est ce qui permet à une unité de mêlée d'aller déloger celui qui se cache.
 
 ---
 

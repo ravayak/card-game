@@ -69,12 +69,28 @@ describe('what stops a ray', () => {
     }
   });
 
-  it('is stopped by terrain that blocks sight, whether or not it blocks anyone walking', () => {
-    // A walled ground stops everyone; a wood stops nobody. Both stop a ray.
+  it('stops SHORT of cover — the ground that stops a ray hides whoever is on it', () => {
+    // A walled ground stops everyone; a wood stops nobody. Both are cover.
     for (const ground of ['blocks-all+blocks-sight', 'blocks-sight']) {
       const covered = coveredFrom(at(`${archer} h4:${ground}`), s('h2'), upTheFile);
-      expect(names(covered), ground).toEqual(['h3', 'h4']);
+      expect(names(covered), ground).toEqual(['h3']); // h4 is cover, two steps away: not reached
     }
+  });
+
+  it('covers the cover right beside it — one sees what is next to oneself', () => {
+    for (const ground of ['blocks-all+blocks-sight', 'blocks-sight']) {
+      const covered = coveredFrom(at(`${archer} h3:${ground}`), s('h2'), upTheFile);
+      expect(names(covered), ground).toEqual(['h3']); // covered, and the ray stops there
+    }
+  });
+
+  it('does not reach a unit hiding in cover — but a neighbour does', () => {
+    const hidden = `${archer} h4:blocks-sight h4:body@upper`;
+    expect(names(coveredFrom(at(hidden), s('h2'), upTheFile))).toEqual(['h3']);
+
+    // The same wood, the same body, a melee unit right beside it.
+    const beside = coveredFrom(at(hidden), s('h3'), { shape: RAY, range: 4, facing: 'n' });
+    expect(names(beside)).toEqual(['h4']);
   });
 
   it('goes straight through a fortress — it is a grating, not a wall', () => {

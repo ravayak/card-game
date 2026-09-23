@@ -343,6 +343,23 @@ describe('the command itself', () => {
 describe('the coverage view', () => {
   const ARCHER = 'h5:hero@upper f5:melee@lower h2:archer@lower';
 
+  it('stops short of cover — the documented example, line by line', () => {
+    // Docs/commandes.md, "Sauf le couvert : le rayon s'arrête avant".
+    const lines = draw('coverage', ['d1', 'ray:5:n', 'd4:blocks-sight+cost-2']).split('\n');
+
+    expect(lines).toContain(' 4   .  .  .  t  .  .  .  .');
+    expect(lines).toContain(' 3   .  .  .  ×  .  .  .  .');
+    expect(lines).toContain(' 2   .  .  .  ×  .  .  .  .');
+    expect(lines).toContain(' 1   .  .  .  ⊙  .  .  .  .');
+    expect(lines).toContain('  ×  yes — covered by the unit on d1');
+    expect(lines).toContain('  t  no — terrain is here');
+
+    // Right beside it, the cover is covered — one sees what is next to oneself.
+    const beside = draw('coverage', ['d1', 'ray:5:n', 'd2:blocks-sight+cost-2']);
+    expect(marked(beside)).toEqual(['d2']);
+    expect(beside.split('\n')).toContain(' 2   .  .  .  T  .  .  .  .');
+  });
+
   it('draws what the unit covers, and marks the square it stands on', () => {
     const grid = draw('coverage', ['h2', 'ray:4:n', ARCHER]);
 
@@ -407,6 +424,19 @@ describe('the control view', () => {
     expect(draw('control', ['d2', HILL])).toContain(
       'control — which squares does the unit on d2 hold, from where it stands?',
     );
+  });
+
+  it('stops short of cover — the ground that hides is not held', () => {
+    const grid = draw('control', ['d1', 'd1:archer@lower/ray:5:n d4:blocks-sight+cost-2']).split('\n');
+
+    expect(marked(grid.join('\n'), '×')).toEqual(['d2', 'd3']); // d4 is cover: not held
+    expect(grid).toContain(' 4   .  .  .  t  .  .  .  .'); // lower case: terrain, and no
+    expect(grid).toContain('  t  no — terrain is here');
+
+    // The same wood right beside the archer: he holds it, and nothing beyond.
+    const beside = draw('control', ['d1', 'd1:archer@lower/ray:5:n d2:blocks-sight+cost-2']);
+    expect(marked(beside, '×')).toEqual([]);
+    expect(beside.split('\n')).toContain(' 2   .  .  .  T  .  .  .  .'); // upper case: held
   });
 
   it('says, on the legend line, what a × means for this view', () => {

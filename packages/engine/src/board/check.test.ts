@@ -150,9 +150,34 @@ describe('where the hero can go', () => {
     expect(names(escapesOf(unit, board))).toEqual(['g4', 'g5', 'g6', 'h6']);
   });
 
+  it('keeps a square of cover the shooter cannot see into — the wood hides him', () => {
+    // An archer on e5 shooting south, range 4: the hero on e3 is in check, and
+    // the file below him is held — e2 and e1 with him taken off the board.
+    const bare = on('e3:hero@lower e5:archer@upper/ray:4:s', 'e3');
+    expect(isInCheck(bare.unit, bare.board)).toBe(true);
+    expect(bare.board.cover().isEmpty()).toBe(true);
+    expect(names(escapesOf(bare.unit, bare.board))).toEqual(['d2', 'd3', 'd4', 'f2', 'f3', 'f4']);
+
+    // The same position with a wood on e2: the ray stops short of it, so that
+    // one square opens — and e4, on bare ground, stays shut.
+    const wood = on('e3:hero@lower e5:archer@upper/ray:4:s e2:blocks-sight', 'e3');
+    expect(isInCheck(wood.unit, wood.board)).toBe(true);
+    expect(names(escapesOf(wood.unit, wood.board))).toEqual(['d2', 'd3', 'd4', 'e2', 'f2', 'f3', 'f4']);
+  });
+
   it('loses a square to an enemy standing there — killing it is another move', () => {
     const { board, unit } = on('h5:hero@upper h4:intruder@lower', 'h5');
     expect(escapesOf(unit, board).has(s('h4'))).toBe(false);
+  });
+
+  it('gains nothing from walled ground — it hides, but nobody may enter it', () => {
+    // Walled ground is cover: the ray stops short of it. But it also bars
+    // everyone, so the hero cannot take refuge there — the two rules meet
+    // and the square stays closed.
+    const { board, unit } = on('e3:hero@lower e5:archer@upper/ray:4:s e2:blocks-all+blocks-sight', 'e3');
+
+    expect(board.cover().has(s('e2'))).toBe(true);
+    expect(escapesOf(unit, board).has(s('e2'))).toBe(false);
   });
 
   it('loses a square whose ground bars him', () => {
