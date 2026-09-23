@@ -2,17 +2,17 @@
 
 ## Objectif
 
-Décrire les cartes en **données**, pas en code, de façon à ce que le moteur puisse à la fois les **appliquer** quand un joueur clique et les **explorer** quand il cherche un mat.
+Décrire les cartes en **données**, pas en code, de façon à ce que le moteur puisse à la fois les **appliquer** quand un joueur clique et **dire d'avance où il a le droit de cliquer**.
 
 ## Le point difficile
 
-C'est le sujet de conception le plus délicat du projet, et il n'est pas tranché.
+C'est le sujet de conception le plus délicat du projet.
 
-Pour dire à un joueur « tu es mat », le moteur doit vérifier qu'**aucun sort de sa main ne le sauve**. Il doit donc pouvoir, tout seul, **lister les cibles possibles** de chaque sort — sans que personne ne clique.
-
-Une carte doit donc déclarer deux choses : **qui elle peut viser** et **ce qu'elle fait**. Le moteur possède un petit vocabulaire fixe ; les cartes le combinent. Une carte qui n'utilise que du vocabulaire existant s'ajoute **sans une ligne de code**.
+Une carte déclare deux choses : **qui elle peut viser** et **ce qu'elle fait**. Le moteur possède un petit vocabulaire fixe ; les cartes le combinent. Une carte qui n'utilise que du vocabulaire existant s'ajoute **sans une ligne de code**.
 
 Concevoir ce vocabulaire — ni trop pauvre pour exprimer nos 29 cartes, ni si riche qu'il redevient un langage de programmation — est le vrai travail de cette epic.
+
+> ⚠️ **Corrigé le 2026-09-23.** Ces deux sections disaient : *« pour dire à un joueur tu es mat, le moteur doit vérifier qu'aucun sort de sa main ne le sauve ; il doit donc pouvoir lister les cibles possibles de chaque sort, sans que personne ne clique »*. **C'est l'ancien modèle du mat**, abandonné le 2026-09-12 : au tour de l'attaquant, le défenseur est passif, et seule une carte réactive **déjà en jeu** peut le sauver (ADR-11, PRD §4.3). Lister les cibles reste nécessaire — c'est ce qui permet à **l'écran** de montrer où cliquer, et au moteur de revérifier le clic reçu — mais ce n'est plus ce qui prononce le mat.
 
 ## Ce qui est dedans
 
@@ -47,8 +47,12 @@ Les 29 cartes sont en JSON, le validateur passe, et un Mage qui a **déjà** un 
 
 ## Stories
 
-- **3.1** — Le vocabulaire des cibles et des effets *(le gros morceau)*
-- **3.2** — Le schéma JSON et son validateur
-- **3.3** — Les 17 cartes des cartes communes
-- **3.4** — Les 12 sorts du Chasseur et du Mage
-- **3.5** — Le terrain
+*(Découpage revu le 2026-09-23, à l'écriture de la 3.1 : quinze des vingt-neuf cartes demandent plus que viser et agir — onze durent ou attendent un déclencheur, quatre portent une règle à elles. Deux stories de plus, avant d'écrire les cartes.)*
+
+- **3.1** — Ce qu'une carte vise, et ce qu'elle fait *(le gros morceau)*
+- **3.2** — Ce qui dure : durées, auras, déclencheurs *(les onze)*
+- **3.3** — Les pièces qui ont une règle à elles *(le Pavois, la Reine, l'Éclaireur, le Cavalier)*
+- **3.4** — Le schéma JSON et son validateur
+- **3.5** — Les 17 cartes des cartes communes
+- **3.6** — Les 12 sorts du Chasseur et du Mage
+- **3.7** — Le terrain

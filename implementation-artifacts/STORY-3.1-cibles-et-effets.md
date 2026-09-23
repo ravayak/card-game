@@ -4,7 +4,7 @@
 *Dépend de : toute l'Epic 2. Décisions : ADR-05, ADR-04, ADR-17.*
 *Écrite le 2026-09-22.*
 
-## Statut : ⏳ **À VALIDER**
+## Statut : 🔨 **EN COURS** — validée le 2026-09-23
 
 ## Ce qu'elle fait, en une phrase
 
@@ -12,7 +12,7 @@ Donner au moteur **les mots pour lire une carte** : ce qu'un joueur doit choisir
 
 ## Un exemple, pour fixer les idées
 
-**Foudre** (`bolt`, Mage, 3 cristaux) : *« Tue une unité à portée 4, sans ligne de vue. »* En données :
+**Foudre** (`bolt`, Mage, 3 cristaux) : *« Tue une unité à portée 4, sans avoir besoin de la voir. »* En données :
 
 ```json
 {
@@ -25,7 +25,7 @@ Donner au moteur **les mots pour lire une carte** : ce qu'un joueur doit choisir
 }
 ```
 
-Le joueur clique sur la carte. L'écran demande `choicesFor(card, match, side)` et reçoit **la liste des cases où il a le droit de cliquer** — ici les minions ennemis à quatre cases de son héros, à travers les murs puisque rien ne demande la ligne de vue. Il clique sur `d4`. L'écran envoie `play(match, { type: 'playCard', by: 'lower', card: 'bolt', choices: [d4] })`. Le moteur revérifie tout, dépense trois cristaux, et renvoie les événements : `crystalsSpent`, `killed`.
+Le joueur clique sur la carte. L'écran demande `squaresFor(choix, partie)` et reçoit **la liste des cases où il a le droit de cliquer** — ici les minions ennemis à quatre cases de son héros, à travers les murs puisque rien ne demande la ligne de vue. Il clique sur `d4`. L'écran envoie `play(match, { type: 'playCard', by: 'lower', card: 'bolt', choices: [d4] })`. Le moteur revérifie tout, dépense trois cristaux, et renvoie les événements : `crystalsSpent`, `killed`.
 
 **Clignotement** (`blink`, Mage, 4 cristaux) : *« Ton héros se téléporte sur une case libre et non contrôlée à 3 cases. »*
 
@@ -61,7 +61,7 @@ Un sort porte une **liste de choix**, dans l'ordre où l'écran les demande. Cha
 | `role` | `hero` · `minion` — absent : les deux | Foudre *(un minion : un sort ne tue jamais un héros)*, Repousser *(les deux)* |
 | `from` | d'où se compte la portée : `hero` *(ton héros)*, ou le numéro d'un choix déjà fait | Foudre *(depuis le héros)*, Mur de force *(à côté d'une de tes unités, choisie d'abord)* |
 | `range` | à combien de cases — absent : tout le plateau | Permutation *(absente : n'importe où)* |
-| `sight` | `true` : il faut une ligne dégagée. **Absent : on ignore les obstacles** | Repousser *(ligne de vue)* · Foudre et Tir de précision s'en passent, c'est écrit sur elles |
+| `sight` | `true` : il faut voir la cible, donc une ligne dégagée. **Absent : on ignore les obstacles** | Repousser *(ligne de vue)* · Foudre et Tir de précision s'en passent, c'est écrit sur elles |
 | `must` | des conditions sur la case : `empty` *(libre)*, `uncontrolled` *(que l'ennemi ne contrôle pas)*, `homeZone` *(dans ton camp)*, `awayFromEnemies` *(plus loin de tout ennemi qu'on ne l'était)* | Clignotement *(libre + non contrôlée)*, Piège *(libre + ton camp)*, Retraite *(en s'éloignant)* |
 
 **`awayFromEnemies` est le mot dont je suis le moins sûr** : il n'existe que pour la Retraite du Chasseur. Un mot pour une carte, c'est le signe qu'on force. J'en parle plus bas.
