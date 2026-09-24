@@ -100,7 +100,7 @@ describe('what a deployment buys and places', () => {
       'lower buys rite, which asks for white and black: only generic cards are bought before turn one',
     );
     // A grey spell gets past the colour check, and is stopped at the placement.
-    const spells = [...CARDS, { id: 'trick', cost: { generic: 1 }, spell: { choices: [], effect: { does: 'giveActivation' as const } } }];
+    const spells = [...CARDS, { id: 'trick', cost: { generic: 1 }, spell: { choices: [] as const, effects: [{ does: 'giveActivation' as const, to: 0, count: 1 }] } }];
     expect(() =>
       setup(RULES, spells, {
         lower: { ...quiet('lower'), bought: ['trick'], placed: [at('trick', 'c2')] },

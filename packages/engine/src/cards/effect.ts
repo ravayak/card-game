@@ -8,7 +8,7 @@
  * choice is 0. That is how "kill what you picked" and "put it down next to the
  * unit you picked first" are said without a word of their own.
  */
-import { type Direction } from '../board';
+import { type Direction, type MovementBlock } from '../board';
 import { type Target } from './target';
 
 /** Put down the unit the card prints, on the chosen square — inert this turn (PRD 7.1). */
@@ -23,7 +23,12 @@ export const TELEPORT = 'teleport';
 export const PUSH = 'push';
 /** Exchange two chosen units. */
 export const SWAP_PLACES = 'swapPlaces';
-/** Give an activation back to the camp — the rarest resource there is (PRD 8.2). */
+/**
+ * Give activations to a unit of yours — the rarest resource there is (PRD 8.2).
+ * The camp gets them to spend, and the unit named may act again even if it has
+ * already walked this turn: that is what "offer an activation to a friendly
+ * unit" means (the Herald, `Docs/cartes-communes.md`).
+ */
 export const GIVE_ACTIVATION = 'giveActivation';
 /** Turn the chosen unit towards a direction — a shooter's pivot. */
 export const FACE = 'face';
@@ -42,31 +47,30 @@ export type Effect =
   | { readonly does: typeof TELEPORT; readonly who: typeof OWN_HERO; readonly to: number }
   | { readonly does: typeof PUSH; readonly who: number }
   | { readonly does: typeof SWAP_PLACES; readonly a: number; readonly b: number }
-  | { readonly does: typeof GIVE_ACTIVATION }
+  /** `count` is printed on the card: one for the Herald, and a card may say two. */
+  | { readonly does: typeof GIVE_ACTIVATION; readonly to: number; readonly count: number }
   | { readonly does: typeof FACE; readonly who: number; readonly facing: Direction };
 
-/** Whom the ground bars, as a card says it. Left out: nobody. */
-export const BARS_NOBODY = 'nobody';
-export const BARS_EVERYBODY = 'everybody';
-/** The enemies of whoever laid it — the card does not name a camp, the player is one. */
-export const BARS_ENEMIES = 'enemies';
-export const BARS = [BARS_NOBODY, BARS_EVERYBODY, BARS_ENEMIES] as const;
-export type Bars = (typeof BARS)[number];
-
 /**
- * The terrain a card puts down, as printed. The board's own `Terrain` says the
- * same thing; a card repeats it rather than importing a piece of the board,
- * because a card is data and this is what its JSON will hold.
+ * The terrain a card puts down, as printed. Whom it bars is said with the
+ * board's own words — `BLOCKS_NOBODY`, `BLOCKS_EVERYBODY`, `BLOCKS_ENEMIES`:
+ * one concept, one word (`language.md`). Ground that bars the enemy belongs to
+ * whoever laid it, so the card names no camp.
  */
 export type Ground = {
-  readonly blocksMovement?: Bars;
+  readonly blocksMovement?: MovementBlock;
   readonly blocksSight?: boolean;
   readonly moveCost?: number;
   readonly rangeBonus?: number;
 };
 
-/** What a card does when it is played: the choices to make, then the effect. */
+/**
+ * What a card does when it is played: the choices to make, then the effects, in
+ * order. **A list**, because a card may do more than one thing — Second Wind
+ * turns a shooter *and* hands back an activation (`Docs/classes.md`), and the
+ * card is what it is: the model bends, not the card.
+ */
 export type Spell = {
   readonly choices: readonly Target[];
-  readonly effect: Effect;
+  readonly effects: readonly Effect[];
 };

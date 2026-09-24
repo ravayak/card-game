@@ -1,10 +1,5 @@
 export { type Card, type CardId, type Cost, GENERIC, type UnitTemplate, cardCalled, totalCost } from './card';
 export {
-  BARS,
-  BARS_ENEMIES,
-  BARS_EVERYBODY,
-  BARS_NOBODY,
-  type Bars,
   DOES,
   type Does,
   type Effect,

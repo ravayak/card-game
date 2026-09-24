@@ -5,6 +5,7 @@ import {
   EMPTY,
   ENEMY,
   FRIEND,
+  FROM_HERO,
   HERO,
   HOME_ZONE,
   MINION,
@@ -84,6 +85,14 @@ describe('what a choice allows', () => {
     expect(names(allowed)).toEqual(['c4', 'd4', 'e4', 'c5', 'd5', 'e5', 'c6', 'd6', 'e6']);
   });
 
+  it('counts from the hero whether the card says so or leaves it out', () => {
+    const written = squaresFor({ what: SQUARE, from: FROM_HERO, range: 1 }, on(BOARD));
+    const silent = squaresFor({ what: SQUARE, range: 1 }, on(BOARD));
+
+    expect(names(written)).toEqual(names(silent));
+    expect(names(written)).toEqual(['c3', 'd3', 'e3', 'c4', 'd4', 'e4', 'c5', 'd5', 'e5']);
+  });
+
   it('works with no choice made at all — nothing has to be passed', () => {
     const allowed = squaresFor({ what: UNIT, whose: ENEMY, range: 4 }, {
       board: parsePosition(BOARD),
@@ -132,14 +141,24 @@ describe('the conditions a square must meet', () => {
     expect(squaresFor({ what: SQUARE, range: 1, must: [EMPTY] }, on(barred)).has(s('c4'))).toBe(false);
   });
 
-  it('uncontrolled — read on a board the hero has been taken off, as escapes are', () => {
+  it('uncontrolled — the enemy holds it, on the board as it stands', () => {
     // An upper archer on d7 shooting south: it holds d6 and d5, and the hero on
-    // d4 stops the ray. d3, behind him, is NOT safe: he is about to leave.
+    // d4 stops the ray. Nobody is leaving, so d3 behind him counts as free.
     const position = 'd4:king@lower/hero d7:archer@upper/ray:4:s d8:queen@upper/hero';
     const allowed = squaresFor({ what: SQUARE, range: 1, must: [UNCONTROLLED] }, on(position));
 
     expect(allowed.has(s('d5'))).toBe(false);
-    expect(allowed.has(s('d3'))).toBe(false); // the ray reopens the moment he goes
+    expect(allowed.has(s('d3'))).toBe(true);
+  });
+
+  it('uncontrolled — read without whoever is leaving, as escapes are (PRD 4.2)', () => {
+    // The same position, told that the hero on d4 is about to leave: the ray he
+    // blocks reopens, so d3 behind him is NOT free after all.
+    const position = 'd4:king@lower/hero d7:archer@upper/ray:4:s d8:queen@upper/hero';
+    const leaving = { board: parsePosition(position), side: LOWER as Side, homeZoneDepth: DEPTH, leaving: s('d4') };
+    const allowed = squaresFor({ what: SQUARE, range: 1, must: [UNCONTROLLED] }, leaving);
+
+    expect(allowed.has(s('d3'))).toBe(false);
     expect(allowed.has(s('c3'))).toBe(true);
   });
 

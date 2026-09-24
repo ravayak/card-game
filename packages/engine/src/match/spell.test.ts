@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { LOWER, UPPER, parsePosition, renderPosition, squareFromName } from '../board';
-import { type Card, GENERIC } from '../cards';
+import { LOWER, UPPER, controlOfSide, parsePosition, renderPosition, squareFromName } from '../board';
+import { type Card, DOES, GENERIC } from '../cards';
 import { type Action } from './action';
 import { type Match, type SideStart } from './match';
 import { play } from './play';
@@ -31,13 +31,13 @@ const CARDS: readonly Card[] = [
   {
     id: 'bolt',
     cost: { [GENERIC]: 1 },
-    spell: { choices: [{ what: 'unit', whose: 'enemy', role: 'minion', range: 4 }], effect: { does: 'kill', what: 0 } },
+    spell: { choices: [{ what: 'unit', whose: 'enemy', role: 'minion', range: 4 }], effects: [{ does: 'kill', what: 0 }] },
   },
   // Tir de précision — the same, six squares off: the range is the card's.
   {
     id: 'precision-shot',
     cost: { [GENERIC]: 1 },
-    spell: { choices: [{ what: 'unit', whose: 'enemy', role: 'minion', range: 6 }], effect: { does: 'kill', what: 0 } },
+    spell: { choices: [{ what: 'unit', whose: 'enemy', role: 'minion', range: 6 }], effects: [{ does: 'kill', what: 0 }] },
   },
   // Clignotement — the hero to a free, uncontrolled square three off.
   {
@@ -45,7 +45,7 @@ const CARDS: readonly Card[] = [
     cost: { [GENERIC]: 2 },
     spell: {
       choices: [{ what: 'square', range: 3, must: ['empty', 'uncontrolled'] }],
-      effect: { does: 'teleport', who: 'hero', to: 0 },
+      effects: [{ does: 'teleport', who: 'hero', to: 0 }],
     },
   },
   // Retraite — the hero two squares, away from every enemy.
@@ -54,14 +54,14 @@ const CARDS: readonly Card[] = [
     cost: { [GENERIC]: 1 },
     spell: {
       choices: [{ what: 'square', range: 2, must: ['empty', 'awayFromEnemies'] }],
-      effect: { does: 'teleport', who: 'hero', to: 0 },
+      effects: [{ does: 'teleport', who: 'hero', to: 0 }],
     },
   },
   // Repousser — pushes a unit or a hero one square, four off, along a clear line.
   {
     id: 'push-back',
     cost: { [GENERIC]: 1 },
-    spell: { choices: [{ what: 'unit', whose: 'enemy', range: 4, sight: true }], effect: { does: 'push', who: 0 } },
+    spell: { choices: [{ what: 'unit', whose: 'enemy', range: 4, sight: true }], effects: [{ does: 'push', who: 0 }] },
   },
   // Permutation — exchanges two of your own units, anywhere.
   {
@@ -72,14 +72,21 @@ const CARDS: readonly Card[] = [
         { what: 'unit', whose: 'friend' },
         { what: 'unit', whose: 'friend' },
       ],
-      effect: { does: 'swapPlaces', a: 0, b: 1 },
+      effects: [{ does: 'swapPlaces', a: 0, b: 1 }],
     },
   },
-  // Second souffle — turns one of your shooters, and gives an activation back.
+  // Second souffle — it turns one of your shooters AND hands back an activation:
+  // one card, two effects, exactly as `Docs/classes.md` prints it.
   {
     id: 'second-wind',
     cost: { [GENERIC]: 1 },
-    spell: { choices: [{ what: 'unit', whose: 'friend', range: 4 }], effect: { does: 'face', who: 0, facing: 'e' } },
+    spell: {
+      choices: [{ what: 'unit', whose: 'friend', range: 4 }],
+      effects: [
+        { does: 'face', who: 0, facing: 'e' },
+        { does: 'giveActivation', to: 0, count: 1 },
+      ],
+    },
   },
   // Mur de force — walled ground on an empty square next to one of your units.
   {
@@ -90,7 +97,7 @@ const CARDS: readonly Card[] = [
         { what: 'unit', whose: 'friend' },
         { what: 'square', from: 0, range: 1, must: ['empty'] },
       ],
-      effect: { does: 'ground', where: 1, ground: { blocksMovement: 'everybody', blocksSight: true } },
+      effects: [{ does: 'ground', where: 1, ground: { blocksMovement: 'everybody', blocksSight: true } }],
     },
   },
   // Tour de guet — a platform in your own camp: two squares more of range.
@@ -99,7 +106,7 @@ const CARDS: readonly Card[] = [
     cost: { [GENERIC]: 1 },
     spell: {
       choices: [{ what: 'square', must: ['empty', 'homeZone'] }],
-      effect: { does: 'ground', where: 0, ground: { rangeBonus: 2 } },
+      effects: [{ does: 'ground', where: 0, ground: { rangeBonus: 2 } }],
     },
   },
   // A creature: it prints a unit, and puts it down in its own camp.
@@ -108,11 +115,23 @@ const CARDS: readonly Card[] = [
     cost: { [GENERIC]: 1 },
     unit: { coverage: { shape: 'cross', range: 1 }, speed: 2 },
   },
-  // Second souffle, the other half: an activation handed back.
+  // Le Héraut — it offers an activation to a friendly unit next to it.
   {
     id: 'herald-call',
     cost: { [GENERIC]: 1 },
-    spell: { choices: [], effect: { does: 'giveActivation' } },
+    spell: {
+      choices: [{ what: 'unit', whose: 'friend', range: 1 }],
+      effects: [{ does: 'giveActivation', to: 0, count: 1 }],
+    },
+  },
+  // A card that offers TWO activations: the number is printed, not in the engine.
+  {
+    id: 'double-call',
+    cost: { [GENERIC]: 1 },
+    spell: {
+      choices: [{ what: 'unit', whose: 'friend', range: 1 }],
+      effects: [{ does: 'giveActivation', to: 0, count: 2 }],
+    },
   },
   // A body that prints nothing but itself — the Pavois.
   { id: 'pavise', cost: { [GENERIC]: 1 }, unit: {} },
@@ -122,7 +141,7 @@ const CARDS: readonly Card[] = [
   {
     id: 'shove',
     cost: { [GENERIC]: 1 },
-    spell: { choices: [{ what: 'unit', whose: 'friend', range: 4 }], effect: { does: 'push', who: 0 } },
+    spell: { choices: [{ what: 'unit', whose: 'friend', range: 4 }], effects: [{ does: 'push', who: 0 }] },
   },
   // Ground that bars the enemy and lets its owner through — a fortress.
   {
@@ -130,25 +149,25 @@ const CARDS: readonly Card[] = [
     cost: { [GENERIC]: 1 },
     spell: {
       choices: [{ what: 'square', must: ['empty', 'homeZone'] }],
-      effect: { does: 'ground', where: 0, ground: { blocksMovement: 'enemies' } },
+      effects: [{ does: 'ground', where: 0, ground: { blocksMovement: 'enemies' } }],
     },
   },
   // Two cards written wrong, to show what the engine says about them.
   {
     id: 'ghost-summon',
     cost: { [GENERIC]: 1 },
-    spell: { choices: [{ what: 'square', must: ['empty', 'homeZone'] }], effect: { does: 'summon', where: 0 } },
+    spell: { choices: [{ what: 'square', must: ['empty', 'homeZone'] }], effects: [{ does: 'summon', where: 0 }] },
   },
   {
     id: 'kills-a-square',
     cost: { [GENERIC]: 1 },
-    spell: { choices: [{ what: 'square', must: ['empty'] }], effect: { does: 'kill', what: 0 } },
+    spell: { choices: [{ what: 'square', must: ['empty'] }], effects: [{ does: 'kill', what: 0 }] },
   },
   // A coloured card, to show a colour being paid.
   {
     id: 'rite',
     cost: { red: 2 },
-    spell: { choices: [{ what: 'unit', whose: 'enemy', role: 'minion' }], effect: { does: 'kill', what: 0 } },
+    spell: { choices: [{ what: 'unit', whose: 'enemy', role: 'minion' }], effects: [{ does: 'kill', what: 0 }] },
   },
 ];
 
@@ -156,6 +175,10 @@ const s = squareFromName;
 const consecrate = (by: string, color: string): Action => ({ type: 'consecrate', by, color } as Action);
 const card = (by: string, id: string, squares: string[], pay: string[]): Action =>
   ({ type: 'playCard', by, card: id, choices: squares.map(s), pay } as Action);
+const attack = (by: string, from: string, target: string): Action =>
+  ({ type: 'attack', by, from: s(from), target: s(target) } as Action);
+const endTurn = (by: string): Action => ({ type: 'endTurn', by } as Action);
+const move = (by: string, from: string, to: string): Action => ({ type: 'move', by, from: s(from), to: s(to) } as Action);
 const types = (events: readonly { type: string }[]) => events.map((event) => event.type);
 
 /** A lower hero on d4 with a guard on c4, an upper hero on d8 with an orc on f4. */
@@ -174,6 +197,28 @@ const holding = (id: string, position = BOARD, crystals: string[] = []) => {
   const made = newMatch(parsePosition(position), RULES, start, LOWER, CARDS);
   return play(made.match, consecrate(LOWER, 'red')).match;
 };
+
+describe('the words a card acts with', () => {
+  it('are these eight, and no others', () => {
+    // Written in clear: a word lost from the list turns this red.
+    expect([...DOES]).toEqual([
+      'summon',
+      'ground',
+      'kill',
+      'teleport',
+      'push',
+      'swapPlaces',
+      'giveActivation',
+      'face',
+    ]);
+  });
+
+  it('are each employed by a card of the test — none is decoration', () => {
+    const used = new Set(CARDS.flatMap((one) => (one.spell?.effects ?? []).map((effect) => effect.does)));
+
+    expect([...DOES].filter((word) => !used.has(word))).toEqual([]);
+  });
+});
 
 describe('a card played', () => {
   it('leaves the hand, is paid for, and says both', () => {
@@ -252,6 +297,22 @@ describe('the six spells of the story, played as data', () => {
     ]);
   });
 
+  it('blink reads the held squares as if the hero had already left (PRD 4.2)', () => {
+    // An upper archer on d7 shoots south, range 4: it holds d6, d5 and the
+    // hero's own d4, where its ray stops. The moment he blinks away, the ray
+    // reaches d3 — so d3 was never safe, and blink must refuse it.
+    const watched = 'd4:king@lower/move-1/hero d7:archer@upper/ray:4:s a8:queen@upper/move-1/hero';
+    const match = holding('blink', watched, ['red']);
+
+    expect(types(play(match, card(LOWER, 'blink', ['d3'], ['red', 'red'])).events)).toEqual(['refused']);
+    // Off the file, the same distance away, it is allowed.
+    expect(types(play(match, card(LOWER, 'blink', ['c3'], ['red', 'red'])).events)).toEqual([
+      'cardPlayed',
+      'crystalsSpent',
+      'teleported',
+    ]);
+  });
+
   it('retreat only allows a square away from every enemy', () => {
     const { match, events } = play(holding('retreat'), card(LOWER, 'retreat', ['b2'], ['red']));
 
@@ -293,24 +354,54 @@ describe('the six spells of the story, played as data', () => {
     expect(match.board.unitAt(s('d4'))?.id).toBe('guard');
   });
 
-  it('herald-call hands an activation back — the rarest resource there is', () => {
+  it('herald-call offers an activation to a friendly unit next to it', () => {
     const before = holding('herald-call');
     expect(before.sides.lower.activations).toBe(3);
 
-    const { match, events } = play(before, card(LOWER, 'herald-call', [], ['red']));
+    // The guard on c4 is next to the hero on d4, where the range is counted from.
+    const { match, events } = play(before, card(LOWER, 'herald-call', ['c4'], ['red']));
 
-    expect(events[2]).toEqual({ type: 'activationGiven', side: 'lower', left: 4 });
+    expect(events[2]).toEqual({ type: 'activationGiven', side: 'lower', id: 'guard', left: 4 });
     expect(match.sides.lower.activations).toBe(4);
   });
 
-  it('second-wind turns a shooter of yours', () => {
-    const { match, events } = play(holding('second-wind'), card(LOWER, 'second-wind', ['c4'], ['red']));
+  it('frees the unit it was offered to, and ONLY that one', () => {
+    // Two units of the lower camp walk: the guard on c4 and a scout on e4.
+    const two = `${BOARD} e4:scout@lower/move-1`;
+    const walked = play(play(holding('herald-call', two), move(LOWER, 'c4', 'c5')).match, move(LOWER, 'e4', 'e5')).match;
+    expect(walked.sides.lower.movedThisTurn).toEqual(['guard', 'scout']);
 
-    expect(events[2]).toEqual({ type: 'faced', side: 'lower', id: 'guard', facing: 'e' });
-    expect(match.board.unitAt(s('c4'))?.coverage).toEqual({ shape: 'cross', range: 1, facing: 'e' });
+    // The activation goes to the guard: it may walk again, the scout may not.
+    const { match } = play(walked, card(LOWER, 'herald-call', ['c5'], ['red']));
+
+    expect(match.sides.lower.movedThisTurn).toEqual(['scout']);
+    expect(types(play(match, move(LOWER, 'c5', 'c6')).events)).toEqual(['moved', 'activationsSpent']);
+    expect(play(match, move(LOWER, 'e5', 'e6')).events).toEqual([
+      { type: 'refused', action: move(LOWER, 'e5', 'e6'), because: 'alreadyMoved' },
+    ]);
   });
 
-  it('refuses to turn a body that reaches nothing — a card written wrong, said out loud', () => {
+  it('second-wind does BOTH things the card prints: it turns a shooter and hands an activation back', () => {
+    const before = holding('second-wind');
+    const { match, events } = play(before, card(LOWER, 'second-wind', ['c4'], ['red']));
+
+    // One card, two effects, in the order the card writes them.
+    expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent', 'faced', 'activationGiven']);
+    expect(events[2]).toEqual({ type: 'faced', side: 'lower', id: 'guard', facing: 'e' });
+    expect(events[3]).toEqual({ type: 'activationGiven', side: 'lower', id: 'guard', left: 4 });
+    expect(match.board.unitAt(s('c4'))?.coverage).toEqual({ shape: 'cross', range: 1, facing: 'e' });
+    expect(match.sides.lower.activations).toBe(before.sides.lower.activations + 1);
+  });
+
+  it('gives as many activations as the card prints — two, when it says two', () => {
+    const before = holding('double-call');
+    const { match, events } = play(before, card(LOWER, 'double-call', ['c4'], ['red']));
+
+    expect(events[2]).toEqual({ type: 'activationGiven', side: 'lower', id: 'guard', left: 5 });
+    expect(match.sides.lower.activations).toBe(before.sides.lower.activations + 2);
+  });
+
+  it('throws on a body that reaches nothing — a card written wrong, said out loud', () => {
     const bodies = 'd4:king@lower/move-1/hero c4:pavise@lower f4:orc@upper d8:queen@upper/move-1/hero';
 
     expect(() => play(holding('second-wind', bodies), card(LOWER, 'second-wind', ['c4'], ['red']))).toThrow(
@@ -374,6 +465,30 @@ describe('what an effect puts on the board', () => {
     expect(match.board.blocksMovement(LOWER).has(s('c2'))).toBe(false);
   });
 
+  it('arrives inert: it neither walks nor strikes the turn it lands (PRD 7.1)', () => {
+    const summoned = play(holding('pikeman', BOARD, ['red']), card(LOWER, 'pikeman', ['c2'], ['red'])).match;
+    expect(summoned.sides.lower.inert).toEqual(['pikeman-1']);
+
+    // It may not walk…
+    const walk = play(summoned, move(LOWER, 'c2', 'c3'));
+    expect(walk.events).toEqual([
+      { type: 'refused', action: move(LOWER, 'c2', 'c3'), because: 'unitIsInert' },
+    ]);
+    // …nor strike, though its cross reaches c1 — put an enemy there to be sure.
+    const withEnemy = { ...summoned, board: summoned.board.withUnit({ id: 'foe', side: UPPER, square: s('c1') }) };
+    expect(types(play(withEnemy, attack(LOWER, 'c2', 'c1')).events)).toEqual(['refused']);
+
+    // But it holds what its card reaches, from the moment it lands.
+    expect(controlOfSide(LOWER, summoned.board).has(s('c1'))).toBe(true);
+
+    // And next turn it walks like anyone else — the colour is owed each time.
+    const upperPlays = play(play(summoned, endTurn(LOWER)).match, consecrate(UPPER, 'red')).match;
+    const back = play(play(upperPlays, endTurn(UPPER)).match, consecrate(LOWER, 'red')).match;
+
+    expect(back.sides.lower.inert).toEqual([]);
+    expect(types(play(back, move(LOWER, 'c2', 'c3')).events)).toEqual(['moved', 'activationsSpent']);
+  });
+
   it('a creature is refused outside its own camp, and on a square that is taken', () => {
     expect(types(play(holding('pikeman'), card(LOWER, 'pikeman', ['c3'], ['red'])).events)).toEqual(['refused']);
     expect(types(play(holding('pikeman'), card(LOWER, 'pikeman', ['c7'], ['red'])).events)).toEqual(['refused']);
@@ -404,14 +519,14 @@ describe('what an effect puts on the board', () => {
     expect(events[2]).toEqual({ type: 'summoned', side: 'lower', id: 'pikeman-2', square: s('d2') });
   });
 
-  it('refuses a card that neither prints a unit nor does anything', () => {
+  it('throws on a card that neither prints a unit nor does anything', () => {
     const empty = { ...holding('bolt'), cards: [{ id: 'bolt', cost: { [GENERIC]: 1 } }] };
 
     expect(() => play(empty, card(LOWER, 'bolt', [], ['red']))).toThrow('bolt neither prints a unit nor does anything');
   });
 });
 
-describe('a push that lands nowhere', () => {
+describe('a push, and what stops it', () => {
   it('is spent against a body, and against ground that bars the way', () => {
     // The hero on d4 pushes the orc on f4 east: g4 is where it would land.
     const body = `${BOARD} g4:wall@upper`;
@@ -452,11 +567,31 @@ describe('a push that lands nowhere', () => {
   });
 });
 
-describe('cards written wrong, and what the engine says about them', () => {
+describe('cards written wrong: the engine throws, it does not refuse', () => {
   it('a summon that prints no unit', () => {
     expect(() => play(holding('ghost-summon'), card(LOWER, 'ghost-summon', ['c2'], ['red']))).toThrow(
       'ghost-summon summons, but prints no unit',
     );
+  });
+
+  it('leaves the match handed in untouched when an effect throws in the middle', () => {
+    // A card whose first effect lands and whose second one is written wrong.
+    const halfWay = {
+      id: 'half-way',
+      cost: { [GENERIC]: 1 },
+      spell: {
+        choices: [{ what: 'unit' as const, whose: 'friend' as const, range: 1 }],
+        effects: [
+          { does: 'face' as const, who: 0, facing: 'e' as const },
+          { does: 'kill' as const, what: 1 }, // there is no second choice
+        ],
+      },
+    };
+    const before = { ...holding('half-way'), cards: [...CARDS, halfWay] };
+    const snapshot = JSON.stringify({ ...before, board: renderPosition(before.board) });
+
+    expect(() => play(before, card(LOWER, 'half-way', ['c4'], ['red']))).toThrow();
+    expect(JSON.stringify({ ...before, board: renderPosition(before.board) })).toBe(snapshot);
   });
 
   it('a kill aimed at an empty square', () => {

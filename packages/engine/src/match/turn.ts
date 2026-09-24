@@ -118,6 +118,7 @@ export function finishTurnStart(match: Match, side: Side): Played {
     deck,
     activations: match.rules.activationsPerTurn,
     movedThisTurn: [],
+    inert: [],
   });
 
   return { match: { ...ready, phase: FREE }, events };

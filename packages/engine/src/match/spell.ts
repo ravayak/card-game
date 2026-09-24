@@ -28,25 +28,24 @@ import {
 } from '../board';
 import {
   type Card,
+  EMPTY,
   type Effect,
-  type Ground,
   FACE,
+  GENERIC,
   GIVE_ACTIVATION,
   GROUND,
+  type Ground,
+  HOME_ZONE,
   KILL,
   PUSH,
-  EMPTY,
-  GENERIC,
-  HOME_ZONE,
   SQUARE,
   SUMMON,
-  type Spell,
   SWAP_PLACES,
+  type Spell,
   TELEPORT,
   cardCalled,
   squaresFor,
 } from '../cards';
-import { BARS_ENEMIES, BARS_EVERYBODY } from '../cards';
 import { type Action } from './action';
 import {
   ACTIVATION_GIVEN,
@@ -95,8 +94,16 @@ export function playCard(match: Match, action: Extract<Action, { card: unknown }
     { type: CRYSTALS_SPENT, side: action.by, colors: paid.given },
   ];
 
-  const done = apply(spellOf(card).effect, beforeEffect, action.by, chosen, card);
-  return { match: done.match, events: [...events, ...done.events] };
+  // Every effect the card prints, in order, each one reading the match the one
+  // before it left: a card may do more than one thing.
+  let after = beforeEffect;
+  for (const effect of spellOf(card).effects) {
+    const done = apply(effect, after, action.by, chosen, card);
+    after = done.match;
+    events.push(...done.events);
+  }
+
+  return { match: after, events };
 }
 
 /**
@@ -150,7 +157,7 @@ function spellOf(card: Card): Spell {
 
   return {
     choices: [{ what: SQUARE, must: [EMPTY, HOME_ZONE] }],
-    effect: { does: SUMMON, where: 0 },
+    effects: [{ does: SUMMON, where: 0 }],
   };
 }
 
@@ -194,6 +201,12 @@ function checked(card: Card, choices: readonly Square[], match: Match, side: Sid
   const wanted = spellOf(card).choices;
   if (choices.length !== wanted.length) return undefined;
 
+  // A card that teleports the hero is a card he is about to leave his square
+  // for: `uncontrolled` has to be read without him (PRD 4.2). No other effect
+  // moves anyone before its choices are made.
+  const leaves = spellOf(card).effects.some((effect) => effect.does === TELEPORT);
+  const leaving = leaves ? heroOf(match.board, side).square : undefined;
+
   const chosen: Square[] = [];
   for (const target of wanted) {
     const square = choices[chosen.length] as Square;
@@ -202,6 +215,7 @@ function checked(card: Card, choices: readonly Square[], match: Match, side: Sid
       side,
       chosen,
       homeZoneDepth: match.rules.homeZoneDepth,
+      ...(leaving === undefined ? {} : { leaving }),
     });
     if (!allowed.has(square)) return undefined;
     chosen.push(square);
@@ -218,8 +232,15 @@ function apply(effect: Effect, match: Match, side: Side, chosen: readonly Square
   switch (effect.does) {
     case SUMMON: {
       const unit = summoned(card, at(effect.where), side, board);
+      const camp = match.sides[side];
+      // Inert: it neither walks nor strikes this turn (PRD 7.1). It holds what
+      // its card reaches from the moment it lands, and nothing has to be done
+      // for that — control is read off the board.
       return {
-        match: { ...match, board: board.withUnit(unit) },
+        match: withSide({ ...match, board: board.withUnit(unit) }, side, {
+          ...camp,
+          inert: [...camp.inert, unit.id],
+        }),
         events: [{ type: SUMMONED, side, id: unit.id, square: unit.square }],
       };
     }
@@ -269,10 +290,17 @@ function apply(effect: Effect, match: Match, side: Side, chosen: readonly Square
     }
     case GIVE_ACTIVATION: {
       const camp = match.sides[side];
-      const left = camp.activations + 1;
+      const unit = standing(board, at(effect.to));
+      const left = camp.activations + effect.count;
+      // The unit named may act again, even if it has already walked: that is
+      // what offering it an activation means.
       return {
-        match: withSide(match, side, { ...camp, activations: left }),
-        events: [{ type: ACTIVATION_GIVEN, side, left }],
+        match: withSide(match, side, {
+          ...camp,
+          activations: left,
+          movedThisTurn: camp.movedThisTurn.filter((id) => id !== unit.id),
+        }),
+        events: [{ type: ACTIVATION_GIVEN, side, id: unit.id, left }],
       };
     }
     case FACE: {
@@ -354,11 +382,11 @@ function terrainOf(ground: Ground, side: Side): Terrain {
     ...(ground.rangeBonus === undefined ? {} : { rangeBonus: ground.rangeBonus }),
   };
 
-  if (ground.blocksMovement === BARS_ENEMIES) {
+  if (ground.blocksMovement === BLOCKS_ENEMIES) {
     return { ...properties, blocksMovement: BLOCKS_ENEMIES, owner: side };
   }
   return {
     ...properties,
-    blocksMovement: ground.blocksMovement === BARS_EVERYBODY ? BLOCKS_EVERYBODY : BLOCKS_NOBODY,
+    blocksMovement: ground.blocksMovement === BLOCKS_EVERYBODY ? BLOCKS_EVERYBODY : BLOCKS_NOBODY,
   };
 }

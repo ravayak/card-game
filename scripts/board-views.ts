@@ -401,7 +401,7 @@ const DEMO_CARDS: readonly Card[] = [
     cost: { [GENERIC]: 1 },
     spell: {
       choices: [{ what: 'unit', whose: 'enemy', role: 'minion', range: 4 }],
-      effect: { does: 'kill', what: 0 },
+      effects: [{ does: 'kill', what: 0 }],
     },
   },
 ];

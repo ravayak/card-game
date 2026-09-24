@@ -43,6 +43,7 @@ import {
   type Refusal,
   SQUARE_IS_CONTROLLED,
   SUMMONED,
+  UNIT_IS_INERT,
   SWAPPED_PLACES,
   TELEPORTED,
   SWAPPED,
@@ -166,7 +167,7 @@ function renderEvent(event: Event): string {
     case SWAPPED_PLACES:
       return `${event.side} exchanges ${event.id} on ${squareName(event.from)} with ${event.with} on ${squareName(event.to)}`;
     case ACTIVATION_GIVEN:
-      return `${event.side} is given an activation — ${event.left} left`;
+      return `${event.side} offers ${event.id} an activation — ${event.left} left`;
     case FACED:
       return `${event.side} turns ${event.id} to face ${event.facing}`;
   }
@@ -203,6 +204,8 @@ function reasonFor(refusal: Refusal, action: Action): string {
       return 'nothing to attack there';
     case HERO_IS_NOT_A_TARGET:
       return 'only a hero may strike the hero — a minion puts him in check';
+    case UNIT_IS_INERT:
+      return 'that unit was summoned this turn: it neither walks nor strikes before the next one';
     case CARD_NOT_IN_HAND:
       return 'that card is not in hand';
     case NOT_ENOUGH_CRYSTALS:

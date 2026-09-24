@@ -128,7 +128,7 @@ describe('events, written out', () => {
 
   it('puts words on every reason a refusal can have', () => {
     // The engine keeps a name; this is where the name becomes a sentence. All
-    // seventeen, so that a reason added without its words shows up here.
+    // eighteen, so that a reason added without its words shows up here.
     const turn = { type: 'endTurn', by: 'red' };
     const colour = { type: 'consecrate', by: 'lower', color: 'pink' };
     const walk = { type: 'move', by: 'lower', from: squareFromName('e2'), to: squareFromName('e4') };
@@ -152,6 +152,7 @@ describe('events, written out', () => {
       event({ type: 'refused', action: spell, because: 'cardNotInHand' }),
       event({ type: 'refused', action: spell, because: 'notEnoughCrystals' }),
       event({ type: 'refused', action: spell, because: 'badChoice' }),
+      event({ type: 'refused', action: walk, because: 'unitIsInert' }),
     ]).split('\n');
 
     expect(lines).toEqual([
@@ -172,6 +173,7 @@ describe('events, written out', () => {
       'refused playCard bolt e3 by lower: that card is not in hand',
       'refused playCard bolt e3 by lower: those crystals do not pay for it',
       'refused playCard bolt e3 by lower: that is not a square the card allows',
+      'refused move e2 e4 by lower: that unit was summoned this turn: it neither walks nor strikes before the next one',
     ]);
   });
 
@@ -192,7 +194,7 @@ describe('events, written out', () => {
         from: squareFromName('d4'),
         to: squareFromName('c4'),
       }),
-      event({ type: 'activationGiven', side: 'lower', left: 3 }),
+      event({ type: 'activationGiven', side: 'lower', id: 'archer', left: 3 }),
       event({ type: 'faced', side: 'lower', id: 'archer', facing: 'e' }),
     ]).split('\n');
 
@@ -205,7 +207,7 @@ describe('events, written out', () => {
       'lower teleports king from d4 to d6',
       'orc is pushed from f4 to g4',
       'lower exchanges king on d4 with guard on c4',
-      'lower is given an activation — 3 left',
+      'lower offers archer an activation — 3 left',
       'lower turns archer to face e',
     ]);
   });

@@ -83,6 +83,13 @@ export type SideState = {
    * Not `moved` — that name is the event's, and this is a list.
    */
   readonly movedThisTurn: readonly string[];
+  /**
+   * The ids of the units summoned this turn: a creature arrives **inert** — it
+   * neither walks nor strikes the turn it arrives (PRD 7.1) — but it holds the
+   * squares its card reaches from the moment it lands. Emptied when the turn
+   * begins, like `movedThisTurn`.
+   */
+  readonly inert: readonly string[];
 };
 
 export type Match = {
@@ -128,6 +135,7 @@ export function sideState(start: SideStart): SideState {
     deck: start.deck,
     activations: 0,
     movedThisTurn: [],
+    inert: [],
   };
 }
 

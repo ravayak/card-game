@@ -80,6 +80,13 @@ export type Aiming = {
   readonly side: Side;
   readonly chosen?: readonly Square[];
   readonly homeZoneDepth: number;
+  /**
+   * The square a unit is about to leave, when the card moves one. `uncontrolled`
+   * is then read on a board without it — the hero must not hide behind himself
+   * (PRD 4.2), and the ray he blocks reopens the moment he goes. Left out, the
+   * board is read as it stands: a card that puts something down moves nobody.
+   */
+  readonly leaving?: Square;
 };
 
 /**
@@ -103,9 +110,9 @@ export function squaresFor(target: Target, aiming: Aiming): SquareSet {
   return allowed;
 }
 
-/** Where the range is counted from. */
+/** Where the range is counted from: a choice already made, or the side's own hero. */
 function originOf(target: Target, hero: Square, chosen: readonly Square[]): Square {
-  if (typeof target.from !== 'number') return hero;
+  if (target.from === undefined || target.from === FROM_HERO) return hero;
 
   const earlier = chosen[target.from];
   if (earlier === undefined) {
@@ -146,11 +153,12 @@ function meets(must: Must, aiming: Aiming, origin: Square, square: Square): bool
   switch (must) {
     case EMPTY:
       return board.unitAt(square) === undefined && !board.blocksMovement(side).has(square);
-    case UNCONTROLLED:
-      // Read on a board the side's hero has been taken off, exactly as escapes
-      // are (PRD 4.2): he is about to leave, and he must not hide behind
-      // himself — the ray he blocks reopens the moment he goes.
-      return !controlOfSide(opposing(side), board.withoutUnit(heroSquare(board, side))).has(square);
+    case UNCONTROLLED: {
+      // Read on a board without whoever is leaving, exactly as escapes are
+      // (PRD 4.2). Nobody leaving: the board as it stands.
+      const seen = aiming.leaving === undefined ? board : board.withoutUnit(aiming.leaving);
+      return !controlOfSide(opposing(side), seen).has(square);
+    }
     case HOME_ZONE:
       return homeZone(side, aiming.homeZoneDepth).has(square);
     case AWAY_FROM_ENEMIES:

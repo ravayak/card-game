@@ -40,6 +40,7 @@ import { type ATTACK, type Action, type MOVE } from './action';
 import {
   ACTIVATIONS_SPENT,
   ALREADY_MOVED,
+  UNIT_IS_INERT,
   ARMOR_LOST,
   type Event,
   HERO_IS_NOT_A_TARGET,
@@ -78,6 +79,7 @@ export function move(match: Match, action: Move): Played | Refusal {
 
   const unit = own(board, action.from, action.by);
   if (unit === undefined) return NOT_YOUR_UNIT;
+  if (camp.inert.includes(unit.id)) return UNIT_IS_INERT;
   if (camp.movedThisTurn.includes(unit.id)) return ALREADY_MOVED;
 
   const speed = unit.speed ?? MOTIONLESS;
@@ -134,6 +136,7 @@ export function attack(match: Match, action: Attack): Played | Refusal {
 
   const unit = own(board, action.from, action.by);
   if (unit === undefined) return NOT_YOUR_UNIT;
+  if (camp.inert.includes(unit.id)) return UNIT_IS_INERT;
 
   const target = board.unitAt(action.target);
   if (target === undefined || target.side === unit.side) return NOTHING_TO_ATTACK;

@@ -45,6 +45,8 @@ export const SQUARE_IS_CONTROLLED = 'squareIsControlled';
 export const NOTHING_TO_ATTACK = 'nothingToAttack';
 /** A minion aiming at the hero: minions put him in check, only heroes kill heroes. */
 export const HERO_IS_NOT_A_TARGET = 'heroIsNotATarget';
+/** A creature summoned this turn: it neither walks nor strikes before the next one (PRD 7.1). */
+export const UNIT_IS_INERT = 'unitIsInert';
 /** That card is not in the camp's hand — or the list handed in does not know it. */
 export const CARD_NOT_IN_HAND = 'cardNotInHand';
 /** The crystals offered do not pay the card, or the camp does not hold them (ADR-17). */
@@ -66,6 +68,7 @@ export const REFUSALS = Object.freeze([
   SQUARE_IS_CONTROLLED,
   NOTHING_TO_ATTACK,
   HERO_IS_NOT_A_TARGET,
+  UNIT_IS_INERT,
   CARD_NOT_IN_HAND,
   NOT_ENOUGH_CRYSTALS,
   BAD_CHOICE,
@@ -232,6 +235,6 @@ export type Event =
       readonly from: Square;
       readonly to: Square;
     }
-  /** `left` is what the camp has now — the same word as `activationsSpent`. */
-  | { readonly type: typeof ACTIVATION_GIVEN; readonly side: Side; readonly left: number }
+  /** `id` is the unit it was offered to; `left` is what the camp has now. */
+  | { readonly type: typeof ACTIVATION_GIVEN; readonly side: Side; readonly id: string; readonly left: number }
   | { readonly type: typeof FACED; readonly side: Side; readonly id: string; readonly facing: Direction };
