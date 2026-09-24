@@ -197,9 +197,11 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | ce qu'une carte vise *(un choix que le joueur fait ; un sort en porte une liste, et l'effet les nomme par leur numéro)* | `Target` — `what` *(`square` · `unit`)* · `whose` *(`friend` · `enemy`)* · `role` *(`hero` · `minion`)* · `from` · `range` · `sight` · `must` |
 | les conditions qu'une case doit remplir | `Must` — `empty` · `uncontrolled` · `homeZone` · `awayFromEnemies` *(plus loin de **chaque** ennemi que la case quittée)* |
 | les cases où l'on a le droit de cliquer | `squaresFor(target, aiming)` — `target.ts` |
-| ce qu'une carte fait | `Effect` — `summon` · `ground` · `kill` · `teleport` · `push` · `swapPlaces` · `giveActivation` · `face` |
-| ce qu'un sort porte *(les choix, puis l'effet)* | `Spell` — `choices` · `effect` |
-| le terrain qu'une carte pose | `Ground` — `blocksMovement` *(`nobody` · `everybody` · `enemies`)* · `blocksSight` · `moveCost` · `rangeBonus` |
+| ce qu'une carte fait | `Effect` — `summon` · `ground` · `kill` · `teleport` · `push` · `swapPlaces` · `giveActivation` *(à une unité, `count` imprimé sur la carte)* · `face` |
+| ce qu'un sort porte *(les choix, puis les effets — **une liste** : Second souffle pivote **et** offre une activation)* | `Spell` — `choices` · `effects` |
+| le terrain qu'une carte pose | `Ground` — `blocksMovement` *(les mots du plateau : `BLOCKS_NOBODY` · `BLOCKS_EVERYBODY` · `BLOCKS_ENEMIES`)* · `blocksSight` · `moveCost` · `rangeBonus` |
+| **inerte** *(une créature invoquée : elle ne marche ni ne frappe le tour où elle arrive, mais elle contrôle — PRD §7.1)* | `SideState.inert` — les identifiants, vidés au début du tour · le refus : `unitIsInert` |
+| la case qu'une unité s'apprête à quitter *(ce que `uncontrolled` lit en moins : le héros ne se cache pas derrière lui-même)* | `Aiming.leaving` |
 | résoudre une carte jouée | `spell.ts` |
 | un paiement que l'écran peut proposer *(le joueur reste libre de le changer)* | `crystalsFor(card, available)` |
 | les événements d'une carte | `cardPlayed` · `crystalsSpent` · `summoned` · `grounded` · `teleported` · `pushed` · `swappedPlaces` · `activationGiven` · `faced` |
@@ -229,7 +231,7 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | la nulle par inaction *(50 tours pleins sans attaque acceptée — la règle des 50 coups des échecs, d'office ; le tour de l'attaque ne compte pas)* | la raison : `noAttack` · le tour de la dernière attaque : `Match.lastAttackTurn` *(0 = jamais, `NO_ATTACK_YET`)* · le compte, lu dessus : `turnsWithoutAttack(match)` · le réglage : `rules.drawAfterTurnsWithoutAttack` |
 | tour plein *(les deux camps ont joué)* | `fullTurnCompleted` — dans `end-of-turn.ts` |
 | refus *(l'action n'est pas acceptée, et c'est un événement)* | `refused` |
-| raison d'un refus *(un nom, jamais une phrase)* | `Refusal` — `matchIsOver` · `notYourTurn` · `unknownAction` · `unknownSide` · `nothingToConsecrate` · `unknownColor` · `awaitingConsecration` · `notEnoughActivations` · `notYourUnit` · `alreadyMoved` · `outOfReach` · `squareIsControlled` · `nothingToAttack` · `heroIsNotATarget` · `cardNotInHand` · `notEnoughCrystals` · `badChoice` |
+| raison d'un refus *(un nom, jamais une phrase)* | `Refusal` — `matchIsOver` · `notYourTurn` · `unknownAction` · `unknownSide` · `nothingToConsecrate` · `unknownColor` · `awaitingConsecration` · `notEnoughActivations` · `notYourUnit` · `alreadyMoved` · `outOfReach` · `squareIsControlled` · `nothingToAttack` · `heroIsNotATarget` · `unitIsInert` · `cardNotInHand` · `notEnoughCrystals` · `badChoice` |
 | issue *(qui a gagné, et pourquoi — `winner` absent pour une nulle)* | `Outcome` · `winner?` · `because` |
 | raison d'une fin de partie | `Reason` — `resignation` · `heroDied` *(frappé par l'autre héros, ou laissé en échec en fin de tour)* · `checkmate` · `timeout` · `noAttack` |
 | ce que `play` rend *(la partie d'après et les événements)* | `Played` |
