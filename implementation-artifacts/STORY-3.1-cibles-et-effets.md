@@ -4,7 +4,7 @@
 *Dépend de : toute l'Epic 2. Décisions : ADR-05, ADR-04, ADR-17.*
 *Écrite le 2026-09-22.*
 
-## Statut : 🔨 **EN COURS** — validée le 2026-09-23
+## Statut : ✅ **DONE** — le 2026-09-24, sa relecture étant close
 
 ## Ce qu'elle fait, en une phrase
 
@@ -70,16 +70,18 @@ Un sort porte une **liste de choix**, dans l'ordre où l'écran les demande. Cha
 
 | Le mot | Ce qu'il fait | Les cartes |
 |---|---|---|
-| `summon` | pose l'unité imprimée sur la carte, sur la case choisie — **inerte** ce tour-là *(PRD §7.1)* | les 15 créatures des cartes communes |
+| `summon` | pose l'unité imprimée sur la carte, sur la case choisie — **inerte** ce tour-là : elle ne marche ni ne frappe avant le tour suivant, mais elle contrôle *(PRD §7.1)* | les 15 créatures des cartes communes |
 | `ground` | pose un terrain sur la case choisie | Tour de guet *(+2 de portée)*, Mur de force *(sol muré)* |
 | `kill` | retire l'unité choisie | Foudre, Tir de précision |
 | `teleport` | déplace une unité sur une case choisie, sans passer par le chemin | Clignotement, Retraite |
 | `push` | pousse l'unité choisie d'une case, en ligne droite depuis l'origine de la portée | Repousser |
 | `swapPlaces` | échange deux unités choisies | Permutation |
-| `giveActivation` | rend une activation à une unité amie | Second souffle, Héraut |
+| `giveActivation` | rend des activations — autant que la carte en imprime — à une unité amie, qui peut agir de nouveau même si elle avait déjà marché | Second souffle, Héraut |
 | `face` | tourne l'unité choisie vers une direction choisie | Second souffle *(« pivote et tire »)* |
 
 Un effet nomme ses choix **par leur numéro** — `{ "does": "kill", "what": 0 }`. C'est ce qui permet à Mur de force de dire « à côté de l'unité que tu viens de choisir » sans aucun mot nouveau.
+
+**Un sort porte une liste d'effets**, appliqués dans l'ordre *(corrigé le 2026-09-24, après relecture : c'était un effet unique, et Second souffle — « pivote **et** tire gratuitement » — ne s'écrivait pas)*.
 
 ### Ce qui reste hors de ces mots — et c'est la moitié du problème
 
@@ -145,7 +147,7 @@ Un effet nomme ses choix **par leur numéro** — `{ "does": "kill", "what": 0 }
 
 **Payer en couleurs.** Un camp qui a deux blancs et trois noirs joue une carte à `{ generic: 3 }` : il peut payer de six façons. Le moteur en choisit une ; le joueur doit pouvoir la lire dans l'événement.
 
-**La carte qui n'a ni unité ni sort.** Le type doit l'interdire, et un test doit le dire.
+**La carte qui n'a ni unité ni sort.** *(Corrigé le 2026-09-24, après relecture : le type ne l'interdit pas — `unit` et `spell` sont tous deux facultatifs, parce qu'une créature peut porter les deux. C'est une **erreur levée** qui l'attrape, et un test le dit. Le validateur de la 3.4 la refusera sur la donnée.)*
 
 ## Les tests
 
@@ -177,12 +179,10 @@ Un effet nomme ses choix **par leur numéro** — `{ "does": "kill", "what": 0 }
 - **Les vraies cartes** — leurs stories à elles. Leurs **prix sont faits** *(le 2026-09-22)* : `Docs/cartes-communes.md` porte une seule colonne **Coût**, de 2 à 7 cristaux.
 - **Le tour de jeu de l'écran** — quel clic, dans quel ordre : Epic 4. Le moteur donne la liste, il ne conduit pas.
 
-## À trancher
+## Ce qui est tranché
 
-1. **Découper ici.** Je propose que cette story ne traite que les effets qui se résolvent **en une fois**, et que les deux familles ci-dessus deviennent des stories à part, **avant** d'écrire les vraies cartes. L'ordre de l'epic deviendrait : 3.1 viser et agir · **3.2 ce qui dure** *(les onze de la famille A)* · **3.3 les pièces qui ont une règle à elles** *(les quatre de la famille B)* · 3.4 le schéma et son validateur · 3.5 les 17 cartes communes · 3.6 les 12 sorts · 3.7 le terrain. Deux stories de plus que ce que l'epic annonce.
+**Le 2026-09-22, par l'utilisateur** : le découpage en deux stories de plus *(ce qui dure, les pièces à règle propre)* · **`awayFromEnemies` est gardé** — il sert à la Retraite *et* au trait du Chasseur · **c'est le joueur qui choisit les cristaux qu'il dépense**, l'écran lui en propose un jeu qu'il peut corriger *(`crystalsFor`)*.
 
-2. **L'Epic 3 repose encore sur un modèle abandonné.** Son objectif dit que le moteur doit pouvoir *« explorer les cartes quand il cherche un mat »*, et l'ADR-05 le répète. **Ce n'est plus vrai depuis le 2026-09-12** : au tour de l'attaquant, le défenseur est passif, et seule une carte réactive **déjà en jeu** peut le sauver. Lister les cibles reste utile — **pour l'écran**, qui doit montrer où cliquer, et un jour pour une IA — mais ce n'est plus ce qui prononce le mat. Je propose de réécrire l'objectif de l'epic et l'ADR-05 dans ce sens, en gardant le vocabulaire énumérable.
+**Le 2026-09-23, par l'utilisateur** : une créature jouée depuis la main, **c'est le joueur qui la place**, sur une case libre de ses deux premières rangées — et **camp plein, la carte ne se joue pas** : elle reste en main, aucun cristal n'est dépensé.
 
-3. **`awayFromEnemies`, le mot d'une seule carte.** La Retraite du Chasseur dit *« 2 cases en s'éloignant de toute unité ennemie »*. Trois sorties : garder le mot ; réécrire la carte *(« ton héros se téléporte sur une case libre à 2 cases » — plus simple, moins caractérisée)* ; ou la laisser de côté jusqu'à ce que le trait du Chasseur soit refait — il est marqué « à revoir » depuis le 2026-09-19.
-
-4. **Quels cristaux le moteur prend quand il a le choix.** Un camp qui a deux blancs et trois noirs paie `{ generic: 3 }` : je propose que le moteur prenne **d'abord les couleurs dont il a le plus**, pour garder les rares. C'est un choix qui se joue, donc peut-être au joueur de le faire — mais ce serait un clic de plus à chaque carte.
+**Le 2026-09-24, après relecture** : un sort porte **une liste d'effets**, parce que Second souffle *« pivote **et** tire gratuitement »*. C'est le modèle qui plie, pas la carte. Et `giveActivation` **vise une unité** : le camp gagne l'activation, et l'unité nommée peut agir de nouveau même si elle avait déjà marché — c'est ce que le Héraut imprime.

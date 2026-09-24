@@ -1,9 +1,9 @@
 # Compte rendu de développement — STORY 3.1 : ce qu'une carte vise, et ce qu'elle fait
 
-*Rédigé le 2026-09-23.*
+*Rédigé le 2026-09-23, complété le 2026-09-24 après relecture.*
 *Ce document dit ce que j'**affirme** avoir fait. Il est à confronter au code, pas à croire.*
 
-## Statut : 🔨 **EN COURS** — en attente de relecture
+## Statut : ✅ **DONE** — le 2026-09-24 : les 13 défauts traités, plus les 3 du second passage ; relecture close
 
 ## En une phrase
 
@@ -13,25 +13,25 @@ Le moteur a les mots pour lire une carte : **sept pour viser**, **huit pour agir
 
 | Fichier | Rôle |
 |---|---|
-| `packages/engine/src/cards/target.ts` | **Nouveau.** Les mots pour viser — `what`, `whose`, `role`, `from`, `range`, `sight`, `must` — et **`squaresFor(target, aiming)`** : les cases où le joueur a le droit de cliquer. `uncontrolled` se lit sur un plateau **sans le héros du camp**, comme les cases de fuite (PRD §4.2) : il est sur le départ, il ne se cache pas derrière lui-même |
-| `packages/engine/src/cards/effect.ts` | **Nouveau.** Les mots pour agir — `summon`, `ground`, `kill`, `teleport`, `push`, `swapPlaces`, `giveActivation`, `face` — le type `Spell` *(les choix, puis l'effet)* et `Ground`, le terrain qu'une carte pose. **Que des données** : appliquer change une partie, donc ça vit dans `match/` |
+| `packages/engine/src/cards/target.ts` | **Nouveau.** Les mots pour viser — `what`, `whose`, `role`, `from`, `range`, `sight`, `must` — et **`squaresFor(target, aiming)`** : les cases où le joueur a le droit de cliquer. `uncontrolled` se lit sur un plateau **sans celui qui s'apprête à partir** — `aiming.leaving`, que seule une carte qui déplace quelqu'un donne —, comme les cases de fuite (PRD §4.2) |
+| `packages/engine/src/cards/effect.ts` | **Nouveau.** Les mots pour agir — `summon`, `ground`, `kill`, `teleport`, `push`, `swapPlaces`, `giveActivation`, `face` — le type `Spell` *(les choix, puis **la liste** des effets)* et `Ground`, le terrain qu'une carte pose. **Que des données** : appliquer change une partie, donc ça vit dans `match/` |
 | `packages/engine/src/cards/card.ts` | `Card` gagne `spell?`, et `unit` devient facultatif. **Une carte qui ne dit rien est une créature** : posée sur une case libre de son camp, inerte |
-| `packages/engine/src/cards/target.test.ts` | **Nouveau, 17 tests** : chacun des sept mots, chaque condition, le choix qui dépend du précédent, la ligne dégagée *(un mur, un corps, une case qui n'est sur aucune ligne)* |
+| `packages/engine/src/cards/target.test.ts` | **Nouveau, 19 tests** : chacun des sept mots, chaque condition, le choix qui dépend du précédent, la ligne dégagée *(un mur, un corps, une case qui n'est sur aucune ligne)* |
 | `packages/engine/src/match/spell.ts` | **Nouveau.** `playCard` : la carte est-elle en main, les cristaux paient-ils, chaque case est-elle permise — puis l'effet. Et **`crystalsFor`**, le paiement qu'un écran proposera en un clic : les couleurs dont le camp a le plus, pour garder les rares |
-| `packages/engine/src/match/spell.test.ts` | **Nouveau, 39 tests** : les six sorts de la story écrits en JSON dans le test, plus le Mur de force, la Tour de guet et une créature ; les paiements ; les refus ; les cartes écrites de travers |
+| `packages/engine/src/match/spell.test.ts` | **Nouveau, 46 tests** : les six sorts de la story écrits en JSON dans le test, plus le Mur de force, la Tour de guet et une créature ; les paiements ; les refus ; les cartes écrites de travers |
 | `packages/engine/src/match/action.ts` | `playCard { by, card, choices, pay }` — septième action. **Le paiement est dans l'action** : c'est le choix du joueur *(tranché le 2026-09-22)* |
-| `packages/engine/src/match/event.ts` | Neuf événements de plus, trois refus de plus |
+| `packages/engine/src/match/event.ts` | Neuf événements de plus, **quatre** refus de plus *(`unitIsInert` est venu avec la relecture)* |
 | `packages/engine/src/match/play.ts` | `playCard` passe par `play` comme le reste : camp, phase, puis `spell.ts` répond un refus ou la partie d'après |
-| `packages/engine/src/match/match.ts` · `turn.ts` | **`Match.cards`** : les cartes de la partie, **reçues** comme les règles (ADR-02). `newMatch(…, cards)`, et `setup` les passe |
+| `packages/engine/src/match/match.ts` · `turn.ts` | **`Match.cards`** : les cartes de la partie, **reçues** comme les règles (ADR-02). `newMatch(…, cards)`, et `setup` les passe. Et **`SideState.inert`** *(relecture)* : les unités invoquées ce tour-là, vidées au début du tour suivant |
 | `packages/engine/src/match/setup.ts` | Une carte qui n'imprime pas d'unité ne se déploie pas : *« a spell is played from the hand, never deployed »* |
 | `packages/engine/src/match/text.ts` · `text.test.ts` | Les neuf phrases et les trois refus ; **+1 test** |
-| `packages/engine/src/match/play.test.ts` | Sept actions, trente événements, dix-sept refus — en clair |
+| `packages/engine/src/match/play.test.ts` | Sept actions, trente événements, **dix-huit** refus — en clair |
 | `scripts/board-views.ts` · `board-views.test.ts` | `play … playCard:<carte>[:<case>…]` ; la commande **paie pour le joueur** avec `crystalsFor` ; un sort factice, `bolt`, sur le dessus du deck du bas · **+4 tests** |
 | `Docs/commandes.md` | La septième action dans le tableau ; une carte jouée de bout en bout, avec sa sortie ; le nouveau message d'erreur |
 | `Docs/architecture.md` | **ADR-05 corrigé** : lister les cibles sert à l'écran, **plus à chercher un mat** — l'ancien modèle, abandonné le 2026-09-12. L'exemple de Repousser est réécrit tel que le moteur le lit. Journal du 23 |
 | `planning-artifacts/EPIC-03-cartes.md` | Le même contresens corrigé dans l'objectif et « le point difficile » ; **sept stories au lieu de cinq** |
 | `.claude/rules/language.md` | Les quinze mots, `Match.cards`, `crystalsFor`, `spell.ts`, les trois refus |
-| `implementation-artifacts/STORY-3.1-cibles-et-effets.md` | La story, 🔨 EN COURS |
+| `implementation-artifacts/STORY-3.1-cibles-et-effets.md` | La story, ✅ DONE avec sa relecture ; sa section « À trancher » remplacée par ce qui a été tranché, daté |
 
 **Dans l'arbre de travail sans appartenir à cette story :** rien.
 
@@ -41,12 +41,48 @@ Prises **après la dernière modification**, avec `npx vitest run --reporter=jso
 
 | Commande | Résultat |
 |---|---|
-| `npm test` | **881 tests, 0 échec**, 28 fichiers — 811 au commit précédent, soit **+70** |
-| `npm run coverage` | **100 %** — 1399/1399 instructions, 857/857 branches, 228/228 fonctions, 1235/1235 lignes |
+| `npm test` | **890 tests, 0 échec**, 28 fichiers — 811 avant la story, soit **+79** |
+| `npm run coverage` | **100 %** — 1412/1412 instructions, 870/870 branches, 230/230 fonctions, 1245/1245 lignes |
 | `npm run typecheck` | 0 erreur |
 | `npm run typecheck:engine` | 0 erreur |
 
-Répartition des 70, par différence avec la même commande sur le commit précédent : `spell.test.ts` +39 *(nouveau)* · `target.test.ts` +17 *(nouveau)* · `no-class-names.test.ts` +6 *(trois fichiers de production de plus, deux règles par fichier)* · `board-views.test.ts` +4 · `documented-errors.test.ts` +2 · `setup.test.ts` +1 · `text.test.ts` +1.
+Répartition des 79 : `spell.test.ts` +46 *(nouveau)* · `target.test.ts` +19 *(nouveau)* · `no-class-names.test.ts` +6 *(trois fichiers de production de plus, deux règles par fichier)* · `board-views.test.ts` +4 · `documented-errors.test.ts` +2 · `setup.test.ts` +1 · `text.test.ts` +1.
+
+*Avant relecture : 881 tests, 1399/857/228/1235.*
+
+## Les 13 défauts de la relecture, et ce que j'en ai fait
+
+Le verdict était **❌ non conforme**, et il était mérité : j'avais **affiché** « inert this turn » sans l'implémenter, et **coupé une carte en deux** au lieu de corriger le modèle.
+
+| # | Défaut | Ce que j'ai fait |
+|---|---|---|
+| 1 🔴 | **La créature invoquée n'était pas inerte.** Le mot n'existait que dans un commentaire, une phrase affichée et un titre de test. Un piquier invoqué marchait le même tour | `SideState.inert` porte les identifiants des unités invoquées ce tour-là, vidé au début du tour suivant ; `move` **et** `attack` répondent le refus **`unitIsInert`**. Un test joue les quatre faits : elle ne marche pas, elle ne frappe pas, **elle contrôle** *(PRD §7.1)*, et elle marche au tour d'après |
+| 2 🔴 | **Second souffle ne s'écrivait pas** : `Effect` était un objet unique, la carte imprime *« pivote **et** tire gratuitement »*. Mon test l'avait coupée en deux cartes | **C'est le modèle qui plie, pas la carte** : `Spell.effects` est **une liste**, appliquée dans l'ordre, chaque effet lisant la partie que le précédent a laissée. Second souffle est une seule carte à deux effets, et un test vérifie les **deux** |
+| 3 🟠 | `giveActivation` rendait l'activation **au camp**, pas à une unité ; et le nombre 1 était en dur | `{ does: giveActivation, to, count }` : le camp gagne `count` activations, et **l'unité nommée peut agir de nouveau** même si elle avait marché. Le Héraut s'écrit maintenant. Une carte du test en donne **deux**. *Le test d'origine ne regardait qu'une seule unité, donc « libérer toute l'armée » passait inaperçu (second passage)* : il en fait marcher **deux** et vérifie que l'autre reste bloquée |
+| 4 🟠 | `DOES` et `BARS` n'étaient tenus par aucun test — les amputer ne faisait tomber personne | `DOES` est écrit en clair dans un test qui échoue si un mot disparaît, et un second test vérifie que **chacun des huit mots est employé par une carte** : plus de mot décoratif. La mutation « cinq mots en moins » tombe |
+| 5 🟠 | `BARS_*` dupliquait `BLOCKS_*` mot pour mot | Supprimé. `Ground` emploie les mots du plateau, et le glossaire n'a plus deux jeux de noms pour un fait |
+| 6 🟠 | `uncontrolled` retirait **toujours** le héros du plateau, même quand le choix ne le concernait pas | `Aiming.leaving` : la case qu'une unité s'apprête à quitter. `spell.ts` la donne **seulement** pour une carte qui téléporte. Deux tests : sans personne qui part, le plateau tel quel ; avec, le rayon qui se rouvre. Et un test de bout en bout sur le Clignotement |
+| 7 🟡 | `Docs/commandes.md` disait encore « `card-1` à `card-6` » et cinq cartes factices | Corrigé aux deux endroits : le deck du bas commence par `bolt`, et il y a six cartes |
+| 8 🟡 | Deux tests intitulés « refuses… » prouvaient une **erreur levée** | **Un seul renommé au premier passage**, et j'avais écrit « Renommés » au pluriel *(second passage)*. Les deux disent maintenant *« throws on… »*, et leur bloc dit *« the engine throws, it does not refuse »* |
+| 9 🟡 | Deux poussées qui aboutissent, rangées sous « une poussée qui n'aboutit nulle part » | Le bloc s'appelle *« a push, and what stops it »* |
+| 10 🟡 | La story disait « le type interdit une carte sans unité ni sort » — faux | Corrigé dans la story, avec la raison : une créature peut porter les deux, donc c'est une erreur levée, et le validateur de la 3.4 la refusera sur la donnée |
+| 11 🟡 | La section « À trancher » de la story gardait quatre questions dont trois étaient tranchées | Remplacée par « Ce qui est tranché », daté, décision par décision |
+| 12 🟡 | `FROM_HERO` exporté, documenté, **jamais comparé** | `originOf` le compare, un test écrit `from: 'hero'` et montre qu'il dit la même chose que l'omettre. La mutation tombe |
+| 13 🟡 | Deux `import` de suite depuis `'../cards'` | Un seul, trié |
+
+## Le second passage de relecture, et ce qu'il a trouvé
+
+Verdict : ⚠️ conforme avec réserves, **aucun bloquant neuf** — les deux bloquants sont tenus, prouvés par dix modifications du moteur rejouées et tuées. Trois défauts, tous traités :
+
+| # | Défaut | Ce que j'ai fait |
+|---|---|---|
+| 1 🟠 | **Ce compte rendu n'avait pas été relu.** Six affirmations périmées : « 17 tests » *(19)*, « 39 tests » *(46)*, `Spell` décrit au singulier, `uncontrolled` décrit comme avant sa correction, « dix-sept refus » *(dix-huit)*, la story encore 🔨 EN COURS. **C'est une consigne explicite de `story-workflow.md`, et je ne l'avais pas suivie** | Chaque ligne corrigée ci-dessus, et les mesures reprises après la dernière modification |
+| 2 🟠 | `giveActivation` : « libérer toute l'armée » ne faisait tomber aucun test | Le test fait marcher **deux** unités et vérifie que seule celle qu'on nomme est libérée. La modification tombe |
+| 3 🟡 | Un seul des deux titres trompeurs renommé | Le second l'est |
+
+**Un risque qu'il a cherché et qui n'existe pas** — une partie laissée à moitié modifiée quand un effet lève au milieu — **n'était prouvé par aucun test**. Il l'est : une carte dont le second effet est écrit de travers lève, et la partie donnée en entrée reste intacte, octet pour octet.
+
+**Et une chose qui n'est pas de la story :** les liens de `node_modules/@card/` pointaient vers une **copie du relecteur** dans un dossier temporaire — son `npm install` les avait réécrits. `npm run typecheck` échouait pour cette raison seule. Un `npm install` les a remis.
 
 ## Ce que j'ai décidé seul, et qu'il faut confirmer
 
@@ -66,21 +102,47 @@ Répartition des 70, par différence avec la même commande sur le commit préc�
 
 Chaque ligne : je modifie le moteur, je lance toute la suite, je remets le fichier à l'identique *(script, restauration vérifiée par `git status`)*.
 
+**Toutes remesurées le 2026-09-24**, après les corrections des deux relectures : les chiffres d'origine avaient vieilli de deux lignes.
+
 | Mutation | Tests qui tombent |
 |---|---|
-| Les cases reçues ne sont plus revérifiées | **7** |
+| Les cases reçues ne sont plus revérifiées | **9** |
 | Les cristaux ne sont pas dépensés | 2 |
 | `sight` ignoré même quand la carte le demande | 2 |
 | Un coût de couleur payé avec n'importe quoi | 1 |
 | La carte ne quitte pas la main | 1 |
-| `uncontrolled` lu avec le héros encore sur le plateau | 1 |
+| `uncontrolled` ignore qui part | 2, dans 2 fichiers |
 | `awayFromEnemies` : un seul ennemi suffit, au lieu de tous | 2 |
-| Une créature se pose n'importe où, hors de son camp | 1 |
+| Une créature se pose n'importe où, hors de son camp | 2 |
 | Le nombre de cases reçues n'est pas compté | 1 |
-| La portée d'un choix est ignorée | 8, dans 2 fichiers |
-| Jouer une carte coûte une activation | 2 |
+| La portée d'un choix est ignorée | 9, dans 2 fichiers |
+| Jouer une carte coûte une activation | 4 |
 
 Onze mutations, onze tuées.
+
+**Onze de plus, après les corrections de la relecture** — dont les trois qui ont d'abord **survécu**, et qui ont chacune révélé un test manquant :
+
+| Mutation | Tests qui tombent |
+|---|---|
+| L'unité invoquée n'est pas inerte | 1 |
+| Une unité inerte peut marcher · peut attaquer | 1 · 1 |
+| L'inertie ne se lève jamais | 1 |
+| **Seul le premier effet d'une carte est appliqué** *(a survécu : Second souffle n'était vérifié qu'à moitié)* | 1 |
+| `giveActivation` ne libère pas l'unité | 1 |
+| **`giveActivation` en donne toujours une, quoi que dise la carte** *(a survécu : aucune carte n'en donnait deux)* | 1 |
+| `uncontrolled` ignore qui part | 1 |
+| **Une carte qui téléporte ne dit pas qui part** *(a survécu : le Clignotement n'était pas éprouvé sur une case cachée derrière le héros)* | 1 |
+| `DOES` amputé de cinq mots | 1 |
+| `from: 'hero'` pris pour un numéro de choix | 1 |
+
+**Deux de plus, au second passage :**
+
+| Mutation | Tests qui tombent |
+|---|---|
+| `giveActivation` libère toute l'armée au lieu de l'unité nommée | 1 |
+| Les effets d'une carte appliqués à l'envers *(pour éprouver la partie laissée intacte)* | 1 |
+
+Vingt-quatre mutations en tout, vingt-quatre tuées. *(Le relecteur en a rejoué 43 de son côté au second passage : 40 tuées, 1 indistinguable, 2 survivantes — les deux ci-dessus, maintenant tuées.)*
 
 ## Ce que j'ai vérifié moi-même, et comment
 
@@ -103,4 +165,4 @@ Onze mutations, onze tuées.
 - **Les pièces qui ont une règle à elles** — le Pavois, la Reine, l'Éclaireur, le Cavalier : story 3.3.
 - **Le schéma JSON et son validateur** — 3.4. Ici c'est TypeScript qui tient la forme, sur des cartes écrites à la main dans les tests.
 - **Le vocabulaire ne sait pas dire « un tireur »** : une carte qui fait pivoter un corps sans portée est une carte écrite de travers, et le moteur lève une erreur au lieu de ne rien faire.
-- **Rien n'est commité.** Aucune demande.
+- **Le commit `0f8e76d` porte la version d'avant la relecture.** Les corrections du 24 ne sont pas commitées ; elles feront leur propre commit.
