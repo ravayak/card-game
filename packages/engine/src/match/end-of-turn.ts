@@ -9,10 +9,16 @@
  *      did not, whoever opened the line: a Warrior who charged, a player who
  *      moved his own blocker away, a check taken at the start of the turn.
  *      One question, asked once (settled 2026-09-20).
- *   2. **Mate.** The other hero is in check and has no escape: it does not
- *      play. Read on the position — the defender is passive, it is not his
- *      turn — with `escapesOf`, which already takes the hero off the board to
- *      see the square behind him, and already reads his class.
+ *   2. **Mate.** The other hero is in check and has nowhere he can actually go:
+ *      it does not play. Read on the position — the defender is passive, it is
+ *      not his turn — with `escapesOf`, which already takes the hero off the
+ *      board to see the square behind him, and already reads his class.
+ *
+ *      **And with the price of his own square** (settled 2026-09-26): a hero
+ *      who cannot pay his way out of a marsh in one turn has nowhere to go,
+ *      however many free squares surround him. `escapesOf` stays pure
+ *      geometry — it knows nothing of activations, and all of Epic 1 depends on
+ *      that — so the question is asked here, where the rules are at hand.
  *   3. **Cornered.** The other hero has no escape without being in check: said
  *      as loudly as a check, and nothing more — the match goes on.
  *
@@ -24,9 +30,9 @@
  * draw (PRD 4.4, chess's fifty-move rule, automatic; settled 2026-09-21). An
  * attack, killing or only denting armour, marks its turn (`activation.ts`).
  */
-import { type Side, escapesOf, isCornered, isInCheck, opposing } from '../board';
+import { MOTIONLESS, type Side, escapesOf, isCornered, isInCheck, opposing } from '../board';
 import { CORNERED, type Event, MATCH_OVER } from './event';
-import { CHECKMATE, HERO_DIED, type Match, NO_ATTACK, turnsWithoutAttack } from './match';
+import { CHECKMATE, HERO_DIED, type Match, NO_ATTACK, paidTowards, turnsWithoutAttack } from './match';
 import { type Played, heroOf } from './turn';
 
 export function endOfTurn(match: Match, side: Side): Played {
@@ -45,7 +51,7 @@ export function endOfTurn(match: Match, side: Side): Played {
     };
   }
 
-  if (isInCheck(theirs, board) && escapesOf(theirs, board).isEmpty()) {
+  if (isInCheck(theirs, board) && (escapesOf(theirs, board).isEmpty() || !canLeave(match, other))) {
     return {
       match: { ...match, over: { winner: side, because: CHECKMATE } },
       events: [
@@ -57,6 +63,29 @@ export function endOfTurn(match: Match, side: Side): Played {
 
   const events: Event[] = isCornered(theirs, board) ? [{ type: CORNERED, side: other }] : [];
   return { match, events };
+}
+
+/**
+ * Whether that camp's hero can pay his way out of the square he stands on,
+ * with the activations of one turn — plus whatever he has already set aside
+ * (2.9). The price of a square is the price of leaving it, so the answer does
+ * not depend on where he would go: either he can move, or he cannot move at all.
+ */
+function canLeave(match: Match, side: Side): boolean {
+  const hero = heroOf(match.board, side);
+  const speed = hero.speed ?? MOTIONLESS;
+  if (speed === MOTIONLESS) return false;
+
+  const needed = Math.ceil(match.board.moveCost(hero.square) / speed);
+  if (needed <= match.rules.activationsPerTurn) return true;
+
+  // Too dear for one turn — unless he has already put something aside, and for
+  // a square he may actually flee to: a payment made towards a square the enemy
+  // has since closed buys him nothing (review 2.9).
+  const escapes = escapesOf(hero, match.board);
+  return escapes
+    .squares()
+    .some((square) => needed - paidTowards(match.sides[side], match.board, hero.id, square) <= match.rules.activationsPerTurn);
 }
 
 /**

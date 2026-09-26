@@ -17,9 +17,9 @@
  * does 1 and 2, `finishTurnStart` does 4 to 6 — right away when there is
  * nothing to consecrate, after `consecrate` otherwise.
  */
-import { type Board, LOWER, type Side, UPPER, type Unit, isInCheck, opposing } from '../board';
+import { type Board, LOWER, type Side, type Square, UPPER, type Unit, isInCheck, opposing } from '../board';
 import { type Card } from '../cards';
-import { CRYSTALS_RETURNED, CRYSTAL_GAINED, DECK_EMPTY, DREW, type Event, IN_CHECK } from './event';
+import { CRYSTALS_RETURNED, CRYSTAL_GAINED, DECK_EMPTY, DREW, type Event, IN_CHECK, PAYMENT_LOST } from './event';
 import {
   CONSECRATING,
   FIRST_TURN,
@@ -30,6 +30,7 @@ import {
   type SideStart,
   type SideState,
   sideState,
+  standing,
 } from './match';
 import { type Rules, assertRules } from './rules';
 
@@ -112,6 +113,15 @@ export function finishTurnStart(match: Match, side: Side): Played {
 
   if (isInCheck(heroOf(match.board, side), match.board)) events.push({ type: IN_CHECK, side });
 
+  // What was set aside is lost when the square aimed at has been taken, and
+  // when the unit is no longer standing where it paid — killed, pushed,
+  // teleported or swapped away (2.9, review). Read here, at the start of the
+  // turn, because a refusal never changes a match.
+  const kept = standing(before, match.board).filter((one) => free(match.board, one.to, side));
+  for (const one of before.paying) {
+    if (!kept.includes(one)) events.push({ type: PAYMENT_LOST, side, id: one.id });
+  }
+
   const ready = withSide(match, side, {
     ...before,
     hand,
@@ -119,9 +129,15 @@ export function finishTurnStart(match: Match, side: Side): Played {
     activations: match.rules.activationsPerTurn,
     movedThisTurn: [],
     inert: [],
+    paying: kept,
   });
 
   return { match: { ...ready, phase: FREE }, events };
+}
+
+/** Whether a square is still there to be walked onto by this side. */
+function free(board: Board, square: Square, side: Side): boolean {
+  return board.unitAt(square) === undefined && !board.blocksMovement(side).has(square);
 }
 
 /** The match with one camp's state replaced. */

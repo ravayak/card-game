@@ -909,29 +909,25 @@ bolt kills orc on d2
 
 Les règles du jeu qui s'y lisent : **une unité ne se déplace qu'une fois par tour** ; **cinquante tours pleins sans qu'aucune unité n'en attaque une autre, et la partie est nulle** — `over — draw by noAttack`, le compte s'affiche dans l'en-tête dès le premier tour calme ; **une case contrôlée est un mur pour le héros, pas pour un minion** ; **une unité frappe là où elle contrôle, le héros frappe ce qui est à côté de lui** ; **un minion met le héros en échec, il ne le tue pas — seuls les héros se tuent**, et la partie s'arrête là.
 
-Les réglages — les couleurs, le plafond de cristaux, le nombre d'activations, la pioche, la vitesse du héros, le nombre de tours sans attaque avant la nulle… — sont **ceux de `packages/rules/default.json`**, le fichier qui porte les chiffres du PRD : `white`, `black`, `green` · 10 · 2 · 1 · 1 · 50. Le moteur ne les connaît pas, la commande les lui donne (ADR-04) ; pour jouer avec d'autres chiffres, on change le fichier. Les decks sont des cartes factices, sauf une : le deck du bas commence par **`bolt`**, un sort, puis `card-2` à `card-6` ; celui du haut va de `card-7` à `card-12`.
+Les réglages — les couleurs, le plafond de cristaux, le nombre d'activations, la pioche, la vitesse du héros, le nombre de tours sans attaque avant la nulle… — sont **ceux de `packages/rules/default.json`**, le fichier qui porte les chiffres du PRD : `white`, `black`, `green` · 10 · **1** · 1 · 1 · 50. Le moteur ne les connaît pas, la commande les lui donne (ADR-04) ; pour jouer avec d'autres chiffres, on change le fichier. Les decks sont des cartes factices, sauf une : le deck du bas commence par **`bolt`**, un sort, puis `card-2` à `card-6` ; celui du haut va de `card-7` à `card-12`.
 
 ```bash
-npm run show-board play lower consecrate:white,move:c2:c3,attack:c3:c4 "e1:king@lower/move-1/hero e8:queen@upper/move-1/hero c2:pike@lower/cross:1/move-2 c4:orc@upper"
+npm run show-board play lower consecrate:white,attack:c3:c4 "e1:king@lower/move-1/hero e8:queen@upper/move-1/hero c3:pike@lower/cross:1/move-2 c4:orc@upper"
 ```
 
 Affiche :
 
 ```
-play — what happens when lower plays consecrate:white,move:c2:c3,attack:c3:c4, on a match about to start
+play — what happens when lower plays consecrate:white,attack:c3:c4, on a match about to start
 
 before: turn 1 — lower to play, consecrating
-position: e1:king@lower/move-1/hero c2:pike@lower/cross:1/move-2 c4:orc@upper e8:queen@upper/move-1/hero
+position: e1:king@lower/move-1/hero c3:pike@lower/cross:1/move-2 c4:orc@upper e8:queen@upper/move-1/hero
 lower: crystals none + one to consecrate · hand 0 · deck 6 · activations 0
 upper: crystals none · hand 0 · deck 6 · activations 0
 
 > consecrate:white
 lower consecrates it white
 lower draws bolt
-
-> move:c2:c3
-lower moves pike from c2 to c3
-lower spends 1 activation — 1 left
 
 > attack:c3:c4
 pike kills orc on c4
@@ -943,7 +939,40 @@ lower: crystals white · hand 1 · deck 5 · activations 0
 upper: crystals none · hand 0 · deck 6 · activations 0
 ```
 
-À lire de haut en bas : avant, le camp du bas **doit une couleur** *(`consecrating`, `+ one to consecrate`)* et n'a rien pioché. Il choisit blanc — et seulement alors il pioche, et reçoit ses deux activations. Le piquier marche d'une case *(il en avait deux, pour le même prix)*, puis tue l'orc sur c4 **sans y aller** : il est toujours en c3 dans l'état d'après. La ligne d'état d'un camp se lit : ses cristaux par couleur, puis sa main, son deck et ses activations.
+À lire de haut en bas : avant, le camp du bas **doit une couleur** *(`consecrating`, `+ one to consecrate`)* et n'a rien pioché. Il choisit blanc — et seulement alors il pioche, et reçoit **son activation**, une seule. Le piquier tue l'orc sur c4 **sans y aller** : il est toujours en c3 dans l'état d'après. La ligne d'état d'un camp se lit : ses cristaux par couleur, puis sa main, son deck et ses activations.
+
+**Une action par tour, et c'est tout** *(PRD §8.2, acté le 2026-09-26)*. Demandez-en deux, et la seconde est refusée :
+
+```bash
+npm run show-board play lower consecrate:white,move:c2:c3,attack:c3:c4 "e1:king@lower/move-1/hero e8:queen@upper/move-1/hero c2:pike@lower/cross:1/move-2 c4:orc@upper"
+```
+
+```
+> move:c2:c3
+lower moves pike from c2 to c3
+lower spends 1 activation — 0 left
+
+> attack:c3:c4
+refused attack c3 c4 by lower: not enough activations left
+```
+
+**Trois sorties de plus, qui viennent du prix payé en quittant une case** *(PRD §3.1, acté le même jour)*. Une case coûte ce qu'il en coûte de la **quitter** : sortir d'un marais vaut 2, et un tour n'offre qu'une activation. L'unité met alors de côté ce qu'elle peut, **et ne bouge pas** :
+
+```
+pike puts 1 of 2 activations towards c3 — it does not move yet
+```
+
+La ligne d'état de son camp le rappelle, tant que ça dure :
+
+```
+lower: crystals red · hand 2 · deck 4 · activations 0 · pike paying 1 towards c3
+```
+
+Et si elle vise une autre case, ou si celle-là se fait prendre, ce qui était mis de côté est perdu :
+
+```
+pike loses what it had put aside
+```
 
 **Un refus du moteur n'est pas une erreur.** Demandez au camp du bas de finir son tour alors qu'il doit encore sa couleur :
 
@@ -999,7 +1028,7 @@ over — lower wins by checkmate
 
 after: over — lower wins by checkmate
 position: e1:king@lower/move-1/hero h2:archer@lower/ray:4:n f5:melee@lower/star:1 h5:hero@upper/move-1/hero
-lower: crystals white · hand 1 · deck 5 · activations 2
+lower: crystals white · hand 1 · deck 5 · activations 1
 upper: crystals none · hand 0 · deck 6 · activations 0
 ```
 

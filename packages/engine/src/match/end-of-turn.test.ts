@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { LOWER, type Side, UPPER, opposing, parsePosition, renderPosition, squareFromName } from '../board';
+import { LOWER, type Side, UPPER, escapesOf, opposing, parsePosition, renderPosition, squareFromName } from '../board';
 import { type Action } from './action';
 import { type Event } from './event';
 import { type Match, type SideStart, turnsWithoutAttack } from './match';
@@ -92,6 +92,112 @@ describe('mate, read at the end of the attacker’s turn', () => {
     const thief = play(lowerReady(`h5:hero@upper/move-1/hero:thief ${net}`), endTurn(LOWER)).match;
     expect(thief.over).toBeUndefined();
     expect(thief.toPlay).toBe('upper');
+  });
+
+  it('is mate when the hero cannot pay his way out of the square he stands on', () => {
+    // Settled 2026-09-26: bogged down and in check is mate, however many free
+    // squares surround him. Here: an archer on e4 shooting south puts the hero
+    // on e1 in check, and e1 is a marsh — leaving it costs 2, a turn holds 1.
+    const bog = 'e1:hero@upper/move-1/hero e1:cost-2 e4:archer@lower/ray:4:s e8:king@lower/move-1/hero';
+    const one = { ...RULES, activationsPerTurn: 1 };
+    const stuck = play(play(newMatch(parsePosition(bog), one, DECKS).match, consecrate(LOWER, 'red')).match, endTurn(LOWER));
+
+    expect(types(stuck.events)).toEqual(['turnEnded', 'checkmate', 'matchOver']);
+    expect(stuck.match.over).toEqual({ winner: 'lower', because: 'checkmate' });
+    // And the geometry says the opposite: he has squares, he just cannot pay.
+    const hero = stuck.match.board.heroOf(UPPER) as NonNullable<ReturnType<typeof stuck.match.board.heroOf>>;
+    expect(escapesOf(hero, stuck.match.board).isEmpty()).toBe(false);
+  });
+
+  it('is not mate when he has already set aside what the way out costs', () => {
+    // The upper hero stands in a marsh on e1. The lower archer on e6 shoots
+    // south and does NOT reach him yet — so the hero is free to flounder before
+    // the check arrives, which is the only way this case can happen: in check
+    // at the end of his own turn, he would be sanctioned, not mated.
+    const bog = 'e1:hero@upper/move-1/hero e1:cost-2 e6:archer@lower/ray:4:s/move-1 e8:king@lower/move-1/hero';
+    const one = { ...RULES, activationsPerTurn: 1 };
+    const lower = play(newMatch(parsePosition(bog), one, DECKS).match, consecrate(LOWER, 'red')).match;
+    const theirs = play(play(lower, endTurn(LOWER)).match, consecrate(UPPER, 'red')).match;
+
+    // The upper camp puts its activation towards d2, and does not move.
+    const paid = play(theirs, move(UPPER, 'e1', 'd2'));
+    expect(types(paid.events)).toEqual(['paidTowards', 'activationsSpent']);
+    expect(paid.match.sides.upper.paying).toEqual([{ id: 'hero', from: sq('e1'), to: sq('d2'), paid: 1 }]);
+
+    // The archer steps to e5: now it reaches e1, and the mate is read.
+    const mine = play(play(paid.match, endTurn(UPPER)).match, consecrate(LOWER, 'blue')).match;
+    const closed = play(mine, move(LOWER, 'e6', 'e5')).match;
+    const ended = play(closed, endTurn(LOWER));
+
+    // In check, and free squares around him — but he can pay his way out next
+    // turn, because one activation is already set aside. No mate.
+    expect(types(ended.events)).not.toContain('checkmate');
+
+    // The same position without what was set aside: mate.
+    const bare = { ...closed, sides: { ...closed.sides, upper: { ...closed.sides.upper, paying: [] } } };
+    expect(types(play(bare, endTurn(LOWER)).events)).toContain('checkmate');
+  });
+
+  it('reads the number of activations from the rules, not from the engine (ADR-04)', () => {
+    // The same marsh, the same hero: mate with one activation a turn, and not
+    // with two — the engine owns no number.
+    const bog = 'e1:hero@upper/move-1/hero e1:cost-2 e4:archer@lower/ray:4:s e8:king@lower/move-1/hero';
+    const mateAt = (activationsPerTurn: number) => {
+      const rules = { ...RULES, activationsPerTurn };
+      const ready = play(newMatch(parsePosition(bog), rules, DECKS).match, consecrate(LOWER, 'red')).match;
+      return types(play(ready, endTurn(LOWER)).events).includes('checkmate');
+    };
+
+    expect(mateAt(1)).toBe(true); // one activation: he cannot pay the way out
+    expect(mateAt(2)).toBe(false); // two: he pays it, so he has somewhere to go
+  });
+
+  it('is mate for a hero with no speed at all — he can never leave his square', () => {
+    // No `move-N` on him: he does not move, so being in check is the end.
+    const still = 'e1:hero@upper/hero e4:archer@lower/ray:4:s e8:king@lower/move-1/hero';
+    const ended = play(lowerReady(still), endTurn(LOWER));
+
+    expect(types(ended.events)).toEqual(['turnEnded', 'checkmate', 'matchOver']);
+  });
+
+  it('is mate when what he set aside was for a square the enemy has since closed', () => {
+    // The hero in a marsh on a8 puts 1 aside towards a7. The enemy then closes
+    // a7 AND puts a8 in check: b7 is still free, but he cannot pay to reach it
+    // — the payment was for a7, not for any square (review 2.9).
+    const one = { ...RULES, activationsPerTurn: 1 };
+    // An archer on a2 shooting north holds a3 to a6: a7 is free, so the hero
+    // may pay towards it. Two steps later the archer holds a5 to a8 — a7 is
+    // closed and a8 is in check, while b7 and b8 stay free.
+    const bog = 'a8:hero@upper/move-1/hero a8:cost-2 h1:king@lower/move-1/hero a2:archer@lower/ray:4:n/move-1';
+    const hand = (match: Match, by: string, color: string): Match =>
+      play(play(match, endTurn(by)).match, consecrate(by === LOWER ? UPPER : LOWER, color)).match;
+
+    const first = play(newMatch(parsePosition(bog), one, DECKS).match, consecrate(LOWER, 'red')).match;
+    const theirs = hand(first, LOWER, 'red');
+
+    const paid = play(theirs, move(UPPER, 'a8', 'a7'));
+    expect(types(paid.events)).toEqual(['paidTowards', 'activationsSpent']);
+
+    const mine = hand(paid.match, UPPER, 'blue');
+    const closer = play(mine, move(LOWER, 'a2', 'a3')).match; // a7 closes
+    const again = hand(closer, LOWER, 'red');
+    const lastly = hand(again, UPPER, 'blue'); // the upper camp does nothing
+    const check = play(lastly, move(LOWER, 'a3', 'a4')).match; // a8 in check
+    const ended = play(check, endTurn(LOWER));
+
+    // He is in check, b7 and b8 are free, and he cannot pay to reach either:
+    // what he put aside was for a7, which the archer has closed.
+    expect(escapesOf(check.board.heroOf(UPPER) as never, check.board).isEmpty()).toBe(false);
+    expect(types(ended.events)).toContain('checkmate');
+  });
+
+  it('is not mate when he is bogged down without being in check — just a turn lost', () => {
+    const bog = 'e1:hero@upper/move-1/hero e1:cost-2 e8:king@lower/move-1/hero';
+    const one = { ...RULES, activationsPerTurn: 1 };
+    const ended = play(play(newMatch(parsePosition(bog), one, DECKS).match, consecrate(LOWER, 'red')).match, endTurn(LOWER));
+
+    expect(types(ended.events)).toEqual(['turnEnded', 'turnBegan', 'crystalGained']);
+    expect(ended.match.over).toBeUndefined();
   });
 });
 

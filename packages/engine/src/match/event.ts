@@ -106,6 +106,10 @@ export const INITIATIVE = 'initiative';
 export const CORNERED = 'cornered';
 /** That camp's clock ran out (2.7). The reason shares the word. */
 export const TIMED_OUT = 'timedOut';
+/** Activations set aside towards a square too dear to reach this turn (2.9). */
+export const PAID_TOWARDS = 'paidTowards';
+/** What was set aside is lost: another square was aimed at, or that one was taken. */
+export const PAYMENT_LOST = 'paymentLost';
 /** A card left the hand and was paid for (3.1). What it did follows, event by event. */
 export const CARD_PLAYED = 'cardPlayed';
 /** The crystals it cost, by colour — the ones the player chose to hand over. */
@@ -156,6 +160,8 @@ export const EVENTS = Object.freeze([
   SWAPPED_PLACES,
   ACTIVATION_GIVEN,
   FACED,
+  PAID_TOWARDS,
+  PAYMENT_LOST,
 ] as const);
 export type EventType = (typeof EVENTS)[number];
 
@@ -237,4 +243,14 @@ export type Event =
     }
   /** `id` is the unit it was offered to; `left` is what the camp has now. */
   | { readonly type: typeof ACTIVATION_GIVEN; readonly side: Side; readonly id: string; readonly left: number }
-  | { readonly type: typeof FACED; readonly side: Side; readonly id: string; readonly facing: Direction };
+  | { readonly type: typeof FACED; readonly side: Side; readonly id: string; readonly facing: Direction }
+  /** `paid` of `needed` activations towards `to`. The unit has not moved. */
+  | {
+      readonly type: typeof PAID_TOWARDS;
+      readonly side: Side;
+      readonly id: string;
+      readonly to: Square;
+      readonly paid: number;
+      readonly needed: number;
+    }
+  | { readonly type: typeof PAYMENT_LOST; readonly side: Side; readonly id: string };

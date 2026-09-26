@@ -1,7 +1,7 @@
 {
   "colors": ["white", "black", "green"],
   "crystalCap": 10,
-  "activationsPerTurn": 2,
+  "activationsPerTurn": 1,
   "drawPerTurn": 1,
   "heroSpeed": 1,
   "maxRange": 4,

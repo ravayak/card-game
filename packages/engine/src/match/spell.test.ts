@@ -242,6 +242,28 @@ describe('a card played', () => {
     expect(match.sides.lower.activations).toBe(3);
   });
 
+  it('costs no activation even when a turn holds only one — three cards, and the action is still there', () => {
+    // The story asked for this test and it had not been written (review 2.9).
+    // With `activationsPerTurn: 1`, a card that cost an activation would make
+    // the second one impossible.
+    const one = { ...RULES, activationsPerTurn: 1 };
+    const start: Record<'lower' | 'upper', SideStart> = {
+      lower: { deck: ['l1'], hand: ['bolt', 'bolt', 'bolt'], crystals: { available: ['red', 'red'], spent: [] } },
+      upper: { deck: ['u1'] },
+    };
+    const board = 'd4:king@lower/move-1/hero f4:orc-1@upper g4:orc-2@upper h4:orc-3@upper d8:queen@upper/move-1/hero';
+    const ready = play(newMatch(parsePosition(board), one, start, LOWER, CARDS).match, consecrate(LOWER, 'red')).match;
+    expect(ready.sides.lower.activations).toBe(1);
+
+    const first = play(ready, card(LOWER, 'bolt', ['f4'], ['red'])).match;
+    const second = play(first, card(LOWER, 'bolt', ['g4'], ['red'])).match;
+    const third = play(second, card(LOWER, 'bolt', ['h4'], ['red'])).match;
+
+    expect(third.board.units().length).toBe(2); // the three orcs are gone
+    expect(third.sides.lower.activations).toBe(1); // and the turn's action is untouched
+    expect(types(play(third, move(LOWER, 'd4', 'd5')).events)).toEqual(['moved', 'activationsSpent']);
+  });
+
   it('never touches the match handed in', () => {
     const before = holding('bolt');
     const snapshot = JSON.stringify({ ...before, board: renderPosition(before.board) });

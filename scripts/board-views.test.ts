@@ -539,24 +539,22 @@ describe('the play view', () => {
   const FRESH = 'e1:king@lower/move-1/hero e8:queen@upper/move-1/hero';
 
   it('tells the whole story: before, each action and what it did, after', () => {
-    const position = 'e1:king@lower/move-1/hero e8:queen@upper/move-1/hero c2:pike@lower/cross:1/move-2 c4:orc@upper';
+    // One activation a turn since 2026-09-26: the pike strikes, and that is the
+    // camp's whole turn. A second action would be refused.
+    const position = 'e1:king@lower/move-1/hero e8:queen@upper/move-1/hero c3:pike@lower/cross:1/move-2 c4:orc@upper';
 
-    expect(draw('play', ['lower', 'consecrate:white,move:c2:c3,attack:c3:c4', position])).toBe(
+    expect(draw('play', ['lower', 'consecrate:white,attack:c3:c4', position])).toBe(
       [
-        'play — what happens when lower plays consecrate:white,move:c2:c3,attack:c3:c4, on a match about to start',
+        'play — what happens when lower plays consecrate:white,attack:c3:c4, on a match about to start',
         '',
         'before: turn 1 — lower to play, consecrating',
-        'position: e1:king@lower/move-1/hero c2:pike@lower/cross:1/move-2 c4:orc@upper e8:queen@upper/move-1/hero',
+        'position: e1:king@lower/move-1/hero c3:pike@lower/cross:1/move-2 c4:orc@upper e8:queen@upper/move-1/hero',
         'lower: crystals none + one to consecrate · hand 0 · deck 6 · activations 0',
         'upper: crystals none · hand 0 · deck 6 · activations 0',
         '',
         '> consecrate:white',
         'lower consecrates it white',
         'lower draws bolt',
-        '',
-        '> move:c2:c3',
-        'lower moves pike from c2 to c3',
-        'lower spends 1 activation — 1 left',
         '',
         '> attack:c3:c4',
         'pike kills orc on c4',
@@ -568,6 +566,14 @@ describe('the play view', () => {
         'upper: crystals none · hand 0 · deck 6 · activations 0',
       ].join('\n'),
     );
+  });
+
+  it('refuses a second action in the same turn — one activation is the whole turn', () => {
+    const position = 'e1:king@lower/move-1/hero e8:queen@upper/move-1/hero c2:pike@lower/cross:1/move-2 c4:orc@upper';
+    const lines = draw('play', ['lower', 'consecrate:white,move:c2:c3,attack:c3:c4', position]).split('\n');
+
+    expect(lines).toContain('lower spends 1 activation — 0 left');
+    expect(lines).toContain('refused attack c3 c4 by lower: not enough activations left');
   });
 
   it('pronounces the mate of turn 12 (PRD 11) at the end of the attacker’s turn — and nobody plays on', () => {
@@ -593,7 +599,7 @@ describe('the play view', () => {
         '',
         'after: over — lower wins by checkmate',
         'position: e1:king@lower/move-1/hero h2:archer@lower/ray:4:n f5:melee@lower/star:1 h5:hero@upper/move-1/hero',
-        'lower: crystals white · hand 1 · deck 5 · activations 2',
+        'lower: crystals white · hand 1 · deck 5 · activations 1',
         'upper: crystals none · hand 0 · deck 6 · activations 0',
       ].join('\n'),
     );

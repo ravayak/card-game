@@ -316,7 +316,7 @@ describe('the names the engine hands out', () => {
     expect([...ACTIONS]).toEqual(['endTurn', 'resign', 'consecrate', 'move', 'attack', 'playCard', 'timeout']);
   });
 
-  it('can say exactly these thirty things', () => {
+  it('can say exactly these thirty-two things', () => {
     expect([...EVENTS]).toEqual([
       'turnEnded',
       'turnBegan',
@@ -348,6 +348,8 @@ describe('the names the engine hands out', () => {
       'swappedPlaces',
       'activationGiven',
       'faced',
+      'paidTowards',
+      'paymentLost',
     ]);
   });
 

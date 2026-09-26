@@ -20,11 +20,17 @@ import { type Square, squareName } from './square';
  * The same shape as `controlOf(unit, board)`: the unit carries what it can do,
  * the function reads it.
  *
- * **The price of a square is the price of stepping onto it**, never of the one
- * being left — otherwise standing in a marsh would make every departure dear,
- * and the ground would punish twice. The starting square is therefore free,
- * and it is never part of the answer: the question is where the unit can
- * **go** (PRD 4.3, "standing still is never a way out").
+ * **The price of a square is the price of LEAVING it** (PRD 3.1, settled
+ * 2026-09-26): the mud holds whoever stepped into it. Entering a marsh costs
+ * what the square left behind costs; getting out of one costs two. The square
+ * arrived on is therefore free, and the starting square is never part of the
+ * answer: the question is where the unit can **go** (PRD 4.3, "standing still
+ * is never a way out").
+ *
+ * *(Until that day it was the other way round — one paid on entering. The rule
+ * was reversed because a marsh that costs on entry stops a hero from ever
+ * setting foot in it once a turn holds a single activation, where a marsh that
+ * costs on the way out makes him lose a turn in it, which is what it is for.)*
  *
  * **Nobody is walked through**, friend or enemy, and neither is ground that
  * bars this side. `board.blocksMovement(side)` already carries both, which is
@@ -67,7 +73,7 @@ export function reachableFrom(unit: Unit, board: Board): SquareSet {
       for (const to of neighbors(from).squares()) {
         if (barred.has(to)) continue;
 
-        const cost = already + board.moveCost(to);
+        const cost = already + board.moveCost(from); // what it costs to leave `from`
         const known = spent.get(to);
         if (cost > budget || (known !== undefined && known <= cost)) continue;
 

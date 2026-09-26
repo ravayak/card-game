@@ -47,14 +47,14 @@ describe('the rules, changed while the match is on', () => {
   });
 
   it('rewrites the speed of both heroes at once — ADR-04: the hero\'s points changed mid-match', () => {
-    // A marsh next to the lower hero: two points to enter (PRD 3.1). The hero
-    // always walks one square (2.3); his speed says how many activations the
-    // square costs him — two with one point, one with two.
-    const slow = ready(`${BOARD} e2:cost-2`);
+    // The lower hero stands IN a marsh: leaving it costs two (PRD 3.1, settled
+    // 2026-09-26). The hero always walks one square (2.3); his points say how
+    // many activations that costs him — two with one point, one with two.
+    const slow = ready(`${BOARD} e1:cost-2`);
     const fast = withRules(slow, { ...RULES, heroSpeed: 2 });
 
     expect(renderPosition(fast.board)).toBe(
-      'e2:cost-2 e1:king@lower/move-2/armor-1/hero:thief d2:orc@upper e8:queen@upper/move-2/hero',
+      'e1:cost-2 e1:king@lower/move-2/armor-1/hero:thief d2:orc@upper e8:queen@upper/move-2/hero',
     );
     expect(play(slow, move(LOWER, 'e1', 'e2')).events).toContainEqual({ type: 'activationsSpent', side: 'lower', count: 2, left: 1 });
     expect(play(fast, move(LOWER, 'e1', 'e2')).events).toContainEqual({ type: 'activationsSpent', side: 'lower', count: 1, left: 2 });

@@ -43,7 +43,7 @@ const BLOCKS_LOWER = 'blocks-lower';
 const BLOCKS_UPPER = 'blocks-upper';
 /** Terrain a ray does not cross. */
 const BLOCKS_SIGHT = 'blocks-sight';
-/** What a square costs to step onto, written `cost-2`. */
+/** What a square costs to LEAVE, written `cost-2` — the mud holds (PRD 3.1). */
 const COST = 'cost';
 /**
  * What a square adds to the range of whoever stands on it — a hill, a marsh.

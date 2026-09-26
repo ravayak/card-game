@@ -6,7 +6,7 @@
  * phase of the turn. A state that provides for everything is a state nobody
  * can read.
  */
-import { type Board, LOWER, type Side } from '../board';
+import { type Board, LOWER, type Side, type Square } from '../board';
 import { type Card, type CardId } from '../cards';
 import { type Color, type Rules } from './rules';
 
@@ -90,7 +90,50 @@ export type SideState = {
    * begins, like `movedThisTurn`.
    */
   readonly inert: readonly string[];
+  /**
+   * What a unit has already put towards a square it cannot afford in one turn.
+   * A marsh costs two activations to leave and a turn holds one: the first
+   * activation is set aside here, the unit does not move, and the second one —
+   * next turn — takes it out (PRD 3.1, settled 2026-09-26).
+   *
+   * It is tied to **a unit and a square**: aiming elsewhere loses what was put
+   * aside, and so does the square being taken meanwhile. One has floundered in
+   * the mud, and that is the point of the mud.
+   */
+  readonly paying: readonly Paying[];
 };
+
+/**
+ * One payment in progress: this unit, standing on `from`, has put `paid`
+ * activations towards stepping onto `to`.
+ *
+ * **Both squares matter, and a payment is worth nothing without them.** What was
+ * paid was the price of leaving `from` to reach `to` — so it counts only while
+ * the unit is still standing there and still aiming at the same square. That is
+ * what makes a payment die on its own when the unit is killed, pushed,
+ * teleported or swapped away: nobody has to remember to erase it (`stillDue`).
+ */
+export type Paying = {
+  readonly id: string;
+  readonly from: Square;
+  readonly to: Square;
+  readonly paid: number;
+};
+
+/**
+ * What that unit has really put towards stepping onto `to` — nothing unless it
+ * is still where it was when it paid, and still going to the same square.
+ */
+export function paidTowards(side: SideState, board: Board, id: string, to: Square): number {
+  const payment = side.paying.find((one) => one.id === id);
+  if (payment === undefined || payment.to !== to) return 0;
+  return board.unitAt(payment.from)?.id === id ? payment.paid : 0;
+}
+
+/** Every payment that still stands: its unit has not left the square it paid from. */
+export function standing(side: SideState, board: Board): readonly Paying[] {
+  return side.paying.filter((one) => board.unitAt(one.from)?.id === one.id);
+}
 
 export type Match = {
   readonly board: Board;
@@ -136,6 +179,7 @@ export function sideState(start: SideStart): SideState {
     activations: 0,
     movedThisTurn: [],
     inert: [],
+    paying: [],
   };
 }
 

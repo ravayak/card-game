@@ -11,7 +11,7 @@ describe('the default rules', () => {
     expect(defaultRules).toEqual({
       colors: ['white', 'black', 'green'], // PRD 9.1
       crystalCap: 10, // PRD 8.1
-      activationsPerTurn: 2, // PRD 8.2
+      activationsPerTurn: 1, // PRD 8.2 — one action a turn since 2026-09-26
       drawPerTurn: 1, // PRD 7.3
       heroSpeed: 1, // PRD 5
       maxRange: 4, // PRD 4.1

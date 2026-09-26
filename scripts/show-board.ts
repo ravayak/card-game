@@ -14,7 +14,16 @@
  *   npm run show-board coverage d1 ray:4:n "<pos>"
  *                                           what a shape reaches from a square
  *   npm run show-board control d1 "<pos>"   what the unit there holds
+ *   npm run show-board reach d4 "<pos>"     where the unit there can walk
  *   npm run show-board escapes h5 "<pos>"   where the hero there can flee
+ *   npm run show-board homeZone lower      where that camp deploys
+ *   npm run show-board play lower <actions> "<pos>"
+ *                                           what a camp's actions do to a match
+ *   npm run show-board setup "<lower>" "<upper>"
+ *                                           the match the two deployments make
+ *
+ * Sixteen displays in all — the same list as `Docs/commandes.md`, which holds
+ * every option and its output.
  *
  * A position is written in the notation of story 1.5, one placement per square:
  *

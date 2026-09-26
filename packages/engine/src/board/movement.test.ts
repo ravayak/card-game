@@ -72,47 +72,51 @@ describe('a unit that does not move', () => {
   });
 });
 
-describe('what a square costs is the price of stepping onto it', () => {
-  it('is paid on arrival, so the ground underfoot changes nothing', () => {
+describe('what a square costs is the price of LEAVING it', () => {
+  it('is paid on departure, so the ground underfoot is what counts', () => {
+    // Settled 2026-09-26: the mud holds whoever stepped into it.
     const onBareGround = walksTo('d4:pike@lower/move-2', 'd4');
     const standingInAMarsh = walksTo('d4:pike@lower/move-2 d4:cost-2', 'd4');
 
-    expect(standingInAMarsh).toEqual(onBareGround);
+    // From bare ground, two points reach the ring of two. From a marsh, the
+    // first step eats both points, so only the eight neighbours are left.
+    expect(onBareGround).toHaveLength(24);
+    expect(standingInAMarsh).toHaveLength(8);
   });
 
-  it('costs two to step into a marsh, so one point is not enough', () => {
-    expect(walksTo('d4:pike@lower/move-1 d5:cost-2', 'd4')).not.toContain('d5');
-    expect(walksTo('d4:pike@lower/move-1 d5:cost-2', 'd4')).toHaveLength(7);
-    expect(walksTo('d4:pike@lower/move-2 d5:cost-2', 'd4')).toContain('d5');
+  it('costs nothing more to step INTO a marsh — one point is enough', () => {
+    expect(walksTo('d4:pike@lower/move-1 d5:cost-2', 'd4')).toContain('d5');
+    expect(walksTo('d4:pike@lower/move-1 d5:cost-2', 'd4')).toHaveLength(8);
   });
 
-  it('walks THROUGH dear ground and on, when there are points left', () => {
-    // The line the story asked for and the first version never wrote: two
-    // points buy the marsh, the third buys a square beyond it. Without this,
-    // a walk that entered dear ground and refused to leave it would pass.
-    const corridor = 'a1:pike@lower/move-3 a2:cost-2 b1:blocks-all b2:blocks-all';
+  it('costs two to step OUT of one, so one point is not enough', () => {
+    expect(walksTo('d4:pike@lower/move-1 d4:cost-2', 'd4')).toEqual([]);
+    expect(walksTo('d4:pike@lower/move-2 d4:cost-2', 'd4')).toHaveLength(8);
+  });
+
+  it('walks OUT of dear ground and on, when there are points left', () => {
+    // Two points buy the way out of the marsh, the third buys one square more —
+    // and from a2 there are two of them, a3 and b3.
+    const corridor = 'a1:pike@lower/move-3 a1:cost-2 b1:blocks-all b2:blocks-all';
 
     expect(walksTo(corridor, 'a1')).toEqual(['a2', 'a3', 'b3']);
   });
 
   it('tells ground at three from ground at two', () => {
-    // The same corridor, the same three points. At 2 the marsh leaves one
-    // point to spend; at 3 it leaves none; at 4 it cannot even be entered.
-    const corridor = (cost: string) =>
-      `a1:pike@lower/move-3 a2:${cost} b1:blocks-all b2:blocks-all`;
+    // The same corridor, the same three points. Leaving at 2 leaves one point
+    // to spend; at 3 it leaves none; at 4 the unit cannot leave at all.
+    const corridor = (cost: string) => `a1:pike@lower/move-3 a1:${cost} b1:blocks-all b2:blocks-all`;
 
     expect(walksTo(corridor('cost-2'), 'a1')).toEqual(['a2', 'a3', 'b3']);
     expect(walksTo(corridor('cost-3'), 'a1')).toEqual(['a2']);
     expect(walksTo(corridor('cost-4'), 'a1')).toEqual([]);
   });
 
-  it('spends the marsh and stops there when nothing cheaper leads on', () => {
-    // A corridor: a1 with the only way out through a marsh. Two points buy the
-    // marsh and nothing beyond it.
-    const corridor = 'a1:pike@lower/move-2 a2:cost-2 b1:blocks-all b2:blocks-all';
+  it('spends the way out and stops there when nothing is left', () => {
+    const corridor = 'a1:pike@lower/move-2 a1:cost-2 b1:blocks-all b2:blocks-all';
 
     expect(walksTo(corridor, 'a1')).toEqual(['a2']);
-    expect(walksTo('a1:pike@lower/move-1 a2:cost-2 b1:blocks-all b2:blocks-all', 'a1')).toEqual([]);
+    expect(walksTo('a1:pike@lower/move-1 a1:cost-2 b1:blocks-all b2:blocks-all', 'a1')).toEqual([]);
   });
 });
 

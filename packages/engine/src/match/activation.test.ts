@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { LOWER, UPPER, parsePosition, renderPosition, squareFromName } from '../board';
+import { BLOCKS_EVERYBODY, LOWER, UPPER, parsePosition, renderPosition, squareFromName } from '../board';
 import { type Action } from './action';
 import { type Event } from './event';
 import { type Match, type SideStart } from './match';
 import { play } from './play';
 import { type Rules } from './rules';
 import { newMatch } from './turn';
+import { withRules } from './with-rules';
 
 /**
  * Moving and striking, through the door. Every value is written **in clear**
@@ -39,6 +40,12 @@ const after = (match: Match, ...actions: Action[]) =>
   actions.reduce((played, action) => play(played.match, action), { match, events: [] as readonly Event[] });
 
 const types = (events: readonly Event[]) => events.map((event) => event.type);
+
+/** Hand over, let the other camp choose its colour, and come back to this one. */
+const bothTurns = (match: Match, color = 'red'): Match => {
+  const theirs = play(play(match, endTurn(match.toPlay)).match, consecrate(match.toPlay === LOWER ? UPPER : LOWER, color)).match;
+  return play(play(theirs, endTurn(theirs.toPlay)).match, consecrate(theirs.toPlay === LOWER ? UPPER : LOWER, color)).match;
+};
 /** The one reason of a single refusal — or nothing, when the action went through. */
 const refusal = (events: readonly Event[]) => {
   const [only] = events;
@@ -105,8 +112,9 @@ describe('moving a minion', () => {
 });
 
 describe('a dear square is taken alone', () => {
-  it('costs a speed-1 unit two activations for a marsh next to it', () => {
-    const { match, events } = play(ready('c2:pike@lower/move-1 c3:cost-2'), move(LOWER, 'c2', 'c3'));
+  it('costs a speed-1 unit two activations to LEAVE a marsh', () => {
+    // Settled 2026-09-26: a square is paid for on the way out, not on the way in.
+    const { match, events } = play(ready('c2:pike@lower/move-1 c2:cost-2'), move(LOWER, 'c2', 'c3'));
 
     expect(events).toEqual([
       { type: 'moved', side: 'lower', id: 'pike', from: sq('c2'), to: sq('c3') },
@@ -115,11 +123,159 @@ describe('a dear square is taken alone', () => {
     expect(match.sides.lower.activations).toBe(1);
   });
 
-  it('is refused when the activations left do not pay for it', () => {
-    const one = ready('c2:pike@lower/move-1 c3:cost-2', { ...RULES, activationsPerTurn: 1 });
+  it('costs nothing more to step INTO one', () => {
+    const { events } = play(ready('c2:pike@lower/move-1 c3:cost-2'), move(LOWER, 'c2', 'c3'));
 
-    expect(refusal(play(one, move(LOWER, 'c2', 'c3')).events)).toBe('notEnoughActivations');
-    expect(one.sides.lower.activations).toBe(1);
+    expect(events[1]).toEqual({ type: 'activationsSpent', side: 'lower', count: 1, left: 2 });
+  });
+
+  it('sets aside what it can when one turn does not pay for the way out', () => {
+    const one = ready('c2:pike@lower/move-1 c2:cost-2', { ...RULES, activationsPerTurn: 1 });
+    const { match, events } = play(one, move(LOWER, 'c2', 'c3'));
+
+    expect(events).toEqual([
+      { type: 'paidTowards', side: 'lower', id: 'pike', to: sq('c3'), paid: 1, needed: 2 },
+      { type: 'activationsSpent', side: 'lower', count: 1, left: 0 },
+    ]);
+    expect(match.board.unitAt(sq('c2'))?.id).toBe('pike'); // it has not moved
+    expect(match.sides.lower.paying).toEqual([{ id: 'pike', from: sq('c2'), to: sq('c3'), paid: 1 }]);
+    expect(match.sides.lower.movedThisTurn).toEqual([]); // it may try again next turn
+  });
+
+  it('loses what was set aside when another square is aimed at', () => {
+    const one = ready('c2:pike@lower/move-1 c2:cost-2', { ...RULES, activationsPerTurn: 1 });
+    const towardsC3 = play(one, move(LOWER, 'c2', 'c3')).match;
+
+    // Next turn, the same unit is sent somewhere else: the mud keeps the first
+    // activation, and the count starts again.
+    const mine = bothTurns(towardsC3);
+    const { match, events } = play(mine, move(LOWER, 'c2', 'd3'));
+
+    expect(types(events)).toEqual(['paymentLost', 'paidTowards', 'activationsSpent']);
+    expect(match.sides.lower.paying).toEqual([{ id: 'pike', from: sq('c2'), to: sq('d3'), paid: 1 }]);
+  });
+
+  it('loses it too when the square aimed at gets taken', () => {
+    const one = ready('c2:pike@lower/move-1 c2:cost-2', { ...RULES, activationsPerTurn: 1 });
+    const towardsC3 = play(one, move(LOWER, 'c2', 'c3')).match;
+
+    // c3 is taken while the camp waits — read at the start of its next turn,
+    // because a refusal never changes a match.
+    const taken = { ...towardsC3, board: towardsC3.board.withUnit({ id: 'foe', side: UPPER, square: sq('c3') }) };
+    const mine = bothTurns(taken);
+
+    expect(mine.sides.lower.paying).toEqual([]);
+  });
+
+  it('adds up over three turns when a square costs three', () => {
+    // Settled 2026-09-26: the payment accumulates. A cost-3 square, a speed-1
+    // unit, one activation a turn: three turns to take one step.
+    const one = { ...RULES, activationsPerTurn: 1 };
+    const first = play(ready('c2:pike@lower/move-1 c2:cost-3', one), move(LOWER, 'c2', 'c3'));
+    expect(first.events[0]).toEqual({ type: 'paidTowards', side: 'lower', id: 'pike', to: sq('c3'), paid: 1, needed: 3 });
+
+    const second = play(bothTurns(first.match), move(LOWER, 'c2', 'c3'));
+    expect(second.events[0]).toEqual({ type: 'paidTowards', side: 'lower', id: 'pike', to: sq('c3'), paid: 2, needed: 3 });
+
+    const third = play(bothTurns(second.match), move(LOWER, 'c2', 'c3'));
+    expect(types(third.events)).toEqual(['moved', 'activationsSpent']);
+    expect(third.match.board.unitAt(sq('c3'))?.id).toBe('pike');
+  });
+
+  it('loses what was set aside when the square aimed at is walled off, not only taken', () => {
+    // `free()` asks two things: nobody on it, and the ground does not bar this
+    // camp. Walled ground put there by a card closes it just as a body does.
+    const one = { ...RULES, activationsPerTurn: 1 };
+    const set = play(ready('c2:pike@lower/move-1 c2:cost-2', one), move(LOWER, 'c2', 'c3')).match;
+    const walled = {
+      ...set,
+      board: set.board.withTerrain(sq('c3'), { blocksMovement: BLOCKS_EVERYBODY, blocksSight: true, moveCost: 1 }),
+    };
+
+    expect(bothTurns(walled).sides.lower.paying).toEqual([]);
+  });
+
+  it('counts for nothing the moment the unit is carried off the square it paid from — same turn', () => {
+    // Two activations a turn and a cost-3 square: the pike sets 2 aside towards
+    // g5. Next turn the thief swaps with it — and the pike, asked for that very
+    // g5 from its new square, pays the full price: it paid to leave h6, not h5.
+    const two = { ...RULES, activationsPerTurn: 2 };
+    const board = 'e1:king@lower/move-1/hero h5:hero@upper/move-1/hero:thief h6:pike@upper/move-1 h6:cost-3';
+    const theirs = play(play(newMatch(parsePosition(board), two, DECKS).match, consecrate(LOWER, 'red')).match, endTurn(LOWER)).match;
+    const set = play(play(theirs, consecrate(UPPER, 'red')).match, move(UPPER, 'h6', 'g5'));
+    expect(set.events[0]).toEqual({ type: 'paidTowards', side: 'upper', id: 'pike', to: sq('g5'), paid: 2, needed: 3 });
+
+    // Their next turn: the swap, then the pike's own step, in the same turn.
+    const mine = bothTurns(set.match);
+    const swapped = play(mine, move(UPPER, 'h5', 'h6'));
+    expect(types(swapped.events)).toEqual(['swapped', 'activationsSpent']);
+
+    const walk = play(swapped.match, move(UPPER, 'h5', 'g5'));
+    expect(walk.events).toContainEqual({ type: 'activationsSpent', side: 'upper', count: 1, left: 0 });
+    expect(walk.match.board.unitAt(sq('g5'))?.id).toBe('pike');
+  });
+
+  it('cannot reuse a payment from another square, even a dear one', () => {
+    // The pike sets 4 aside towards g5 from a cost-5 square. The thief then
+    // swaps with it, and the pike lands on h5 — dear too, at 2. Asked for that
+    // same g5, it pays h5's own price in full: 2 activations, not one.
+    const four = { ...RULES, activationsPerTurn: 4 };
+    const board = 'e1:king@lower/move-1/hero h5:hero@upper/move-1/hero:thief h5:cost-2 h6:pike@upper/move-1 h6:cost-5';
+    const theirs = play(play(newMatch(parsePosition(board), four, DECKS).match, consecrate(LOWER, 'red')).match, endTurn(LOWER)).match;
+    const set = play(play(theirs, consecrate(UPPER, 'red')).match, move(UPPER, 'h6', 'g5'));
+    expect(set.events[0]).toEqual({ type: 'paidTowards', side: 'upper', id: 'pike', to: sq('g5'), paid: 4, needed: 5 });
+
+    const mine = bothTurns(set.match);
+    const swapped = play(mine, move(UPPER, 'h5', 'h6')); // the thief leaves h5: two activations
+    expect(swapped.events).toContainEqual({ type: 'activationsSpent', side: 'upper', count: 2, left: 2 });
+
+    const walk = play(swapped.match, move(UPPER, 'h5', 'g5'));
+    expect(walk.events).toContainEqual({ type: 'activationsSpent', side: 'upper', count: 2, left: 0 });
+  });
+
+  it('loses it when the unit is carried off the square it paid from', () => {
+    // The thief swaps places with a pike standing in a marsh: the pike lands on
+    // bare ground, and what it had put aside for LEAVING the marsh is worth
+    // nothing — otherwise the next step would be free (review 2.9).
+    const one = { ...RULES, activationsPerTurn: 1 };
+    const board = 'e1:king@lower/move-1/hero h5:hero@upper/move-1/hero:thief h6:pike@upper/move-1 h6:cost-2';
+    const theirs = play(play(newMatch(parsePosition(board), one, DECKS).match, consecrate(LOWER, 'red')).match, endTurn(LOWER)).match;
+    const upperReady = play(theirs, consecrate(UPPER, 'red')).match;
+
+    const set = play(upperReady, move(UPPER, 'h6', 'g5'));
+    expect(types(set.events)).toEqual(['paidTowards', 'activationsSpent']);
+
+    // The thief swaps with it: the pike is now on h5, bare ground.
+    const swapped = bothTurns(set.match);
+    const carried = play(swapped, move(UPPER, 'h5', 'h6'));
+    expect(types(carried.events)).toEqual(['swapped', 'activationsSpent']);
+    expect(carried.match.board.unitAt(sq('h5'))?.id).toBe('pike');
+
+    // Asked for the VERY square it had paid towards, from its new home: the
+    // payment counts for nothing, because it paid to leave h6, not h5.
+    const mine = bothTurns(carried.match);
+    const walk = play(mine, move(UPPER, 'h5', 'g5'));
+    expect(walk.events).toContainEqual({ type: 'activationsSpent', side: 'upper', count: 1, left: 0 });
+    expect(walk.match.board.unitAt(sq('g5'))?.id).toBe('pike');
+  });
+
+  it('never lets a step come out at nothing, whatever changed under the payment', () => {
+    // The rules may change mid-payment (`withRules`): a hero who put 1 aside
+    // for a two-activation way out, then given two points, still pays one.
+    const one = { ...RULES, activationsPerTurn: 1, heroSpeed: 1 };
+    const stuck = play(ready('e1:cost-2', one), move(LOWER, 'e1', 'e2')).match;
+    const faster = withRules(stuck, { ...one, heroSpeed: 2 });
+    const mine = bothTurns(faster);
+
+    const { events } = play(mine, move(LOWER, 'e1', 'e2'));
+    expect(events).toContainEqual({ type: 'activationsSpent', side: 'lower', count: 1, left: 0 });
+  });
+
+  it('is refused only when there is nothing left to set aside', () => {
+    const one = ready('c2:pike@lower/move-1 c2:cost-2', { ...RULES, activationsPerTurn: 1 });
+    const spent = play(one, move(LOWER, 'c2', 'c3')).match;
+
+    expect(refusal(play(spent, move(LOWER, 'c2', 'c3')).events)).toBe('notEnoughActivations');
   });
 
   it('costs a speed-2 unit one activation — but never marsh AND a bare square in one go', () => {
@@ -168,28 +324,45 @@ describe('moving the hero', () => {
     expect(refusal(play(hero, move(LOWER, 'e3', 'd3')).events)).toBeUndefined();
   });
 
-  it('enters a marsh for two activations, and leaves it for one', () => {
+  it('enters a marsh for one activation, and needs two to get out', () => {
     const { match, events } = play(ready('e2:cost-2'), move(LOWER, 'e1', 'e2'));
     expect(events).toEqual([
       { type: 'moved', side: 'lower', id: 'king', from: sq('e1'), to: sq('e2') },
-      { type: 'activationsSpent', side: 'lower', count: 2, left: 1 },
+      { type: 'activationsSpent', side: 'lower', count: 1, left: 2 },
     ]);
 
-    // Standing in the marsh, the next turn: out for one.
+    // Standing in the marsh, the next turn: out for two.
     const back = play(play(match, endTurn(LOWER)).match, consecrate(UPPER, 'red')).match;
     const again = play(play(back, endTurn(UPPER)).match, consecrate(LOWER, 'blue')).match;
     expect(play(again, move(LOWER, 'e2', 'e3')).events[1]).toEqual({
       type: 'activationsSpent',
       side: 'lower',
-      count: 1,
-      left: 2,
+      count: 2,
+      left: 1,
     });
   });
 
-  it('cannot enter the marsh with a single activation left', () => {
-    const one = ready('e2:cost-2', { ...RULES, activationsPerTurn: 1 });
+  it('gets out of a marsh over two turns, when a turn holds one activation', () => {
+    // The example of the story: he walks in, then flounders a turn, then leaves.
+    const one = { ...RULES, activationsPerTurn: 1 };
+    const inTheMud = play(ready('e2:cost-2', one), move(LOWER, 'e1', 'e2')).match;
 
-    expect(refusal(play(one, move(LOWER, 'e1', 'e2')).events)).toBe('notEnoughActivations');
+    const nextTurn = (match: Match, by: string, color: string) =>
+      play(play(match, endTurn(by)).match, consecrate(by === LOWER ? UPPER : LOWER, color)).match;
+    const second = nextTurn(inTheMud, LOWER, 'red');
+    const his = nextTurn(second, UPPER, 'blue');
+
+    // First try: one activation set aside, and he stays in the mud.
+    const stuck = play(his, move(LOWER, 'e2', 'e3'));
+    expect(types(stuck.events)).toEqual(['paidTowards', 'activationsSpent']);
+    expect(stuck.match.board.unitAt(sq('e2'))?.id).toBe('king');
+
+    // The turn after: the second activation takes him out.
+    const later = nextTurn(nextTurn(stuck.match, LOWER, 'red'), UPPER, 'blue');
+    const out = play(later, move(LOWER, 'e2', 'e3'));
+    expect(types(out.events)).toEqual(['moved', 'activationsSpent']);
+    expect(out.match.board.unitAt(sq('e3'))?.id).toBe('king');
+    expect(out.match.sides.lower.paying).toEqual([]);
   });
 
   it('does not move at all without a speed written on him', () => {
@@ -250,10 +423,10 @@ describe('the hero’s class, through its hooks', () => {
     expect(refusal(play(before, move(UPPER, 'h5', 'h5')).events)).toBe('outOfReach');
   });
 
-  it('pays for the friend’s square like for any square: a marsh costs its two activations', () => {
-    // The rule of the dear square (2.3) applies to the swap: entering the
-    // square is what costs, whoever was standing on it.
-    const marsh = play(newMatch(parsePosition('e1:king@lower/move-1/hero h5:hero@upper/move-1/hero:thief h6:guard@upper h6:cost-2'), RULES, DECKS).match, consecrate(LOWER, 'red')).match;
+  it('pays for leaving his own square like anyone else: a marsh costs its two activations', () => {
+    // The rule of the dear square applies to the swap, and since 2026-09-26 it
+    // is the square LEFT that costs — here the thief's own h5.
+    const marsh = play(newMatch(parsePosition('e1:king@lower/move-1/hero h5:hero@upper/move-1/hero:thief h6:guard@upper h5:cost-2'), RULES, DECKS).match, consecrate(LOWER, 'red')).match;
     const upperNext = play(play(marsh, endTurn(LOWER)).match, consecrate(UPPER, 'red')).match;
     const { events } = play(upperNext, move(UPPER, 'h5', 'h6'));
 

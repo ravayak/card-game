@@ -51,11 +51,13 @@ import {
   NOT_ENOUGH_ACTIVATIONS,
   NOT_YOUR_UNIT,
   OUT_OF_REACH,
+  PAID_TOWARDS,
+  PAYMENT_LOST,
   type Refusal,
   SQUARE_IS_CONTROLLED,
   SWAPPED,
 } from './event';
-import { HERO_DIED, type Match } from './match';
+import { HERO_DIED, type Match, paidTowards } from './match';
 import { type Played, withSide } from './turn';
 
 type Move = Extract<Action, { type: typeof MOVE }>;
@@ -108,10 +110,40 @@ export function move(match: Match, action: Move): Played | Refusal {
     return OUT_OF_REACH;
   }
 
-  // Within its speed, the destination costs at most the speed, so this is one
-  // activation; a dear neighbour costs more, and that is the second rule.
-  const count = activationsFor(board.moveCost(action.to), speed);
-  if (count > camp.activations) return NOT_ENOUGH_ACTIVATIONS;
+  // The price of a square is the price of LEAVING it (PRD 3.1, settled
+  // 2026-09-26): within its speed that is one activation, and a dear square
+  // holds the unit for as many as it takes — over several turns if need be.
+  const needed = activationsFor(board.moveCost(action.from), speed);
+  // What was set aside counts only towards the same square, from the same
+  // square: a unit pushed, swapped or teleported elsewhere has lost it.
+  const towards = paidTowards(camp, board, unit.id, action.to);
+  const aside = camp.paying.find((one) => one.id === unit.id);
+  const lost = aside !== undefined && towards === 0;
+  // A price can never come out at nothing: the rules or the ground may have
+  // changed under a payment, and a step always costs at least one activation.
+  const owed = Math.max(needed - towards, 1);
+  const elsewhere: Event[] = lost ? [{ type: PAYMENT_LOST, side: action.by, id: unit.id }] : [];
+  const others = camp.paying.filter((one) => one.id !== unit.id);
+
+  // Too dear for this turn: everything available is set aside, and the unit
+  // stays where it is. It has not moved, so it may try again next turn.
+  if (owed > camp.activations) {
+    const paid = towards + camp.activations;
+    return {
+      match: withSide(match, action.by, {
+        ...camp,
+        activations: 0,
+        paying: [...others, { id: unit.id, from: action.from, to: action.to, paid }],
+      }),
+      events: [
+        ...elsewhere,
+        { type: PAID_TOWARDS, side: action.by, id: unit.id, to: action.to, paid, needed },
+        { type: ACTIVATIONS_SPENT, side: action.by, count: camp.activations, left: 0 },
+      ],
+    };
+  }
+
+  const count = owed;
   const left = camp.activations - count;
 
   const walked = friend === undefined ? board.moveUnit(action.from, action.to) : board.swapUnits(action.from, action.to);
@@ -120,13 +152,14 @@ export function move(match: Match, action: Move): Played | Refusal {
     activations: left,
     // The friend was displaced, not moved: he still has his own step.
     movedThisTurn: [...camp.movedThisTurn, unit.id],
+    paying: others,
   });
   const step: Event =
     friend === undefined
       ? { type: MOVED, side: action.by, id: unit.id, from: action.from, to: action.to }
       : { type: SWAPPED, side: action.by, id: unit.id, with: friend.id, from: action.from, to: action.to };
 
-  return { match: after, events: [step, { type: ACTIVATIONS_SPENT, side: action.by, count, left }] };
+  return { match: after, events: [...elsewhere, step, { type: ACTIVATIONS_SPENT, side: action.by, count, left }] };
 }
 
 export function attack(match: Match, action: Attack): Played | Refusal {

@@ -2,7 +2,7 @@
  * Reading a match, and what it said, by eye. Same purpose as `board/text.ts`:
  * text comes back, the caller prints it.
  */
-import { SIDES, type Side, opposing, renderPosition, squareName } from '../board';
+import { type Board, SIDES, type Side, opposing, renderPosition, squareName } from '../board';
 import { ATTACK, type Action, CONSECRATE, MOVE, PLAY_CARD } from './action';
 import {
   ACTIVATIONS_SPENT,
@@ -37,6 +37,8 @@ import {
   NOT_YOUR_TURN,
   NOT_YOUR_UNIT,
   OUT_OF_REACH,
+  PAID_TOWARDS,
+  PAYMENT_LOST,
   PUSHED,
   REFUSED,
   RESIGNED,
@@ -54,7 +56,7 @@ import {
   UNKNOWN_COLOR,
   UNKNOWN_SIDE,
 } from './event';
-import { CHECKMATE, CONSECRATING, HERO_DIED, type Match, type Outcome, type SideState, turnsWithoutAttack } from './match';
+import { CHECKMATE, CONSECRATING, HERO_DIED, type Match, type Outcome, type SideState, standing, turnsWithoutAttack } from './match';
 
 /**
  * The heading, the position, then one line per camp:
@@ -76,7 +78,7 @@ export function renderMatch(match: Match): string {
   return [
     heading,
     `position: ${renderPosition(match.board)}`,
-    ...SIDES.map((side) => `${side}: ${renderSide(match.sides[side], owesColor(match, side))}`),
+    ...SIDES.map((side) => `${side}: ${renderSide(match.sides[side], match.board, owesColor(match, side))}`),
   ].join('\n');
 }
 
@@ -90,17 +92,26 @@ function outcomeWords(outcome: Outcome): string {
   return outcome.winner === undefined ? `draw by ${outcome.because}` : `${outcome.winner} wins by ${outcome.because}`;
 }
 
-function renderSide(side: SideState, owes: boolean): string {
+function renderSide(side: SideState, board: Board, owes: boolean): string {
   const available = side.crystals.available.length === 0 ? 'none' : side.crystals.available.join(' ');
   const spent = side.crystals.spent.length === 0 ? '' : ` (spent ${side.crystals.spent.join(' ')})`;
   const owed = owes ? ' + one to consecrate' : '';
 
-  return [
-    `crystals ${available}${spent}${owed}`,
-    `hand ${side.hand.length}`,
-    `deck ${side.deck.length}`,
-    `activations ${side.activations}`,
-  ].join(' · ');
+  // What is being paid for over several turns is said only when there is some,
+  // and only while it still stands — a unit killed or carried off pays nothing
+  // any more (2.9, review).
+  const paying = standing(side, board)
+    .map((one) => ` · ${one.id} paying ${one.paid} towards ${squareName(one.to)}`)
+    .join('');
+
+  return (
+    [
+      `crystals ${available}${spent}${owed}`,
+      `hand ${side.hand.length}`,
+      `deck ${side.deck.length}`,
+      `activations ${side.activations}`,
+    ].join(' · ') + paying
+  );
 }
 
 /** One line per event, in the order they happened. */
@@ -170,6 +181,10 @@ function renderEvent(event: Event): string {
       return `${event.side} offers ${event.id} an activation — ${event.left} left`;
     case FACED:
       return `${event.side} turns ${event.id} to face ${event.facing}`;
+    case PAID_TOWARDS:
+      return `${event.id} puts ${event.paid} of ${event.needed} activations towards ${squareName(event.to)} — it does not move yet`;
+    case PAYMENT_LOST:
+      return `${event.id} loses what it had put aside`;
   }
 }
 

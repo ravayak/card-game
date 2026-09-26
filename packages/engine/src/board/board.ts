@@ -76,7 +76,8 @@ export const MOVEMENT_BLOCKS = Object.freeze([BLOCKS_NOBODY, BLOCKS_EVERYBODY, B
 export type MovementBlock = (typeof MOVEMENT_BLOCKS)[number];
 
 /**
- * What stepping onto a square with no terrain costs.
+ * What LEAVING a square with no terrain costs (PRD 3.1, settled 2026-09-26:
+ * a square is paid for on the way out, so that mud holds whoever is in it).
  *
  * A test pins the literal `1`: comparing `moveCost()` to this very symbol would
  * prove nothing, since the code returns it.
@@ -129,7 +130,7 @@ export type Unit = {
 
 type TerrainProperties = {
   readonly blocksSight: boolean;
-  /** What it costs to step onto. Bare ground is `BARE_MOVE_COST`. */
+  /** What it costs to LEAVE — the mud holds. Bare ground is `BARE_MOVE_COST`. */
   readonly moveCost: number;
   /**
    * What it adds to the range of whoever stands on it: `+1` for a hill, `−1`
@@ -238,7 +239,10 @@ export class Board {
     return this.coverMask;
   }
 
-  /** What stepping onto this square costs a unit that spends movement points. */
+  /**
+   * What LEAVING this square costs a unit that spends movement points. A marsh
+   * at two is entered for nothing more than bare ground and held for two.
+   */
   moveCost(square: Square): number {
     assertSquare(square);
     return this.terrainBySquare.get(square)?.moveCost ?? BARE_MOVE_COST;

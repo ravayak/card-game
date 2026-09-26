@@ -196,6 +196,8 @@ describe('events, written out', () => {
       }),
       event({ type: 'activationGiven', side: 'lower', id: 'archer', left: 3 }),
       event({ type: 'faced', side: 'lower', id: 'archer', facing: 'e' }),
+      event({ type: 'paidTowards', side: 'lower', id: 'king', to: squareFromName('e3'), paid: 1, needed: 2 }),
+      event({ type: 'paymentLost', side: 'lower', id: 'king' }),
     ]).split('\n');
 
     expect(lines).toEqual([
@@ -209,7 +211,31 @@ describe('events, written out', () => {
       'lower exchanges king on d4 with guard on c4',
       'lower offers archer an activation — 3 left',
       'lower turns archer to face e',
+      'king puts 1 of 2 activations towards e3 — it does not move yet',
+      'king loses what it had put aside',
     ]);
+  });
+
+  it('says nothing about a payment whose unit is no longer there — a dead unit pays nothing', () => {
+    // The pike put one activation aside, then was killed: its payment is worth
+    // nothing, and the line must not carry it (review 2.9).
+    const dead = {
+      ...fresh(),
+      sides: {
+        ...fresh().sides,
+        lower: { ...fresh().sides.lower, paying: [{ id: 'pike', from: squareFromName('c2'), to: squareFromName('c3'), paid: 1 }] },
+      },
+    };
+
+    expect(renderMatch(dead)).not.toContain('paying');
+  });
+
+  it('says what a camp is paying for over several turns, and nothing when it pays for nothing', () => {
+    const plain = renderMatch(fresh());
+    expect(plain).not.toContain('paying');
+
+    const paying = { ...fresh(), sides: { ...fresh().sides, lower: { ...fresh().sides.lower, paying: [{ id: 'king', from: squareFromName('e1'), to: squareFromName('e2'), paid: 1 }] } } };
+    expect(renderMatch(paying)).toContain('activations 0 · king paying 1 towards e2');
   });
 
   it('is empty for no events at all', () => {
