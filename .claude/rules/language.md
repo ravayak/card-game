@@ -163,14 +163,14 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | main | `hand` |
 | pioche / piocher | `deck` / `draw` |
 | plafond d'unités *(facultatif dans `Rules` : absent, pas de plafond)* | `unitCap` |
-| coût de déplacement | `moveCost` |
+| coût de déplacement *(ce qu'il coûte de **quitter** une case, pas d'y entrer : la boue retient — PRD §3.1, acté le 2026-09-26)* | `moveCost` |
 | vitesse *(les points de déplacement d'une unité)* | `speed` |
 | cases où une unité peut marcher | `reachableFrom` |
 | réglages *(ce qui se règle et que le moteur ne connaît pas par cœur — la liste complète est le type)* | `Rules` — `colors` · `crystalCap` · `activationsPerTurn` · `drawPerTurn` · `heroSpeed` · `maxRange` · `homeZoneDepth` · `genericCrystals` · `handSize` · `unitCap?` · `drawAfterTurnsWithoutAttack?` |
 | les réglages par défaut *(les chiffres du PRD, en données — le moteur ne lit pas ce fichier, on les lui donne)* | `packages/rules/default.json` |
 | changer les réglages en cours de partie *(le bouton du panneau de réglages — pas une action : personne ne la joue)* | `withRules(match, rules)` — `with-rules.ts` |
 | plafond de cristaux *(10 dans le PRD, `rules.crystalCap` dans le moteur — il borne le gain du début de tour, pas ce qu'on possède : une carte pourra faire monter au-dessus, Epic 3)* | `crystalCap` |
-| activations par tour *(2 dans le PRD, `rules.activationsPerTurn` dans le moteur)* | `activationsPerTurn` |
+| activations par tour *(**1** dans le PRD depuis le 2026-09-26 : une seule action par tour, comme aux échecs)* | `activationsPerTurn` |
 | une couleur *(le moteur n'en connaît aucune : la liste vient des `rules`)* | `Color` |
 | cristaux disponibles / dépensés | `crystals.available` / `crystals.spent` |
 | cristal en attente de sa couleur | `phase === 'consecrating'` — **et rien d'autre** : le camp ne le répète pas *(un `pending` a existé une journée, retiré à la relecture de la 2.2 : deux champs pour un fait)* |
@@ -226,6 +226,11 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | une unité est morte *(l'événement — `by` : qui l'a tuée)* | `killed` |
 | une unité a encaissé un coup *(l'événement — `left` : l'armure qui reste)* | `armorLost` |
 | les unités qui ont déjà bougé ce tour *(une liste sur `SideState`, vidée au début du tour — pas `moved`, qui est l'événement)* | `movedThisTurn` |
+| **mettre de côté** *(une case trop chère pour un tour se paie sur plusieurs : l'unité met ce qu'elle peut et ne bouge pas. La mise porte la case **quittée** et la case **visée** — elle ne vaut rien si l'unité n'est plus dessus, ou si elle vise ailleurs)* | `SideState.paying` · le type `Paying` — `id` · `from` · `to` · `paid` |
+| ce qu'une unité a vraiment mis pour une case | `paidTowards(side, board, id, to)` |
+| les mises qui tiennent encore *(celles dont l'unité n'a pas quitté sa case — morte, poussée, téléportée, échangée)* | `standing(side, board)` |
+| les événements de la mise | `paidTowards` *(l'unité ne bouge pas)* · `paymentLost` |
+| le héros peut-il payer la sortie de sa case *(lu à la fin du tour, pas dans `board/` : `escapesOf` reste de la pure géométrie)* | `canLeave` — `end-of-turn.ts` |
 | abandonner | `resign` · la raison : `RESIGNATION` |
 | la pendule à zéro *(l'action que l'écran ou le serveur envoie, la raison, un seul mot — le moteur ne compte pas le temps)* | `timeout` · l'événement : `timedOut` |
 | la nulle par inaction *(50 tours pleins sans attaque acceptée — la règle des 50 coups des échecs, d'office ; le tour de l'attaque ne compte pas)* | la raison : `noAttack` · le tour de la dernière attaque : `Match.lastAttackTurn` *(0 = jamais, `NO_ATTACK_YET`)* · le compte, lu dessus : `turnsWithoutAttack(match)` · le réglage : `rules.drawAfterTurnsWithoutAttack` |
