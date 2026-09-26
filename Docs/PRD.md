@@ -200,7 +200,7 @@ Si l'échec persiste à la fin de son tour, le héros meurt. **Partie terminée.
 
 ### 4.4 Pas de pat — mais un état « acculé »
 
-**ACTÉ — Le pat n'existe pas.** Un héros immobile n'est pas un joueur bloqué : il lui reste sa main, ses cristaux et deux activations de minions. Et surtout, un encerclement sans échec est **une position perdante à un coup près** — il suffit à l'adversaire d'ajouter une seule unité contrôlant la case du héros pour la transformer en mat. Aucune nulle : il meurt le tour suivant.
+**ACTÉ — Le pat n'existe pas.** Un héros immobile n'est pas un joueur bloqué : il lui reste sa main, ses cristaux et l'activation de son tour, qu'il peut donner à un minion. Et surtout, un encerclement sans échec est **une position perdante à un coup près** — il suffit à l'adversaire d'ajouter une seule unité contrôlant la case du héros pour la transformer en mat. Aucune nulle : il meurt le tour suivant.
 
 **Mais cet état mérite un nom et un signalement.** Quand toutes les cases adjacentes au héros sont fermées sans que sa propre case le soit, le héros est **acculé** : immobile, mais pas encore en échec. L'interface doit l'annoncer aussi fort qu'un échec — *« ton héros ne peut plus bouger : un seul tir et c'est mat »*. Sans ce signal, le joueur ne comprend pas pourquoi il perd, et on retombe sur le mat non anticipable.
 
@@ -291,11 +291,11 @@ C'est la seule action du jeu qui ne dépend pas de savoir à qui est le trait. T
 
 **ACTÉ — Tous les héros se déplacent d'1 case.** La distance de déplacement du héros est **le curseur le plus sensible du jeu**, parce que la condition de victoire est purement géométrique : un héros à 1 case a **8** cases de fuite à fermer, un héros à 2 cases en a **24**. Ce n'est pas une nuance de saveur, c'est un facteur 3 sur la difficulté du mat — avec le petit nombre d'unités que ce jeu met sur le plateau, un héros à 2 cases est en pratique **immatable**. Donner 2 cases à une classe, c'est recréer l'échappatoire inconditionnelle que l'invariant n°1 interdit.
 
-**ACTÉ le 2026-09-19 — une unité, héros compris, ne se déplace qu'une fois par tour.** Il n'y a pas de sprint : les deux activations vont à deux unités différentes, ou à un déplacement puis une attaque de la même. *(Cette ligne disait l'inverse — « n'importe quel héros peut se déplacer deux fois dans le tour, au prix de son tour entier ».)* Ce qu'on différencie, c'est **ce qu'un déplacement coûte et ce qu'il permet**.
+**ACTÉ le 2026-09-19 — une unité, héros compris, ne se déplace qu'une fois par tour.** Il n'y a pas de sprint. *(Depuis l'activation unique du 2026-09-26, la règle ne mord plus que dans un cas : quand une carte offre une activation de plus — le Héraut.)* Autrefois : les deux activations allaient à deux unités différentes, ou à un déplacement puis une attaque de la même. *(Cette ligne disait l'inverse — « n'importe quel héros peut se déplacer deux fois dans le tour, au prix de son tour entier ».)* Ce qu'on différencie, c'est **ce qu'un déplacement coûte et ce qu'il permet**.
 
 On différencie donc par la **forme**, les **immunités** et les **conditions** :
 
-- **Guerrier** — il est le seul héros autorisé à **traverser une case contrôlée et à y terminer son déplacement**. Il ne traverse en revanche **jamais** une case où quelqu'un se tient : ce n'est pas un passe-muraille, il accepte seulement d'être menacé. Il ne fuit pas, il **charge** : il entre volontairement en échec. Mais l'échec se constate à la fin de **son propre** tour (§4.3) — il doit donc le résoudre dans la foulée, avec sa seconde activation ou avec des cristaux, sinon il meurt sans même avoir vu rejouer l'adversaire. Charger engage **tout le reste du tour**. C'est une prise de tempo brutale, pas une porte de sortie : il n'est pas immatable, il est **plus cher à mater**. Trait secondaire : **immunisé au déplacement forcé** (voir la poussée du Chasseur, §9).
+- **Guerrier** — il est le seul héros autorisé à **traverser une case contrôlée et à y terminer son déplacement**. Il ne traverse en revanche **jamais** une case où quelqu'un se tient : ce n'est pas un passe-muraille, il accepte seulement d'être menacé. Il ne fuit pas, il **charge** : il entre volontairement en échec. Mais l'échec se constate à la fin de **son propre** tour (§4.3) — il doit donc le résoudre dans la foulée — **avec des cristaux, puisqu'il n'a qu'une activation et qu'il l'a dépensée à charger** *(corrigé le 2026-09-26 : cette phrase disait « avec sa seconde activation », qui n'existe plus)*. Sa charge est donc un **pari sur sa main**, sinon il meurt sans même avoir vu rejouer l'adversaire. Charger engage **tout le reste du tour**. C'est une prise de tempo brutale, pas une porte de sortie : il n'est pas immatable, il est **plus cher à mater**. Trait secondaire : **immunisé au déplacement forcé** (voir la poussée du Chasseur, §9).
 - **Voleur** — il **échange sa case avec une unité amie adjacente**. Ses propres troupes ne le mettent donc **jamais** en cage : seules les cases **contrôlées** l'enferment.
 - **Mage** — déplacement ordinaire ; il traverse en revanche **ses propres murs**. Sa vraie mobilité est ailleurs : le Clignotement (§9), son pouvoir de classe — en main toute la partie, mais cher, et plus cher encore au second usage (invariant n°2, §10).
 - **Chasseur** — **il décroche.** Son héros, et lui seul, a droit à **un second pas dans le tour, gratuit — c'est-à-dire sans activation —, à condition qu'il l'éloigne de tout ennemi**. C'est l'exception, assumée, à la règle « une unité ne se déplace qu'une fois par tour » ci-dessus. *(Rétabli le 2026-09-22 : ce trait avait été retiré le 19 faute de second déplacement ; l'utilisateur le remet tel quel, pour voir ce qu'il donne en jouant.)* **À préciser avant de le coder** : « l'éloigne de tout ennemi » se lit *la case d'arrivée est strictement plus loin de **chaque** unité ennemie que celle qu'il quitte*. L'intention reste : il décroche mieux que les autres sans jamais avancer plus vite.
@@ -436,13 +436,13 @@ Aux échecs, la dame meurt d'un coup de pion. Ça ne déséquilibre rien : sa va
 
 **Pourquoi une grosse créature n'est pas si facile à toucher.** L'intuition « n'importe quoi la tue en un coup » est fausse dans ce système, pour une raison purement mécanique : *celui qui est dans la portée de l'autre meurt en premier* (§4.1), et une activation sert à se déplacer **ou** à attaquer, jamais les deux. Une unité de mêlée envoyée au contact d'une créature qui contrôle ses cases adjacentes se fait tuer **avant d'avoir pu frapper**. Elle ne peut donc pas être abattue au corps à corps par une seule unité.
 
-Et **envoyer deux unités de mêlée ne suffit pas non plus** : le défenseur a le même budget de 2 activations, il en tue deux et les deux meurent sans avoir frappé.
+Et **envoyer deux unités de mêlée ne suffit pas non plus** : le défenseur en tue une à son tour, l'autre au suivant, et les deux meurent sans avoir frappé.
 
-**Ce qui la tue vraiment, ce sont les armes combinées.** Rappel décisif : les 2 activations valent pour **l'armée entière**, pas par unité. Chaque intrus envoyé au contact coûte donc au défenseur **la moitié de son tour** rien que pour le nettoyer.
+**Ce qui la tue vraiment, ce sont les armes combinées.** Rappel décisif : l'activation vaut pour **l'armée entière**, pas par unité. Chaque intrus envoyé au contact coûte donc au défenseur **tout son tour de son tour** rien que pour le nettoyer.
 
-- *Mon tour* — activation 1 : j'amène un piquier au contact. Activation 2 : mon archer lui tire dessus depuis l'extérieur de sa zone.
-- *Son tour* — il doit tuer le piquier, sinon celui-ci frappe : une activation partie. Il ne lui en reste **qu'une** pour s'occuper de l'archer, qui est hors de portée.
-- *Mon tour suivant* — l'archer tire encore.
+- *Mon tour* — j'amène un piquier au contact. *(Réécrit le 2026-09-26 : ce déroulé jouait deux actions par tour. Avec une action par tour, il prend un tour de plus, et c'est tout ce qui change.)*
+- *Son tour* — il doit tuer le piquier, sinon celui-ci frappe : **tout son tour y passe**, et l'archer qui arrive derrière reste hors de portée.
+- *Mon tour suivant* — j'amène l'archer, qui tire au tour d'après depuis l'extérieur de sa zone.
 
 > **La mêlée n'est pas là pour tuer la grosse créature, elle est là pour l'obliger à regarder ailleurs pendant que le tireur travaille.**
 
@@ -610,13 +610,16 @@ Une troisième couleur ne s'interdit pas, elle **s'auto-limite** : 3 ou 4 crista
 
 ### 8.2 Les activations — gouvernent le plateau
 
-- **ACTÉ** — **2 activations par tour**, réparties **librement**. Une activation = déplacer ou attaquer avec une unité, héros compris.
-- Le héros n'a **aucun privilège** : le bouger consomme une activation.
+- **ACTÉ le 2026-09-26 — UNE activation par tour.** Une activation = déplacer **ou** attaquer avec **une** unité, héros compris. **Un joueur fait une seule chose par tour**, comme aux échecs, et c'est là tout son arbitrage. *(C'était 2 jusqu'à cette date. Le mat devient beaucoup plus lent — « aussi lent qu'aux échecs » —, ce qui est accepté ; et c'est un réglage, `rules.activationsPerTurn`, donc ça se retourne si le mat ne tombe jamais.)*
+- **Les sorts ne coûtent pas d'activation** : seuls les cristaux les limitent. Le héros peut donc lancer un ou plusieurs sorts **et** garder son action.
+- Le héros n'a **aucun privilège** : le bouger consomme l'activation du tour.
 - **ACTÉ le 2026-09-19** — **Une unité ne se déplace qu'une fois par tour.** Elle peut se déplacer puis attaquer, ou attaquer deux fois ; jamais marcher deux fois (§5.1).
-- **ACTÉ le 2026-09-19** — **Un déplacement va jusqu'à la vitesse de l'unité, pour une activation** — deux cases ou une, même prix. Le prix d'une case se paie **en y entrant**. **Une case trop chère pour ses points se prend seule, en payant autant d'activations qu'il faut** : le héros, qui a 1 point, entre dans un marais *(coût 2)* pour ses deux activations, et en ressort pour une. Jamais un chemin de plusieurs cases sur deux activations — ce serait le sprint.
+- **ACTÉ le 2026-09-19, corrigé le 2026-09-26** — **Un déplacement va jusqu'à la vitesse de l'unité, pour une activation** — deux cases ou une, même prix. **Le prix d'une case se paie en la QUITTANT**, pas en y entrant : **la boue retient celui qui y est entré**. Jamais un chemin de plusieurs cases sur une activation — ce serait le sprint.
+- **ACTÉ le 2026-09-26 — une case trop chère se paie sur plusieurs tours**, et l'unité ne bouge **que lorsque le prix est payé en entier**. Le héros, qui a 1 point et 1 activation, **entre** dans un marais *(coût 2)* normalement ; pour **en sortir** il dépense son activation *(rien ne bouge)*, et il ne sort qu'au tour suivant. **Il perd un tour dans la boue**, et l'adversaire joue deux tours pendant ce temps. Ce qui est mis de côté est **perdu** s'il vise une autre case, ou si celle-là se fait prendre.
+- **ACTÉ le 2026-09-26 — un héros qui ne peut pas quitter sa case à son tour, et qui est en échec, est mat.** Embourbé et menacé, il n'a nulle part où aller, même si des cases libres l'entourent.
 - **ACTÉ le 2026-09-19** — **Personne ne bouge en tuant** (§4.1). L'attaquant reste où il est, la cible disparaît — ou perd un point d'armure (§6.1).
 
-**Pourquoi ce point est décisif.** Si le déplacement du héros était gratuit, fuir ne coûterait rien et le mat n'arriverait jamais — le héros danserait indéfiniment pendant que ses minions travaillent. Avec un budget commun, fuir te coûte **la moitié de ton tour**. Être traqué doit faire mal.
+**Pourquoi ce point est décisif.** Si le déplacement du héros était gratuit, fuir ne coûterait rien et le mat n'arriverait jamais — le héros danserait indéfiniment pendant que ses minions travaillent. Avec un budget commun, fuir te coûte **tout ton tour** — c'est une action, et un tour n'en a qu'une *(depuis le 2026-09-26)*. Être traqué doit faire mal.
 
 ### 8.3 Structure d'un tour
 
@@ -626,7 +629,7 @@ Une troisième couleur ne s'interdit pas, elle **s'auto-limite** : 3 ou 4 crista
 
    > **ACTÉ le 2026-09-18 — la couleur se choisit AVANT de piocher, donc à l'aveugle.** Ce n'est pas un détail d'ordre : qui pioche d'abord voit sa nouvelle carte et choisit sa couleur en fonction. L'ordre écrit ici est l'ordre joué. Le moteur rend les cristaux dépensés, donne le nouveau, attend la couleur, **puis** fait piocher.
 4. **Échec annoncé** — si le héros est menacé, l'interface le dit.
-5. **Phase libre** — jouer des cartes (cristaux) et dépenser 2 activations, dans l'ordre voulu.
+5. **Phase libre** — jouer des cartes *(limitées par les cristaux, pas par l'activation)* et dépenser **son activation**, dans l'ordre voulu.
 6. **Fin de tour** — si l'échec persiste, le héros meurt.
 
 ---
@@ -762,7 +765,7 @@ A recommence, plus lentement, avec un objectif différent : il ne referme plus s
 B tente de contre-attaquer sur le flanc gauche et de menacer le héros de A — c'est sa seule vraie chance, obliger A à défendre. A recule son héros d'une case en d1, dépense une activation, et continue.
 
 ### Tour 12 — le mat
-Le héros de B est en **h5**. A active sa mêlée en **f5** : elle contrôle g4, g5 et g6. Puis son archer monte en **h2** et tire vers le nord : h3, h4, h5 — et **h6**, la case derrière le héros (§4.2).
+Le héros de B est en **h5**. La mêlée de A est déjà en **f5** : elle contrôle g4, g5 et g6. **Avec l'action de son tour**, A monte son archer en **h2** ; il tire vers le nord : h3, h4, h5 — et **h6**, la case derrière le héros (§4.2). *(Réécrit le 2026-09-26 : le texte disait « A active sa mêlée … puis son archer monte », deux actions dans un tour, ce qui n'est plus possible. La mêlée n'avait rien à faire : elle contrôle du seul fait d'être là.)*
 
 **Échec** — et A finit son tour. Le moteur lit la position (§4.3, le premier moment) : le héros de B est en échec, et ses cinq cases de fuite sont fermées. **Mat, à la fin du tour de A. B ne joue pas.** Il n'aurait rien pu faire : plus de clignotement, aucune des deux unités de A à côté de lui, et ce n'est de toute façon pas son tour — le défenseur est passif.
 
@@ -786,7 +789,7 @@ Partie terminée en 12 tours, environ 12 minutes. *(Corrigé le 2026-09-21 : ce 
 - **Portée de la Substitution du voleur** — 3 cases est une hypothèse. Son déplacement de base (échange adjacent) est en revanche **ACTÉ** et suffit à le caractériser.
 - **Coefficients de la formule de prix** (§6.3) — arbitraires par construction. C'est le premier réglage à revoir après de vraies parties.
 - **Portée maximale des rayons** — 4 cases est une hypothèse ; c'est le réglage qui décide si un héros mal gardé est puni tôt ou tard.
-- **Vitesse de refermeture du filet** — il n'existe pas de « vitesse des unités » globale : chaque carte a la sienne. La vraie question est le rapport entre ce que l'attaquant referme en **2 activations** et la **seule case** que le héros ouvre en fuyant. Sur les cartes actuelles, un Archer qui **pivote** referme jusqu'à 4 cases sans bouger, un Piquier qui avance en ferme jusqu'à 4 autres : l'attaquant tient à peu près le rythme. **La vitesse du filet vient du pivot des tireurs, pas de la marche des troupes** — si le mat tombe trop vite, le levier est donc de rendre le pivot plus cher, pas de ralentir les déplacements.
+- **Vitesse de refermeture du filet** — il n'existe pas de « vitesse des unités » globale : chaque carte a la sienne. La vraie question est le rapport entre ce que l'attaquant referme **avec son activation** et la **seule case** que le héros ouvre en fuyant. *(Depuis le 2026-09-26 c'est une contre une : l'analyse qui suit a été écrite avec deux activations, et reste à refaire après de vraies parties.)* Sur les cartes actuelles, un Archer qui **pivote** referme jusqu'à 4 cases sans bouger, un Piquier qui avance en ferme jusqu'à 4 autres : l'attaquant tient à peu près le rythme. **La vitesse du filet vient du pivot des tireurs, pas de la marche des troupes** — si le mat tombe trop vite, le levier est donc de rendre le pivot plus cher, pas de ralentir les déplacements.
 - **Attaque héros contre héros** — validée sur le principe, à concevoir après le MVP.
 - ~~**Départage d'une partie infinie** — critère aux points à définir (§4.4).~~ **Tranché le 2026-09-21** : pas de points ; la nulle au bout de 50 tours pleins sans attaque, et la pendule (§4.4).
 - **Classes ou peuples** — la structure retenue (cartes communes + créatures et sorts par case classe × couleur) permet de trancher plus tard. Une classe qui marche peut devenir un peuple en recevant des unités ; l'inverse est impossible.
@@ -815,7 +818,7 @@ Le MVP répond à **une seule question** : *le mat géométrique est-il amusant 
 - Le contrôle des cases et l'affichage des menaces (même moche — mais il **doit** être là, sinon on ne teste rien).
 - Une dizaine d'unités des **cartes communes**, dont au moins deux à longue portée, toutes en rayons directionnels (pour que l'angle mort existe).
 - Pas de points de vie : une attaque tue.
-- Cristaux et consécration, pioche, main, 2 activations.
+- Cristaux et consécration, pioche, main, **une activation par tour**.
 - L'installation en cristaux gris : stock fixe, pose libre dans son camp. **Version minimale** — pas d'écran de composition d'armée, on choisit dans une liste de 10 unités.
 - **Deux classes seulement : Chasseur et Mage.** Ce sont les plus directement opposées sur la mécanique centrale — l'une ferme et pousse, l'autre s'échappe. C'est exactement le couple qui teste la boucle mat/évasion, pour une fraction du coût d'équilibrage de six classes.
 - Deux joueurs sur la même machine, chacun son tour.

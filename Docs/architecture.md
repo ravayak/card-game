@@ -228,8 +228,12 @@ Le premier moment est une **preuve**, le second une **sanction**. L'un annonce �
 
 **Un trait de classe change ce que « case de fuite » veut dire, et un seul : celui du Voleur**, dont la propre garde ne l'emprisonne jamais — un crochet sur `escapesOf`, branché à la story 2.5. **Le Guerrier n'en est pas un** : il peut *marcher* sur une case contrôlée, mais il y est toujours en échec — ce n'est pas une case de fuite, et la position du PRD §5.2 le mate comme les autres (*« il n'est pas immatable, il est plus cher à mater »*, §5.1). Son crochet est sur le pas, dans `move`, pas sur `escapesOf`. *(Corrigé le 2026-09-20 : cette phrase rangeait les deux crochets au même endroit.)*
 
-**Pourquoi.** Parce que c'est la règle, et parce que c'est ce qui coûte le moins cher : lire une position au lieu d'essayer des milliers de coups. Un moteur d'échecs écrit `checkmate = check && legalMoves.isEmpty` ; le nôtre écrit `check && escapes.isEmpty`, et il est **plus simple** que celui des échecs — nous ne comptons ni l'interposition ni la prise du menaçant parmi les issues du premier moment.
-**Écarté.** Essayer un par un les coups du défenseur à venir *(c'est ce que disait la version d'avant : ce n'est pas son tour)* ; évaluer le mat après chaque activation de l'attaquant plutôt qu'en fin de tour (ambigu : sa seconde activation peut encore changer la position).
+**Pourquoi.** Parce que c'est la règle, et parce que c'est ce qui coûte le moins cher : lire une position au lieu d'essayer des milliers de coups. Un moteur d'échecs écrit `checkmate = check && legalMoves.isEmpty` ; le nôtre écrit `check && (escapes.isEmpty || !canLeave)`, et il reste **plus simple** que celui des échecs — nous ne comptons ni l'interposition ni la prise du menaçant parmi les issues du premier moment.
+> **Amendement du 2026-09-26 — le mat lit aussi le prix de la case.** *« Aucune case où aller »* voulait dire *« aucune case libre et non contrôlée »*. Depuis la story 2.9, une case où le héros **ne peut pas payer d'aller** n'est pas une case où aller : le prix d'une case se paie en la quittant, un tour n'offre qu'une activation, et un héros embourbé en échec est **mat** *(PRD §3.1 et §8.2, décidé par l'utilisateur)*.
+>
+> **Ce que ça ne change pas :** `escapesOf` et `isInCheck` restent de la **pure géométrie**, dans `board/`, sans connaître ni règles ni camps — tout l'Epic 1 en dépend. La question du prix est posée **à côté**, dans `match/end-of-turn.ts` où les réglages sont sous la main : `canLeave(match, side)`. Le moteur n'essaie toujours **rien** : il lit une position, plus un prix.
+
+**Écarté.** Essayer un par un les coups du défenseur à venir *(c'est ce que disait la version d'avant : ce n'est pas son tour)* ; évaluer le mat après chaque action de l'attaquant plutôt qu'en fin de tour (ambigu : ce qu'il joue ensuite peut encore changer la position).
 ---
 
 ## ADR-12 · Assets : une couche verbe → visuel — **ACTÉ** · source des assets — **OUVERT**
