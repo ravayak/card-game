@@ -67,8 +67,8 @@ Corollaire pour les cartes cachées : **une carte jouée depuis la main peut co�
 | **Retraite** `retreat` | 1 | Ton héros se déplace de 2 cases, **en s'éloignant** de toute unité ennemie |
 | **Repousser** `push-back` | 2 | Pousse une unité **ou un héros** d'une case, portée 4. Peut le pousser dans une case contrôlée |
 | **Second souffle** `second-wind` | 2 | Un de tes tireurs **pivote et tire gratuitement** — une activation offerte |
-| **Piège** `snare` | 2 | Sur une case vide de ton camp. Le premier **minion** ennemi qui y entre meurt. **Ne touche jamais un héros** |
-| **Œil du chasseur** `hunters-eye` | 2 | Jusqu'à la fin du tour, un de tes tireurs gagne **+2 de portée** |
+| **Piège** `snare` | 2 | Sur une case vide de ton camp. Le premier **minion** ennemi qui y entre meurt. **Ne touche jamais un héros**. *Pour l'instant **visible des deux camps** (ACTÉ le 2026-09-26) — **il devra être caché plus tard**, ce qui demande au moteur de savoir répondre « voilà ce que ce camp voit », qu'il ne sait pas faire aujourd'hui. Le cacher ne changera aucune règle : le PRD l'a déjà désarmé* |
+| **Œil du chasseur** `hunters-eye` | 2 | Jusqu'à la fin du tour, un de tes tireurs gagne **+2 de portée**. *Le bonus tombe **après** la lecture du mat (ACTÉ le 2026-09-26) : sans ça, la carte ne pourrait jamais servir à mater* |
 | **Tir de précision** `precision-shot` | 3 | Tue une unité à portée 6, **en ignorant les obstacles** |
 
 **Notes de conception**
@@ -86,7 +86,7 @@ Corollaire pour les cartes cachées : **une carte jouée depuis la main peut co�
 | Sort · `id` | Coût | Effet |
 |---|---|---|
 | **Dissipation** `dispel` | 2 | Annule le contrôle d'une unité ennemie jusqu'à la fin de ton tour |
-| **Mur de force** `force-wall` | 2 | Une case vide adjacente à une de tes unités devient **infranchissable et opaque** pendant 2 tours : personne n'y entre, aucun rayon ne la traverse. **Le Mage seul traverse les siens** *(trait de classe, PRD §5.1)* |
+| **Mur de force** `force-wall` | 2 | Une case vide adjacente à une de tes unités devient **infranchissable et opaque** pendant **deux prises de main** — ton tour et celui d'en face *(ACTÉ le 2026-09-26 : « 2 tours » se lit ainsi, et pas « deux tours pleins », qui en ferait quatre)* : personne n'y entre, aucun rayon ne la traverse. **Le Mage seul traverse les siens** *(trait de classe, PRD §5.1)* |
 | **Chaînes de givre** `frost-chains` | 2 | Une unité ennemie ne peut pas être activée au prochain tour adverse |
 | **Permutation** `swap` | 3 | Échange les positions de **deux de tes unités**, n'importe où sur le plateau |
 | **Foudre** `bolt` | 3 | Tue une unité à portée 4, **sans ligne de vue** |

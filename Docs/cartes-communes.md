@@ -94,13 +94,14 @@ Ils ne contrôlent presque rien : ils **prennent de la place**. Ils arrêtent le
 | **Éclaireur** `scout` | mêlée orthogonale | 4 | 1 | **4** | **2** | **Ne contrôle rien le tour où il s'est déplacé.** Il doit se poster pour exister |
 | **Pavois** `pavise` | — | **0** | — | 1 | **2** | Ne tue jamais, ne contrôle rien. **Il ne peut pas être tué par un tir** — seule la mêlée le détruit |
 | **Piquier** `pikeman` | mêlée orthogonale | 4 | 1 | 2 | **2** | Aucune diagonale : il ne ferme jamais un coin. L'étalon du barème |
-| **Escorte** `escort` | mêlée large | 8 | 1 | *(liée au héros)* | **3** | **Aucune autonomie** — jamais activable seule. Et son corps ferme en permanence une case de fuite du héros |
+| **Escorte** `escort` | mêlée large | 8 | 1 | *(avec le héros)* | **3** | **Aucune autonomie** — jamais activable seule. Et son corps ferme en permanence une case de fuite du héros |
 | **Hallebardier** `halberdier` | mêlée large | 8 | 1 | 1 | **3** | Lent. Le vrai fermeur de cases, mais il n'attrape personne |
 
 **Notes de conception**
 
 - Le **Pavois** est le seul corps qu'un tireur ne peut pas retirer du plateau. Pour dégager une ligne qu'il bloque, il faut **envoyer un homme au contact**, donc l'exposer. C'est la protection naturelle de ses propres tireurs. Il garde sa faiblesse : il ferme quand même les cases de fuite de son héros.
 - Le **Limier** a été renommé **Éclaireur** (nom déjà employé dans la partie type du PRD).
+- **Comment l'Escorte se déplace** *(ACTÉ le 2026-09-26)* : quand le héros marche, le joueur **peut** la faire avancer d'une case avec lui, **gratuitement** — sans dépenser d'activation. Il n'y est pas obligé. S'il ne le fait pas, l'Escorte prend du retard sur son héros, et c'est son problème. Elle **ne suit jamais** une téléportation *(le Clignotement du Mage)* ni un échange de place *(le trait du Voleur)* : dans ces deux cas le héros part sans elle.
 - L'**Escorte** est à double tranchant par construction : elle bloque les rayons qui visent le héros, mais son corps ferme une de ses cases de fuite. Trois escortes autour du héros, et le bunker **est déjà la cage**. Elle s'équilibre toute seule.
 - L'**Éclaireur** applique la règle « vitesse et contrôle sont antagonistes » (PRD §6.3) sous sa forme la plus littérale : il prend une position avant l'adversaire, il ne se bat pas.
 - **Propriété voulue :** la troupe coûte **2 à 3**, les tireurs **3**. **Les corps sont bon marché, le contrôle est cher** — l'écart est plus serré qu'avant l'alignement sur les cristaux, et c'est à surveiller en jouant : si un tireur ne coûte qu'un cristal de plus qu'un piquier, l'armée de tireurs redevient tentante.
@@ -116,14 +117,20 @@ Chaque carte de cour touche **une seule** des six ressources du jeu : les crista
 | Carte · `id` | Ressource | Effet | Coût |
 |---|---|---|---|
 | **Fou du Roi** `jester` | cristaux | +1 cristal à chaque tour où le héros ne s'est pas déplacé | **2** |
-| **Chambellan** `chamberlain` | cartes | Une fois par tour : regarde la carte du dessus de ton deck, garde-la ou enterre-la | **2** |
+| **Chambellan** `chamberlain` | cartes | **Une fois par tour, gratuitement : tu peux refuser la carte que tu viens de piocher.** Elle repart **sous** le paquet et tu en pioches une autre *(réécrit le 2026-09-26 : le texte disait « regarde le dessus de ton deck, garde-la ou enterre-la », deux mots obscurs et un clic à aller chercher ; l'écran te posera la question au moment de la pioche)* | **2** |
 | **Confesseur** `confessor` | contrôle *(défensif)* | Chaque tour, **annule le contrôle ennemi sur une case adjacente** de son choix | **3** |
 | **Banneret** `banneret` | mobilité *(aura)* | Les unités amies adjacentes gagnent **+1 déplacement** | **3** |
-| **Héraut** `herald` | activations | Une fois par tour, **offre une activation** à une unité amie adjacente | **3** |
+| **Héraut** `herald` | activations | Une fois par tour, **offre une activation** à une unité amie adjacente — elle peut agir même si elle a déjà marché | **4** |
 | **Cavalier** `rider` | mobilité | Saut de cavalier, **ignore les obstacles**, mêlée large à l'arrivée | **4** |
-| **Reine** `queen` | contrôle *(offensif)* | **8 directions, portée 3 — 24 cases contrôlées. Elle ne tue pas.** | **7** |
+| **Reine** `queen` | contrôle *(offensif)* | ⛔ **effet invalidé le 2026-09-26 — à refaire.** Elle disait : *8 directions, portée 3, 24 cases contrôlées, elle ne tue pas*. Une pièce qui ne tue pas n'a pas paru jouable à l'usage ; un nouveau pouvoir est à trouver | **7** |
 
-**La Reine, en détail.** Elle contrôle les 8 directions sur 3 cases :
+> ### ⛔ L'effet de la Reine est invalidé — 2026-09-26
+>
+> *« Elle contrôle 24 cases et elle ne tue pas »* est **écarté par l'utilisateur** : une pièce qui ne tue jamais n'est pas jouable de son point de vue. Le **nom**, le **prix** *(7 cristaux, près de la moitié du stock)* et l'**intention** — la pièce maîtresse, celle autour de laquelle on construit son armée — restent. **Son pouvoir est à réécrire**, et c'est une décision de conception, pas de code.
+>
+> Ce qui suit décrit l'effet écarté. Conservé pour mémoire, parce que l'analyse des trous dans sa zone reste vraie de n'importe quelle pièce à longue portée.
+
+**La Reine, en détail *(effet écarté)*.** Elle contrôle les 8 directions sur 3 cases :
 
 ```
     ×  .  .  ×  .  .  ×
@@ -142,7 +149,7 @@ Ses contres : chaque rayon se bloque avec **un seul corps** ; elle ne tue rien ;
 **Notes de conception**
 
 - Le **Fou du Roi** mord dans le cœur du jeu : être traqué coûte aussi son économie. Le joueur acculé perd du terrain *et* des cristaux — l'écart se creuse au lieu de se combler, donc les parties se décident.
-- Le **Héraut** est la carte la plus dangereuse du set. Les activations sont la ressource la plus rare, donc une troisième activation conditionnelle est l'effet le plus fort qu'on puisse imprimer. Cher, et contraint d'être **adjacent** à l'unité qu'il commande, donc de voyager au front sans défense. **À surveiller en priorité dès les premières vraies parties.**
+- Le **Héraut** est la carte la plus dangereuse du set, et il l'est devenu bien davantage le 2026-09-26 : avec **une seule activation par tour**, il ne donne plus la moitié d'un tour de plus, il **double le tour**. Son prix est passé de 3 à **4 cristaux** ce jour-là, et il reste le premier à surveiller. Cher, et contraint d'être **adjacent** à l'unité qu'il commande, donc de voyager au front sans défense. **À surveiller en priorité dès les premières vraies parties.**
 - Le **Confesseur** n'est **pas un bouclier** : il ne rend pas le héros résistant, il lui **rend une case où aller**. Rappel du principe (PRD §6.4) : *on ne protège jamais le héros, on lui ouvre de l'espace.* Il est le seul anti-mat des cartes communes. Sans lui, seules les classes à téléportation seraient viables face à un bon filet.
 - **Écarté :** l'idée d'une carte « information » (révéler la main adverse). Dans un jeu où toute la menace est visible sur le plateau, elle n'a presque aucune valeur.
 
