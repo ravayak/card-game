@@ -8,6 +8,7 @@
  */
 import { type Board, LOWER, type Side, type Square } from '../board';
 import { type Card, type CardId } from '../cards';
+import { type Modifier } from './modifier';
 import { type Color, type Rules } from './rules';
 
 /** Turns are numbered from one, and one turn is both camps having played. */
@@ -101,6 +102,12 @@ export type SideState = {
    * the mud, and that is the point of the mud.
    */
   readonly paying: readonly Paying[];
+  /**
+   * The hand-over on which this camp's hero last walked, 0 for never — a dated
+   * fact, like `lastAttackTurn`, and the same reason: nothing to reset. The
+   * Jester reads it to know whether the hero stayed put (3.2).
+   */
+  readonly heroMovedOn: number;
 };
 
 /**
@@ -159,6 +166,14 @@ export type Match = {
    * when nobody handed any in, and then no card can be played.
    */
   readonly cards: readonly Card[];
+  /**
+   * What holds for a while and then goes (3.2) — one flat list, on the match.
+   * Not on a unit: a modifier may be written on a **square** or a **camp**, and
+   * `until` names a turn, which the board knows nothing about. Not on a camp
+   * either: the target is often the enemy's unit, and two lists would mean two
+   * lookups everywhere.
+   */
+  readonly modifiers: readonly Modifier[];
   /** Absent while the match is being played. */
   readonly over?: Outcome;
 };
@@ -180,11 +195,33 @@ export function sideState(start: SideStart): SideState {
     movedThisTurn: [],
     inert: [],
     paying: [],
+    heroMovedOn: NEVER_MOVED,
   };
 }
 
+/** The hero has not walked yet: before the first hand-over. */
+export const NEVER_MOVED = 0;
+
 /** No attack yet: the turn before the first one. */
 export const NO_ATTACK_YET = 0;
+
+/**
+ * How many hand-overs have been taken since the match began, this one included:
+ * turn 1 for the camp that opens is 1, its opponent's is 2, and so on. **This is
+ * what a card's `turns` counts** — "two turns" on the Force Wall means this
+ * hand-over and the one facing it (settled 2026-09-26).
+ *
+ * Deduced, never stored: a full turn is both camps having played (`turn`), so
+ * the count is two per turn, one less when the camp to play is the one that
+ * opened.
+ */
+export function handOversTaken(match: Match): number {
+  const opened = match.toPlay === match.opening ? 1 : 0;
+  return match.turn * HAND_OVERS_IN_A_TURN - opened;
+}
+
+/** Both camps play, so a turn is two hand-overs — and a camp's own previous one is this one less two. */
+export const HAND_OVERS_IN_A_TURN = 2;
 
 /**
  * Full turns completed without an accepted attack — chess's fifty-move count.

@@ -1,6 +1,14 @@
 export { type Card, type CardId, type Cost, GENERIC, type UnitTemplate, cardCalled, totalCost } from './card';
 export {
+  CANNOT_ACT,
+  CHANGES,
+  CONTROLS_NOTHING,
+  type Change,
+  type ChangeType,
   DOES,
+  HOLD,
+  RANGE,
+  UNGROUND,
   type Does,
   type Effect,
   FACE,

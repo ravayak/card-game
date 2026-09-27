@@ -1,0 +1,151 @@
+/**
+ * The board as it counts **now** — printed values, plus what the ground gives,
+ * plus what neighbours give, plus what modifiers change. That is the order
+ * ADR-15 fixes, and this is the one place it is folded.
+ *
+ * **Why a second board rather than a changed signature.** A `+2` of range
+ * changes what a unit controls, control makes the mate, and every function that
+ * computes control takes a `Board`: `controlOf`, `controlOfSide`, `isInCheck`,
+ * `escapesOf`, `coveredFrom`. They belong to Epic 1, finished and covered to
+ * the last branch. Handing them a *derived board* leaves every one of those
+ * signatures untouched — and `control.ts` already forbids the other way out:
+ * *"step 4 is what forbids remembering anything on the unit"*.
+ *
+ * **Never put it on a match.** `match.board` holds what the cards print, and it
+ * is the one that gets changed; this one is only ever read. Writing it back
+ * would turn effective values into printed ones and the Hunter's Eye would
+ * never expire. The name says so — *in force* — and a test says so too.
+ */
+import { type Board, MOTIONLESS, type Side, type Unit, neighbors } from '../board';
+import { HAND_OVERS_IN_A_TURN, type Match, NEVER_MOVED, handOversTaken } from './match';
+import { CANNOT_ACT, CONTROLS_NOTHING, RANGE } from '../cards';
+import { type Modifier, carries, modifiersOn } from './modifier';
+
+/**
+ * A unit's speed as it counts: what its card prints, plus what friendly
+ * neighbours give it — the Banneret's aura.
+ *
+ * **An aura is read, never stored.** Nothing has to be added when a unit walks
+ * into the circle, nothing removed when the Banneret dies, and two Banneters
+ * side by side add up on their own. That is the whole lesson of the study: the
+ * three engines read spend hundreds of lines maintaining what an immutable
+ * engine can simply read again.
+ *
+ * It reads the **printed** speed of the neighbours, never their effective one,
+ * so that two auras can never feed each other.
+ */
+export function effectiveSpeed(unit: Unit, board: Board): number {
+  const printed = unit.speed ?? MOTIONLESS;
+  const given = board
+    .units()
+    // No `other.id !== unit.id` here: a square is never among its own
+    // neighbours, so a banner can never hand its own gift to itself.
+    .filter((other) => other.side === unit.side && neighbors(unit.square).has(other.square))
+    .reduce((sum, friend) => sum + (friend.gives?.speed ?? 0), 0);
+
+  return Math.max(MOTIONLESS, printed + given);
+}
+
+/**
+ * One crystal a turn (PRD 8.1), and it is the only number of this file: a card
+ * may add to it — the Jester does — and nothing may take it away.
+ */
+export const ONE_A_TURN = 1;
+
+/**
+ * How many crystals the camp about to play gains, cap included: one a turn, plus
+ * what its pieces give it.
+ *
+ * **Deduced, never stored**, like `turnsWithoutAttack`: the start of a turn asks
+ * it, and `consecrate` asks it again to know how many crystals take the colour.
+ * Nothing can change in between — while a colour is owed, no other action is
+ * taken — so the two answers are the same one.
+ */
+export function crystalsGained(match: Match, side: Side): number {
+  const room = Math.max(0, match.rules.crystalCap - match.sides[side].crystals.available.length);
+
+  return Math.min(ONE_A_TURN + crystalsGiven(match, side), room);
+}
+
+/**
+ * What that camp's pieces add to its gain — the Jester's `+1`, and only if its
+ * hero has not moved since this camp's previous turn began.
+ *
+ * **A dated fact, never a countdown**: the camp remembers the hand-over its hero
+ * last moved on (`heroMovedOn`), and nothing is ever reset.
+ *
+ * **Since my previous turn BEGAN**, which is two hand-overs of ground: my own
+ * previous one, and the enemy's that followed it. Both count, because **any**
+ * displacement counts — a hero pushed or teleported by an enemy card has moved
+ * (settled 2026-09-27). Comparing with my own previous hand-over alone would
+ * miss every one of those: my hand-overs are all of one parity, so a date set
+ * during the enemy's turn could never match it.
+ *
+ * A hero who has never moved has stayed put, first hand-over included — and that
+ * is why `NEVER_MOVED` is read as a word and not as a number: `0` would fall
+ * inside the window on the first turn.
+ */
+function crystalsGiven(match: Match, side: Side): number {
+  const movedOn = match.sides[side].heroMovedOn;
+  const since = handOversTaken(match) - HAND_OVERS_IN_A_TURN;
+  if (movedOn !== NEVER_MOVED && movedOn >= since) return 0;
+
+  return match.board
+    .units()
+    .filter((unit) => unit.side === side)
+    .reduce((sum, unit) => sum + (unit.gives?.crystalsIfHeroStayed ?? 0), 0);
+}
+
+/**
+ * The board every question of control should be asked on. Built from the
+ * printed board, so the printed values are never lost.
+ */
+export function boardInForce(match: Match): Board {
+  let board = match.board;
+
+  for (const unit of match.board.units()) {
+    const changed = inForce(unit, match.board, match.modifiers);
+    if (changed !== unit) board = board.withoutUnit(unit.square).withUnit(changed);
+  }
+
+  // `UNGROUND` is not read here on purpose: while the modifier holds, the ground
+  // it watches over is **standing**. It is the sweep that takes the ground away,
+  // on the hand-over the modifier dies (`modifiersLetGo`).
+  return board;
+}
+
+/** One unit, folded: the aura first, then what modifiers change. */
+function inForce(unit: Unit, board: Board, modifiers: readonly Modifier[]): Unit {
+  const speed = effectiveSpeed(unit, board);
+  const mine = modifiersOn(modifiers, unit.id);
+
+  const hushed = mine.some((one) => one.change.does === CONTROLS_NOTHING);
+  const reach = mine.reduce((by, one) => (one.change.does === RANGE ? by + one.change.by : by), 0);
+
+  const coverage =
+    hushed || unit.coverage === undefined
+      ? undefined
+      : { ...unit.coverage, range: Math.max(0, unit.coverage.range + reach) };
+
+  // Nothing in force on this unit: hand back the very unit that was handed in,
+  // so a board with nothing in force is the printed board itself (`toBe`).
+  const untouched = !hushed && reach === 0 && speed === (unit.speed ?? MOTIONLESS);
+  if (untouched) return unit;
+
+  const folded: Unit = {
+    ...unit,
+    ...(coverage === undefined ? {} : { coverage }),
+    ...(speed === MOTIONLESS ? {} : { speed }),
+  };
+  // A unit that holds nothing any more must lose its coverage, not carry an
+  // empty one: the board reads `coverage === undefined` as "reaches nothing".
+  if (hushed) delete (folded as { coverage?: unknown }).coverage;
+  if (speed === MOTIONLESS) delete (folded as { speed?: unknown }).speed;
+
+  return folded;
+}
+
+/** Whether that unit may act at all this turn — Frost Chains says no. */
+export function frozen(match: Match, id: string): boolean {
+  return carries(match.modifiers, id, CANNOT_ACT);
+}

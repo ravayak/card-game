@@ -40,6 +40,7 @@ import { type ATTACK, type Action, type MOVE } from './action';
 import {
   ACTIVATIONS_SPENT,
   ALREADY_MOVED,
+  UNIT_CANNOT_ACT,
   UNIT_IS_INERT,
   ARMOR_LOST,
   type Event,
@@ -57,7 +58,8 @@ import {
   SQUARE_IS_CONTROLLED,
   SWAPPED,
 } from './event';
-import { HERO_DIED, type Match, paidTowards } from './match';
+import { boardInForce, frozen } from './in-force';
+import { HERO_DIED, type Match, handOversTaken, paidTowards } from './match';
 import { type Played, withSide } from './turn';
 
 type Move = Extract<Action, { type: typeof MOVE }>;
@@ -76,12 +78,15 @@ function activationsFor(cost: number, speed: number): number {
 
 export function move(match: Match, action: Move): Played | Refusal {
   const camp = match.sides[action.by];
-  const board = match.board;
+  // Questions are asked on the board in force — ground, auras, modifiers (3.2);
+  // what is written goes on `match.board`, which holds the printed values.
+  const board = boardInForce(match);
   if (camp.activations === 0) return NOT_ENOUGH_ACTIVATIONS;
 
   const unit = own(board, action.from, action.by);
   if (unit === undefined) return NOT_YOUR_UNIT;
   if (camp.inert.includes(unit.id)) return UNIT_IS_INERT;
+  if (frozen(match, unit.id)) return UNIT_CANNOT_ACT;
   if (camp.movedThisTurn.includes(unit.id)) return ALREADY_MOVED;
 
   const speed = unit.speed ?? MOTIONLESS;
@@ -146,13 +151,17 @@ export function move(match: Match, action: Move): Played | Refusal {
   const count = owed;
   const left = camp.activations - count;
 
-  const walked = friend === undefined ? board.moveUnit(action.from, action.to) : board.swapUnits(action.from, action.to);
+  const walked =
+    friend === undefined ? match.board.moveUnit(action.from, action.to) : match.board.swapUnits(action.from, action.to);
   const after = withSide({ ...match, board: walked }, action.by, {
     ...camp,
     activations: left,
     // The friend was displaced, not moved: he still has his own step.
     movedThisTurn: [...camp.movedThisTurn, unit.id],
     paying: others,
+    // The Jester pays the camp whose hero stayed put: the fact is dated here,
+    // nothing is counted (3.2).
+    ...(unit.hero === true ? { heroMovedOn: handOversTaken(match) } : {}),
   });
   const step: Event =
     friend === undefined
@@ -164,14 +173,20 @@ export function move(match: Match, action: Move): Played | Refusal {
 
 export function attack(match: Match, action: Attack): Played | Refusal {
   const camp = match.sides[action.by];
-  const board = match.board;
+  const board = boardInForce(match);
   if (camp.activations === 0) return NOT_ENOUGH_ACTIVATIONS;
 
   const unit = own(board, action.from, action.by);
   if (unit === undefined) return NOT_YOUR_UNIT;
   if (camp.inert.includes(unit.id)) return UNIT_IS_INERT;
+  if (frozen(match, unit.id)) return UNIT_CANNOT_ACT;
 
-  const target = board.unitAt(action.target);
+  // Taken from the PRINTED board, not the one in force: what a blow needs of it
+  // — its camp, whether it is the hero, its armour — no change ever touches, and
+  // what does get folded (reach, speed) is the attacker's business, not its own.
+  // Writing the folded unit back down would turn a range held for one turn into
+  // a range printed for good (3.2).
+  const target = match.board.unitAt(action.target);
   if (target === undefined || target.side === unit.side) return NOTHING_TO_ATTACK;
 
   // A unit strikes where it controls (PRD 6.2: the same reach, in the base
@@ -192,7 +207,7 @@ export function attack(match: Match, action: Attack): Played | Refusal {
     const remaining = armor - 1;
     const survivor: Unit = remaining === 0 ? bare : { ...bare, armor: remaining };
     const after = withSide(
-      { ...match, board: board.withoutUnit(target.square).withUnit(survivor), lastAttackTurn: match.turn },
+      { ...match, board: match.board.withoutUnit(target.square).withUnit(survivor), lastAttackTurn: match.turn },
       action.by,
       { ...camp, activations: left },
     );
@@ -201,7 +216,7 @@ export function attack(match: Match, action: Attack): Played | Refusal {
 
   // An accepted strike, killing or not, is an attack: the draw counter of
   // PRD 4.4 — full turns without one — starts again after this turn (2.7).
-  const after = withSide({ ...match, board: board.withoutUnit(target.square), lastAttackTurn: match.turn }, action.by, {
+  const after = withSide({ ...match, board: match.board.withoutUnit(target.square), lastAttackTurn: match.turn }, action.by, {
     ...camp,
     activations: left,
   });

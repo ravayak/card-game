@@ -16,12 +16,14 @@ import {
   type Side,
   type Square,
   type Terrain,
+  type Unit,
   BLOCKS_ENEMIES,
   BLOCKS_EVERYBODY,
   BLOCKS_NOBODY,
   BARE_MOVE_COST,
   DIRECTIONS,
   fileOf,
+  needsFacing,
   rankOf,
   squareName,
   step,
@@ -35,14 +37,17 @@ import {
   GIVE_ACTIVATION,
   GROUND,
   type Ground,
+  HOLD,
   HOME_ZONE,
   KILL,
   PUSH,
+  RANGE,
   SQUARE,
   SUMMON,
   SWAP_PLACES,
   type Spell,
   TELEPORT,
+  UNGROUND,
   cardCalled,
   squaresFor,
 } from '../cards';
@@ -56,6 +61,7 @@ import {
   type Event,
   FACED,
   GROUNDED,
+  HELD,
   KILLED,
   NOT_ENOUGH_CRYSTALS,
   PUSHED,
@@ -64,7 +70,9 @@ import {
   SWAPPED_PLACES,
   TELEPORTED,
 } from './event';
-import { type Match } from './match';
+import { boardInForce } from './in-force';
+import { type Match, handOversTaken } from './match';
+import { type Modifier, type On } from './modifier';
 import { type Color } from './rules';
 import { type Played, heroOf, withSide } from './turn';
 
@@ -98,7 +106,9 @@ export function playCard(match: Match, action: Extract<Action, { card: unknown }
   // before it left: a card may do more than one thing.
   let after = beforeEffect;
   for (const effect of spellOf(card).effects) {
-    const done = apply(effect, after, action.by, chosen, card);
+    // `beforeEffect.board` is the board as the card found it — what a Force Wall
+    // covers, and must give back when it lets go (3.2, M4 of the review).
+    const done = apply(effect, after, action.by, chosen, card, beforeEffect.board);
     after = done.match;
     events.push(...done.events);
   }
@@ -211,7 +221,9 @@ function checked(card: Card, choices: readonly Square[], match: Match, side: Sid
   for (const target of wanted) {
     const square = choices[chosen.length] as Square;
     const allowed = squaresFor(target, {
-      board: match.board,
+      // What may be aimed at is read on the board IN FORCE: a range held for a
+      // turn is a range that aims (3.2). What gets written stays on `match.board`.
+      board: boardInForce(match),
       side,
       chosen,
       homeZoneDepth: match.rules.homeZoneDepth,
@@ -225,13 +237,20 @@ function checked(card: Card, choices: readonly Square[], match: Match, side: Sid
 }
 
 /** What the effect does to the match, and what it says it did. */
-function apply(effect: Effect, match: Match, side: Side, chosen: readonly Square[], card: Card): Played {
+function apply(
+  effect: Effect,
+  match: Match,
+  side: Side,
+  chosen: readonly Square[],
+  card: Card,
+  asFound: Board,
+): Played {
   const board = match.board;
   const at = (which: number): Square => chosen[which] as Square;
 
   switch (effect.does) {
     case SUMMON: {
-      const unit = summoned(card, at(effect.where), side, board);
+      const unit = summoned(card, at(effect.where), side, match);
       const camp = match.sides[side];
       // Inert: it neither walks nor strikes this turn (PRD 7.1). It holds what
       // its card reaches from the moment it lands, and nothing has to be done
@@ -264,7 +283,7 @@ function apply(effect: Effect, match: Match, side: Side, chosen: readonly Square
       const to = at(effect.to);
       const unit = standing(board, from);
       return {
-        match: { ...match, board: board.moveUnit(from, to) },
+        match: dated({ ...match, board: board.moveUnit(from, to) }, unit),
         events: [{ type: TELEPORTED, side: unit.side, id: unit.id, from, to }],
       };
     }
@@ -274,7 +293,7 @@ function apply(effect: Effect, match: Match, side: Side, chosen: readonly Square
       const to = away(heroOf(board, side).square, from, board, unit.side);
       if (to === undefined) return { match, events: [] }; // nowhere to go: the push is spent
       return {
-        match: { ...match, board: board.moveUnit(from, to) },
+        match: dated({ ...match, board: board.moveUnit(from, to) }, unit),
         events: [{ type: PUSHED, side: unit.side, id: unit.id, from, to }],
       };
     }
@@ -284,7 +303,7 @@ function apply(effect: Effect, match: Match, side: Side, chosen: readonly Square
       const first = standing(board, a);
       const second = standing(board, b);
       return {
-        match: { ...match, board: board.swapUnits(a, b) },
+        match: dated(dated({ ...match, board: board.swapUnits(a, b) }, first), second),
         events: [{ type: SWAPPED_PLACES, side, id: first.id, with: second.id, from: a, to: b }],
       };
     }
@@ -301,6 +320,38 @@ function apply(effect: Effect, match: Match, side: Side, chosen: readonly Square
           movedThisTurn: camp.movedThisTurn.filter((id) => id !== unit.id),
         }),
         events: [{ type: ACTIVATION_GIVEN, side, id: unit.id, left }],
+      };
+    }
+    case HOLD: {
+      // `turns` counts hand-overs, this one included, so a date falls out of it:
+      // `1` dies at the end of this turn (3.2). What it is written on follows
+      // the choice — a unit if one stands there, the square otherwise.
+      const square = at(effect.on);
+      const unit = board.unitAt(square);
+      const on: On = unit === undefined ? { square } : { unit: unit.id };
+
+      // A card that holds for no turn at all is a card written wrong, and so is
+      // one that hands range to something that reaches nothing — the same
+      // treatment as `face`, which refuses to turn a body with no reach.
+      if (effect.turns < ONE_HAND_OVER) throw new Error(`${card.id} holds for ${effect.turns} hand-overs`);
+      if (effect.change.does === RANGE && unit?.coverage === undefined) {
+        throw new Error(`${card.id} gives range to ${squareName(square)}, which reaches nothing`);
+      }
+
+      // What the ground covers comes back when the wall goes: read on the board
+      // as the card found it, because the ground was laid by an earlier effect
+      // of this very card (3.2, settled 2026-09-27).
+      const covered = effect.change.does === UNGROUND ? asFound.terrainAt(square) : undefined;
+      const modifier: Modifier = {
+        change: effect.change,
+        on,
+        until: handOversTaken(match) + effect.turns - ONE_HAND_OVER,
+        ...(covered === undefined ? {} : { restores: covered }),
+      };
+
+      return {
+        match: { ...match, modifiers: [...match.modifiers, modifier] },
+        events: [{ type: HELD, side, change: effect.change, until: modifier.until }],
       };
     }
     case FACE: {
@@ -320,19 +371,73 @@ function apply(effect: Effect, match: Match, side: Side, chosen: readonly Square
 }
 
 /** The unit a creature card puts down, numbered across the board as at setup. */
-function summoned(card: Card, square: Square, side: Side, board: Board) {
+function summoned(card: Card, square: Square, side: Side, match: Match) {
   const template = card.unit;
   if (template === undefined) throw new Error(`${card.id} summons, but prints no unit`);
 
-  const alike = board.units().filter((unit) => unit.id === card.id || unit.id.startsWith(`${card.id}-`)).length;
+  // A ray and a cone read a facing, and `summon` has nobody to ask: the card
+  // names no direction and the player is given no choice. `setup` refuses the
+  // same placement for the same reason (`setup.ts`), and refusing here turns
+  // what was a RangeError thrown from inside the board at the end of the turn
+  // into a plain answer at the moment the card is played.
+  //
+  // Choosing a facing when a shooter is summoned is a story of its own.
+  const shape = template.coverage?.shape;
+  if (shape !== undefined && needsFacing(shape)) {
+    throw new Error(`${card.id} prints a ${shape}, which needs a facing: it cannot be summoned`);
+  }
+
   return {
-    id: `${card.id}-${alike + 1}`,
+    id: freshId(card, match),
     side,
     square,
     ...(template.coverage === undefined ? {} : { coverage: template.coverage }),
     ...(template.speed === undefined ? {} : { speed: template.speed }),
     ...(template.armor === undefined ? {} : { armor: template.armor }),
+    ...(template.gives === undefined ? {} : { gives: template.gives }),
   };
+}
+
+/**
+ * A name no unit of this match has worn, and none is waiting for.
+ *
+ * **The dead count too.** Counting only the units standing there gave the second
+ * archer the name of the first one once the first had died — and a modifier
+ * written on `archer-1` then fell on the newcomer, who reached two squares
+ * further than its card prints (review 3.2, M5). So a name held by a modifier is
+ * taken as surely as a name worn on the board.
+ *
+ * What it cannot see is a unit that died with nothing written on it: that name
+ * comes back into use, and nothing is wrong with that — there is no line left
+ * anywhere that names it.
+ */
+function freshId(card: Card, match: Match): string {
+  const taken = new Set([
+    ...match.board.units().map((unit) => unit.id),
+    ...match.modifiers.map((one) => one.on.unit).filter((id): id is string => id !== undefined),
+  ]);
+
+  let n = 1;
+  while (taken.has(`${card.id}-${n}`)) n += 1;
+  return `${card.id}-${n}`;
+}
+
+/**
+ * One hand-over: what `turns: 1` buys, and the least a card may hold for.
+ */
+const ONE_HAND_OVER = 1;
+
+/**
+ * The match with that unit's camp remembering this hand-over, when the unit is a
+ * hero — **any** displacement counts, chosen or suffered (settled 2026-09-27):
+ * pushed, teleported or traded away, the hero has moved, and the Jester does not
+ * pay his camp next turn. The camp is the hero's own, not the card player's: a
+ * push moves the enemy's hero.
+ */
+function dated(match: Match, unit: Unit): Match {
+  if (unit.hero !== true) return match;
+
+  return withSide(match, unit.side, { ...match.sides[unit.side], heroMovedOn: handOversTaken(match) });
 }
 
 /** The unit an effect names, which the choice has already found. */

@@ -1,0 +1,412 @@
+/**
+ * The board as it counts now, and the two cards that need nothing stored at all
+ * (3.2): the **Banneret**, whose neighbours walk one square further, and the
+ * **Fou du Roi**, who pays his camp for a hero that stayed put.
+ *
+ * Both are read again every time the question is asked. Nothing is ever written
+ * on anybody, so nothing has to be taken back — and `match.modifiers` stays
+ * empty, which each of these tests says out loud.
+ */
+import { describe, expect, it } from 'vitest';
+import { LOWER, UPPER, type Unit, parsePosition, reachableFrom, squareFromName, squareName } from '../board';
+import { type Card, GENERIC } from '../cards';
+import { type Action } from './action';
+import { ONE_A_TURN, boardInForce, crystalsGained, effectiveSpeed } from './in-force';
+import { type Match, type SideStart } from './match';
+import { play } from './play';
+import { type Rules } from './rules';
+import { newMatch } from './turn';
+
+/** Not the game's numbers, on purpose: a cap of 6 leaves room for a second crystal. */
+const RULES: Rules = {
+  colors: ['red', 'blue'],
+  crystalCap: 6,
+  activationsPerTurn: 1,
+  drawPerTurn: 1,
+  maxRange: 5,
+  homeZoneDepth: 2,
+  genericCrystals: 7,
+  handSize: 2,
+  heroSpeed: 1,
+};
+
+const CARDS: readonly Card[] = [
+  // Banneret — friendly units standing next to it walk one square further.
+  { id: 'banneret', cost: { [GENERIC]: 3 }, unit: { gives: { speed: 1 } } },
+  // Fou du Roi — one crystal more on every turn its hero did not walk.
+  { id: 'jester', cost: { [GENERIC]: 2 }, unit: { gives: { crystalsIfHeroStayed: 1 } } },
+];
+
+/**
+ * Cards that move a hero without him walking — a push, a teleport and a trade.
+ * Any of the three dates his step (settled 2026-09-27). A camp cannot push its
+ * own hero — a push goes away from the caster's hero, so a hero pushes nobody
+ * away from himself — so `push-back` is played by the ENEMY, which is also how
+ * the card reads.
+ */
+const MOVING_CARDS: readonly Card[] = [
+  ...CARDS,
+  {
+    id: 'blink',
+    cost: { [GENERIC]: 1 },
+    spell: { choices: [{ what: 'square', range: 3, must: ['empty'] }], effects: [{ does: 'teleport', who: 'hero', to: 0 }] },
+  },
+  {
+    id: 'push-back',
+    cost: { [GENERIC]: 1 },
+    spell: { choices: [{ what: 'unit', whose: 'enemy', range: 4 }], effects: [{ does: 'push', who: 0 }] },
+  },
+  {
+    id: 'trade',
+    cost: { [GENERIC]: 1 },
+    spell: {
+      choices: [
+        { what: 'unit', whose: 'friend' },
+        { what: 'unit', whose: 'friend' },
+      ],
+      effects: [{ does: 'swapPlaces', a: 0, b: 1 }],
+    },
+  },
+];
+
+const s = squareFromName;
+const names = (set: { squares(): number[] }) => set.squares().map(squareName).sort();
+const types = (events: readonly { type: string }[]) => events.map((event) => event.type);
+const consecrate = (by: string, color: string): Action => ({ type: 'consecrate', by, color } as Action);
+const endTurn = (by: string): Action => ({ type: 'endTurn', by } as Action);
+const move = (by: string, from: string, to: string): Action => ({ type: 'move', by, from: s(from), to: s(to) } as Action);
+const attack = (by: string, from: string, target: string): Action =>
+  ({ type: 'attack', by, from: s(from), target: s(target) } as Action);
+
+/**
+ * A match on that position, the lower camp to play, its crystal already
+ * coloured — and holding the cards named, with the red crystals given on top of
+ * the one every turn brings.
+ */
+const match = (position: string, crystals: string[] = [], hand: readonly string[] = [], cards: readonly Card[] = CARDS): Match => {
+  const start: Record<'lower' | 'upper', SideStart> = {
+    lower: { deck: ['d1', 'd2'], hand: [...hand], crystals: { available: crystals, spent: [] } },
+    upper: { deck: ['e1', 'e2'] },
+  };
+  const made = newMatch(parsePosition(position), RULES, start, LOWER, cards);
+  return play(made.match, consecrate(LOWER, 'red')).match;
+};
+
+/** The same match with one unit given what its card prints — the notation writes no aura. */
+const withAura = (one: Match, square: string, gives: NonNullable<Unit['gives']>): Match => {
+  const unit = one.board.unitAt(s(square));
+  if (unit === undefined) throw new Error(`no unit on ${square}`);
+
+  return { ...one, board: one.board.withoutUnit(unit.square).withUnit({ ...unit, gives }) };
+};
+
+/** A match on that position with the aura already given. */
+const giving = (position: string, square: string, gives: NonNullable<Unit['gives']>): Match =>
+  withAura(match(position), square, gives);
+
+const card = (by: string, id: string, squares: string[], pay: string[]): Action =>
+  ({ type: 'playCard', by, card: id, choices: squares.map(s), pay } as Action);
+
+/** Hand the move over, the colour given right away. */
+const handOver = (one: Match): Match => {
+  const ended = play(one, endTurn(one.toPlay)).match;
+  return ended.phase === 'consecrating' ? play(ended, consecrate(ended.toPlay, 'red')).match : ended;
+};
+
+/** Hand over twice: the same camp plays again, one turn later. */
+const roundTrip = (one: Match): Match => handOver(handOver(one));
+
+describe('the board in force', () => {
+  const BOARD = 'd4:king@lower/move-1/hero e4:pike@lower/move-1 a8:queen@upper/move-1/hero';
+
+  it('is the printed board itself when nothing is in force', () => {
+    // Not merely equal: the very same board, so nothing is rebuilt for nothing.
+    const plain = match(BOARD);
+    expect(boardInForce(plain)).toBe(plain.board);
+  });
+
+  it('is never put back on a match — a match holds what the cards print', () => {
+    // The pike walks next to the Banneret, so its effective speed is 2 while its
+    // card says 1. The match must go on saying 1.
+    const given = giving(BOARD, 'e4', { speed: 1 });
+
+    expect(boardInForce(given).unitAt(s('d4'))?.speed).toBe(2);
+    expect(given.board.unitAt(s('d4'))?.speed).toBe(1);
+
+    // And after a whole turn through the front door, still 1.
+    const later = handOver(handOver(given));
+    expect(later.board.unitAt(s('d4'))?.speed).toBe(1);
+  });
+});
+
+describe('the mate, read on the board in force', () => {
+  /**
+   * The lower hero stands on `d4`, a marsh: leaving it costs two, and a turn
+   * buys one activation — so he cannot leave, and being in check is mate (2.9).
+   * The upper pike on `d8` holds the whole d file, so he is in check; `c3`, `c4`,
+   * `c5`, `e3` and `e5` are free, so it is only his own square that traps him.
+   *
+   * Put a banner beside him and he walks two squares: leaving the marsh costs
+   * him one activation, and the mate is gone. Which is only true if the mate is
+   * read on the board **in force** (review 3.2, m8).
+   */
+  const BOARD = 'd4:cost-2 d4:king@lower/move-1/hero e4:pike@lower d8:queen@upper/move-1/hero d7:spear@upper/cross:6';
+  const theirs: Record<'lower' | 'upper', SideStart> = { lower: { deck: ['d1'] }, upper: { deck: ['e1'] } };
+  const upperToPlay = (): Match => {
+    const made = newMatch(parsePosition(BOARD), RULES, theirs, UPPER, CARDS);
+    return play(made.match, consecrate(UPPER, 'red')).match;
+  };
+
+  it('is mate when the hero cannot pay his way out of his square', () => {
+    const ended = play(upperToPlay(), endTurn(UPPER));
+
+    expect(ended.match.over).toEqual({ winner: UPPER, because: 'checkmate' });
+  });
+
+  it('is no mate when a banner beside him doubles what he walks', () => {
+    const helped = withAura(upperToPlay(), 'e4', { speed: 1 });
+    const ended = play(helped, endTurn(UPPER));
+
+    expect(ended.match.over).toBeUndefined();
+  });
+});
+
+describe('the Banneret', () => {
+  /**
+   * The hero on d4 walks one square; the pike on e4 beside him carries the
+   * banner. The pike **walks nowhere of its own** — no `move` written on it — so
+   * what it gives (one square) can never be confused with what it walks (none).
+   */
+  const BOARD = 'd4:king@lower/move-1/hero e4:pike@lower h1:guard@lower/move-1 a8:queen@upper/move-1/hero';
+
+  it('gives its friendly neighbours one more square, and remembers nothing', () => {
+    const given = giving(BOARD, 'e4', { speed: 1 });
+    const board = boardInForce(given);
+
+    expect(effectiveSpeed(given.board.unitAt(s('d4'))!, given.board)).toBe(2);
+    expect(board.unitAt(s('d4'))?.speed).toBe(2);
+    // The hero really walks two squares: read through the board in force.
+    expect(names(reachableFrom(board.unitAt(s('d4'))!, board))).toContain('b4');
+    // Nothing was stored — that is the whole point of an aura.
+    expect(given.modifiers).toEqual([]);
+  });
+
+  it('carries its aura from the card it was summoned with', () => {
+    // The whole way through: the card prints `gives`, `summon` puts it down with
+    // it, and the hero next to it walks one square further the same turn.
+    const board = 'd1:king@lower/move-1/hero a8:queen@upper/move-1/hero';
+    const held = match(board, ['red', 'red'], ['banneret']);
+    const played = play(held, card(LOWER, 'banneret', ['e1'], ['red', 'red', 'red']));
+
+    expect(types(played.events)).toEqual(['cardPlayed', 'crystalsSpent', 'summoned']);
+    expect(played.match.board.unitAt(s('e1'))?.gives).toEqual({ speed: 1 });
+    expect(effectiveSpeed(played.match.board.unitAt(s('d1'))!, played.match.board)).toBe(2);
+  });
+
+  it('gives nothing to a unit that is not next to it', () => {
+    const given = giving(BOARD, 'e4', { speed: 1 });
+
+    expect(effectiveSpeed(given.board.unitAt(s('h1'))!, given.board)).toBe(1);
+  });
+
+  it('gives nothing to the enemy standing right next to it', () => {
+    // The orc on `e5` IS a neighbour of the banner on `e4` — which is the whole
+    // point: a test where the enemy stands far away proves nothing about camps
+    // (review 3.2, M2). It walks one square, banner or no banner.
+    const board = 'd4:king@lower/move-1/hero e4:pike@lower e5:orc@upper/move-1 a8:queen@upper/move-1/hero';
+    const given = giving(board, 'e4', { speed: 1 });
+
+    expect(effectiveSpeed(given.board.unitAt(s('e5'))!, given.board)).toBe(1);
+    expect(boardInForce(given).unitAt(s('e5'))?.speed).toBe(1);
+    // And the friend on the other side of it does get the square.
+    expect(effectiveSpeed(given.board.unitAt(s('d4'))!, given.board)).toBe(2);
+  });
+
+  it('adds up: two banners side by side are worth two squares', () => {
+    const two = giving(BOARD, 'e4', { speed: 1 });
+    const board = two.board.withoutUnit(s('h1')).withUnit({ ...two.board.unitAt(s('h1'))!, square: s('d5'), gives: { speed: 1 } });
+
+    expect(effectiveSpeed(board.unitAt(s('d4'))!, board)).toBe(3);
+  });
+
+  it('never feeds another aura: a banner reads what its neighbours GIVE, not what they walk', () => {
+    /**
+     * Two banners side by side, and their numbers are told apart on purpose: the
+     * pike on e4 walks three squares and gives one, the scout on e5 walks none
+     * and gives one.
+     *
+     * So e5 walks 0 + 1 = **1**. An aura read on a neighbour's effective speed
+     * would have made it 0 + 4, and one read on its printed speed 0 + 3 — this
+     * is the test that says which of the three the engine does.
+     */
+    const board = 'd4:king@lower/move-1/hero e4:pike@lower/move-3 e5:scout@lower a8:queen@upper/move-1/hero';
+    const first = giving(board, 'e4', { speed: 1 });
+    const both = first.board.withoutUnit(s('e5')).withUnit({ ...first.board.unitAt(s('e5'))!, gives: { speed: 1 } });
+
+    expect(effectiveSpeed(both.unitAt(s('e5'))!, both)).toBe(1);
+    expect(effectiveSpeed(both.unitAt(s('e4'))!, both)).toBe(4);
+  });
+
+  it('never changes what a piece gives — the fold touches speed and reach, never the banner', () => {
+    // Which is why an aura can never feed another one: nothing folded is ever
+    // read as a gift. A fold that touched `gives` would turn this red.
+    const given = giving(BOARD, 'e4', { speed: 1 });
+
+    for (const unit of boardInForce(given).units()) {
+      expect(unit.gives).toEqual(given.board.unitAt(unit.square)?.gives);
+    }
+  });
+
+  it('takes it back by dying, with nobody to take it back', () => {
+    // The upper hero strikes the Banneret; the lower hero walks one square again.
+    const given = giving('d4:king@lower/move-1/hero e4:pike@lower/move-1 f4:queen@upper/move-1/hero', 'e4', { speed: 1 });
+    const theirs = handOver(given);
+    const struck = play(theirs, attack(UPPER, 'f4', 'e4'));
+
+    expect(types(struck.events)).toContain('killed');
+    expect(effectiveSpeed(struck.match.board.unitAt(s('d4'))!, struck.match.board)).toBe(1);
+  });
+
+  it('changes when it walks: the answer follows the position', () => {
+    // The banner leaves the hero's side — d6 is no longer next to d4 — and the
+    // hero walks one square again.
+    const board = 'd4:king@lower/move-1/hero d5:pike@lower/move-1 a8:queen@upper/move-1/hero';
+    const given = giving(board, 'd5', { speed: 1 });
+    const walked = play(given, move(LOWER, 'd5', 'd6'));
+
+    expect(types(walked.events)).toContain('moved');
+    expect(effectiveSpeed(walked.match.board.unitAt(s('d4'))!, walked.match.board)).toBe(1);
+  });
+});
+
+describe('jester — the King’s Jester', () => {
+  const BOARD = 'd4:king@lower/move-1/hero e4:jester@lower a8:queen@upper/move-1/hero';
+
+  it('is one crystal a turn without him, and the number is the same everywhere', () => {
+    expect(ONE_A_TURN).toBe(1);
+    expect(crystalsGained(match(BOARD), LOWER)).toBe(1);
+  });
+
+  it('pays the turn the hero stayed put, and not the turn he walked', () => {
+    const given = giving(BOARD, 'e4', { crystalsIfHeroStayed: 1 });
+
+    // The hero walks this turn, so next turn the Jester pays nothing.
+    const walked = play(given, move(LOWER, 'd4', 'd5')).match;
+    expect(walked.sides.lower.heroMovedOn).toBe(1);
+    const after = handOver(handOver(walked));
+    expect(after.sides.lower.crystals.available).toEqual(['red', 'red']);
+
+    // He stays put this turn instead: next turn brings two crystals, one colour.
+    const still = handOver(handOver(given));
+    expect(still.sides.lower.crystals.available).toEqual(['red', 'red', 'red']);
+    expect(still.modifiers).toEqual([]);
+  });
+
+  it('does not hear a minion walk: only the hero dates his own step', () => {
+    // A pike walks, the hero stays put, and the Jester pays all the same (review
+    // 3.2, M3). Without the guard, any minion would silence a whole camp's Fool.
+    const board = 'd4:king@lower/move-1/hero e4:jester@lower h1:pike@lower/move-1 a8:queen@upper/move-1/hero';
+    const given = giving(board, 'e4', { crystalsIfHeroStayed: 1 });
+    const walked = play(given, move(LOWER, 'h1', 'h2'));
+
+    expect(types(walked.events)).toContain('moved');
+    expect(walked.match.sides.lower.heroMovedOn).toBe(0);
+    expect(crystalsGained(handOver(handOver(walked.match)), LOWER)).toBe(2);
+  });
+
+  it('is silent the turn after the hero was pushed, teleported or traded away', () => {
+    /**
+     * Any displacement counts, chosen or suffered — settled 2026-09-27. The hero
+     * teleports: he has moved, so the Jester does not pay next turn.
+     */
+    const board = 'd4:king@lower/move-1/hero e4:jester@lower a8:queen@upper/move-1/hero';
+    const holding = (id: string) => withAura(match(board, [], [id], MOVING_CARDS), 'e4', { crystalsIfHeroStayed: 1 });
+
+    const blinked = play(holding('blink'), card(LOWER, 'blink', ['d6'], ['red']));
+    expect(types(blinked.events)).toContain('teleported');
+    expect(blinked.match.sides.lower.heroMovedOn).toBe(1);
+    expect(crystalsGained(handOver(handOver(blinked.match)), LOWER)).toBe(1);
+
+    /**
+     * Pushed by the ENEMY, which is the case that matters: the upper hero on `d8`
+     * pushes the lower hero from `d4` down to `d3`. The date lands on the LOWER
+     * camp — the hero's own — and the Jester goes quiet next turn although the
+     * push happened during the enemy's hand-over.
+     */
+    const facing = 'd4:king@lower/move-1/hero e4:jester@lower d8:queen@upper/move-1/hero';
+    const theirs: Record<'lower' | 'upper', SideStart> = {
+      lower: { deck: ['d1', 'd2'] },
+      upper: { deck: ['e1', 'e2'], hand: ['push-back'] },
+    };
+    const opened = newMatch(parsePosition(facing), RULES, theirs, UPPER, MOVING_CARDS).match;
+    const ready = withAura(play(opened, consecrate(UPPER, 'red')).match, 'e4', { crystalsIfHeroStayed: 1 });
+
+    const shoved = play(ready, card(UPPER, 'push-back', ['d4'], ['red']));
+    expect(types(shoved.events)).toContain('pushed');
+    expect(shoved.match.board.unitAt(s('d3'))?.hero).toBe(true);
+    expect(shoved.match.sides.lower.heroMovedOn).toBe(1);
+    expect(shoved.match.sides.upper.heroMovedOn).toBe(0);
+    // Their turn ends, ours begins: one crystal, not two.
+    expect(crystalsGained(handOver(shoved.match), LOWER)).toBe(1);
+
+    const traded = play(holding('trade'), card(LOWER, 'trade', ['d4', 'e4'], ['red']));
+    expect(types(traded.events)).toContain('swappedPlaces');
+    expect(traded.match.sides.lower.heroMovedOn).toBe(1);
+  });
+
+  it('says how many were gained, and how many took the colour', () => {
+    const given = giving(BOARD, 'e4', { crystalsIfHeroStayed: 1 });
+    const theirs = handOver(given);
+    const back = play(theirs, endTurn(UPPER));
+
+    expect(back.events).toContainEqual({ type: 'crystalGained', side: LOWER, count: 2 });
+    const coloured = play(back.match, consecrate(LOWER, 'blue'));
+    expect(coloured.events[0]).toEqual({ type: 'consecrated', side: LOWER, color: 'blue', count: 2 });
+    expect(coloured.match.sides.lower.crystals.available).toEqual(['red', 'blue', 'blue']);
+  });
+
+  it('pays from the card it was summoned with, the turn after it lands', () => {
+    const board = 'd1:king@lower/move-1/hero a8:queen@upper/move-1/hero';
+    const held = match(board, ['red'], ['jester']);
+    const played = play(held, card(LOWER, 'jester', ['e1'], ['red', 'red'])).match;
+    expect(crystalsGained(played, LOWER)).toBe(2);
+
+    // Next turn: the two crystals it cost come back, and two more are gained —
+    // one a turn plus the Jester's, since the hero stayed put.
+    const back = roundTrip(played);
+    expect(back.sides.lower.crystals.available).toEqual(['red', 'red', 'red', 'red']);
+  });
+
+  it('pays on the first turn of all: a hero who never walked has stayed put', () => {
+    const start: Record<'lower' | 'upper', SideStart> = { lower: { deck: ['d1'] }, upper: { deck: ['e1'] } };
+    const plain = newMatch(parsePosition(BOARD), RULES, start, LOWER, CARDS).match;
+    const jester = plain.board.unitAt(s('e4'))!;
+    const given = { ...plain, board: plain.board.withoutUnit(s('e4')).withUnit({ ...jester, gives: { crystalsIfHeroStayed: 1 } }) };
+
+    expect(crystalsGained(given, LOWER)).toBe(2);
+  });
+
+  it('pays its own camp only, and stops at the cap', () => {
+    const given = giving(BOARD, 'e4', { crystalsIfHeroStayed: 1 });
+
+    expect(crystalsGained(given, UPPER)).toBe(1);
+    // Five crystals in hand, a cap of 6: one crystal fits, the Jester's does not.
+    const nearly = { ...given, sides: { ...given.sides, lower: { ...given.sides.lower, crystals: { available: ['red', 'red', 'red', 'red', 'red'], spent: [] } } } };
+    expect(crystalsGained(nearly, LOWER)).toBe(1);
+    // At the cap, nothing at all — and nothing is owed.
+    const full = { ...given, sides: { ...given.sides, lower: { ...given.sides.lower, crystals: { available: ['red', 'red', 'red', 'red', 'red', 'red'], spent: [] } } } };
+    expect(crystalsGained(full, LOWER)).toBe(0);
+  });
+
+  it('is a dated fact, so a hero that walked long ago pays nothing back', () => {
+    // The hero walked on hand-over 1. Two turns later the Jester pays again: what
+    // counts is the camp's previous hand-over, not any hand-over at all.
+    const given = giving(BOARD, 'e4', { crystalsIfHeroStayed: 1 });
+    const walked = play(given, move(LOWER, 'd4', 'd5')).match;
+    const next = handOver(handOver(walked));
+    expect(next.sides.lower.heroMovedOn).toBe(1);
+
+    const later = handOver(handOver(next));
+    expect(crystalsGained(later, LOWER)).toBe(2);
+  });
+});

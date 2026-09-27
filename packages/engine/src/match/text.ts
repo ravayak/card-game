@@ -4,6 +4,8 @@
  */
 import { type Board, SIDES, type Side, opposing, renderPosition, squareName } from '../board';
 import { ATTACK, type Action, CONSECRATE, MOVE, PLAY_CARD } from './action';
+import { CANNOT_ACT, CONTROLS_NOTHING, type Change, RANGE, UNGROUND } from '../cards';
+import { type On } from './modifier';
 import {
   ACTIVATIONS_SPENT,
   ACTIVATION_GIVEN,
@@ -44,7 +46,10 @@ import {
   RESIGNED,
   type Refusal,
   SQUARE_IS_CONTROLLED,
+  HELD,
+  MODIFIER_EXPIRED,
   SUMMONED,
+  UNIT_CANNOT_ACT,
   UNIT_IS_INERT,
   SWAPPED_PLACES,
   TELEPORTED,
@@ -75,10 +80,18 @@ export function renderMatch(match: Match): string {
         }`
       : `over — ${outcomeWords(match.over)}`;
 
+  // What holds, one line, only when something does: a match with no modifier
+  // says nothing about them (3.2).
+  const holding =
+    match.modifiers.length === 0
+      ? []
+      : [`holds: ${match.modifiers.map((one) => `${wordsFor(one.change)} on ${whatItWasOn(one.on)} until ${one.until}`).join(' · ')}`];
+
   return [
     heading,
     `position: ${renderPosition(match.board)}`,
     ...SIDES.map((side) => `${side}: ${renderSide(match.sides[side], match.board, owesColor(match, side))}`),
+    ...holding,
   ].join('\n');
 }
 
@@ -134,9 +147,9 @@ function renderEvent(event: Event): string {
     case CRYSTALS_RETURNED:
       return `${event.side} gets ${event.count} spent crystal${event.count === 1 ? '' : 's'} back`;
     case CRYSTAL_GAINED:
-      return `${event.side} gains a crystal — waiting for its colour`;
+      return `${event.side} gains ${event.count} crystal${event.count === 1 ? '' : 's'} — waiting for a colour`;
     case CONSECRATED:
-      return `${event.side} consecrates it ${event.color}`;
+      return `${event.side} consecrates ${event.count === 1 ? 'it' : `all ${event.count}`} ${event.color}`;
     case DREW:
       return `${event.side} draws ${event.card}`;
     case DECK_EMPTY:
@@ -185,7 +198,32 @@ function renderEvent(event: Event): string {
       return `${event.id} puts ${event.paid} of ${event.needed} activations towards ${squareName(event.to)} — it does not move yet`;
     case PAYMENT_LOST:
       return `${event.id} loses what it had put aside`;
+    case HELD:
+      return `${event.side} holds ${wordsFor(event.change)} until the end of hand-over ${event.until}`;
+    case MODIFIER_EXPIRED:
+      return `${wordsFor(event.change)} is over on ${whatItWasOn(event.on)}`;
   }
+}
+
+/** What a change does, in words — the same words as the glossary. */
+function wordsFor(change: Change): string {
+  switch (change.does) {
+    case RANGE:
+      return `${change.by > 0 ? '+' : ''}${change.by} range`;
+    case CONTROLS_NOTHING:
+      return 'no control at all';
+    case CANNOT_ACT:
+      return 'no action at all';
+    case UNGROUND:
+      return 'ground that goes';
+  }
+}
+
+/** What a modifier is written on: a unit, a square or a camp. */
+function whatItWasOn(on: On): string {
+  if (on.unit !== undefined) return on.unit;
+  if (on.square !== undefined) return squareName(on.square);
+  return on.side as string;
 }
 
 /** The sentence behind a refusal's name — the engine keeps the name, this keeps the words. */
@@ -219,6 +257,8 @@ function reasonFor(refusal: Refusal, action: Action): string {
       return 'nothing to attack there';
     case HERO_IS_NOT_A_TARGET:
       return 'only a hero may strike the hero — a minion puts him in check';
+    case UNIT_CANNOT_ACT:
+      return 'that unit cannot act — something holds it';
     case UNIT_IS_INERT:
       return 'that unit was summoned this turn: it neither walks nor strikes before the next one';
     case CARD_NOT_IN_HAND:

@@ -11,7 +11,7 @@
  * The engine never holds a list of cards. It is handed one, match by match,
  * the way it is handed the rules (ADR-04).
  */
-import { type Coverage } from '../board';
+import { type Coverage, type Unit } from '../board';
 import { type Spell } from './effect';
 
 export type CardId = string;
@@ -34,6 +34,12 @@ export type UnitTemplate = {
   readonly coverage?: Omit<Coverage, 'facing'>;
   readonly speed?: number;
   readonly armor?: number;
+  /**
+   * What the piece gives while it stands there — the Banneret's square of
+   * movement to its neighbours, the Jester's crystal to his camp (3.2). Read
+   * again every time the question is asked, never written on anybody.
+   */
+  readonly gives?: Unit['gives'];
 };
 
 /**

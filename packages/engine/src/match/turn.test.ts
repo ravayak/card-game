@@ -50,7 +50,7 @@ describe('a new match', () => {
     expect(match.toPlay).toBe('lower');
     expect(match.phase).toBe('consecrating');
     expect(match.over).toBeUndefined();
-    expect(events).toEqual([{ type: 'crystalGained', side: 'lower' }]);
+    expect(events).toEqual([{ type: 'crystalGained', side: 'lower', count: 1 }]);
   });
 
   it('opens with the lower camp — what the sample game of PRD 11 does', () => {
@@ -66,14 +66,14 @@ describe('a new match', () => {
       hand: [],
       deck: ['l1', 'l2', 'l3'],
       activations: 0,
-      movedThisTurn: [], inert: [], paying: [],
+      movedThisTurn: [], inert: [], paying: [], heroMovedOn: 0,
     });
     expect(match.sides.upper).toEqual({
       crystals: { available: [], spent: [] },
       hand: [],
       deck: ['u1', 'u2'],
       activations: 0,
-      movedThisTurn: [], inert: [], paying: [],
+      movedThisTurn: [], inert: [], paying: [], heroMovedOn: 0,
     });
   });
 
@@ -145,7 +145,7 @@ describe('crystals from one turn to the next — STATE BUILT BY HAND', () => {
       { type: 'turnEnded', side: 'lower' },
       { type: 'turnBegan', side: 'upper', turn: 1 },
       { type: 'crystalsReturned', side: 'upper', count: 3 },
-      { type: 'crystalGained', side: 'upper' },
+      { type: 'crystalGained', side: 'upper', count: 1 },
     ]);
   });
 

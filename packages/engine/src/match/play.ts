@@ -13,7 +13,8 @@
 import { SIDES, type Side, opposing } from '../board';
 import { type Action, ATTACK, CONSECRATE, END_TURN, MOVE, PLAY_CARD, RESIGN } from './action';
 import { attack, move } from './activation';
-import { endOfTurn, fullTurnCompleted } from './end-of-turn';
+import { endOfTurn, fullTurnCompleted, modifiersLetGo } from './end-of-turn';
+import { crystalsGained } from './in-force';
 import {
   AWAITING_CONSECRATION,
   CONSECRATED,
@@ -58,12 +59,16 @@ export function play(match: Match, action: Action): Played {
       const closed = endOfTurn(match, match.toPlay);
       if (closed.match.over !== undefined) return { match: closed.match, events: [ended, ...closed.events] };
 
+      // What has held long enough lets go — AFTER the mate has been read, so a
+      // range bonus played this turn can still mate (3.2).
+      const released = modifiersLetGo(closed.match);
+
       const next = opposing(match.toPlay);
       // One turn is both camps having played, so the number moves on when the
       // opening camp gets the move back — not at every hand-over. That is also
       // when the draw counter moves (end-of-turn.ts), and a draw hands nothing over.
-      const completed = next === match.opening ? fullTurnCompleted(closed.match) : { match: closed.match, events: [] };
-      const said = [ended, ...closed.events, ...completed.events];
+      const completed = next === match.opening ? fullTurnCompleted(released.match) : { match: released.match, events: [] };
+      const said = [ended, ...closed.events, ...released.events, ...completed.events];
       if (completed.match.over !== undefined) return { match: completed.match, events: said };
 
       const turn = next === match.opening ? match.turn + 1 : match.turn;
@@ -111,18 +116,23 @@ export function play(match: Match, action: Action): Played {
       if (match.phase !== CONSECRATING) return refused(match, action, NOTHING_TO_CONSECRATE);
       if (!match.rules.colors.includes(action.color)) return refused(match, action, UNKNOWN_COLOR);
 
-      // The crystal takes its colour, for good — then the rest of the start of
+      // The crystals take their colour, for good — then the rest of the start of
       // the turn, which was waiting on it: the draw, the check, the activations.
+      // How many there are is read off the match again (`crystalsGained`), not
+      // remembered: while a colour is owed nothing else is played, so the number
+      // is the one the start of the turn announced (3.2).
       const side = match.sides[action.by];
+      const count = crystalsGained(match, action.by);
+      const taking = Array.from({ length: count }, () => action.color);
       const consecrated = withSide(match, action.by, {
         ...side,
-        crystals: { ...side.crystals, available: [...side.crystals.available, action.color] },
+        crystals: { ...side.crystals, available: [...side.crystals.available, ...taking] },
       });
       const finished = finishTurnStart(consecrated, action.by);
 
       return {
         match: finished.match,
-        events: [{ type: CONSECRATED, side: action.by, color: action.color }, ...finished.events],
+        events: [{ type: CONSECRATED, side: action.by, color: action.color, count }, ...finished.events],
       };
     }
 

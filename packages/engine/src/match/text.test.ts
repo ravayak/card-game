@@ -76,8 +76,10 @@ describe('events, written out', () => {
       event({ type: 'turnBegan', side: 'upper', turn: 1 }),
       event({ type: 'crystalsReturned', side: 'upper', count: 3 }),
       event({ type: 'crystalsReturned', side: 'upper', count: 1 }),
-      event({ type: 'crystalGained', side: 'upper' }),
-      event({ type: 'consecrated', side: 'upper', color: 'blue' }),
+      event({ type: 'crystalGained', side: 'upper', count: 1 }),
+      event({ type: 'crystalGained', side: 'upper', count: 2 }),
+      event({ type: 'consecrated', side: 'upper', color: 'blue', count: 1 }),
+      event({ type: 'consecrated', side: 'upper', color: 'blue', count: 2 }),
       event({ type: 'drew', side: 'upper', card: 'u1' }),
       event({ type: 'deckEmpty', side: 'upper' }),
       event({ type: 'inCheck', side: 'upper' }),
@@ -103,8 +105,10 @@ describe('events, written out', () => {
       'turn 1 — upper to play',
       'upper gets 3 spent crystals back',
       'upper gets 1 spent crystal back',
-      'upper gains a crystal — waiting for its colour',
+      'upper gains 1 crystal — waiting for a colour',
+      'upper gains 2 crystals — waiting for a colour',
       'upper consecrates it blue',
+      'upper consecrates all 2 blue',
       'upper draws u1',
       'upper has nothing left to draw',
       'upper is in check',
@@ -128,7 +132,7 @@ describe('events, written out', () => {
 
   it('puts words on every reason a refusal can have', () => {
     // The engine keeps a name; this is where the name becomes a sentence. All
-    // eighteen, so that a reason added without its words shows up here.
+    // nineteen, so that a reason added without its words shows up here.
     const turn = { type: 'endTurn', by: 'red' };
     const colour = { type: 'consecrate', by: 'lower', color: 'pink' };
     const walk = { type: 'move', by: 'lower', from: squareFromName('e2'), to: squareFromName('e4') };
@@ -153,6 +157,7 @@ describe('events, written out', () => {
       event({ type: 'refused', action: spell, because: 'notEnoughCrystals' }),
       event({ type: 'refused', action: spell, because: 'badChoice' }),
       event({ type: 'refused', action: walk, because: 'unitIsInert' }),
+      event({ type: 'refused', action: walk, because: 'unitCannotAct' }),
     ]).split('\n');
 
     expect(lines).toEqual([
@@ -174,6 +179,7 @@ describe('events, written out', () => {
       'refused playCard bolt e3 by lower: those crystals do not pay for it',
       'refused playCard bolt e3 by lower: that is not a square the card allows',
       'refused move e2 e4 by lower: that unit was summoned this turn: it neither walks nor strikes before the next one',
+      'refused move e2 e4 by lower: that unit cannot act — something holds it',
     ]);
   });
 
@@ -198,6 +204,14 @@ describe('events, written out', () => {
       event({ type: 'faced', side: 'lower', id: 'archer', facing: 'e' }),
       event({ type: 'paidTowards', side: 'lower', id: 'king', to: squareFromName('e3'), paid: 1, needed: 2 }),
       event({ type: 'paymentLost', side: 'lower', id: 'king' }),
+      event({ type: 'held', side: 'lower', change: { does: 'range', by: 2 }, until: 7 }),
+      event({ type: 'held', side: 'lower', change: { does: 'range', by: -1 }, until: 7 }),
+      event({ type: 'held', side: 'lower', change: { does: 'controlsNothing' }, until: 8 }),
+      event({ type: 'held', side: 'lower', change: { does: 'cannotAct' }, until: 8 }),
+      event({ type: 'held', side: 'lower', change: { does: 'unground' }, until: 9 }),
+      event({ type: 'modifierExpired', change: { does: 'range', by: 2 }, on: { unit: 'archer' } }),
+      event({ type: 'modifierExpired', change: { does: 'unground' }, on: { square: squareFromName('d5') } }),
+      event({ type: 'modifierExpired', change: { does: 'cannotAct' }, on: { side: 'upper' } }),
     ]).split('\n');
 
     expect(lines).toEqual([
@@ -213,6 +227,14 @@ describe('events, written out', () => {
       'lower turns archer to face e',
       'king puts 1 of 2 activations towards e3 — it does not move yet',
       'king loses what it had put aside',
+      'lower holds +2 range until the end of hand-over 7',
+      'lower holds -1 range until the end of hand-over 7',
+      'lower holds no control at all until the end of hand-over 8',
+      'lower holds no action at all until the end of hand-over 8',
+      'lower holds ground that goes until the end of hand-over 9',
+      '+2 range is over on archer',
+      'ground that goes is over on d5',
+      'no action at all is over on upper',
     ]);
   });
 

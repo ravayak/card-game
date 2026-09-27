@@ -32,8 +32,14 @@ export const SWAP_PLACES = 'swapPlaces';
 export const GIVE_ACTIVATION = 'giveActivation';
 /** Turn the chosen unit towards a direction — a shooter's pivot. */
 export const FACE = 'face';
+/**
+ * Hold a change for a while, then let it go (3.2) — the Hunter's Eye, Dispel,
+ * Frost Chains, the Force Wall. What it changes is a `Change` of `modifier.ts`;
+ * the engine turns `turns` into a date.
+ */
+export const HOLD = 'hold';
 
-export const DOES = [SUMMON, GROUND, KILL, TELEPORT, PUSH, SWAP_PLACES, GIVE_ACTIVATION, FACE] as const;
+export const DOES = [SUMMON, GROUND, KILL, TELEPORT, PUSH, SWAP_PLACES, GIVE_ACTIVATION, FACE, HOLD] as const;
 export type Does = (typeof DOES)[number];
 
 /** The hero of the side playing the card — the only unit an effect may name without a choice. */
@@ -49,7 +55,37 @@ export type Effect =
   | { readonly does: typeof SWAP_PLACES; readonly a: number; readonly b: number }
   /** `count` is printed on the card: one for the Herald, and a card may say two. */
   | { readonly does: typeof GIVE_ACTIVATION; readonly to: number; readonly count: number }
-  | { readonly does: typeof FACE; readonly who: number; readonly facing: Direction };
+  | { readonly does: typeof FACE; readonly who: number; readonly facing: Direction }
+  /**
+   * `on` is the number of a choice, as everywhere else. **`turns` counts
+   * hand-overs, this one included**: `1` means "until the end of this turn",
+   * `2` "this turn and the one facing it" (settled 2026-09-26). The number is
+   * printed on the card, never in the engine (ADR-04).
+   */
+  | { readonly does: typeof HOLD; readonly change: Change; readonly on: number; readonly turns: number };
+
+/**
+ * What a modifier changes while it holds — the words of `hold`. They live here
+ * because they are **printed on a card**, and `cards/` knows nothing of turns.
+ * What a match remembers — the same change, plus a date and what it is written
+ * on — is `Modifier`, in `match/modifier.ts`.
+ */
+export const RANGE = 'range';
+/** It holds nothing any more, whatever its card prints — the Mage's Dispel. */
+export const CONTROLS_NOTHING = 'controlsNothing';
+/** It may neither walk nor strike — Frost Chains. It still holds its squares. */
+export const CANNOT_ACT = 'cannotAct';
+/** The ground goes: the Force Wall stops walling once its turns are up. */
+export const UNGROUND = 'unground';
+
+export const CHANGES = Object.freeze([RANGE, CONTROLS_NOTHING, CANNOT_ACT, UNGROUND] as const);
+export type ChangeType = (typeof CHANGES)[number];
+
+export type Change =
+  | { readonly does: typeof RANGE; readonly by: number }
+  | { readonly does: typeof CONTROLS_NOTHING }
+  | { readonly does: typeof CANNOT_ACT }
+  | { readonly does: typeof UNGROUND };
 
 /**
  * The terrain a card puts down, as printed. Whom it bars is said with the

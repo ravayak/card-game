@@ -11,7 +11,8 @@
  */
 import { type Direction, type Side, type Square } from '../board';
 import { type Action } from './action';
-import { type CardId } from '../cards';
+import { type CardId, type Change } from '../cards';
+import { type On } from './modifier';
 import { CHECKMATE, HERO_DIED, type Reason } from './match';
 import { type Color } from './rules';
 
@@ -47,6 +48,8 @@ export const NOTHING_TO_ATTACK = 'nothingToAttack';
 export const HERO_IS_NOT_A_TARGET = 'heroIsNotATarget';
 /** A creature summoned this turn: it neither walks nor strikes before the next one (PRD 7.1). */
 export const UNIT_IS_INERT = 'unitIsInert';
+/** Frost Chains: that unit may neither walk nor strike this turn (3.2). */
+export const UNIT_CANNOT_ACT = 'unitCannotAct';
 /** That card is not in the camp's hand — or the list handed in does not know it. */
 export const CARD_NOT_IN_HAND = 'cardNotInHand';
 /** The crystals offered do not pay the card, or the camp does not hold them (ADR-17). */
@@ -69,6 +72,7 @@ export const REFUSALS = Object.freeze([
   NOTHING_TO_ATTACK,
   HERO_IS_NOT_A_TARGET,
   UNIT_IS_INERT,
+  UNIT_CANNOT_ACT,
   CARD_NOT_IN_HAND,
   NOT_ENOUGH_CRYSTALS,
   BAD_CHOICE,
@@ -106,6 +110,10 @@ export const INITIATIVE = 'initiative';
 export const CORNERED = 'cornered';
 /** That camp's clock ran out (2.7). The reason shares the word. */
 export const TIMED_OUT = 'timedOut';
+/** A change now holds, until the turn it names (3.2). */
+export const HELD = 'held';
+/** A change has let go — read after the mate, so a range bonus can still mate. */
+export const MODIFIER_EXPIRED = 'modifierExpired';
 /** Activations set aside towards a square too dear to reach this turn (2.9). */
 export const PAID_TOWARDS = 'paidTowards';
 /** What was set aside is lost: another square was aimed at, or that one was taken. */
@@ -162,6 +170,8 @@ export const EVENTS = Object.freeze([
   FACED,
   PAID_TOWARDS,
   PAYMENT_LOST,
+  HELD,
+  MODIFIER_EXPIRED,
 ] as const);
 export type EventType = (typeof EVENTS)[number];
 
@@ -174,8 +184,14 @@ export type Event =
   | { readonly type: typeof REFUSED; readonly action: Action; readonly because: Refusal }
   /** How many came back — only said when some did. */
   | { readonly type: typeof CRYSTALS_RETURNED; readonly side: Side; readonly count: number }
-  | { readonly type: typeof CRYSTAL_GAINED; readonly side: Side }
-  | { readonly type: typeof CONSECRATED; readonly side: Side; readonly color: Color }
+  /**
+   * How many crystals the camp gained: one, plus what its pieces give (the
+   * Jester). They take **one** colour, chosen once — a camp gains its crystals
+   * together and consecrates them together (3.2).
+   */
+  | { readonly type: typeof CRYSTAL_GAINED; readonly side: Side; readonly count: number }
+  /** `count` is how many crystals took that colour: the Jester's gift takes the same one. */
+  | { readonly type: typeof CONSECRATED; readonly side: Side; readonly color: Color; readonly count: number }
   | { readonly type: typeof DREW; readonly side: Side; readonly card: CardId }
   /** Nothing left to draw. No penalty (PRD 7.3) — but it is said, never silent. */
   | { readonly type: typeof DECK_EMPTY; readonly side: Side }
@@ -253,4 +269,6 @@ export type Event =
       readonly paid: number;
       readonly needed: number;
     }
-  | { readonly type: typeof PAYMENT_LOST; readonly side: Side; readonly id: string };
+  | { readonly type: typeof PAYMENT_LOST; readonly side: Side; readonly id: string }
+  | { readonly type: typeof HELD; readonly side: Side; readonly change: Change; readonly until: number }
+  | { readonly type: typeof MODIFIER_EXPIRED; readonly change: Change; readonly on: On };

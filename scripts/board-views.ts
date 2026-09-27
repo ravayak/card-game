@@ -384,10 +384,13 @@ const DEMO_DECKS: Readonly<Record<Side, readonly string[]>> = {
   [UPPER]: ['card-7', 'card-8', 'card-9', 'card-10', 'card-11', 'card-12'],
 };
 const DEMO_START = {
-  [LOWER]: { deck: DEMO_DECKS[LOWER] },
+  // The lower camp holds `hunters-eye` from the start: a card that lasts can
+  // only be shown holding AND letting go, which takes a whole hand-over, and a
+  // card drawn on the second turn could never be played in one command (3.2).
+  [LOWER]: { deck: DEMO_DECKS[LOWER], hand: ['hunters-eye'] },
   [UPPER]: { deck: DEMO_DECKS[UPPER] },
 };
-/** Five cards to deploy with, priced by colour on the one scale (ADR-17) — made up, like everything above. */
+/** Cards to deploy with, priced by colour on the one scale (ADR-17) — made up, like everything above. */
 const DEMO_CARDS: readonly Card[] = [
   { id: 'pikeman', cost: { [GENERIC]: 2 }, unit: { coverage: { shape: 'cross', range: 1 }, speed: 1 } },
   { id: 'archer', cost: { [GENERIC]: 3 }, unit: { coverage: { shape: 'ray', range: 4 }, speed: 1 } },
@@ -402,6 +405,17 @@ const DEMO_CARDS: readonly Card[] = [
     spell: {
       choices: [{ what: 'unit', whose: 'enemy', role: 'minion', range: 4 }],
       effects: [{ does: 'kill', what: 0 }],
+    },
+  },
+  // One card that lasts, to show what holds and what lets go: until the end of
+  // the turn, a friendly unit reaches two squares further (3.2). One crystal,
+  // like `bolt` and for the same reason: a first turn brings exactly one.
+  {
+    id: 'hunters-eye',
+    cost: { [GENERIC]: 1 },
+    spell: {
+      choices: [{ what: 'unit', whose: 'friend' }],
+      effects: [{ does: 'hold', change: { does: 'range', by: 2 }, on: 0, turns: 1 }],
     },
   },
 ];

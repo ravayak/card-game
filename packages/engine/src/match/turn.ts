@@ -32,6 +32,7 @@ import {
   sideState,
   standing,
 } from './match';
+import { crystalsGained } from './in-force';
 import { type Rules, assertRules } from './rules';
 
 export type Played = { readonly match: Match; readonly events: readonly Event[] };
@@ -68,6 +69,7 @@ export function newMatch(
     },
     rules,
     cards,
+    modifiers: [],
   };
 
   return beginTurn(match, opening);
@@ -85,13 +87,15 @@ export function beginTurn(match: Match, side: Side): Played {
   };
   if (returned > 0) events.push({ type: CRYSTALS_RETURNED, side, count: returned });
 
-  const gains = crystals.available.length < match.rules.crystalCap;
-  if (gains) events.push({ type: CRYSTAL_GAINED, side });
-
   const afterReturn = withSide(match, side, { ...before, crystals });
 
+  // One a turn, plus what the camp's pieces give it — the Jester (3.2). Read
+  // off the match, never stored: `consecrate` reads the same number again.
+  const gained = crystalsGained(afterReturn, side);
+  if (gained > 0) events.push({ type: CRYSTAL_GAINED, side, count: gained });
+
   // The phase alone says a colour is owed — nothing on the camp repeats it.
-  if (gains) {
+  if (gained > 0) {
     return { match: { ...afterReturn, phase: CONSECRATING }, events };
   }
   const finished = finishTurnStart(afterReturn, side);

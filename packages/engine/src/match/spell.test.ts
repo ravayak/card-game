@@ -163,6 +163,15 @@ const CARDS: readonly Card[] = [
     cost: { [GENERIC]: 1 },
     spell: { choices: [{ what: 'square', must: ['empty'] }], effects: [{ does: 'kill', what: 0 }] },
   },
+  // Œil du chasseur — a change that holds: +2 of range until the end of the turn.
+  {
+    id: 'hunters-eye',
+    cost: { [GENERIC]: 2 },
+    spell: {
+      choices: [{ what: 'unit', whose: 'friend' }],
+      effects: [{ does: 'hold', change: { does: 'range', by: 2 }, on: 0, turns: 1 }],
+    },
+  },
   // A coloured card, to show a colour being paid.
   {
     id: 'rite',
@@ -199,7 +208,7 @@ const holding = (id: string, position = BOARD, crystals: string[] = []) => {
 };
 
 describe('the words a card acts with', () => {
-  it('are these eight, and no others', () => {
+  it('are these nine, and no others', () => {
     // Written in clear: a word lost from the list turns this red.
     expect([...DOES]).toEqual([
       'summon',
@@ -210,7 +219,18 @@ describe('the words a card acts with', () => {
       'swapPlaces',
       'giveActivation',
       'face',
+      'hold',
     ]);
+  });
+
+  it('plays the ninth, and the match remembers it', () => {
+    // `hold` is the one word whose mark is not on the board: it puts a line on
+    // the match. Played here so the card above is not dead data (review 3.2, m6).
+    const match = holding('hunters-eye', BOARD, ['red']);
+    const played = play(match, card(LOWER, 'hunters-eye', ['c4'], ['red', 'red']));
+
+    expect(types(played.events)).toEqual(['cardPlayed', 'crystalsSpent', 'held']);
+    expect(played.match.modifiers).toEqual([{ change: { does: 'range', by: 2 }, on: { unit: 'guard' }, until: 1 }]);
   });
 
   it('are each employed by a card of the test — none is decoration', () => {

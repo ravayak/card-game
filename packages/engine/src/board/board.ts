@@ -122,6 +122,21 @@ export type Unit = {
   readonly square: Square;
   readonly coverage?: Coverage;
   readonly speed?: number;
+  /**
+   * What it gives, for as long as it stands there (3.2). An aura: nothing is
+   * ever written on anybody, it is read from here every time the question is
+   * asked — so it goes on its own when the piece dies.
+   *
+   * `speed`: to the friendly units **standing next to it** — the Banneret's `+1`
+   * of movement. `crystalsIfHeroStayed`: to its camp when its turn starts, and
+   * only if its hero did not walk in the turn before — the Jester's `+1`.
+   *
+   * **The notation does not write it** (`board/notation.ts`): a board carrying
+   * an aura renders without it, so a summoned Banneret does not survive being
+   * written out and read back. Nothing in the engine goes through the notation
+   * to play, and the screen of Epic 4 will need the word before it matters.
+   */
+  readonly gives?: { readonly speed?: number; readonly crystalsIfHeroStayed?: number };
   /** Blows it can still take before dying (PRD 6.1). Absent means none. */
   readonly armor?: number;
   readonly hero?: boolean;

@@ -549,7 +549,7 @@ describe('the play view', () => {
         '',
         'before: turn 1 — lower to play, consecrating',
         'position: e1:king@lower/move-1/hero c3:pike@lower/cross:1/move-2 c4:orc@upper e8:queen@upper/move-1/hero',
-        'lower: crystals none + one to consecrate · hand 0 · deck 6 · activations 0',
+        'lower: crystals none + one to consecrate · hand 1 · deck 6 · activations 0',
         'upper: crystals none · hand 0 · deck 6 · activations 0',
         '',
         '> consecrate:white',
@@ -562,10 +562,26 @@ describe('the play view', () => {
         '',
         'after: turn 1 — lower to play',
         'position: e1:king@lower/move-1/hero c3:pike@lower/cross:1/move-2 e8:queen@upper/move-1/hero',
-        'lower: crystals white · hand 1 · deck 5 · activations 0',
+        'lower: crystals white · hand 2 · deck 5 · activations 0',
         'upper: crystals none · hand 0 · deck 6 · activations 0',
       ].join('\n'),
     );
+  });
+
+  it('shows a card that lasts: held when it is played, over when the turn ends', () => {
+    // The lower camp holds `hunters-eye` from the start (a card drawn on the
+    // second turn could never be played in one command). The archer reaches four
+    // squares; while the card holds it reaches six, and `holds:` says until when.
+    const position = 'e1:king@lower/move-1/hero e8:queen@upper/move-1/hero h2:archer@lower/ray:4:n';
+    const holding = draw('play', ['lower', 'consecrate:white,playCard:hunters-eye:h2', position]).split('\n');
+
+    expect(holding).toContain('lower holds +2 range until the end of hand-over 1');
+    expect(holding).toContain('holds: +2 range on archer until 1');
+
+    // The turn ends and it is over — after the mate has been read, never before.
+    const gone = draw('play', ['lower', 'consecrate:white,playCard:hunters-eye:h2,endTurn', position]).split('\n');
+    expect(gone).toContain('+2 range is over on archer');
+    expect(gone.filter((line) => line.startsWith('holds:'))).toEqual([]);
   });
 
   it('refuses a second action in the same turn — one activation is the whole turn', () => {
@@ -585,7 +601,7 @@ describe('the play view', () => {
         '',
         'before: turn 1 — lower to play, consecrating',
         'position: e1:king@lower/move-1/hero h2:archer@lower/ray:4:n f5:melee@lower/star:1 h5:hero@upper/move-1/hero',
-        'lower: crystals none + one to consecrate · hand 0 · deck 6 · activations 0',
+        'lower: crystals none + one to consecrate · hand 1 · deck 6 · activations 0',
         'upper: crystals none · hand 0 · deck 6 · activations 0',
         '',
         '> consecrate:white',
@@ -599,7 +615,7 @@ describe('the play view', () => {
         '',
         'after: over — lower wins by checkmate',
         'position: e1:king@lower/move-1/hero h2:archer@lower/ray:4:n f5:melee@lower/star:1 h5:hero@upper/move-1/hero',
-        'lower: crystals white · hand 1 · deck 5 · activations 1',
+        'lower: crystals white · hand 2 · deck 5 · activations 1',
         'upper: crystals none · hand 0 · deck 6 · activations 0',
       ].join('\n'),
     );
@@ -720,7 +736,7 @@ describe('the setup view', () => {
         'upper: spends 7 of 18 generic crystals · keeps in hand nothing · puts back nothing',
         '',
         'upper opens — kept 11 generic crystals against 7',
-        'upper gains a crystal — waiting for its colour',
+        'upper gains 1 crystal — waiting for a colour',
         '',
         'turn 1 — upper to play, consecrating',
         'position: b1:archer-1@lower/ray:4:n/move-1 d1:hero-lower@lower/move-1/hero b2:scout-1@lower/cross:1/move-3 c2:pikeman-1@lower/cross:1/move-1 e2:pikeman-2@lower/cross:1/move-1 d7:pikeman-3@upper/cross:1/move-1 f7:ogre-1@upper/star:1/armor-1 e8:hero-upper@upper/move-1/hero',

@@ -103,7 +103,7 @@ describe('consecrating', () => {
 
     expect(match.sides.lower.crystals.available).toEqual(['red', 'blue']);
     expect(match.phase).toBe('free');
-    expect(events[0]).toEqual({ type: 'consecrated', side: 'lower', color: 'blue' });
+    expect(events[0]).toEqual({ type: 'consecrated', side: 'lower', count: 1, color: 'blue' });
   });
 
   it('is for the camp whose move it is', () => {
@@ -316,7 +316,7 @@ describe('the names the engine hands out', () => {
     expect([...ACTIONS]).toEqual(['endTurn', 'resign', 'consecrate', 'move', 'attack', 'playCard', 'timeout']);
   });
 
-  it('can say exactly these thirty-two things', () => {
+  it('can say exactly these thirty-four things', () => {
     expect([...EVENTS]).toEqual([
       'turnEnded',
       'turnBegan',
@@ -350,10 +350,12 @@ describe('the names the engine hands out', () => {
       'faced',
       'paidTowards',
       'paymentLost',
+      'held',
+      'modifierExpired',
     ]);
   });
 
-  it('refuses for exactly these eighteen reasons', () => {
+  it('refuses for exactly these nineteen reasons', () => {
     expect([...REFUSALS]).toEqual([
       'matchIsOver',
       'notYourTurn',
@@ -370,6 +372,7 @@ describe('the names the engine hands out', () => {
       'nothingToAttack',
       'heroIsNotATarget',
       'unitIsInert',
+      'unitCannotAct',
       'cardNotInHand',
       'notEnoughCrystals',
       'badChoice',

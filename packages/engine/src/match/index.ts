@@ -16,6 +16,11 @@ export {
   SWAPPED_PLACES,
   TELEPORTED,
   UNIT_IS_INERT,
+  UNIT_CANNOT_ACT,
+  HELD,
+  MODIFIER_EXPIRED,
+  PAID_TOWARDS,
+  PAYMENT_LOST,
   AWAITING_CONSECRATION,
   CONSECRATED,
   CORNERED,
@@ -55,6 +60,12 @@ export {
 export {
   CHECKMATE,
   CONSECRATING,
+  HAND_OVERS_IN_A_TURN,
+  NEVER_MOVED,
+  type Paying,
+  handOversTaken,
+  paidTowards,
+  standing,
   NO_ATTACK,
   NO_ATTACK_YET,
   TIMEOUT,
@@ -74,10 +85,13 @@ export {
   type SideStart,
   type SideState,
 } from './match';
+export { type Modifier, type On, carries, modifiersOn } from './modifier';
+export { ONE_A_TURN, boardInForce, crystalsGained, effectiveSpeed, frozen } from './in-force';
 export { play } from './play';
 export { crystalsFor } from './spell';
 export { type Color, type Rules, assertRules } from './rules';
 export { renderEvents, renderMatch } from './text';
 export { type Deployment, type PlacedCard, setup } from './setup';
 export { type Played, newMatch } from './turn';
+export { modifiersLetGo } from './end-of-turn';
 export { withRules } from './with-rules';
