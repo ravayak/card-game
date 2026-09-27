@@ -587,6 +587,10 @@ Reprenons l'exemple. Tour 4, tu as consacré 2 blancs et 2 noirs. Tour 5 :
 
 C'est la même courbe que sans les couleurs ; ce qui s'ajoute, c'est que chaque cristal en porte une.
 
+> **Et si une carte fait gagner deux cristaux ? Ils prennent la même couleur — ACTÉ le 2026-09-27, à l'implémentation de la story 3.2.** Le **Fou du Roi** *(`Docs/cartes-communes.md`)* donne un cristal de plus les tours où le héros n'a pas bougé. On gagne alors **deux** cristaux, et **une seule couleur est choisie, pour les deux**. Un camp gagne ses cristaux ensemble et les consacre ensemble : une consécration par tour, jamais deux.
+>
+> Pourquoi c'est ce choix-là. « Où en est le tour » est dit par **une seule chose**, la phase *(« un cristal attend sa couleur »)* — et rien ne compte combien en attendent, décidé à la relecture de la story 2.2 : deux champs pour un fait, c'est un champ qui peut se tromper. Laisser choisir deux couleurs demanderait ce compte. **Si tu veux pouvoir répartir, dis-le : c'est un champ de plus sur le camp, et le moteur suivra.**
+
 - **Zéro hasard sur les ressources.** Pas de terrains à piocher, donc ni main pleine de cartes injouables, ni tour où l'on ne tire que des ressources. Tout est décision.
 - **L'engagement devient un arc de partie.** On commence généraliste, on se spécialise sous la pression.
 - **La répartition adverse est visible** et trahit un plan. C'est un axe de lecture et de bluff.
@@ -617,6 +621,7 @@ Une troisième couleur ne s'interdit pas, elle **s'auto-limite** : 3 ou 4 crista
 - **ACTÉ le 2026-09-19, corrigé le 2026-09-26** — **Un déplacement va jusqu'à la vitesse de l'unité, pour une activation** — deux cases ou une, même prix. **Le prix d'une case se paie en la QUITTANT**, pas en y entrant : **la boue retient celui qui y est entré**. Jamais un chemin de plusieurs cases sur une activation — ce serait le sprint.
 - **ACTÉ le 2026-09-26 — une case trop chère se paie sur plusieurs tours**, et l'unité ne bouge **que lorsque le prix est payé en entier**. Le héros, qui a 1 point et 1 activation, **entre** dans un marais *(coût 2)* normalement ; pour **en sortir** il dépense son activation *(rien ne bouge)*, et il ne sort qu'au tour suivant. **Il perd un tour dans la boue**, et l'adversaire joue deux tours pendant ce temps. Ce qui est mis de côté est **perdu** s'il vise une autre case, ou si celle-là se fait prendre.
 - **ACTÉ le 2026-09-26 — un héros qui ne peut pas quitter sa case à son tour, et qui est en échec, est mat.** Embourbé et menacé, il n'a nulle part où aller, même si des cases libres l'entourent.
+- **ACTÉ le 2026-09-27 — et peu importe *pourquoi* il ne peut pas partir.** « Il ne peut pas quitter sa case » est **une** question, et elle a plusieurs causes : le prix de la case *(la boue)*, et une carte qui le retient — les **Chaînes de givre** du Mage *(`Docs/classes.md`)*, qui empêchent une unité d'être activée. Un héros gelé et en échec est **mat**, comme un héros embourbé et en échec. Sinon la même position donnerait deux issues différentes selon la cause, et le défenseur gagnerait un tour entier pour s'en sortir — ce que la lecture du mat lui refuse *(ADR-11 : le défenseur est passif)*.
 - **ACTÉ le 2026-09-19** — **Personne ne bouge en tuant** (§4.1). L'attaquant reste où il est, la cible disparaît — ou perd un point d'armure (§6.1).
 
 **Pourquoi ce point est décisif.** Si le déplacement du héros était gratuit, fuir ne coûterait rien et le mat n'arriverait jamais — le héros danserait indéfiniment pendant que ses minions travaillent. Avec un budget commun, fuir te coûte **tout ton tour** — c'est une action, et un tour n'en a qu'une *(depuis le 2026-09-26)*. Être traqué doit faire mal.

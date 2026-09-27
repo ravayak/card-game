@@ -892,7 +892,7 @@ Sept actions existent, et c'est le moteur qui les nomme :
 | `resign` | abandonne : l'autre camp gagne | jamais — n'importe quel camp, à tout moment |
 | `timeout` | **la pendule de ce camp est tombée à zéro** : l'autre camp gagne. Ce n'est pas le joueur qui la joue, c'est l'écran ou le serveur qui tient la pendule — le moteur ne compte pas le temps | jamais — à tout moment, comme `resign` |
 
-**Une carte jouée, de bout en bout.** La commande joue avec cinq créatures factices et **un sort**, `bolt` — *« tue un minion ennemi à quatre cases, à travers tout »*, un cristal. Il est sur le dessus du deck du bas, donc dans sa main dès la première pioche :
+**Une carte jouée, de bout en bout.** La commande joue avec cinq créatures factices et **deux sorts**. Le premier, `bolt` — *« tue un minion ennemi à quatre cases, à travers tout »*, un cristal — est sur le dessus du deck du bas, donc dans sa main dès la première pioche :
 
 ```bash
 npm run show-board play lower consecrate:white,playCard:bolt:d2 "e1:king@lower/move-1/hero e8:queen@upper/move-1/hero d2:orc@upper"
@@ -907,9 +907,63 @@ bolt kills orc on d2
 
 **Trois lignes pour une carte** : elle quitte la main, elle est payée, elle fait ce qu'elle dit. Le sort n'existe nulle part dans le code du moteur — il est écrit en données, et c'est tout l'objet de l'Epic 3.
 
+**Une carte qui dure.** `hunters-eye` — *« jusqu'à la fin du tour, une de tes unités tire deux cases plus loin »* — est dans la main du camp bas **dès le départ** : une carte piochée au deuxième tour ne pourrait jamais être jouée en une seule commande. L'archer de `h2` tire quatre cases ; le temps que la carte tienne, il en tire six.
+
+```bash
+npm run show-board play lower consecrate:white,playCard:hunters-eye:h2 "e1:king@lower/move-1/hero e8:queen@upper/move-1/hero h2:archer@lower/ray:4:n"
+```
+
+```
+> playCard:hunters-eye:h2
+lower plays hunters-eye
+lower pays white
+lower holds +2 range until the end of hand-over 1
+
+after: turn 1 — lower to play
+position: e1:king@lower/move-1/hero h2:archer@lower/ray:4:n e8:queen@upper/move-1/hero
+lower: crystals none (spent white) · hand 1 · deck 5 · activations 1
+upper: crystals none · hand 0 · deck 6 · activations 0
+holds: +2 range on archer until 1
+```
+
+**La dernière ligne, `holds:`, est nouvelle** : elle dit ce qui tient, sur quoi, et jusqu'à quand. « Jusqu'à 1 » est une **prise de main**, pas un tour plein : la première du camp bas. Elle n'apparaît que quand quelque chose tient.
+
+Et la même commande avec `endTurn` à la fin montre la carte s'en aller, **après** que le mat a été lu — c'est ce qui permet à un bonus de portée de mater le tour où il est joué :
+
+```
+> endTurn
+lower ended their turn
++2 range is over on archer
+turn 1 — upper to play
+upper gains 1 crystal — waiting for a colour
+```
+
+**Rien n'a été écrit sur l'archer.** La position, elle, n'a pas changé d'une lettre : le moteur retient une ligne à part — *« +2 de portée, sur cette unité, jusqu'à la fin de la prise de main 1 »* — et la lit quand on lui demande ce que l'archer atteint. C'est pour ça que sa portée imprimée est intacte quand la carte s'en va.
+
+**Les deux cases de plus ne se voient pas dans cette sortie** — `play` montre les événements et l'état des camps, pas les cases atteintes. C'est `coverage` qui les montre, et à la main : quatre cases sans la carte, six avec.
+
+```bash
+npm run show-board coverage h2 ray:4:n "e1:king@lower/move-1/hero e8:queen@upper/move-1/hero h2:archer@lower/ray:4:n"
+npm run show-board coverage h2 ray:6:n "e1:king@lower/move-1/hero e8:queen@upper/move-1/hero h2:archer@lower/ray:4:n"
+```
+
+```
+ 8   .  .  .  .  u  .  .  .          8   .  .  .  .  u  .  .  ×
+ 7   .  .  .  .  .  .  .  .          7   .  .  .  .  .  .  .  ×
+ 6   .  .  .  .  .  .  .  ×          6   .  .  .  .  .  .  .  ×
+ 5   .  .  .  .  .  .  .  ×          5   .  .  .  .  .  .  .  ×
+ 4   .  .  .  .  .  .  .  ×          4   .  .  .  .  .  .  .  ×
+ 3   .  .  .  .  .  .  .  ×          3   .  .  .  .  .  .  .  ×
+ 2   .  .  .  .  .  .  .  ⊙          2   .  .  .  .  .  .  .  ⊙
+ 1   .  .  .  .  u  .  .  .          1   .  .  .  .  u  .  .  .
+        ray:4:n — quatre cases              ray:6:n — six, jusqu'au bout
+```
+
+*(Les deux affichages sont côte à côte ici pour la lecture ; chaque commande en sort un, avec sa légende.)*
+
 Les règles du jeu qui s'y lisent : **une unité ne se déplace qu'une fois par tour** ; **cinquante tours pleins sans qu'aucune unité n'en attaque une autre, et la partie est nulle** — `over — draw by noAttack`, le compte s'affiche dans l'en-tête dès le premier tour calme ; **une case contrôlée est un mur pour le héros, pas pour un minion** ; **une unité frappe là où elle contrôle, le héros frappe ce qui est à côté de lui** ; **un minion met le héros en échec, il ne le tue pas — seuls les héros se tuent**, et la partie s'arrête là.
 
-Les réglages — les couleurs, le plafond de cristaux, le nombre d'activations, la pioche, la vitesse du héros, le nombre de tours sans attaque avant la nulle… — sont **ceux de `packages/rules/default.json`**, le fichier qui porte les chiffres du PRD : `white`, `black`, `green` · 10 · **1** · 1 · 1 · 50. Le moteur ne les connaît pas, la commande les lui donne (ADR-04) ; pour jouer avec d'autres chiffres, on change le fichier. Les decks sont des cartes factices, sauf une : le deck du bas commence par **`bolt`**, un sort, puis `card-2` à `card-6` ; celui du haut va de `card-7` à `card-12`.
+Les réglages — les couleurs, le plafond de cristaux, le nombre d'activations, la pioche, la vitesse du héros, le nombre de tours sans attaque avant la nulle… — sont **ceux de `packages/rules/default.json`**, le fichier qui porte les chiffres du PRD : `white`, `black`, `green` · 10 · **1** · 1 · 1 · 50. Le moteur ne les connaît pas, la commande les lui donne (ADR-04) ; pour jouer avec d'autres chiffres, on change le fichier. Les decks sont des cartes factices, sauf une : le deck du bas commence par **`bolt`**, un sort, puis `card-2` à `card-6` ; celui du haut va de `card-7` à `card-12`. Et le camp bas a **`hunters-eye` en main** avant le premier tour — d'où le `hand 1` de la ligne `before:`.
 
 ```bash
 npm run show-board play lower consecrate:white,attack:c3:c4 "e1:king@lower/move-1/hero e8:queen@upper/move-1/hero c3:pike@lower/cross:1/move-2 c4:orc@upper"
@@ -922,7 +976,7 @@ play — what happens when lower plays consecrate:white,attack:c3:c4, on a match
 
 before: turn 1 — lower to play, consecrating
 position: e1:king@lower/move-1/hero c3:pike@lower/cross:1/move-2 c4:orc@upper e8:queen@upper/move-1/hero
-lower: crystals none + one to consecrate · hand 0 · deck 6 · activations 0
+lower: crystals none + one to consecrate · hand 1 · deck 6 · activations 0
 upper: crystals none · hand 0 · deck 6 · activations 0
 
 > consecrate:white
@@ -935,7 +989,7 @@ lower spends 1 activation — 0 left
 
 after: turn 1 — lower to play
 position: e1:king@lower/move-1/hero c3:pike@lower/cross:1/move-2 e8:queen@upper/move-1/hero
-lower: crystals white · hand 1 · deck 5 · activations 0
+lower: crystals white · hand 2 · deck 5 · activations 0
 upper: crystals none · hand 0 · deck 6 · activations 0
 ```
 
@@ -985,7 +1039,7 @@ play — what happens when lower plays endTurn, on a match about to start
 
 before: turn 1 — lower to play, consecrating
 position: e1:king@lower/move-1/hero e8:queen@upper/move-1/hero
-lower: crystals none + one to consecrate · hand 0 · deck 6 · activations 0
+lower: crystals none + one to consecrate · hand 1 · deck 6 · activations 0
 upper: crystals none · hand 0 · deck 6 · activations 0
 
 > endTurn
@@ -993,7 +1047,7 @@ refused endTurn by lower: lower still has a crystal to consecrate
 
 after: turn 1 — lower to play, consecrating
 position: e1:king@lower/move-1/hero e8:queen@upper/move-1/hero
-lower: crystals none + one to consecrate · hand 0 · deck 6 · activations 0
+lower: crystals none + one to consecrate · hand 1 · deck 6 · activations 0
 upper: crystals none · hand 0 · deck 6 · activations 0
 ```
 
@@ -1014,7 +1068,7 @@ play — what happens when lower plays consecrate:white,endTurn, on a match abou
 
 before: turn 1 — lower to play, consecrating
 position: e1:king@lower/move-1/hero h2:archer@lower/ray:4:n f5:melee@lower/star:1 h5:hero@upper/move-1/hero
-lower: crystals none + one to consecrate · hand 0 · deck 6 · activations 0
+lower: crystals none + one to consecrate · hand 1 · deck 6 · activations 0
 upper: crystals none · hand 0 · deck 6 · activations 0
 
 > consecrate:white
@@ -1028,7 +1082,7 @@ over — lower wins by checkmate
 
 after: over — lower wins by checkmate
 position: e1:king@lower/move-1/hero h2:archer@lower/ray:4:n f5:melee@lower/star:1 h5:hero@upper/move-1/hero
-lower: crystals white · hand 1 · deck 5 · activations 1
+lower: crystals white · hand 2 · deck 5 · activations 1
 upper: crystals none · hand 0 · deck 6 · activations 0
 ```
 
@@ -1381,7 +1435,7 @@ lower: spends 11 of 18 generic crystals · keeps in hand pavise · puts back car
 upper: spends 7 of 18 generic crystals · keeps in hand nothing · puts back nothing
 
 upper opens — kept 11 generic crystals against 7
-upper gains a crystal — waiting for its colour
+upper gains 1 crystal — waiting for a colour
 
 turn 1 — upper to play, consecrating
 position: b1:archer-1@lower/ray:4:n/move-1 d1:hero-lower@lower/move-1/hero b2:scout-1@lower/cross:1/move-3 c2:pikeman-1@lower/cross:1/move-1 e2:pikeman-2@lower/cross:1/move-1 d7:pikeman-3@upper/cross:1/move-1 f7:ogre-1@upper/star:1/armor-1 e8:hero-upper@upper/move-1/hero

@@ -44,7 +44,9 @@ Valeurs de départ : **20 cartes**, **2 exemplaires maximum** par sort. Main de 
 Ces deux-là sont **actés** dans le PRD, et aucune carte de ce fichier ne les franchit — je l'ai vérifié carte par carte :
 
 - **L'armure totale est plafonnée à 2**, toutes sources confondues (PRD §6.2). Au-delà, on empile et les points de vie reviennent par la fenêtre. *Bois dur*, *Symbiose* et *Gardien du bosquet* s'y arrêtent.
-- **La portée maximale d'un rayon est de 4 cases** (PRD §4.1). Une carte qui donne de la portée ne fait jamais dépasser ce plafond — ni *Croissance*, ni *Saison*, ni *Ramure*, ni *Œil du chasseur*, ni *Pacte*.
+- **La portée maximale d'un rayon est de 4 cases** (PRD §4.1) — et ce plafond porte sur ce qu'une **carte imprime**, vérifié au moment de l'installation. *Croissance*, *Saison*, *Ramure*, *Œil du chasseur* et *Pacte* impriment toutes une portée sous le plafond.
+
+  > ⚠️ **Corrigé le 2026-09-27, à l'implémentation de la story 3.2.** Cette ligne disait *« une carte qui donne de la portée ne fait jamais dépasser ce plafond »*. C'est faux dans le moteur, et volontairement : un **bonus** de portée s'ajoute par-dessus, comme le `+1` d'une colline. Un archer à 4 cases, sur une colline, avec l'Œil du chasseur, tire **7 cases** — ce qui est déjà le cas d'un archer sur une colline, qui tire 5. Le plafond borne l'impression d'une carte, pas la somme du terrain et des cartes jouées. **Si ce n'est pas ce que tu veux, c'est une décision de conception à prendre, et le moteur suivra.**
 
 ---
 
@@ -86,8 +88,8 @@ Corollaire pour les cartes cachées : **une carte jouée depuis la main peut co�
 | Sort · `id` | Coût | Effet |
 |---|---|---|
 | **Dissipation** `dispel` | 2 | Annule le contrôle d'une unité ennemie jusqu'à la fin de ton tour |
-| **Mur de force** `force-wall` | 2 | Une case vide adjacente à une de tes unités devient **infranchissable et opaque** pendant **deux prises de main** — ton tour et celui d'en face *(ACTÉ le 2026-09-26 : « 2 tours » se lit ainsi, et pas « deux tours pleins », qui en ferait quatre)* : personne n'y entre, aucun rayon ne la traverse. **Le Mage seul traverse les siens** *(trait de classe, PRD §5.1)* |
-| **Chaînes de givre** `frost-chains` | 2 | Une unité ennemie ne peut pas être activée au prochain tour adverse |
+| **Mur de force** `force-wall` | 2 | Une case vide adjacente à une de tes unités devient **infranchissable et opaque** pendant **deux prises de main** — ton tour et celui d'en face *(ACTÉ le 2026-09-26 : « 2 tours » se lit ainsi, et pas « deux tours pleins », qui en ferait quatre)* : personne n'y entre, aucun rayon ne la traverse. **Le Mage seul traverse les siens** *(trait de classe, PRD §5.1)*. **Le mur recouvre le terrain, il ne le détruit pas** *(ACTÉ le 2026-09-27)* : posé sur une colline, il s'en va deux prises de main plus tard et la colline est de nouveau là. Une carte qui ne dure pas ne doit pas effacer un élément permanent du plateau |
+| **Chaînes de givre** `frost-chains` | 2 | Une unité ennemie ne peut pas être activée au prochain tour adverse. **Elle continue de contrôler ses cases** — ce n'est pas une carte qui ouvre un passage. Mais sur le **héros** adverse, elle est une carte de mat : un héros gelé et en échec ne peut pas partir, donc il est mat *(ACTÉ le 2026-09-27 — PRD §8.2)* |
 | **Permutation** `swap` | 3 | Échange les positions de **deux de tes unités**, n'importe où sur le plateau |
 | **Foudre** `bolt` | 3 | Tue une unité à portée 4, **sans ligne de vue** |
 | **Clignotement** `blink` | 4 | Ton héros se téléporte sur une case **libre et non contrôlée** à 3 cases |

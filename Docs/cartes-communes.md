@@ -116,7 +116,7 @@ Chaque carte de cour touche **une seule** des six ressources du jeu : les crista
 
 | Carte · `id` | Ressource | Effet | Coût |
 |---|---|---|---|
-| **Fou du Roi** `jester` | cristaux | +1 cristal à chaque tour où le héros ne s'est pas déplacé | **2** |
+| **Fou du Roi** `jester` | cristaux | +1 cristal à chaque tour où le héros ne s'est pas déplacé. **Les deux cristaux du tour prennent la même couleur** *(ACTÉ le 2026-09-27 — PRD §8.1 : une consécration par tour, jamais deux)*. **Tout déplacement compte, subi comme voulu** *(ACTÉ le 2026-09-27)* : marcher, mais aussi être poussé, téléporté ou échangé de place par une carte — la tienne ou celle d'en face. Ce qui est regardé est **tout ce qui s'est passé depuis le début de ton tour précédent**, ton tour et celui d'en face : l'adversaire peut donc te couper ce cristal en te poussant. La première prise de main de la partie compte comme un tour sans déplacement | **2** |
 | **Chambellan** `chamberlain` | cartes | **Une fois par tour, gratuitement : tu peux refuser la carte que tu viens de piocher.** Elle repart **sous** le paquet et tu en pioches une autre *(réécrit le 2026-09-26 : le texte disait « regarde le dessus de ton deck, garde-la ou enterre-la », deux mots obscurs et un clic à aller chercher ; l'écran te posera la question au moment de la pioche)* | **2** |
 | **Confesseur** `confessor` | contrôle *(défensif)* | Chaque tour, **annule le contrôle ennemi sur une case adjacente** de son choix | **3** |
 | **Banneret** `banneret` | mobilité *(aura)* | Les unités amies adjacentes gagnent **+1 déplacement** | **3** |
