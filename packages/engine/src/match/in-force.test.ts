@@ -8,7 +8,7 @@
  * empty, which each of these tests says out loud.
  */
 import { describe, expect, it } from 'vitest';
-import { LOWER, UPPER, type Unit, parsePosition, reachableFrom, squareFromName, squareName } from '../board';
+import { LOWER, UPPER, type Unit, controlOf, parsePosition, reachableFrom, squareFromName, squareName } from '../board';
 import { type Card, GENERIC } from '../cards';
 import { type Action } from './action';
 import { ONE_A_TURN, boardInForce, crystalsGained, effectiveSpeed } from './in-force';
@@ -408,5 +408,126 @@ describe('jester — the King’s Jester', () => {
 
     const later = handOver(handOver(next));
     expect(crystalsGained(later, LOWER)).toBe(2);
+  });
+});
+
+describe('the Scout — it must post itself to hold anything (3.3)', () => {
+  /**
+   * The Scout walks four squares and holds the four around it. The lower hero
+   * sits far away on a1 so that nobody is ever in check.
+   */
+  const BOARD = 'a1:king@lower/move-1/hero d4:scout@lower/cross:1/move-4/nothing-after-moving h8:queen@upper/move-1/hero';
+  const holds = (one: Match, square: string) => {
+    const board = boardInForce(one);
+    const unit = board.unitAt(s(square));
+    return unit === undefined ? [] : names(controlOf(unit, board));
+  };
+
+  it('holds its squares while it stands still', () => {
+    expect(holds(match(BOARD), 'd4')).toEqual(['c4', 'd3', 'd5', 'e4']);
+  });
+
+  it('holds nothing at all on a turn it walked', () => {
+    const walked = play(match(BOARD), move(LOWER, 'd4', 'd7'));
+
+    expect(types(walked.events)).toContain('moved');
+    expect(holds(walked.match, 'd7')).toEqual([]);
+    // Its card is untouched: it is the board in force that says nothing.
+    expect(walked.match.board.unitAt(s('d7'))?.coverage?.range).toBe(1);
+  });
+
+  it('holds nothing during the whole enemy turn either', () => {
+    const walked = play(match(BOARD), move(LOWER, 'd4', 'd7')).match;
+    const theirs = handOver(walked);
+
+    expect(theirs.toPlay).toBe(UPPER);
+    expect(holds(theirs, 'd7')).toEqual([]);
+  });
+
+  it('holds them again when its own turn begins', () => {
+    const walked = play(match(BOARD), move(LOWER, 'd4', 'd7')).match;
+    const mine = handOver(handOver(walked));
+
+    expect(mine.toPlay).toBe(LOWER);
+    expect(holds(mine, 'd7')).toEqual(['c7', 'd6', 'd8', 'e7']);
+  });
+
+  it('is not what makes a mate, on the turn it walked', () => {
+    /**
+     * The upper hero on `d8`, hemmed in by his own pikes on `c8` and `e8`. The
+     * lower archer on `d1` shoots up the d file: `d8` is in check and `d7` is
+     * closed. The pike on `b6` closes `c7`. **`e7` is the last square**, and the
+     * newcomer walking onto `f6` closes it — if it holds anything at all.
+     */
+    const boxed = [
+      'a1:king@lower/move-1/hero',
+      'd1:archer@lower/cross:7',
+      'b6:pike@lower/star:1',
+      'd8:queen@upper/move-1/hero',
+      'c8:pike-2@upper',
+      'e8:pike-3@upper',
+    ].join(' ');
+
+    // The two halves differ by the printed word, and by nothing else — not even
+    // the unit's name (review 3.3, finding 17).
+    const scout = play(match(`${boxed} b2:runner@lower/star:1/move-4/nothing-after-moving`), move(LOWER, 'b2', 'f6'));
+    expect(types(scout.events)).toContain('moved');
+    expect(play(scout.match, endTurn(LOWER)).match.over).toBeUndefined();
+
+    const plain = play(match(`${boxed} b2:runner@lower/star:1/move-4`), move(LOWER, 'b2', 'f6'));
+    expect(play(plain.match, endTurn(LOWER)).match.over).toEqual({ winner: LOWER, because: 'checkmate' });
+  });
+
+  it('is not given its squares back by a card that offers it an activation', () => {
+    /**
+     * The Herald (3.1) hands a step back to a unit that has already walked. It
+     * must **not** hand the Scout its squares back: walking is what took them,
+     * and nothing un-walks it (review 3.3, finding 7).
+     */
+    const cards: readonly Card[] = [
+      {
+        id: 'herald-call',
+        cost: { [GENERIC]: 1 },
+        spell: { choices: [{ what: 'unit', whose: 'friend' }], effects: [{ does: 'giveActivation', to: 0, count: 1 }] },
+      },
+    ];
+    const board = 'a1:king@lower/move-1/hero d4:scout@lower/cross:1/move-4/nothing-after-moving e4:herald@lower h8:queen@upper/move-1/hero';
+    const held = match(board, [], ['herald-call'], cards);
+    const walked = play(held, move(LOWER, 'd4', 'd5')).match;
+    expect(holds(walked, 'd5')).toEqual([]);
+
+    // The card is played on the Scout: it may walk again, and it still holds nothing.
+    const offered = play(walked, card(LOWER, 'herald-call', ['d5'], ['red']));
+    expect(types(offered.events)).toEqual(['cardPlayed', 'crystalsSpent', 'activationGiven']);
+    expect(offered.match.sides.lower.mayWalkAgain).toEqual(['scout']);
+    expect(holds(offered.match, 'd5')).toEqual([]);
+  });
+
+  it('carries the three printed words from the card it was summoned with', () => {
+    // A Rider and an Escort, put down by their cards: what they print reaches the
+    // board, or neither piece would be itself.
+    const cards: readonly Card[] = [
+      { id: 'rider', cost: { [GENERIC]: 1 }, unit: { coverage: { shape: 'star', range: 1 }, speed: 3, moves: 'line' } },
+      { id: 'escort', cost: { [GENERIC]: 1 }, unit: { coverage: { shape: 'star', range: 1 }, followsHero: true } },
+    ];
+    const held = match('a1:king@lower/move-1/hero h8:queen@upper/move-1/hero', ['red'], ['rider', 'escort'], cards);
+    const one = play(held, card(LOWER, 'rider', ['d2'], ['red'])).match;
+    const two = play(one, card(LOWER, 'escort', ['e2'], ['red'])).match;
+
+    expect(two.board.unitAt(s('d2'))?.moves).toBe('line');
+    expect(two.board.unitAt(s('e2'))?.followsHero).toBe(true);
+  });
+
+  it('holds its squares the turn it is summoned: it has not walked', () => {
+    // Inert means it neither walks nor strikes (PRD 7.1) — it still holds.
+    const cards: readonly Card[] = [
+      { id: 'scout', cost: { [GENERIC]: 1 }, unit: { coverage: { shape: 'cross', range: 1 }, speed: 4, controlsNothingAfterMoving: true } },
+    ];
+    const held = match('a1:king@lower/move-1/hero h8:queen@upper/move-1/hero', [], ['scout'], cards);
+    const summoned = play(held, card(LOWER, 'scout', ['d2'], ['red']));
+
+    expect(types(summoned.events)).toEqual(['cardPlayed', 'crystalsSpent', 'summoned']);
+    expect(summoned.match.sides.lower.inert).toEqual(['scout-1']);
+    expect(holds(summoned.match, 'd2')).toEqual(['c2', 'd1', 'd3', 'e2']);
   });
 });

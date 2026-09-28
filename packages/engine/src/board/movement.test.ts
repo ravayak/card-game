@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { Board, LOWER, UPPER, type Unit } from './board';
+import { Board, IN_LINE, LOWER, MOVE_KINDS, UPPER, type Unit, WALKS } from './board';
 import { reachableFrom } from './movement';
 import { parsePosition } from './notation';
 import { squareFromName, squareName } from './square';
@@ -269,5 +269,83 @@ describe('what it refuses', () => {
     const nowhere: Unit = { id: 'pike', side: UPPER, square: 99, speed: 1 };
 
     expect(() => reachableFrom(nowhere, board)).toThrow(/not a square: 99/);
+  });
+});
+
+describe('the two ways of going from one square to another (3.3)', () => {
+  it('are these two, and no others', () => {
+    // Written in clear: a way lost from the list turns this red.
+    expect([...MOVE_KINDS]).toEqual(['walk', 'line']);
+    expect(WALKS).toBe('walk');
+    expect(IN_LINE).toBe('line');
+  });
+
+  it('are both employed by a unit of the tests — neither is decoration', () => {
+    // `walk` is what a unit does when its card says nothing, so it is never
+    // written down: the pike above walks, the rider below goes in a line.
+    expect(parsePosition('d4:pike@lower/move-1').unitAt(s('d4'))?.moves).toBeUndefined();
+    expect(parsePosition('d4:rider@lower/move-3/line').unitAt(s('d4'))?.moves).toBe(IN_LINE);
+  });
+});
+
+describe('a unit that goes in a line — the Rider (3.3)', () => {
+  it('goes straight ahead in the eight directions, up to its speed', () => {
+    // Three squares in each of the eight directions from d4, and not one square
+    // off the lines: twenty-four, because from d4 every direction has room.
+    expect(walksTo('d4:rider@lower/move-3/line', 'd4')).toEqual([
+      'a1', 'a4', 'a7', 'b2', 'b4', 'b6', 'c3', 'c4', 'c5',
+      'd1', 'd2', 'd3', 'd5', 'd6', 'd7',
+      'e3', 'e4', 'e5', 'f2', 'f4', 'f6', 'g1', 'g4', 'g7',
+    ]);
+  });
+
+  it('jumps over a body, friend or enemy', () => {
+    // A pike right in front of it, and an orc behind that: it lands past both.
+    const packed = 'd4:rider@lower/move-3/line d5:pike@lower d6:orc@upper';
+    const landings = walksTo(packed, 'd4');
+
+    expect(landings).toContain('d7');
+    // And it does not land ON them.
+    expect(landings).not.toContain('d5');
+    expect(landings).not.toContain('d6');
+  });
+
+  it('jumps over walled ground, and over a fortress', () => {
+    const barred = 'd5:blocks-all d6:blocks-upper d4:rider@lower/move-3/line';
+
+    expect(walksTo(barred, 'd4')).toContain('d7');
+  });
+
+  it('does not land on ground that bars its camp', () => {
+    // Walled ground stops everybody, a fortress stops the camp it is not.
+    expect(walksTo('d5:blocks-all d4:rider@lower/move-3/line', 'd4')).not.toContain('d5');
+    expect(walksTo('d5:blocks-lower d4:rider@lower/move-3/line', 'd4')).not.toContain('d5');
+    // The same fortress is open to the camp it belongs to.
+    expect(walksTo('d5:blocks-upper d4:rider@lower/move-3/line', 'd4')).toContain('d5');
+  });
+
+  it('never turns: three squares in ONE direction, and nothing beside them', () => {
+    const landings = walksTo('d4:rider@lower/move-3/line', 'd4');
+
+    // Two north then one east would be e6 — a walk of 3 reaches it, a line does not.
+    expect(landings).not.toContain('e6');
+    expect(landings).not.toContain('c6');
+    expect(landings).not.toContain('f5');
+  });
+
+  it('stops at the edge of the board, and nowhere else', () => {
+    // From the corner, only three directions lead anywhere: north, east, and the
+    // diagonal between them — three squares each, nine in all.
+    expect(walksTo('a1:rider@lower/move-3/line', 'a1')).toEqual(['a2', 'a3', 'a4', 'b1', 'b2', 'c1', 'c3', 'd1', 'd4']);
+  });
+
+  it('pays nothing for what it flies over — a marsh on the way is not a marsh', () => {
+    // Leaving a square is what costs (PRD 3.1), and it leaves a bare square
+    // here: the marsh on d5 is only passed over.
+    expect(walksTo('d5:cost-2 d4:rider@lower/move-3/line', 'd4')).toContain('d7');
+  });
+
+  it('is motionless when its card says so, line or no line', () => {
+    expect(walksTo('d4:rider@lower/line', 'd4')).toEqual([]);
   });
 });

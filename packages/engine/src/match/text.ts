@@ -47,6 +47,8 @@ import {
   type Refusal,
   SQUARE_IS_CONTROLLED,
   HELD,
+  CANNOT_FOLLOW,
+  FOLLOWED,
   MODIFIER_EXPIRED,
   SUMMONED,
   UNIT_CANNOT_ACT,
@@ -158,6 +160,8 @@ function renderEvent(event: Event): string {
       return `${event.side} is in check`;
     case MOVED:
       return `${event.side} moves ${event.id} from ${squareName(event.from)} to ${squareName(event.to)}`;
+    case FOLLOWED:
+      return `${event.id} follows ${event.side}'s hero from ${squareName(event.from)} to ${squareName(event.to)} — free`;
     case SWAPPED:
       return `${event.side} swaps ${event.id} on ${squareName(event.from)} with ${event.with} on ${squareName(event.to)}`;
     case KILLED:
@@ -259,6 +263,8 @@ function reasonFor(refusal: Refusal, action: Action): string {
       return 'only a hero may strike the hero — a minion puts him in check';
     case UNIT_CANNOT_ACT:
       return 'that unit cannot act — something holds it';
+    case CANNOT_FOLLOW:
+      return 'that unit cannot follow the hero there';
     case UNIT_IS_INERT:
       return 'that unit was summoned this turn: it neither walks nor strikes before the next one';
     case CARD_NOT_IN_HAND:

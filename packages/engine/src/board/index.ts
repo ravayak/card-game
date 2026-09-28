@@ -1,6 +1,10 @@
 export {
   BARE_MOVE_COST,
+  IN_LINE,
   MOTIONLESS,
+  MOVE_KINDS,
+  type MoveKind,
+  WALKS,
   UPPER,
   BLOCKS_ENEMIES,
   BLOCKS_EVERYBODY,

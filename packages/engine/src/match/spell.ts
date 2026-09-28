@@ -312,12 +312,15 @@ function apply(
       const unit = standing(board, at(effect.to));
       const left = camp.activations + effect.count;
       // The unit named may act again, even if it has already walked: that is
-      // what offering it an activation means.
+      // what offering it an activation means. It is **added to those who may
+      // walk again**, and never taken out of those who have walked: a Scout that
+      // walked holds nothing for the rest of the turn, activation or no
+      // activation (review 3.3, finding 7).
       return {
         match: withSide(match, side, {
           ...camp,
           activations: left,
-          movedThisTurn: camp.movedThisTurn.filter((id) => id !== unit.id),
+          mayWalkAgain: [...camp.mayWalkAgain, unit.id],
         }),
         events: [{ type: ACTIVATION_GIVEN, side, id: unit.id, left }],
       };
@@ -395,6 +398,11 @@ function summoned(card: Card, square: Square, side: Side, match: Match) {
     ...(template.speed === undefined ? {} : { speed: template.speed }),
     ...(template.armor === undefined ? {} : { armor: template.armor }),
     ...(template.gives === undefined ? {} : { gives: template.gives }),
+    ...(template.moves === undefined ? {} : { moves: template.moves }),
+    ...(template.controlsNothingAfterMoving === undefined
+      ? {}
+      : { controlsNothingAfterMoving: template.controlsNothingAfterMoving }),
+    ...(template.followsHero === undefined ? {} : { followsHero: template.followsHero }),
   };
 }
 

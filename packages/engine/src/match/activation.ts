@@ -40,6 +40,8 @@ import { type ATTACK, type Action, type MOVE } from './action';
 import {
   ACTIVATIONS_SPENT,
   ALREADY_MOVED,
+  CANNOT_FOLLOW,
+  FOLLOWED,
   UNIT_CANNOT_ACT,
   UNIT_IS_INERT,
   ARMOR_LOST,
@@ -59,7 +61,7 @@ import {
   SWAPPED,
 } from './event';
 import { boardInForce, frozen } from './in-force';
-import { HERO_DIED, type Match, handOversTaken, paidTowards } from './match';
+import { HERO_DIED, type Match, handOversTaken, paidTowards, walkedAlready } from './match';
 import { type Played, withSide } from './turn';
 
 type Move = Extract<Action, { type: typeof MOVE }>;
@@ -87,7 +89,7 @@ export function move(match: Match, action: Move): Played | Refusal {
   if (unit === undefined) return NOT_YOUR_UNIT;
   if (camp.inert.includes(unit.id)) return UNIT_IS_INERT;
   if (frozen(match, unit.id)) return UNIT_CANNOT_ACT;
-  if (camp.movedThisTurn.includes(unit.id)) return ALREADY_MOVED;
+  if (walkedAlready(camp, unit.id)) return ALREADY_MOVED;
 
   const speed = unit.speed ?? MOTIONLESS;
   if (speed === MOTIONLESS) return OUT_OF_REACH;
@@ -104,6 +106,10 @@ export function move(match: Match, action: Move): Played | Refusal {
   const friend = hooks.swapsWithFriend && around.has(action.to) ? own(board, action.to, unit.side) : undefined;
 
   if (unit.hero === true) {
+    // A hero walks one square, and `moves` is not read on him: his path is his
+    // escape squares, never `reachableFrom` (PRD 6). So a hero whose card printed
+    // `line` would walk like any other hero — no card does, and a test says so
+    // rather than leaving the next reader to find out (review 3.3, finding 15).
     // His escapes already read his class: a friend's square for the Thief.
     // The Warrior's charge is not an escape (he stays in check) but it is a
     // step he may take: a free neighbour the enemy holds.
@@ -153,11 +159,21 @@ export function move(match: Match, action: Move): Played | Refusal {
 
   const walked =
     friend === undefined ? match.board.moveUnit(action.from, action.to) : match.board.swapUnits(action.from, action.to);
-  const after = withSide({ ...match, board: walked }, action.by, {
+
+  // The Escorts the player brings along — checked before anything is written, so
+  // that a single one he may not bring refuses the whole step (3.3).
+  const brought = following(action, unit, match, walked, friend !== undefined);
+  if (typeof brought === 'string') return brought;
+
+  const after = withSide({ ...match, board: brought.board }, action.by, {
     ...camp,
     activations: left,
-    // The friend was displaced, not moved: he still has his own step.
-    movedThisTurn: [...camp.movedThisTurn, unit.id],
+    // The friend was displaced, not moved: he still has his own step. The
+    // Escorts DID walk, freely, so they walk no more this turn.
+    movedThisTurn: [...camp.movedThisTurn, unit.id, ...brought.walked],
+    // A step offered is a step spent: what the Herald gave is taken back here,
+    // or the unit would walk for ever.
+    mayWalkAgain: camp.mayWalkAgain.filter((id) => id !== unit.id && !brought.walked.includes(id)),
     paying: others,
     // The Jester pays the camp whose hero stayed put: the fact is dated here,
     // nothing is counted (3.2).
@@ -168,8 +184,78 @@ export function move(match: Match, action: Move): Played | Refusal {
       ? { type: MOVED, side: action.by, id: unit.id, from: action.from, to: action.to }
       : { type: SWAPPED, side: action.by, id: unit.id, with: friend.id, from: action.from, to: action.to };
 
-  return { match: after, events: [...elsewhere, step, { type: ACTIVATIONS_SPENT, side: action.by, count, left }] };
+  return {
+    match: after,
+    events: [...elsewhere, step, ...brought.events, { type: ACTIVATIONS_SPENT, side: action.by, count, left }],
+  };
 }
+
+/**
+ * The Escorts the player brings along with his hero's step (3.3) — the board
+ * with them moved, their ids, and one event each. A refusal's name instead, if
+ * any single one of them may not go where he put it.
+ *
+ * **It is the player who moves an Escort**, and it costs him nothing: the engine
+ * only says which squares are open. An Escort may follow when
+ *
+ *   - its card prints `followsHero`, and it belongs to the camp playing;
+ *   - it stood **next to the hero** before he stepped;
+ *   - the square it is put on is **next to the hero's arrival**, holds no unit,
+ *     and is not barred by the ground for its camp.
+ *
+ * A **controlled** square is open to it: an Escort is a minion, and a controlled
+ * square is a wall for the hero alone (PRD 4.1). It will die there, and that is
+ * the player's risk to take.
+ */
+function following(
+  action: Move,
+  mover: Unit,
+  match: Match,
+  walked: Board,
+  traded: boolean,
+): Escorted | Refusal {
+  const brought = action.bring ?? [];
+  if (brought.length === 0) return { board: walked, walked: [], events: [] };
+
+  // Only a hero is escorted, and only a **step** of his: an Escort never follows
+  // a trade of places — the Thief's own step, which goes through this very
+  // action — nor a teleport, which is a card and never comes here at all
+  // (`Docs/cartes-communes.md`, review 3.3, finding 2).
+  if (mover.hero !== true || traded) return CANNOT_FOLLOW;
+
+  const camp = match.sides[mover.side];
+  let after = walked;
+  const ids: string[] = [];
+  const events: Event[] = [];
+  const beside = neighbors(action.from);
+  const arriving = neighbors(action.to);
+
+  for (const one of brought) {
+    // Read on `after`, where the steps already taken are written: naming the
+    // same Escort twice then finds an empty square and is refused, where reading
+    // the board of before made the engine throw (review 3.3, finding 3).
+    const escort = after.unitAt(one.from);
+    if (escort === undefined || escort.side !== mover.side || escort.followsHero !== true) return CANNOT_FOLLOW;
+    if (!beside.has(one.from)) return CANNOT_FOLLOW;
+    if (!arriving.has(one.to)) return CANNOT_FOLLOW;
+    if (after.blocksMovement(escort.side).has(one.to)) return CANNOT_FOLLOW;
+    // Following is walking, so everything that stops an Escort walking stops it
+    // following: its own step already taken, the turn it was summoned, and the
+    // Frost Chains (review 3.3, findings 1, 5 and 6).
+    if (walkedAlready(camp, escort.id)) return CANNOT_FOLLOW;
+    if (camp.inert.includes(escort.id)) return CANNOT_FOLLOW;
+    if (frozen(match, escort.id)) return CANNOT_FOLLOW;
+
+    after = after.moveUnit(one.from, one.to);
+    ids.push(escort.id);
+    events.push({ type: FOLLOWED, side: escort.side, id: escort.id, from: one.from, to: one.to });
+  }
+
+  return { board: after, walked: ids, events };
+}
+
+/** What the Escorts brought along add to the hero's step. */
+type Escorted = { readonly board: Board; readonly walked: readonly string[]; readonly events: readonly Event[] };
 
 export function attack(match: Match, action: Attack): Played | Refusal {
   const camp = match.sides[action.by];

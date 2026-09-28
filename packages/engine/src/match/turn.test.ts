@@ -66,14 +66,14 @@ describe('a new match', () => {
       hand: [],
       deck: ['l1', 'l2', 'l3'],
       activations: 0,
-      movedThisTurn: [], inert: [], paying: [], heroMovedOn: 0,
+      movedThisTurn: [], mayWalkAgain: [], inert: [], paying: [], heroMovedOn: 0,
     });
     expect(match.sides.upper).toEqual({
       crystals: { available: [], spent: [] },
       hand: [],
       deck: ['u1', 'u2'],
       activations: 0,
-      movedThisTurn: [], inert: [], paying: [], heroMovedOn: 0,
+      movedThisTurn: [], mayWalkAgain: [], inert: [], paying: [], heroMovedOn: 0,
     });
   });
 

@@ -50,6 +50,8 @@ export const HERO_IS_NOT_A_TARGET = 'heroIsNotATarget';
 export const UNIT_IS_INERT = 'unitIsInert';
 /** Frost Chains: that unit may neither walk nor strike this turn (3.2). */
 export const UNIT_CANNOT_ACT = 'unitCannotAct';
+/** An Escort was brought where it may not go, or something that is no Escort was brought (3.3). */
+export const CANNOT_FOLLOW = 'cannotFollow';
 /** That card is not in the camp's hand — or the list handed in does not know it. */
 export const CARD_NOT_IN_HAND = 'cardNotInHand';
 /** The crystals offered do not pay the card, or the camp does not hold them (ADR-17). */
@@ -73,6 +75,7 @@ export const REFUSALS = Object.freeze([
   HERO_IS_NOT_A_TARGET,
   UNIT_IS_INERT,
   UNIT_CANNOT_ACT,
+  CANNOT_FOLLOW,
   CARD_NOT_IN_HAND,
   NOT_ENOUGH_CRYSTALS,
   BAD_CHOICE,
@@ -95,6 +98,8 @@ export const IN_CHECK = 'inCheck';
 export const MOVED = 'moved';
 /** The hero traded places with a friend next to him — the Thief's step (PRD 5.1). */
 export const SWAPPED = 'swapped';
+/** An Escort walked with its hero, for free — the player said so (3.3). */
+export const FOLLOWED = 'followed';
 export const KILLED = 'killed';
 export const ARMOR_LOST = 'armorLost';
 export const ACTIVATIONS_SPENT = 'activationsSpent';
@@ -151,6 +156,7 @@ export const EVENTS = Object.freeze([
   IN_CHECK,
   MOVED,
   SWAPPED,
+  FOLLOWED,
   KILLED,
   ARMOR_LOST,
   ACTIVATIONS_SPENT,
@@ -207,6 +213,8 @@ export type Event =
       readonly from: Square;
       readonly to: Square;
     }
+  /** An Escort walked with its hero, and it cost nothing (3.3). */
+  | { readonly type: typeof FOLLOWED; readonly side: Side; readonly id: string; readonly from: Square; readonly to: Square }
   /** `side` and `square` are the victim's; `by` is the killer's id. */
   | { readonly type: typeof KILLED; readonly side: Side; readonly id: string; readonly square: Square; readonly by: string }
   /** One blow taken; `left` is what remains, zero meaning the next one kills. */

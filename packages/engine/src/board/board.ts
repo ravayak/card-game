@@ -88,6 +88,21 @@ export const BARE_MOVE_COST = 1;
 export const MOTIONLESS = 0;
 
 /**
+ * The two ways of going from one square to another (3.3).
+ *
+ * `WALKS`: square by square, paying the price of each one left behind, and
+ * nothing is walked through — every unit, unless its card says otherwise.
+ *
+ * `IN_LINE`: one direction, straight ahead, up to its speed — and **whatever is
+ * on the way is jumped over**, a body as well as walled ground. Only the square
+ * it lands on has to be free. That is the Rider.
+ */
+export const WALKS = 'walk';
+export const IN_LINE = 'line';
+export const MOVE_KINDS = Object.freeze([WALKS, IN_LINE] as const);
+export type MoveKind = (typeof MOVE_KINDS)[number];
+
+/**
  * What a unit is, what it reaches, and how far it walks.
  *
  * `coverage` is what the unit's card gives it — a shape, a range, a facing.
@@ -137,6 +152,25 @@ export type Unit = {
    * to play, and the screen of Epic 4 will need the word before it matters.
    */
   readonly gives?: { readonly speed?: number; readonly crystalsIfHeroStayed?: number };
+  /**
+   * How it goes from one square to another (3.3). Absent means `WALKS`, the
+   * only way there was before: square by square, paying each one, and nothing
+   * is ever walked through.
+   */
+  readonly moves?: MoveKind;
+  /**
+   * It holds no square at all on a turn it walked — the Scout, who must post
+   * himself to hold anything (3.3). Absent means it holds its squares always.
+   *
+   * The board knows nothing of turns, so this is only ever **read** here: it is
+   * the match that says who walked, and `boardInForce` that folds it in.
+   */
+  readonly controlsNothingAfterMoving?: boolean;
+  /**
+   * It may walk with its hero, for free, when the player says so — the Escort
+   * (3.3). Absent means it walks by itself, like everybody.
+   */
+  readonly followsHero?: boolean;
   /** Blows it can still take before dying (PRD 6.1). Absent means none. */
   readonly armor?: number;
   readonly hero?: boolean;

@@ -23,6 +23,9 @@ export const PLAY_CARD = 'playCard';
 export const ACTIONS = Object.freeze([END_TURN, RESIGN, CONSECRATE, MOVE, ATTACK, PLAY_CARD, TIMEOUT] as const);
 export type ActionType = (typeof ACTIONS)[number];
 
+/** One Escort brought along: the square it stands on, and the square it goes to. */
+export type Follow = { readonly from: Square; readonly to: Square };
+
 /**
  * Units are named by the square they stand on, as chess moves are — never by
  * id: the id says which card, the square says which piece, and two pikes are
@@ -32,7 +35,18 @@ export type Action =
   | { readonly type: typeof END_TURN; readonly by: Side }
   | { readonly type: typeof RESIGN; readonly by: Side }
   | { readonly type: typeof CONSECRATE; readonly by: Side; readonly color: Color }
-  | { readonly type: typeof MOVE; readonly by: Side; readonly from: Square; readonly to: Square }
+  /**
+   * `bring` is what the player does with his Escorts when his hero walks (3.3):
+   * one line each — where it stands now, and where he puts it. It costs no
+   * activation, and it is **his** choice: nothing follows on its own.
+   */
+  | {
+      readonly type: typeof MOVE;
+      readonly by: Side;
+      readonly from: Square;
+      readonly to: Square;
+      readonly bring?: readonly Follow[];
+    }
   | { readonly type: typeof ATTACK; readonly by: Side; readonly from: Square; readonly target: Square }
   /**
    * A card from the hand: what was picked, in the order the card asks, and the

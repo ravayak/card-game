@@ -85,6 +85,7 @@ describe('events, written out', () => {
       event({ type: 'inCheck', side: 'upper' }),
       event({ type: 'moved', side: 'upper', id: 'pike', from: squareFromName('c7'), to: squareFromName('c5') }),
       event({ type: 'swapped', side: 'upper', id: 'queen', with: 'guard', from: squareFromName('h5'), to: squareFromName('h6') }),
+      event({ type: 'followed', side: 'lower', id: 'escort-1', from: squareFromName('c4'), to: squareFromName('c5') }),
       event({ type: 'killed', side: 'lower', id: 'orc', square: squareFromName('c4'), by: 'pike' }),
       event({ type: 'armorLost', side: 'lower', id: 'ogre', square: squareFromName('d4'), left: 1, by: 'pike' }),
       event({ type: 'activationsSpent', side: 'upper', count: 2, left: 0 }),
@@ -114,6 +115,7 @@ describe('events, written out', () => {
       'upper is in check',
       'upper moves pike from c7 to c5',
       'upper swaps queen on h5 with guard on h6',
+      "escort-1 follows lower's hero from c4 to c5 — free",
       'pike kills orc on c4',
       'pike strikes ogre on d4 — 1 armor left',
       'upper spends 2 activations — 0 left',
@@ -132,7 +134,7 @@ describe('events, written out', () => {
 
   it('puts words on every reason a refusal can have', () => {
     // The engine keeps a name; this is where the name becomes a sentence. All
-    // nineteen, so that a reason added without its words shows up here.
+    // twenty, so that a reason added without its words shows up here.
     const turn = { type: 'endTurn', by: 'red' };
     const colour = { type: 'consecrate', by: 'lower', color: 'pink' };
     const walk = { type: 'move', by: 'lower', from: squareFromName('e2'), to: squareFromName('e4') };
@@ -158,6 +160,7 @@ describe('events, written out', () => {
       event({ type: 'refused', action: spell, because: 'badChoice' }),
       event({ type: 'refused', action: walk, because: 'unitIsInert' }),
       event({ type: 'refused', action: walk, because: 'unitCannotAct' }),
+      event({ type: 'refused', action: walk, because: 'cannotFollow' }),
     ]).split('\n');
 
     expect(lines).toEqual([
@@ -180,6 +183,7 @@ describe('events, written out', () => {
       'refused playCard bolt e3 by lower: that is not a square the card allows',
       'refused move e2 e4 by lower: that unit was summoned this turn: it neither walks nor strikes before the next one',
       'refused move e2 e4 by lower: that unit cannot act — something holds it',
+      'refused move e2 e4 by lower: that unit cannot follow the hero there',
     ]);
   });
 

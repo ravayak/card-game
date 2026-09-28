@@ -104,7 +104,8 @@ export function boardInForce(match: Match): Board {
   let board = match.board;
 
   for (const unit of match.board.units()) {
-    const changed = inForce(unit, match.board, match.modifiers);
+    const walked = match.sides[unit.side].movedThisTurn.includes(unit.id);
+    const changed = inForce(unit, match.board, match.modifiers, walked);
     if (changed !== unit) board = board.withoutUnit(unit.square).withUnit(changed);
   }
 
@@ -115,11 +116,15 @@ export function boardInForce(match: Match): Board {
 }
 
 /** One unit, folded: the aura first, then what modifiers change. */
-function inForce(unit: Unit, board: Board, modifiers: readonly Modifier[]): Unit {
+function inForce(unit: Unit, board: Board, modifiers: readonly Modifier[], walked: boolean): Unit {
   const speed = effectiveSpeed(unit, board);
   const mine = modifiersOn(modifiers, unit.id);
 
-  const hushed = mine.some((one) => one.change.does === CONTROLS_NOTHING);
+  // Two ways of holding nothing, and they meet here: a card played on the unit
+  // (Dissipation), and the unit's own card — the Scout, who holds no square on a
+  // turn he walked (3.3). The second is read off the match, never stored.
+  const posted = unit.controlsNothingAfterMoving === true && walked;
+  const hushed = posted || mine.some((one) => one.change.does === CONTROLS_NOTHING);
   const reach = mine.reduce((by, one) => (one.change.does === RANGE ? by + one.change.by : by), 0);
 
   const coverage =

@@ -9,8 +9,8 @@
  * This answers where the unit could go. It does not move it, and it does not
  * know what moving costs in a turn — that is the turn, Epic 2.
  */
-import { MOTIONLESS, type Board, type Unit } from './board';
-import { neighbors } from './geometry';
+import { IN_LINE, MOTIONLESS, type Board, type Unit } from './board';
+import { DIRECTIONS, neighbors, step } from './geometry';
 import { SquareSet } from './square-set';
 import { type Square, squareName } from './square';
 
@@ -55,6 +55,11 @@ export function reachableFrom(unit: Unit, board: Board): SquareSet {
   }
 
   const barred = board.blocksMovement(unit.side);
+
+  // A unit that goes in a line does not walk at all: it jumps over whatever is
+  // on the way, so there is no budget to spend and no path to look for (3.3).
+  if (unit.moves === IN_LINE) return inLine(unit, budget, barred);
+
   /** The cheapest way found so far to each square. */
   const spent = new Map<Square, number>([[unit.square, MOTIONLESS]]);
   let growing = [unit.square];
@@ -86,4 +91,32 @@ export function reachableFrom(unit: Unit, board: Board): SquareSet {
 
   spent.delete(unit.square);
   return SquareSet.of(...spent.keys());
+}
+
+/**
+ * Straight ahead, in each of the eight directions, up to `budget` squares — and
+ * **nothing on the way stops it**: a body, walled ground, a fortress, all are
+ * jumped over. Only the square it lands on has to be free, which is the same
+ * question every other unit answers.
+ *
+ * The edge of the board is the one thing that ends a direction: there is no
+ * square past it to land on.
+ */
+function inLine(unit: Unit, budget: number, barred: SquareSet): SquareSet {
+  let reached = SquareSet.empty();
+
+  for (const direction of DIRECTIONS) {
+    let square: Square | undefined = unit.square;
+
+    for (let taken = MOTIONLESS; taken < budget; taken += 1) {
+      square = step(square, direction);
+      if (square === undefined) break;
+      // One question, and it is the same one every other unit answers: `barred`
+      // carries the bodies **and** the ground that stops this camp, so a landing
+      // on somebody and a landing in a wall are refused together.
+      if (!barred.has(square)) reached = reached.with(square);
+    }
+  }
+
+  return reached;
 }

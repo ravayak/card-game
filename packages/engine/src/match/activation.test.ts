@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { BLOCKS_EVERYBODY, LOWER, UPPER, parsePosition, renderPosition, squareFromName } from '../board';
+import { BLOCKS_EVERYBODY, LOWER, UPPER, escapesOf, parsePosition, renderPosition, squareFromName, squareName } from '../board';
 import { type Action } from './action';
+import { type Card } from '../cards';
 import { type Event } from './event';
 import { type Match, type SideStart } from './match';
 import { play } from './play';
@@ -694,5 +695,271 @@ describe('what is refused before anything is looked at', () => {
     // already moved AND out of reach: already moved
     const once = play(ready(board), move(LOWER, 'a2', 'a3')).match;
     expect(refusal(play(once, move(LOWER, 'a3', 'a8')).events)).toBe('alreadyMoved');
+  });
+});
+
+describe('the Rider, through the door (3.3)', () => {
+  it('walks three squares in a line, over a body, for one activation', () => {
+    const before = ready('d2:rider@lower/move-3/line d3:pike@lower/cross:1/move-1');
+    const { match, events } = play(before, move(LOWER, 'd2', 'd5'));
+
+    expect(types(events)).toEqual(['moved', 'activationsSpent']);
+    expect(match.board.unitAt(sq('d5'))?.id).toBe('rider');
+    expect(match.board.unitAt(sq('d3'))?.id).toBe('pike'); // it flew over, it did not push
+    expect(match.sides.lower.activations).toBe(2);
+  });
+
+  it('is refused off its lines, whatever its speed would allow on foot', () => {
+    const before = ready('d2:rider@lower/move-3/line');
+
+    expect(refusal(play(before, move(LOWER, 'd2', 'e4')).events)).toBe('outOfReach');
+    expect(refusal(play(before, move(LOWER, 'd2', 'd6')).events)).toBe('outOfReach');
+  });
+
+  it('pays the price of the square it leaves, like everybody', () => {
+    // A marsh under it: leaving costs two, and a turn here buys three.
+    const before = ready('d2:cost-2 d2:rider@lower/move-3/line');
+    const { match, events } = play(before, move(LOWER, 'd2', 'd5'));
+
+    expect(types(events)).toEqual(['moved', 'activationsSpent']);
+    expect(match.sides.lower.activations).toBe(2); // ceil(2 / 3) = 1 activation
+  });
+});
+
+describe('the Escort (3.3)', () => {
+  /** The hero of `HEROES` stands on e1; an Escort on either side of him. */
+  const BOARD = 'd1:escort@lower/star:1/move-1/follows f1:escort-2@lower/star:1/move-1/follows';
+  const walking = (more = '') => ready(`${BOARD} ${more}`.trim());
+  const bring = (by: string, from: string, to: string, ...follows: [string, string][]): Action =>
+    ({ type: 'move', by, from: sq(from), to: sq(to), bring: follows.map(([a, b]) => ({ from: sq(a), to: sq(b) })) } as Action);
+
+  it('follows the hero where the player puts it, and costs nothing', () => {
+    const { match, events } = play(walking(), bring(LOWER, 'e1', 'e2', ['d1', 'd2']));
+
+    expect(types(events)).toEqual(['moved', 'followed', 'activationsSpent']);
+    expect(match.board.unitAt(sq('e2'))?.hero).toBe(true);
+    expect(match.board.unitAt(sq('d2'))?.id).toBe('escort');
+    // One activation for the hero's step, and not one more for the Escort.
+    expect(match.sides.lower.activations).toBe(2);
+  });
+
+  it('stays where it is when the player says nothing', () => {
+    const { match, events } = play(walking(), move(LOWER, 'e1', 'e2'));
+
+    expect(types(events)).toEqual(['moved', 'activationsSpent']);
+    expect(match.board.unitAt(sq('d1'))?.id).toBe('escort');
+  });
+
+  it('brings both Escorts in the same step, each on its own square', () => {
+    const { match, events } = play(walking(), bring(LOWER, 'e1', 'e2', ['d1', 'd2'], ['f1', 'f2']));
+
+    expect(types(events)).toEqual(['moved', 'followed', 'followed', 'activationsSpent']);
+    expect(match.board.unitAt(sq('d2'))?.id).toBe('escort');
+    expect(match.board.unitAt(sq('f2'))?.id).toBe('escort-2');
+    expect(match.sides.lower.activations).toBe(2);
+  });
+
+  it('walks once and no more: it has had its step', () => {
+    const walked = play(walking(), bring(LOWER, 'e1', 'e2', ['d1', 'd2'])).match;
+
+    expect(refusal(play(walked, move(LOWER, 'd2', 'd3')).events)).toBe('alreadyMoved');
+  });
+
+  it('may be put on a square the enemy holds — it is a minion, and it will die there', () => {
+    // The orc on c3 holds d2. A hero could not end there; an Escort may.
+    const { match, events } = play(walking('c3:orc@upper/star:1'), bring(LOWER, 'e1', 'e2', ['d1', 'd2']));
+
+    expect(types(events)).toEqual(['moved', 'followed', 'activationsSpent']);
+    expect(match.board.unitAt(sq('d2'))?.id).toBe('escort');
+  });
+
+  it('refuses the whole step when one Escort cannot go where it was put', () => {
+    const cases: [string, string][] = [
+      ['d2:pike@lower/move-1', 'd2'], // somebody is already there
+      ['d2:blocks-all', 'd2'], //        the ground bars it
+      ['', 'c1'], //                     not next to where the hero arrives
+    ];
+
+    for (const [position, to] of cases) {
+      const { match, events } = play(walking(position), bring(LOWER, 'e1', 'e2', ['d1', to]));
+
+      expect(refusal(events)).toBe('cannotFollow');
+      expect(match.board.unitAt(sq('e1'))?.hero).toBe(true); // the hero did not move either
+    }
+  });
+
+  it('refuses one that was not beside the hero, and one that is no Escort', () => {
+    const far = walking('a4:escort-3@lower/star:1/move-1/follows f2:pike@lower/move-1');
+
+    expect(refusal(play(far, bring(LOWER, 'e1', 'e2', ['a4', 'd2'])).events)).toBe('cannotFollow');
+    expect(refusal(play(far, bring(LOWER, 'e1', 'e2', ['f2', 'd2'])).events)).toBe('cannotFollow');
+  });
+
+  it('refuses an Escort of the other camp', () => {
+    // Their Escort stands right beside our hero, on d2, and holds nothing.
+    const theirs = ready('d2:escort-9@upper/follows');
+
+    expect(refusal(play(theirs, bring(LOWER, 'e1', 'e2', ['d2', 'd3'])).events)).toBe('cannotFollow');
+  });
+
+  it('does not walk twice, whichever step comes first', () => {
+    // It walked on its own — one square, like the hero, for the action of the
+    // turn — and then the hero tries to bring it: refused, the whole step
+    // (review 3.3, finding 1). The other order was already refused.
+    const walked = play(walking(), move(LOWER, 'd1', 'd2')).match;
+    expect(walked.board.unitAt(sq('d2'))?.id).toBe('escort');
+
+    expect(refusal(play(walked, bring(LOWER, 'e1', 'e2', ['d2', 'd3'])).events)).toBe('cannotFollow');
+  });
+
+  it('does not follow the Thief when he trades places — that is not a step', () => {
+    // The Thief's own step goes through this very action, and an Escort stays put
+    // (`Docs/cartes-communes.md`): the same is true of a teleport, which is a
+    // card and never comes through `move` at all.
+    const swapping = newMatch(
+      parsePosition('e1:thief@lower/move-1/hero:thief d1:friend@lower/move-1 d2:escort@lower/follows e8:queen@upper/move-1/hero'),
+      RULES,
+      DECKS,
+    );
+    const ready2 = play(swapping.match, consecrate(LOWER, 'red')).match;
+
+    const traded = play(ready2, { type: 'move', by: LOWER, from: sq('e1'), to: sq('d1'), bring: [{ from: sq('d2'), to: sq('c1') }] } as Action);
+    expect(refusal(traded.events)).toBe('cannotFollow');
+
+    // Without the Escort, the trade itself goes through as before.
+    const alone = play(ready2, move(LOWER, 'e1', 'd1'));
+    expect(types(alone.events)).toEqual(['swapped', 'activationsSpent']);
+  });
+
+  it('is refused, never thrown, when the same Escort is named twice', () => {
+    const twice: Action = {
+      type: 'move',
+      by: LOWER,
+      from: sq('e1'),
+      to: sq('e2'),
+      bring: [
+        { from: sq('d1'), to: sq('d2') },
+        { from: sq('d1'), to: sq('e3') },
+      ],
+    } as Action;
+
+    expect(() => play(walking(), twice)).not.toThrow();
+    expect(refusal(play(walking(), twice).events)).toBe('cannotFollow');
+  });
+
+  it('does not follow the turn it was summoned, nor while it is frozen', () => {
+    // Inert means it neither walks nor strikes (PRD 7.1), and following is
+    // walking. The same is true of the Frost Chains (review 3.3, findings 5, 6).
+    const one = walking();
+    const inert = { ...one, sides: { ...one.sides, lower: { ...one.sides.lower, inert: ['escort'] } } };
+    expect(refusal(play(inert, bring(LOWER, 'e1', 'e2', ['d1', 'd2'])).events)).toBe('cannotFollow');
+
+    const chained = {
+      ...one,
+      modifiers: [{ change: { does: 'cannotAct' as const }, on: { unit: 'escort' }, until: 9 }],
+    } as typeof one;
+    expect(refusal(play(chained, bring(LOWER, 'e1', 'e2', ['d1', 'd2'])).events)).toBe('cannotFollow');
+  });
+
+  it('follows again when a step was offered to it — once, and once only', () => {
+    // An Escort that walked and was then given an activation (the Herald, 3.1)
+    // may follow: what the card gives is a second step. **State built by hand**,
+    // because the Herald is a card and this file plays no card.
+    const one = walking();
+    const offered = {
+      ...one,
+      sides: { ...one.sides, lower: { ...one.sides.lower, movedThisTurn: ['escort'], mayWalkAgain: ['escort'] } },
+    };
+
+    const followed = play(offered, bring(LOWER, 'e1', 'e2', ['d1', 'd2']));
+    expect(types(followed.events)).toEqual(['moved', 'followed', 'activationsSpent']);
+    // The step offered is spent, so it cannot be used a second time.
+    expect(followed.match.sides.lower.mayWalkAgain).toEqual([]);
+    expect(followed.match.sides.lower.movedThisTurn).toEqual(['escort', 'king', 'escort']);
+  });
+
+  it('is left behind by a teleport: a card is not a step', () => {
+    // The Clignotement moves the hero without `move`, so no Escort can be named
+    // and none follows — the rule of `Docs/cartes-communes.md`, held by the shape
+    // of the action itself (review 3.3, finding 4).
+    const blink: readonly Card[] = [
+      {
+        id: 'blink',
+        cost: { generic: 1 },
+        spell: { choices: [{ what: 'square', range: 3, must: ['empty'] }], effects: [{ does: 'teleport', who: 'hero', to: 0 }] },
+      },
+    ];
+    const start: Record<'lower' | 'upper', SideStart> = {
+      lower: { deck: ['l1'], hand: ['blink'], crystals: { available: [], spent: [] } },
+      upper: { deck: ['u1'] },
+    };
+    const made = newMatch(parsePosition('e1:king@lower/move-1/hero d1:escort@lower/follows e8:queen@upper/move-1/hero'), RULES, start, LOWER, blink);
+    const held = play(made.match, consecrate(LOWER, 'red')).match;
+
+    const gone = play(held, { type: 'playCard', by: LOWER, card: 'blink', choices: [sq('e3')], pay: ['red'] } as Action);
+
+    expect(types(gone.events)).toEqual(['cardPlayed', 'crystalsSpent', 'teleported']);
+    expect(gone.match.board.unitAt(sq('e3'))?.hero).toBe(true);
+    expect(gone.match.board.unitAt(sq('d1'))?.id).toBe('escort'); // it stayed
+  });
+
+  it('strikes after it has followed — walking is not striking', () => {
+    const followed = play(walking('c3:orc@upper'), bring(LOWER, 'e1', 'e2', ['d1', 'd2'])).match;
+
+    expect(types(play(followed, attack(LOWER, 'd2', 'c3')).events)).toEqual(['killed', 'activationsSpent']);
+  });
+
+  it('follows a hero, and nobody else', () => {
+    const led = walking('c2:pike@lower/move-1 c1:escort-4@lower/star:1/move-1/follows');
+
+    expect(refusal(play(led, bring(LOWER, 'c2', 'c3', ['c1', 'c2'])).events)).toBe('cannotFollow');
+  });
+});
+
+describe('an Escort brought along, and its own hero\'s escape squares (3.3)', () => {
+  it('closes one of them — the bunker is the cage', () => {
+    /**
+     * The hero of `HEROES` walks from `e1` to `e2`, his Escort standing on `d2`.
+     * Brought onto `d3`, it stands on a square he could have fled to: the mate is
+     * read on the squares around him, so his own guard shuts one of them.
+     */
+    // Its own hero, in the middle of the board: `c3` is beside him and `c6` is
+    // beside where he lands, so the Escort really shuts one square more.
+    const middle = (): Match => {
+      const made = newMatch(
+        parsePosition('d4:king@lower/move-1/hero c3:escort@lower/follows e8:queen@upper/move-1/hero'),
+        RULES,
+        DECKS,
+      );
+      return play(made.match, consecrate(LOWER, 'red')).match;
+    };
+    const bring = (...follows: [string, string][]): Action =>
+      ({ type: 'move', by: LOWER, from: sq('d4'), to: sq('d5'), bring: follows.map(([a, b]) => ({ from: sq(a), to: sq(b) })) } as Action);
+    const escapes = (one: Match) => {
+      const hero = one.board.heroOf(LOWER);
+      return hero === undefined ? [] : escapesOf(hero, one.board).squares().map(squareName).sort();
+    };
+
+    const alone = play(middle(), bring()).match;
+    expect(escapes(alone)).toEqual(['c4', 'c5', 'c6', 'd4', 'd6', 'e4', 'e5', 'e6']);
+
+    const closed = play(middle(), bring(['c3', 'c6'])).match;
+    expect(escapes(closed)).toEqual(['c4', 'c5', 'd4', 'd6', 'e4', 'e5', 'e6']);
+  });
+});
+
+describe('a hero whose card prints `line` (3.3)', () => {
+  it('walks one square all the same: the word is not read on a hero', () => {
+    // A hero's path is his escape squares, never `reachableFrom` (PRD 6). No card
+    // gives a hero that word today; the day one does, this test says what happens.
+    const marching = newMatch(
+      parsePosition('e1:king@lower/move-1/line/hero e8:queen@upper/move-1/hero'),
+      RULES,
+      DECKS,
+    );
+    const one = play(marching.match, consecrate(LOWER, 'red')).match;
+
+    expect(types(play(one, move(LOWER, 'e1', 'e2')).events)).toEqual(['moved', 'activationsSpent']);
+    expect(refusal(play(one, move(LOWER, 'e1', 'e4')).events)).toBe('outOfReach');
   });
 });

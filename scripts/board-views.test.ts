@@ -584,6 +584,23 @@ describe('the play view', () => {
     expect(gone.filter((line) => line.startsWith('holds:'))).toEqual([]);
   });
 
+  it('draws where a Rider can go, jumping over what is on the way', () => {
+    // The whole output, word for word: the drawing printed in Docs/commandes.md
+    // is this one, and a Rider that stopped at the pike would turn this red (3.3).
+    expect(draw('reach', ['d4', RIDER_POSITION])).toBe(RIDER_REACH);
+  });
+
+  it('brings an Escort along with the hero, for free', () => {
+    // The pair after the two squares is the Escort: where it stands, where the
+    // player puts it. One activation for the pair (3.3).
+    const position = 'e1:king@lower/move-1/hero d2:escort@lower/star:1/follows e8:queen@upper/move-1/hero';
+    const lines = draw('play', ['lower', 'consecrate:white,move:e1:e2:d2-d3', position]).split('\n');
+
+    expect(lines).toContain('lower moves king from e1 to e2');
+    expect(lines).toContain("escort follows lower's hero from d2 to d3 — free");
+    expect(lines).toContain('lower spends 1 activation — 0 left');
+  });
+
   it('refuses a second action in the same turn — one activation is the whole turn', () => {
     const position = 'e1:king@lower/move-1/hero e8:queen@upper/move-1/hero c2:pike@lower/cross:1/move-2 c4:orc@upper';
     const lines = draw('play', ['lower', 'consecrate:white,move:c2:c3,attack:c3:c4', position]).split('\n');
@@ -704,6 +721,11 @@ describe('the play view', () => {
       'attack needs two squares after colons, as in attack:c2:c3',
     );
     expect(() => draw('play', ['lower', 'move:e1:z9', FRESH])).toThrow(/not a square name/);
+    // An Escort brought along is two squares and a dash — three is not a pair.
+    expect(() => draw('play', ['lower', 'move:e1:e2:d2-d3-d4', FRESH])).toThrow(
+      'an escort is written <where it stands>-<where it goes>, as in d2-d3',
+    );
+    expect(() => draw('play', ['lower', 'move:e1:e2:d2', FRESH])).toThrow('an escort is written');
   });
 
   it('refuses a camp that is not one', () => {
@@ -850,3 +872,26 @@ describe('the escapes view', () => {
     );
   });
 });
+
+/** A Rider of three points on d4, a friendly pike on d5, an enemy orc on d6. */
+const RIDER_POSITION = 'd4:rider@lower/move-3/line d5:pike@lower/move-1 d6:orc@upper d1:king@lower/move-1/hero e8:queen@upper/move-1/hero';
+const RIDER_REACH = [
+  'reach — where can the unit on d4 walk, with 3 points?',
+  '',
+  'position: d1:king@lower/move-1/hero d4:rider@lower/move-3/line d5:pike@lower/move-1 d6:orc@upper e8:queen@upper/move-1/hero',
+  '',
+  '     a  b  c  d  e  f  g  h',
+  ' 8   .  .  .  .  u  .  .  .',
+  ' 7   ×  .  .  ×  .  .  ×  .',
+  ' 6   .  ×  .  u  .  ×  .  .',
+  ' 5   .  .  ×  u  ×  .  .  .',
+  ' 4   ×  ×  ×  ⊙  ×  ×  ×  .',
+  ' 3   .  .  ×  ×  ×  .  .  .',
+  ' 2   .  ×  .  ×  .  ×  .  .',
+  ' 1   ×  .  .  u  .  .  ×  .',
+  '',
+  '  ×  yes — the unit on d4 can walk here',
+  '  u  no — a unit is here',
+  '  .  no — the square is empty',
+  '  ⊙  the square you asked about',
+].join('\n');

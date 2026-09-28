@@ -34,6 +34,12 @@ export type UnitTemplate = {
   readonly coverage?: Omit<Coverage, 'facing'>;
   readonly speed?: number;
   readonly armor?: number;
+  /** How it goes from square to square — the Rider's straight line (3.3). */
+  readonly moves?: Unit['moves'];
+  /** It holds no square on a turn it walked — the Scout (3.3). */
+  readonly controlsNothingAfterMoving?: boolean;
+  /** It may walk with its hero, for free, when the player says so — the Escort (3.3). */
+  readonly followsHero?: boolean;
   /**
    * What the piece gives while it stands there — the Banneret's square of
    * movement to its neighbours, the Jester's crystal to his camp (3.2). Read

@@ -85,6 +85,17 @@ export type SideState = {
    */
   readonly movedThisTurn: readonly string[];
   /**
+   * The ids of the units that may walk **again** although they already have —
+   * what offering an activation buys (the Herald, 3.1). Emptied when the turn
+   * begins, like `movedThisTurn`.
+   *
+   * **Two facts, two lists**, since the story 3.3: `movedThisTurn` says *it has
+   * walked*, and the Scout reads it to know he holds nothing. This one says *it
+   * may walk again*, which is somebody else's business entirely. One list for
+   * both let the Herald give a Scout its squares back (review 3.3, finding 7).
+   */
+  readonly mayWalkAgain: readonly string[];
+  /**
    * The ids of the units summoned this turn: a creature arrives **inert** — it
    * neither walks nor strikes the turn it arrives (PRD 7.1) — but it holds the
    * squares its card reaches from the moment it lands. Emptied when the turn
@@ -135,6 +146,14 @@ export function paidTowards(side: SideState, board: Board, id: string, to: Squar
   const payment = side.paying.find((one) => one.id === id);
   if (payment === undefined || payment.to !== to) return 0;
   return board.unitAt(payment.from)?.id === id ? payment.paid : 0;
+}
+
+/**
+ * Whether that unit has had its step for this turn — it walked, and nobody has
+ * offered it another one.
+ */
+export function walkedAlready(side: SideState, id: string): boolean {
+  return side.movedThisTurn.includes(id) && !side.mayWalkAgain.includes(id);
 }
 
 /** Every payment that still stands: its unit has not left the square it paid from. */
@@ -193,6 +212,7 @@ export function sideState(start: SideStart): SideState {
     deck: start.deck,
     activations: 0,
     movedThisTurn: [],
+    mayWalkAgain: [],
     inert: [],
     paying: [],
     heroMovedOn: NEVER_MOVED,

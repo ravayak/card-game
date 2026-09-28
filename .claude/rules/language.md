@@ -63,7 +63,7 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | rayon | `ray` |
 | ligne de vue | `sight` |
 | bloquer les rayons | `blocksSight` — *tout* ce qui arrête un rayon, **unités comprises** |
-| **le couvert** *(le terrain qui arrête les rayons, vu de celui qui s'y cache : le rayon s'arrête avant lui, et seule une case voisine l'atteint)* | `cover` — `board.cover()` · le masque : `coverMask(terrain)` |
+| **un abri** *(un terrain qui arrête les tirs : le rayon s'arrête **avant** la case, et seule une unité voisine atteint celui qui s'y tient)* | `cover` — `board.cover()` · les terrains qui abritent : `coverMask(terrain)` |
 | jeu de cases *(l'ensemble des cases qui répondent oui à une question)* | `SquareSet` |
 | bloquer le déplacement | `blocksMovement` |
 | position *(ce qu'il y a sur le plateau à un instant)* | `position` |
@@ -92,7 +92,7 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | case contrôlée | `controlled` |
 | portée | `range` |
 | forme de portée | `shape` |
-| cases couvertes | `coverage` |
+| ce qu'une unité atteint *(sa forme, sa portée, son orientation)* | `coverage` |
 | portée effective *(carte + terrain)* | `effectiveCoverage` |
 | ce qu'une case donne à son occupant | `rangeBonus` |
 | contrôle d'un camp | `controlOfSide` |
@@ -166,6 +166,13 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | coût de déplacement *(ce qu'il coûte de **quitter** une case, pas d'y entrer : la boue retient — PRD §3.1, acté le 2026-09-26)* | `moveCost` |
 | vitesse *(les points de déplacement d'une unité)* | `speed` |
 | cases où une unité peut marcher | `reachableFrom` |
+| **comment une unité se déplace** *(3.3 — absent = `WALKS`, de case en case, et on ne traverse personne)* | `Unit.moves` — `WALKS` · `IN_LINE` · la liste : `MOVE_KINDS` |
+| **en ligne droite** *(le Cavalier : une direction, tout droit, jusqu'à sa vitesse, et il **saute** ce qui est en chemin — seule la case d'arrivée doit être libre)* | `IN_LINE` · dans la notation : `/line` |
+| **ne tient aucune case le tour où elle a marché** *(l'Éclaireur : il doit se poster ; il tient de nouveau au début de son tour suivant)* | `Unit.controlsNothingAfterMoving` · dans la notation : `/nothing-after-moving` |
+| **avance avec son héros** *(l'Escorte : gratuitement, sur une case libre à côté de lui, et **c'est le joueur qui la place**)* | `Unit.followsHero` · dans la notation : `/follows` |
+| les Escortes qu'on emmène *(dans l'action : où chacune se tient, où elle va)* | `move { from, to, bring }` · le type : `Follow` |
+| une Escorte a suivi *(l'événement — elle n'a rien coûté)* | `followed` |
+| elle ne peut pas suivre là *(le refus — case occupée, sol qui la barre, pas voisine du héros, ou ce n'est pas une Escorte)* | `cannotFollow` |
 | réglages *(ce qui se règle et que le moteur ne connaît pas par cœur — la liste complète est le type)* | `Rules` — `colors` · `crystalCap` · `activationsPerTurn` · `drawPerTurn` · `heroSpeed` · `maxRange` · `homeZoneDepth` · `genericCrystals` · `handSize` · `unitCap?` · `drawAfterTurnsWithoutAttack?` |
 | les réglages par défaut *(les chiffres du PRD, en données — le moteur ne lit pas ce fichier, on les lui donne)* | `packages/rules/default.json` |
 | changer les réglages en cours de partie *(le bouton du panneau de réglages — pas une action : personne ne la joue)* | `withRules(match, rules)` — `with-rules.ts` |
@@ -243,6 +250,7 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | attaquer *(une case de départ, une cible ; personne ne bouge en tuant)* | `attack { from, target }` |
 | ce qu'une activation achète *(le fichier)* | `activation.ts` — `move`, `attack` |
 | une unité a marché *(l'événement)* | `moved` |
+| une Escorte a marché avec son héros *(l'événement — gratuit, et c'est le joueur qui l'a voulu)* | `followed` |
 | une unité est morte *(l'événement — `by` : qui l'a tuée)* | `killed` |
 | une unité a encaissé un coup *(l'événement — `left` : l'armure qui reste)* | `armorLost` |
 | les unités qui ont déjà bougé ce tour *(une liste sur `SideState`, vidée au début du tour — pas `moved`, qui est l'événement)* | `movedThisTurn` |
@@ -256,7 +264,7 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | la nulle par inaction *(50 tours pleins sans attaque acceptée — la règle des 50 coups des échecs, d'office ; le tour de l'attaque ne compte pas)* | la raison : `noAttack` · le tour de la dernière attaque : `Match.lastAttackTurn` *(0 = jamais, `NO_ATTACK_YET`)* · le compte, lu dessus : `turnsWithoutAttack(match)` · le réglage : `rules.drawAfterTurnsWithoutAttack` |
 | tour plein *(les deux camps ont joué)* | `fullTurnCompleted` — dans `end-of-turn.ts` |
 | refus *(l'action n'est pas acceptée, et c'est un événement)* | `refused` |
-| raison d'un refus *(un nom, jamais une phrase)* | `Refusal` — `matchIsOver` · `notYourTurn` · `unknownAction` · `unknownSide` · `nothingToConsecrate` · `unknownColor` · `awaitingConsecration` · `notEnoughActivations` · `notYourUnit` · `alreadyMoved` · `outOfReach` · `squareIsControlled` · `nothingToAttack` · `heroIsNotATarget` · `unitIsInert` · `unitCannotAct` · `cardNotInHand` · `notEnoughCrystals` · `badChoice` |
+| raison d'un refus *(un nom, jamais une phrase)* | `Refusal` — `matchIsOver` · `notYourTurn` · `unknownAction` · `unknownSide` · `nothingToConsecrate` · `unknownColor` · `awaitingConsecration` · `notEnoughActivations` · `notYourUnit` · `alreadyMoved` · `outOfReach` · `squareIsControlled` · `nothingToAttack` · `heroIsNotATarget` · `unitIsInert` · `unitCannotAct` · `cannotFollow` · `cardNotInHand` · `notEnoughCrystals` · `badChoice` |
 | issue *(qui a gagné, et pourquoi — `winner` absent pour une nulle)* | `Outcome` · `winner?` · `because` |
 | raison d'une fin de partie | `Reason` — `resignation` · `heroDied` *(frappé par l'autre héros, ou laissé en échec en fin de tour)* · `checkmate` · `timeout` · `noAttack` |
 | ce que `play` rend *(la partie d'après et les événements)* | `Played` |

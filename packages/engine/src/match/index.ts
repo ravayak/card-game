@@ -1,4 +1,4 @@
-export { ACTIONS, ATTACK, type Action, type ActionType, CONSECRATE, END_TURN, MOVE, PLAY_CARD, RESIGN } from './action';
+export { ACTIONS, ATTACK, type Action, type ActionType, CONSECRATE, END_TURN, type Follow, MOVE, PLAY_CARD, RESIGN } from './action';
 export {
   ACTIVATIONS_SPENT,
   ACTIVATION_GIVEN,
@@ -17,6 +17,8 @@ export {
   TELEPORTED,
   UNIT_IS_INERT,
   UNIT_CANNOT_ACT,
+  CANNOT_FOLLOW,
+  FOLLOWED,
   HELD,
   MODIFIER_EXPIRED,
   PAID_TOWARDS,
@@ -66,6 +68,7 @@ export {
   handOversTaken,
   paidTowards,
   standing,
+  walkedAlready,
   NO_ATTACK,
   NO_ATTACK_YET,
   TIMEOUT,

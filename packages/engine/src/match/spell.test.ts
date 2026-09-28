@@ -416,10 +416,21 @@ describe('the six spells of the story, played as data', () => {
     // The activation goes to the guard: it may walk again, the scout may not.
     const { match } = play(walked, card(LOWER, 'herald-call', ['c5'], ['red']));
 
-    expect(match.sides.lower.movedThisTurn).toEqual(['scout']);
+    // Both have walked, and that is never taken back — a Scout who walked holds
+    // nothing for the rest of the turn, activation or not (3.3). What the card
+    // gives is a second step, said by its own list.
+    expect(match.sides.lower.movedThisTurn).toEqual(['guard', 'scout']);
+    expect(match.sides.lower.mayWalkAgain).toEqual(['guard']);
     expect(types(play(match, move(LOWER, 'c5', 'c6')).events)).toEqual(['moved', 'activationsSpent']);
     expect(play(match, move(LOWER, 'e5', 'e6')).events).toEqual([
       { type: 'refused', action: move(LOWER, 'e5', 'e6'), because: 'alreadyMoved' },
+    ]);
+
+    // And a step offered is a step spent: the guard does not walk a third time.
+    const again = play(match, move(LOWER, 'c5', 'c6')).match;
+    expect(again.sides.lower.mayWalkAgain).toEqual([]);
+    expect(play(again, move(LOWER, 'c6', 'c7')).events).toEqual([
+      { type: 'refused', action: move(LOWER, 'c6', 'c7'), because: 'alreadyMoved' },
     ]);
   });
 

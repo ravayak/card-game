@@ -420,6 +420,9 @@ const DEMO_CARDS: readonly Card[] = [
   },
 ];
 
+/** What separates the two squares of an Escort brought along: `move:e1:e2:d2-d3`. */
+const FOLLOW_SEPARATOR = '-';
+
 const HERO_WORD = 'hero';
 const KEPT_MARK = '+';
 const PUT_BACK_MARK = '-';
@@ -503,13 +506,28 @@ function actionOf(written: string, by: Side): Action {
       }
       return { type, by, color };
     }
-    case MOVE:
     case ATTACK: {
       const [from, to] = parts;
       if (from === undefined || to === undefined || parts.length > 2) {
         throw new Error(`${type} needs two squares after colons, as in ${type}:c2:c3`);
       }
-      return type === MOVE ? { type, by, from: square(from), to: square(to) } : { type, by, from: square(from), target: square(to) };
+      return { type, by, from: square(from), target: square(to) };
+    }
+    case MOVE: {
+      // Two squares, and then one pair per Escort brought along (3.3):
+      // `move:e1:e2:d2-d3` — the Escort standing on d2 goes to d3.
+      const [from, to, ...escorts] = parts;
+      if (from === undefined || to === undefined) {
+        throw new Error(`${type} needs two squares after colons, as in ${type}:c2:c3`);
+      }
+      const bring = escorts.map((pair) => {
+        const [stands, goes] = pair.split(FOLLOW_SEPARATOR);
+        if (stands === undefined || goes === undefined || pair.split(FOLLOW_SEPARATOR).length > 2) {
+          throw new Error(`an escort is written <where it stands>${FOLLOW_SEPARATOR}<where it goes>, as in d2${FOLLOW_SEPARATOR}d3`);
+        }
+        return { from: square(stands), to: square(goes) };
+      });
+      return { type, by, from: square(from), to: square(to), ...(bring.length === 0 ? {} : { bring }) };
     }
     case PLAY_CARD: {
       const [card, ...squares] = parts;

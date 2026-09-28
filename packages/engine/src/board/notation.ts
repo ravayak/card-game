@@ -23,6 +23,7 @@ import {
   BLOCKS_EVERYBODY,
   BLOCKS_NOBODY,
   Board,
+  IN_LINE,
   LOWER,
   SIDES,
   type Side,
@@ -88,6 +89,15 @@ const CLASS_SEPARATOR = ':';
  * without the word again.
  */
 const ARMOR = 'armor';
+/**
+ * The three things a card prints that are plain words, without a number (3.3):
+ * `/line` — it goes straight ahead and jumps what is on the way *(the Rider)* ·
+ * `/nothing-after-moving` — it holds no square on a turn it walked *(the Scout)* ·
+ * `/follows` — it may walk with its hero, for free *(the Escort)*.
+ */
+const LINE = 'line';
+const NOTHING_AFTER_MOVING = 'nothing-after-moving';
+const FOLLOWS = 'follows';
 
 /**
  * What an id may be made of, so that it never swallows a separator. It starts
@@ -185,11 +195,15 @@ export function renderPosition(board: Board): string {
 
   for (const unit of board.units()) {
     // Written in one order only, so that two equal boards give the same line:
-    // what it reaches, how far it walks, its armour, then whether it is the hero.
+    // what it reaches, how far it walks, the three words its card prints (3.3),
+    // its armour, then whether it is the hero.
     const reach =
       unit.coverage === undefined ? '' : `${COVERAGE_SEPARATOR}${coverageWords(unit.coverage)}`;
     const walk =
       unit.speed === undefined ? '' : `${COVERAGE_SEPARATOR}${MOVE}${COST_SEPARATOR}${unit.speed}`;
+    const straight = unit.moves === IN_LINE ? `${COVERAGE_SEPARATOR}${LINE}` : '';
+    const posted = unit.controlsNothingAfterMoving === true ? `${COVERAGE_SEPARATOR}${NOTHING_AFTER_MOVING}` : '';
+    const escort = unit.followsHero === true ? `${COVERAGE_SEPARATOR}${FOLLOWS}` : '';
     const plate =
       unit.armor === undefined ? '' : `${COVERAGE_SEPARATOR}${ARMOR}${COST_SEPARATOR}${unit.armor}`;
     const crown =
@@ -197,7 +211,7 @@ export function renderPosition(board: Board): string {
         ? `${COVERAGE_SEPARATOR}${HERO}${unit.heroClass === undefined ? '' : `${CLASS_SEPARATOR}${unit.heroClass}`}`
         : '';
     placements.push(
-      `${squareName(unit.square)}${SQUARE_SEPARATOR}${unit.id}${SIDE_SEPARATOR}${unit.side}${reach}${walk}${plate}${crown}`,
+      `${squareName(unit.square)}${SQUARE_SEPARATOR}${unit.id}${SIDE_SEPARATOR}${unit.side}${reach}${walk}${straight}${posted}${escort}${plate}${crown}`,
     );
   }
 
@@ -208,9 +222,9 @@ export function renderPosition(board: Board): string {
 
 function unitOn(square: Square, what: string, placement: string): Unit {
   const [written, ...groups] = what.split(COVERAGE_SEPARATOR);
-  if (written === undefined || groups.length > 4) {
+  if (written === undefined || groups.length > 7) {
     throw new SyntaxError(
-      `malformed unit "${placement}": four ${COVERAGE_SEPARATOR} at most — what it reaches, how far it walks, its ${ARMOR}, and ${HERO}`,
+      `malformed unit "${placement}": seven ${COVERAGE_SEPARATOR} at most — what it reaches, how far it walks, ${LINE}, ${NOTHING_AFTER_MOVING}, ${FOLLOWS}, its ${ARMOR}, and ${HERO}`,
     );
   }
 
@@ -235,6 +249,9 @@ function unitOn(square: Square, what: string, placement: string): Unit {
   let armor: number | undefined;
   let hero = false;
   let heroClass: HeroClassId | undefined;
+  let line = false;
+  let nothingAfterMoving = false;
+  let follows = false;
 
   // A group says what the unit reaches, how far it walks, what armour it
   // wears, or that it is the hero — and the word tells which. So they can be
@@ -249,6 +266,18 @@ function unitOn(square: Square, what: string, placement: string): Unit {
         throw new SyntaxError(`"${placement}" says how far it walks twice: a placement says each thing once`);
       }
       speed = parseSpeed(group, placement);
+    } else if (group === LINE) {
+      if (line) throw new SyntaxError(`"${placement}" says ${LINE} twice: a placement says each thing once`);
+      line = true;
+    } else if (group === NOTHING_AFTER_MOVING) {
+      if (nothingAfterMoving) {
+        throw new SyntaxError(`"${placement}" says ${NOTHING_AFTER_MOVING} twice: a placement says each thing once`);
+      }
+      nothingAfterMoving = true;
+    } else if (group === FOLLOWS) {
+      if (follows) throw new SyntaxError(`"${placement}" says ${FOLLOWS} twice: a placement says each thing once`);
+      follows = true;
+
     } else if (group.startsWith(`${ARMOR}${COST_SEPARATOR}`)) {
       if (armor !== undefined) {
         throw new SyntaxError(`"${placement}" says its ${ARMOR} twice: a placement says each thing once`);
@@ -268,6 +297,9 @@ function unitOn(square: Square, what: string, placement: string): Unit {
     square,
     ...(coverage === undefined ? {} : { coverage }),
     ...(speed === undefined ? {} : { speed }),
+    ...(line ? { moves: IN_LINE } : {}),
+    ...(nothingAfterMoving ? { controlsNothingAfterMoving: true } : {}),
+    ...(follows ? { followsHero: true } : {}),
     ...(armor === undefined ? {} : { armor }),
     ...(hero ? { hero } : {}),
     ...(heroClass === undefined ? {} : { heroClass }),

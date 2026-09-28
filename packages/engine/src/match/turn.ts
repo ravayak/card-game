@@ -132,6 +132,7 @@ export function finishTurnStart(match: Match, side: Side): Played {
     deck,
     activations: match.rules.activationsPerTurn,
     movedThisTurn: [],
+    mayWalkAgain: [],
     inert: [],
     paying: kept,
   });

@@ -316,7 +316,7 @@ describe('the names the engine hands out', () => {
     expect([...ACTIONS]).toEqual(['endTurn', 'resign', 'consecrate', 'move', 'attack', 'playCard', 'timeout']);
   });
 
-  it('can say exactly these thirty-four things', () => {
+  it('can say exactly these thirty-five things', () => {
     expect([...EVENTS]).toEqual([
       'turnEnded',
       'turnBegan',
@@ -331,6 +331,7 @@ describe('the names the engine hands out', () => {
       'inCheck',
       'moved',
       'swapped',
+      'followed',
       'killed',
       'armorLost',
       'activationsSpent',
@@ -355,7 +356,7 @@ describe('the names the engine hands out', () => {
     ]);
   });
 
-  it('refuses for exactly these nineteen reasons', () => {
+  it('refuses for exactly these twenty reasons', () => {
     expect([...REFUSALS]).toEqual([
       'matchIsOver',
       'notYourTurn',
@@ -373,6 +374,7 @@ describe('the names the engine hands out', () => {
       'heroIsNotATarget',
       'unitIsInert',
       'unitCannotAct',
+      'cannotFollow',
       'cardNotInHand',
       'notEnoughCrystals',
       'badChoice',
