@@ -64,19 +64,21 @@ Une unité peut se tenir dans une forêt qui cache un piège. Les trois ne se d�
 | **arrêter les rayons**, donc le contrôle — **et cacher celui qui s'y tient** | une forêt |
 | **donner quelque chose à son occupant** | une colline : +1 de portée |
 | **barrer le passage** — et ce blocage peut être **asymétrique** | une **forteresse** : les siens passent, l'ennemi non |
-| **abriter son occupant des tirs** — **c'est désormais le couvert, ci-dessous** | une **montagne** : qui s'y tient n'est pas atteignable à distance, mais tire normalement ; une forteresse aussi |
+| **abriter son occupant des tirs** — **c'est désormais l'abri, ci-dessous** | une **montagne** : qui s'y tient n'est pas atteignable à distance, mais tire normalement ; une forteresse aussi |
 
-**ACTÉ le 2026-09-22 — le couvert cache celui qui s'y tient.** Un terrain qui arrête les rayons — une forêt, un sol muré — **n'est pas visé de loin** : le rayon s'arrête **avant** lui. Celui qui s'y tient n'est frappé que **depuis une case voisine** : on voit ce qui est à côté de soi, pas ce qui se cache à quatre cases.
+**ACTÉ le 2026-09-22 — une case qui arrête les tirs abrite celui qui s'y tient : c'est un abri.** Un terrain qui arrête les rayons — une forêt, un sol muré — **n'est pas visé de loin** : le rayon s'arrête **avant** lui. Celui qui s'y tient n'est frappé que **depuis une case voisine** : on voit ce qui est à côté de soi, pas ce qui se cache à quatre cases.
+
+*(Le mot est **abri**, et pas « couvert » : « couvert » ne dit rien à qui n'a pas écrit le code, et il se confond avec « les cases couvertes » d'un tireur. Tranché le 2026-09-27.)*
 
 Trois précisions, parce que la règle est plus étroite qu'elle n'en a l'air :
 
-- **Une unité n'est pas un couvert.** Elle arrête bien un rayon, mais elle ne cache personne — surtout pas elle-même : un tireur doit pouvoir tuer le corps qui lui barre la ligne, sinon aucun tireur ne tuerait jamais rien.
-- **Le couvert ne protège pas de la mêlée.** Une unité voisine le frappe normalement.
-- **Un sol muré est un couvert, mais personne n'y entre** : la question ne se pose pas.
+- **Une unité n'abrite personne.** Elle arrête bien un rayon, mais elle ne cache personne — surtout pas elle-même : un tireur doit pouvoir tuer le corps qui lui barre la ligne, sinon aucun tireur ne tuerait jamais rien.
+- **Un abri ne protège pas de la mêlée.** Une unité voisine frappe normalement celui qui s'y tient.
+- **Un sol muré abrite aussi, mais personne n'y entre** : la question ne se pose pas.
 
 **Ce que ça change.** Une forêt devient un **refuge**, pour n'importe quel héros : traqué, il y court, et seule la mêlée l'en déloge. C'est voulu, et ça **affaiblit le mat** — d'où : peu de forêts par plateau, et elles coûtent déjà double à traverser.
 
-*(Cette règle n'était écrite nulle part avant le 2026-09-22. Le moteur en avait donc choisi une tout seul, à l'Epic 1 — l'inverse de celle-ci : il couvrait la case de forêt, si bien qu'aucun héros ne pouvait s'y réfugier. Corrigé par la story 1.11. La « montagne » de la ligne ci-dessus reste à concevoir, mais son idée principale — abriter des tirs — est désormais celle du couvert ; il lui restera à donner de la portée.)*
+*(Cette règle n'était écrite nulle part avant le 2026-09-22. Le moteur en avait donc choisi une tout seul, à l'Epic 1 — l'inverse de celle-ci : il couvrait la case de forêt, si bien qu'aucun héros ne pouvait s'y réfugier. Corrigé par la story 1.11. La « montagne » de la ligne ci-dessus reste à concevoir, mais son idée principale — abriter des tirs — est désormais celle de l'abri ; il lui restera à donner de la portée.)*
 
 **ACTÉ le 2026-09-11 — la Barricade et la Herse sont supprimées, la mécanique reste.** Sur un plateau de 8 × 8, une carte qui ferme une case était trop forte pour la place disponible. Mais **le blocage asymétrique reste au modèle** : c'est ce dont la **forteresse** — ou la citadelle, ou la tour — aura besoin. Elle laissera passer son camp, arrêtera l'autre, et donnera quelque chose à qui l'occupe. Sa forme exacte est à concevoir (§12).
 
@@ -99,7 +101,7 @@ Chaque unité **contrôle** les cases situées dans sa portée d'attaque.
 
 **Ce que « contrôler » veut dire, en une phrase : le héros adverse ne peut pas mettre les pieds sur une case contrôlée.** Il n'en a pas le droit, l'interface refuse le déplacement. C'est le seul effet du contrôle sur un héros — et c'est uniquement ça qui mate. *Mater, c'est avoir contrôlé toutes les cases où le héros pouvait encore aller.*
 
-- **ACTÉ** — Les portées à distance s'expriment en **rayons** (lignes, diagonales, cônes), **pas en disques**, et sont **bloquées par le premier obstacle** rencontré (unité amie ou ennemie). **Le rayon s'arrête *sur* le corps qui le bloque** — c'est ainsi qu'un tireur tue — **mais *avant* le couvert** : une forêt cache celui qui s'y tient *(§3.1, acté le 2026-09-22)*.
+- **ACTÉ** — Les portées à distance s'expriment en **rayons** (lignes, diagonales, cônes), **pas en disques**, et sont **bloquées par le premier obstacle** rencontré (unité amie ou ennemie). **Le rayon s'arrête *sur* le corps qui le bloque** — c'est ainsi qu'un tireur tue — **mais *avant* une case qui abrite** : une forêt cache celui qui s'y tient *(§3.1, acté le 2026-09-22)*.
 
 Trois raisons, toutes structurantes :
 1. La surface totale menacée sur le plateau reste maîtrisée. En disque, deux archers de portée 3 couvrent plus d'un tiers du plateau et le héros n'a plus de case légale.
@@ -361,7 +363,7 @@ Pour le mater aussi, le **camp bas** doit **contrôler h6** — une mêlée en *
 ## 6. Les unités
 
 - **ACTÉ — il existe un plafond d'unités simultanées par camp, héros compris. OUVERT — sa valeur.** Aucun chiffre n'a été arrêté : ce qui est décidé, c'est qu'un plafond existe et qu'il est **indépendant des cristaux** — sans lui, la fin de partie se transforme en cohue et le rythme s'effondre. L'ordre de grandeur se lit sur le stock d'installation (§7.2) : à 1 à 6 cristaux l'unité, un stock de 18 en achète cinq ou six ; il faut ensuite laisser de la place aux renforts invoqués en cours de partie. Le chiffre se calera en jouant de vraies parties (§12), et **aucun document ne doit en afficher un tant qu'il n'est pas tranché**.
-- **Il n'y a pas de vitesse standard.** Le héros se déplace d'1 case ; **chaque unité porte la sienne**, de 0 à 4 selon la carte (voir [cartes-communes.md](cartes-communes.md)). Certaines se déplacent de façon particulière (saut type cavalier).
+- **Il n'y a pas de vitesse standard.** Le héros se déplace d'1 case ; **chaque unité porte la sienne**, de 0 à 4 selon la carte (voir [cartes-communes.md](cartes-communes.md)). Certaines se déplacent de façon particulière : le **Cavalier** va **en ligne droite, dans une direction, jusqu'à 3 cases**, et il **saute par-dessus ce qui se trouve en chemin**.
 - **ACTÉ — Équilibrage par le rôle, pas par les chiffres.** Chaque unité a une faiblesse structurelle : le garde ne peut pas attaquer, la rapide est fragile, la puissante est lente.
 - **ACTÉ — Une activation = une attaque = une cible.** Tout l'équilibre du jeu repose là-dessus : c'est ce qui fait qu'**occuper coûte moins cher que tuer**, et donc qu'une unité bon marché peut taxer le tour d'une créature bien plus chère (§6.4).
 - **ACTÉ — Une créature invoquée n'est pas active le tour de son arrivée.** Elle ne peut ni se déplacer ni attaquer. **Mais sa zone de contrôle est active immédiatement** : elle contrôle ses cases dès qu'elle se pose. Elle paye donc son prix sans devenir un outil d'assassinat.
@@ -380,7 +382,11 @@ Trois garde-fous :
 
 - **Pas d'armure sur la troupe.** Toute unité ordinaire meurt en un coup. L'armure conférée par une carte ou un sort est toujours un **événement**, jamais un acquis — c'est ce qui la garde précieuse.
 - **Armure imprimée : réservée aux cartes chères.** Une créature de haut coût peut porter 1 ou 2 d'armure sur sa carte. C'est la traduction correcte de « énorme » dans un jeu sans points de vie : la tuer coûte deux ou trois activations à l'adversaire, soit un tour et demi où il ne fait rien d'autre. Ça reste l'exception, jamais la norme.
-- **Armure totale plafonnée à 2**, toutes sources confondues. Au-delà, on empile et les points de vie reviennent par la fenêtre.
+- **Armure totale plafonnée à 3**, toutes sources confondues. Au-delà, on empile et les points de vie reviennent par la fenêtre.
+
+> **Le plafond est passé de 2 à 3 le 2026-09-27**, pour le **Pavois** *(`cartes-communes.md`)* : une pièce qui **ne peut pas attaquer** n'a que ça pour exister, et l'armure est sa seule caractéristique. Le plafond garde son rôle — empêcher qu'une pièce redevienne une barre de vie — il se place juste un cran plus haut.
+>
+> **Et un coup ne retire pas forcément un seul jeton.** Rien n'interdit à une carte de retirer deux jetons d'un coup — un tireur spécial, un rayon de Mage, un sort du héros. C'est ce qui empêche une armure 3 d'être une muraille : elle coûte cher à l'adversaire **s'il n'a que de la troupe ordinaire**, et beaucoup moins s'il a payé la bonne carte. *(Le moteur ne retire qu'un jeton par coup aujourd'hui : aucune carte n'en retire deux. Le jour où l'une le fera, c'est un mot de plus dans le vocabulaire des effets.)*
 
 **Mais la vraie réponse à « comment rendre une grosse carte solide » n'est pas l'armure — c'est la géométrie. Voir §6.4.**
 

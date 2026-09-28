@@ -521,7 +521,7 @@ Un terrain ne porte pas de nom. **On écrit ce qu'il fait**, avec un ou plusieur
 | `blocks-all` | **plus personne ne passe** sur cette case | le mur de force du Mage |
 | `blocks-lower` | **le camp du bas ne passe pas** — celui du haut, si | une forteresse du camp du haut |
 | `blocks-upper` | **le camp du haut ne passe pas** — celui du bas, si | une forteresse du camp du bas |
-| `blocks-sight` | **le couvert** : les tirs s'arrêtent **avant** cette case, et celui qui s'y tient n'est frappé que depuis une case voisine | une forêt |
+| `blocks-sight` | **un abri** : les tirs s'arrêtent **avant** cette case, et celui qui s'y tient n'est frappé que depuis une case voisine | une forêt |
 | `cost-2` | **entrer coûte 2 points** de déplacement au lieu de 1 | un marais |
 | `range-up-1` | **celui qui s'y tient voit une case plus loin** | une colline |
 | `range-down-1` | **celui qui s'y tient voit une case moins loin** | un marais |
@@ -809,9 +809,9 @@ coverage — which squares does the unit on h2 cover, with ray:4:n?
 
 **h6 tombe** : sans personne pour l'arrêter, le rayon va au bout de ses quatre pas.
 
-##### Un rayon s'arrête au premier corps — et ce corps-là est couvert
+##### Un rayon s'arrête au premier corps — et ce corps-là, il l'atteint
 
-C'est la règle qui surprend le plus. Une portée de 5 ne veut **pas** dire cinq cases couvertes : elle veut dire *jusqu'à cinq pas, et pas un de plus*. S'il y a quelqu'un en chemin, le rayon s'arrête **sur lui**.
+C'est la règle qui surprend le plus. Une portée de 5 ne veut **pas** dire cinq cases atteintes : elle veut dire *jusqu'à cinq pas, et pas un de plus*. S'il y a quelqu'un en chemin, le rayon s'arrête **sur lui**.
 
 ```bash
 npm run show-board coverage d1 ray:5:n "d4:pikeman@lower"
@@ -836,11 +836,11 @@ coverage — which squares does the unit on d1 cover, with ray:5:n?
   ⊙  the square you asked about
 ```
 
-**Trois cases couvertes, pas cinq.** Le `U` sur d4 dit tout : cette case est **couverte** *(majuscule)* **et une unité s'y trouve**. C'est elle qui a arrêté le rayon — d5 et d6 restent hors d'atteinte, alors même que la portée le permettrait.
+**Trois cases atteintes, pas cinq.** Le `U` sur d4 dit tout : cette case est **atteinte** *(majuscule)* **et une unité s'y trouve**. C'est elle qui a arrêté le rayon — d5 et d6 restent hors d'atteinte, alors même que la portée le permettrait.
 
-On tire **sur** le corps, jamais **à travers**. *(Le terrain, lui, ne se comporte pas comme un corps : voir la sous-section suivante. Répondre `×` à l'affichage `sight` veut dire « le rayon s'arrête ici » — pas « cette case est couverte ».)*
+On tire **sur** le corps, jamais **à travers**. *(Le terrain, lui, ne se comporte pas comme un corps : voir la sous-section suivante. Répondre `×` à l'affichage `sight` veut dire « le rayon s'arrête ici » — pas « cette case est atteinte ».)*
 
-##### Sauf le couvert : le rayon s'arrête *avant*
+##### Sauf une case qui abrite : le rayon s'arrête *avant*
 
 Une **unité** arrête le rayon et le reçoit. Un **terrain** qui arrête les rayons — une forêt — fait autre chose : il **cache celui qui s'y tient**. Le rayon s'arrête **avant** lui *(PRD §3.1, acté le 2026-09-22)*.
 
@@ -860,9 +860,9 @@ Affiche *(grille abrégée)* :
   t  no — terrain is here
 ```
 
-**Deux cases, et d4 n'en fait pas partie** — le `t` est en minuscule : la forêt n'est pas couverte. Un héros traqué peut donc s'y réfugier.
+**Deux cases, et d4 n'en fait pas partie** — le `t` est en minuscule : la forêt n'est pas atteinte. Un héros traqué peut donc s'y réfugier.
 
-**La seule exception à l'exception :** une case de couvert **voisine** du tireur est couverte. On voit ce qui est à côté de soi — c'est ce qui permet à une unité de mêlée d'aller déloger celui qui se cache.
+**La seule exception à l'exception :** une case qui abrite, **voisine** du tireur, est atteinte quand même. On voit ce qui est à côté de soi — c'est ce qui permet à une unité de mêlée d'aller déloger celui qui se cache.
 
 ---
 
@@ -885,7 +885,7 @@ Sept actions existent, et c'est le moteur qui les nomme :
 | L'action | Ce qu'elle fait | Refusée quand |
 |---|---|---|
 | `consecrate:<couleur>` | donne sa couleur au cristal qu'on vient de gagner — puis la pioche, l'échec, les activations | pas le camp au trait · rien à consacrer · couleur inconnue |
-| `move:<de>:<à>` | déplace l'unité en `<de>` jusqu'en `<à>`, pour une activation — ou plusieurs, si la case voisine coûte plus que sa vitesse : autant que le prix contient de fois la vitesse, arrondi au-dessus | pas son tour · une couleur est due · plus d'activation · pas d'unité à soi en `<de>` · elle a déjà bougé ce tour · trop loin · **le héros** vers une case contrôlée par l'ennemi |
+| `move:<de>:<à>[:<où elle est>-<où elle va>…]` | déplace l'unité en `<de>` jusqu'en `<à>`, pour une activation — ou plusieurs, si la case voisine coûte plus que sa vitesse : autant que le prix contient de fois la vitesse, arrondi au-dessus. Les paires qui suivent sont les **Escortes qu'on emmène**, gratuitement : `move:e1:e2:d2-d3` *(voir ci-dessous)* | pas son tour · une couleur est due · plus d'activation · pas d'unité à soi en `<de>` · elle a déjà bougé ce tour · trop loin · **le héros** vers une case contrôlée par l'ennemi · une Escorte qui ne peut pas suivre |
 | `attack:<de>:<cible>` | l'unité en `<de>` tue l'unité ennemie en `<cible>`, **sans bouger**, pour une activation — ou lui retire un point d'armure | pas son tour · une couleur est due · plus d'activation · pas d'unité à soi en `<de>` · rien d'ennemi en `<cible>` · hors de portée · un minion qui vise le héros |
 | `endTurn` | passe le trait à l'autre camp, dont le tour commence | pas son tour · une couleur est due |
 | `playCard:<carte>[:<case>…]` | **joue une carte de la main** : la carte, puis les cases qu'elle demande, dans l'ordre. Elle coûte des cristaux et **aucune activation** *(PRD §8.1)*. La commande paie pour le joueur, avec les couleurs dont il a le plus — c'est ce qu'un écran proposera en un clic | pas son tour · une couleur est due · la carte n'est pas en main · les cristaux ne suffisent pas · une case que la carte n'autorise pas |
@@ -937,6 +937,21 @@ lower ended their turn
 turn 1 — upper to play
 upper gains 1 crystal — waiting for a colour
 ```
+
+**Une Escorte qui suit son héros.** Quand le héros marche, chaque paire ajoutée à `move` emmène une Escorte : **où elle se tient**, un tiret, **où le joueur la met**. C'est gratuit — l'activation du tour paie le pas du héros, et rien de plus.
+
+```bash
+npm run show-board play lower consecrate:white,move:e1:e2:d2-d3 "e1:king@lower/move-1/hero d2:escort@lower/star:1/follows e8:queen@upper/move-1/hero"
+```
+
+```
+> move:e1:e2:d2-d3
+lower moves king from e1 to e2
+escort follows lower's hero from d2 to d3 — free
+lower spends 1 activation — 0 left
+```
+
+**Une seule activation dépensée pour deux pièces déplacées**, et c'est la seule fois où ça arrive. Le mot `follows` dans la position est ce qui l'autorise : sans lui, l'action entière est refusée. Sans la paire, le héros part seul et l'Escorte reste où elle est — **rien ne suit tout seul**.
 
 **Rien n'a été écrit sur l'archer.** La position, elle, n'a pas changé d'une lettre : le moteur retient une ligne à part — *« +2 de portée, sur cette unité, jusqu'à la fin de la prise de main 1 »* — et la lit quand on lui demande ce que l'archer atteint. C'est pour ça que sa portée imprimée est intacte quand la carte s'en va.
 
@@ -1132,7 +1147,7 @@ Chacun sort en **code 1**, sauf mention contraire.
 | `npm run show-board occupied "d4:-@lower"` | bad unit id "-" in "d4:-@lower": letters, digits, dot, dash and underscore, starting with a letter or a digit |
 | `npm run show-board occupied "d4:pike@lower/move-x"` | bad speed "x" in "d4:pike@lower/move-x": expected a whole number, zero or more, as in move-3 |
 | `npm run show-board occupied "d4:pike@lower/move-1/move-2"` | "d4:pike@lower/move-1/move-2" says how far it walks twice: a placement says each thing once |
-| `npm run show-board occupied "d1:a@lower/ray:4:n/move-2/armor-1/hero/extra"` | malformed unit "d1:a@lower/ray:4:n/move-2/armor-1/hero/extra": four / at most — what it reaches, how far it walks, its armor, and hero |
+| `npm run show-board occupied "d1:a@lower/ray:4:n/move-2/line/nothing-after-moving/follows/armor-1/hero/extra"` | malformed unit "d1:a@lower/ray:4:n/move-2/line/nothing-after-moving/follows/armor-1/hero/extra": seven / at most — what it reaches, how far it walks, line, nothing-after-moving, follows, its armor, and hero |
 | `npm run show-board occupied "e5:ogre@upper/armor-0"` | bad armor "0" in "e5:ogre@upper/armor-0": expected a whole number, one or more, as in armor-1 — none is written by writing nothing |
 | `npm run show-board occupied "e1:king@lower/hero/hero"` | "e1:king@lower/hero/hero" says hero twice: a placement says each thing once |
 | `npm run show-board occupied "e1:king@lower/hero e2:duke@lower/hero"` | lower already has a hero, king on e1: one hero per camp |
@@ -1166,6 +1181,7 @@ Chacun sort en **code 1**, sauf mention contraire.
 | `npm run show-board play lower endTurn:white "e1:king@lower/hero e8:queen@upper/hero"` | endTurn takes nothing after a colon |
 | `npm run show-board play lower move:e1 "e1:king@lower/hero e8:queen@upper/hero"` | move needs two squares after colons, as in move:c2:c3 |
 | `npm run show-board play lower attack:e1:e2:e3 "e1:king@lower/hero e8:queen@upper/hero"` | attack needs two squares after colons, as in attack:c2:c3 |
+| `npm run show-board play lower move:e1:e2:d2-d3-d4 "e1:king@lower/hero e8:queen@upper/hero"` | an escort is written <where it stands>-<where it goes>, as in d2-d3 |
 | `npm run show-board play lower playCard "e1:king@lower/hero e8:queen@upper/hero"` | playCard needs a card after a colon, as in playCard:bolt:d4 |
 | `npm run show-board play lower resign "e1:king@lower e8:queen@upper/hero"` | lower has no hero on this board: mark one unit with /hero |
 | `npm run show-board setup "pikeman:c2" "hero:e8"` | lower has no hero: write hero:<square>, as in hero:d1 |
@@ -1294,6 +1310,42 @@ position: c3:cost-2 d4:pike@lower/move-2
 **On ne traverse personne.** Ni un ami ni un ennemi : une unité voisine ferme sa case **et** le passage. Un terrain qui barre le camp de l'unité aussi — sa propre forteresse, non.
 
 **La case de départ n'est jamais dans la réponse** : on demande où elle peut **aller**.
+
+#### Le Cavalier saute — `line`
+
+Une unité dont la position porte le mot **`line`** ne marche pas : elle choisit une direction, avance tout droit jusqu'à ses points, et **rien de ce qui est en chemin ne l'arrête**. Un Cavalier de 3 points, avec un piquier ami juste devant lui et un orc derrière :
+
+```bash
+npm run show-board reach d4 "d4:rider@lower/move-3/line d5:pike@lower/move-1 d6:orc@upper d1:king@lower/move-1/hero e8:queen@upper/move-1/hero"
+```
+
+```
+reach — where can the unit on d4 walk, with 3 points?
+
+position: d1:king@lower/move-1/hero d4:rider@lower/move-3/line d5:pike@lower/move-1 d6:orc@upper e8:queen@upper/move-1/hero
+
+     a  b  c  d  e  f  g  h
+ 8   .  .  .  .  u  .  .  .
+ 7   ×  .  .  ×  .  .  ×  .
+ 6   .  ×  .  u  .  ×  .  .
+ 5   .  .  ×  u  ×  .  .  .
+ 4   ×  ×  ×  ⊙  ×  ×  ×  .
+ 3   .  .  ×  ×  ×  .  .  .
+ 2   .  ×  .  ×  .  ×  .  .
+ 1   ×  .  .  u  .  .  ×  .
+
+  ×  yes — the unit on d4 can walk here
+  u  no — a unit is here
+  .  no — the square is empty
+  ⊙  the square you asked about
+```
+
+**Ce qu'il y a à lire :**
+
+- **`d7` est atteignable**, alors que `d5` et `d6` sont occupées : il leur passe **au-dessus**.
+- **`d5` et `d6` ne le sont pas** : il survole les corps, il n'atterrit pas dessus. Même chose pour un sol muré.
+- **Rien à côté des lignes.** `e6` serait deux cases au nord puis une à l'est : un marcheur de 3 points y va, lui jamais.
+- **`d1` est fermée** — son propre héros s'y tient — alors que `d2` et `d3` sont ouvertes.
 
 ### Où le héros peut fuir — `escapes`
 

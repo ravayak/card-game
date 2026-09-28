@@ -92,16 +92,20 @@ Ils ne contrôlent presque rien : ils **prennent de la place**. Ils arrêtent le
 | Carte · `id` | Forme | Contrôle | Portée | Dépl. | Coût | Faiblesse structurelle |
 |---|---|---|---|---|---|---|
 | **Éclaireur** `scout` | mêlée orthogonale | 4 | 1 | **4** | **2** | **Ne contrôle rien le tour où il s'est déplacé.** Il doit se poster pour exister |
-| **Pavois** `pavise` | — | **0** | — | 1 | **2** | Ne tue jamais, ne contrôle rien. **Il ne peut pas être tué par un tir** — seule la mêlée le détruit |
+| **Pavois** `pavise` | — | **0** | — | 1 | **2** | Ne tue jamais, ne contrôle rien. **Armure 3** *(ACTÉ le 2026-09-27)* : il encaisse trois coups avant de mourir, de la mêlée **comme d'un tir** |
 | **Piquier** `pikeman` | mêlée orthogonale | 4 | 1 | 2 | **2** | Aucune diagonale : il ne ferme jamais un coin. L'étalon du barème |
-| **Escorte** `escort` | mêlée large | 8 | 1 | *(avec le héros)* | **3** | **Aucune autonomie** — jamais activable seule. Et son corps ferme en permanence une case de fuite du héros |
+| **Escorte** `escort` | mêlée large | 8 | 1 | **1** | **3** | Son corps ferme en permanence une case de fuite du héros |
 | **Hallebardier** `halberdier` | mêlée large | 8 | 1 | 1 | **3** | Lent. Le vrai fermeur de cases, mais il n'attrape personne |
 
 **Notes de conception**
 
-- Le **Pavois** est le seul corps qu'un tireur ne peut pas retirer du plateau. Pour dégager une ligne qu'il bloque, il faut **envoyer un homme au contact**, donc l'exposer. C'est la protection naturelle de ses propres tireurs. Il garde sa faiblesse : il ferme quand même les cases de fuite de son héros.
+- Le **Pavois** est le corps le plus dur à retirer du plateau : **3 d'armure**, et il ne rend jamais un coup. Dégager la ligne qu'il bloque coûte quatre attaques à l'adversaire — quatre tours, s'il n'a que de la troupe ordinaire, puisqu'un tour n'offre qu'une action. C'est la protection naturelle de ses propres tireurs. Il garde sa faiblesse : il ferme quand même les cases de fuite de son héros.
 - Le **Limier** a été renommé **Éclaireur** (nom déjà employé dans la partie type du PRD).
-- **Comment l'Escorte se déplace** *(ACTÉ le 2026-09-26)* : quand le héros marche, le joueur **peut** la faire avancer d'une case avec lui, **gratuitement** — sans dépenser d'activation. Il n'y est pas obligé. S'il ne le fait pas, l'Escorte prend du retard sur son héros, et c'est son problème. Elle **ne suit jamais** une téléportation *(le Clignotement du Mage)* ni un échange de place *(le trait du Voleur)* : dans ces deux cas le héros part sans elle.
+- **Comment l'Escorte se déplace** *(ACTÉ le 2026-09-28)*. Elle **marche d'une case, comme le héros**, et **c'est le joueur qui la déplace** — jamais le moteur. Elle a donc deux façons d'avancer :
+  1. **Toute seule**, comme n'importe quelle unité : une case, pour l'action du tour. Elle **frappe** aussi normalement — c'est une garde, son corps et ses 8 cases de contrôle sont tout son intérêt.
+  2. **Avec son héros, gratuitement**, quand il marche : le joueur **peut** l'emmener sans dépenser l'action du tour, et **c'est lui qui la place**, sur une case **à côté du héros arrivé**. Il n'y est pas obligé ; s'il ne le fait pas, elle prend du retard et le rattrapera par ses propres pas.
+  La case où il la met doit être **libre** : aucune unité dessus — ennemie comme amie — et aucun sol qui la barre. Une case **contrôlée** reste ouverte, comme pour n'importe quel minion *(PRD §4.1)* : l'Escorte peut s'y mettre, elle y mourra. Si aucune case à côté du héros n'est libre, elle ne peut pas suivre.
+  Elle **ne suit jamais** une téléportation *(le Clignotement du Mage)* ni un échange de place *(le trait du Voleur)* : dans ces deux cas le héros part sans elle.
 - L'**Escorte** est à double tranchant par construction : elle bloque les rayons qui visent le héros, mais son corps ferme une de ses cases de fuite. Trois escortes autour du héros, et le bunker **est déjà la cage**. Elle s'équilibre toute seule.
 - L'**Éclaireur** applique la règle « vitesse et contrôle sont antagonistes » (PRD §6.3) sous sa forme la plus littérale : il prend une position avant l'adversaire, il ne se bat pas.
 - **Propriété voulue :** la troupe coûte **2 à 3**, les tireurs **3**. **Les corps sont bon marché, le contrôle est cher** — l'écart est plus serré qu'avant l'alignement sur les cristaux, et c'est à surveiller en jouant : si un tireur ne coûte qu'un cristal de plus qu'un piquier, l'armée de tireurs redevient tentante.
@@ -121,7 +125,7 @@ Chaque carte de cour touche **une seule** des six ressources du jeu : les crista
 | **Confesseur** `confessor` | contrôle *(défensif)* | Chaque tour, **annule le contrôle ennemi sur une case adjacente** de son choix | **3** |
 | **Banneret** `banneret` | mobilité *(aura)* | Les unités amies adjacentes gagnent **+1 déplacement** | **3** |
 | **Héraut** `herald` | activations | Une fois par tour, **offre une activation** à une unité amie adjacente — elle peut agir même si elle a déjà marché | **4** |
-| **Cavalier** `rider` | mobilité | Saut de cavalier, **ignore les obstacles**, mêlée large à l'arrivée | **4** |
+| **Cavalier** `rider` | mobilité | **Se déplace de 3 cases en ligne droite, dans une direction**, et **saute par-dessus ce qui se trouve en chemin** — un corps, un sol muré. Mêlée large à l'arrivée *(ACTÉ le 2026-09-27)* | **4** |
 | **Reine** `queen` | contrôle *(offensif)* | ⛔ **effet invalidé le 2026-09-26 — à refaire.** Elle disait : *8 directions, portée 3, 24 cases contrôlées, elle ne tue pas*. Une pièce qui ne tue pas n'a pas paru jouable à l'usage ; un nouveau pouvoir est à trouver | **7** |
 
 > ### ⛔ L'effet de la Reine est invalidé — 2026-09-26
@@ -194,4 +198,4 @@ Trois traits communs à tout le terrain : **ça ne contrôle rien** (donc ça ne
 - **2026-09-04** — Famille 4 (terrain) arrêtée : **Barricade** (mur plein, bloque tout y compris les rayons) et **Herse** (grille : les siens passent, héros compris ; les rayons passent). Rempart et Poterne supprimés — c'étaient ces deux cartes sous d'autres noms. Principe retenu : *une règle de terrain doit se déduire de l'objet*. **En tout : 20 cartes.**
 - **2026-09-11** — **Barricade, Herse et Sapeur supprimés.** Un terrain qui ferme physiquement une case est trop fort sur 8 × 8. **En tout : 17 cartes.** Le **blocage asymétrique reste au moteur** : c'est la **forteresse** — citadelle, tour — qui le reprendra, en laissant passer son camp et en donnant quelque chose à qui l'occupe. À concevoir.
 - **2026-09-04** — Les points **achètent des cartes**, pas des unités posées. On pose ce qu'on veut à l'installation (gratuit), on garde le reste en main (payé en cristaux plus tard). Les cartes communes ne se pioche pas ; seules les cartes de classe se piochent.
-- **2026-09-04** — Le **Pavois** perd l'échange de case avec le héros : doublon avec le trait signature du Voleur. Il devient **insensible aux tirs**. En découle le principe « les cartes communes ne résout jamais la tension centrale du jeu ».
+- **2026-09-04** — Le **Pavois** perd l'échange de case avec le héros : doublon avec le trait signature du Voleur. Il devient le corps le plus dur à retirer du plateau *(3 d'armure depuis le 2026-09-27)*. En découle le principe « les cartes communes ne résout jamais la tension centrale du jeu ».
