@@ -32,6 +32,7 @@ import {
   type Unit,
   controlOf,
   escapesOf,
+  isInCheck,
   neighbors,
   reachableFrom,
 } from '../board';
@@ -103,7 +104,13 @@ export function move(match: Match, action: Move): Played | Refusal {
   // only next to him (PRD 5.2, "adjacente"): a friend further away, or his own
   // square, is out of reach like for anyone.
   const hooks = hooksOf(unit);
-  const friend = hooks.swapsWithFriend && around.has(action.to) ? own(board, action.to, unit.side) : undefined;
+  const beside = around.has(action.to) ? own(board, action.to, unit.side) : undefined;
+  const friend = hooks.swapsWithFriend ? beside : undefined;
+  // An Escort steps aside for her hero, but only while he is in check (3.4):
+  // he takes her square, she takes his, and she will take the blow there.
+  const escort =
+    unit.hero === true && beside?.letsHeroThrough === true && isInCheck(unit, board) ? beside : undefined;
+  const trading = friend ?? escort;
 
   if (unit.hero === true) {
     // A hero walks one square, and `moves` is not read on him: his path is his
@@ -115,7 +122,7 @@ export function move(match: Match, action: Move): Played | Refusal {
     // step he may take: a free neighbour the enemy holds.
     const charge = hooks.endsOnControlled && steps.has(action.to);
     if (!escapesOf(unit, board).has(action.to) && !charge) {
-      return steps.has(action.to) || friend !== undefined ? SQUARE_IS_CONTROLLED : OUT_OF_REACH;
+      return steps.has(action.to) || trading !== undefined ? SQUARE_IS_CONTROLLED : OUT_OF_REACH;
     }
   } else if (!reachableFrom(unit, board).has(action.to) && !steps.has(action.to)) {
     return OUT_OF_REACH;
@@ -158,11 +165,11 @@ export function move(match: Match, action: Move): Played | Refusal {
   const left = camp.activations - count;
 
   const walked =
-    friend === undefined ? match.board.moveUnit(action.from, action.to) : match.board.swapUnits(action.from, action.to);
+    trading === undefined ? match.board.moveUnit(action.from, action.to) : match.board.swapUnits(action.from, action.to);
 
   // The Escorts the player brings along — checked before anything is written, so
   // that a single one he may not bring refuses the whole step (3.3).
-  const brought = following(action, unit, match, walked, friend !== undefined);
+  const brought = following(action, unit, match, walked, trading !== undefined);
   if (typeof brought === 'string') return brought;
 
   const after = withSide({ ...match, board: brought.board }, action.by, {
@@ -180,9 +187,9 @@ export function move(match: Match, action: Move): Played | Refusal {
     ...(unit.hero === true ? { heroMovedOn: handOversTaken(match) } : {}),
   });
   const step: Event =
-    friend === undefined
+    trading === undefined
       ? { type: MOVED, side: action.by, id: unit.id, from: action.from, to: action.to }
-      : { type: SWAPPED, side: action.by, id: unit.id, with: friend.id, from: action.from, to: action.to };
+      : { type: SWAPPED, side: action.by, id: unit.id, with: trading.id, from: action.from, to: action.to };
 
   return {
     match: after,

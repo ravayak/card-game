@@ -98,6 +98,8 @@ const ARMOR = 'armor';
 const LINE = 'line';
 const NOTHING_AFTER_MOVING = 'nothing-after-moving';
 const FOLLOWS = 'follows';
+/** `/lets-hero-through` — it steps aside for its hero while he is in check (3.4). */
+const LETS_HERO_THROUGH = 'lets-hero-through';
 
 /**
  * What an id may be made of, so that it never swallows a separator. It starts
@@ -204,6 +206,7 @@ export function renderPosition(board: Board): string {
     const straight = unit.moves === IN_LINE ? `${COVERAGE_SEPARATOR}${LINE}` : '';
     const posted = unit.controlsNothingAfterMoving === true ? `${COVERAGE_SEPARATOR}${NOTHING_AFTER_MOVING}` : '';
     const escort = unit.followsHero === true ? `${COVERAGE_SEPARATOR}${FOLLOWS}` : '';
+    const aside = unit.letsHeroThrough === true ? `${COVERAGE_SEPARATOR}${LETS_HERO_THROUGH}` : '';
     const plate =
       unit.armor === undefined ? '' : `${COVERAGE_SEPARATOR}${ARMOR}${COST_SEPARATOR}${unit.armor}`;
     const crown =
@@ -211,7 +214,7 @@ export function renderPosition(board: Board): string {
         ? `${COVERAGE_SEPARATOR}${HERO}${unit.heroClass === undefined ? '' : `${CLASS_SEPARATOR}${unit.heroClass}`}`
         : '';
     placements.push(
-      `${squareName(unit.square)}${SQUARE_SEPARATOR}${unit.id}${SIDE_SEPARATOR}${unit.side}${reach}${walk}${straight}${posted}${escort}${plate}${crown}`,
+      `${squareName(unit.square)}${SQUARE_SEPARATOR}${unit.id}${SIDE_SEPARATOR}${unit.side}${reach}${walk}${straight}${posted}${escort}${aside}${plate}${crown}`,
     );
   }
 
@@ -222,9 +225,9 @@ export function renderPosition(board: Board): string {
 
 function unitOn(square: Square, what: string, placement: string): Unit {
   const [written, ...groups] = what.split(COVERAGE_SEPARATOR);
-  if (written === undefined || groups.length > 7) {
+  if (written === undefined || groups.length > 8) {
     throw new SyntaxError(
-      `malformed unit "${placement}": seven ${COVERAGE_SEPARATOR} at most — what it reaches, how far it walks, ${LINE}, ${NOTHING_AFTER_MOVING}, ${FOLLOWS}, its ${ARMOR}, and ${HERO}`,
+      `malformed unit "${placement}": eight ${COVERAGE_SEPARATOR} at most — what it reaches, how far it walks, ${LINE}, ${NOTHING_AFTER_MOVING}, ${FOLLOWS}, ${LETS_HERO_THROUGH}, its ${ARMOR}, and ${HERO}`,
     );
   }
 
@@ -252,6 +255,7 @@ function unitOn(square: Square, what: string, placement: string): Unit {
   let line = false;
   let nothingAfterMoving = false;
   let follows = false;
+  let letsThrough = false;
 
   // A group says what the unit reaches, how far it walks, what armour it
   // wears, or that it is the hero — and the word tells which. So they can be
@@ -277,7 +281,11 @@ function unitOn(square: Square, what: string, placement: string): Unit {
     } else if (group === FOLLOWS) {
       if (follows) throw new SyntaxError(`"${placement}" says ${FOLLOWS} twice: a placement says each thing once`);
       follows = true;
-
+    } else if (group === LETS_HERO_THROUGH) {
+      if (letsThrough) {
+        throw new SyntaxError(`"${placement}" says ${LETS_HERO_THROUGH} twice: a placement says each thing once`);
+      }
+      letsThrough = true;
     } else if (group.startsWith(`${ARMOR}${COST_SEPARATOR}`)) {
       if (armor !== undefined) {
         throw new SyntaxError(`"${placement}" says its ${ARMOR} twice: a placement says each thing once`);
@@ -300,6 +308,7 @@ function unitOn(square: Square, what: string, placement: string): Unit {
     ...(line ? { moves: IN_LINE } : {}),
     ...(nothingAfterMoving ? { controlsNothingAfterMoving: true } : {}),
     ...(follows ? { followsHero: true } : {}),
+    ...(letsThrough ? { letsHeroThrough: true } : {}),
     ...(armor === undefined ? {} : { armor }),
     ...(hero ? { hero } : {}),
     ...(heroClass === undefined ? {} : { heroClass }),

@@ -403,6 +403,7 @@ function summoned(card: Card, square: Square, side: Side, match: Match) {
       ? {}
       : { controlsNothingAfterMoving: template.controlsNothingAfterMoving }),
     ...(template.followsHero === undefined ? {} : { followsHero: template.followsHero }),
+    ...(template.letsHeroThrough === undefined ? {} : { letsHeroThrough: template.letsHeroThrough }),
   };
 }
 

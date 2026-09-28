@@ -53,11 +53,19 @@ export function isInCheck(hero: Unit, board: Board): boolean {
  * when the **ground bars his camp** — a fortress lets its owner through and
  * stops the other side — or when the other camp **holds** it.
  *
- * **Unless his class says otherwise** — through a hook, never through his
- * name (`classes/`). The Thief swaps places with a friend next to him, so a
- * friend's square is open to him: his own guard is never his coffin (PRD
- * 5.2). A held square stays closed, friend on it or not — the holding is taken
- * away last. The Warrior's charge onto a held square is **not** an escape: he
+ * **Two things open a square a friend stands on, and only two.**
+ *
+ * His **class**, through a hook and never through his name (`classes/`): the
+ * Thief swaps places with any friend next to him, always — his own guard is
+ * never his coffin (PRD 5.2).
+ *
+ * And a **word printed on a card**: an Escort steps aside for her own hero, but
+ * only **while he is in check** (3.4, `Unit.letsHeroThrough`). Out of check her
+ * body closes her square like any other. That is why this function is told
+ * whether he is threatened.
+ *
+ * A held square stays closed either way, friend on it or not — the holding is
+ * taken away last. The Warrior's charge onto a held square is **not** an escape: he
  * is still in check there. It is a step he may take on his own turn (`move`),
  * and the position of PRD 5.2 mates him like anyone else.
  *
@@ -77,6 +85,15 @@ export function isInCheck(hero: Unit, board: Board): boolean {
  * controls — which has nothing to do with a budget.
  */
 export function escapesOf(hero: Unit, board: Board): SquareSet {
+  return escapesWith(hero, board, isInCheck(hero, board));
+}
+
+
+/**
+ * The same, with the check said rather than read — the one thing `isCornered`
+ * needs, since it asks what would happen **if** the blow came (3.4).
+ */
+function escapesWith(hero: Unit, board: Board, threatened: boolean): SquareSet {
   assertStanding(hero, board);
 
   // One board without the hero, for all eight neighbours at once: it does not
@@ -93,18 +110,37 @@ export function escapesOf(hero: Unit, board: Board): SquareSet {
   const open = around.minus(board.blocksMovement(hero.side));
   const friends = hooksOf(hero).swapsWithFriend ? around.intersect(board.unitsOf(hero.side)) : SquareSet.empty();
 
-  return open.union(friends).minus(held);
+  // An Escort steps aside for its hero — but only while he is in check (3.4).
+  // Out of check her body closes her square like any other, which is what keeps
+  // the card double-edged. Her square is an escape like the rest: taken away
+  // below if the enemy holds it too.
+  const aside = threatened ? stepAside(hero, board, around) : SquareSet.empty();
+
+  return open.union(friends).union(aside).minus(held);
+}
+
+/** The squares of the hero's own Escorts standing next to him. */
+function stepAside(hero: Unit, board: Board, around: SquareSet): SquareSet {
+  return board
+    .units()
+    .filter((one) => one.side === hero.side && one.letsHeroThrough === true && around.has(one.square))
+    .reduce((set, one) => set.with(one.square), SquareSet.empty());
 }
 
 /**
  * Whether the hero has nowhere left to go while not being threatened.
  *
  * There is no stalemate here (PRD §4.4): this is a position that loses in one
- * move — the other camp only has to hold his square in turn. It has a name so
- * that it can be announced as loudly as a check.
+ * move — the other camp only has to hold his square in turn. The engine gives
+ * the fact a name; what a screen makes of it is not decided.
  */
 export function isCornered(hero: Unit, board: Board): boolean {
-  return escapesOf(hero, board).isEmpty() && !isInCheck(hero, board);
+  if (isInCheck(hero, board)) return false;
+
+  // Asked **as if the blow had already come** (3.4): an Escort beside him steps
+  // aside the moment he is in check, so a hero who has one is never one blow
+  // from mate — and saying he is cornered would be saying something false.
+  return escapesWith(hero, board, true).isEmpty();
 }
 
 /** Catches a hero read off one board and asked about on another. */

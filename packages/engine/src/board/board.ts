@@ -171,6 +171,15 @@ export type Unit = {
    * (3.3). Absent means it walks by itself, like everybody.
    */
   readonly followsHero?: boolean;
+  /**
+   * It steps aside for its own hero **when he is in check**: he takes its square
+   * and it takes his — the Escort again (3.4). Out of check it closes its square
+   * like any body, which is what keeps the card double-edged.
+   *
+   * Two words and not one: following and standing aside are two rules, and a
+   * card that follows must not gain a power over the mate without printing it.
+   */
+  readonly letsHeroThrough?: boolean;
   /** Blows it can still take before dying (PRD 6.1). Absent means none. */
   readonly armor?: number;
   readonly hero?: boolean;

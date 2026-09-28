@@ -584,6 +584,31 @@ describe('the play view', () => {
     expect(gone.filter((line) => line.startsWith('holds:'))).toEqual([]);
   });
 
+  it('says that nothing is open to a hero until he is attacked', () => {
+    // Out of check, his Escort's square is shut — so he has nowhere to go and is
+    // not cornered either. Both are true, and the heading says so rather than
+    // leaving the two lines to contradict each other (3.4).
+    const boxed = 'h8:king@lower/move-1/hero h7:escort@lower/star:1/move-1/follows/lets-hero-through f7:pike@upper/star:1 a1:queen@upper/move-1/hero';
+
+    expect(draw('escapes', ['h8', boxed]).split('\n')[0]).toBe(
+      'escapes — where can the hero on h8 flee to? (he is neither in check nor cornered — nothing is open to him until he is attacked)',
+    );
+  });
+
+  it('draws the square an Escort opens for her hero, and the mate without her', () => {
+    // The `U` says it: "he may flee here, and a unit is here" — his Escort's
+    // square. Take the word off her card and the same position has no escape
+    // at all (3.4). The drawing in Docs/commandes.md is this one.
+    const escorted = 'h8:king@lower/move-1/hero h7:escort@lower/star:1/move-1/follows/lets-hero-through a8:archer@upper/ray:7:e f6:pike@upper/star:1 a1:queen@upper/move-1/hero';
+    const opened = draw('escapes', ['h8', escorted]).split('\n');
+
+    expect(opened[0]).toBe('escapes — where can the hero on h8 flee to? (he is in CHECK)');
+    expect(opened).toContain('  U  yes — the hero on h8 may flee here, and a unit is here');
+
+    const shut = draw('escapes', ['h8', escorted.replace('/follows/lets-hero-through', '/follows')]).split('\n');
+    expect(shut).not.toContain('  U  yes — the hero on h8 may flee here, and a unit is here');
+  });
+
   it('draws where a Rider can go, jumping over what is on the way', () => {
     // The whole output, word for word: the drawing printed in Docs/commandes.md
     // is this one, and a Rider that stopped at the pike would turn this red (3.3).

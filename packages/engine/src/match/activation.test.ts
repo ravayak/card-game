@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { BLOCKS_EVERYBODY, LOWER, UPPER, escapesOf, parsePosition, renderPosition, squareFromName, squareName } from '../board';
+import { BLOCKS_EVERYBODY, LOWER, UPPER, escapesOf, isCornered, isInCheck, parsePosition, renderPosition, squareFromName, squareName } from '../board';
 import { type Action } from './action';
 import { type Card } from '../cards';
 import { type Event } from './event';
@@ -961,5 +961,192 @@ describe('a hero whose card prints `line` (3.3)', () => {
 
     expect(types(play(one, move(LOWER, 'e1', 'e2')).events)).toEqual(['moved', 'activationsSpent']);
     expect(refusal(play(one, move(LOWER, 'e1', 'e4')).events)).toBe('outOfReach');
+  });
+});
+
+describe('an Escort steps aside for her hero (3.4)', () => {
+  /**
+   * The hero of the lower camp in the corner on `h8`, his Escort on `h7`. The
+   * upper archer on `a8` shoots east along the eighth rank: `h8` is in check and
+   * `g8` is held by that very ray. A pike on `f6` holds `g7`.
+   *
+   * So his only way out is his Escort's square — and she will take the ray there.
+   */
+  const CORNER = [
+    'h8:king@lower/move-1/hero',
+    'h7:escort@lower/star:1/move-1/follows/lets-hero-through',
+    'a8:archer@upper/ray:7:e',
+    'f6:pike@upper/star:1',
+    'a1:queen@upper/move-1/hero',
+  ].join(' ');
+  /** That position, with the camp named to play and its colour chosen. */
+  const corner = (position = CORNER, toPlay: 'lower' | 'upper' = LOWER): Match => {
+    const made = newMatch(parsePosition(position), RULES, DECKS, toPlay);
+    return play(made.match, consecrate(toPlay, 'red')).match;
+  };
+  const escapes = (one: Match) => {
+    const hero = one.board.heroOf(LOWER);
+    return hero === undefined ? [] : escapesOf(hero, one.board).squares().map(squareName).sort();
+  };
+
+  it('is the difference between mate and no mate', () => {
+    // The mate is read at the end of the ATTACKER's turn (ADR-11), so it is the
+    // upper camp that hands over here.
+    const withHer = corner(CORNER, UPPER);
+    expect(escapes(withHer)).toEqual(['h7']);
+    expect(play(withHer, endTurn(UPPER)).match.over).toBeUndefined();
+
+    // The same position with the word taken off her card — one word of difference,
+    // nothing else — and it is mate: her body closes `h7` like any other.
+    const plain = corner(CORNER.replace('/follows/lets-hero-through', '/follows'), UPPER);
+    expect(escapes(plain)).toEqual([]);
+    expect(play(plain, endTurn(UPPER)).match.over).toEqual({ winner: UPPER, because: 'checkmate' });
+
+    // And with her on a square the enemy holds too, it is mate again: the general
+    // rule wins — a hero never ends on a held square.
+    const held = corner(CORNER.replace('f6:pike@upper/star:1', 'g6:pike@upper/star:1'), UPPER);
+    expect(escapes(held)).toEqual([]);
+    expect(play(held, endTurn(UPPER)).match.over).toEqual({ winner: UPPER, because: 'checkmate' });
+  });
+
+  it('trades places with him, and takes the blow in his stead', () => {
+    const { match, events } = play(corner(), move(LOWER, 'h8', 'h7'));
+
+    expect(types(events)).toEqual(['swapped', 'activationsSpent']);
+    expect(match.board.unitAt(sq('h7'))?.hero).toBe(true);
+    expect(match.board.unitAt(sq('h8'))?.id).toBe('escort');
+
+    // And the blow is really fired: the archer that was aiming at the hero kills
+    // her on `h8`, and the hero lives. That is what the trade buys.
+    const theirTurn = play(play(match, endTurn(LOWER)).match, consecrate(UPPER, 'red')).match;
+    const fired = play(theirTurn, attack(UPPER, 'a8', 'h8'));
+
+    expect(types(fired.events)).toEqual(['killed', 'activationsSpent']);
+    expect(fired.match.board.unitAt(sq('h8'))).toBeUndefined();
+    expect(fired.match.board.unitAt(sq('h7'))?.hero).toBe(true);
+    expect(fired.match.over).toBeUndefined();
+  });
+
+  it('keeps her own step: she was displaced, not activated', () => {
+    const traded = play(corner(), move(LOWER, 'h8', 'h7')).match;
+
+    expect(traded.sides.lower.movedThisTurn).toEqual(['king']);
+    expect(types(play(traded, move(LOWER, 'h8', 'g8')).events)).toContain('moved');
+  });
+
+  it('steps aside even when she is inert or frozen: nobody asks her to act', () => {
+    const one = corner();
+    const inert = { ...one, sides: { ...one.sides, lower: { ...one.sides.lower, inert: ['escort'] } } };
+    expect(types(play(inert, move(LOWER, 'h8', 'h7')).events)).toEqual(['swapped', 'activationsSpent']);
+
+    const chained = { ...one, modifiers: [{ change: { does: 'cannotAct' as const }, on: { unit: 'escort' }, until: 9 }] } as typeof one;
+    expect(types(play(chained, move(LOWER, 'h8', 'h7')).events)).toEqual(['swapped', 'activationsSpent']);
+  });
+
+  it('does not open her square while nothing threatens him', () => {
+    // The same position without the archer: he is not in check, so her body
+    // closes her square like any other — which is what keeps the card two-edged.
+    const quiet = corner(CORNER.replace('a8:archer@upper/ray:7:e', 'a8:archer@upper/ray:7:w'));
+    expect(escapes(quiet)).not.toContain('h7');
+    expect(refusal(play(quiet, move(LOWER, 'h8', 'h7')).events)).toBe('outOfReach');
+  });
+
+  it('does nothing for a guard that does not print the word', () => {
+    const plain = corner(CORNER.replace('/follows/lets-hero-through', '/follows'));
+
+    expect(escapes(plain)).toEqual([]);
+    expect(refusal(play(plain, move(LOWER, 'h8', 'h7')).events)).toBe('outOfReach');
+  });
+
+  it('does not save a hero who cannot pay his way out of his square', () => {
+    /**
+     * A marsh under him: leaving `h8` costs two activations, and a turn buys one.
+     * So the way out his Escort opens is a way he cannot afford — and the mate
+     * stands (2.9). Read at the end of the UPPER camp's turn, which is where the
+     * mate is read (ADR-11); at the end of his own turn it would be the sanction,
+     * and the marsh would prove nothing (review 3.4, finding 1).
+     */
+    const bogged = corner(`h8:cost-2 ${CORNER}`, UPPER);
+    expect(escapes(bogged)).toEqual(['h7']);
+
+    const tight = withRules(bogged, { ...RULES, activationsPerTurn: 1 });
+    expect(play(tight, endTurn(UPPER)).match.over).toEqual({ winner: UPPER, because: 'checkmate' });
+
+    // And the marsh is what does it: on bare ground, the very same position with
+    // the very same one activation a turn is **not** mate.
+    const dry = withRules(corner(CORNER, UPPER), { ...RULES, activationsPerTurn: 1 });
+    expect(play(dry, endTurn(UPPER)).match.over).toBeUndefined();
+  });
+
+  it('opens her square for HER camp only — an enemy Escort opens nothing', () => {
+    // Her own word, read on an enemy piece, would open the hero's way out and
+    // unmake a mate that is one (review 3.4, finding 2).
+    const theirs = corner(CORNER.replace('h7:escort@lower', 'h7:escort@upper'), UPPER);
+
+    expect(escapes(theirs)).toEqual([]);
+    expect(play(theirs, endTurn(UPPER)).match.over).toEqual({ winner: UPPER, because: 'checkmate' });
+    const mine = corner(CORNER.replace('h7:escort@lower', 'h7:escort@upper'));
+    expect(refusal(play(mine, move(LOWER, 'h8', 'h7')).events)).toBe('outOfReach');
+  });
+
+  it('opens nothing from across the board: she has to be beside him', () => {
+    // An Escort of his own camp, far away on `a4`. Without the neighbour test, her
+    // square would count as a way out and no hero would ever be mate again
+    // (review 3.4, finding 3).
+    // A plain guard stands on `h7` in her place, so the square is shut.
+    const far = corner(
+      CORNER.replace(
+        'h7:escort@lower/star:1/move-1/follows/lets-hero-through',
+        'h7:guard@lower/star:1/move-1 a4:escort@lower/star:1/move-1/follows/lets-hero-through',
+      ),
+      UPPER,
+    );
+
+    expect(escapes(far)).toEqual([]);
+    expect(play(far, endTurn(UPPER)).match.over).toEqual({ winner: UPPER, because: 'checkmate' });
+  });
+
+  it('is told apart from a square out of reach: hers, but held, is `squareIsControlled`', () => {
+    // The name of the refusal is what a screen shows the player (finding 11).
+    const held = corner(CORNER.replace('f6:pike@upper/star:1', 'g6:pike@upper/star:1'));
+
+    expect(refusal(play(held, move(LOWER, 'h8', 'h7')).events)).toBe('squareIsControlled');
+  });
+
+  it('does not save a hero who is frozen: stepping aside is a step', () => {
+    // The Frost Chains (3.2) stop a unit walking, and taking his Escort's square
+    // is walking. So he is mate, Escort or not — what the card of the Escort says
+    // out loud since the review of this story.
+    const chained = corner(CORNER, UPPER);
+    const frozen = {
+      ...chained,
+      modifiers: [{ change: { does: 'cannotAct' as const }, on: { unit: 'king' }, until: 9 }],
+    } as typeof chained;
+
+    expect(escapes(frozen)).toEqual(['h7']); // geometry still says she is a way out
+    expect(play(frozen, endTurn(UPPER)).match.over).toEqual({ winner: UPPER, because: 'checkmate' });
+  });
+
+  it('is enough for the hero not to be cornered', () => {
+    // Not in check — the archer looks the other way — and every square around him
+    // is closed but hers. `cornered` must not be said: the blow that would mate
+    // him is exactly what opens her square (3.4).
+    // The upper pike on `f7` holds `g8` and `g7` — and not `h8`, which is not one
+    // of its neighbours. So nothing threatens the hero, and his only free square
+    // is his Escort's.
+    const boxed = [
+      'h8:king@lower/move-1/hero',
+      'h7:escort@lower/star:1/move-1/follows/lets-hero-through',
+      'f7:pike@upper/star:1',
+      'a1:queen@upper/move-1/hero',
+    ].join(' ');
+    const one = corner(boxed);
+    const hero = one.board.heroOf(LOWER)!;
+    expect(isInCheck(hero, one.board)).toBe(false);
+    expect(isCornered(hero, one.board)).toBe(false);
+
+    // The same, with a body of her own camp that does not step aside: cornered.
+    const shut = corner(boxed.replace('/follows/lets-hero-through', ''));
+    expect(isCornered(shut.board.heroOf(LOWER)!, shut.board)).toBe(true);
   });
 });

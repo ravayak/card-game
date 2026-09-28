@@ -204,11 +204,18 @@ export const VIEWS = {
         throw new Error(`no unit on ${from}: escapes are the squares a hero can flee to, so there has to be one`);
       }
 
+      // Out of check, an Escort's square is shut like any other body's — so a
+      // hero may have nowhere to go and yet not be cornered, because the blow
+      // that would mate him is exactly what opens her square (3.4). Said out
+      // loud, or the two lines read as a contradiction (review 3.4, finding 10).
+      const shut = escapesOf(hero, board).isEmpty();
       const state = isInCheck(hero, board)
         ? 'he is in CHECK'
         : isCornered(hero, board)
           ? 'he is CORNERED — nowhere to go, and not in check'
-          : 'he is neither in check nor cornered';
+          : shut
+            ? 'he is neither in check nor cornered — nothing is open to him until he is attacked'
+            : 'he is neither in check nor cornered';
 
       return drawn(
         `escapes — where can the hero on ${from} flee to? (${state})`,

@@ -503,12 +503,12 @@ describe('the Scout — it must post itself to hold anything (3.3)', () => {
     expect(holds(offered.match, 'd5')).toEqual([]);
   });
 
-  it('carries the three printed words from the card it was summoned with', () => {
+  it('carries the printed words from the card it was summoned with', () => {
     // A Rider and an Escort, put down by their cards: what they print reaches the
     // board, or neither piece would be itself.
     const cards: readonly Card[] = [
       { id: 'rider', cost: { [GENERIC]: 1 }, unit: { coverage: { shape: 'star', range: 1 }, speed: 3, moves: 'line' } },
-      { id: 'escort', cost: { [GENERIC]: 1 }, unit: { coverage: { shape: 'star', range: 1 }, followsHero: true } },
+      { id: 'escort', cost: { [GENERIC]: 1 }, unit: { coverage: { shape: 'star', range: 1 }, followsHero: true, letsHeroThrough: true } },
     ];
     const held = match('a1:king@lower/move-1/hero h8:queen@upper/move-1/hero', ['red'], ['rider', 'escort'], cards);
     const one = play(held, card(LOWER, 'rider', ['d2'], ['red'])).match;
@@ -516,6 +516,7 @@ describe('the Scout — it must post itself to hold anything (3.3)', () => {
 
     expect(two.board.unitAt(s('d2'))?.moves).toBe('line');
     expect(two.board.unitAt(s('e2'))?.followsHero).toBe(true);
+    expect(two.board.unitAt(s('e2'))?.letsHeroThrough).toBe(true);
   });
 
   it('holds its squares the turn it is summoned: it has not walked', () => {

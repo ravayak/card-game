@@ -40,6 +40,8 @@ export type UnitTemplate = {
   readonly controlsNothingAfterMoving?: boolean;
   /** It may walk with its hero, for free, when the player says so — the Escort (3.3). */
   readonly followsHero?: boolean;
+  /** It steps aside for its own hero when he is in check — the Escort (3.4). */
+  readonly letsHeroThrough?: boolean;
   /**
    * What the piece gives while it stands there — the Banneret's square of
    * movement to its neighbours, the Jester's crystal to his camp (3.2). Read

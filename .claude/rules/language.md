@@ -170,6 +170,7 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | **en ligne droite** *(le Cavalier : une direction, tout droit, jusqu'à sa vitesse, et il **saute** ce qui est en chemin — seule la case d'arrivée doit être libre)* | `IN_LINE` · dans la notation : `/line` |
 | **ne tient aucune case le tour où elle a marché** *(l'Éclaireur : il doit se poster ; il tient de nouveau au début de son tour suivant)* | `Unit.controlsNothingAfterMoving` · dans la notation : `/nothing-after-moving` |
 | **avance avec son héros** *(l'Escorte : gratuitement, sur une case libre à côté de lui, et **c'est le joueur qui la place**)* | `Unit.followsHero` · dans la notation : `/follows` |
+| **s'écarte pour son héros** *(l'Escorte encore, 3.4 : **en échec seulement**, il prend sa case et elle prend la sienne — donc elle prendra le coup. Hors échec son corps ferme sa case comme n'importe quel corps)* | `Unit.letsHeroThrough` · dans la notation : `/lets-hero-through` · l'événement est celui du Voleur : `swapped` |
 | les Escortes qu'on emmène *(dans l'action : où chacune se tient, où elle va)* | `move { from, to, bring }` · le type : `Follow` |
 | une Escorte a suivi *(l'événement — elle n'a rien coûté)* | `followed` |
 | elle ne peut pas suivre là *(le refus — case occupée, sol qui la barre, pas voisine du héros, ou ce n'est pas une Escorte)* | `cannotFollow` |

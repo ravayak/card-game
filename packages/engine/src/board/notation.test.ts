@@ -523,8 +523,8 @@ describe('what a unit reaches', () => {
     expect(() => parsePosition('d1:a@lower/ray')).toThrow(/malformed coverage "ray" in "d1:a@lower\/ray"/);
     expect(() => parsePosition('d1:a@lower/ray:x:n')).toThrow(/bad range "x"/);
     expect(() => parsePosition('d1:a@lower/ray:04:n')).toThrow(/bad range "04"/);
-    expect(() => parsePosition('d1:a@lower/ray:4:n/move-2/line/nothing-after-moving/follows/armor-1/hero/extra')).toThrow(
-      'malformed unit "d1:a@lower/ray:4:n/move-2/line/nothing-after-moving/follows/armor-1/hero/extra": seven / at most — what it reaches, how far it walks, line, nothing-after-moving, follows, its armor, and hero',
+    expect(() => parsePosition('d1:a@lower/ray:4:n/move-2/line/nothing-after-moving/follows/lets-hero-through/armor-1/hero/extra')).toThrow(
+      'malformed unit "d1:a@lower/ray:4:n/move-2/line/nothing-after-moving/follows/lets-hero-through/armor-1/hero/extra": eight / at most — what it reaches, how far it walks, line, nothing-after-moving, follows, lets-hero-through, its armor, and hero',
     );
     expect(() => parsePosition('d1:a@lower/ray:4:n/cross:1')).toThrow(
       '"d1:a@lower/ray:4:n/cross:1" says what it reaches twice: a placement says each thing once',
@@ -613,11 +613,12 @@ describe('what a square gives its occupant', () => {
   });
 });
 
-describe('the three words a card prints (3.3)', () => {
+describe('the four words a card prints (3.3, 3.4)', () => {
   it('reads them, each on its own', () => {
     expect(parsePosition('d4:rider@lower/move-3/line').unitAt(s('d4'))?.moves).toBe('line');
     expect(parsePosition('d4:scout@lower/nothing-after-moving').unitAt(s('d4'))?.controlsNothingAfterMoving).toBe(true);
     expect(parsePosition('d4:escort@lower/follows').unitAt(s('d4'))?.followsHero).toBe(true);
+    expect(parsePosition('d4:escort@lower/lets-hero-through').unitAt(s('d4'))?.letsHeroThrough).toBe(true);
   });
 
   it('leaves them out when the placement does not say them', () => {
@@ -626,14 +627,17 @@ describe('the three words a card prints (3.3)', () => {
     expect(plain?.moves).toBeUndefined();
     expect(plain?.controlsNothingAfterMoving).toBeUndefined();
     expect(plain?.followsHero).toBeUndefined();
+    expect(plain?.letsHeroThrough).toBeUndefined();
   });
 
   it('writes them back in one order, whatever order they were read in', () => {
-    const every = 'd4:all@lower/cross:1/move-2/line/nothing-after-moving/follows/armor-1/hero';
+    const every = 'd4:all@lower/cross:1/move-2/line/nothing-after-moving/follows/lets-hero-through/armor-1/hero';
 
     expect(renderPosition(parsePosition(every))).toBe(every);
     // Written in another order, the same board comes back as the same line.
-    expect(renderPosition(parsePosition('d4:all@lower/hero/follows/armor-1/nothing-after-moving/line/move-2/cross:1'))).toBe(every);
+    expect(
+      renderPosition(parsePosition('d4:all@lower/hero/lets-hero-through/follows/armor-1/nothing-after-moving/line/move-2/cross:1')),
+    ).toBe(every);
   });
 
   it('refuses each of them said twice', () => {
@@ -645,6 +649,9 @@ describe('the three words a card prints (3.3)', () => {
     );
     expect(() => parsePosition('d4:escort@lower/follows/follows')).toThrow(
       '"d4:escort@lower/follows/follows" says follows twice: a placement says each thing once',
+    );
+    expect(() => parsePosition('d4:escort@lower/lets-hero-through/lets-hero-through')).toThrow(
+      '"d4:escort@lower/lets-hero-through/lets-hero-through" says lets-hero-through twice: a placement says each thing once',
     );
   });
 });
