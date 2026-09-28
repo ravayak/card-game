@@ -1147,7 +1147,7 @@ Chacun sort en **code 1**, sauf mention contraire.
 | `npm run show-board occupied "d4:-@lower"` | bad unit id "-" in "d4:-@lower": letters, digits, dot, dash and underscore, starting with a letter or a digit |
 | `npm run show-board occupied "d4:pike@lower/move-x"` | bad speed "x" in "d4:pike@lower/move-x": expected a whole number, zero or more, as in move-3 |
 | `npm run show-board occupied "d4:pike@lower/move-1/move-2"` | "d4:pike@lower/move-1/move-2" says how far it walks twice: a placement says each thing once |
-| `npm run show-board occupied "d1:a@lower/ray:4:n/move-2/line/nothing-after-moving/follows/armor-1/hero/extra"` | malformed unit "d1:a@lower/ray:4:n/move-2/line/nothing-after-moving/follows/armor-1/hero/extra": seven / at most — what it reaches, how far it walks, line, nothing-after-moving, follows, its armor, and hero |
+| `npm run show-board occupied "d1:a@lower/ray:4:n/move-2/line/nothing-after-moving/follows/lets-hero-through/armor-1/hero/extra"` | malformed unit "d1:a@lower/ray:4:n/move-2/line/nothing-after-moving/follows/lets-hero-through/armor-1/hero/extra": eight / at most — what it reaches, how far it walks, line, nothing-after-moving, follows, lets-hero-through, its armor, and hero |
 | `npm run show-board occupied "e5:ogre@upper/armor-0"` | bad armor "0" in "e5:ogre@upper/armor-0": expected a whole number, one or more, as in armor-1 — none is written by writing nothing |
 | `npm run show-board occupied "e1:king@lower/hero/hero"` | "e1:king@lower/hero/hero" says hero twice: a placement says each thing once |
 | `npm run show-board occupied "e1:king@lower/hero e2:duke@lower/hero"` | lower already has a hero, king on e1: one hero per camp |
@@ -1404,7 +1404,46 @@ Affiche *(première ligne)* :
 escapes — where can the hero on h5 flee to? (he is CORNERED — nowhere to go, and not in check)
 ```
 
-Trois unités de mêlée ferment les cinq cases de fuite **sans qu'aucune n'atteigne h5**. Le héros n'est pas en échec, mais il perd au coup suivant : il suffit d'ajouter une unité qui contrôle sa case. Le PRD §4.4 demande que ce soit annoncé aussi fort qu'un échec.
+Trois unités de mêlée ferment les cinq cases de fuite **sans qu'aucune n'atteigne h5**. Le héros n'est pas en échec, mais il perd au coup suivant : il suffit d'ajouter une unité qui contrôle sa case. Le moteur le dit ; ce qu'une interface en fera n'est pas décidé *(PRD §4.4)*.
+
+#### Une Escorte s'écarte, et ce n'est plus un mat
+
+Une garde qui porte le mot `lets-hero-through` **ouvre sa case à son héros quand il est en échec** — il prend sa place, elle prend la sienne. Le héros du bas est coincé en `h8`, l'archer du haut tire le long de la rangée 8 :
+
+```bash
+npm run show-board escapes h8 "h8:king@lower/move-1/hero h7:escort@lower/star:1/move-1/follows/lets-hero-through a8:archer@upper/ray:7:e f6:pike@upper/star:1 a1:queen@upper/move-1/hero"
+```
+
+```
+escapes — where can the hero on h8 flee to? (he is in CHECK)
+
+position: a1:queen@upper/move-1/hero f6:pike@upper/star:1 h7:escort@lower/star:1/move-1/follows/lets-hero-through a8:archer@upper/ray:7:e h8:king@lower/move-1/hero
+
+     a  b  c  d  e  f  g  h
+ 8   u  .  .  .  .  .  .  ⊙
+ 7   .  .  .  .  .  .  .  U
+ 6   .  .  .  .  .  u  .  .
+ 5   .  .  .  .  .  .  .  .
+ 4   .  .  .  .  .  .  .  .
+ 3   .  .  .  .  .  .  .  .
+ 2   .  .  .  .  .  .  .  .
+ 1   u  .  .  .  .  .  .  .
+
+  U  yes — the hero on h8 may flee here, and a unit is here
+  u  no — a unit is here
+  .  no — the square is empty
+  ⊙  the square you asked about
+```
+
+**Le `U` majuscule dit tout** : *« il peut fuir ici, et une unité s'y trouve »*. C'est son Escorte, et c'est sa seule sortie — `g8` est tenue par le rayon, `g7` par le piquier de `f6`.
+
+**Retire le mot de sa carte** — `/follows` sans `/lets-hero-through` — et la même position n'a plus aucune case de fuite : c'est mat. Un seul mot d'écart.
+
+**Hors échec, sa case est fermée** comme celle de n'importe quel corps. Un héros peut donc n'avoir **nulle part où aller** sans être **acculé** pour autant — parce que le coup qui viendrait ouvrirait justement cette case. La commande le dit dans son en-tête :
+
+```
+escapes — where can the hero on h8 flee to? (he is neither in check nor cornered — nothing is open to him until he is attacked)
+```
 
 > **Le mat, c'est ceci plus l'échec.** En échec et aucune case de fuite : mat *(`Docs/PRD.md` §4.3)*. Ce que le moteur ne sait pas encore faire est de le **prononcer** à la fin du tour de l'attaquant — c'est l'Epic 2, story 2.6.
 

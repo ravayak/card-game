@@ -94,7 +94,7 @@ Ils ne contrôlent presque rien : ils **prennent de la place**. Ils arrêtent le
 | **Éclaireur** `scout` | mêlée orthogonale | 4 | 1 | **4** | **2** | **Ne contrôle rien le tour où il s'est déplacé.** Il doit se poster pour exister |
 | **Pavois** `pavise` | — | **0** | — | 1 | **2** | Ne tue jamais, ne contrôle rien. **Armure 3** *(ACTÉ le 2026-09-27)* : il encaisse trois coups avant de mourir, de la mêlée **comme d'un tir** |
 | **Piquier** `pikeman` | mêlée orthogonale | 4 | 1 | 2 | **2** | Aucune diagonale : il ne ferme jamais un coin. L'étalon du barème |
-| **Escorte** `escort` | mêlée large | 8 | 1 | **1** | **3** | Son corps ferme en permanence une case de fuite du héros |
+| **Escorte** `escort` | mêlée large | 8 | 1 | **1** | **3** | Son corps ferme une case de fuite du héros — **sauf quand il est en échec** : là, elle s'écarte et il prend sa place |
 | **Hallebardier** `halberdier` | mêlée large | 8 | 1 | 1 | **3** | Lent. Le vrai fermeur de cases, mais il n'attrape personne |
 
 **Notes de conception**
@@ -106,7 +106,12 @@ Ils ne contrôlent presque rien : ils **prennent de la place**. Ils arrêtent le
   2. **Avec son héros, gratuitement**, quand il marche : le joueur **peut** l'emmener sans dépenser l'action du tour, et **c'est lui qui la place**, sur une case **à côté du héros arrivé**. Il n'y est pas obligé ; s'il ne le fait pas, elle prend du retard et le rattrapera par ses propres pas.
   La case où il la met doit être **libre** : aucune unité dessus — ennemie comme amie — et aucun sol qui la barre. Une case **contrôlée** reste ouverte, comme pour n'importe quel minion *(PRD §4.1)* : l'Escorte peut s'y mettre, elle y mourra. Si aucune case à côté du héros n'est libre, elle ne peut pas suivre.
   Elle **ne suit jamais** une téléportation *(le Clignotement du Mage)* ni un échange de place *(le trait du Voleur)* : dans ces deux cas le héros part sans elle.
-- L'**Escorte** est à double tranchant par construction : elle bloque les rayons qui visent le héros, mais son corps ferme une de ses cases de fuite. Trois escortes autour du héros, et le bunker **est déjà la cage**. Elle s'équilibre toute seule.
+- **Elle s'écarte quand le héros fuit** *(ACTÉ le 2026-09-28)*. **Quand il est en échec**, il peut prendre la case de son Escorte : elle prend la sienne, et donc le coup qui le visait — il achète un tour avec le corps de sa garde. Trois conséquences :
+  1. **Hors échec, elle ne s'écarte pas.** Son corps ferme sa case comme n'importe quel corps, et c'est ce qui garde la carte à double tranchant.
+  2. **Si l'ennemi tient aussi la case de l'Escorte**, ce n'est pas une sortie : la règle générale ne change pas, un héros ne va jamais sur une case tenue. L'adversaire qui veut mater doit donc fermer une case de plus.
+  3. **Le moteur ne prononce plus le mat** tant qu'une Escorte est à côté du héros sur une case libre — et il ne dit plus « acculé » non plus, puisque le coup qui viendrait ouvrirait justement cette case. **Deux exceptions**, et elles viennent d'ailleurs : un héros **embourbé** qui ne peut pas payer la sortie de sa case reste mat *(PRD §8.2)*, et un héros **gelé** par les Chaînes de givre aussi — s'écarter est un déplacement, et il ne peut pas se déplacer.
+  Elle est **déplacée, pas activée** : elle garde son propre pas pour le tour. Et elle s'écarte même **inerte** ou **gelée** — on ne lui demande pas d'agir, on la pousse.
+- L'**Escorte** est à double tranchant par construction : elle bloque les rayons qui visent le héros, mais son corps ferme une de ses cases de fuite **tant que rien ne le menace**. Dès qu'il est en échec, elle s'écarte — le bunker n'est donc jamais une cage, mais chaque sortie coûte le corps d'une garde.
 - L'**Éclaireur** applique la règle « vitesse et contrôle sont antagonistes » (PRD §6.3) sous sa forme la plus littérale : il prend une position avant l'adversaire, il ne se bat pas.
 - **Propriété voulue :** la troupe coûte **2 à 3**, les tireurs **3**. **Les corps sont bon marché, le contrôle est cher** — l'écart est plus serré qu'avant l'alignement sur les cristaux, et c'est à surveiller en jouant : si un tireur ne coûte qu'un cristal de plus qu'un piquier, l'armée de tireurs redevient tentante.
 

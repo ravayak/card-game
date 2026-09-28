@@ -162,6 +162,7 @@ C'est la règle des échecs, mot pour mot : un roi en échec par une tour ne peu
 
 - **Échec** = la case occupée par le héros est contrôlée par une unité ennemie.
 - **Mat** = le héros est en échec et **n'a aucune case où aller**. Prononcé par le moteur **à la fin du tour de l'attaquant**, partie terminée à l'instant.
+- **La case d'une Escorte à lui compte comme une case où aller** *(ACTÉ le 2026-09-28)*. Elle ne compte **que lorsqu'il est en échec** : l'Escorte s'écarte, il prend sa place et elle prend la sienne — donc le coup qui le visait. Hors échec, son corps ferme sa case comme n'importe quel corps. Et si l'ennemi tient aussi la case de l'Escorte, ce n'est pas une sortie : un héros ne va jamais sur une case tenue *(`Docs/cartes-communes.md`)*.
 
 > ## ACTÉ le 2026-09-12 — au tour de l'attaquant, le défenseur est **passif**
 >
@@ -204,7 +205,9 @@ Si l'échec persiste à la fin de son tour, le héros meurt. **Partie terminée.
 
 **ACTÉ — Le pat n'existe pas.** Un héros immobile n'est pas un joueur bloqué : il lui reste sa main, ses cristaux et l'activation de son tour, qu'il peut donner à un minion. Et surtout, un encerclement sans échec est **une position perdante à un coup près** — il suffit à l'adversaire d'ajouter une seule unité contrôlant la case du héros pour la transformer en mat. Aucune nulle : il meurt le tour suivant.
 
-**Mais cet état mérite un nom et un signalement.** Quand toutes les cases adjacentes au héros sont fermées sans que sa propre case le soit, le héros est **acculé** : immobile, mais pas encore en échec. L'interface doit l'annoncer aussi fort qu'un échec — *« ton héros ne peut plus bouger : un seul tir et c'est mat »*. Sans ce signal, le joueur ne comprend pas pourquoi il perd, et on retombe sur le mat non anticipable.
+**Mais cet état mérite un nom.** Quand toutes les cases adjacentes au héros sont fermées sans que sa propre case le soit, le héros est **acculé** : immobile, mais pas encore en échec. **Le moteur le reconnaît et le dit** — c'est l'événement `cornered`.
+
+**Ce que l'interface en fait n'est pas décidé** *(précisé le 2026-09-28)*. Elle n'est **pas obligée** de l'afficher, et sûrement pas de le crier. Le moteur fournit le fait ; l'écran choisira quoi en montrer, à l'Epic 4.
 
 **C'est une manœuvre, pas un accident.** Fermer le cercle *sans* donner l'échec est une tactique légitime et forte : on installe le piège en silence — l'adversaire n'étant pas en échec, rien ne l'oblige à réagir — puis on referme quand on veut. Ça donne à la traque un rythme en deux temps, **construire puis frapper**, et c'est le pendant direct du filet de mat aux échecs.
 
