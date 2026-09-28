@@ -52,7 +52,8 @@ Les 29 cartes sont en JSON, le validateur passe, et un Mage qui a **déjà** un 
 - **3.1** — Ce qu'une carte vise, et ce qu'elle fait *(le gros morceau)*
 - **3.2** — Ce qui dure : durées, auras, déclencheurs *(les onze)*
 - **3.3** — Les pièces qui ont une règle à elles *(le Pavois, la Reine, l'Éclaireur, le Cavalier)*
-- **3.4** — Le schéma JSON et son validateur
-- **3.5** — Les 17 cartes des cartes communes
-- **3.6** — Les 12 sorts du Chasseur et du Mage
-- **3.7** — Le terrain
+- **3.4** — L'Escorte s'écarte quand le héros fuit *(petite story, ouverte le 2026-09-28)*
+- **3.5** — Le schéma JSON et son validateur
+- **3.6** — Les 17 cartes des cartes communes
+- **3.7** — Les 12 sorts du Chasseur et du Mage
+- **3.8** — Le terrain
