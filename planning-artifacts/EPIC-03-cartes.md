@@ -54,6 +54,9 @@ Les 29 cartes sont en JSON, le validateur passe, et un Mage qui a **déjà** un 
 - **3.3** — Les pièces qui ont une règle à elles *(le Pavois, la Reine, l'Éclaireur, le Cavalier)*
 - **3.4** — L'Escorte s'écarte quand le héros fuit *(petite story, ouverte le 2026-09-28)*
 - **3.5** — Le schéma d'une carte et son validateur *(pas de fichier de schéma : le type est la référence, tranché le 2026-09-28)*
-- **3.6** — Les 17 cartes des cartes communes
-- **3.7** — Les 12 sorts du Chasseur et du Mage
-- **3.8** — Le terrain
+- **3.6** — Les cartes communes qui se jouent déjà *(13 des 17)*, et **la direction des tireurs** : l'action de tourner, et la direction donnée en posant la carte
+- **3.7** — Les trois pouvoirs qu'une pièce posée déclenche une fois par tour *(Confesseur, Héraut, Chambellan)* — story ouverte le 2026-09-29, quand la 3.6 a constaté que le moteur ne savait pas faire ça
+- **3.8** — Les 12 sorts du Chasseur et du Mage
+- **3.9** — Le terrain
+
+*(Découpage revu le 2026-09-29 : la 3.6 devait livrer les 17 cartes communes. Quatre ne peuvent pas s'écrire — la **Reine**, dont le pouvoir a été écarté le 2026-09-26 et attend d'être réécrit, et le **Confesseur**, le **Héraut**, le **Chambellan**, qui partagent une forme que le moteur ne connaît pas : une pièce déjà posée dont le joueur déclenche le pouvoir. D'où la 3.7, et deux stories décalées.)*
