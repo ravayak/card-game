@@ -109,6 +109,10 @@ export function playCard(match: Match, action: Extract<Action, { card: unknown }
     // `beforeEffect.board` is the board as the card found it — what a Force Wall
     // covers, and must give back when it lets go (3.2, M4 of the review).
     const done = apply(effect, after, action.by, chosen, card, beforeEffect.board);
+    // An effect may find that the choice it was handed cannot take it — a body
+    // with no reach, asked to turn. That is a **refusal**, not an impossible
+    // card: nothing of the match changes, and `play` says why (review 3.5).
+    if (typeof done === 'string') return done;
     after = done.match;
     events.push(...done.events);
   }
@@ -244,7 +248,7 @@ function apply(
   chosen: readonly Square[],
   card: Card,
   asFound: Board,
-): Played {
+): Played | Refusal {
   const board = match.board;
   const at = (which: number): Square => chosen[which] as Square;
 
@@ -333,13 +337,14 @@ function apply(
       const unit = board.unitAt(square);
       const on: On = unit === undefined ? { square } : { unit: unit.id };
 
-      // A card that holds for no turn at all is a card written wrong, and so is
-      // one that hands range to something that reaches nothing — the same
-      // treatment as `face`, which refuses to turn a body with no reach.
+      // A card that holds for no turn at all cannot exist, and `problemsWith`
+      // refuses it before a match starts; the engine keeps the error as its last
+      // line, for a caller that handed in cards nobody validated (ADR-02).
       if (effect.turns < ONE_HAND_OVER) throw new Error(`${card.id} holds for ${effect.turns} hand-overs`);
-      if (effect.change.does === RANGE && unit?.coverage === undefined) {
-        throw new Error(`${card.id} gives range to ${squareName(square)}, which reaches nothing`);
-      }
+      // Giving range to a body that reaches nothing is a **choice** that cannot
+      // be taken, not a card that cannot exist: the card is right, the player
+      // picked the wrong unit, and he is told so (review 3.5).
+      if (effect.change.does === RANGE && unit?.coverage === undefined) return BAD_CHOICE;
 
       // What the ground covers comes back when the wall goes: read on the board
       // as the card found it, because the ground was laid by an earlier effect
@@ -360,10 +365,10 @@ function apply(
     case FACE: {
       const square = at(effect.who);
       const unit = standing(board, square);
-      // A body that reaches nothing has no facing to turn. The choices cannot
-      // yet say "a shooter", so a card that lets one be picked is a card
-      // written wrong, and the engine says so rather than quietly doing nothing.
-      if (unit.coverage === undefined) throw new Error(`${card.id} turns ${unit.id}, which reaches nothing`);
+      // A body that reaches nothing has no facing to turn. The choices cannot yet
+      // say "a shooter", so the player may pick one — and that is a **refusal**,
+      // not an impossible card: the card is right, the unit is wrong (review 3.5).
+      if (unit.coverage === undefined) return BAD_CHOICE;
       const turned = { ...unit, coverage: { ...unit.coverage, facing: effect.facing } };
       return {
         match: { ...match, board: board.withoutUnit(square).withUnit(turned) },

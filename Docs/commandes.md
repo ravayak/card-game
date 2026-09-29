@@ -14,6 +14,7 @@
 - [`npm run test:watch`](#npm-run-testwatch)
 - [`npm run typecheck`](#npm-run-typecheck)
 - [`npm run typecheck:engine`](#npm-run-typecheckengine)
+- [`npm run check-cards`](#npm-run-check-cards)
 - [`npm run show-board`](#npm-run-show-board)
   - [Comment la commande est faite](#comment-la-commande-est-faite) · [Les affichages qui ne regardent que la grille](#les-affichages-qui-ne-regardent-que-la-grille) — `numbers`, `names`, `set`, `neighbors`, `between`, `ray`
   - [**Écrire une position**](#écrire-une-position) — **à lire en premier** : `h5:hero@upper`, ce que veut dire chaque morceau
@@ -45,6 +46,7 @@
 | `npm run coverage` | Mesure la couverture des tests, seuil à 100 % |
 | `npm run typecheck` | Vérifie les types de tout le dépôt |
 | `npm run typecheck:engine` | Vérifie l'**isolation** du moteur : ni DOM, ni Node |
+| `npm run check-cards` | Lit les cartes et **dit tout ce qui ne va pas**, une ligne par problème |
 | `npm run show-board` | Affiche le plateau avec les **numéros** de cases (défaut) |
 | `npm run show-board numbers` | Idem, explicitement |
 | `npm run show-board names` | Affiche le plateau avec les **noms** de cases (`a1`…`h8`) |
@@ -128,7 +130,7 @@ Lines        : 100% ( N/N )
 > npm run coverage && node -e "const s=require('./coverage/coverage-summary.json'); console.log(Object.keys(s).filter(k => k !== 'total').join('\n'))"
 > ```
 >
-> Il doit en sortir **douze** aujourd'hui : onze dans `packages/engine` — les deux `index.ts` compris — et `scripts/board-views.ts`. Un de moins veut dire qu'un fichier de production est sorti de la mesure sans que le total le dise. Dès qu'un morceau de code n'est pas exécuté, la ligne apparaît avec le numéro de ligne fautif, et **la commande sort en erreur** :
+> Il doit en sortir **trente-six** aujourd'hui : trente-quatre dans `packages/engine` — les cinq `index.ts` compris —, plus `scripts/board-views.ts` et `scripts/card-report.ts`. Un de moins veut dire qu'un fichier de production est sorti de la mesure sans que le total le dise. Dès qu'un morceau de code n'est pas exécuté, la ligne apparaît avec le numéro de ligne fautif, et **la commande sort en erreur** :
 
 ```
  square.ts |   96.29 |      100 |      90 |   96.15 | 93
@@ -141,16 +143,18 @@ ERROR: Coverage for functions (94.11%) does not meet global threshold (100%)
 |---|---|---|
 | Seuils | **100 %** sur les instructions, les branches, les fonctions et les lignes | `vitest.config.ts` |
 | Mesuré | `packages/*/src/**/*.ts` **et** `scripts/**/*.ts` — le moteur, les paquets et les outils en ligne de commande. Pas `apps/` | `vitest.config.ts` |
-| Exclu | les fichiers `*.test.ts`, et **un seul fichier de production** : `scripts/show-board.ts` — mesuré autrement, en lançant la commande pour de vrai | `vitest.config.ts` |
+| Exclu | les fichiers `*.test.ts`, et **les deux points d'entrée de commande** : `scripts/show-board.ts` et `scripts/check-cards.ts` — mesurés autrement, en lançant la commande pour de vrai | `vitest.config.ts` |
 | Rapport détaillé | `coverage/index.html`, à ouvrir dans un navigateur pour voir chaque ligne colorée | ignoré par git |
 
 **Pourquoi 100 %.** Sur un moteur pur, sans interface ni réseau, c'est atteignable — et ça supprime toute discussion sur « est-ce que c'est assez testé ». L'application de l'Epic 4, elle, ne sera pas mesurée.
 
 **Les `index.ts` ne sont PAS exclus.** Un fichier `index.ts` qui cesserait de se contenter de réexporter son dossier — une ligne de logique glissée dedans — sortirait sinon de la mesure sans que personne ne le voie.
 
-**Une seule exception, et elle est nommée.** `scripts/show-board.ts` lit `process.argv`, imprime et pose le code de sortie. Neuf lignes, **aucune branche** : tout ce qu'il dessine vit dans `scripts/board-views.ts`, qui **est** mesuré, et le formatage du message d'erreur aussi. Ce qui reste n'est pas mesurable — `board-views.test.ts` lance la commande **dans un sous-processus** pour vérifier les deux sorties et les deux codes, et v8 ne mesure pas un sous-processus.
+**Deux exceptions, nommées, et à trois conditions chacune.** `scripts/show-board.ts` et `scripts/check-cards.ts` lisent `process.argv`, impriment et posent le code de sortie. Quelques lignes, **aucune branche** : tout ce qu'ils calculent vit dans `scripts/board-views.ts` et `scripts/card-report.ts`, qui **sont** mesurés, formatage des messages d'erreur compris. Ce qui reste n'est pas mesurable — les tests lancent les commandes **dans un sous-processus** pour vérifier les sorties et les deux codes, et v8 ne mesure pas un sous-processus.
 
-C'est la réponse au défaut de la story 1.3, où une constante utilisée avant sa déclaration était passée à travers parce que `scripts/` était hors mesure. **Les deux codes de sortie sont désormais des comportements testés**, pas seulement documentés ici.
+Les trois conditions à remplir pour rejoindre cette liste sont écrites dans [`.claude/rules/build-test-dev-commands.md`](../.claude/rules/build-test-dev-commands.md), avec la décision de l'utilisateur qui les a ouvertes. **Un fichier qui ne les remplit pas les trois reste mesuré.**
+
+C'est la réponse au défaut de la story 1.3, où une constante utilisée avant sa déclaration était passée à travers parce que `scripts/` était hors mesure. **Les codes de sortie des deux commandes sont désormais des comportements testés**, pas seulement documentés ici.
 
 **Les fonctions internes comptent aussi.** Une fonction non exportée apparaît dans le total : si elle n'est exécutée par aucun test, le seuil échoue. C'est ce qui garantit qu'un chemin de code oublié se voit.
 
@@ -172,6 +176,53 @@ npm run test:watch
 ```
 
 Une fois lancé, le terminal attend des touches : `a` relance tout · `f` ne relance que ce qui a échoué · `q` quitte.
+
+---
+
+## `npm run check-cards`
+
+Lit les cartes de `packages/cards/`, les juge avec les réglages de `packages/rules/default.json`, et **dit tout ce qui ne va pas**.
+
+```bash
+npm run check-cards
+```
+
+Elle prend **un argument facultatif** : le fichier de cartes à lire. Sans argument, elle lit `packages/cards/generic.json`.
+
+Quand tout va bien, une ligne — aujourd'hui ce fichier ne porte qu'une carte, les dix-sept arrivent à la story 3.6 :
+
+```
+check-cards — no problem in 1 card
+```
+
+Quand ça ne va pas, une ligne par problème, et **la commande sort en code 1** :
+
+```
+check-cards — 3 problems in 19 cards
+
+  archer        range 6 exceeds the 4 the rules allow
+  ghost-summon  it summons, and prints no unit
+  watchtower    it costs 0: a card costs 1 to 10
+```
+
+**Pourquoi une liste et pas la première faute.** Celui qui écrit des cartes veut les corriger toutes d'un coup. Corriger la première pour découvrir la deuxième, puis la troisième, prend la journée.
+
+**Ce qu'elle regarde.** Deux choses, et elles ne se recouvrent pas :
+
+- **La forme** — une clé que le schéma ne connaît pas *(`"portee"` au lieu de `"range"`)*, une clé obligatoire absente, un champ du mauvais type, un mot hors de sa liste. **Personne d'autre ne l'attrape** : TypeScript ne refuse une clé en trop que sur un objet écrit dans le code, jamais sur un fichier de données importé.
+- **Les valeurs** — un coût hors de l'échelle de 1 à 10, une couleur que les réglages ne listent pas, une portée au-dessus du plafond *(s'il y en a un)*, un effet qui nomme un choix qui n'existe pas, une carte qui invoque sans rien imprimer…
+
+**Ce qu'elle ne regarde pas** : si une carte est équilibrée. Aucun programme ne sait faire ça — c'est `Docs/cartes-communes.md` et de vraies parties.
+
+**Et quand le fichier n'est pas du JSON**, elle le dit en une phrase au lieu d'une pile d'appels — le cas courant étant **un commentaire** dans un `.json`, que `tsc` laisse passer et que Node refuse :
+
+```
+cards.json is not JSON — a comment in a .json file is the usual reason
+```
+
+> **Le moteur refuse ces cartes de toute façon**, mais **au moment où elles sont jouées**, en levant une erreur qui traverse `play` et tue la partie. Cette commande les arrête avant qu'on s'assoie. Un test le prouve carte par carte : pour chacune des **six** erreurs que le moteur peut lever sur une carte impossible, une carte qui la déclenche, et le validateur doit rendre **le nom du problème attendu**.
+>
+> Une seule de ces erreurs n'est pas couverte, et c'est écrit dans le test : *« nothing stands on … any more »*, qu'une carte bien formée atteint en tuant une unité puis en nommant le même choix. Il faudrait suivre les effets dans l'ordre pour la voir.
 
 ---
 

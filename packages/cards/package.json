@@ -1,0 +1,13 @@
+{
+  "name": "@card/cards",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The cards, as data. The engine is handed them, it never reads them — like the rules (ADR-02).",
+  "exports": {
+    "./generic.json": "./generic.json"
+  },
+  "devDependencies": {
+    "@card/engine": "*",
+    "@card/rules": "*"
+  }
+}

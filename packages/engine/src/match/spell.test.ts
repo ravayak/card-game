@@ -454,12 +454,19 @@ describe('the six spells of the story, played as data', () => {
     expect(match.sides.lower.activations).toBe(before.sides.lower.activations + 2);
   });
 
-  it('throws on a body that reaches nothing — a card written wrong, said out loud', () => {
+  it('refuses a body that reaches nothing — the card is right, the unit is wrong', () => {
+    // Turning a body with no reach is a **choice** that cannot be taken, and the
+    // player is told so; the card itself is well written (review 3.5).
     const bodies = 'd4:king@lower/move-1/hero c4:pavise@lower f4:orc@upper d8:queen@upper/move-1/hero';
+    const played = play(holding('second-wind', bodies), card(LOWER, 'second-wind', ['c4'], ['red']));
 
-    expect(() => play(holding('second-wind', bodies), card(LOWER, 'second-wind', ['c4'], ['red']))).toThrow(
-      'second-wind turns pavise, which reaches nothing',
-    );
+    expect(played.events).toEqual([
+      { type: 'refused', action: card(LOWER, 'second-wind', ['c4'], ['red']), because: 'badChoice' },
+    ]);
+    // And nothing of the match moved: the card is still in hand, and so are
+    // the crystals — the refusal happens before a single one is spent.
+    expect(played.match.sides.lower.hand).toContain('second-wind');
+    expect(played.match.sides.lower.crystals).toEqual({ available: ['red'], spent: [] });
   });
 });
 
@@ -620,7 +627,14 @@ describe('a push, and what stops it', () => {
   });
 });
 
-describe('cards written wrong: the engine throws, it does not refuse', () => {
+describe('cards the engine cannot resolve: it throws, it does not refuse', () => {
+  /**
+   * Three throws, played here. The full list of what a card can make the engine
+   * throw — and the proof the validator catches each one first — is
+   * `caught-first.test.ts`. Two cases that used to be here **refuse** now: a
+   * body with no reach, turned or given range, is a bad **choice**, not an
+   * impossible card (review 3.5, finding 2).
+   */
   it('a summon that prints no unit', () => {
     expect(() => play(holding('ghost-summon'), card(LOWER, 'ghost-summon', ['c2'], ['red']))).toThrow(
       'ghost-summon summons, but prints no unit',

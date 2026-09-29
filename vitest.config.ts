@@ -23,15 +23,19 @@ export default defineConfig({
       exclude: [
         // Test files, of course.
         '**/*.test.ts',
-        // And the one entry point. It holds nine lines and no branch of its
-        // own: reading process.argv, printing, and the exit code. A coverage
-        // run cannot see them, because board-views.test.ts proves them by
-        // running the command in a subprocess, which v8 does not measure.
-        // Everything it draws lives in board-views.ts, which IS measured.
-        // Nothing else may be added here: an index.ts that stopped merely
-        // re-exporting its folder would otherwise slip out of the measurement
-        // unnoticed.
+        // And the command entry points — and ONLY those. Each holds a handful of
+        // lines and no branch of its own: reading `process.argv` or a data file,
+        // printing, and the exit code. A coverage run cannot see them, because
+        // each is proven by running the command in a subprocess, which v8 does
+        // not measure. Everything they draw lives in a file that IS measured —
+        // `board-views.ts`, `card-report.ts`.
+        //
+        // **The bar to join this list**: be the `scripts/*.ts` a `package.json`
+        // script points at, hold no logic of its own, and be run for real by a
+        // test. Nothing else: an index.ts that stopped merely re-exporting its
+        // folder would otherwise slip out of the measurement unnoticed.
         'scripts/show-board.ts',
+        'scripts/check-cards.ts',
       ],
       thresholds: {
         lines: 100,

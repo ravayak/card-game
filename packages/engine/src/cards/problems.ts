@@ -1,0 +1,599 @@
+/**
+ * Everything wrong with a list of cards — read **before** a match, never during.
+ *
+ * The engine already refuses an impossible card by throwing: **nine sentences a
+ * card can reach**, across `spell.ts`, `board.ts`, `target.ts` and `setup.ts`.
+ * Throwing is right — a card that summons nothing is not a move to refuse, it is
+ * a card that cannot exist — but **nobody should ever see one**, because an error
+ * thrown mid-match goes through `play()` and kills the match. This is where such
+ * a card is stopped instead.
+ *
+ * **Eight of the nine are caught here; the ninth is declared, not hidden.** The
+ * list of the nine, each played for real against the card that reaches it, is
+ * `match/caught-first.test.ts` — which also turns red the day a tenth appears.
+ *
+ * **A list, and not an exception.** The rules are one object, so `assertRules`
+ * throws on the first wrong number; a card list holds every card of the game,
+ * and whoever writes them wants all the problems at once.
+ *
+ * **Every problem carries a name as well as a sentence**, the way a refusal
+ * does: tests hold on to the name, so rewording a message breaks nothing.
+ *
+ * **What comes in is `unknown`**, on purpose. These cards are read from JSON,
+ * and TypeScript checks only some of it: a wrong type and a missing key are
+ * caught by an import, **a key too many is not** — it only refuses those on an
+ * object written out in the source. So `"portee": 4` would sail through, and
+ * half this file exists for that.
+ */
+import {
+  BLOCKS_NOBODY,
+  type Coverage,
+  DIRECTIONS,
+  IN_LINE,
+  MOVEMENT_BLOCKS,
+  MOVE_KINDS,
+  NOTHING,
+  SHAPES,
+  type Unit,
+  needsFacing,
+} from '../board';
+import { type Card, type CardId, GENERIC, type UnitTemplate } from './card';
+import {
+  type Change,
+  CHANGES,
+  CONTROLS_NOTHING,
+  DOES,
+  type Effect,
+  type Ground,
+  type Spell,
+  FACE,
+  GIVE_ACTIVATION,
+  GROUND,
+  HOLD,
+  KILL,
+  OWN_HERO,
+  PUSH,
+  RANGE,
+  SUMMON,
+  SWAP_PLACES,
+  TELEPORT,
+  UNGROUND,
+} from './effect';
+import { EMPTY, FROM_HERO, MUSTS, ROLES, SQUARE, type Target, UNIT, WHATS, WHOSES } from './target';
+
+/**
+ * What is wrong, as a word. The list is closed, like `Refusal` is, and a test
+ * pins it: the sentences are free to change, the names are not.
+ */
+export const UNKNOWN_KEY = 'unknownKey';
+export const MISSING_KEY = 'missingKey';
+export const WRONG_TYPE = 'wrongType';
+export const UNKNOWN_WORD = 'unknownWord';
+export const SAME_ID_TWICE = 'sameIdTwice';
+export const BAD_ID = 'badId';
+export const DOES_NOTHING = 'doesNothing';
+export const BAD_COST = 'badCost';
+/**
+ * A cost names a colour the rules do not list. **Not** `unknownColor`, which is
+ * the refusal a player gets for consecrating one — same idea, two places, and
+ * two names so the package can export both.
+ */
+export const UNKNOWN_COST_COLOR = 'unknownCostColor';
+export const RANGE_TOO_FAR = 'rangeTooFar';
+export const REACHES_NOTHING = 'reachesNothing';
+export const CANNOT_MOVE = 'cannotMove';
+export const NO_SUCH_CHOICE = 'noSuchChoice';
+export const NOTHING_TO_SUMMON = 'nothingToSummon';
+export const NEEDS_A_FACING = 'needsAFacing';
+export const HOLDS_NO_TURN = 'holdsNoTurn';
+export const WRONG_KIND_OF_CHOICE = 'wrongKindOfChoice';
+export const GIVES_NOTHING = 'givesNothing';
+/** A card puts something where something already is — its choice must ask for an empty square. */
+export const MAY_BE_TAKEN = 'mayBeTaken';
+
+export const PROBLEM_KINDS = Object.freeze([
+  UNKNOWN_KEY,
+  MISSING_KEY,
+  WRONG_TYPE,
+  UNKNOWN_WORD,
+  SAME_ID_TWICE,
+  BAD_ID,
+  DOES_NOTHING,
+  BAD_COST,
+  UNKNOWN_COST_COLOR,
+  RANGE_TOO_FAR,
+  REACHES_NOTHING,
+  CANNOT_MOVE,
+  NO_SUCH_CHOICE,
+  NOTHING_TO_SUMMON,
+  NEEDS_A_FACING,
+  HOLDS_NO_TURN,
+  WRONG_KIND_OF_CHOICE,
+  GIVES_NOTHING,
+  MAY_BE_TAKEN,
+] as const);
+export type ProblemKind = (typeof PROBLEM_KINDS)[number];
+
+/**
+ * The two settings a card is judged against — the colours a cost may name, and
+ * the longest range a card may print.
+ *
+ * **Not `Rules`**, which lives in `match/`: a card knows nothing of a match, and
+ * `dependencies.test.ts` holds that boundary. A `Rules` satisfies this shape, so
+ * whoever has one passes it straight in.
+ */
+export type CardRules = {
+  readonly colors: readonly string[];
+  readonly maxRange?: number;
+  /**
+   * The dearest a card may cost — **the crystal cap of the match**, and the very
+   * same number: the PRD says the scale of prices runs to where the crystals stop
+   * (§6.3, ten in all). One setting, not two that must be kept equal.
+   */
+  readonly crystalCap: number;
+};
+
+/** One thing wrong with one card: which card, what kind, and what to print. */
+export type CardProblem = { readonly card: CardId; readonly is: ProblemKind; readonly says: string };
+
+/**
+ * The keys each shape allows, **held by the compiler**.
+ *
+ * Written as `Record<keyof T, true>`, so `tsc` refuses the file the day a story
+ * adds a field to one of these types without saying it here. Without that, the
+ * validator would go on refusing a card that uses the new field, and nothing
+ * would warn anybody (review 3.5).
+ *
+ * **An effect is a union**, and a `keyof` of a union gives the keys its cases
+ * **share** — so each case is pulled out of the union by the word it carries,
+ * `Extract<Effect, { does: … }>`, and held the same way. Nine shapes, nine lists
+ * the compiler refuses to let drift (review 3.5, second pass).
+ */
+const keysListed = <T,>(listed: Record<keyof T, true>): readonly string[] => Object.keys(listed);
+
+const CARD_KEYS = keysListed<Card>({ id: true, cost: true, unit: true, spell: true });
+const UNIT_KEYS = keysListed<UnitTemplate>({
+  coverage: true,
+  speed: true,
+  armor: true,
+  moves: true,
+  controlsNothingAfterMoving: true,
+  followsHero: true,
+  letsHeroThrough: true,
+  gives: true,
+});
+const COVERAGE_KEYS = keysListed<Omit<Coverage, 'facing'>>({ shape: true, range: true });
+const SPELL_KEYS = keysListed<Spell>({ choices: true, effects: true });
+const TARGET_KEYS = keysListed<Target>({
+  what: true,
+  whose: true,
+  role: true,
+  from: true,
+  range: true,
+  sight: true,
+  must: true,
+});
+const GIVES_KEYS = keysListed<NonNullable<Unit['gives']>>({ speed: true, crystalsIfHeroStayed: true });
+const GROUND_KEYS = keysListed<Ground>({ blocksMovement: true, blocksSight: true, moveCost: true, rangeBonus: true });
+
+/** One case of the effect union, named by the word it carries. */
+type Doing<W extends (typeof DOES)[number]> = Extract<Effect, { does: W }>;
+const SUMMON_KEYS = keysListed<Doing<typeof SUMMON>>({ does: true, where: true });
+const GROUNDING_KEYS = keysListed<Doing<typeof GROUND>>({ does: true, where: true, ground: true });
+const KILL_KEYS = keysListed<Doing<typeof KILL>>({ does: true, what: true });
+const TELEPORT_KEYS = keysListed<Doing<typeof TELEPORT>>({ does: true, who: true, to: true });
+const PUSH_KEYS = keysListed<Doing<typeof PUSH>>({ does: true, who: true });
+const SWAP_KEYS = keysListed<Doing<typeof SWAP_PLACES>>({ does: true, a: true, b: true });
+const GIVE_KEYS = keysListed<Doing<typeof GIVE_ACTIVATION>>({ does: true, to: true, count: true });
+const FACE_KEYS = keysListed<Doing<typeof FACE>>({ does: true, who: true, facing: true });
+const HOLD_KEYS = keysListed<Doing<typeof HOLD>>({ does: true, change: true, on: true, turns: true });
+const RANGE_CHANGE_KEYS = keysListed<Extract<Change, { does: typeof RANGE }>>({ does: true, by: true });
+/** Every other change says what it does, and nothing more. */
+const JUST_DOES = keysListed<Extract<Change, { does: typeof CONTROLS_NOTHING }>>({ does: true });
+
+/** An id is lowercase English words joined by dashes — the stable data (`language.md`). */
+const CARD_ID = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
+
+/**
+ * The least a card may cost: something. A card that costs nothing is not a
+ * price to tune, it is a card nobody plays around.
+ */
+const CHEAPEST = 1;
+
+/** A shape that reaches nothing is written `nothing`, never a range of zero. */
+const NO_RANGE = 0;
+
+/** The least a card may hold a change for: this hand-over (3.2). */
+const ONE_HAND_OVER = 1;
+
+/** The least an activation given may be worth. */
+const ONE_ACTIVATION = 1;
+
+/**
+ * Everything wrong with these cards. Empty means every one of them can be
+ * played — and that no `spell.ts` error can be reached by playing them.
+ *
+ * The order is the order of the cards, then the order of the checks: whoever
+ * reads the output reads it top to bottom.
+ */
+export function problemsWith(cards: unknown, rules: CardRules): readonly CardProblem[] {
+  if (!Array.isArray(cards)) {
+    return [{ card: '', is: WRONG_TYPE, says: 'cards are a list, and this is not one' }];
+  }
+
+  const found: CardProblem[] = [];
+  const seen = new Set<string>();
+
+  for (const [index, one] of cards.entries()) {
+    const named = `card ${index + 1}`;
+    if (!isObject(one)) {
+      found.push({ card: named, is: WRONG_TYPE, says: `${named} is not an object` });
+      continue;
+    }
+    const id = typeof one.id === 'string' ? one.id : named;
+
+    if (one.id === undefined) found.push({ card: named, is: MISSING_KEY, says: 'no id' });
+    else if (typeof one.id !== 'string') found.push({ card: named, is: WRONG_TYPE, says: 'its id is not a word' });
+    else if (!CARD_ID.test(one.id)) {
+      found.push({ card: id, is: BAD_ID, says: 'an id is lowercase English words joined by dashes' });
+    } else if (seen.has(one.id)) {
+      found.push({ card: id, is: SAME_ID_TWICE, says: 'two cards share this id' });
+    } else {
+      seen.add(one.id);
+    }
+
+    found.push(...keysOf(id, one, CARD_KEYS));
+    found.push(...costOf(id, one.cost, rules));
+    if (one.unit !== undefined) found.push(...unitOf(id, one.unit, rules));
+    if (one.spell !== undefined) found.push(...spellOf(id, one.spell, one as Partial<Card>));
+    if (one.unit === undefined && one.spell === undefined) {
+      found.push({ card: id, is: DOES_NOTHING, says: 'neither prints a unit nor does anything' });
+    }
+  }
+
+  return found;
+}
+
+/** The keys this object is allowed, and no others — what an import never checks. */
+function keysOf(id: CardId, one: Readonly<Record<string, unknown>>, allowed: readonly string[]): CardProblem[] {
+  return Object.keys(one)
+    .filter((key) => !allowed.includes(key))
+    .map((key) => ({ card: id, is: UNKNOWN_KEY, says: `no such key: ${key}` }));
+}
+
+/** What a card asks for: one to ten crystals, of colours the rules know. */
+function costOf(id: CardId, cost: unknown, rules: CardRules): CardProblem[] {
+  if (cost === undefined) return [{ card: id, is: MISSING_KEY, says: 'no cost' }];
+  if (!isObject(cost)) return [{ card: id, is: WRONG_TYPE, says: 'its cost is not an object' }];
+
+  const found: CardProblem[] = [];
+  const colours = Object.entries(cost);
+  if (colours.length === 0) found.push({ card: id, is: BAD_COST, says: 'its cost is empty' });
+
+  for (const [colour, count] of colours) {
+    if (colour !== GENERIC && !rules.colors.includes(colour)) {
+      found.push({ card: id, is: UNKNOWN_COST_COLOR, says: `no such colour: ${colour}` });
+    }
+    if (!Number.isInteger(count)) {
+      found.push({ card: id, is: WRONG_TYPE, says: `its ${colour} cost is not a whole number` });
+    }
+  }
+
+  const total = colours.reduce((sum, [, count]) => sum + (Number.isInteger(count) ? (count as number) : 0), 0);
+  if (colours.length > 0 && (total < CHEAPEST || total > rules.crystalCap)) {
+    found.push({ card: id, is: BAD_COST, says: `it costs ${total}: a card costs ${CHEAPEST} to ${rules.crystalCap}` });
+  }
+
+  return found;
+}
+
+/** The unit a card prints — what the board will have to hold. */
+function unitOf(id: CardId, unit: unknown, rules: CardRules): CardProblem[] {
+  if (!isObject(unit)) return [{ card: id, is: WRONG_TYPE, says: 'its unit is not an object' }];
+
+  const found = keysOf(id, unit, UNIT_KEYS);
+  if (unit.gives !== undefined) {
+    // A third depth nobody was watching (review 3.5, finding 6).
+    if (!isObject(unit.gives)) found.push({ card: id, is: WRONG_TYPE, says: 'its gives is not an object' });
+    else {
+      found.push(...keysOf(id, unit.gives, GIVES_KEYS));
+      for (const [key, value] of Object.entries(unit.gives)) {
+        if (!Number.isInteger(value)) found.push({ card: id, is: WRONG_TYPE, says: `its ${key} is not a whole number` });
+      }
+    }
+  }
+
+  for (const [key, value] of Object.entries(unit)) {
+    if (['speed', 'armor'].includes(key) && !Number.isInteger(value)) {
+      found.push({ card: id, is: WRONG_TYPE, says: `its ${key} is not a whole number` });
+    }
+    if (['controlsNothingAfterMoving', 'followsHero', 'letsHeroThrough'].includes(key) && typeof value !== 'boolean') {
+      found.push({ card: id, is: WRONG_TYPE, says: `its ${key} is not yes or no` });
+    }
+  }
+
+  if (unit.moves !== undefined) {
+    if (!MOVE_KINDS.some((known) => known === unit.moves)) {
+      found.push({ card: id, is: UNKNOWN_WORD, says: `no such way of moving: ${String(unit.moves)}` });
+    } else if (unit.moves === IN_LINE && unit.speed === undefined) {
+      found.push({ card: id, is: CANNOT_MOVE, says: 'it goes in a line, and walks nowhere' });
+    }
+  }
+
+  if (unit.coverage !== undefined) found.push(...coverageOf(id, unit.coverage, rules));
+  return found;
+}
+
+/** What a unit reaches: a shape of the list, a range the rules allow. */
+function coverageOf(id: CardId, coverage: unknown, rules: CardRules): CardProblem[] {
+  if (!isObject(coverage)) return [{ card: id, is: WRONG_TYPE, says: 'its coverage is not an object' }];
+
+  const found = keysOf(id, coverage, COVERAGE_KEYS);
+  const shape = coverage.shape;
+
+  if (shape === undefined) found.push({ card: id, is: MISSING_KEY, says: 'its coverage has no shape' });
+  else if (!SHAPES.some((known) => known === shape)) {
+    found.push({ card: id, is: UNKNOWN_WORD, says: `no such shape: ${String(shape)}` });
+  }
+
+  const range = coverage.range;
+  if (range === undefined) found.push({ card: id, is: MISSING_KEY, says: 'its coverage has no range' });
+  else if (typeof range !== 'number' || !Number.isInteger(range)) {
+    found.push({ card: id, is: WRONG_TYPE, says: 'its range is not a whole number' });
+  } else {
+    // The cap bounds what a card may PRINT, and only if the rules set one
+    // (settled 2026-09-28): a bonus goes above it, and no cap at all is a
+    // setting nobody has to turn.
+    if (rules.maxRange !== undefined && range > rules.maxRange) {
+      found.push({ card: id, is: RANGE_TOO_FAR, says: `range ${range} exceeds the ${rules.maxRange} the rules allow` });
+    }
+    if (range === NO_RANGE && shape !== NOTHING) {
+      found.push({ card: id, is: REACHES_NOTHING, says: 'a range of nothing: the shape for that is `nothing`' });
+    }
+  }
+
+  return found;
+}
+
+/** The choices a spell asks for, then the effects it applies, in order. */
+function spellOf(id: CardId, spell: unknown, card: Partial<Card>): CardProblem[] {
+  if (!isObject(spell)) return [{ card: id, is: WRONG_TYPE, says: 'its spell is not an object' }];
+
+  const found = keysOf(id, spell, SPELL_KEYS);
+  const choices = Array.isArray(spell.choices) ? spell.choices : undefined;
+  const effects = Array.isArray(spell.effects) ? spell.effects : undefined;
+
+  if (spell.choices === undefined) found.push({ card: id, is: MISSING_KEY, says: 'its spell has no choices' });
+  else if (choices === undefined) found.push({ card: id, is: WRONG_TYPE, says: 'its choices are not a list' });
+  else for (const [at, choice] of choices.entries()) found.push(...choiceOf(id, choice, at));
+
+  if (spell.effects === undefined) found.push({ card: id, is: MISSING_KEY, says: 'its spell has no effects' });
+  else if (effects === undefined) found.push({ card: id, is: WRONG_TYPE, says: 'its effects are not a list' });
+  else if (effects.length === 0) found.push({ card: id, is: DOES_NOTHING, says: 'its spell does nothing' });
+  else for (const effect of effects) found.push(...effectOf(id, effect, choices ?? [], card));
+
+  return found;
+}
+
+/** One choice the player makes: what it aims at, and the conditions it sets. */
+function choiceOf(id: CardId, choice: unknown, at: number): CardProblem[] {
+  if (!isObject(choice)) return [{ card: id, is: WRONG_TYPE, says: 'a choice is not an object' }];
+
+  const found = keysOf(id, choice, TARGET_KEYS);
+
+  if (choice.what === undefined) found.push({ card: id, is: MISSING_KEY, says: 'a choice says no `what`' });
+  else if (!WHATS.some((known) => known === choice.what)) {
+    found.push({ card: id, is: UNKNOWN_WORD, says: `no such thing to aim at: ${String(choice.what)}` });
+  }
+  if (choice.whose !== undefined && !WHOSES.some((known) => known === choice.whose)) {
+    found.push({ card: id, is: UNKNOWN_WORD, says: `no such camp to aim at: ${String(choice.whose)}` });
+  }
+  if (choice.role !== undefined && !ROLES.some((known) => known === choice.role)) {
+    found.push({ card: id, is: UNKNOWN_WORD, says: `no such role: ${String(choice.role)}` });
+  }
+  if (choice.from !== undefined && choice.from !== FROM_HERO && !Number.isInteger(choice.from)) {
+    found.push({ card: id, is: WRONG_TYPE, says: 'a `from` is `hero` or the number of a choice' });
+  } else if (typeof choice.from === 'number' && choice.from >= at) {
+    // A choice counts from one already made, never from itself nor from a later
+    // one — the engine throws over that, and the card is what is wrong.
+    found.push({ card: id, is: NO_SUCH_CHOICE, says: `it counts from choice ${choice.from}, which comes later` });
+  }
+  if (choice.range !== undefined && !Number.isInteger(choice.range)) {
+    found.push({ card: id, is: WRONG_TYPE, says: 'a range is a whole number' });
+  }
+  if (choice.sight !== undefined && typeof choice.sight !== 'boolean') {
+    found.push({ card: id, is: WRONG_TYPE, says: 'a `sight` is yes or no' });
+  }
+  if (choice.must !== undefined) {
+    if (!Array.isArray(choice.must)) found.push({ card: id, is: WRONG_TYPE, says: 'a `must` is a list' });
+    else {
+      for (const one of choice.must) {
+        if (!MUSTS.some((known) => known === one)) {
+          found.push({ card: id, is: UNKNOWN_WORD, says: `no such condition: ${String(one)}` });
+        }
+      }
+    }
+  }
+
+  return found;
+}
+
+/**
+ * One effect, and what it needs of the choices.
+ *
+ * **Every case returns, and nothing follows the switch** — which is what makes
+ * the switch exhaustive: TypeScript then refuses the file the day a story adds a
+ * tenth effect, because the end of the function would be reachable and it
+ * returns no value there. *(A switch whose cases merely `break` proves nothing:
+ * measured on 2026-09-28, adding a tenth word passed the typecheck in silence.)*
+ *
+ * Whoever adds an effect therefore comes here and says what a card may not do
+ * with it. A validator that ignores an unknown word in silence is worse than no
+ * validator at all, and that is the exact fault of SabberStone's own switch
+ * (study of 2026-09-28).
+ */
+function effectOf(id: CardId, effect: unknown, choices: readonly unknown[], card: Partial<Card>): CardProblem[] {
+  if (!isObject(effect)) return [{ card: id, is: WRONG_TYPE, says: 'an effect is not an object' }];
+  if (effect.does === undefined) return [{ card: id, is: MISSING_KEY, says: 'an effect says no `does`' }];
+  if (!DOES.some((known) => known === effect.does)) {
+    return [{ card: id, is: UNKNOWN_WORD, says: `no such effect: ${String(effect.does)}` }];
+  }
+
+  const does = effect.does as (typeof DOES)[number];
+  const found: CardProblem[] = [];
+  /**
+   * A square this effect puts something on has to be **asked for empty**.
+   *
+   * Otherwise the board itself refuses, in the middle of a turn: a unit summoned
+   * where a unit stands, a hero teleported onto somebody, ground that bars a camp
+   * laid over one of its units. Three errors that went through `play()` on cards
+   * the validator accepted (review 3.5, second pass).
+   */
+  const mustBeEmpty = (at: unknown, key: string): void => {
+    const choice = choices[at as number];
+    if (!isObject(choice)) return; // already said: there is no such choice
+    const must = Array.isArray(choice.must) ? choice.must : [];
+    if (!must.includes(EMPTY)) {
+      found.push({ card: id, is: MAY_BE_TAKEN, says: `its \`${key}\` needs a choice that asks for an empty square` });
+    }
+  };
+
+  /** A choice named by its number has to be there, and to aim at the right thing. */
+  const aims = (at: unknown, what: typeof SQUARE | typeof UNIT, key: string): void => {
+    if (!Number.isInteger(at)) {
+      found.push({ card: id, is: WRONG_TYPE, says: `its \`${key}\` is the number of a choice` });
+      return;
+    }
+    const choice = choices[at as number];
+    if (choice === undefined) {
+      found.push({ card: id, is: NO_SUCH_CHOICE, says: `it names choice ${String(at)}, and there is none` });
+      return;
+    }
+    // A choice whose `what` is not a word at all has already been reported as
+    // such: saying in a second breath that it aims at the wrong thing would
+    // name a kind nobody asked for.
+    if (!isObject(choice) || !WHATS.some((known) => known === choice.what)) return;
+    if (choice.what !== what) {
+      found.push({ card: id, is: WRONG_KIND_OF_CHOICE, says: `its \`${key}\` needs a choice that aims at a ${what}` });
+    }
+  };
+
+  switch (does) {
+    case SUMMON: {
+      aims(effect.where, SQUARE, 'where');
+      mustBeEmpty(effect.where, 'where');
+      found.push(...keysOf(id, effect, SUMMON_KEYS));
+      if (card.unit === undefined) {
+        found.push({ card: id, is: NOTHING_TO_SUMMON, says: 'it summons, and prints no unit' });
+      } else {
+        const shape = card.unit.coverage?.shape;
+        if (shape !== undefined && SHAPES.some((known) => known === shape) && needsFacing(shape)) {
+          found.push({ card: id, is: NEEDS_A_FACING, says: `it summons a ${shape}, which needs a facing` });
+        }
+      }
+      return found;
+    }
+    case GROUND:
+      aims(effect.where, SQUARE, 'where');
+      found.push(...keysOf(id, effect, GROUNDING_KEYS));
+      // The ground itself is a fourth depth, and the story 3.8 will live in it.
+      if (!isObject(effect.ground)) found.push({ card: id, is: MISSING_KEY, says: 'it grounds, and says no ground' });
+      else {
+        found.push(...keysOf(id, effect.ground, GROUND_KEYS), ...groundOf(id, effect.ground));
+        // Ground that bars a camp cannot be laid over one of its units: the board
+        // refuses it, so the choice has to ask for an empty square.
+        if (effect.ground.blocksMovement !== undefined && effect.ground.blocksMovement !== BLOCKS_NOBODY) {
+          mustBeEmpty(effect.where, 'where');
+        }
+      }
+      return found;
+    case KILL:
+      aims(effect.what, UNIT, 'what');
+      found.push(...keysOf(id, effect, KILL_KEYS));
+      return found;
+    case TELEPORT:
+      aims(effect.to, SQUARE, 'to');
+      mustBeEmpty(effect.to, 'to');
+      found.push(...keysOf(id, effect, TELEPORT_KEYS));
+      if (effect.who !== OWN_HERO) {
+        found.push({ card: id, is: UNKNOWN_WORD, says: `only \`${OWN_HERO}\` teleports, not ${String(effect.who)}` });
+      }
+      return found;
+    case PUSH:
+      aims(effect.who, UNIT, 'who');
+      found.push(...keysOf(id, effect, PUSH_KEYS));
+      return found;
+    case SWAP_PLACES:
+      aims(effect.a, UNIT, 'a');
+      aims(effect.b, UNIT, 'b');
+      found.push(...keysOf(id, effect, SWAP_KEYS));
+      return found;
+    case GIVE_ACTIVATION:
+      aims(effect.to, UNIT, 'to');
+      found.push(...keysOf(id, effect, GIVE_KEYS));
+      if (!Number.isInteger(effect.count) || (effect.count as number) < ONE_ACTIVATION) {
+        found.push({ card: id, is: GIVES_NOTHING, says: `it offers ${String(effect.count)} activations` });
+      }
+      return found;
+    case FACE:
+      aims(effect.who, UNIT, 'who');
+      found.push(...keysOf(id, effect, FACE_KEYS));
+      if (!DIRECTIONS.some((known) => known === effect.facing)) {
+        found.push({ card: id, is: UNKNOWN_WORD, says: `no such facing: ${String(effect.facing)}` });
+      }
+      return found;
+    case HOLD: {
+      found.push(...keysOf(id, effect, HOLD_KEYS));
+      if (!Number.isInteger(effect.turns) || (effect.turns as number) < ONE_HAND_OVER) {
+        found.push({ card: id, is: HOLDS_NO_TURN, says: `it holds for ${String(effect.turns)} hand-overs` });
+      }
+      const change = isObject(effect.change) ? effect.change.does : undefined;
+      // A change is the fifth depth: its own keys, and the value `range` needs —
+      // without which the board came out with a range of NaN, in silence.
+      if (isObject(effect.change)) {
+        found.push(...keysOf(id, effect.change, change === RANGE ? RANGE_CHANGE_KEYS : JUST_DOES));
+        if (change === RANGE && !Number.isInteger(effect.change.by)) {
+          found.push({ card: id, is: WRONG_TYPE, says: `it gives ${String(effect.change.by)} of range` });
+        }
+      }
+      if (!CHANGES.some((known) => known === change)) {
+        // What kind of choice it needs depends on the change, so an unknown one
+        // is said once and nothing more is guessed from it.
+        found.push({ card: id, is: UNKNOWN_WORD, says: `no such change: ${String(change)}` });
+        return found;
+      }
+      // Everything a change touches is a **unit** — its range, its control, its
+      // ability to act — except the one that takes ground away, which is a square.
+      aims(effect.on, change === UNGROUND ? SQUARE : UNIT, 'on');
+      return found;
+    }
+  }
+}
+
+/**
+ * The values of the ground a card lays — the cousin of the `NaN` of range, and
+ * the one that was still open: keys were read, values were not, so a terrain of
+ * text sailed through and a word nobody knows was swallowed in silence (review
+ * 3.5, second pass). The story 3.8 lives in this shape.
+ */
+function groundOf(id: CardId, ground: Readonly<Record<string, unknown>>): CardProblem[] {
+  const found: CardProblem[] = [];
+
+  if (ground.blocksMovement !== undefined && !MOVEMENT_BLOCKS.some((known) => known === ground.blocksMovement)) {
+    found.push({ card: id, is: UNKNOWN_WORD, says: `no such way of barring: ${String(ground.blocksMovement)}` });
+  }
+  if (ground.blocksSight !== undefined && typeof ground.blocksSight !== 'boolean') {
+    found.push({ card: id, is: WRONG_TYPE, says: 'its blocksSight is not yes or no' });
+  }
+  for (const key of ['moveCost', 'rangeBonus'] as const) {
+    if (ground[key] !== undefined && !Number.isInteger(ground[key])) {
+      found.push({ card: id, is: WRONG_TYPE, says: `its ${key} is not a whole number` });
+    }
+  }
+
+  return found;
+}
+
+function isObject(value: unknown): value is Readonly<Record<string, unknown>> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}

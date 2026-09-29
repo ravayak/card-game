@@ -64,6 +64,14 @@ describe('rules a match can be played with', () => {
     }
   });
 
+  it('take no longest range at all: absent means no cap', () => {
+    // Leaving `maxRange` out is a rule of the game, not an oversight (settled
+    // 2026-09-28): nothing is capped, and a card may print any range.
+    const { maxRange, ...uncapped } = RULES;
+
+    expect(() => assertRules(uncapped)).not.toThrow();
+  });
+
   it('take a home zone from one to four ranks deep — deeper, the two camps would meet', () => {
     expect(() => assertRules({ ...RULES, homeZoneDepth: 1 })).not.toThrow();
     expect(() => assertRules({ ...RULES, homeZoneDepth: 4 })).not.toThrow();

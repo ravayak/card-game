@@ -367,3 +367,15 @@ describe('the whole thing', () => {
     expect(twice.events).toEqual(once.events);
   });
 });
+
+describe('the range cap of the rules (3.5)', () => {
+  it('lets any range be bought when the rules set none', () => {
+    // `maxRange` left out means no cap at all (settled 2026-09-28): `longbow`
+    // prints 6 where these rules allow 5, and it is bought all the same.
+    const choices = { lower: { ...quiet('lower'), bought: ['longbow'] }, upper: quiet('upper') };
+    const { maxRange, ...uncapped } = RULES;
+
+    expect(() => setup(uncapped, CARDS, choices)).not.toThrow();
+    expect(() => setup(RULES, CARDS, choices)).toThrow(/exceeds the/);
+  });
+});

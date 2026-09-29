@@ -163,7 +163,8 @@ function printed(card: Card, side: Side): UnitTemplate {
 }
 
 /** The card, if its printed range is within the cap — the rays have a longest reach (PRD 4.1). */
-function withinRange(card: Card, maxRange: number, side: Side): Card {
+function withinRange(card: Card, maxRange: number | undefined, side: Side): Card {
+  if (maxRange === undefined) return card; // no cap in the rules, nothing to check
   const range = card.unit?.coverage?.range;
   if (range !== undefined && range > maxRange) {
     throw new Error(`${side} buys ${card.id}, whose range ${range} exceeds the ${maxRange} the rules allow`);

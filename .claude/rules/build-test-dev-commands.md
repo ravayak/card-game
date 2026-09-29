@@ -11,6 +11,7 @@
 | `npm run coverage` | Mesure la couverture des tests, seuil à 100 % |
 | `npm run typecheck` | Vérifie les types de tout le dépôt |
 | `npm run typecheck:engine` | Vérifie l'isolation du moteur (ni DOM, ni Node) |
+| `npm run check-cards` | Lit les cartes de `packages/cards/` et **dit tout ce qui ne va pas** — une ligne par problème, code de sortie 1 s'il y en a un |
 | `npm run show-board` | Affiche le plateau dans le terminal — seize affichages : `numbers`, `names`, `set <cases>`, `neighbors <case>`, `between <a> <b>`, `ray <a> <b>`, `occupied`, `movement <lower|upper>`, `homeZone <lower|upper>`, `sight`, `coverage <case> <forme:portée[:orientation]>`, `control <case>`, `reach <case>`, `escapes <case>`, `play <camp> <action[,action,…]>`, `setup <camp bas> <camp haut>` |
 
 *(`npm run dev`, `npm run build`, `npm run lint` arrivent à l'Epic 4 ; les commandes Supabase à l'Epic 5.)*
@@ -19,7 +20,11 @@
 
 - **Après toute modification de `packages/engine`** : `npm test` **et** `npm run typecheck:engine`. Les tests sont la seule protection de cette logique et **aucune intégration continue ne les exécute** — ils doivent passer en local avant tout commit.
 - **Après toute modification de types** : `npm run typecheck`. Zéro erreur est obligatoire.
-- **Avant de proposer qu'une story soit terminée** : `npm run coverage`. Le seuil est à **100 %** sur `packages/` **et `scripts/`** — une fonction non exécutée par un test fait échouer la commande, et c'est la seule mesure qui vaut. **Un seul fichier de production est exclu**, `scripts/show-board.ts`, parce qu'une commande lancée dans un sous-processus n'est pas mesurable ; son comportement est prouvé autrement, en la lançant pour de vrai (`scripts/board-views.test.ts`). Rien d'autre ne doit rejoindre cette liste. Un `grep` qui trouve un nom dans un fichier de test ne prouve rien.
+- **Avant de proposer qu'une story soit terminée** : `npm run coverage`. Le seuil est à **100 %** sur `packages/` **et `scripts/`** — une fonction non exécutée par un test fait échouer la commande, et c'est la seule mesure qui vaut. **Seuls les points d'entrée des commandes sont exclus** — `scripts/show-board.ts` et `scripts/check-cards.ts` *(ajouté le 2026-09-29)* —, parce qu'une commande lancée dans un sous-processus n'est pas mesurable ; leur comportement est prouvé autrement, en les lançant pour de vrai (`scripts/board-views.test.ts`, `scripts/card-report.test.ts`).
+
+  **Qui a ouvert cette liste, et quand.** La règle disait *« un seul fichier de production est exclu »*, et cette phrase était un verrou. Elle a été ouverte par l'utilisateur, **le 2026-09-29**, à la relecture de la story 3.5, entre trois possibilités : mesurer les deux commandes, n'en exclure aucune, ou en exclure deux à conditions écrites. Il a tranché pour la troisième — *« deux commandes, deux exclusions »* — et les trois conditions ci-dessous sont le prix de l'exclusion. **Une troisième exclusion demande un nouvel arbitrage, pas une lecture de ces conditions.**
+
+  **Pour rejoindre cette liste, trois conditions, et rien d'autre** : être le fichier qu'un script du `package.json` appelle, ne porter **aucune logique** — lire des arguments ou un fichier de données, imprimer, rendre un code de sortie —, et être lancé pour de vrai par un test. Ce qu'une commande calcule vit à côté, dans un fichier mesuré. Un `grep` qui trouve un nom dans un fichier de test ne prouve rien.
 - **Compter les tests avec vitest, jamais avec `grep`.** `grep -c "^\s*it("` rate les tests engendrés dans une boucle — deux, à la story 1.7, d'où une ventilation fausse dans un compte rendu. La vraie :
 
   ```bash

@@ -601,13 +601,18 @@ describe('a card written wrong', () => {
     expect(() => play(match, card(LOWER, 'sniper', ['d2'], ['red']))).toThrow('sniper prints a ray, which needs a facing');
   });
 
-  it('gives range to something that reaches nothing, and the engine says so', () => {
-    // The same treatment as `face`, which refuses to turn a body with no reach:
-    // a card that quietly does nothing is worse than one that says it cannot.
+  it('gives range to something that reaches nothing: the choice is refused', () => {
+    // The same treatment as `face`: the card is right, the unit picked is wrong,
+    // and nothing of the match changes (review 3.5).
     const board = 'd4:pavise@lower e1:king@lower/move-1/hero e8:queen@upper/move-1/hero';
     const match = holding(board, ['hunters-eye'], ['red']);
+    const played = play(match, card(LOWER, 'hunters-eye', ['d4'], ['red', 'red']));
 
-    expect(() => play(match, card(LOWER, 'hunters-eye', ['d4'], ['red', 'red']))).toThrow('reaches nothing');
+    expect(played.events).toEqual([
+      { type: 'refused', action: card(LOWER, 'hunters-eye', ['d4'], ['red', 'red']), because: 'badChoice' },
+    ]);
+    expect(played.match.modifiers).toEqual([]);
+    expect(played.match.sides.lower.hand).toContain('hunters-eye');
   });
 });
 

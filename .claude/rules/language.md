@@ -156,7 +156,7 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | main de départ | `handSize` *(4 dans le PRD)* |
 | vitesse du héros *(ses points : le héros marche toujours d'une case, ses points disent ce qu'une case chère lui coûte)* | `heroSpeed` *(1 dans le PRD)* |
 | cartes piochées par tour | `drawPerTurn` *(1 dans le PRD)* |
-| portée maximale des rayons *(ce qu'une carte a le droit d'imprimer — vérifié à l'installation ; la colline ajoute son +1 par-dessus)* | `maxRange` *(4 dans le PRD)* |
+| portée maximale des rayons *(ce qu'une carte a le droit d'**imprimer** — vérifié à l'installation et par `problemsWith` ; la colline ajoute son +1 par-dessus, et une carte qui donne de la portée aussi)* | `maxRange?` *(4 dans le PRD ; **absent = aucun plafond**, tranché le 2026-09-28)* |
 | profondeur du camp *(sur combien de rangées on déploie)* | `homeZoneDepth` *(2 dans le PRD)* · la plus grande : `HOME_ZONE_MAX_DEPTH`, la moitié du plateau |
 | initiative *(qui ouvre — le camp qui a gardé le plus de cristaux gris ; l'événement le dit avec `kept`)* | `initiative` · `Match.opening` |
 | liste d'armée | `army` |
@@ -184,6 +184,11 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | cristal en attente de sa couleur | `phase === 'consecrating'` — **et rien d'autre** : le camp ne le répète pas *(un `pending` a existé une journée, retiré à la relecture de la 2.2 : deux champs pour un fait)* |
 | identifiant d'une carte *(dans un deck ou une main, le moteur ne fait que le déplacer ; au déploiement, il cherche la carte dans la liste reçue)* | `CardId` |
 | les cartes d'une partie *(reçues, jamais lues d'un fichier — ADR-02)* | `Match.cards` |
+| **tout ce qui ne va pas dans une liste de cartes** *(une liste, pas une exception : on veut les corriger tous d'un coup)* | `problemsWith(cards, rules)` — `cards/problems.ts` |
+| **les erreurs du moteur qu'une carte peut atteindre** *(neuf phrases, sur `spell.ts`, `board.ts`, `target.ts` et `setup.ts` ; huit devancées par le validateur, la neuvième déclarée. Chacune est **jouée** par un test, et la source de `spell.ts` est lue pour qu'une erreur neuve ne passe pas en silence)* | `match/caught-first.test.ts` |
+| un problème de carte *(quelle carte, **un nom**, et la phrase à imprimer — les tests tiennent au nom)* | `CardProblem` — `card` · `is` · `says` |
+| nom d'un problème de carte *(un nom, jamais une phrase — comme un refus)* | `ProblemKind` — `unknownKey` · `missingKey` · `wrongType` · `unknownWord` · `sameIdTwice` · `badId` · `doesNothing` · `badCost` · `unknownCostColor` *(pas `unknownColor`, qui est le refus d'une consécration)* · `rangeTooFar` · `reachesNothing` · `cannotMove` · `noSuchChoice` · `nothingToSummon` · `needsAFacing` · `holdsNoTurn` · `wrongKindOfChoice` · `givesNothing` · `mayBeTaken` *(un effet a besoin d'une case libre, et son choix ne l'exige pas)* · la liste : `PROBLEM_KINDS` |
+| les réglages contre lesquels une carte se juge *(`cards/` ne connaît pas `match/`, donc pas `Rules` — mais un `Rules` satisfait cette forme)* | `CardRules` — `colors` · `crystalCap` *(le prix le plus cher qu'une carte peut porter : le même chiffre, PRD §6.3)* · `maxRange?` |
 
 > ⚠️ **Le mot « mana » n'existe plus.** La ressource s'appelle **cristal** — `crystal`. On ne consacre pas un liquide : un joueur possède un nombre entier de cristaux dont **chacun porte une couleur** (ADR-17). De même, « point de déploiement » disparaît : c'est un **cristal gris**, disponible au seul tour d'installation.
 >
@@ -266,6 +271,7 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | tour plein *(les deux camps ont joué)* | `fullTurnCompleted` — dans `end-of-turn.ts` |
 | refus *(l'action n'est pas acceptée, et c'est un événement)* | `refused` |
 | raison d'un refus *(un nom, jamais une phrase)* | `Refusal` — `matchIsOver` · `notYourTurn` · `unknownAction` · `unknownSide` · `nothingToConsecrate` · `unknownColor` · `awaitingConsecration` · `notEnoughActivations` · `notYourUnit` · `alreadyMoved` · `outOfReach` · `squareIsControlled` · `nothingToAttack` · `heroIsNotATarget` · `unitIsInert` · `unitCannotAct` · `cannotFollow` · `cardNotInHand` · `notEnoughCrystals` · `badChoice` |
+| **un choix que la carte n'autorise pas** *(deux causes sous un seul nom : la case cliquée n'est pas dans celles que la carte propose, **ou** l'unité désignée ne peut pas recevoir l'effet — pivoter ou allonger la portée d'un corps qui n'atteint aucune case. Les deux sont des erreurs du joueur, corrigées en cliquant ailleurs, d'où un seul mot ; le jour où l'écran devra les distinguer, il faudra deux noms)* | `badChoice` |
 | issue *(qui a gagné, et pourquoi — `winner` absent pour une nulle)* | `Outcome` · `winner?` · `because` |
 | raison d'une fin de partie | `Reason` — `resignation` · `heroDied` *(frappé par l'autre héros, ou laissé en échec en fin de tour)* · `checkmate` · `timeout` · `noAttack` |
 | ce que `play` rend *(la partie d'après et les événements)* | `Played` |

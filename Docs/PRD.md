@@ -109,6 +109,7 @@ Trois raisons, toutes structurantes :
 3. C'est lisible : le joueur voit des rayons partir des unités, pas une tache rouge informe.
 
 - **ACTÉ** — Les rayons ont une **portée maximale** *(4 cases)*. Sans plafond, un tireur posté au fond de son camp contrôlerait une colonne entière dès le tour 1, sur un plateau encore vide où rien ne le bloque — et une liste d'armée légère (§7.2) ne serait pas un pari, ce serait un suicide.
+  **Ce plafond peut être retiré** *(ACTÉ le 2026-09-28)* : c'est un réglage, `maxRange`, et **l'enlever des réglages supprime le plafond**. Un héros qui tire d'un bout à l'autre du plateau devient alors une carte comme une autre. Le plafond ne borne de toute façon que ce qu'une **carte imprime** — la colline ajoute son +1 par-dessus, et une carte qui donne de la portée aussi *(§4.1, story 3.2)*.
 
 C'est exactement le dosage des échecs : beaucoup de pièces à portée 1, peu de pièces à longue portée, toutes bloquables.
 

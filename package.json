@@ -1,6 +1,6 @@
 {
   "name": "card-game",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "private": true,
   "type": "module",
   "workspaces": [
@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "typecheck:engine": "tsc -p packages/engine/tsconfig.json --noEmit",
     "show-board": "tsx scripts/show-board.ts",
+    "check-cards": "tsx scripts/check-cards.ts",
     "coverage": "vitest run --coverage"
   },
   "devDependencies": {

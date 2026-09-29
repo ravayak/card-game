@@ -1,0 +1,7 @@
+[
+  {
+    "id": "pikeman",
+    "cost": { "generic": 2 },
+    "unit": { "coverage": { "shape": "cross", "range": 1 }, "speed": 2 }
+  }
+]

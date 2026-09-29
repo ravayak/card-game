@@ -35,10 +35,17 @@ export type Rules = {
    */
   readonly heroSpeed: number;
   /**
-   * The longest range a card may print — PRD 4.1 says 4. Checked when a card
-   * is bought at setup; the ground's bonus comes on top, a hill is a hill.
+   * The longest range a card may print — PRD 4.1 says 4, with its reason: a
+   * shooter at the back of his own camp would hold a whole file on turn one.
+   * Checked when a card is bought at setup, and by `problemsWith`; the ground's
+   * bonus comes on top, a hill is a hill, and a card that gives range goes above
+   * it too (3.2).
+   *
+   * **Left out: no cap at all** (settled 2026-09-28 — nothing should be capped
+   * that cannot be un-capped). A hero who shoots from one end of the board to
+   * the other is then a card like any other.
    */
-  readonly maxRange: number;
+  readonly maxRange?: number;
   /** How many ranks deep a camp's home zone goes — PRD 3 says two: ranks 1-2, ranks 7-8. */
   readonly homeZoneDepth: number;
   /** The generic (grey) crystals each camp spends on its army before turn one — PRD 7.2 says 18, to be tuned. */
@@ -75,8 +82,9 @@ export function assertRules(rules: Rules): void {
       throw new RangeError(`rules.${name} is ${value}: expected a whole number, zero or more`);
     }
   }
-  // A range of zero would print a card that reaches nothing; there is a shape for that, `nothing`.
-  if (!Number.isInteger(rules.maxRange) || rules.maxRange < 1) {
+  // A range of zero would print a card that reaches nothing; there is a shape
+  // for that, `nothing`. Left out, there is no cap — and nothing to check.
+  if (rules.maxRange !== undefined && (!Number.isInteger(rules.maxRange) || rules.maxRange < 1)) {
     throw new RangeError(`rules.maxRange is ${rules.maxRange}: expected a whole number, one or more`);
   }
   if (!Number.isInteger(rules.homeZoneDepth) || rules.homeZoneDepth < 1 || rules.homeZoneDepth > HOME_ZONE_MAX_DEPTH) {
