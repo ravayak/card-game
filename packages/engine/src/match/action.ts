@@ -3,11 +3,11 @@
  *
  * Every action arrives with its own rule, story by story. Ending a turn and
  * resigning need no rule of economy (2.1); consecrating gives the crystal just
- * gained its colour, once and for all (2.2, PRD 8.1); moving and attacking
- * each spend an activation (2.3, PRD 8.2).
+ * gained its colour, once and for all (2.2, PRD 8.1); moving, attacking and
+ * turning a shooter each spend an activation (2.3, 3.6, PRD 8.2).
  */
-import { type Side, type Square } from '../board';
-import { type CardId } from '../cards';
+import { type Direction, type Side, type Square } from '../board';
+import { type CardId, FACE } from '../cards';
 import { TIMEOUT } from './match';
 import { type Color } from './rules';
 
@@ -17,10 +17,16 @@ export const CONSECRATE = 'consecrate';
 export const MOVE = 'move';
 export const ATTACK = 'attack';
 export const PLAY_CARD = 'playCard';
+/**
+ * Turning a shooter is **one** thing, whether a card does it or a player does:
+ * the word is the card effect's word, re-exported, not a second one beside it.
+ * The event both produce is `faced` as well (3.6).
+ */
+export { FACE };
 // `timeout` — the clock of that camp ran out — is the reason's word (`match.ts`), used as the action's too.
 
 /** Every action the engine knows. A story that adds one adds it here. */
-export const ACTIONS = Object.freeze([END_TURN, RESIGN, CONSECRATE, MOVE, ATTACK, PLAY_CARD, TIMEOUT] as const);
+export const ACTIONS = Object.freeze([END_TURN, RESIGN, CONSECRATE, MOVE, ATTACK, PLAY_CARD, FACE, TIMEOUT] as const);
 export type ActionType = (typeof ACTIONS)[number];
 
 /** One Escort brought along: the square it stands on, and the square it goes to. */
@@ -61,5 +67,19 @@ export type Action =
       readonly card: CardId;
       readonly choices: readonly Square[];
       readonly pay: readonly Color[];
+      /**
+       * Which way the unit the card puts down looks. A shooter holds four
+       * squares on **one** line out of the eight that leave its square, so the
+       * direction is the player's to pick — exactly as it is at setup, where
+       * `PlacedCard` carries one. Needed only when the printed shape reads one
+       * (3.6).
+       */
+      readonly facing?: Direction;
     }
+  /**
+   * Turning a shooter that is already on the board: which way it looks from now
+   * on. It costs an activation, like a step and like a blow (PRD 5) — with one
+   * activation a turn, a turn spent turning is a turn spent (3.6).
+   */
+  | { readonly type: typeof FACE; readonly by: Side; readonly from: Square; readonly facing: Direction }
   | { readonly type: typeof TIMEOUT; readonly by: Side };

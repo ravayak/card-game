@@ -128,18 +128,6 @@ const REACHABLE: readonly Reachable[] = [
     reach: playing('c2'),
   },
   {
-    where: 'spell.ts — a summon of a shape that needs a facing',
-    card: {
-      id: 'sniper',
-      cost: { [GENERIC]: 1 },
-      unit: { coverage: { shape: 'ray', range: 2 } },
-      spell: { choices: [{ what: 'square', must: ['empty'] }], effects: [{ does: 'summon', where: 0 }] },
-    },
-    is: 'needsAFacing',
-    says: 'which needs a facing: it cannot be summoned',
-    reach: playing('c2'),
-  },
-  {
     where: 'spell.ts — a change held for no turn at all',
     card: {
       id: 'flicker',

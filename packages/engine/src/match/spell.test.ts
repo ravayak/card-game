@@ -435,15 +435,35 @@ describe('the six spells of the story, played as data', () => {
   });
 
   it('second-wind does BOTH things the card prints: it turns a shooter and hands an activation back', () => {
-    const before = holding('second-wind');
+    // A real shooter, because a shooter is what the card says: *« un de tes
+    // tireurs »*. Until 3.6 this test pointed the card at the guard — a cross,
+    // which reads no direction — and the board came back written `cross:1:e`, a
+    // shape carrying a direction it cannot read. Every later reading of control
+    // broke the match from there on, and no test saw it.
+    const shooters = 'd4:king@lower/move-1/hero c4:archer@lower/ray:3:n f4:orc@upper d8:queen@upper/move-1/hero';
+    const before = holding('second-wind', shooters);
     const { match, events } = play(before, card(LOWER, 'second-wind', ['c4'], ['red']));
 
     // One card, two effects, in the order the card writes them.
     expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent', 'faced', 'activationGiven']);
-    expect(events[2]).toEqual({ type: 'faced', side: 'lower', id: 'guard', facing: 'e' });
-    expect(events[3]).toEqual({ type: 'activationGiven', side: 'lower', id: 'guard', left: 4 });
-    expect(match.board.unitAt(s('c4'))?.coverage).toEqual({ shape: 'cross', range: 1, facing: 'e' });
+    expect(events[2]).toEqual({ type: 'faced', side: 'lower', id: 'archer', facing: 'e' });
+    expect(events[3]).toEqual({ type: 'activationGiven', side: 'lower', id: 'archer', left: 4 });
+    expect(match.board.unitAt(s('c4'))?.coverage).toEqual({ shape: 'ray', range: 3, facing: 'e' });
     expect(match.sides.lower.activations).toBe(before.sides.lower.activations + 1);
+    // And the board stays readable: the shape and its direction agree.
+    expect(() => controlOfSide(LOWER, match.board)).not.toThrow();
+  });
+
+  it('refuses to turn a unit whose shape reads no direction — it does not write one on it', () => {
+    // The pikeman of the board: a cross holds its four neighbours whichever way
+    // it looks. Refused, and the board is left exactly as it was (3.6).
+    const played = play(holding('second-wind'), card(LOWER, 'second-wind', ['c4'], ['red']));
+
+    expect(played.events).toEqual([
+      { type: 'refused', action: card(LOWER, 'second-wind', ['c4'], ['red']), because: 'nothingToTurn' },
+    ]);
+    expect(played.match.board.unitAt(s('c4'))?.coverage).toEqual({ shape: 'cross', range: 1 });
+    expect(() => controlOfSide(LOWER, played.match.board)).not.toThrow();
   });
 
   it('gives as many activations as the card prints — two, when it says two', () => {
@@ -461,7 +481,7 @@ describe('the six spells of the story, played as data', () => {
     const played = play(holding('second-wind', bodies), card(LOWER, 'second-wind', ['c4'], ['red']));
 
     expect(played.events).toEqual([
-      { type: 'refused', action: card(LOWER, 'second-wind', ['c4'], ['red']), because: 'badChoice' },
+      { type: 'refused', action: card(LOWER, 'second-wind', ['c4'], ['red']), because: 'nothingToTurn' },
     ]);
     // And nothing of the match moved: the card is still in hand, and so are
     // the crystals — the refusal happens before a single one is spent.
@@ -649,7 +669,7 @@ describe('cards the engine cannot resolve: it throws, it does not refuse', () =>
       spell: {
         choices: [{ what: 'unit' as const, whose: 'friend' as const, range: 1 }],
         effects: [
-          { does: 'face' as const, who: 0, facing: 'e' as const },
+          { does: 'giveActivation' as const, to: 0, count: 1 },
           { does: 'kill' as const, what: 1 }, // there is no second choice
         ],
       },

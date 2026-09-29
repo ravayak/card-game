@@ -11,8 +11,8 @@
  * read when something looks wrong.
  */
 import { SIDES, type Side, opposing } from '../board';
-import { type Action, ATTACK, CONSECRATE, END_TURN, MOVE, PLAY_CARD, RESIGN } from './action';
-import { attack, move } from './activation';
+import { type Action, ATTACK, CONSECRATE, END_TURN, FACE, MOVE, PLAY_CARD, RESIGN } from './action';
+import { attack, face, move } from './activation';
 import { endOfTurn, fullTurnCompleted, modifiersLetGo } from './end-of-turn';
 import { crystalsGained } from './in-force';
 import {
@@ -137,14 +137,17 @@ export function play(match: Match, action: Action): Played {
     }
 
     case MOVE:
-    case ATTACK: {
+    case ATTACK:
+    case FACE: {
       if (action.by !== match.toPlay) return refused(match, action, NOT_YOUR_TURN);
       if (match.phase === CONSECRATING) return refused(match, action, AWAITING_CONSECRATION);
 
-      // The activation itself lives in activation.ts; it answers a refusal's
-      // name or the match after, and only here does the name become an event.
-      const result = action.type === MOVE ? move(match, action) : attack(match, action);
-      return typeof result === 'string' ? refused(match, action, result) : result;
+      // The three things an activation buys: a step, a blow, and turning a
+      // shooter (3.6). Each lives in activation.ts; it answers a refusal's name
+      // or the match after, and only here does the name become an event.
+      const bought =
+        action.type === MOVE ? move(match, action) : action.type === ATTACK ? attack(match, action) : face(match, action);
+      return typeof bought === 'string' ? refused(match, action, bought) : bought;
     }
 
     case PLAY_CARD: {

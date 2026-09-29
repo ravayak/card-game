@@ -9,6 +9,7 @@
 import {
   ACTIONS,
   ATTACK,
+  FACE,
   MOVE,
   type Action,
   Board,
@@ -535,6 +536,14 @@ function actionOf(written: string, by: Side): Action {
         return { from: square(stands), to: square(goes) };
       });
       return { type, by, from: square(from), to: square(to), ...(bring.length === 0 ? {} : { bring }) };
+    }
+    case FACE: {
+      // `face:c2:n` — the shooter on c2 looks north from now on (3.6).
+      const [from, facing] = parts;
+      if (from === undefined || facing === undefined || parts.length > 2) {
+        throw new Error(`${type} needs a square and a direction after colons, as in ${type}:c2:n`);
+      }
+      return { type, by, from: square(from), facing: direction(facing) };
     }
     case PLAY_CARD: {
       const [card, ...squares] = parts;

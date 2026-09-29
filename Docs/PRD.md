@@ -471,7 +471,7 @@ Elle est donc difficile à tuer **parce que sa zone est grande**, pas parce qu'e
 **L'attaque de zone — l'effet le plus dangereux du jeu.** Une attaque qui tue 3 unités en une activation **vaut 3 activations**, soit plus d'un tour entier offert à son propriétaire. Ce n'est pas « un gros effet », c'est de la **monnaie de tempo imprimée**.
 
 - **ACTÉ — Mot-clé d'exception**, très rare et très cher, réservé aux légendaires.
-- **ACTÉ — Une zone d'effet n'est jamais omnidirectionnelle.** Toujours un cône ou une ligne, avec une **orientation** comme un tireur ; pivoter coûte une activation. La créature a donc des flancs, et le principe de l'angle mort (§4.1) s'applique à elle : on ne l'approche pas de face. Engager son souffle sur une aile, c'est découvrir l'autre.
+- **ACTÉ — Une zone d'effet n'est jamais omnidirectionnelle.** Toujours un cône ou une ligne, avec une **orientation** comme un tireur ; la tourner vers une autre direction coûte une activation — donc, à une activation par tour, le tour entier. La créature a donc des flancs, et le principe de l'angle mort (§4.1) s'applique à elle : on ne l'approche pas de face. Engager son souffle sur une aile, c'est découvrir l'autre.
 
 Effet secondaire, plus précieux que les morts infligées : **une zone d'effet ne tue pas plus, elle disperse.** L'adversaire cesse de grouper ses unités et doit approcher en éventail, ce qui lui coûte des tours. Dans un jeu où l'on gagne en fermant des cases, **forcer l'adversaire à s'éparpiller est une forme de défense**.
 

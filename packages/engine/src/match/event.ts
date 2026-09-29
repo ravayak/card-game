@@ -58,6 +58,17 @@ export const CARD_NOT_IN_HAND = 'cardNotInHand';
 export const NOT_ENOUGH_CRYSTALS = 'notEnoughCrystals';
 /** A square picked that the card does not allow — or the wrong number of them. */
 export const BAD_CHOICE = 'badChoice';
+/**
+ * That piece reads no direction, so there is nothing to turn: a pikeman holds
+ * its four neighbours whichever way it looks, a pavise holds nothing. Refused
+ * and not ignored — writing a direction on a cross would silently give it its
+ * four **diagonals** instead of its four orthogonals (3.6).
+ */
+export const NOTHING_TO_TURN = 'nothingToTurn';
+/** What came is not one of the eight directions (3.6). */
+export const UNKNOWN_FACING = 'unknownFacing';
+/** The card puts down a shooter, and nobody said which way it looks (3.6). */
+export const NO_FACING_GIVEN = 'noFacingGiven';
 export const REFUSALS = Object.freeze([
   MATCH_IS_OVER,
   NOT_YOUR_TURN,
@@ -79,6 +90,9 @@ export const REFUSALS = Object.freeze([
   CARD_NOT_IN_HAND,
   NOT_ENOUGH_CRYSTALS,
   BAD_CHOICE,
+  NOTHING_TO_TURN,
+  UNKNOWN_FACING,
+  NO_FACING_GIVEN,
 ] as const);
 export type Refusal = (typeof REFUSALS)[number];
 

@@ -8,6 +8,7 @@ import { type Match, type SideStart } from './match';
 import { play } from './play';
 import { type Rules } from './rules';
 import { newMatch } from './turn';
+import { boardInForce } from './in-force';
 import { withRules } from './with-rules';
 
 /**
@@ -1148,5 +1149,129 @@ describe('an Escort steps aside for her hero (3.4)', () => {
     // The same, with a body of her own camp that does not step aside: cornered.
     const shut = corner(boxed.replace('/follows/lets-hero-through', ''));
     expect(isCornered(shut.board.heroOf(LOWER)!, shut.board)).toBe(true);
+  });
+});
+
+describe('turning a shooter (3.6)', () => {
+  /**
+   * A shooter holds four squares on ONE of the eight lines that leave its
+   * square, so which line it is is the whole of its usefulness — and the PRD
+   * §12 names it the first lever of the game's pace. Before 3.6 there was no
+   * way to say it: an archer put down at setup facing north faced north until
+   * the match ended.
+   */
+  const face = (by: string, from: string, facing: string): Action =>
+    ({ type: 'face', by, from: sq(from), facing } as Action);
+
+  it('changes the squares it holds, and costs an activation like a step', () => {
+    const match = ready('c2:archer@lower/ray:4:n');
+    const before = match.board.unitAt(sq('c2'));
+    expect(before?.coverage).toEqual({ shape: 'ray', range: 4, facing: 'n' });
+
+    const turned = play(match, face(LOWER, 'c2', 'e'));
+    expect(types(turned.events)).toEqual(['faced', 'activationsSpent']);
+    expect(turned.events[0]).toEqual({ type: 'faced', side: LOWER, id: 'archer', facing: 'e' });
+    expect(turned.match.board.unitAt(sq('c2'))?.coverage).toEqual({ shape: 'ray', range: 4, facing: 'e' });
+    expect(turned.match.sides.lower.activations).toBe(match.sides.lower.activations - 1);
+  });
+
+  it('does not count as having walked: the unit may still walk this turn', () => {
+    // Only the activation counter separates turning from walking. A Scout that
+    // turned goes on holding its squares, an Escort that turned may still follow.
+    const match = ready('c2:archer@lower/ray:4:n/move-1');
+    const both = after(match, face(LOWER, 'c2', 'e'), move(LOWER, 'c2', 'c3'));
+
+    expect(types(both.events)).toEqual(['moved', 'activationsSpent']);
+    expect(both.match.board.unitAt(sq('c3'))?.coverage).toEqual({ shape: 'ray', range: 4, facing: 'e' });
+  });
+
+  it('refuses an empty square, and the other camp’s unit', () => {
+    const match = ready('c2:archer@lower/ray:4:n f7:bow@upper/ray:4:s');
+
+    expect(refusal(play(match, face(LOWER, 'd5', 'e')).events)).toBe('notYourUnit');
+    expect(refusal(play(match, face(LOWER, 'f7', 'e')).events)).toBe('notYourUnit');
+  });
+
+  it('refuses a unit whose shape reads no direction — a cross, a star, a bare body', () => {
+    // Refused and not ignored: writing a direction on a cross would silently
+    // give it its four DIAGONALS instead of its four orthogonals.
+    const match = ready('c2:pike@lower/cross:1 c3:guard@lower/star:1 c4:pavise@lower');
+
+    expect(refusal(play(match, face(LOWER, 'c2', 'e')).events)).toBe('nothingToTurn');
+    expect(refusal(play(match, face(LOWER, 'c3', 'e')).events)).toBe('nothingToTurn');
+    expect(refusal(play(match, face(LOWER, 'c4', 'e')).events)).toBe('nothingToTurn');
+    // And the board is left exactly as it was — no direction written anywhere.
+    expect(renderPosition(play(match, face(LOWER, 'c2', 'e')).match.board)).toBe(renderPosition(match.board));
+  });
+
+  it('refuses something that is not one of the eight directions', () => {
+    const match = ready('c2:archer@lower/ray:4:n');
+    expect(refusal(play(match, face(LOWER, 'c2', 'north')).events)).toBe('unknownFacing');
+    expect(refusal(play(match, face(LOWER, 'c2', 'nne')).events)).toBe('unknownFacing');
+  });
+
+  it('refuses when no activation is left, when the unit has just arrived, and when it is held', () => {
+    // Three activations a turn in these rules: the fourth turn of the same
+    // archer has nothing left to pay with.
+    const three = ready('c2:archer@lower/ray:4:n');
+    const spent = after(three, face(LOWER, 'c2', 'e'), face(LOWER, 'c2', 's'), face(LOWER, 'c2', 'w'));
+    expect(spent.match.sides.lower.activations).toBe(0);
+    expect(refusal(play(spent.match, face(LOWER, 'c2', 'n')).events)).toBe('notEnoughActivations');
+
+    // Inert: summoned this turn, it neither walks, strikes, nor turns (PRD 7.1).
+    const arrived = ready('c2:archer@lower/ray:4:n');
+    const inert = { ...arrived, sides: { ...arrived.sides, lower: { ...arrived.sides.lower, inert: ['archer'] } } };
+    expect(refusal(play(inert, face(LOWER, 'c2', 'e')).events)).toBe('unitIsInert');
+
+    // Frost Chains: it cannot act, so it cannot turn either.
+    const frozen = {
+      ...arrived,
+      modifiers: [{ change: { does: 'cannotAct' as const }, on: { unit: 'archer' }, until: 9 }],
+    };
+    expect(refusal(play(frozen, face(LOWER, 'c2', 'e')).events)).toBe('unitCannotAct');
+  });
+
+  it('writes on the printed board, so a range held for one turn is not made permanent', () => {
+    // `face` asks its questions on the board in force — ground, auras, modifiers —
+    // but writes on `match.board`, which holds what the CARDS print. Writing the
+    // folded unit back down would turn a range lent for one turn into a range
+    // printed for good. Three lines of comment used to say so, and nothing
+    // proved it: reading the unit in force instead left all 1129 tests green
+    // (review 3.6, M6).
+    const match = ready('c2:archer@lower/ray:4:n');
+    const lent = {
+      ...match,
+      modifiers: [{ change: { does: 'range' as const, by: 2 }, on: { unit: 'archer' }, until: 9 }],
+    };
+    expect(boardInForce(lent).unitAt(sq('c2'))?.coverage?.range).toBe(6);
+
+    const turned = play(lent, face(LOWER, 'c2', 'e'));
+    // The card still prints four. What is lent is still lent, not owned.
+    expect(turned.match.board.unitAt(sq('c2'))?.coverage).toEqual({ shape: 'ray', range: 4, facing: 'e' });
+    expect(boardInForce(turned.match).unitAt(sq('c2'))?.coverage?.range).toBe(6);
+  });
+
+  it('can mate: one shooter turned closes the last square the hero had', () => {
+    // The lower hero in the corner on a1. Three upper archers:
+    //   a5 looking south holds a4 a3 a2 a1 — so he is already in check, and a2 is shut;
+    //   d1 looking west holds c1 b1 a1 — b1 is shut;
+    //   b6 looking EAST holds c6 d6 e6 f6 — nothing of his, so **b2 is open**.
+    // Turning that last one south closes b2, and he has nowhere left to go.
+    const boxed =
+      'a1:king@lower/move-1/hero a5:bow@upper/ray:4:s d1:rook@upper/ray:4:w b6:sling@upper/ray:4:e e8:queen@upper/move-1/hero';
+    const fresh = newMatch(parsePosition(boxed), RULES, DECKS, UPPER);
+    const upper = play(fresh.match, consecrate(UPPER, 'red')).match;
+
+    // Before turning, one square is left, and it is b2.
+    expect(escapesOf(upper.board.heroOf(LOWER)!, upper.board).squares().map(squareName)).toEqual(['b2']);
+
+    const closed = play(upper, face(UPPER, 'b6', 's'));
+    expect(types(closed.events)).toEqual(['faced', 'activationsSpent']);
+    expect(escapesOf(closed.match.board.heroOf(LOWER)!, closed.match.board).squares()).toEqual([]);
+
+    // The position is read when the move is handed over, exactly as after a step.
+    const ended = play(closed.match, endTurn(UPPER));
+    expect(types(ended.events)).toContain('checkmate');
+    expect(ended.match.over).toEqual({ winner: UPPER, because: 'checkmate' });
   });
 });

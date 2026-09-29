@@ -79,6 +79,17 @@ Ce sont eux qui matent. Leurs formes définissent le vocabulaire dont tout le re
 
 **Notes de conception**
 
+> ### Tourner un tireur est une action, et elle coûte le tour — ACTÉ le 2026-09-29
+>
+> Un tireur tient **quatre cases sur une seule ligne**, et il y a **huit lignes** possibles au départ de sa case. Un archer sur d4 tourné vers le nord tient d5 d6 d7 d8 ; le même archer tourné vers l'est tient e4 f4 g4 h4. Le choix de la ligne est donc tout son intérêt.
+>
+> Le joueur le choisit **deux fois** :
+>
+> 1. **quand il pose la carte** — au tour zéro comme depuis sa main, il dit dans quelle direction elle tire. Sans direction, la carte est refusée ;
+> 2. **plus tard, autant de fois qu'il veut** — il clique son tireur et donne une nouvelle direction. Cela coûte **une activation**, donc, à une activation par tour, **le tour entier** : ce tour-là il ne marche pas et il n'attaque pas.
+>
+> C'est le levier de réglage que le [PRD §12](PRD.md) désigne : si le mat tombe trop vite, on rend ce changement plus cher, on ne ralentit pas les déplacements. Les pièces dont la forme ne lit aucune direction — le Piquier, le Hallebardier, l'Escorte, le Pavois, le Bastion — n'ont rien à tourner, et le leur demander est refusé.
+
 - Le **Frondeur** est le complément exact du Piquier : celui-ci contrôle les 4 orthogonales, celui-là les diagonales. Ensemble ils ferment les 8 cases autour d'un héros — séparément, jamais.
 - Le **Bastion** est l'exception assumée au principe de l'angle mort : il n'en a pas. Acceptable uniquement parce qu'il est immobile et de portée 2 — on ne le flanque pas, on passe à côté. C'est une forteresse, pas un chasseur.
 - **Propriété voulue :** tous les tireurs coûtent **3**. Sur un stock de **18 cristaux gris**, on peut s'en offrir quatre — mais il resterait 6 cristaux pour toute la troupe, et une armée de tireurs sans corps se fait flanquer. En pratique on en prend **deux**. Ce qui mate est donc structurellement rare.
@@ -123,15 +134,15 @@ Chaque carte de cour touche **une seule** des six ressources du jeu : les crista
 
 > **La cour ne se bat pas.** Presque aucune de ces cartes ne contrôle ni ne tue. Ce sont des fardeaux qu'il faut escorter — acheter une carte de cour, c'est aussi acheter la garde qui la protège. C'est ce qui les équilibre.
 
-| Carte · `id` | Ressource | Effet | Coût |
-|---|---|---|---|
-| **Fou du Roi** `jester` | cristaux | +1 cristal à chaque tour où le héros ne s'est pas déplacé. **Les deux cristaux du tour prennent la même couleur** *(ACTÉ le 2026-09-27 — PRD §8.1 : une consécration par tour, jamais deux)*. **Tout déplacement compte, subi comme voulu** *(ACTÉ le 2026-09-27)* : marcher, mais aussi être poussé, téléporté ou échangé de place par une carte — la tienne ou celle d'en face. Ce qui est regardé est **tout ce qui s'est passé depuis le début de ton tour précédent**, ton tour et celui d'en face : l'adversaire peut donc te couper ce cristal en te poussant. La première prise de main de la partie compte comme un tour sans déplacement | **2** |
-| **Chambellan** `chamberlain` | cartes | **Une fois par tour, gratuitement : tu peux refuser la carte que tu viens de piocher.** Elle repart **sous** le paquet et tu en pioches une autre *(réécrit le 2026-09-26 : le texte disait « regarde le dessus de ton deck, garde-la ou enterre-la », deux mots obscurs et un clic à aller chercher ; l'écran te posera la question au moment de la pioche)* | **2** |
-| **Confesseur** `confessor` | contrôle *(défensif)* | Chaque tour, **annule le contrôle ennemi sur une case adjacente** de son choix | **3** |
-| **Banneret** `banneret` | mobilité *(aura)* | Les unités amies adjacentes gagnent **+1 déplacement** | **3** |
-| **Héraut** `herald` | activations | Une fois par tour, **offre une activation** à une unité amie adjacente — elle peut agir même si elle a déjà marché | **4** |
-| **Cavalier** `rider` | mobilité | **Se déplace de 3 cases en ligne droite, dans une direction**, et **saute par-dessus ce qui se trouve en chemin** — un corps, un sol muré. Mêlée large à l'arrivée *(ACTÉ le 2026-09-27)* | **4** |
-| **Reine** `queen` | contrôle *(offensif)* | ⛔ **effet invalidé le 2026-09-26 — à refaire.** Elle disait : *8 directions, portée 3, 24 cases contrôlées, elle ne tue pas*. Une pièce qui ne tue pas n'a pas paru jouable à l'usage ; un nouveau pouvoir est à trouver | **7** |
+| Carte · `id` | Ressource | Dépl. | Effet | Coût |
+|---|---|---|---|---|
+| **Fou du Roi** `jester` | cristaux | **1** | +1 cristal à chaque tour où le héros ne s'est pas déplacé. **Les deux cristaux du tour prennent la même couleur** *(ACTÉ le 2026-09-27 — PRD §8.1 : une consécration par tour, jamais deux)*. **Tout déplacement compte, subi comme voulu** *(ACTÉ le 2026-09-27)* : marcher, mais aussi être poussé, téléporté ou échangé de place par une carte — la tienne ou celle d'en face. Ce qui est regardé est **tout ce qui s'est passé depuis le début de ton tour précédent**, ton tour et celui d'en face : l'adversaire peut donc te couper ce cristal en te poussant. La première prise de main de la partie compte comme un tour sans déplacement | **2** |
+| **Chambellan** `chamberlain` | cartes | **1** | **Une fois par tour, gratuitement : tu peux refuser la carte que tu viens de piocher.** Elle repart **sous** le paquet et tu en pioches une autre *(réécrit le 2026-09-26 : le texte disait « regarde le dessus de ton deck, garde-la ou enterre-la », deux mots obscurs et un clic à aller chercher ; l'écran te posera la question au moment de la pioche)* | **2** |
+| **Confesseur** `confessor` | contrôle *(défensif)* | **1** | Chaque tour, **annule le contrôle ennemi sur une case adjacente** de son choix | **3** |
+| **Banneret** `banneret` | mobilité *(aura)* | **1** | Les unités amies adjacentes gagnent **+1 déplacement** | **3** |
+| **Héraut** `herald` | activations | **1** | Une fois par tour, **offre une activation** à une unité amie adjacente — elle peut agir même si elle a déjà marché | **4** |
+| **Cavalier** `rider` | mobilité | **3** | **Se déplace de 3 cases en ligne droite, dans une direction**, et **saute par-dessus ce qui se trouve en chemin** — un corps, un sol muré. Mêlée large à l'arrivée *(ACTÉ le 2026-09-27)* | **4** |
+| **Reine** `queen` | contrôle *(offensif)* | **1** | ⛔ **effet invalidé le 2026-09-26 — à refaire.** Elle disait : *8 directions, portée 3, 24 cases contrôlées, elle ne tue pas*. Une pièce qui ne tue pas n'a pas paru jouable à l'usage ; un nouveau pouvoir est à trouver | **7** |
 
 > ### ⛔ L'effet de la Reine est invalidé — 2026-09-26
 >
@@ -154,6 +165,12 @@ Chaque carte de cour touche **une seule** des six ressources du jeu : les crista
 Là où elle se tient, le roi adverse ne s'approche pas. Mais **elle contrôle des lignes, pas une surface** : sa zone est pleine de trous, toutes les cases hors de ses huit rayons restent libres. Vérifié : même collé à elle, un héros garde deux cases de fuite. **Elle ne mate jamais seule** — elle prépare le mat, quelqu'un d'autre le porte.
 
 Ses contres : chaque rayon se bloque avec **un seul corps** ; elle ne tue rien ; n'importe quelle mêlée la tue en un coup. À **7 cristaux sur les 18** du stock, l'acheter, c'est **construire toute son armée autour d'elle** — il reste 11 cristaux, soit quatre corps et rien d'autre. C'est un choix stratégique entier.
+
+> ### La cour avance d'une case, et ne tient aucune case — ACTÉ le 2026-09-29
+>
+> Le document ne l'écrivait nulle part, et la story 3.6 en avait besoin pour écrire les cartes. Toutes les cartes de cour **avancent d'une case par tour** et **ne contrôlent aucune case**, à la seule exception du **Cavalier**, dont la règle était déjà écrite : 3 cases en ligne droite, et mêlée large à l'arrivée.
+>
+> C'est ce que le reste de la section disait déjà autrement : *« La cour ne se bat pas »*, *« ce sont des fardeaux qu'il faut escorter »*. Une pièce qui ne tient rien et qui avance d'une case ne se défend pas toute seule — acheter une carte de cour, c'est acheter la garde qui va avec.
 
 **Notes de conception**
 
@@ -185,6 +202,7 @@ Trois traits communs à tout le terrain : **ça ne contrôle rien** (donc ça ne
 **Notes de conception**
 
 - La **Tour de guet** est statique : le tireur doit venir à elle, ce qui l'immobilise. Elle échange de la portée contre de la liberté.
+- **Elle se pose aussi sous une pièce déjà là** *(ACTÉ le 2026-09-29)* — glisser la plateforme sous son propre archer est permis. Elle ne barre personne et ne pèse rien : le refuser demanderait une exception qui ne se déduit pas de l'objet, et le principe de cette famille est l'inverse.
 - **À concevoir** : un terrain qui **protège** son occupant — une citadelle, une tour. Retenu sur le principe, forme ouverte : de quoi protège-t-il, et à quel prix ([PRD §12](PRD.md)).
 
 > ### ⛔ La Barricade, la Herse et le Sapeur sont supprimés — 2026-09-11

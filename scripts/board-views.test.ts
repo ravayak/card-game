@@ -538,6 +538,14 @@ describe('the reach view', () => {
 describe('the play view', () => {
   const FRESH = 'e1:king@lower/move-1/hero e8:queen@upper/move-1/hero';
 
+  it('turns a shooter: `face:<square>:<direction>` (3.6)', () => {
+    const position = `${FRESH} h2:archer@lower/ray:4:e`;
+    const told = draw('play', ['lower', 'consecrate:white,face:h2:n', position]);
+
+    expect(told).toContain('lower turns archer to face n');
+    expect(told).toContain('h2:archer@lower/ray:4:n');
+  });
+
   it('tells the whole story: before, each action and what it did, after', () => {
     // One activation a turn since 2026-09-26: the pike strikes, and that is the
     // camp's whole turn. A second action would be refused.
@@ -723,7 +731,7 @@ describe('the play view', () => {
 
   it('refuses an action the command does not know — before the engine sees it', () => {
     expect(() => draw('play', ['lower', 'dance', FRESH])).toThrow(
-      'unknown action: dance (expected endTurn, resign, consecrate, move, attack, playCard, timeout)',
+      'unknown action: dance (expected endTurn, resign, consecrate, move, attack, playCard, face, timeout)',
     );
     // and in the middle of a list too, before anything is played
     expect(() => draw('play', ['lower', 'consecrate:white,dance', FRESH])).toThrow('unknown action: dance');

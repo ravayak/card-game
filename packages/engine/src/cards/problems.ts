@@ -1,16 +1,21 @@
 /**
  * Everything wrong with a list of cards — read **before** a match, never during.
  *
- * The engine already refuses an impossible card by throwing: **nine sentences a
+ * The engine already refuses an impossible card by throwing: **eight sentences a
  * card can reach**, across `spell.ts`, `board.ts`, `target.ts` and `setup.ts`.
  * Throwing is right — a card that summons nothing is not a move to refuse, it is
  * a card that cannot exist — but **nobody should ever see one**, because an error
  * thrown mid-match goes through `play()` and kills the match. This is where such
  * a card is stopped instead.
  *
- * **Eight of the nine are caught here; the ninth is declared, not hidden.** The
- * list of the nine, each played for real against the card that reaches it, is
- * `match/caught-first.test.ts` — which also turns red the day a tenth appears.
+ * **Seven of the eight are caught here; the eighth is declared, not hidden.** The
+ * list, each sentence played for real against the card that reaches it, is
+ * `match/caught-first.test.ts` — which also turns red the day a ninth appears.
+ *
+ * There were nine until story 3.6: a card that summoned a shooter used to be
+ * impossible, because nothing asked the player which way it looked. Now the
+ * action carries a direction, so such a card is perfectly playable and the
+ * problem name `needsAFacing` went away with the throw it ran ahead of.
  *
  * **A list, and not an exception.** The rules are one object, so `assertRules`
  * throws on the first wrong number; a card list holds every card of the game,
@@ -35,7 +40,6 @@ import {
   NOTHING,
   SHAPES,
   type Unit,
-  needsFacing,
 } from '../board';
 import { type Card, type CardId, GENERIC, type UnitTemplate } from './card';
 import {
@@ -84,7 +88,6 @@ export const REACHES_NOTHING = 'reachesNothing';
 export const CANNOT_MOVE = 'cannotMove';
 export const NO_SUCH_CHOICE = 'noSuchChoice';
 export const NOTHING_TO_SUMMON = 'nothingToSummon';
-export const NEEDS_A_FACING = 'needsAFacing';
 export const HOLDS_NO_TURN = 'holdsNoTurn';
 export const WRONG_KIND_OF_CHOICE = 'wrongKindOfChoice';
 export const GIVES_NOTHING = 'givesNothing';
@@ -106,7 +109,6 @@ export const PROBLEM_KINDS = Object.freeze([
   CANNOT_MOVE,
   NO_SUCH_CHOICE,
   NOTHING_TO_SUMMON,
-  NEEDS_A_FACING,
   HOLDS_NO_TURN,
   WRONG_KIND_OF_CHOICE,
   GIVES_NOTHING,
@@ -485,12 +487,10 @@ function effectOf(id: CardId, effect: unknown, choices: readonly unknown[], card
       found.push(...keysOf(id, effect, SUMMON_KEYS));
       if (card.unit === undefined) {
         found.push({ card: id, is: NOTHING_TO_SUMMON, says: 'it summons, and prints no unit' });
-      } else {
-        const shape = card.unit.coverage?.shape;
-        if (shape !== undefined && SHAPES.some((known) => known === shape) && needsFacing(shape)) {
-          found.push({ card: id, is: NEEDS_A_FACING, says: `it summons a ${shape}, which needs a facing` });
-        }
       }
+      // A shooter summoned is no longer a problem: the player says which way it
+      // looks, with the action, as he already does at setup. The problem name
+      // `needsAFacing` went with the engine's throw it used to run ahead of (3.6).
       return found;
     }
     case GROUND:

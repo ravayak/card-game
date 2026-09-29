@@ -134,12 +134,14 @@ describe('events, written out', () => {
 
   it('puts words on every reason a refusal can have', () => {
     // The engine keeps a name; this is where the name becomes a sentence. All
-    // twenty, so that a reason added without its words shows up here.
+    // twenty-three, so that a reason added without its words shows up here.
     const turn = { type: 'endTurn', by: 'red' };
     const colour = { type: 'consecrate', by: 'lower', color: 'pink' };
     const walk = { type: 'move', by: 'lower', from: squareFromName('e2'), to: squareFromName('e4') };
     const blow = { type: 'attack', by: 'lower', from: squareFromName('e2'), target: squareFromName('e3') };
     const spell = { type: 'playCard', by: 'lower', card: 'bolt', choices: [squareFromName('e3')], pay: ['white'] };
+    const turning = { type: 'face', by: 'lower', from: squareFromName('c2'), facing: 'e' };
+    const shooter = { type: 'playCard', by: 'lower', card: 'archer', choices: [squareFromName('c2')], pay: ['white'] };
     const lines = renderEvents([
       event({ type: 'refused', action: turn, because: 'matchIsOver' }),
       event({ type: 'refused', action: turn, because: 'notYourTurn' }),
@@ -161,6 +163,10 @@ describe('events, written out', () => {
       event({ type: 'refused', action: walk, because: 'unitIsInert' }),
       event({ type: 'refused', action: walk, because: 'unitCannotAct' }),
       event({ type: 'refused', action: walk, because: 'cannotFollow' }),
+      event({ type: 'refused', action: turning, because: 'nothingToTurn' }),
+      event({ type: 'refused', action: turning, because: 'unknownFacing' }),
+      event({ type: 'refused', action: shooter, because: 'noFacingGiven' }),
+      event({ type: 'refused', action: { ...shooter, facing: 'e' }, because: 'nothingToTurn' }),
     ]).split('\n');
 
     expect(lines).toEqual([
@@ -184,6 +190,10 @@ describe('events, written out', () => {
       'refused move e2 e4 by lower: that unit was summoned this turn: it neither walks nor strikes before the next one',
       'refused move e2 e4 by lower: that unit cannot act — something holds it',
       'refused move e2 e4 by lower: that unit cannot follow the hero there',
+      'refused face c2 e by lower: that unit reads no direction: there is nothing to turn',
+      'refused face c2 e by lower: not one of the eight directions',
+      'refused playCard archer c2 by lower: say which way it looks: that card puts down a shooter',
+      'refused playCard archer c2 e by lower: that unit reads no direction: there is nothing to turn',
     ]);
   });
 

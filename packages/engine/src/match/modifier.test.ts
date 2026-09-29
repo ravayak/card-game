@@ -121,8 +121,8 @@ const s = squareFromName;
 const names = (set: { squares(): number[] }) => set.squares().map(squareName).sort();
 const types = (events: readonly { type: string }[]) => events.map((event) => event.type);
 const consecrate = (by: string, color: string): Action => ({ type: 'consecrate', by, color } as Action);
-const card = (by: string, id: string, squares: string[], pay: string[]): Action =>
-  ({ type: 'playCard', by, card: id, choices: squares.map(s), pay } as Action);
+const card = (by: string, id: string, squares: string[], pay: string[], facing?: string): Action =>
+  ({ type: 'playCard', by, card: id, choices: squares.map(s), pay, ...(facing === undefined ? {} : { facing }) } as Action);
 const endTurn = (by: string): Action => ({ type: 'endTurn', by } as Action);
 const move = (by: string, from: string, to: string): Action => ({ type: 'move', by, from: s(from), to: s(to) } as Action);
 const attack = (by: string, from: string, target: string): Action =>
@@ -591,14 +591,42 @@ describe('a card written wrong', () => {
     expect(() => play(match, card(LOWER, 'flicker', ['d4'], ['red']))).toThrow('flicker holds for 0 hand-overs');
   });
 
-  it('summons a shooter whose shape reads a facing, and the engine says so', () => {
-    // `setup` refuses the same placement (`setup.ts`): a ray needs a direction,
-    // and a card played from the hand names none. Said when the card is played,
-    // not thrown from inside the board at the end of the turn.
+  it('asks for a direction only when the card PUTS ITS SHOOTER DOWN', () => {
+    // A card may print a unit and do something else with its spell — then no
+    // shooter lands, so no direction is wanted. Without this half of the
+    // question the player would be asked for one, and refused for not giving it
+    // (review 3.6, m1).
+    const sharpen: Card = {
+      id: 'sharpen',
+      cost: { [GENERIC]: 1 },
+      unit: { coverage: { shape: 'ray', range: 2 } },
+      spell: { choices: [{ what: 'unit', whose: 'enemy' }], effects: [{ does: 'kill', what: 0 }] },
+    };
+    const board = 'd4:king@lower/move-1/hero f4:orc@upper e8:queen@upper/move-1/hero';
+    const match = holding(board, ['sharpen'], [], LOWER, LOWER, [...CARDS, sharpen]);
+
+    const played = play(match, card(LOWER, 'sharpen', ['f4'], ['red']));
+    expect(types(played.events)).toEqual(['cardPlayed', 'crystalsSpent', 'killed']);
+  });
+
+  it('summons a shooter looking where the player said, and refuses to guess for him', () => {
+    // A shooter holds four squares on ONE of the eight lines out of its square,
+    // so the direction is the player's to give — with the action, as he already
+    // gives one at setup (3.6). Before 3.6 the engine had nobody to ask and
+    // **broke the match** instead, so a shooter kept in hand was unplayable.
     const board = 'd4:king@lower/move-1/hero e8:queen@upper/move-1/hero';
     const match = holding(board, ['sniper'], []);
 
-    expect(() => play(match, card(LOWER, 'sniper', ['d2'], ['red']))).toThrow('sniper prints a ray, which needs a facing');
+    const played = play(match, card(LOWER, 'sniper', ['d2'], ['red'], 'e'));
+    expect(types(played.events)).toEqual(['cardPlayed', 'crystalsSpent', 'summoned']);
+    expect(played.match.board.unitAt(s('d2'))?.coverage).toEqual({ shape: 'ray', range: 2, facing: 'e' });
+
+    // Without a direction, refused — and nothing of the match changes.
+    const silent = play(match, card(LOWER, 'sniper', ['d2'], ['red']));
+    expect(silent.events).toEqual([
+      { type: 'refused', action: card(LOWER, 'sniper', ['d2'], ['red']), because: 'noFacingGiven' },
+    ]);
+    expect(silent.match.sides.lower.hand).toContain('sniper');
   });
 
   it('gives range to something that reaches nothing: the choice is refused', () => {

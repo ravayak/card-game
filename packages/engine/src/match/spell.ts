@@ -63,12 +63,15 @@ import {
   GROUNDED,
   HELD,
   KILLED,
+  NOTHING_TO_TURN,
   NOT_ENOUGH_CRYSTALS,
+  NO_FACING_GIVEN,
   PUSHED,
   type Refusal,
   SUMMONED,
   SWAPPED_PLACES,
   TELEPORTED,
+  UNKNOWN_FACING,
 } from './event';
 import { boardInForce } from './in-force';
 import { type Match, handOversTaken } from './match';
@@ -90,6 +93,17 @@ export function playCard(match: Match, action: Extract<Action, { card: unknown }
   const chosen = checked(card, action.choices, match, action.by);
   if (chosen === undefined) return BAD_CHOICE;
 
+  // Which way a shooter looks is the player's to say, and it is said here rather
+  // than inside the effect: nothing of the match has changed yet, so a refusal
+  // costs nothing. A direction is wanted when the card **puts its unit down**
+  // and that unit reads one — a card that prints a unit but kills instead wants
+  // none (3.6).
+  const shape = card.unit?.coverage?.shape;
+  const wantsFacing = spellOf(card).effects.some((effect) => effect.does === SUMMON) && shape !== undefined && needsFacing(shape);
+  if (action.facing !== undefined && !DIRECTIONS.includes(action.facing)) return UNKNOWN_FACING;
+  if (wantsFacing && action.facing === undefined) return NO_FACING_GIVEN;
+  if (!wantsFacing && action.facing !== undefined) return NOTHING_TO_TURN;
+
   // Spent, and out of the hand: one copy, the first one — two copies of a card
   // are two ids the same, and the player pointed at neither in particular.
   const at = camp.hand.indexOf(action.card);
@@ -108,7 +122,7 @@ export function playCard(match: Match, action: Extract<Action, { card: unknown }
   for (const effect of spellOf(card).effects) {
     // `beforeEffect.board` is the board as the card found it — what a Force Wall
     // covers, and must give back when it lets go (3.2, M4 of the review).
-    const done = apply(effect, after, action.by, chosen, card, beforeEffect.board);
+    const done = apply(effect, after, action.by, chosen, card, beforeEffect.board, action.facing);
     // An effect may find that the choice it was handed cannot take it — a body
     // with no reach, asked to turn. That is a **refusal**, not an impossible
     // card: nothing of the match changes, and `play` says why (review 3.5).
@@ -248,13 +262,14 @@ function apply(
   chosen: readonly Square[],
   card: Card,
   asFound: Board,
+  facing: Direction | undefined,
 ): Played | Refusal {
   const board = match.board;
   const at = (which: number): Square => chosen[which] as Square;
 
   switch (effect.does) {
     case SUMMON: {
-      const unit = summoned(card, at(effect.where), side, match);
+      const unit = summoned(card, at(effect.where), side, match, facing);
       const camp = match.sides[side];
       // Inert: it neither walks nor strikes this turn (PRD 7.1). It holds what
       // its card reaches from the moment it lands, and nothing has to be done
@@ -365,10 +380,16 @@ function apply(
     case FACE: {
       const square = at(effect.who);
       const unit = standing(board, square);
-      // A body that reaches nothing has no facing to turn. The choices cannot yet
-      // say "a shooter", so the player may pick one — and that is a **refusal**,
-      // not an impossible card: the card is right, the unit is wrong (review 3.5).
-      if (unit.coverage === undefined) return BAD_CHOICE;
+      // A pikeman holds its four neighbours whichever way it looks, and a pavise
+      // holds nothing: neither has a direction to turn. The choices cannot yet
+      // say "a shooter", so the player may point at one — and that is a
+      // **refusal**, not an impossible card: the card is right, the unit is wrong.
+      //
+      // Before 3.6 only a unit with no reach at all was refused, and a pikeman
+      // went through: the board was written `cross:1:e`, which is a shape with a
+      // direction it cannot read, and **every later reading of control broke the
+      // match**. Measured by playing Second Wind on a pikeman.
+      if (unit.coverage === undefined || !needsFacing(unit.coverage.shape)) return NOTHING_TO_TURN;
       const turned = { ...unit, coverage: { ...unit.coverage, facing: effect.facing } };
       return {
         match: { ...match, board: board.withoutUnit(square).withUnit(turned) },
@@ -378,28 +399,26 @@ function apply(
   }
 }
 
-/** The unit a creature card puts down, numbered across the board as at setup. */
-function summoned(card: Card, square: Square, side: Side, match: Match) {
+/**
+ * The unit a creature card puts down, numbered across the board as at setup.
+ *
+ * A shooter reads a direction, and the player gives it with the action — the
+ * same way he gives one at setup, where `PlacedCard` carries a facing (3.6).
+ * Whether it is needed, and whether it is one of the eight, `playCard` has
+ * already answered: by here the two agree.
+ */
+function summoned(card: Card, square: Square, side: Side, match: Match, facing: Direction | undefined) {
   const template = card.unit;
   if (template === undefined) throw new Error(`${card.id} summons, but prints no unit`);
 
-  // A ray and a cone read a facing, and `summon` has nobody to ask: the card
-  // names no direction and the player is given no choice. `setup` refuses the
-  // same placement for the same reason (`setup.ts`), and refusing here turns
-  // what was a RangeError thrown from inside the board at the end of the turn
-  // into a plain answer at the moment the card is played.
-  //
-  // Choosing a facing when a shooter is summoned is a story of its own.
-  const shape = template.coverage?.shape;
-  if (shape !== undefined && needsFacing(shape)) {
-    throw new Error(`${card.id} prints a ${shape}, which needs a facing: it cannot be summoned`);
-  }
+  const printed = template.coverage;
+  const coverage = printed === undefined || facing === undefined ? printed : { ...printed, facing };
 
   return {
     id: freshId(card, match),
     side,
     square,
-    ...(template.coverage === undefined ? {} : { coverage: template.coverage }),
+    ...(coverage === undefined ? {} : { coverage }),
     ...(template.speed === undefined ? {} : { speed: template.speed }),
     ...(template.armor === undefined ? {} : { armor: template.armor }),
     ...(template.gives === undefined ? {} : { gives: template.gives }),

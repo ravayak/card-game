@@ -25,6 +25,8 @@
  * caller (`play`) turns the name into the event.
  */
 import {
+  DIRECTIONS,
+  type Direction,
   MOTIONLESS,
   type Board,
   type Side,
@@ -33,14 +35,16 @@ import {
   controlOf,
   escapesOf,
   isInCheck,
+  needsFacing,
   neighbors,
   reachableFrom,
 } from '../board';
 import { hooksOf } from '../classes';
-import { type ATTACK, type Action, type MOVE } from './action';
+import { type ATTACK, type Action, type FACE, type MOVE } from './action';
 import {
   ACTIVATIONS_SPENT,
   ALREADY_MOVED,
+  FACED,
   CANNOT_FOLLOW,
   FOLLOWED,
   UNIT_CANNOT_ACT,
@@ -52,6 +56,7 @@ import {
   MATCH_OVER,
   MOVED,
   NOTHING_TO_ATTACK,
+  NOTHING_TO_TURN,
   NOT_ENOUGH_ACTIVATIONS,
   NOT_YOUR_UNIT,
   OUT_OF_REACH,
@@ -60,6 +65,7 @@ import {
   type Refusal,
   SQUARE_IS_CONTROLLED,
   SWAPPED,
+  UNKNOWN_FACING,
 } from './event';
 import { boardInForce, frozen } from './in-force';
 import { HERO_DIED, type Match, handOversTaken, paidTowards, walkedAlready } from './match';
@@ -67,6 +73,7 @@ import { type Played, withSide } from './turn';
 
 type Move = Extract<Action, { type: typeof MOVE }>;
 type Attack = Extract<Action, { type: typeof ATTACK }>;
+type Face = Extract<Action, { type: typeof FACE }>;
 
 /** The unit on that square, if it is the camp's own. */
 function own(board: Board, square: Square, by: Side): Unit | undefined {
@@ -321,5 +328,55 @@ export function attack(match: Match, action: Attack): Played | Refusal {
   return {
     match: { ...after, over: { winner: action.by, because: HERO_DIED } },
     events: [...events, { type: MATCH_OVER, winner: action.by, because: HERO_DIED }],
+  };
+}
+
+/**
+ * Turning a shooter: which way it looks from now on (3.6).
+ *
+ * A shooter holds four squares on **one** of the eight lines that leave its
+ * square, so the direction is the whole of its usefulness — and the PRD names
+ * it the first lever of the game's pace (§12): *« ce sont les tireurs qui
+ * ferment vite, en changeant de direction »*. It costs **one activation**, like
+ * a step and like a blow, which with one activation a turn means a turn spent.
+ *
+ * **Turning is not walking.** The unit does not join the list of those that have
+ * walked: a Scout that turns goes on holding its squares, an Escort that turns
+ * may still follow its hero. Only the activation counter separates them.
+ */
+export function face(match: Match, action: Face): Played | Refusal {
+  const camp = match.sides[action.by];
+  const board = boardInForce(match);
+  if (camp.activations === 0) return NOT_ENOUGH_ACTIVATIONS;
+
+  const unit = own(board, action.from, action.by);
+  if (unit === undefined) return NOT_YOUR_UNIT;
+  if (camp.inert.includes(unit.id)) return UNIT_IS_INERT;
+  if (frozen(match, unit.id)) return UNIT_CANNOT_ACT;
+  // The type says a facing is a direction; a caller in plain JavaScript can say otherwise.
+  if (!DIRECTIONS.includes(action.facing as Direction)) return UNKNOWN_FACING;
+
+  // Read on the PRINTED board, and written there too. A range held for one turn
+  // is folded into the board in force; writing that back down would turn it into
+  // a range printed for good (3.2, the same reason as `attack`). The shape, which
+  // is what says whether there is anything to turn, no change ever touches.
+  const printed = match.board.unitAt(action.from) as Unit;
+  const coverage = printed.coverage;
+  if (coverage === undefined || !needsFacing(coverage.shape)) return NOTHING_TO_TURN;
+
+  const count = 1;
+  const left = camp.activations - count;
+  const turned: Unit = { ...printed, coverage: { ...coverage, facing: action.facing } };
+  const after = withSide({ ...match, board: match.board.withoutUnit(action.from).withUnit(turned) }, action.by, {
+    ...camp,
+    activations: left,
+  });
+
+  return {
+    match: after,
+    events: [
+      { type: FACED, side: action.by, id: printed.id, facing: action.facing },
+      { type: ACTIVATIONS_SPENT, side: action.by, count, left },
+    ],
   };
 }

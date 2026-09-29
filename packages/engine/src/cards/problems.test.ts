@@ -33,7 +33,7 @@ const BOLT: Card = {
 };
 
 describe('the names a problem can have', () => {
-  it('are these nineteen, and no others', () => {
+  it('are these eighteen, and no others', () => {
     // Written in clear: a name lost from the list turns this red.
     expect([...PROBLEM_KINDS]).toEqual([
       'unknownKey',
@@ -50,7 +50,6 @@ describe('the names a problem can have', () => {
       'cannotMove',
       'noSuchChoice',
       'nothingToSummon',
-      'needsAFacing',
       'holdsNoTurn',
       'wrongKindOfChoice',
       'givesNothing',

@@ -189,10 +189,10 @@ npm run check-cards
 
 Elle prend **un argument facultatif** : le fichier de cartes à lire. Sans argument, elle lit `packages/cards/generic.json`.
 
-Quand tout va bien, une ligne — aujourd'hui ce fichier ne porte qu'une carte, les dix-sept arrivent à la story 3.6 :
+Quand tout va bien, une ligne — aujourd'hui ce fichier porte **treize** cartes *(story 3.6)*. Les quatre dernières des dix-sept attendent : la **Reine**, dont le pouvoir reste à écrire, et le **Confesseur**, le **Héraut** et le **Chambellan**, qui demandent un pouvoir déclenché par le joueur *(story 3.7)* :
 
 ```
-check-cards — no problem in 1 card
+check-cards — no problem in 13 cards
 ```
 
 Quand ça ne va pas, une ligne par problème, et **la commande sort en code 1** :
@@ -220,9 +220,9 @@ check-cards — 3 problems in 19 cards
 cards.json is not JSON — a comment in a .json file is the usual reason
 ```
 
-> **Le moteur refuse ces cartes de toute façon**, mais **au moment où elles sont jouées**, en levant une erreur qui traverse `play` et tue la partie. Cette commande les arrête avant qu'on s'assoie. Un test le prouve carte par carte : pour chacune des **six** erreurs que le moteur peut lever sur une carte impossible, une carte qui la déclenche, et le validateur doit rendre **le nom du problème attendu**.
+> **Le moteur refuse ces cartes de toute façon**, mais **au moment où elles sont jouées**, en s'arrêtant net sur une erreur : elle traverse `play` et **casse la partie**. Cette commande les arrête avant qu'on s'assoie. Un test le prouve carte par carte : **huit** phrases peuvent arrêter le moteur devant une carte impossible, et pour **sept** d'entre elles il existe une carte qui la déclenche, **jouée pour de vrai**, que le validateur doit refuser d'avance en nommant le problème attendu. Le test est `packages/engine/src/match/caught-first.test.ts`, et il lit aussi la source de `spell.ts` pour qu'une phrase neuve ne puisse pas s'ajouter en silence.
 >
-> Une seule de ces erreurs n'est pas couverte, et c'est écrit dans le test : *« nothing stands on … any more »*, qu'une carte bien formée atteint en tuant une unité puis en nommant le même choix. Il faudrait suivre les effets dans l'ordre pour la voir.
+> **La huitième n'est pas couverte, et c'est écrit dans le test** : *« nothing stands on … any more »*, qu'une carte bien formée atteint en tuant une unité puis en nommant le même choix. Il faudrait suivre les effets dans l'ordre, en retenant ce que chacun a changé, pour la voir venir.
 
 ---
 
@@ -931,7 +931,7 @@ Il fabrique une partie **qui commence** sur cette position, lui fait jouer les a
 
 **Une partie qui commence n'est pas encore libre de jouer.** Le camp du bas ouvre, il gagne son premier cristal, et **il lui doit une couleur** avant tout le reste. C'est le début de tour du `Docs/PRD.md` §8.3 : cristaux, couleur, pioche, échec, activations — la couleur **avant** la pioche, donc à l'aveugle. D'où la première action de presque toute liste : `consecrate:<couleur>`.
 
-Sept actions existent, et c'est le moteur qui les nomme :
+Huit actions existent, et c'est le moteur qui les nomme :
 
 | L'action | Ce qu'elle fait | Refusée quand |
 |---|---|---|
@@ -939,9 +939,26 @@ Sept actions existent, et c'est le moteur qui les nomme :
 | `move:<de>:<à>[:<où elle est>-<où elle va>…]` | déplace l'unité en `<de>` jusqu'en `<à>`, pour une activation — ou plusieurs, si la case voisine coûte plus que sa vitesse : autant que le prix contient de fois la vitesse, arrondi au-dessus. Les paires qui suivent sont les **Escortes qu'on emmène**, gratuitement : `move:e1:e2:d2-d3` *(voir ci-dessous)* | pas son tour · une couleur est due · plus d'activation · pas d'unité à soi en `<de>` · elle a déjà bougé ce tour · trop loin · **le héros** vers une case contrôlée par l'ennemi · une Escorte qui ne peut pas suivre |
 | `attack:<de>:<cible>` | l'unité en `<de>` tue l'unité ennemie en `<cible>`, **sans bouger**, pour une activation — ou lui retire un point d'armure | pas son tour · une couleur est due · plus d'activation · pas d'unité à soi en `<de>` · rien d'ennemi en `<cible>` · hors de portée · un minion qui vise le héros |
 | `endTurn` | passe le trait à l'autre camp, dont le tour commence | pas son tour · une couleur est due |
+| `face:<case>:<direction>` | **tourne le tireur** qui est sur `<case>` : il tire désormais dans `<direction>` — une des huit, `n`, `ne`, `e`, `se`, `s`, `sw`, `w`, `nw`. Coûte **une activation**, comme un pas ; à une activation par tour, c'est donc le tour entier. Un tireur tient quatre cases sur **une** des huit lignes qui partent de sa case, et il y a huit lignes : c'est là tout son intérêt *(PRD §12)*. **Tourner n'est pas marcher** — l'unité garde son pas | pas son tour · une couleur est due · plus d'activation · pas d'unité à soi sur `<case>` · **sa forme ne lit aucune direction** *(une croix, une étoile, un corps sans portée)* · ce n'est pas une des huit directions · l'unité vient d'arriver · elle est gelée |
 | `playCard:<carte>[:<case>…]` | **joue une carte de la main** : la carte, puis les cases qu'elle demande, dans l'ordre. Elle coûte des cristaux et **aucune activation** *(PRD §8.1)*. La commande paie pour le joueur, avec les couleurs dont il a le plus — c'est ce qu'un écran proposera en un clic | pas son tour · une couleur est due · la carte n'est pas en main · les cristaux ne suffisent pas · une case que la carte n'autorise pas |
 | `resign` | abandonne : l'autre camp gagne | jamais — n'importe quel camp, à tout moment |
 | `timeout` | **la pendule de ce camp est tombée à zéro** : l'autre camp gagne. Ce n'est pas le joueur qui la joue, c'est l'écran ou le serveur qui tient la pendule — le moteur ne compte pas le temps | jamais — à tout moment, comme `resign` |
+
+> ⚠️ **`playCard` ne sait pas donner de direction dans cette commande.** L'action du moteur porte une `facing` depuis la story 3.6, mais `npm run show-board play` ne l'écrit pas : une carte qui pose un **tireur** *(l'Archer, le Frondeur, l'Arquebusier)* est donc refusée ici, avec `noFacingGiven`. Pour essayer un tireur à la main, on l'écrit dans la position — `h2:archer@lower/ray:4:n` — puis on le tourne avec `face`.
+
+**Tourner un tireur.** L'archer de `h2` regarde à l'est ; on le tourne vers le nord, et ça lui coûte son tour :
+
+```bash
+npm run show-board play lower consecrate:white,face:h2:n "e1:king@lower/move-1/hero e8:queen@upper/move-1/hero h2:archer@lower/ray:4:e"
+```
+
+```
+> face:h2:n
+lower turns archer to face n
+lower spends 1 activation — 0 left
+```
+
+La position d'après porte `h2:archer@lower/ray:4:n` : c'est la carte qui a changé de direction, rien d'autre n'a bougé.
 
 **Une carte jouée, de bout en bout.** La commande joue avec cinq créatures factices et **deux sorts**. Le premier, `bolt` — *« tue un minion ennemi à quatre cases, à travers tout »*, un cristal — est sur le dessus du deck du bas, donc dans sa main dès la première pioche :
 
@@ -1227,13 +1244,15 @@ Chacun sort en **code 1**, sauf mention contraire.
 
 | Ce qu'on tape | Le message |
 |---|---|
-| `npm run show-board play lower dance "e1:king@lower/hero e8:queen@upper/hero"` | unknown action: dance (expected endTurn, resign, consecrate, move, attack, playCard, timeout) |
+| `npm run show-board play lower dance "e1:king@lower/hero e8:queen@upper/hero"` | unknown action: dance (expected endTurn, resign, consecrate, move, attack, playCard, face, timeout) |
 | `npm run show-board play lower consecrate "e1:king@lower/hero e8:queen@upper/hero"` | consecrate needs one colour after a colon, as in consecrate:white |
 | `npm run show-board play lower endTurn:white "e1:king@lower/hero e8:queen@upper/hero"` | endTurn takes nothing after a colon |
 | `npm run show-board play lower move:e1 "e1:king@lower/hero e8:queen@upper/hero"` | move needs two squares after colons, as in move:c2:c3 |
 | `npm run show-board play lower attack:e1:e2:e3 "e1:king@lower/hero e8:queen@upper/hero"` | attack needs two squares after colons, as in attack:c2:c3 |
 | `npm run show-board play lower move:e1:e2:d2-d3-d4 "e1:king@lower/hero e8:queen@upper/hero"` | an escort is written <where it stands>-<where it goes>, as in d2-d3 |
 | `npm run show-board play lower playCard "e1:king@lower/hero e8:queen@upper/hero"` | playCard needs a card after a colon, as in playCard:bolt:d4 |
+| `npm run show-board play lower face:c2 "e1:king@lower/hero e8:queen@upper/hero"` | face needs a square and a direction after colons, as in face:c2:n |
+| `npm run show-board play lower face:c2:n:n "e1:king@lower/hero e8:queen@upper/hero"` | face needs a square and a direction after colons, as in face:c2:n |
 | `npm run show-board play lower resign "e1:king@lower e8:queen@upper/hero"` | lower has no hero on this board: mark one unit with /hero |
 | `npm run show-board setup "pikeman:c2" "hero:e8"` | lower has no hero: write hero:<square>, as in hero:d1 |
 | `npm run show-board setup "hero:d1 hero:d2" "hero:e8"` | lower writes hero twice |

@@ -3,7 +3,7 @@
  * text comes back, the caller prints it.
  */
 import { type Board, SIDES, type Side, opposing, renderPosition, squareName } from '../board';
-import { ATTACK, type Action, CONSECRATE, MOVE, PLAY_CARD } from './action';
+import { ATTACK, type Action, CONSECRATE, FACE, MOVE, PLAY_CARD } from './action';
 import { CANNOT_ACT, CONTROLS_NOTHING, type Change, RANGE, UNGROUND } from '../cards';
 import { type On } from './modifier';
 import {
@@ -37,6 +37,9 @@ import {
   NOT_ENOUGH_ACTIVATIONS,
   NOT_ENOUGH_CRYSTALS,
   NOT_YOUR_TURN,
+  NOTHING_TO_TURN,
+  NO_FACING_GIVEN,
+  UNKNOWN_FACING,
   NOT_YOUR_UNIT,
   OUT_OF_REACH,
   PAID_TOWARDS,
@@ -273,6 +276,12 @@ function reasonFor(refusal: Refusal, action: Action): string {
       return 'those crystals do not pay for it';
     case BAD_CHOICE:
       return 'that is not a square the card allows';
+    case NOTHING_TO_TURN:
+      return 'that unit reads no direction: there is nothing to turn';
+    case UNKNOWN_FACING:
+      return 'not one of the eight directions';
+    case NO_FACING_GIVEN:
+      return 'say which way it looks: that card puts down a shooter';
   }
 }
 
@@ -287,7 +296,9 @@ function describe(action: Action): string {
     case ATTACK:
       return `${action.type} ${squareName(action.from)} ${squareName(action.target)} by ${action.by}`;
     case PLAY_CARD:
-      return `${action.type} ${action.card}${action.choices.map((square) => ` ${squareName(square)}`).join('')} by ${action.by}`;
+      return `${action.type} ${action.card}${action.choices.map((square) => ` ${squareName(square)}`).join('')}${action.facing === undefined ? '' : ` ${action.facing}`} by ${action.by}`;
+    case FACE:
+      return `${action.type} ${squareName(action.from)} ${action.facing} by ${action.by}`;
     default:
       return `${action.type} by ${action.by}`;
   }
