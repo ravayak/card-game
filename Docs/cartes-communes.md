@@ -159,7 +159,7 @@ Ses contres : chaque rayon se bloque avec **un seul corps** ; elle ne tue rien ;
 
 - Le **Fou du Roi** mord dans le cœur du jeu : être traqué coûte aussi son économie. Le joueur acculé perd du terrain *et* des cristaux — l'écart se creuse au lieu de se combler, donc les parties se décident.
 - Le **Héraut** est la carte la plus dangereuse du set, et il l'est devenu bien davantage le 2026-09-26 : avec **une seule activation par tour**, il ne donne plus la moitié d'un tour de plus, il **double le tour**. Son prix est passé de 3 à **4 cristaux** ce jour-là, et il reste le premier à surveiller. Cher, et contraint d'être **adjacent** à l'unité qu'il commande, donc de voyager au front sans défense. **À surveiller en priorité dès les premières vraies parties.**
-- Le **Confesseur** n'est **pas un bouclier** : il ne rend pas le héros résistant, il lui **rend une case où aller**. Rappel du principe (PRD §6.4) : *on ne protège jamais le héros, on lui ouvre de l'espace.* Il est le seul anti-mat des cartes communes. Sans lui, seules les classes à téléportation seraient viables face à un bon filet.
+- Le **Confesseur** n'est **pas un bouclier** : il ne rend pas le héros résistant, il lui **rend une case où aller**. Rappel du principe (PRD §6.4) : *on ne protège jamais le héros, on lui ouvre de l'espace.* Il est le seul anti-mat des cartes communes. Sans lui, seules les classes à téléportation seraient viables face à un adversaire qui sait fermer les cases.
 - **Écarté :** l'idée d'une carte « information » (révéler la main adverse). Dans un jeu où toute la menace est visible sur le plateau, elle n'a presque aucune valeur.
 
 **Principe transversal issu de cette famille :**

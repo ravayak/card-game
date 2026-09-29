@@ -299,7 +299,7 @@ Elles doivent être lisiblement différentes :
 
 **Les combos d'intersection.** Prêtre + noir est le meilleur concept du système *et* son futur problème d'équilibrage : sacrifier ses créatures ne coûte rien si on sait les ressusciter. Ce moteur naît spontanément à l'intersection, il est thématiquement parfait, et il casse les jeux. Prévoir un coût croissant sur les résurrections répétées.
 
-**Les cases faibles.** Avec des pools verrouillés, une case ratée n'a aucun filet de sécurité : le Guerrier vert médiocre reste médiocre, personne ne peut lui prêter de bonnes cartes. Chaque case doit tenir debout seule.
+**Les cases faibles.** Avec des pools verrouillés, une case ratée n'a aucun recours : le Guerrier vert médiocre reste médiocre, personne ne peut lui prêter de bonnes cartes. Chaque case doit tenir debout seule.
 
 ---
 

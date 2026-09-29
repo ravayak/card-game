@@ -10,6 +10,8 @@ Ce que les relectures ont coûté est en bas : **« La relecture, et ce qu'elle 
 
 > ⚠️ **Les sections écrites le 2026-09-28 ont été relues et corrigées le 2026-09-29.** Trois chiffres y mentaient après coup — *« 38 tests »*, *« les huit erreurs du moteur »*, *« `spell.ts` lève sept fois »* — et le second passage les a relevés. Ils sont corrigés sur place, pas commentés.
 
+> *(Ces trois-là sont des **citations** de ce que le document disait, donc elles gardent ses mots. Le verbe « lever une erreur » est devenu interdit le 2026-09-29 — voir `parler-clair.md` — mais corriger une citation effacerait la trace de ce qui avait été écrit.)*
+
 ## En une phrase
 
 `problemsWith(cards, rules)` lit une liste de cartes et rend **tout ce qui ne va pas**, une ligne par problème — et `npm run check-cards` l'imprime avant qu'une partie commence.
@@ -21,7 +23,7 @@ Ce que les relectures ont coûté est en bas : **« La relecture, et ce qu'elle 
 | `packages/engine/src/cards/problems.ts` **(nouveau)** | Le validateur : **19** noms de problèmes, la forme et les valeurs, et un aiguillage exhaustif sur les neuf mots d'effet |
 | `packages/engine/src/cards/problems.test.ts` **(nouveau)** | **36** tests : ce que le validateur refuse, et ce qu'il laisse passer |
 | `packages/engine/src/match/caught-first.test.ts` **(nouveau, second passage)** | **24** tests — **celui qui justifie la story** : chacune des neuf erreurs du moteur est **jouée pour de vrai**, et le validateur doit l'avoir attrapée d'avance. Il lit aussi la source de `spell.ts`, pour qu'une erreur neuve ne puisse pas s'ajouter en silence |
-| `packages/cards/` **(nouveau paquet)** | `generic.json` *(une carte pour commencer)*, son `package.json`, et `generic.test.ts` — le filet, tendu avant la charge |
+| `packages/cards/` **(nouveau paquet)** | `generic.json` *(une carte pour commencer)*, son `package.json`, et `generic.test.ts` — le test qui attrape une carte fausse, écrit avant les cartes |
 | `scripts/check-cards.ts` **(nouveau)** | La commande : trois lignes, aucune logique |
 | `scripts/card-report.ts` **(nouveau)** | Ce qu'elle imprime — une fonction qui rend une chaîne, donc mesurable |
 | `scripts/card-report.test.ts` **(nouveau)** | 5 tests : la sortie mot pour mot, et la commande **lancée pour de vrai** |
@@ -93,7 +95,7 @@ Treize, chacune appliquée par copie de sauvegarde *(jamais par `git`)*, la suit
 2. **`problemsWith` ne prend pas `Rules`, mais `CardRules`** — `{ colors, maxRange? }`. Le dossier `cards/` ne doit pas importer `match/`, et `dependencies.test.ts` l'a refusé au premier essai. Un `Rules` satisfait cette forme, donc l'appelant passe le sien tel quel. C'est la même leçon qu'à la 3.2 avec `Change`.
 3. **Le nom `unknownColor` était déjà pris** par le refus qu'un joueur reçoit en consacrant une couleur inconnue. Le problème de carte s'appelle donc `unknownCostColor` — deux idées voisines, deux noms, parce que le paquet exporte les deux.
 4. **`scripts/check-cards.ts` rejoint la liste des fichiers hors mesure**, ce que `build-test-dev-commands.md` interdisait *(« rien d'autre ne doit rejoindre cette liste »)*. La raison de l'exclusion — un sous-processus n'est pas mesurable — s'applique mot pour mot. **J'ai donc écrit le barreau à franchir** plutôt que d'ouvrir la porte : être le fichier qu'un script du `package.json` appelle, ne porter aucune logique, et être lancé pour de vrai par un test. Les deux points d'entrée le respectent.
-5. **`packages/cards/generic.json` ne contient qu'une carte**, le Piquier. Les dix-sept arrivent à la story 3.6 ; celle-ci livre le filet et une carte pour le tendre. Un test épingle la liste des identifiants, donc la 3.6 devra le mettre à jour en même temps qu'elle ajoute les cartes.
+5. **`packages/cards/generic.json` ne contient qu'une carte**, le Piquier. Les dix-sept arrivent à la story 3.6 ; celle-ci livre le test qui les attrapera, et une carte pour l'éprouver. Un test épingle la liste des identifiants, donc la 3.6 devra le mettre à jour en même temps qu'elle ajoute les cartes.
 
 ## Ce sur quoi je demande au relecteur d'insister
 
@@ -195,7 +197,7 @@ Verdict : ⚠️ **conforme avec réserves**. Deux bloquants, trois majeurs, hui
 
 | Défaut | Ce qui a changé |
 |---|---|
-| **M1 — la story affirmait encore « les sept erreurs du moteur » à quatre endroits**, dont son piège central et son critère de fin, et sa table listait deux erreurs devenues des refus | La story dit **neuf phrases, atteintes de dix façons**, nomme les quatre fichiers qui les lèvent, et déclare la seule qui ne peut pas être devancée. Les quatre « sept » ont disparu |
+| **M1 — la story affirmait encore « les sept erreurs du moteur » à quatre endroits**, dont son piège central et son critère de fin, et sa table listait deux erreurs devenues des refus | La story dit **neuf phrases, atteintes de dix façons**, nomme les quatre fichiers d'où elles viennent, et déclare la seule qui ne peut pas être devancée. Les quatre « sept » ont disparu |
 | **M2 — la garantie du compilateur était annoncée plus large qu'elle n'était** : sept formes sur neuf tenues. Ajouter un champ à un effet ou à un changement laissait `typecheck` à zéro **et faisait refuser une carte valable** | Chaque cas de l'union est extrait par le mot qu'il porte — `Extract<Effect, { does: typeof SUMMON }>` — et tenu comme les autres. **Neuf formes, neuf listes**, plus les deux du changement. Mesuré : retirer une clé d'une liste fait échouer `tsc` |
 | **M3 — les sections d'origine de ce compte rendu mentaient après coup** : *« 38 tests »*, *« les huit erreurs du moteur »*, *« `spell.ts` lève sept fois »* | Corrigées sur place et datées. L'avertissement est en tête du document |
 
@@ -218,8 +220,8 @@ Verdict : ⚠️ **conforme avec réserves**. Deux bloquants, trois majeurs, hui
 
 `packages/engine/src/match/caught-first.test.ts` ferme les deux directions :
 
-- **chaque carte de la liste est jouée pour de vrai**, et le moteur doit lever la phrase citée. Une erreur devenue un refus fait rougir ;
-- **la source de `spell.ts` est lue**, et chaque phrase qu'elle peut lever doit être dans la liste ou dans `NOT_CAUGHT`, avec sa raison. Une erreur neuve fait rougir.
+- **chaque carte de la liste est jouée pour de vrai**, et le moteur doit s'arrêter sur la phrase citée. Une erreur devenue un refus fait rougir ;
+- **la source de `spell.ts` est lue**, et chaque phrase sur laquelle elle peut s'arrêter doit être dans la liste ou dans `NOT_CAUGHT`, avec sa raison. Une erreur neuve fait rougir.
 
 La liste d'origine, dans `problems.test.ts`, a été **retirée** : deux listes des mêmes neuf cartes dans deux fichiers, c'est exactement la dérive qui a produit le défaut. Il n'y en a qu'une, et c'est celle qui les joue.
 

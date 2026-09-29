@@ -92,7 +92,7 @@ Huit lignes cassées, une à la fois, et les entrées qui tombent :
 | 8 occupée · sa seconde position | in CHECK / in CHECK | aucune / **g6** |
 | 9 terrain · sa seconde position | in CHECK / in CHECK | aucune / **h6** |
 | 10 acculé · sa seconde position | **CORNERED** / ni l'un ni l'autre | aucune / **h4** |
-| les trois filets du prix | in CHECK ×3 | aucune ×3 |
+| les trois mats du prix | in CHECK ×3 | aucune ×3 |
 
 > **Un piège de lecture que j'ai failli prendre pour un défaut.** En relisant la position n° 9 *(sa propre forteresse en h6)*, j'ai cru que la case de fuite h6 avait disparu du dessin. Elle est là : une case de fuite **qui porte du terrain** se dessine **`T`**, pas `×`. La légende le dit — *« T yes — the hero on h5 may flee here, and terrain is here »*.
 
@@ -107,7 +107,7 @@ Palette fixée : la mêlée *(étoile, portée 1)* et l'archer *(rayon droit, po
 | au **bord**, a5 | **1** *(b5, mêlée)* | **2** *(a2 + b2, deux archers nord)* |
 | au **centre**, d4 | **2** *(c1 archer + e4 mêlée)* | **3** *(c1 + d1 + e1, trois archers nord)* |
 
-1. **Le mat à une seule unité ne compte pas.** Il existe au bord comme au coin, mais l'unité est **collée** au héros, donc il la tue et prend sa place *(`Docs/PRD.md` §4.3)*. Le seul filet qui vaille est celui qu'il ne peut pas casser.
+1. **Le mat à une seule unité ne compte pas.** Il existe au bord comme au coin, mais l'unité est **collée** au héros, donc il la tue et prend sa place *(`Docs/PRD.md` §4.3)*. Le seul mat qui vaille est celui qu'il ne peut pas casser.
 2. **Le coin ne coûte pas moins cher que le bord** — deux unités dans les deux cas, alors que le coin n'a que trois voisines contre cinq. Ce qui coûte, c'est le **centre**. *« C'est le bord qui tue »* est vrai, mais l'expression exacte serait *« c'est le centre qui protège »*.
 
 Le tableau est reporté dans `Docs/PRD.md` §4.5.
@@ -126,7 +126,7 @@ La première version de ce compte rendu laissait le second balayage dehors en di
 | **La table a huit champs, la story en annonçait cinq** | `mate` s'appelle `position`, `almost` devient `nearMiss` et regroupe la position **et** ce qu'elle rouvre, et trois s'ajoutent : `inCheck`, `escapesLeft`, `stillInCheck`. Ce sont eux qui écrivent la réponse attendue en clair, et les cinq d'origine ne suffisaient pas pour les deux entrées qui ne sont **pas** des mats. **La story est corrigée**, l'écart y est déclaré |
 | **« une pièce déplacée d'une case » est faux pour quatre couples sur neuf** | Cinq déplacent bien une pièce d'une case ; un **retire** une garde, un change la **portée**, un l'**orientation**, un le **propriétaire du terrain**. Ce qui compte est qu'il n'y ait **qu'une** différence, et c'est ce que la story et le fichier disent maintenant |
 | **`Docs/PRD.md` §4.5 a été complété** | La story disait « s'il contredit ce qui y est écrit ». Il ne contredit pas, il précise |
-| **Deux archers ne peuvent pas s'appeler tous les deux `archer`** | Le plateau refuse deux unités de même identifiant *(story 1.4)*. Les filets du prix utilisent `bow1`, `bow2`, `bow3` |
+| **Deux archers ne peuvent pas s'appeler tous les deux `archer`** | Le plateau refuse deux unités de même identifiant *(story 1.4)*. Les mats du prix utilisent `bow1`, `bow2`, `bow3` |
 
 ## Les 13 défauts de la relecture, et ce que j'en ai fait
 
@@ -152,7 +152,7 @@ La première version de ce compte rendu laissait le second balayage dehors en di
 1. **Les vingt-deux positions sont-elles justes ?** Les tests passent, donc elles décrivent bien ce que le moteur répond. Le risque est qu'une entrée **n'éprouve pas ce que sa colonne `what` annonce**. C'est le seul endroit où ce fichier peut mentir.
 2. **A et E ne sont toujours pas distinguées** par cette batterie. Faut-il une entrée de plus qui les sépare, ou est-ce le travail de `coverage.test.ts` ?
 3. **Les deux balayages sont des affirmations négatives** — *« aucun mat n'existe »*. Ils ne rougissent que si le moteur devient plus permissif. Est-ce assez dit dans le fichier ?
-4. **Le filet du centre est très particulier** : trois archers alignés en c1, d1, e1, tous vers le nord. C'est le premier que le balayage a trouvé, pas le plus représentatif.
+4. **Le mat du centre est très particulier** : trois archers alignés en c1, d1, e1, tous vers le nord. C'est le premier que le balayage a trouvé, pas le plus représentatif.
 5. **La palette du prix est arbitraire** — mêlée et archer portée 4. Avec un cône ou une croix, les chiffres changeraient.
 6. **Rien ne vérifie que les positions de la story et celles du fichier de test sont les mêmes.** Elles le sont parce que je les ai recopiées à la main. Elles peuvent diverger.
 7. **La réécriture du §4.3 du PRD se relit pour elle-même**, indépendamment de cette story. C'est une règle de jeu, et elle a supprimé trois passages marqués ACTÉ.

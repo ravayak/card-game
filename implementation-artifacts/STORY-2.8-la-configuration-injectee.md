@@ -114,7 +114,7 @@ Ce n'est **pas une action** : ce n'est pas un coup de la partie, c'est le bouton
 | **`assertRules`** | `drawPerTurn` négatif ou non entier refusé ; `maxRange` à 0 refusé ; `homeZoneDepth` à 0 et à 5 refusés ; les messages en clair |
 | **`withRules` — la vitesse** | `heroSpeed` 1 → 2 : les deux héros portent `move-2`, le marais voisin coûte une activation au lieu de deux ; la pièce est inchangée pour tout le reste |
 | **`withRules` — ce qui attend** | `activationsPerTurn` 2 → 3 pendant un tour : le camp au trait garde ce qu'il avait ; le camp suivant en reçoit 3. `crystalCap` 10 → 3 pour un camp qui en a 5 : il garde 5, ne gagne pas au tour suivant |
-| **`withRules` — les couleurs** | ajouter `red` passe ; retirer `white` quand un camp a un cristal blanc, disponible ou dépensé, lève une erreur qui nomme la couleur et le camp ; retirer une couleur que personne ne porte passe |
+| **`withRules` — les couleurs** | ajouter `red` passe ; retirer `white` quand un camp a un cristal blanc, disponible ou dépensé, s'arrête sur une erreur qui nomme la couleur et le camp ; retirer une couleur que personne ne porte passe |
 | **`withRules` — la partie d'avant ne bouge pas** | comme pour toute fonction du moteur |
 | **le fichier** | `packages/rules/default.json` est **exactement** les chiffres du PRD, écrits en clair dans le test — pas importés d'une constante ; `assertRules` l'accepte |
 | **la commande** | `play` et `setup` produisent la même sortie qu'avant avec le fichier à la place de `DEMO_RULES` — les tests existants ne changent pas d'un octet |

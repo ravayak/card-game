@@ -145,6 +145,6 @@ Plus deux décisions de carte : **le Héraut passe à 4 cristaux** *(il double u
 
 - **Le Chambellan** : son texte est corrigé, son pouvoir n'est pas codé — il rejoint le Confesseur et le Héraut dans la story « utiliser le pouvoir d'une pièce ».
 - **La Reine** : son pouvoir est invalidé et en attente, par décision de l'utilisateur.
-- **Le §12 du PRD sur la vitesse de refermeture du filet** : l'analyse est marquée « à refaire après de vraies parties », elle n'est pas refaite. Elle avait été écrite avec deux activations.
-- **Le §12 du PRD sur la vitesse de refermeture du filet** reste marqué « à refaire après de vraies parties ».
+- **Le §12 du PRD sur la vitesse à laquelle les cases se ferment** : l'analyse est marquée « à refaire après de vraies parties », elle n'est pas refaite. Elle avait été écrite avec deux activations.
+- **Le §12 du PRD sur la vitesse à laquelle les cases se ferment** reste marqué « à refaire après de vraies parties ».
 - **Rien n'est commité.** Ces changements demandent un bump en **0.13.0** *(`feat:`)*.

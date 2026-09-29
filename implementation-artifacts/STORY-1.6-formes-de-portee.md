@@ -155,7 +155,7 @@ needsFacing(shape: Shape): boolean;
 | **les six formes de `Docs/cartes-communes.md`** | chacune, sur un plateau vide, donne le **nombre de cases annoncé par sa carte** : 4 · 6 · 6 · 8 · 4 · 8 |
 | **le bord découpe** | archer en h5 vers le nord, portée 4 → h6, h7, h8 : **trois cases**, pas quatre |
 | **le pivot** | la même unité, huit orientations, huit ensembles différents · et l'union des huit est ce que couvrirait une étoile |
-| **croix et étoile refusent une orientation** | leur en donner une lève une erreur — *(corrigé le 2026-09-10 : la story demandait ici « les huit orientations donnent le même ensemble », ce qui est devenu impossible dès lors qu'on refuse l'orientation au lieu de l'ignorer. Le choix du refus est expliqué trois sections plus haut ; c'est cette ligne-ci qui était restée en arrière)* |
+| **croix et étoile refusent une orientation** | leur en donner une s'arrête sur une erreur — *(corrigé le 2026-09-10 : la story demandait ici « les huit orientations donnent le même ensemble », ce qui est devenu impossible dès lors qu'on refuse l'orientation au lieu de l'ignorer. Le choix du refus est expliqué trois sections plus haut ; c'est cette ligne-ci qui était restée en arrière)* |
 | **`nothing`** | couvre l'ensemble vide, quelle que soit la portée |
 | **portée 0** | couvre l'ensemble vide |
 | **les refus** | orientation manquante sur une forme qui en veut une · orientation donnée à une forme qui n'en veut pas · portée négative · case hors plateau |

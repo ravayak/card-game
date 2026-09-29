@@ -76,7 +76,7 @@ Et ce qu'il fait, dans l'ordre :
 
 **Les unités posées portent un identifiant numéroté**, `pikeman-1`, `pikeman-2`, sur tout le plateau : deux piquiers sont deux pièces, et le plateau refuse deux fois le même identifiant. Le héros garde celui qu'on lui donne.
 
-**Ce qui est refusé lève une exception**, comme `assertRules` et le plateau sans héros : un déploiement invalide est une faute de l'écran de jeu, qui aura vérifié avant. Les messages disent quoi corriger, en anglais : `lower spends 19 grey crystals of 18`, `lower places pavise without buying it`, `lower places archer on d3, outside its home zone`, `archer on b1 needs a facing`, `lower puts back blink, which is not in its opening hand`, `upper has no hero: give it one, as in hero: { id, square }` — même depuis du JavaScript qui n'a pas mis de héros du tout.
+**Ce qui est refusé s'arrête sur une erreur**, comme `assertRules` et le plateau sans héros : un déploiement invalide est une faute de l'écran de jeu, qui aura vérifié avant. Les messages disent quoi corriger, en anglais : `lower spends 19 grey crystals of 18`, `lower places pavise without buying it`, `lower places archer on d3, outside its home zone`, `archer on b1 needs a facing`, `lower puts back blink, which is not in its opening hand`, `upper has no hero: give it one, as in hero: { id, square }` — même depuis du JavaScript qui n'a pas mis de héros du tout.
 
 **La partie retient qui ouvre.** `Match.opening: Side` — le tour compte quand *ce* camp reprend la main, plus quand `OPENING_SIDE` le fait. `newMatch(board, rules, start, opening = OPENING_SIDE)` : la constante devient **la valeur à égalité et par défaut**, et tous les appels existants restent bons.
 

@@ -90,7 +90,7 @@ Cases témoins recontrôlées à la main dans la sortie de `show-board` : **coin
 | `assertSquare` neutralisé · gardes retirées de `neighbors`, `orthogonalNeighbors`, `rayFrom`, `ray(a)`, `between(b)` | tuées |
 | boucle des tables : s'arrête une case trop tôt | tuée — **le module ne charge plus** |
 
-**Les 8 mutants équivalents** (le comportement observable ne change pas, ce n'est donc pas un trou de test) : `areAligned` sans la garde `a !== b` (`ray(a,a)` est déjà vide) · `step`, `distance` et `distance(b)` sans garde (`fileOf` lève déjà le même `RangeError`) · `ORTHOGONAL.includes` → `!DIAGONAL.includes` · `break` retiré de la boucle `RAY` (une seule direction peut correspondre) · `between` construit depuis `b` (symétrique) · l'ordre de `DIRECTIONS` permuté en respectant l'invariant `+4`.
+**Les 8 mutants équivalents** (le comportement observable ne change pas, ce n'est donc pas un trou de test) : `areAligned` sans la garde `a !== b` (`ray(a,a)` est déjà vide) · `step`, `distance` et `distance(b)` sans garde (`fileOf` s'arrête déjà sur le même `RangeError`) · `ORTHOGONAL.includes` → `!DIAGONAL.includes` · `break` retiré de la boucle `RAY` (une seule direction peut correspondre) · `between` construit depuis `b` (symétrique) · l'ordre de `DIRECTIONS` permuté en respectant l'invariant `+4`.
 
 **Les 2 survivantes qui sont de vrais trous** : `between` sans `assertSquare(a)` et `ray` sans `assertSquare(b)` → 94/94 toujours vert. Voir constat 4.
 

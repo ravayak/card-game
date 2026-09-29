@@ -63,9 +63,9 @@ Le verdict était **❌ non conforme**, et il était mérité : j'avais **affich
 | 5 🟠 | `BARS_*` dupliquait `BLOCKS_*` mot pour mot | Supprimé. `Ground` emploie les mots du plateau, et le glossaire n'a plus deux jeux de noms pour un fait |
 | 6 🟠 | `uncontrolled` retirait **toujours** le héros du plateau, même quand le choix ne le concernait pas | `Aiming.leaving` : la case qu'une unité s'apprête à quitter. `spell.ts` la donne **seulement** pour une carte qui téléporte. Deux tests : sans personne qui part, le plateau tel quel ; avec, le rayon qui se rouvre. Et un test de bout en bout sur le Clignotement |
 | 7 🟡 | `Docs/commandes.md` disait encore « `card-1` à `card-6` » et cinq cartes factices | Corrigé aux deux endroits : le deck du bas commence par `bolt`, et il y a six cartes |
-| 8 🟡 | Deux tests intitulés « refuses… » prouvaient une **erreur levée** | **Un seul renommé au premier passage**, et j'avais écrit « Renommés » au pluriel *(second passage)*. Les deux disent maintenant *« throws on… »*, et leur bloc dit *« the engine throws, it does not refuse »* |
+| 8 🟡 | Deux tests intitulés « refuses… » prouvaient une **erreur qui casse la partie** | **Un seul renommé au premier passage**, et j'avais écrit « Renommés » au pluriel *(second passage)*. Les deux disent maintenant *« throws on… »*, et leur bloc dit *« the engine throws, it does not refuse »* |
 | 9 🟡 | Deux poussées qui aboutissent, rangées sous « une poussée qui n'aboutit nulle part » | Le bloc s'appelle *« a push, and what stops it »* |
-| 10 🟡 | La story disait « le type interdit une carte sans unité ni sort » — faux | Corrigé dans la story, avec la raison : une créature peut porter les deux, donc c'est une erreur levée, et le validateur de la 3.4 la refusera sur la donnée |
+| 10 🟡 | La story disait « le type interdit une carte sans unité ni sort » — faux | Corrigé dans la story, avec la raison : une créature peut porter les deux, donc c'est une erreur qui casse la partie, et le validateur de la 3.4 la refusera sur la donnée |
 | 11 🟡 | La section « À trancher » de la story gardait quatre questions dont trois étaient tranchées | Remplacée par « Ce qui est tranché », daté, décision par décision |
 | 12 🟡 | `FROM_HERO` exporté, documenté, **jamais comparé** | `originOf` le compare, un test écrit `from: 'hero'` et montre qu'il dit la même chose que l'omettre. La mutation tombe |
 | 13 🟡 | Deux `import` de suite depuis `'../cards'` | Un seul, trié |
@@ -164,5 +164,5 @@ Vingt-quatre mutations en tout, vingt-quatre tuées. *(Le relecteur en a rejoué
 - **Ce qui dure** — les onze cartes de la famille A : story 3.2.
 - **Les pièces qui ont une règle à elles** — le Pavois, la Reine, l'Éclaireur, le Cavalier : story 3.3.
 - **Le schéma JSON et son validateur** — 3.4. Ici c'est TypeScript qui tient la forme, sur des cartes écrites à la main dans les tests.
-- **Le vocabulaire ne sait pas dire « un tireur »** : une carte qui fait pivoter un corps sans portée est une carte écrite de travers, et le moteur lève une erreur au lieu de ne rien faire.
+- **Le vocabulaire ne sait pas dire « un tireur »** : une carte qui fait pivoter un corps sans portée est une carte écrite de travers, et le moteur casse la partie au lieu de ne rien faire.
 - **Le commit `0f8e76d` porte la version d'avant la relecture.** Les corrections du 24 ne sont pas commitées ; elles feront leur propre commit.

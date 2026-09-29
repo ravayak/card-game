@@ -48,7 +48,7 @@ const { match: unchanged, events } = play(before, { type: 'endTurn', by: UPPER }
 // — un nom, pas une phrase : la phrase est l'affaire de l'affichage, et un jour de la langue du joueur
 ```
 
-> **Pourquoi un refus est un événement et non une erreur levée.** Une erreur arrête le programme ; un refus est une **réponse**. L'interface a besoin de l'afficher, le journal a besoin de le garder, et un moteur qui lève une erreur sur un clic mal placé est un moteur qu'on doit envelopper partout. Les erreurs restent pour ce qui ne devrait **jamais** arriver — une action mal formée, une case hors plateau.
+> **Pourquoi un refus est un événement et non une erreur.** Une erreur arrête le programme ; un refus est une **réponse**. L'interface a besoin de l'afficher, le journal a besoin de le garder, et un moteur qui casse la partie sur un clic mal placé est un moteur qu'on doit envelopper partout. Les erreurs restent pour ce qui ne devrait **jamais** arriver — une action mal formée, une case hors plateau.
 
 ## Ce qu'on construit
 

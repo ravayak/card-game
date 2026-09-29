@@ -47,7 +47,7 @@ Un marais en `e4` *(coût 2)*. Le héros a **1 point** de déplacement et **1 ac
 
 ## Ce que ça change au jeu — à savoir avant de dire oui
 
-**Le mat va devenir bien plus lent.** L'attaquant referme une case par tour, le héros en ouvre une en fuyant. Avec deux activations, l'attaquant refermait deux cases quand le héros n'en ouvrait qu'une — c'est ce que le PRD §12 appelle « la vitesse de refermeture du filet », et cette analyse est à réécrire. **C'est un réglage** : si le mat ne tombe jamais, on remonte à 2.
+**Le mat va devenir bien plus lent.** L'attaquant referme une case par tour, le héros en ouvre une en fuyant. Avec deux activations, l'attaquant refermait deux cases quand le héros n'en ouvrait qu'une — c'est ce que le PRD §12 appelle « à quelle vitesse les cases se ferment », et cette analyse est à réécrire. **C'est un réglage** : si le mat ne tombe jamais, on remonte à 2.
 
 **Le Héraut devient la carte la plus forte du jeu** : il offrait +50 % de ton tour, il le **double** maintenant. Son prix passe de 3 à **4 cristaux** *(décidé le 26)*, et il reste à surveiller.
 
@@ -95,7 +95,7 @@ Un marais en `e4` *(coût 2)*. Le héros a **1 point** de déplacement et **1 ac
 - **Garder la mise de côté quand la cible change fait tomber la suite.**
 - **Oublier le prix de la sortie dans la lecture du mat fait tomber la suite.**
 - `packages/rules/default.json` dit **1**, et aucun `2` ne traîne dans le PRD à propos des activations.
-- Le PRD §8.2 est réécrit, §12 aussi *(la vitesse de refermeture du filet)*, et `Docs/cartes-communes.md` met le Héraut à 4.
+- Le PRD §8.2 est réécrit, §12 aussi *(à quelle vitesse les cases se ferment)*, et `Docs/cartes-communes.md` met le Héraut à 4.
 
 ## Ce qui n'est pas dedans
 

@@ -13,7 +13,7 @@ Un jeu de cartes tactique sur une grille 8×8, jouable dans un navigateur, en du
 
 Chaque joueur commande un **héros** et une petite armée. Le héros n'a pas de barre de vie : il meurt **par la position**, comme un roi aux échecs — quand il est menacé et qu'il ne lui reste aucune case où fuir.
 
-Tout le jeu consiste à **construire un filet géométrique** autour du héros adverse tout en défaisant celui qui se referme sur le sien.
+Tout le jeu consiste à **fermer une à une les cases autour du héros adverse** tout en rouvrant celles qui se ferment autour du sien.
 
 **Pitch en une phrase :** *Les échecs, si vous pouviez choisir vos pièces et lancer des sorts.*
 
@@ -210,7 +210,7 @@ Si l'échec persiste à la fin de son tour, le héros meurt. **Partie terminée.
 
 **Ce que l'interface en fait n'est pas décidé** *(précisé le 2026-09-28)*. Elle n'est **pas obligée** de l'afficher, et sûrement pas de le crier. Le moteur fournit le fait ; l'écran choisira quoi en montrer, à l'Epic 4.
 
-**C'est une manœuvre, pas un accident.** Fermer le cercle *sans* donner l'échec est une tactique légitime et forte : on installe le piège en silence — l'adversaire n'étant pas en échec, rien ne l'oblige à réagir — puis on referme quand on veut. Ça donne à la traque un rythme en deux temps, **construire puis frapper**, et c'est le pendant direct du filet de mat aux échecs.
+**C'est une manœuvre, pas un accident.** Fermer le cercle *sans* donner l'échec est une tactique légitime et forte : on installe le piège en silence — l'adversaire n'étant pas en échec, rien ne l'oblige à réagir — puis on referme quand on veut. Ça donne à la traque un rythme en deux temps, **construire puis frapper**, et c'est le pendant direct de la façon dont on construit un mat aux échecs.
 
 Géométriquement c'est atteignable et bon marché. Reprendre le diagramme du §4.5 et retirer l'archer de h2 : trois unités de mêlée en **f5**, **g3** et **g7** contrôlent ensemble g4, g5, g6, h4 et h6 — les cinq cases de fuite — sans qu'aucune n'atteigne **h5**. Héros enfermé, pas en échec, trois unités.
 
@@ -249,7 +249,7 @@ Le héros au bord n'a que **5** cases de fuite : g4, g5, g6, h4, h6.
 
 Au centre du plateau, ces deux mêmes unités n'auraient fermé que 5 cases de fuite sur 8. **C'est le bord qui tue.**
 
-**Mesuré le 2026-09-12** *(story 1.9)*, en cherchant le plus petit filet possible avec deux sortes d'unités seulement — la mêlée *(étoile, portée 1)* et l'archer *(rayon droit, portée 4)* :
+**Mesuré le 2026-09-12** *(story 1.9)*, en cherchant le plus petit nombre de pièces qui ferment toutes les cases d'un héros, avec deux sortes d'unités seulement — la mêlée *(étoile, portée 1)* et l'archer *(rayon droit, portée 4)* :
 
 | Le héros est | Il faut, sans qu'aucune unité ne le touche |
 |---|---|
@@ -257,7 +257,7 @@ Au centre du plateau, ces deux mêmes unités n'auraient fermé que 5 cases de f
 | au **bord** | **2** unités |
 | au **centre** | **3** unités |
 
-*« Sans qu'aucune unité ne le touche »* est la seule mesure qui vaille : une unité **collée** au héros mate au bord comme au coin avec une seule pièce, mais il la tue et prend sa place. Le filet qui compte est celui qu'il ne peut pas casser.
+*« Sans qu'aucune unité ne le touche »* est la seule mesure qui vaille : une unité **collée** au héros mate au bord comme au coin avec une seule pièce, mais il la tue et prend sa place. Le mat qui compte est celui qu'il ne peut pas casser.
 
 **Le coin ne coûte pas moins cher que le bord** — trois cases à fermer au lieu de cinq, mais il faut toujours deux unités. Ce qui coûte, c'est le centre.
 
@@ -291,7 +291,7 @@ C'est la seule action du jeu qui ne dépend pas de savoir à qui est le trait. T
 - **ACTÉ** — Il peut tuer une unité ennemie adjacente — **héros adverse compris** — sans bouger. Il ne porte pas de portée et **ne contrôle rien** : deux héros peuvent se tenir côte à côte, et celui qui a le trait frappe. *(Tranché le 2026-09-19 : « on n'est pas aux échecs ».)*
 - Des buffs, bonus ou points d'**armure** temporaires pourront lui être conférés par des cartes — jamais une barre de vie permanente.
 
-**Conséquence à assumer.** Un héros à 8 directions est difficile à enfermer. C'est ce qui **oblige** les unités à longue portée à exister et à être fortes : une seule d'entre elles doit pouvoir fermer plusieurs cases d'un coup. Sans elles, le filet ne se referme jamais. C'est le rôle de la tour et du fou aux échecs.
+**Conséquence à assumer.** Un héros à 8 directions est difficile à enfermer. C'est ce qui **oblige** les unités à longue portée à exister et à être fortes : une seule d'entre elles doit pouvoir fermer plusieurs cases d'un coup. Sans elles, les cases ne se ferment jamais. C'est le rôle de la tour et du fou aux échecs.
 
 ### 5.1 Différencier les héros — par la forme, jamais par la distance
 
@@ -305,7 +305,7 @@ On différencie donc par la **forme**, les **immunités** et les **conditions** 
 - **Voleur** — il **échange sa case avec une unité amie adjacente**. Ses propres troupes ne le mettent donc **jamais** en cage : seules les cases **contrôlées** l'enferment.
 - **Mage** — déplacement ordinaire ; il traverse en revanche **ses propres murs**. Sa vraie mobilité est ailleurs : le Clignotement (§9), son pouvoir de classe — en main toute la partie, mais cher, et plus cher encore au second usage (invariant n°2, §10).
 - **Chasseur** — **il décroche.** Son héros, et lui seul, a droit à **un second pas dans le tour, gratuit — c'est-à-dire sans activation —, à condition qu'il l'éloigne de tout ennemi**. C'est l'exception, assumée, à la règle « une unité ne se déplace qu'une fois par tour » ci-dessus. *(Rétabli le 2026-09-22 : ce trait avait été retiré le 19 faute de second déplacement ; l'utilisateur le remet tel quel, pour voir ce qu'il donne en jouant.)* **À préciser avant de le coder** : « l'éloigne de tout ennemi » se lit *la case d'arrivée est strictement plus loin de **chaque** unité ennemie que celle qu'il quitte*. L'intention reste : il décroche mieux que les autres sans jamais avancer plus vite.
-- **Prêtre** — déplacement ordinaire. Son trait ne le déplace pas, il **marque le sol** : quand une de ses unités meurt, **la case reste consacrée jusqu'à son prochain tour**, et ses cartes de retour peuvent y ramener quelqu'un. Sa sortie n'existe donc que **là où l'adversaire a tué** — plus le filet est propre, plus il a de matière.
+- **Prêtre** — déplacement ordinaire. Son trait ne le déplace pas, il **marque le sol** : quand une de ses unités meurt, **la case reste consacrée jusqu'à son prochain tour**, et ses cartes de retour peuvent y ramener quelqu'un. Sa sortie n'existe donc que **là où l'adversaire a tué** — plus le mat est propre, plus il a de matière.
 - **Druide** — déplacement ordinaire. Son trait ne le déplace pas non plus : **une fois par tour, il pose une créature adjacente à l'un de ses minions** au lieu de son camp. Il fait pousser un bloqueur là où il a déjà quelqu'un.
 
 Chacun se déplace différemment, aucun ne casse la géométrie du mat.
@@ -456,7 +456,7 @@ Et **envoyer deux unités de mêlée ne suffit pas non plus** : le défenseur en
 
 > **La mêlée n'est pas là pour tuer la grosse créature, elle est là pour l'obliger à regarder ailleurs pendant que le tireur travaille.**
 
-Pendant ce temps son armée n'avance pas, ne referme aucun filet, ne poursuit personne. L'attaquant perd du **matériel**, le défenseur perd du **temps** — et dans un jeu où l'on gagne en fermant des cases, le temps est la ressource la plus chère.
+Pendant ce temps son armée n'avance pas, ne ferme aucune case, ne poursuit personne. L'attaquant perd du **matériel**, le défenseur perd du **temps** — et dans un jeu où l'on gagne en fermant des cases, le temps est la ressource la plus chère.
 
 Les trois voies, donc :
 
@@ -473,7 +473,7 @@ Elle est donc difficile à tuer **parce que sa zone est grande**, pas parce qu'e
 - **ACTÉ — Mot-clé d'exception**, très rare et très cher, réservé aux légendaires.
 - **ACTÉ — Une zone d'effet n'est jamais omnidirectionnelle.** Toujours un cône ou une ligne, avec une **orientation** comme un tireur ; pivoter coûte une activation. La créature a donc des flancs, et le principe de l'angle mort (§4.1) s'applique à elle : on ne l'approche pas de face. Engager son souffle sur une aile, c'est découvrir l'autre.
 
-Effet secondaire, plus précieux que les morts infligées : **une zone d'effet ne tue pas plus, elle disperse.** L'adversaire cesse de grouper ses unités et doit approcher en éventail, ce qui lui coûte des tours. Dans un jeu où l'on gagne en refermant un filet, **forcer l'adversaire à s'éparpiller est une forme de défense**.
+Effet secondaire, plus précieux que les morts infligées : **une zone d'effet ne tue pas plus, elle disperse.** L'adversaire cesse de grouper ses unités et doit approcher en éventail, ce qui lui coûte des tours. Dans un jeu où l'on gagne en fermant des cases, **forcer l'adversaire à s'éparpiller est une forme de défense**.
 
 **Soupapes, dans cet ordre**, si de vraies parties montrent que les grosses cartes restent trop fragiles : (1) **armure imprimée 1 ou 2** — tuer une armure 2 coûte 3 activations, soit un tour et demi de l'adversaire entier ; (2) en dernier recours seulement, des points de vie sur les légendaires — mais cela rouvre l'arithmétique que §6.1 avait fermée.
 
@@ -691,7 +691,7 @@ Il bouche le tir : il déplace un garde en **h4**. La ligne de l'archer s'arrêt
 En attaque, ses unités sont des **ancres** : impossibles à pousser ou téléporter, donc une case qu'il ferme ne se rouvre pas.
 
 ### Mage — *déplacer*
-Il coupe sans rien dépenser : un mur de force sur **h3** produit le même effet que le garde du guerrier, sans engager d'unité, et disparaît en deux tours. Sortie de secours plus chère : le héros clignote en c3 et tout le filet du camp bas ne sert plus à rien.
+Il coupe sans rien dépenser : un mur de force sur **h3** produit le même effet que le garde du guerrier, sans engager d'unité, et disparaît en deux tours. Sortie de secours plus chère : le héros clignote en c3 et toutes les cases fermées par le camp bas ne servent plus à rien.
 En attaque, il ferme des cases **sans unité** — le mur verrouille une case de fuite sans exposer personne.
 
 ### Chasseur — *atteindre*
@@ -704,14 +704,14 @@ En attaque, ses unités se glissent derrière les lignes adverses, et il ouvre u
 
 ### Prêtre — *ramener*
 Il ne fuit pas et il ne crée rien : il **remet en place ce qu'on lui a retiré**. Une unité est morte en **h4** au tour précédent, tuée justement pour dégager la ligne de l'archer ? Il l'y ressuscite. La ligne se rebouche, h5 n'est plus en échec, h6 se rouvre.
-Sa condition est exigeante et c'est ce qui l'équilibre : **il lui faut un mort sur la bonne case.** Son échappatoire n'existe que parce que l'adversaire a dû tuer pour construire son filet — plus le mat est propre, plus le Prêtre a de matière. En attaque, il rend ses fermeurs increvables : tuer une case qu'il tient coûte deux fois.
+Sa condition est exigeante et c'est ce qui l'équilibre : **il lui faut un mort sur la bonne case.** Son échappatoire n'existe que parce que l'adversaire a dû tuer pour fermer ses cases — plus le mat est propre, plus le Prêtre a de matière. En attaque, il rend ses fermeurs increvables : tuer une case qu'il tient coûte deux fois.
 
 ### Druide — *faire pousser*
 Il fait apparaître de la matière là où il n'y en avait pas : un corps **adjacent à l'une de ses unités**. Un minion à lui traîne en g3 ? Il fait pousser un bloqueur en **h4**, et la ligne de l'archer s'arrête là.
 La différence avec le mur du Mage est nette : le mur est **immatériel et temporaire**, il coupe une ligne et disparaît ; la pousse du Druide est **un corps**, elle occupe, elle contrôle, elle peut être tuée — et elle reste. Sa condition à lui : **avoir une unité vivante à côté de la bonne case.**
 *(Point d'équilibrage à surveiller : si la pousse est autorisée à côté du **héros**, la condition est toujours remplie quand c'est lui qui est menacé, et l'échappatoire devient inconditionnelle — ce que l'invariant n°1 interdit. Elle est donc adjacente à un **minion**.)*
 
-**Le vrai bénéfice.** Le même plateau, le même filet, six sorties totalement différentes. Connaître la classe adverse change ta façon de construire ton mat : contre un mage tu ne perds pas ton temps à fermer le bord, contre un guerrier tu attaques la colonne de tir. Ça crée une couche de lecture de l'adversaire **sans une seule créature exclusive**.
+**Le vrai bénéfice.** Le même plateau, les mêmes cases fermées, six sorties totalement différentes. Connaître la classe adverse change ta façon de construire ton mat : contre un mage tu ne perds pas ton temps à fermer le bord, contre un guerrier tu attaques la colonne de tir. Ça crée une couche de lecture de l'adversaire **sans une seule créature exclusive**.
 
 **ACTÉ — les classes s'ajoutent, elles ne se remplacent pas.** Guerrier, Mage, Chasseur et Voleur restent tels qu'ils sont ; Prêtre et Druide viennent s'y ajouter. Le travail sur les couleurs commence par **Prêtre et Druide seulement** (§13) : ce sont les deux dont le verbe se décline le plus visiblement en blanc, en noir et en vert.
 
@@ -770,7 +770,7 @@ B a son tour entier — le suivant, puisque c'est lui qui ouvre chaque tour et A
 ### Tours 5 à 7 — la traque
 A referme méthodiquement. Ses tirs couvrent les colonnes g et h ; ses lanciers montent verrouiller les cases de repli vers le centre. Chaque tour, B a encore une case de fuite — mais toujours une seule, et toujours vers la droite.
 
-Au tour 6, B comprend et joue son **Clignotement** : son héros se téléporte de f6 vers **c5**, à 3 cases, hors du filet. A perd trois tours de construction.
+Au tour 6, B comprend et joue son **Clignotement** : son héros se téléporte de f6 vers **c5**, à 3 cases, loin des cases fermées. A perd trois tours de construction.
 
 Mais B a brûlé sa carte. Et A le sait.
 
@@ -787,7 +787,7 @@ Le héros de B est en **h5**. La mêlée de A est déjà en **f5** : elle contr�
 Partie terminée en 12 tours, environ 12 minutes. *(Corrigé le 2026-09-21 : ce paragraphe faisait jouer B son tour, chercher une interposition, et mourir « échec non résolu » — l'ancien modèle, contredit par le §4.3 depuis le 2026-09-12. La story 2.6 rejoue cette position : `endTurn` de A, mat.)*
 
 ### Ce que ce déroulé démontre
-- La menace est **lente et visible** : B a vu venir le filet dès le tour 5. Il a perdu parce qu'il a mal joué, pas parce qu'il a été surpris.
+- La menace est **lente et visible** : B a vu les cases se fermer dès le tour 5. Il a perdu parce qu'il a mal joué, pas parce qu'il a été surpris.
 - La **sortie du mage** a fonctionné, une fois, et a coûté à A trois tours réels. Elle n'était ni inutile ni infaillible.
 - L'issue s'est jouée sur le **territoire**, pas sur des points de vie.
 - Le bord du plateau a tué.
@@ -804,12 +804,12 @@ Partie terminée en 12 tours, environ 12 minutes. *(Corrigé le 2026-09-21 : ce 
 - **Portée de la Substitution du voleur** — 3 cases est une hypothèse. Son déplacement de base (échange adjacent) est en revanche **ACTÉ** et suffit à le caractériser.
 - **Coefficients de la formule de prix** (§6.3) — arbitraires par construction. C'est le premier réglage à revoir après de vraies parties.
 - **Portée maximale des rayons** — 4 cases est une hypothèse ; c'est le réglage qui décide si un héros mal gardé est puni tôt ou tard.
-- **Vitesse de refermeture du filet** — il n'existe pas de « vitesse des unités » globale : chaque carte a la sienne. La vraie question est le rapport entre ce que l'attaquant referme **avec son activation** et la **seule case** que le héros ouvre en fuyant. *(Depuis le 2026-09-26 c'est une contre une : l'analyse qui suit a été écrite avec deux activations, et reste à refaire après de vraies parties.)* Sur les cartes actuelles, un Archer qui **pivote** referme jusqu'à 4 cases sans bouger, un Piquier qui avance en ferme jusqu'à 4 autres : l'attaquant tient à peu près le rythme. **La vitesse du filet vient du pivot des tireurs, pas de la marche des troupes** — si le mat tombe trop vite, le levier est donc de rendre le pivot plus cher, pas de ralentir les déplacements.
+- **À quelle vitesse les cases se ferment** — il n'existe pas de « vitesse des unités » globale : chaque carte a la sienne. La vraie question est le rapport entre ce que l'attaquant referme **avec son activation** et la **seule case** que le héros ouvre en fuyant. *(Depuis le 2026-09-26 c'est une contre une : l'analyse qui suit a été écrite avec deux activations, et reste à refaire après de vraies parties.)* Sur les cartes actuelles, un Archer qui **pivote** referme jusqu'à 4 cases sans bouger, un Piquier qui avance en ferme jusqu'à 4 autres : l'attaquant tient à peu près le rythme. **Ce sont les tireurs qui ferment vite, en changeant de direction, pas les troupes en marchant** — si le mat tombe trop vite, le levier est donc de rendre le pivot plus cher, pas de ralentir les déplacements.
 - **Attaque héros contre héros** — validée sur le principe, à concevoir après le MVP.
 - ~~**Départage d'une partie infinie** — critère aux points à définir (§4.4).~~ **Tranché le 2026-09-21** : pas de points ; la nulle au bout de 50 tours pleins sans attaque, et la pendule (§4.4).
 - **Classes ou peuples** — la structure retenue (cartes communes + créatures et sorts par case classe × couleur) permet de trancher plus tard. Une classe qui marche peut devenir un peuple en recevant des unités ; l'inverse est impossible.
 - **UI de signalement des menaces** — indispensable, et c'est un gros poste. Comment montrer les cases contrôlées sans noyer le plateau de rouge ? Piste : n'afficher que le contrôle **au voisinage du héros**, et les rayons à la demande.
-- **Le pouvoir de héros — hors du MVP, noté le 2026-09-22.** Un bouton réutilisable chaque tour, à la Hearthstone, **n'existe pas** dans ce jeu et n'est pas prévu pour l'instant. On le rouvrira **si les traits de classe se révèlent trop maigres pour différencier les héros** — c'est le filet de secours du §5.1. Deux formes possibles si on y vient : un pouvoir qui coûte des cristaux à chaque usage ; ou, idée retenue le 2026-09-22, **une carte qui revient en main à chaque tour** — jouée, elle revient au tour suivant ; pas jouée, elle reste simplement en main. La seconde a l'avantage de ne rien ajouter au moteur : c'est une carte comme les autres, avec un seul mot de plus *(« elle revient »)*. Reste ouvert dans les deux cas : le prix, et si le pouvoir dépend de la classe seule ou aussi de la couleur dominante.
+- **Le pouvoir de héros — hors du MVP, noté le 2026-09-22.** Un bouton réutilisable chaque tour, à la Hearthstone, **n'existe pas** dans ce jeu et n'est pas prévu pour l'instant. On le rouvrira **si les traits de classe se révèlent trop maigres pour différencier les héros** — c'est la solution de repli du §5.1. Deux formes possibles si on y vient : un pouvoir qui coûte des cristaux à chaque usage ; ou, idée retenue le 2026-09-22, **une carte qui revient en main à chaque tour** — jouée, elle revient au tour suivant ; pas jouée, elle reste simplement en main. La seconde a l'avantage de ne rien ajouter au moteur : c'est une carte comme les autres, avec un seul mot de plus *(« elle revient »)*. Reste ouvert dans les deux cas : le prix, et si le pouvoir dépend de la classe seule ou aussi de la couleur dominante.
 - **Survivre une fois à un mat** — **ACTÉ que les pouvoirs de héros se jouent à son propre tour** : le mage se téléporte, le voleur échange sa place, le druide fait pousser un bloqueur. Aucune fenêtre de réponse n'est nécessaire pour ça, et il n'y en a pas.
 
   Ce qui reste ouvert est plus étroit : **un effet qui se déclenche quand le héros est attaqué et lui laisse un tour de survie**, une fois dans la partie. Deux choses à trancher :

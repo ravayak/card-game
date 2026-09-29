@@ -147,7 +147,7 @@ Un effet nomme ses choix **par leur numéro** — `{ "does": "kill", "what": 0 }
 
 **Payer en couleurs.** Un camp qui a deux blancs et trois noirs joue une carte à `{ generic: 3 }` : il peut payer de six façons. Le moteur en choisit une ; le joueur doit pouvoir la lire dans l'événement.
 
-**La carte qui n'a ni unité ni sort.** *(Corrigé le 2026-09-24, après relecture : le type ne l'interdit pas — `unit` et `spell` sont tous deux facultatifs, parce qu'une créature peut porter les deux. C'est une **erreur levée** qui l'attrape, et un test le dit. Le validateur de la 3.4 la refusera sur la donnée.)*
+**La carte qui n'a ni unité ni sort.** *(Corrigé le 2026-09-24, après relecture : le type ne l'interdit pas — `unit` et `spell` sont tous deux facultatifs, parce qu'une créature peut porter les deux. C'est une **erreur qui casse la partie** qui l'attrape, et un test le dit. Le validateur de la 3.4 la refusera sur la donnée.)*
 
 ## Les tests
 

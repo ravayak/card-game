@@ -78,7 +78,7 @@ C'est pour ça que **la notation vient tôt** (story 1.5, juste après le platea
 C'est le critère d'acceptation de l'ensemble, pas le premier test qu'on écrit. Les trois positions de référence du [PRD](../Docs/PRD.md) passent, chacune en une ligne de notation :
 
 1. **§4.5** — le mat en deux unités : héros en h5, mêlée en f5, archer en **h2** → en échec, zéro case de fuite. *(Corrigé le 2026-09-12 : cette ligne disait h1, et de h1 le héros s'échappe par h6 — la story 1.9 en a fait un test.)*
-2. **§5.2** — le même filet, mais h6 **occupée par un allié et non contrôlée** → **zéro case de fuite**, donc mat. *(Corrigé le 2026-09-12 : cette ligne disait « une case de fuite reste ». C'est vrai du **Voleur**, qui échange sa place avec sa garde — mais son trait est un crochet de classe, donc l'Epic 2. Pour tout autre héros, et donc pour ce moteur, cette position est un mat. Le critère « une case de fuite reste » est passé à l'Epic 2.)*
+2. **§5.2** — les mêmes cases fermées, mais h6 **occupée par un allié et non contrôlée** → **zéro case de fuite**, donc mat. *(Corrigé le 2026-09-12 : cette ligne disait « une case de fuite reste ». C'est vrai du **Voleur**, qui échange sa place avec sa garde — mais son trait est un crochet de classe, donc l'Epic 2. Pour tout autre héros, et donc pour ce moteur, cette position est un mat. Le critère « une case de fuite reste » est passé à l'Epic 2.)*
 3. **§4.4** — l'acculé : trois mêlées en f5, g3, g7 → zéro case de fuite et **pas** en échec.
 
 Plus : un terrain **barre la route à un camp et pas à l'autre** *(c'est ce qui oblige à un jeu de cases par camp, et non un seul)*, une forêt coupe un rayon, un marais coûte double, une unité posée sur une colline contrôle une case de plus.

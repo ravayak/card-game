@@ -56,7 +56,7 @@ Répartition des 46 : `activation.test.ts` +36 · `notation.test.ts` +4 · `boar
 
 | # | Défaut | Ce que j'ai fait |
 |---|---|---|
-| 1 | Retirer `.minus(blocksMovement)` des cases voisines ne rougissait rien : un pas sur une case voisine prise ou barrée aurait fait lever `play` | Test `is refused onto a neighbour that is taken or barred — refused, never thrown` : ami, ennemi, sol muré, forteresse adverse, marais occupé — `outOfReach` et la même partie ; le héros aussi |
+| 1 | Retirer `.minus(blocksMovement)` des cases voisines ne rougissait rien : un pas sur une case voisine prise ou barrée aurait cassé la partie | Test `is refused onto a neighbour that is taken or barred — refused, never thrown` : ami, ennemi, sol muré, forteresse adverse, marais occupé — `outOfReach` et la même partie ; le héros aussi |
 | 2 | Après une attaque, `activations` n'était jamais relu dans l'état | Relu après le coup qui tue *(2)* et après le coup encaissé par l'armure *(2)* ; `movedThisTurn` relu vide après une frappe |
 | 3 | `attack → move` de la même unité jamais joué | Le test « lets it strike after walking, walk after striking, and strike twice » joue les trois ; `movedThisTurn` vaut `['pike']` après |
 | 4 | « Chaque étape a son test » : vrai pour trois paires de `move`, faux pour `attack`, la phase avant le camp, le prix avant la case | Trois tests de plus : la phase après le camp pour `move` et `attack` ; la case avant le prix *(deux cas)* ; la chaîne complète d'`attack`, cinq paires. **Décidé : la portée avant la règle** — un minion qui vise le héros hors de portée reçoit `outOfReach`, comme le héros qui vise une case contrôlée trop loin. Écrit dans la story |

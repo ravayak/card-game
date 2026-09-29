@@ -75,7 +75,7 @@ Corollaire pour les cartes cachées : **une carte jouée depuis la main peut co�
 
 **Notes de conception**
 
-- **Repousser** est la carte signature. C'est elle qui exécute l'arc stratégique du jeu : acculer le héros adverse au bord, où il n'a plus que 3 cases de fuite au lieu de 8. Elle peut le pousser **dans** un filet — il n'y va pas de son plein gré, ce n'est donc pas le suicide interdit par §4.1 ; il aura son tour entier pour s'en sortir. **Carte à surveiller en priorité.**
+- **Repousser** est la carte signature. C'est elle qui exécute l'arc stratégique du jeu : acculer le héros adverse au bord, où il n'a plus que 3 cases de fuite au lieu de 8. Elle peut le pousser **dans** les cases déjà fermées — il n'y va pas de son plein gré, ce n'est donc pas le suicide interdit par §4.1 ; il aura son tour entier pour s'en sortir. **Carte à surveiller en priorité.**
 - **Second souffle** offre une activation, la ressource la plus rare. Bordé par le fait qu'il ne sert qu'à un tireur déjà posé : il accélère une menace existante, il n'en crée pas.
 - **Le Piège** est la seule carte cachée du kit, et il ne tue que des minions. C'est ce qui le rend compatible avec l'anticipation.
 
@@ -106,7 +106,7 @@ Corollaire pour les cartes cachées : **une carte jouée depuis la main peut co�
 
 Le **Chasseur** agit **sur l'adversaire, à distance** : il pousse, il tue de loin, il piège. Le **Mage** agit **sur le plateau et sur lui-même** : il coupe, il déplace, il annule. Aucun des deux ne se bat au corps à corps — c'est le rôle des cartes communes.
 
-C'est le couple choisi pour le MVP parce qu'il oppose directement les deux moitiés de la mécanique centrale : **l'un ferme le filet, l'autre s'en échappe.**
+C'est le couple choisi pour le MVP parce qu'il oppose directement les deux moitiés de la mécanique centrale : **l'un ferme les cases, l'autre s'en échappe.**
 
 ---
 

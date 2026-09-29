@@ -98,7 +98,7 @@ Premier passage, 26 mutations : **26 tuées**. Mais **sept l'étaient par `tsc`*
 | **`Side`, `SIDES`, `opposing` et les constantes de terrain vivent dans `board.ts`** | La story ne disait pas où les mettre. `board.ts` est le premier fichier qui en a besoin ; Epic 2 les trouvera dans le barillet |
 | **`show-board occupied <position>` n'existe pas sous cette forme** | La story écrivait un argument. Il n'y en a pas : `occupied` et `sight` ne prennent rien, `movement` prend le camp. La position est posée en dur, ce que la story annonçait par ailleurs |
 | **Les vues affichent une légende au-dessus de la grille** | Sans elle, quatre grilles de `×` ne veulent rien dire |
-| **`withTerrain` ne lève plus d'erreur pour une herse sans propriétaire** | Le type l'interdit. J'ai donc **supprimé** cette erreur et le test qui l'attendait, remplacé par une vérification à la compilation. C'est un retrait de comportement : un appelant en JavaScript pur pourrait désormais construire ce terrain sans rien casser tout de suite |
+| **`withTerrain` ne s'arrête plus sur une erreur pour une herse sans propriétaire** | Le type l'interdit. J'ai donc **supprimé** cette erreur et le test qui l'attendait, remplacé par une vérification à la compilation. C'est un retrait de comportement : un appelant en JavaScript pur pourrait désormais construire ce terrain sans rien casser tout de suite |
 | **`scripts/` entre dans la mesure**, ce que la story ne demandait pas | Demande explicite de l'utilisateur en cours de route |
 | **La story a été modifiée après validation** | Quatre arbitrages ajoutés à la fin du document, datés, plus la section `Terrain` réécrite. La story validée ne décrivait pas ces choix ; les taire aurait rendu le document faux |
 

@@ -56,7 +56,7 @@ Si la partie est finie, `play` ne passe pas la main : pas de `turnBegan`, pas de
 | **Le héros mort quitte le plateau** | Comme sous le coup du héros adverse (2.3) : la position finale se lit, et une partie finie n'a plus besoin de deux héros |
 | **Le mat ne retire personne** | Le héros maté reste sur sa case : c'est la position qui parle, et l'écran la montre telle quelle |
 | **Acculé se dit à la fin du tour de l'attaquant, une fois** | C'est le moment où l'on lit la position — le même que le mat. Au début du tour du défenseur, `inCheck` continue de se dire comme depuis la 2.2 ; on n'y ajoute rien |
-| **La limite de tours et l'horloge sont la 2.7** | §4.4 : la réponse principale à la partie infinie est l'horloge, le filet un plafond de tours — *« critère exact à définir »*. Pas cette story |
+| **La limite de tours et l'horloge sont la 2.7** | §4.4 : la réponse principale à la partie infinie est l'horloge, et à défaut un plafond de tours — *« critère exact à définir »*. Pas cette story |
 | **Le sort réactif n'existe pas** | ADR-11 : ce sera la seule chose qui puisse défaire un mat, un jour. Le mat d'aujourd'hui se lit, point |
 
 ## Le piège de cette story

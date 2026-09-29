@@ -81,7 +81,7 @@ Les onze constats de [REVIEW-STORY-1.1.md](REVIEW-STORY-1.1.md) sont traités.
 | 6 🟡 | Chemin d'exemple obsolète dans la doc | Corrigé en `src/board/square.test.ts`, et **relancé** : 14 tests passent |
 | 7 🟡 | Messages d'erreur non vérifiés | Quatre assertions sur le **contenu** des messages, plus 3 entrées invalides supplémentaires |
 | 8 🟡 | `optionalDependencies` échappait au garde | Le test vérifie maintenant **toutes** les clés du manifeste finissant par `dependencies` |
-| 9 🟡 | Le garde `typeof name !== 'string'` non prouvé | Prouvé : un `Symbol` et un objet dont `toString` lève font échouer la conversion du regex. Sans le garde, on obtient `TypeError` au lieu de `RangeError` |
+| 9 🟡 | Le garde `typeof name !== 'string'` non prouvé | Prouvé : un `Symbol` et un objet dont `toString` s'arrête sur une erreur font échouer la conversion du regex. Sans le garde, on obtient `TypeError` au lieu de `RangeError` |
 | 10 🟡 | `FILE_LETTERS` dupliquée | Exportée depuis `square.ts`, `text.ts` la réutilise |
 | 11 🟡 | Couverture : `**/index.ts` exclu en aveugle | Exclusion retirée. Seuls les fichiers de test le restent |
 

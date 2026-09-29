@@ -28,7 +28,7 @@ Trois cartes refusées, **trois phrases**, et la commande sort en code 1. Aujour
 
 ## Le problème, tel qu'il est aujourd'hui
 
-Le moteur sait déjà refuser une carte mal écrite. **Mais il le fait trop tard, et en levant une erreur** :
+Le moteur sait déjà refuser une carte mal écrite. **Mais il le fait trop tard, et en cassant la partie** :
 
 | Où | Ce qu'il dit | Quand |
 |---|---|---|
@@ -44,7 +44,7 @@ Le moteur sait déjà refuser une carte mal écrite. **Mais il le fait trop tard
 
 **Neuf phrases, atteintes de dix façons** — « deux unités ne partagent jamais une case » s'atteint en invoquant **et** en téléportant.
 
-**Une erreur levée en pleine partie n'est pas un refus** : elle traverse `play()` et tue la partie. C'est exactement le bloquant que la relecture de la 3.3 a trouvé sur l'Escorte. Ces neuf-là sont légitimes — ce sont des cartes **impossibles**, pas des coups refusés — mais **personne ne devrait jamais les voir**, parce qu'une carte mal écrite doit être arrêtée avant.
+**Une erreur en pleine partie n'est pas un refus** : elle traverse `play()` et casse la partie. C'est exactement le bloquant que la relecture de la 3.3 a trouvé sur l'Escorte. Ces neuf-là sont légitimes — ce sont des cartes **impossibles**, pas des coups refusés — mais **personne ne devrait jamais les voir**, parce qu'une carte mal écrite doit être arrêtée avant.
 
 **Une seule des neuf ne peut pas être devancée**, et elle est déclarée plutôt que cachée : *« nothing stands on h1 any more »*. Une carte parfaitement bien écrite l'atteint en tuant une unité puis en désignant le même choix une seconde fois. Pour la voir venir, il faudrait suivre les effets dans l'ordre en retenant ce que chacun a changé ; le validateur ne le fait pas. **Les huit autres sont attrapées d'avance.**
 
@@ -77,7 +77,7 @@ export function problemsWith(cards: readonly Card[], rules: Rules): readonly Car
 
 ### Les règles vérifiées
 
-Chacune correspond à une carte qu'on a déjà écrite de travers dans un test, ou à une erreur que le moteur lève aujourd'hui.
+Chacune correspond à une carte qu'on a déjà écrite de travers dans un test, ou à une erreur qui casse la partie aujourd'hui.
 
 **Sur la carte elle-même :**
 
@@ -169,7 +169,7 @@ Elle lit `packages/cards/` et `packages/rules/default.json`, imprime une ligne p
 
 ## Le piège de cette story
 
-**Un validateur qui laisse passer ce que le moteur refuse.** Si le validateur dit oui et que le moteur lève ensuite, il ne sert à rien. Le test qui compte : **pour chacune des neuf erreurs, une carte qui la déclenche, jouée pour de vrai, et le validateur doit l'attraper d'avance.** C'est la seule façon de prouver que les deux disent la même chose.
+**Un validateur qui laisse passer ce que le moteur refuse.** Si le validateur dit oui et que le moteur casse la partie ensuite, il ne sert à rien. Le test qui compte : **pour chacune des neuf erreurs, une carte qui la déclenche, jouée pour de vrai, et le validateur doit l'attraper d'avance.** C'est la seule façon de prouver que les deux disent la même chose.
 
 Et il faut les deux moitiés, sinon la liste rouille : le premier lot citait deux erreurs **qui n'existaient plus**, devenues des refus, sans que rien ne rougisse. Donc chaque carte de la liste est **jouée**, et la source de `spell.ts` est **lue** pour qu'une erreur neuve ne puisse pas s'ajouter en silence *(ajouté à la seconde relecture)*.
 
@@ -183,7 +183,7 @@ Et il faut les deux moitiés, sinon la liste rouille : le premier lot citait deu
 |---|---|
 | **une liste saine** | les cartes des tests des stories 3.1 à 3.4 qui sont justes : aucun problème |
 | **une carte par règle** | chacune des règles ci-dessus, avec sa phrase en clair |
-| **les neuf erreurs du moteur** | pour chacune, une carte qui la déclenche — **jouée**, et le moteur doit lever —, **et** que le validateur attrape d'avance. Plus : toute phrase de `spell.ts` absente de la liste fait rougir |
+| **les neuf erreurs du moteur** | pour chacune, une carte qui la déclenche — **jouée**, et le moteur doit casser la partie —, **et** que le validateur attrape d'avance. Plus : toute phrase de `spell.ts` absente de la liste fait rougir |
 | **plusieurs problèmes d'un coup** | trois cartes fausses → trois lignes, dans l'ordre des cartes |
 | **les réglages comptent** | la même carte, refusée avec `maxRange: 4`, acceptée avec `maxRange: 6`, acceptée **sans `maxRange`** |
 | **la forme** | une clé inconnue, une clé manquante, un champ du mauvais type, un mot hors liste |

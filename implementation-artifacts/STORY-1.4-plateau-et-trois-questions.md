@@ -142,7 +142,7 @@ $ npm run show-board sight                   ce qui arrête les rayons
 | **le sol muré coupe tout** | il est dans les deux jeux de cases du déplacement **et** dans `blocksSight()` |
 | une unité | dans les trois jeux de cases, quel que soit le camp |
 | immuabilité | `withUnit`, `moveUnit`, `withTerrain` ne modifient jamais le plateau reçu |
-| chevauchement | poser une unité sur une case occupée lève une erreur |
+| chevauchement | poser une unité sur une case occupée s'arrête sur une erreur |
 | unité **sur** terrain | `unitAt` et `terrainAt` répondent tous les deux sur la même case |
 | déplacement | `moveUnit` libère la case de départ et occupe l'arrivée, sans toucher au terrain |
 | coût | une case nue coûte 1 · un terrain à `moveCost: 2` coûte 2 |

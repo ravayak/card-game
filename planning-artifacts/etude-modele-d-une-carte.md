@@ -281,7 +281,7 @@ Deux leçons, une bonne et une mauvaise :
 
 **La leçon pour nous est nette et va dans le bon sens** : un contrôle « clé inconnue » sur une donnée **étrangère** pourrit et finit en commentaire. Sur **notre** donnée — `packages/cards/`, que nous écrivons et que nous seuls écrivons — il ne pourrit jamais, parce que la seule façon d'y avoir une clé inconnue est d'en avoir tapé une de travers. **La story 3.5 a raison de le faire, et Fireplace en est la preuve par l'absurde.**
 
-**Et un fait à dire simplement : aucun des trois ne rend une liste de problèmes.** Tous s'arrêtent à la première faute, parce que tous vérifient en levant une erreur ou en posant une assertion de test. Le `problemsWith(cards, rules)` de la story 3.5, qui rend **tout ce qui ne va pas d'un coup**, ne ressemble à rien de ce que j'ai lu. C'est un choix meilleur, pas un choix risqué.
+**Et un fait à dire simplement : aucun des trois ne rend une liste de problèmes.** Tous s'arrêtent à la première faute, parce que tous vérifient en s'arrêtant sur une erreur ou en posant une assertion de test. Le `problemsWith(cards, rules)` de la story 3.5, qui rend **tout ce qui ne va pas d'un coup**, ne ressemble à rien de ce que j'ai lu. C'est un choix meilleur, pas un choix risqué.
 
 ---
 

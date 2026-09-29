@@ -19,7 +19,7 @@ Une partie finit toujours : par le mat, la mort du héros ou l'abandon — déj�
 ## Ce que les échecs font, et ce qu'on en prend
 
 - **La règle des 50 coups** : un joueur peut **réclamer** la nulle quand 50 coups de chaque camp ont passé sans prise ni coup de pion. Toute prise, tout coup de pion remet le compte à zéro.
-- **La règle des 75 coups** *(FIDE, 2014)* : à 75, l'arbitre déclare la nulle **automatiquement**, réclamée ou non — le filet qui empêche une partie de dériver par ignorance ou par entêtement.
+- **La règle des 75 coups** *(FIDE, 2014)* : à 75, l'arbitre déclare la nulle **automatiquement**, réclamée ou non — ce qui empêche une partie de dériver par ignorance ou par entêtement.
 - **Chez nous** : pas de pion, pas de réclamation, pas d'arbitre. On prend **le nombre de la règle de base, 50**, et **l'automatisme de la règle de 75** : à 50 tours sans attaque, la partie est nulle, point. Un tour est les deux camps ayant joué — comme un « coup » aux échecs compte le coup de chaque joueur. **Une attaque** est un `attack` accepté — qui tue, ou qui enlève un point d'armure ; le coup du héros compte aussi.
 
 ## Un exemple, pour fixer les idées

@@ -8,7 +8,7 @@ Les 8 défauts sont traités, un par un, dans `HANDOVER-STORY-2.3.md`. Les neuf 
 
 ## Verdict : ⚠️ CONFORME AVEC RÉSERVES
 
-Tout ce que la story promet est là et mesuré : les 605 tests passent, la couverture est à 100 %, les neuf critères de fin qui disent « fait tomber la suite » la font tomber, chaque valeur nouvelle est écrite en clair dans les tests, et le calcul indépendant sur 400 positions tirées au hasard ne trouve aucun écart. Mais huit façons de casser `activation.ts` ou `play.ts` passent inaperçues — dont une où `play` **lèverait une exception** au lieu de refuser un déplacement sur une case voisine occupée — et la story affirme que chaque étape de l'ordre des refus a son test, ce qui n'est vrai que pour trois paires de `move`.
+Tout ce que la story promet est là et mesuré : les 605 tests passent, la couverture est à 100 %, les neuf critères de fin qui disent « fait tomber la suite » la font tomber, chaque valeur nouvelle est écrite en clair dans les tests, et le calcul indépendant sur 400 positions tirées au hasard ne trouve aucun écart. Mais huit façons de casser `activation.ts` ou `play.ts` passent inaperçues — dont une où `play` **casserait la partie** au lieu de refuser un déplacement sur une case voisine occupée — et la story affirme que chaque étape de l'ordre des refus a son test, ce qui n'est vrai que pour trois paires de `move`.
 
 ## Les mesures
 
