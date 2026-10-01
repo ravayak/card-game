@@ -25,14 +25,18 @@ import {
   fileOf,
   needsFacing,
   rankOf,
+  SIDES,
+  opposing,
   squareName,
   step,
 } from '../board';
 import {
   type Card,
+  DISCARD,
   EMPTY,
   type Effect,
   FACE,
+  FREED,
   GENERIC,
   GIVE_ACTIVATION,
   GROUND,
@@ -51,19 +55,28 @@ import {
   cardCalled,
   squaresFor,
 } from '../cards';
-import { type Action } from './action';
+import { type Action, USE_POWER } from './action';
 import {
   ACTIVATION_GIVEN,
   BAD_CHOICE,
   CARD_NOT_IN_HAND,
   CARD_PLAYED,
+  DECK_EMPTY,
+  DISCARDED,
+  DREW,
   CRYSTALS_SPENT,
   type Event,
   FACED,
   GROUNDED,
   HELD,
   KILLED,
+  NOTHING_TO_DISCARD,
   NOTHING_TO_TURN,
+  NOT_YOUR_UNIT,
+  NO_POWER_TO_USE,
+  POWER_USED,
+  POWER_USED_THIS_TURN,
+  UNIT_CANNOT_ACT,
   NOT_ENOUGH_CRYSTALS,
   NO_FACING_GIVEN,
   PUSHED,
@@ -73,8 +86,8 @@ import {
   TELEPORTED,
   UNKNOWN_FACING,
 } from './event';
-import { boardInForce } from './in-force';
-import { type Match, handOversTaken } from './match';
+import { boardInForce, frozen } from './in-force';
+import { DISCARDING, type Match, handOversTaken } from './match';
 import { type Modifier, type On } from './modifier';
 import { type Color } from './rules';
 import { type Played, heroOf, withSide } from './turn';
@@ -225,14 +238,21 @@ function payment(
 }
 
 /** The squares picked, if the card allows every one of them, in order. */
-function checked(card: Card, choices: readonly Square[], match: Match, side: Side): readonly Square[] | undefined {
-  const wanted = spellOf(card).choices;
+function checked(
+  card: Card,
+  choices: readonly Square[],
+  match: Match,
+  side: Side,
+  spell: Spell = spellOf(card),
+  self?: Square,
+): readonly Square[] | undefined {
+  const wanted = spell.choices;
   if (choices.length !== wanted.length) return undefined;
 
   // A card that teleports the hero is a card he is about to leave his square
   // for: `uncontrolled` has to be read without him (PRD 4.2). No other effect
   // moves anyone before its choices are made.
-  const leaves = spellOf(card).effects.some((effect) => effect.does === TELEPORT);
+  const leaves = spell.effects.some((effect) => effect.does === TELEPORT);
   const leaving = leaves ? heroOf(match.board, side).square : undefined;
 
   const chosen: Square[] = [];
@@ -246,6 +266,7 @@ function checked(card: Card, choices: readonly Square[], match: Match, side: Sid
       chosen,
       homeZoneDepth: match.rules.homeZoneDepth,
       ...(leaving === undefined ? {} : { leaving }),
+      ...(self === undefined ? {} : { self }),
     });
     if (!allowed.has(square)) return undefined;
     chosen.push(square);
@@ -344,6 +365,30 @@ function apply(
         events: [{ type: ACTIVATION_GIVEN, side, id: unit.id, left }],
       };
     }
+    case DISCARD: {
+      // The Chamberlain's answer, and **only** his answer: the turn has to be
+      // stopped on his question. Outside it there is no card that "has just been
+      // drawn", and taking the last of the hand would make the card read "throw
+      // any card away and draw another", for free, once a turn (review 3.7, B3).
+      if (match.phase !== DISCARDING) return NOTHING_TO_DISCARD;
+
+      // The card that just arrived goes, and another is drawn in its place. His
+      // hand keeps its size, and he has dug one card deeper into his deck. An
+      // empty deck gives nothing back, and says so.
+      const camp = match.sides[side];
+      const thrown = camp.hand[camp.hand.length - 1];
+      // The wait only opens on a draw, so there is always something to throw.
+      // Said rather than cast away: an event that lies about its own type goes
+      // all the way to the screen.
+      if (thrown === undefined) return NOTHING_TO_DISCARD;
+      const [drawn, ...rest] = camp.deck;
+      const hand = [...camp.hand.slice(0, -1), ...(drawn === undefined ? [] : [drawn])];
+      const events: Event[] = [{ type: DISCARDED, side, card: thrown }];
+      if (drawn === undefined) events.push({ type: DECK_EMPTY, side });
+      else events.push({ type: DREW, side, card: drawn });
+
+      return { match: withSide(match, side, { ...camp, hand, deck: rest }), events };
+    }
     case HOLD: {
       // `turns` counts hand-overs, this one included, so a date falls out of it:
       // `1` dies at the end of this turn (3.2). What it is written on follows
@@ -365,11 +410,17 @@ function apply(
       // as the card found it, because the ground was laid by an earlier effect
       // of this very card (3.2, settled 2026-09-27).
       const covered = effect.change.does === UNGROUND ? asFound.terrainAt(square) : undefined;
+      // Freeing a square cancels the **other** camp's control of it, and only
+      // theirs: a piece of my own never barred my own hero (PRD 4.1), so there
+      // is nothing of mine to cancel — and cancelling it would open the square
+      // to the enemy hero instead (review 3.7, M6).
+      const against = effect.change.does === FREED ? opposing(side) : undefined;
       const modifier: Modifier = {
         change: effect.change,
         on,
         until: handOversTaken(match) + effect.turns - ONE_HAND_OVER,
         ...(covered === undefined ? {} : { restores: covered }),
+        ...(against === undefined ? {} : { against }),
       };
 
       return {
@@ -440,14 +491,31 @@ function summoned(card: Card, square: Square, side: Side, match: Match, facing: 
  * further than its card prints (review 3.2, M5). So a name held by a modifier is
  * taken as surely as a name worn on the board.
  *
- * What it cannot see is a unit that died with nothing written on it: that name
- * comes back into use, and nothing is wrong with that — there is no line left
- * anywhere that names it.
+ * **And the lines a camp keeps count too.** The same trap bit again at 3.7: a
+ * Herald set his power off, a card killed him, and the Herald summoned after him
+ * took his name — and with it his "already served this turn", so the new one
+ * could do nothing (review 3.7, N7). The camp's own lists are therefore read as
+ * well: who has walked, who may walk again, who arrived this turn, who is paying
+ * for a square, and who has set a power off.
+ *
+ * What is left is a name no line of this match holds any more — and that one
+ * comes back into use, with nothing wrong about it.
  */
 function freshId(card: Card, match: Match): string {
+  const camps = SIDES.flatMap((side) => {
+    const camp = match.sides[side];
+    return [
+      ...camp.movedThisTurn,
+      ...camp.mayWalkAgain,
+      ...camp.usedPowerThisTurn,
+      ...camp.inert,
+      ...camp.paying.map((one) => one.id),
+    ];
+  });
   const taken = new Set([
     ...match.board.units().map((unit) => unit.id),
     ...match.modifiers.map((one) => one.on.unit).filter((id): id is string => id !== undefined),
+    ...camps,
   ]);
 
   let n = 1;
@@ -527,4 +595,60 @@ function terrainOf(ground: Ground, side: Side): Terrain {
     ...properties,
     blocksMovement: ground.blocksMovement === BLOCKS_EVERYBODY ? BLOCKS_EVERYBODY : BLOCKS_NOBODY,
   };
+}
+
+/**
+ * Setting off the power of a piece already on the board (3.7).
+ *
+ * A card is played from the hand, paid for, and leaves the hand. A **power** is
+ * none of that: the piece has been standing there for five turns, the player
+ * points at it, and it acts. What it costs is **nothing** — no crystal, no
+ * activation — and what bounds it is **once a turn**, one line per piece on the
+ * camp, emptied when the turn begins like those that say who has walked.
+ *
+ * Everything after the choices is the same machinery as a card's: the effects
+ * are applied in order, each one reading the match the one before it left, and
+ * an effect that cannot take the choice it was handed refuses without changing
+ * anything.
+ */
+export function usePower(match: Match, action: Extract<Action, { type: typeof USE_POWER }>): Played | Refusal {
+  const camp = match.sides[action.by];
+  const board = boardInForce(match);
+
+  const unit = board.unitAt(action.from);
+  if (unit === undefined || unit.side !== action.by) return NOT_YOUR_UNIT;
+  if (frozen(match, unit.id)) return UNIT_CANNOT_ACT;
+  if (camp.usedPowerThisTurn.includes(unit.id)) return POWER_USED_THIS_TURN;
+
+  // The power is read off the CARD, not off the unit on the board: what a piece
+  // may do is printed, and the board only says where it stands. `cardCalled`
+  // finds it by the id the summoning numbered — `herald-1` was made from `herald`.
+  const card = cardOf(unit.id, match);
+  const power = card?.unit?.power;
+  if (card === undefined || power === undefined) return NO_POWER_TO_USE;
+
+  const chosen = checked(card, action.choices, match, action.by, power, action.from);
+  if (chosen === undefined) return BAD_CHOICE;
+
+  const used = withSide(match, action.by, { ...camp, usedPowerThisTurn: [...camp.usedPowerThisTurn, unit.id] });
+  const events: Event[] = [{ type: POWER_USED, side: action.by, id: unit.id }];
+
+  let after = used;
+  for (const effect of power.effects) {
+    const done = apply(effect, after, action.by, chosen, card, used.board, undefined);
+    if (typeof done === 'string') return done;
+    after = done.match;
+    events.push(...done.events);
+  }
+
+  return { match: after, events };
+}
+
+/**
+ * The card a piece was made from. A summoned unit is numbered — `herald-1` from
+ * `herald` — and a unit placed at setup keeps the name the deployment gave it,
+ * so both spellings are tried: the id itself, then the id without its number.
+ */
+function cardOf(id: string, match: Match): Card | undefined {
+  return cardCalled(id, match.cards) ?? cardCalled(id.replace(/-\d+$/, ''), match.cards);
 }

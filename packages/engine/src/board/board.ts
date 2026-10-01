@@ -221,6 +221,21 @@ export type Terrain =
 export class Board {
   private readonly unitsBySquare: ReadonlyMap<Square, Unit>;
   private readonly terrainBySquare: ReadonlyMap<Square, Terrain>;
+  /**
+   * Squares **freed**, camp by camp: that camp no longer holds them, whatever
+   * reaches them — the Confessor's power (3.7).
+   *
+   * **It is always the OTHER camp's control that is cancelled.** Holding a
+   * square means one thing: the enemy hero may not set foot there (PRD 4.1). A
+   * piece of my own never barred my own hero, so a square freed from everybody
+   * would open a door in both directions and let the enemy hero walk in.
+   *
+   * It lives only on the board `boardInForce` builds, never on the printed one,
+   * because it comes from something that lasts a turn or two and then goes. The
+   * notation does not write it for that very reason: what a card prints is
+   * written, what is lent is not.
+   */
+  private readonly freedMask: Readonly<Record<Side, SquareSet>>;
 
   /** Each mask is named after the method that hands it back. */
   private readonly occupiedMask: SquareSet;
@@ -229,9 +244,14 @@ export class Board {
   private readonly blocksSightMask: SquareSet;
   private readonly coverMask: SquareSet;
 
-  private constructor(units: ReadonlyMap<Square, Unit>, terrain: ReadonlyMap<Square, Terrain>) {
+  private constructor(
+    units: ReadonlyMap<Square, Unit>,
+    terrain: ReadonlyMap<Square, Terrain>,
+    freed: Readonly<Record<Side, SquareSet>> = { [LOWER]: SquareSet.empty(), [UPPER]: SquareSet.empty() },
+  ) {
     this.unitsBySquare = units;
     this.terrainBySquare = terrain;
+    this.freedMask = freed;
 
     const { occupied, bySide } = unitMasks(units.values());
     this.occupiedMask = occupied;
@@ -255,6 +275,21 @@ export class Board {
   terrainAt(square: Square): Terrain | undefined {
     assertSquare(square);
     return this.terrainBySquare.get(square);
+  }
+
+  /** The squares this camp does not hold any more, whatever reaches them (3.7). */
+  freed(side: Side): SquareSet {
+    return this.freedMask[side];
+  }
+
+  /**
+   * The same board, with that square freed **from that camp's control**: its
+   * pieces no longer bar the other camp's hero there.
+   */
+  withFreed(square: Square, against: Side): Board {
+    assertSquare(square);
+    const freed = { ...this.freedMask, [against]: this.freedMask[against].with(square) };
+    return new Board(this.unitsBySquare, this.terrainBySquare, freed);
   }
 
   units(): Unit[] {
@@ -351,7 +386,7 @@ export class Board {
       );
     }
 
-    return new Board(withEntry(this.unitsBySquare, unit.square, unit), this.terrainBySquare);
+    return new Board(withEntry(this.unitsBySquare, unit.square, unit), this.terrainBySquare, this.freedMask);
   }
 
   /** The hero of that camp, if one stands on the board. */
@@ -371,7 +406,7 @@ export class Board {
   withoutUnit(square: Square): Board {
     assertSquare(square);
     if (!this.unitsBySquare.has(square)) return this;
-    return new Board(withoutEntry(this.unitsBySquare, square), this.terrainBySquare);
+    return new Board(withoutEntry(this.unitsBySquare, square), this.terrainBySquare, this.freedMask);
   }
 
   /**
@@ -418,13 +453,13 @@ export class Board {
       );
     }
 
-    return new Board(this.unitsBySquare, withEntry(this.terrainBySquare, square, terrain));
+    return new Board(this.unitsBySquare, withEntry(this.terrainBySquare, square, terrain), this.freedMask);
   }
 
   withoutTerrain(square: Square): Board {
     assertSquare(square);
     if (!this.terrainBySquare.has(square)) return this;
-    return new Board(this.unitsBySquare, withoutEntry(this.terrainBySquare, square));
+    return new Board(this.unitsBySquare, withoutEntry(this.terrainBySquare, square), this.freedMask);
   }
 }
 

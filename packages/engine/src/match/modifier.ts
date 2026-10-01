@@ -45,6 +45,17 @@ export type Modifier = {
    * hand-overs would destroy a permanent part of the board, in silence.
    */
   readonly restores?: Terrain;
+  /**
+   * The camp whose control is cancelled on that square — only `freed` ever
+   * carries this (3.7).
+   *
+   * Controlling a square means one thing and one thing only: **the enemy hero
+   * may not set foot there** (PRD 4.1). A piece of my own never barred my own
+   * hero, so freeing a square can only ever be freeing it from the OTHER camp.
+   * Written down, because a square freed from everybody would open a door in
+   * both directions — the enemy hero could walk in (review 3.7, M6).
+   */
+  readonly against?: Side;
 };
 
 /** The modifiers written on that unit, by its id. */

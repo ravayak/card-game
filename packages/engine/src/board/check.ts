@@ -36,7 +36,11 @@ export function controlOfSide(side: Side, board: Board): SquareSet {
     if (unit.side === side) held = held.union(controlOf(unit, board));
   }
 
-  return held;
+  // A freed square is one this camp does not hold any more, whatever reaches it
+  // — the Confessor's power (3.7). It is taken off **here**, in the one place a
+  // camp's control is gathered, so the hero's step, his escape squares, the
+  // check and the mate all see it without one of them having to know the card.
+  return held.minus(board.freed(side));
 }
 
 /** Whether the square the hero stands on is held by the other camp. */

@@ -137,10 +137,10 @@ Chaque carte de cour touche **une seule** des six ressources du jeu : les crista
 | Carte · `id` | Ressource | Dépl. | Effet | Coût |
 |---|---|---|---|---|
 | **Fou du Roi** `jester` | cristaux | **1** | +1 cristal à chaque tour où le héros ne s'est pas déplacé. **Les deux cristaux du tour prennent la même couleur** *(ACTÉ le 2026-09-27 — PRD §8.1 : une consécration par tour, jamais deux)*. **Tout déplacement compte, subi comme voulu** *(ACTÉ le 2026-09-27)* : marcher, mais aussi être poussé, téléporté ou échangé de place par une carte — la tienne ou celle d'en face. Ce qui est regardé est **tout ce qui s'est passé depuis le début de ton tour précédent**, ton tour et celui d'en face : l'adversaire peut donc te couper ce cristal en te poussant. La première prise de main de la partie compte comme un tour sans déplacement | **2** |
-| **Chambellan** `chamberlain` | cartes | **1** | **Une fois par tour, gratuitement : tu peux refuser la carte que tu viens de piocher.** Elle repart **sous** le paquet et tu en pioches une autre *(réécrit le 2026-09-26 : le texte disait « regarde le dessus de ton deck, garde-la ou enterre-la », deux mots obscurs et un clic à aller chercher ; l'écran te posera la question au moment de la pioche)* | **2** |
-| **Confesseur** `confessor` | contrôle *(défensif)* | **1** | Chaque tour, **annule le contrôle ennemi sur une case adjacente** de son choix | **3** |
+| **Chambellan** `chamberlain` | cartes | **1** | **Une fois par tour, gratuitement : tu peux refuser la carte que tu viens de piocher.** Elle est **retirée**, et tu en pioches une autre à la place — ta main garde sa taille, et tu as creusé ton paquet d'une carte. **Le tour s'arrête à la pioche** pour te poser la question *(ACTÉ le 2026-09-29 : la carte refusée était « remise sous le paquet », elle est maintenant retirée)* | **2** |
+| **Confesseur** `confessor` | contrôle *(défensif)* | **1** | Une fois par tour, **annule le contrôle ennemi sur une case voisine** de son choix : son héros peut de nouveau y aller, et il y est tranquille. Ça tient **jusqu'à la fin du tour d'en face**, parce que c'est là que le mat se lit. **Le contrôle ami n'est pas touché** — il n'a jamais barré son propre héros —, donc le héros adverse ne peut toujours pas y entrer *(ACTÉ le 2026-09-30)* | **3** |
 | **Banneret** `banneret` | mobilité *(aura)* | **1** | Les unités amies adjacentes gagnent **+1 déplacement** | **3** |
-| **Héraut** `herald` | activations | **1** | Une fois par tour, **offre une activation** à une unité amie adjacente — elle peut agir même si elle a déjà marché | **4** |
+| **Héraut** `herald` | activations | **1** | Une fois par tour, **offre une activation** à une unité amie voisine — elle peut agir même si elle a déjà marché. **C'est le joueur qui désigne laquelle** ; le Héraut ne peut pas se servir lui-même *(ACTÉ le 2026-09-30 : une case n'est pas sa propre voisine)* | **4** |
 | **Cavalier** `rider` | mobilité | **3** | **Se déplace de 3 cases en ligne droite, dans une direction**, et **saute par-dessus ce qui se trouve en chemin** — un corps, un sol muré. Mêlée large à l'arrivée *(ACTÉ le 2026-09-27)* | **4** |
 | **Reine** `queen` | contrôle *(offensif)* | **1** | ⛔ **effet invalidé le 2026-09-26 — à refaire.** Elle disait : *8 directions, portée 3, 24 cases contrôlées, elle ne tue pas*. Une pièce qui ne tue pas n'a pas paru jouable à l'usage ; un nouveau pouvoir est à trouver | **7** |
 
@@ -166,6 +166,12 @@ Là où elle se tient, le roi adverse ne s'approche pas. Mais **elle contrôle d
 
 Ses contres : chaque rayon se bloque avec **un seul corps** ; elle ne tue rien ; n'importe quelle mêlée la tue en un coup. À **7 cristaux sur les 18** du stock, l'acheter, c'est **construire toute son armée autour d'elle** — il reste 11 cristaux, soit quatre corps et rien d'autre. C'est un choix stratégique entier.
 
+> ### Les trois pouvoirs se déclenchent gratuitement, une fois par tour — ACTÉ le 2026-09-30
+>
+> Le Héraut, le Chambellan et le Confesseur ne coûtent **ni cristal ni activation** quand on les déclenche : ce qui les borne est **une fois par tour**, et ça compte par **pièce** — deux Hérauts donnent deux actions.
+>
+> **Une pièce qui vient d'arriver peut s'en servir tout de suite.** L'inertie interdit de marcher et de frapper le tour où l'on arrive, pas d'agir. Une carte qui devra attendre le dira sur sa carte ; aucune des trois n'en a besoin.
+
 > ### La cour avance d'une case, et ne tient aucune case — ACTÉ le 2026-09-29
 >
 > Le document ne l'écrivait nulle part, et la story 3.6 en avait besoin pour écrire les cartes. Toutes les cartes de cour **avancent d'une case par tour** et **ne contrôlent aucune case**, à la seule exception du **Cavalier**, dont la règle était déjà écrite : 3 cases en ligne droite, et mêlée large à l'arrivée.
@@ -176,7 +182,7 @@ Ses contres : chaque rayon se bloque avec **un seul corps** ; elle ne tue rien ;
 
 - Le **Fou du Roi** mord dans le cœur du jeu : être traqué coûte aussi son économie. Le joueur acculé perd du terrain *et* des cristaux — l'écart se creuse au lieu de se combler, donc les parties se décident.
 - Le **Héraut** est la carte la plus dangereuse du set, et il l'est devenu bien davantage le 2026-09-26 : avec **une seule activation par tour**, il ne donne plus la moitié d'un tour de plus, il **double le tour**. Son prix est passé de 3 à **4 cristaux** ce jour-là, et il reste le premier à surveiller. Cher, et contraint d'être **adjacent** à l'unité qu'il commande, donc de voyager au front sans défense. **À surveiller en priorité dès les premières vraies parties.**
-- Le **Confesseur** n'est **pas un bouclier** : il ne rend pas le héros résistant, il lui **rend une case où aller**. Rappel du principe (PRD §6.4) : *on ne protège jamais le héros, on lui ouvre de l'espace.* Il est le seul anti-mat des cartes communes. Sans lui, seules les classes à téléportation seraient viables face à un adversaire qui sait fermer les cases.
+- Le **Confesseur** n'est **pas un bouclier** : il ne rend pas le héros résistant, il lui **rend une case où aller**. Sur cette case-là, et pendant deux prises de main seulement, le héros n'est pas en échec — c'est tout l'intérêt de la carte, une case n'étant une sortie que si l'on peut y rester. Partout ailleurs il reste aussi fragile qu'avant, et le héros adverse peut toujours le tuer au contact. Rappel du principe (PRD §6.4) : *on ne protège jamais le héros, on lui ouvre de l'espace.* Il est le seul anti-mat des cartes communes. Sans lui, seules les classes à téléportation seraient viables face à un adversaire qui sait fermer les cases.
 - **Écarté :** l'idée d'une carte « information » (révéler la main adverse). Dans un jeu où toute la menace est visible sur le plateau, elle n'a presque aucune valeur.
 
 **Principe transversal issu de cette famille :**

@@ -190,6 +190,17 @@ const REACHABLE: readonly Reachable[] = [
     reach: playing('f4'),
   },
   {
+    where: 'target.ts — a spell whose choice counts from a piece, where there is none',
+    card: {
+      id: 'from-nowhere',
+      cost: { [GENERIC]: 1 },
+      spell: { choices: [{ what: 'unit', from: 'self', range: 1 }], effects: [{ does: 'kill', what: 0 }] },
+    },
+    is: 'wrongType',
+    says: 'a choice counts from the piece',
+    reach: playing('f4'),
+  },
+  {
     where: 'setup.ts — a card bought whose range is past what the rules allow',
     card: { id: 'tower', cost: { [GENERIC]: 1 }, unit: { coverage: { shape: 'cross', range: 9 } } },
     is: 'rangeTooFar',
@@ -216,17 +227,37 @@ describe.each(REACHABLE)('$where', ({ card, is, says, reach }) => {
  * order, carrying what each one changed. Nothing does, and it is written here
  * rather than left to be found.
  */
-const NOT_CAUGHT: readonly string[] = ['nothing stands on'];
+const NOT_CAUGHT: readonly string[] = [
+  'nothing stands on',
+  // A board with no hero is not a card written wrong: `newMatch` refuses such a
+  // board long before a card is played, and no card can take a hero off — only
+  // another hero kills one, and the match ends there (PRD 4.3).
+  'has no hero: mark one unit with',
+];
 
 /**
- * The fixed halves of every `throw new Error(...)` of `spell.ts`: the template
- * cut wherever a value is inserted, longest piece kept — the same reading as
+ * The two files that resolve what a card asks for, and therefore the two whose
+ * every sentence a card can reach: `spell.ts` applies the effects, `target.ts`
+ * works out what may be clicked.
+ *
+ * `target.ts` was added at 3.7 and it is the point of this reading: the story
+ * put a ninth sentence there — `a choice counts from the piece` — and this file
+ * stayed green, because it read one file and one kind of error (review 3.7, N1).
+ */
+const RESOLVING = ['packages/engine/src/match/spell.ts', 'packages/engine/src/cards/target.ts'];
+
+/**
+ * The fixed halves of every error thrown by those files: the template cut
+ * wherever a value is inserted, longest piece kept — the same reading as
  * `scripts/documented-errors.test.ts`, written for the same reason.
+ *
+ * **Both kinds of error**, `Error` and `RangeError`: what breaks a match is what
+ * is thrown, not what it is called.
  */
 const sentencesOfSpell = (): string[] => {
-  const source = readFileSync('packages/engine/src/match/spell.ts', 'utf8');
+  const source = RESOLVING.map((file) => readFileSync(file, 'utf8')).join('\n');
   const longest: string[] = [];
-  for (const thrown of source.matchAll(/throw new Error\(\s*([\s\S]*?)\);/g)) {
+  for (const thrown of source.matchAll(/throw new (?:Range)?Error\(\s*([\s\S]*?)\);/g)) {
     const pieces = (thrown[1] ?? '')
       .replace(/\$\{[^}]*\}/g, '\u0000')
       .split('\u0000')
@@ -238,7 +269,7 @@ const sentencesOfSpell = (): string[] => {
   return longest;
 };
 
-describe('every sentence `spell.ts` can throw', () => {
+describe('every sentence the engine can throw over a card', () => {
   it('is more than none — the reading itself has to work', () => {
     // A regex matching nothing would make the test below pass over an empty
     // list, and the guard would be worth nothing.

@@ -538,6 +538,16 @@ describe('the reach view', () => {
 describe('the play view', () => {
   const FRESH = 'e1:king@lower/move-1/hero e8:queen@upper/move-1/hero';
 
+  it('sets a power off: `usePower:<square>[:<square>…]` (3.7)', () => {
+    // The Herald of `packages/cards` is not one of the command's own cards, so a
+    // made-up one stands in: what matters is that the command reads the action
+    // and the engine answers it.
+    const position = `${FRESH} c2:herald@lower/move-1 c1:pike@lower/cross:1/move-2`;
+    const told = draw('play', ['lower', 'consecrate:white,usePower:c2:c1', position]);
+
+    expect(told).toContain('lower sets off the power of herald');
+  });
+
   it('turns a shooter: `face:<square>:<direction>` (3.6)', () => {
     const position = `${FRESH} h2:archer@lower/ray:4:e`;
     const told = draw('play', ['lower', 'consecrate:white,face:h2:n', position]);
@@ -731,7 +741,7 @@ describe('the play view', () => {
 
   it('refuses an action the command does not know — before the engine sees it', () => {
     expect(() => draw('play', ['lower', 'dance', FRESH])).toThrow(
-      'unknown action: dance (expected endTurn, resign, consecrate, move, attack, playCard, face, timeout)',
+      'unknown action: dance (expected endTurn, resign, consecrate, move, attack, playCard, face, usePower, keep, timeout)',
     );
     // and in the middle of a list too, before anything is played
     expect(() => draw('play', ['lower', 'consecrate:white,dance', FRESH])).toThrow('unknown action: dance');
@@ -928,3 +938,65 @@ const RIDER_REACH = [
   '  .  no — the square is empty',
   '  ⊙  the square you asked about',
 ].join('\n');
+
+describe('a whole turn through the Chamberlain’s wait (3.7)', () => {
+  /**
+   * The test the story asked for twice and the first pass did not write — and it
+   * is the one that would have found the two blockers of the review: a power set
+   * off on a free turn stopping the turn, and the Chamberlain throwing a card
+   * nobody had drawn (review 3.7, M4).
+   */
+  const HEROES = 'e1:king@lower/move-1/hero e8:queen@upper/move-1/hero';
+
+  const POSITION = `${HEROES} c2:chamberlain@lower/move-1 c1:pike@lower/cross:1/move-2`;
+
+  it('stops at the draw, and the output says why', () => {
+    // The colour is given, the card is drawn — and there the turn stops. The
+    // state printed after shows it: a reader must not think the match died.
+    const told = draw('play', ['lower', 'consecrate:white', POSITION]);
+
+    expect(told).toContain('lower draws bolt');
+    expect(told).toContain('the Chamberlain is waiting');
+  });
+
+  it('goes on once he has answered, all the way to the hand-over', () => {
+    const told = draw('play', ['lower', 'consecrate:white,usePower:c2,move:c1:b1,endTurn', POSITION]);
+
+    expect(told).toContain('lower sets off the power of chamberlain');
+    expect(told).toContain('lower throws bolt away');
+    // A card is drawn to replace it, the turn is a turn again, and it is handed
+    // over: nothing is stuck anywhere along the way.
+    expect(told).toContain('lower draws card-2');
+    expect(told).toContain('lower moves pike from c1 to b1');
+    expect(told).toContain('upper to play');
+  });
+
+  it('keeping answers it too, and the turn goes on just the same', () => {
+    const told = draw('play', ['lower', 'consecrate:white,keep,move:c1:b1', POSITION]);
+
+    expect(told).toContain('lower keeps bolt');
+    expect(told).toContain('lower moves pike from c1 to b1');
+  });
+
+  it('refuses every other action while it waits — all five, one by one', () => {
+    // The command plays one list of actions at a time, so each is tried on its
+    // own: the title said five and the test played one (review 3.7, N3).
+    const others = ['move:c1:b1', 'attack:c1:d1', 'face:c1:n', 'playCard:pikeman:b2', 'endTurn'];
+
+    for (const action of others) {
+      const told = draw('play', ['lower', `consecrate:white,${action}`, POSITION]);
+      expect(told, `${action} should be turned away`).toContain('still has to answer the Chamberlain');
+    }
+  });
+
+  it('a camp without one is never stopped, and a power there does not stop it either', () => {
+    // The blocker of the review, played through the command: setting a power off
+    // on a free turn must leave the turn free.
+    const position = `${HEROES} c2:herald@lower/move-1 c1:pike@lower/cross:1/move-2`;
+    const told = draw('play', ['lower', 'consecrate:white,usePower:c2:c1,move:c1:b1', position]);
+
+    expect(told).not.toContain('the Chamberlain is waiting');
+    expect(told).toContain('lower sets off the power of herald');
+    expect(told).toContain('lower moves pike from c1 to b1');
+  });
+});

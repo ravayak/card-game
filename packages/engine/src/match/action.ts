@@ -17,6 +17,14 @@ export const CONSECRATE = 'consecrate';
 export const MOVE = 'move';
 export const ATTACK = 'attack';
 export const PLAY_CARD = 'playCard';
+export const USE_POWER = 'usePower';
+/**
+ * The other half of the Chamberlain's answer: **keep** the card just drawn, and
+ * let the turn go on (3.7). Setting his power off throws it away; this is how
+ * the player says no. It is the only action the wait accepts besides that one,
+ * and outside the wait there is nothing to keep.
+ */
+export const KEEP = 'keep';
 /**
  * Turning a shooter is **one** thing, whether a card does it or a player does:
  * the word is the card effect's word, re-exported, not a second one beside it.
@@ -26,7 +34,18 @@ export { FACE };
 // `timeout` — the clock of that camp ran out — is the reason's word (`match.ts`), used as the action's too.
 
 /** Every action the engine knows. A story that adds one adds it here. */
-export const ACTIONS = Object.freeze([END_TURN, RESIGN, CONSECRATE, MOVE, ATTACK, PLAY_CARD, FACE, TIMEOUT] as const);
+export const ACTIONS = Object.freeze([
+  END_TURN,
+  RESIGN,
+  CONSECRATE,
+  MOVE,
+  ATTACK,
+  PLAY_CARD,
+  FACE,
+  USE_POWER,
+  KEEP,
+  TIMEOUT,
+] as const);
 export type ActionType = (typeof ACTIONS)[number];
 
 /** One Escort brought along: the square it stands on, and the square it goes to. */
@@ -82,4 +101,17 @@ export type Action =
    * activation a turn, a turn spent turning is a turn spent (3.6).
    */
   | { readonly type: typeof FACE; readonly by: Side; readonly from: Square; readonly facing: Direction }
+  /**
+   * Setting off the power of a piece already on the board: which piece, and what
+   * the player clicked (3.7). It costs **no activation** — once a turn is what
+   * bounds it. `choices` is empty for a power that asks nothing, like the
+   * Chamberlain's, whose only two answers are to discard or to keep.
+   */
+  | {
+      readonly type: typeof USE_POWER;
+      readonly by: Side;
+      readonly from: Square;
+      readonly choices: readonly Square[];
+    }
+  | { readonly type: typeof KEEP; readonly by: Side }
   | { readonly type: typeof TIMEOUT; readonly by: Side };

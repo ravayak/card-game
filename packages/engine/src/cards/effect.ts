@@ -38,8 +38,14 @@ export const FACE = 'face';
  * the engine turns `turns` into a date.
  */
 export const HOLD = 'hold';
+/**
+ * The card just drawn is **thrown away** and another is drawn — the Chamberlain
+ * (3.7). It asks for no choice: there is one card to throw, the one that just
+ * arrived, and the only other answer is to keep it.
+ */
+export const DISCARD = 'discard';
 
-export const DOES = [SUMMON, GROUND, KILL, TELEPORT, PUSH, SWAP_PLACES, GIVE_ACTIVATION, FACE, HOLD] as const;
+export const DOES = [SUMMON, GROUND, KILL, TELEPORT, PUSH, SWAP_PLACES, GIVE_ACTIVATION, FACE, HOLD, DISCARD] as const;
 export type Does = (typeof DOES)[number];
 
 /** The hero of the side playing the card — the only unit an effect may name without a choice. */
@@ -62,7 +68,9 @@ export type Effect =
    * `2` "this turn and the one facing it" (settled 2026-09-26). The number is
    * printed on the card, never in the engine (ADR-04).
    */
-  | { readonly does: typeof HOLD; readonly change: Change; readonly on: number; readonly turns: number };
+  | { readonly does: typeof HOLD; readonly change: Change; readonly on: number; readonly turns: number }
+  /** It asks for nothing: there is one card to throw, the one just drawn (3.7). */
+  | { readonly does: typeof DISCARD };
 
 /**
  * What a modifier changes while it holds — the words of `hold`. They live here
@@ -77,15 +85,27 @@ export const CONTROLS_NOTHING = 'controlsNothing';
 export const CANNOT_ACT = 'cannotAct';
 /** The ground goes: the Force Wall stops walling once its turns are up. */
 export const UNGROUND = 'unground';
+/**
+ * The square is **freed**: the **other** camp does not hold it any more,
+ * whatever reaches it — the Confessor's power (3.7).
+ *
+ * Never one's own camp: holding a square means one thing, the enemy hero may not
+ * set foot there (PRD 4.1), so a piece of mine never barred my own hero and
+ * there is nothing of mine to cancel. The card's own words say it — *« annule le
+ * contrôle ennemi »*. Which camp is cancelled is on the modifier, `against`, and
+ * `controlOfSide` is where it is read.
+ */
+export const FREED = 'freed';
 
-export const CHANGES = Object.freeze([RANGE, CONTROLS_NOTHING, CANNOT_ACT, UNGROUND] as const);
+export const CHANGES = Object.freeze([RANGE, CONTROLS_NOTHING, CANNOT_ACT, UNGROUND, FREED] as const);
 export type ChangeType = (typeof CHANGES)[number];
 
 export type Change =
   | { readonly does: typeof RANGE; readonly by: number }
   | { readonly does: typeof CONTROLS_NOTHING }
   | { readonly does: typeof CANNOT_ACT }
-  | { readonly does: typeof UNGROUND };
+  | { readonly does: typeof UNGROUND }
+  | { readonly does: typeof FREED };
 
 /**
  * The terrain a card puts down, as printed. Whom it bars is said with the

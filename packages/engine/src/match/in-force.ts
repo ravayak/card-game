@@ -18,7 +18,7 @@
  */
 import { type Board, MOTIONLESS, type Side, type Unit, neighbors } from '../board';
 import { HAND_OVERS_IN_A_TURN, type Match, NEVER_MOVED, handOversTaken } from './match';
-import { CANNOT_ACT, CONTROLS_NOTHING, RANGE } from '../cards';
+import { CANNOT_ACT, CONTROLS_NOTHING, FREED, RANGE } from '../cards';
 import { type Modifier, carries, modifiersOn } from './modifier';
 
 /**
@@ -107,6 +107,18 @@ export function boardInForce(match: Match): Board {
     const walked = match.sides[unit.side].movedThisTurn.includes(unit.id);
     const changed = inForce(unit, match.board, match.modifiers, walked);
     if (changed !== unit) board = board.withoutUnit(unit.square).withUnit(changed);
+  }
+
+  // A freed square is the one change written on a **square** that this board
+  // carries: the camp named by `against` does not hold it any more, and
+  // `controlOfSide` takes it off there (3.7). Folded here so the hero's step, his
+  // escape squares, the check and the mate all see it without one of them having
+  // to know the Confessor exists.
+  for (const one of match.modifiers) {
+    const square = one.on.square;
+    if (one.change.does === FREED && square !== undefined && one.against !== undefined) {
+      board = board.withFreed(square, one.against);
+    }
   }
 
   // `UNGROUND` is not read here on purpose: while the modifier holds, the ground

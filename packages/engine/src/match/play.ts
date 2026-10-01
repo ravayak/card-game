@@ -11,12 +11,15 @@
  * read when something looks wrong.
  */
 import { SIDES, type Side, opposing } from '../board';
-import { type Action, ATTACK, CONSECRATE, END_TURN, FACE, MOVE, PLAY_CARD, RESIGN } from './action';
+import { type Action, ATTACK, CONSECRATE, END_TURN, FACE, KEEP, MOVE, PLAY_CARD, RESIGN, USE_POWER } from './action';
 import { attack, face, move } from './activation';
 import { endOfTurn, fullTurnCompleted, modifiersLetGo } from './end-of-turn';
 import { crystalsGained } from './in-force';
 import {
   AWAITING_CONSECRATION,
+  AWAITING_DISCARD,
+  KEPT,
+  NOTHING_TO_KEEP,
   CONSECRATED,
   type Event,
   MATCH_IS_OVER,
@@ -33,9 +36,9 @@ import {
   UNKNOWN_COLOR,
   UNKNOWN_SIDE,
 } from './event';
-import { CONSECRATING, type Match, RESIGNATION, TIMEOUT } from './match';
-import { playCard } from './spell';
-import { type Played, beginTurn, finishTurnStart, withSide } from './turn';
+import { CONSECRATING, DISCARDING, FREE, type Match, RESIGNATION, TIMEOUT } from './match';
+import { playCard, usePower } from './spell';
+import { type Played, beginTurn, chamberlains, finishTurnStart, withSide } from './turn';
 
 export function play(match: Match, action: Action): Played {
   if (match.over !== undefined) return refused(match, action, MATCH_IS_OVER);
@@ -51,6 +54,7 @@ export function play(match: Match, action: Action): Played {
       // A turn is not over until its colour is chosen: choosing at the end,
       // knowing what one needed, is what "for good" forbids.
       if (match.phase === CONSECRATING) return refused(match, action, AWAITING_CONSECRATION);
+      if (match.phase === DISCARDING) return refused(match, action, AWAITING_DISCARD);
 
       // The position is read before the move is handed over: the sanction, the
       // mate, the cornered hero (end-of-turn.ts). A match that ends here does
@@ -141,6 +145,7 @@ export function play(match: Match, action: Action): Played {
     case FACE: {
       if (action.by !== match.toPlay) return refused(match, action, NOT_YOUR_TURN);
       if (match.phase === CONSECRATING) return refused(match, action, AWAITING_CONSECRATION);
+      if (match.phase === DISCARDING) return refused(match, action, AWAITING_DISCARD);
 
       // The three things an activation buys: a step, a blow, and turning a
       // shooter (3.6). Each lives in activation.ts; it answers a refusal's name
@@ -150,9 +155,57 @@ export function play(match: Match, action: Action): Played {
       return typeof bought === 'string' ? refused(match, action, bought) : bought;
     }
 
+    case USE_POWER: {
+      if (action.by !== match.toPlay) return refused(match, action, NOT_YOUR_TURN);
+      if (match.phase === CONSECRATING) return refused(match, action, AWAITING_CONSECRATION);
+
+      // While the turn is stopped, the ONLY power it accepts is the one it is
+      // waiting on: a Herald offering an activation in the middle of the wait is
+      // turned away like everything else (review 3.7, M3).
+      const asked = chamberlains(match, action.by);
+      const piece = match.board.unitAt(action.from)?.id;
+      const answering = match.phase === DISCARDING;
+      if (answering && (piece === undefined || !asked.includes(piece))) {
+        return refused(match, action, AWAITING_DISCARD);
+      }
+
+      const set = usePower(match, action);
+      if (typeof set === 'string') return refused(match, action, set);
+      // The phase is recomputed **only when this was an answer**: any other
+      // power, played on a free turn, must not stop the turn (review 3.7, B2).
+      // Another Chamberlain may still be waiting, and the wait closes when the
+      // last of them has answered.
+      return { match: answering ? asking(set.match, action.by) : set.match, events: set.events };
+    }
+
+    case KEEP: {
+      if (action.by !== match.toPlay) return refused(match, action, NOT_YOUR_TURN);
+      // Keeping only means something while somebody is asking.
+      if (match.phase !== DISCARDING) return refused(match, action, NOTHING_TO_KEEP);
+
+      // The card stays, and the Chamberlain who asked has answered: his power is
+      // spent for the turn, exactly as if he had thrown it.
+      // Both are there whenever the wait is open — it only opens on a draw, and
+      // for a Chamberlain that has not answered. Said rather than cast away: an
+      // event that lies about its own type goes all the way to the screen, and a
+      // name that is `undefined` would leave the wait open for good (review 3.7).
+      const camp = match.sides[action.by];
+      const [asked] = chamberlains(match, action.by);
+      const kept = camp.hand[camp.hand.length - 1];
+      if (asked === undefined || kept === undefined) return refused(match, action, NOTHING_TO_KEEP);
+
+      const answered = withSide(match, action.by, {
+        ...camp,
+        usedPowerThisTurn: [...camp.usedPowerThisTurn, asked],
+      });
+
+      return { match: asking(answered, action.by), events: [{ type: KEPT, side: action.by, card: kept }] };
+    }
+
     case PLAY_CARD: {
       if (action.by !== match.toPlay) return refused(match, action, NOT_YOUR_TURN);
       if (match.phase === CONSECRATING) return refused(match, action, AWAITING_CONSECRATION);
+      if (match.phase === DISCARDING) return refused(match, action, AWAITING_DISCARD);
 
       // Same shape as an activation: spell.ts answers a refusal's name or the
       // match after. A card costs crystals and no activation (PRD 8.1).
@@ -163,6 +216,15 @@ export function play(match: Match, action: Action): Played {
     default:
       return refused(match, action, UNKNOWN_ACTION);
   }
+}
+
+/**
+ * The turn stops while a Chamberlain has not answered, and starts again when the
+ * last one has (3.7). The same rule is read at the draw and after each answer,
+ * so two Chamberlains ask twice and a camp with none is never stopped.
+ */
+function asking(match: Match, side: Side): Match {
+  return { ...match, phase: chamberlains(match, side).length > 0 ? DISCARDING : FREE };
 }
 
 /** The same match back — not a copy, the same one — and a single event. */

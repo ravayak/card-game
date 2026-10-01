@@ -78,7 +78,7 @@ const messageFragmentsOfTheViews = (): string[] => {
 };
 
 /** How many rows the document carries. Written down so one cannot vanish. */
-const ROWS_WRITTEN_DOWN = 53; // 53 since 3.6: turning a shooter takes a square and a direction, and no more
+const ROWS_WRITTEN_DOWN = 54; // 54 since 3.7: setting a power off takes the square of a piece
 
 describe(`every error message written in ${DOC}`, () => {
   const rows = documentedErrors();

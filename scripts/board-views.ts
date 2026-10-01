@@ -10,6 +10,7 @@ import {
   ACTIONS,
   ATTACK,
   FACE,
+  USE_POWER,
   MOVE,
   type Action,
   Board,
@@ -415,6 +416,27 @@ const DEMO_CARDS: readonly Card[] = [
       effects: [{ does: 'kill', what: 0 }],
     },
   },
+  // One piece that carries a power, to show `usePower`: once a turn and for
+  // free, it hands a friendly neighbour an action of its own (3.7).
+  {
+    id: 'herald',
+    cost: { [GENERIC]: 4 },
+    unit: {
+      speed: 1,
+      power: {
+        choices: [{ what: 'unit', whose: 'friend', from: 'self', range: 1 }],
+        effects: [{ does: 'giveActivation', to: 0, count: 1 }],
+      },
+    },
+  },
+  // One piece the engine ASKS, to show the second stop of a turn start: at the
+  // draw it stops and waits for him — throw the card that just arrived, or keep
+  // it (3.7). `usePower:<his square>` throws, `keep` keeps.
+  {
+    id: 'chamberlain',
+    cost: { [GENERIC]: 2 },
+    unit: { speed: 1, power: { choices: [], effects: [{ does: 'discard' }] } },
+  },
   // One card that lasts, to show what holds and what lets go: until the end of
   // the turn, a friendly unit reaches two squares further (3.2). One crystal,
   // like `bolt` and for the same reason: a first turn brings exactly one.
@@ -544,6 +566,15 @@ function actionOf(written: string, by: Side): Action {
         throw new Error(`${type} needs a square and a direction after colons, as in ${type}:c2:n`);
       }
       return { type, by, from: square(from), facing: direction(facing) };
+    }
+    case USE_POWER: {
+      // `usePower:c2` — the piece on c2 sets its power off; the squares that
+      // follow are what the player clicked, when the power asks for any (3.7).
+      const [from, ...squares] = parts;
+      if (from === undefined || from.length === 0) {
+        throw new Error(`${type} needs the square of a piece, as in ${type}:c2`);
+      }
+      return { type, by, from: square(from), choices: squares.map(square) };
     }
     case PLAY_CARD: {
       const [card, ...squares] = parts;

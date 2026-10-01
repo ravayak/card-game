@@ -3,8 +3,8 @@
  * text comes back, the caller prints it.
  */
 import { type Board, SIDES, type Side, opposing, renderPosition, squareName } from '../board';
-import { ATTACK, type Action, CONSECRATE, FACE, MOVE, PLAY_CARD } from './action';
-import { CANNOT_ACT, CONTROLS_NOTHING, type Change, RANGE, UNGROUND } from '../cards';
+import { ATTACK, type Action, CONSECRATE, FACE, MOVE, PLAY_CARD, USE_POWER } from './action';
+import { CANNOT_ACT, CONTROLS_NOTHING, type Change, FREED, RANGE, UNGROUND } from '../cards';
 import { type On } from './modifier';
 import {
   ACTIVATIONS_SPENT,
@@ -36,14 +36,22 @@ import {
   NOTHING_TO_CONSECRATE,
   NOT_ENOUGH_ACTIVATIONS,
   NOT_ENOUGH_CRYSTALS,
+  AWAITING_DISCARD,
   NOT_YOUR_TURN,
   NOTHING_TO_TURN,
   NO_FACING_GIVEN,
+  NO_POWER_TO_USE,
+  POWER_USED_THIS_TURN,
   UNKNOWN_FACING,
   NOT_YOUR_UNIT,
   OUT_OF_REACH,
   PAID_TOWARDS,
+  DISCARDED,
+  KEPT,
+  NOTHING_TO_DISCARD,
+  NOTHING_TO_KEEP,
   PAYMENT_LOST,
+  POWER_USED,
   PUSHED,
   REFUSED,
   RESIGNED,
@@ -66,7 +74,7 @@ import {
   UNKNOWN_COLOR,
   UNKNOWN_SIDE,
 } from './event';
-import { CHECKMATE, CONSECRATING, HERO_DIED, type Match, type Outcome, type SideState, standing, turnsWithoutAttack } from './match';
+import { CHECKMATE, CONSECRATING, DISCARDING, HERO_DIED, type Phase, type Match, type Outcome, type SideState, standing, turnsWithoutAttack } from './match';
 
 /**
  * The heading, the position, then one line per camp:
@@ -80,7 +88,7 @@ export function renderMatch(match: Match): string {
   const quiet = turnsWithoutAttack(match);
   const heading =
     match.over === undefined
-      ? `turn ${match.turn} — ${match.toPlay} to play${match.phase === CONSECRATING ? ', consecrating' : ''}${
+      ? `turn ${match.turn} — ${match.toPlay} to play${waitingFor(match.phase)}${
           quiet === 0 ? '' : ` · ${quiet} turn${quiet === 1 ? '' : 's'} without an attack`
         }`
       : `over — ${outcomeWords(match.over)}`;
@@ -201,6 +209,12 @@ function renderEvent(event: Event): string {
       return `${event.side} offers ${event.id} an activation — ${event.left} left`;
     case FACED:
       return `${event.side} turns ${event.id} to face ${event.facing}`;
+    case POWER_USED:
+      return `${event.side} sets off the power of ${event.id}`;
+    case DISCARDED:
+      return `${event.side} throws ${event.card} away`;
+    case KEPT:
+      return `${event.side} keeps ${event.card}`;
     case PAID_TOWARDS:
       return `${event.id} puts ${event.paid} of ${event.needed} activations towards ${squareName(event.to)} — it does not move yet`;
     case PAYMENT_LOST:
@@ -223,7 +237,20 @@ function wordsFor(change: Change): string {
       return 'no action at all';
     case UNGROUND:
       return 'ground that goes';
+    case FREED:
+      return 'a square freed — the other camp does not hold it any more';
   }
+}
+
+/**
+ * What the turn is stopped on, if it is stopped: a colour owed, or a Chamberlain
+ * waiting for his answer (3.7). A turn that shows nothing is a turn that plays —
+ * whoever reads the output has to be able to tell why nothing goes through.
+ */
+function waitingFor(phase: Phase): string {
+  if (phase === CONSECRATING) return ', consecrating';
+  if (phase === DISCARDING) return ', the Chamberlain is waiting';
+  return '';
 }
 
 /** What a modifier is written on: a unit, a square or a camp. */
@@ -282,6 +309,16 @@ function reasonFor(refusal: Refusal, action: Action): string {
       return 'not one of the eight directions';
     case NO_FACING_GIVEN:
       return 'say which way it looks: that card puts down a shooter';
+    case NO_POWER_TO_USE:
+      return 'that piece has no power to set off';
+    case POWER_USED_THIS_TURN:
+      return 'that piece has already used its power this turn';
+    case AWAITING_DISCARD:
+      return `${action.by} still has to answer the Chamberlain`;
+    case NOTHING_TO_KEEP:
+      return 'nothing to keep: nobody is asking';
+    case NOTHING_TO_DISCARD:
+      return 'nothing to throw away: nobody is asking';
   }
 }
 
@@ -299,6 +336,8 @@ function describe(action: Action): string {
       return `${action.type} ${action.card}${action.choices.map((square) => ` ${squareName(square)}`).join('')}${action.facing === undefined ? '' : ` ${action.facing}`} by ${action.by}`;
     case FACE:
       return `${action.type} ${squareName(action.from)} ${action.facing} by ${action.by}`;
+    case USE_POWER:
+      return `${action.type} ${squareName(action.from)}${action.choices.map((square) => ` ${squareName(square)}`).join('')} by ${action.by}`;
     default:
       return `${action.type} by ${action.by}`;
   }

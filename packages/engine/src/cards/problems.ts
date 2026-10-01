@@ -1,16 +1,18 @@
 /**
  * Everything wrong with a list of cards — read **before** a match, never during.
  *
- * The engine already refuses an impossible card by throwing: **eight sentences a
+ * The engine already refuses an impossible card by throwing: **nine sentences a
  * card can reach**, across `spell.ts`, `board.ts`, `target.ts` and `setup.ts`.
  * Throwing is right — a card that summons nothing is not a move to refuse, it is
  * a card that cannot exist — but **nobody should ever see one**, because an error
  * thrown mid-match goes through `play()` and kills the match. This is where such
  * a card is stopped instead.
  *
- * **Seven of the eight are caught here; the eighth is declared, not hidden.** The
+ * **Eight of the nine are caught here; the ninth is declared, not hidden.** The
  * list, each sentence played for real against the card that reaches it, is
- * `match/caught-first.test.ts` — which also turns red the day a ninth appears.
+ * `match/caught-first.test.ts` — which reads the source of the two files that
+ * resolve a card, `spell.ts` and `target.ts`, so a sentence added to either turns
+ * it red. It did not, at 3.7, because it read one file: that is mended.
  *
  * There were nine until story 3.6: a card that summoned a shooter used to be
  * impossible, because nothing asked the player which way it looked. Now the
@@ -46,7 +48,9 @@ import {
   type Change,
   CHANGES,
   CONTROLS_NOTHING,
+  DISCARD,
   DOES,
+  FREED,
   type Effect,
   type Ground,
   type Spell,
@@ -63,7 +67,7 @@ import {
   TELEPORT,
   UNGROUND,
 } from './effect';
-import { EMPTY, FROM_HERO, MUSTS, ROLES, SQUARE, type Target, UNIT, WHATS, WHOSES } from './target';
+import { EMPTY, FROM_HERO, FROM_SELF, MUSTS, ROLES, SQUARE, type Target, UNIT, WHATS, WHOSES } from './target';
 
 /**
  * What is wrong, as a word. The list is closed, like `Refusal` is, and a test
@@ -163,6 +167,7 @@ const UNIT_KEYS = keysListed<UnitTemplate>({
   followsHero: true,
   letsHeroThrough: true,
   gives: true,
+  power: true,
 });
 const COVERAGE_KEYS = keysListed<Omit<Coverage, 'facing'>>({ shape: true, range: true });
 const SPELL_KEYS = keysListed<Spell>({ choices: true, effects: true });
@@ -189,6 +194,7 @@ const SWAP_KEYS = keysListed<Doing<typeof SWAP_PLACES>>({ does: true, a: true, b
 const GIVE_KEYS = keysListed<Doing<typeof GIVE_ACTIVATION>>({ does: true, to: true, count: true });
 const FACE_KEYS = keysListed<Doing<typeof FACE>>({ does: true, who: true, facing: true });
 const HOLD_KEYS = keysListed<Doing<typeof HOLD>>({ does: true, change: true, on: true, turns: true });
+const DISCARD_KEYS = keysListed<Doing<typeof DISCARD>>({ does: true });
 const RANGE_CHANGE_KEYS = keysListed<Extract<Change, { does: typeof RANGE }>>({ does: true, by: true });
 /** Every other change says what it does, and nothing more. */
 const JUST_DOES = keysListed<Extract<Change, { does: typeof CONTROLS_NOTHING }>>({ does: true });
@@ -246,7 +252,7 @@ export function problemsWith(cards: unknown, rules: CardRules): readonly CardPro
 
     found.push(...keysOf(id, one, CARD_KEYS));
     found.push(...costOf(id, one.cost, rules));
-    if (one.unit !== undefined) found.push(...unitOf(id, one.unit, rules));
+    if (one.unit !== undefined) found.push(...unitOf(id, one.unit, rules, one as Partial<Card>));
     if (one.spell !== undefined) found.push(...spellOf(id, one.spell, one as Partial<Card>));
     if (one.unit === undefined && one.spell === undefined) {
       found.push({ card: id, is: DOES_NOTHING, says: 'neither prints a unit nor does anything' });
@@ -290,7 +296,7 @@ function costOf(id: CardId, cost: unknown, rules: CardRules): CardProblem[] {
 }
 
 /** The unit a card prints — what the board will have to hold. */
-function unitOf(id: CardId, unit: unknown, rules: CardRules): CardProblem[] {
+function unitOf(id: CardId, unit: unknown, rules: CardRules, card: Partial<Card>): CardProblem[] {
   if (!isObject(unit)) return [{ card: id, is: WRONG_TYPE, says: 'its unit is not an object' }];
 
   const found = keysOf(id, unit, UNIT_KEYS);
@@ -323,6 +329,10 @@ function unitOf(id: CardId, unit: unknown, rules: CardRules): CardProblem[] {
   }
 
   if (unit.coverage !== undefined) found.push(...coverageOf(id, unit.coverage, rules));
+  // A power has a spell's shape, so it is read as one — the same keys, the same
+  // effects, the same choices (3.7). What differs is who sets it off, and that
+  // is not the validator's business.
+  if (unit.power !== undefined) found.push(...spellOf(id, unit.power, card, true));
   return found;
 }
 
@@ -358,7 +368,7 @@ function coverageOf(id: CardId, coverage: unknown, rules: CardRules): CardProble
 }
 
 /** The choices a spell asks for, then the effects it applies, in order. */
-function spellOf(id: CardId, spell: unknown, card: Partial<Card>): CardProblem[] {
+function spellOf(id: CardId, spell: unknown, card: Partial<Card>, power = false): CardProblem[] {
   if (!isObject(spell)) return [{ card: id, is: WRONG_TYPE, says: 'its spell is not an object' }];
 
   const found = keysOf(id, spell, SPELL_KEYS);
@@ -367,18 +377,18 @@ function spellOf(id: CardId, spell: unknown, card: Partial<Card>): CardProblem[]
 
   if (spell.choices === undefined) found.push({ card: id, is: MISSING_KEY, says: 'its spell has no choices' });
   else if (choices === undefined) found.push({ card: id, is: WRONG_TYPE, says: 'its choices are not a list' });
-  else for (const [at, choice] of choices.entries()) found.push(...choiceOf(id, choice, at));
+  else for (const [at, choice] of choices.entries()) found.push(...choiceOf(id, choice, at, power));
 
   if (spell.effects === undefined) found.push({ card: id, is: MISSING_KEY, says: 'its spell has no effects' });
   else if (effects === undefined) found.push({ card: id, is: WRONG_TYPE, says: 'its effects are not a list' });
   else if (effects.length === 0) found.push({ card: id, is: DOES_NOTHING, says: 'its spell does nothing' });
-  else for (const effect of effects) found.push(...effectOf(id, effect, choices ?? [], card));
+  else for (const effect of effects) found.push(...effectOf(id, effect, choices ?? [], card, power));
 
   return found;
 }
 
 /** One choice the player makes: what it aims at, and the conditions it sets. */
-function choiceOf(id: CardId, choice: unknown, at: number): CardProblem[] {
+function choiceOf(id: CardId, choice: unknown, at: number, power: boolean): CardProblem[] {
   if (!isObject(choice)) return [{ card: id, is: WRONG_TYPE, says: 'a choice is not an object' }];
 
   const found = keysOf(id, choice, TARGET_KEYS);
@@ -393,8 +403,14 @@ function choiceOf(id: CardId, choice: unknown, at: number): CardProblem[] {
   if (choice.role !== undefined && !ROLES.some((known) => known === choice.role)) {
     found.push({ card: id, is: UNKNOWN_WORD, says: `no such role: ${String(choice.role)}` });
   }
-  if (choice.from !== undefined && choice.from !== FROM_HERO && !Number.isInteger(choice.from)) {
-    found.push({ card: id, is: WRONG_TYPE, says: 'a `from` is `hero` or the number of a choice' });
+  const counted = choice.from !== FROM_HERO && choice.from !== FROM_SELF && !Number.isInteger(choice.from);
+  if (choice.from !== undefined && counted) {
+    found.push({ card: id, is: WRONG_TYPE, says: 'a `from` is `hero`, `self`, or the number of a choice' });
+  } else if (choice.from === FROM_SELF && !power) {
+    // `self` is the piece whose power is being set off, and a card played from
+    // the hand has none: `target.ts` would break the match rather than answer.
+    // Only a power may count from itself (review 3.7, B1).
+    found.push({ card: id, is: WRONG_TYPE, says: 'only a power counts from `self`: a spell has no piece to count from' });
   } else if (typeof choice.from === 'number' && choice.from >= at) {
     // A choice counts from one already made, never from itself nor from a later
     // one — the engine throws over that, and the card is what is wrong.
@@ -434,7 +450,7 @@ function choiceOf(id: CardId, choice: unknown, at: number): CardProblem[] {
  * validator at all, and that is the exact fault of SabberStone's own switch
  * (study of 2026-09-28).
  */
-function effectOf(id: CardId, effect: unknown, choices: readonly unknown[], card: Partial<Card>): CardProblem[] {
+function effectOf(id: CardId, effect: unknown, choices: readonly unknown[], card: Partial<Card>, power: boolean): CardProblem[] {
   if (!isObject(effect)) return [{ card: id, is: WRONG_TYPE, says: 'an effect is not an object' }];
   if (effect.does === undefined) return [{ card: id, is: MISSING_KEY, says: 'an effect says no `does`' }];
   if (!DOES.some((known) => known === effect.does)) {
@@ -542,6 +558,18 @@ function effectOf(id: CardId, effect: unknown, choices: readonly unknown[], card
         found.push({ card: id, is: UNKNOWN_WORD, says: `no such facing: ${String(effect.facing)}` });
       }
       return found;
+    case DISCARD:
+      // It asks for nothing and names nothing: there is one card to throw, the
+      // one that just arrived. Only its keys are worth a look.
+      found.push(...keysOf(id, effect, DISCARD_KEYS));
+      // And only a **power** may throw one: the engine asks the piece at the
+      // draw, and a card played from the hand is never that question. Such a
+      // spell could never do anything at all — refused during the wait, and
+      // answered `nothingToDiscard` outside it (review 3.7, N8).
+      if (!power) {
+        found.push({ card: id, is: WRONG_TYPE, says: 'only a power throws a card away: a spell is never asked' });
+      }
+      return found;
     case HOLD: {
       found.push(...keysOf(id, effect, HOLD_KEYS));
       if (!Number.isInteger(effect.turns) || (effect.turns as number) < ONE_HAND_OVER) {
@@ -562,9 +590,10 @@ function effectOf(id: CardId, effect: unknown, choices: readonly unknown[], card
         found.push({ card: id, is: UNKNOWN_WORD, says: `no such change: ${String(change)}` });
         return found;
       }
-      // Everything a change touches is a **unit** — its range, its control, its
-      // ability to act — except the one that takes ground away, which is a square.
-      aims(effect.on, change === UNGROUND ? SQUARE : UNIT, 'on');
+      // Most changes touch a **unit** — its range, its control, its ability to
+      // act. Two touch a **square**: the one that takes ground away, and the one
+      // that frees a square from the **other** camp's control (3.7).
+      aims(effect.on, change === UNGROUND || change === FREED ? SQUARE : UNIT, 'on');
       return found;
     }
   }

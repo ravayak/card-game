@@ -44,6 +44,11 @@ export type Role = (typeof ROLES)[number];
 
 /** Where the range is counted from: the player's own hero, or a choice already made. */
 export const FROM_HERO = 'hero';
+/**
+ * Counted from **the piece itself** — a power's choices, never a card's (3.7).
+ * "A friendly unit next to it" means next to the Herald, not next to the hero.
+ */
+export const FROM_SELF = 'self';
 
 /** Conditions a square must meet. */
 export const EMPTY = 'empty';
@@ -62,7 +67,7 @@ export type Target = {
    * Left out with a `range`, the range is counted from the hero all the same;
    * it is written for the cards that count from somewhere else.
    */
-  readonly from?: typeof FROM_HERO | number;
+  readonly from?: typeof FROM_HERO | typeof FROM_SELF | number;
   /** How many hero steps away at most. Left out: the whole board. */
   readonly range?: number;
   /** `true`: a clear line is needed. **Left out: obstacles are ignored.** */
@@ -87,6 +92,11 @@ export type Aiming = {
    * board is read as it stands: a card that puts something down moves nobody.
    */
   readonly leaving?: Square;
+  /**
+   * The piece whose power is being set off, when one is (3.7). A choice that
+   * says `from: 'self'` counts from here.
+   */
+  readonly self?: Square;
 };
 
 /**
@@ -96,22 +106,32 @@ export type Aiming = {
  * `hero` is the side's own hero, which the board always holds (PRD 5).
  */
 export function squaresFor(target: Target, aiming: Aiming): SquareSet {
-  const origin = originOf(target, heroSquare(aiming.board, aiming.side), aiming.chosen ?? []);
+  const origin = originOf(target, heroSquare(aiming.board, aiming.side), aiming.chosen ?? [], aiming.self);
 
   // The square the range is counted from is not set aside: the conditions
   // decide. A destination asks for `empty`, so the hero's own square falls out
   // by itself; a card that exchanges two of your units has to be able to name
   // him. One hidden rule here would cost the Permutation of the Mage.
+  //
+  // **One exception, and it is not hidden**: a choice counted from the piece
+  // itself never allows that piece. "A friendly unit next to it" is what the
+  // Herald's card says, and a square is never its own neighbour — so he cannot
+  // hand himself the action (3.7).
+  const itself = target.from === FROM_SELF ? origin : undefined;
   let allowed = SquareSet.empty();
   for (const square of allSquares()) {
     if (allows(target, aiming, origin, square)) allowed = allowed.with(square);
   }
 
-  return allowed;
+  return itself === undefined ? allowed : allowed.without(itself);
 }
 
-/** Where the range is counted from: a choice already made, or the side's own hero. */
-function originOf(target: Target, hero: Square, chosen: readonly Square[]): Square {
+/** Where the range is counted from: a choice already made, the piece itself, or the side's own hero. */
+function originOf(target: Target, hero: Square, chosen: readonly Square[], self: Square | undefined): Square {
+  if (target.from === FROM_SELF) {
+    if (self === undefined) throw new RangeError('a choice counts from the piece, and no piece is using a power');
+    return self;
+  }
   if (target.from === undefined || target.from === FROM_HERO) return hero;
 
   const earlier = chosen[target.from];

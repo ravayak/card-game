@@ -48,6 +48,16 @@ export type UnitTemplate = {
    * again every time the question is asked, never written on anybody.
    */
   readonly gives?: Unit['gives'];
+  /**
+   * What the player may set off on this piece, once a turn and for free — the
+   * Herald's activation, the Chamberlain's discard, the Confessor's freed square
+   * (3.7). Its shape is a spell's: choices the player clicks, then effects.
+   *
+   * A choice of a power counts from the **piece**, not from the hero: `from:
+   * 'self'`. And unlike a card, nothing is paid and no activation is spent —
+   * what bounds it is once a turn.
+   */
+  readonly power?: Spell;
 };
 
 /**

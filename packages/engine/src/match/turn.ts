@@ -18,10 +18,11 @@
  * nothing to consecrate, after `consecrate` otherwise.
  */
 import { type Board, LOWER, type Side, type Square, UPPER, type Unit, isInCheck, opposing } from '../board';
-import { type Card } from '../cards';
+import { type Card, DISCARD, cardCalled } from '../cards';
 import { CRYSTALS_RETURNED, CRYSTAL_GAINED, DECK_EMPTY, DREW, type Event, IN_CHECK, PAYMENT_LOST } from './event';
 import {
   CONSECRATING,
+  DISCARDING,
   FIRST_TURN,
   FREE,
   type Match,
@@ -133,11 +134,40 @@ export function finishTurnStart(match: Match, side: Side): Played {
     activations: match.rules.activationsPerTurn,
     movedThisTurn: [],
     mayWalkAgain: [],
+    usedPowerThisTurn: [],
     inert: [],
     paying: kept,
   });
 
-  return { match: { ...ready, phase: FREE }, events };
+  // The Chamberlain stops the turn here and asks: throw the card that just
+  // arrived, or keep it (3.7). Nothing else passes until he answers — exactly
+  // as nothing passes while a crystal waits for its colour. He only asks when
+  // there is something to throw, so an empty deck never opens the wait.
+  const asking = drawn.length > 0 && chamberlains(ready, side).length > 0;
+
+  return { match: { ...ready, phase: asking ? DISCARDING : FREE }, events };
+}
+
+/**
+ * The pieces of that camp whose power is the Chamberlain's — the ones that stop
+ * the turn at the draw, and the ones whose answer starts it again (3.7).
+ *
+ * Read off the CARDS, never off a name: a piece asks because its card prints a
+ * power that throws a card away, and for no other reason.
+ */
+export function chamberlains(match: Match, side: Side): readonly string[] {
+  const camp = match.sides[side];
+  return match.board
+    .units()
+    .filter((unit) => unit.side === side && !camp.usedPowerThisTurn.includes(unit.id))
+    .filter((unit) => throwsACardAway(unit.id, match))
+    .map((unit) => unit.id);
+}
+
+/** Whether the card that piece was made from prints a power that throws a card away. */
+function throwsACardAway(id: string, match: Match): boolean {
+  const card = cardCalled(id, match.cards) ?? cardCalled(id.replace(/-\d+$/, ''), match.cards);
+  return card?.unit?.power?.effects.some((effect) => effect.does === DISCARD) === true;
 }
 
 /** Whether a square is still there to be walked onto by this side. */

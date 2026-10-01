@@ -1,4 +1,16 @@
-export { ACTIONS, ATTACK, type Action, type ActionType, CONSECRATE, END_TURN, type Follow, MOVE, PLAY_CARD, RESIGN } from './action';
+export {
+  ACTIONS,
+  ATTACK,
+  type Action,
+  type ActionType,
+  CONSECRATE,
+  END_TURN,
+  type Follow,
+  MOVE,
+  PLAY_CARD,
+  RESIGN,
+  USE_POWER,
+} from './action';
 export {
   ACTIVATIONS_SPENT,
   ACTIVATION_GIVEN,

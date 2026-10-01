@@ -189,10 +189,10 @@ npm run check-cards
 
 Elle prend **un argument facultatif** : le fichier de cartes à lire. Sans argument, elle lit `packages/cards/generic.json`.
 
-Quand tout va bien, une ligne — aujourd'hui ce fichier porte **treize** cartes *(story 3.6)*. Les quatre dernières des dix-sept attendent : la **Reine**, dont le pouvoir reste à écrire, et le **Confesseur**, le **Héraut** et le **Chambellan**, qui demandent un pouvoir déclenché par le joueur *(story 3.7)* :
+Quand tout va bien, une ligne — aujourd'hui ce fichier porte **seize** cartes *(story 3.7)*. Une seule des dix-sept manque : la **Reine**, dont le pouvoir a été écarté le 2026-09-26 et reste à réécrire :
 
 ```
-check-cards — no problem in 13 cards
+check-cards — no problem in 16 cards
 ```
 
 Quand ça ne va pas, une ligne par problème, et **la commande sort en code 1** :
@@ -931,7 +931,23 @@ Il fabrique une partie **qui commence** sur cette position, lui fait jouer les a
 
 **Une partie qui commence n'est pas encore libre de jouer.** Le camp du bas ouvre, il gagne son premier cristal, et **il lui doit une couleur** avant tout le reste. C'est le début de tour du `Docs/PRD.md` §8.3 : cristaux, couleur, pioche, échec, activations — la couleur **avant** la pioche, donc à l'aveugle. D'où la première action de presque toute liste : `consecrate:<couleur>`.
 
-Huit actions existent, et c'est le moteur qui les nomme :
+**Le début de tour s'arrête à deux endroits**, et à chacun le moteur attend une réponse : rien d'autre ne passe tant qu'elle n'est pas venue.
+
+```
+les cristaux reviennent · un cristal est gagné
+        ↓
+   ⏸  on attend la couleur              →  consecrate:<couleur>
+        ↓
+la pioche
+        ↓
+   ⏸  on attend le Chambellan            →  usePower:<sa case>  pour jeter
+        ↓                                   keep                pour garder
+le moteur prévient si le héros est en échec · les activations reviennent
+```
+
+La seconde n'existe que si le camp a un **Chambellan** sur le plateau et qu'il a pioché quelque chose. Deux Chambellans font attendre deux fois.
+
+Dix actions existent, et c'est le moteur qui les nomme :
 
 | L'action | Ce qu'elle fait | Refusée quand |
 |---|---|---|
@@ -940,6 +956,8 @@ Huit actions existent, et c'est le moteur qui les nomme :
 | `attack:<de>:<cible>` | l'unité en `<de>` tue l'unité ennemie en `<cible>`, **sans bouger**, pour une activation — ou lui retire un point d'armure | pas son tour · une couleur est due · plus d'activation · pas d'unité à soi en `<de>` · rien d'ennemi en `<cible>` · hors de portée · un minion qui vise le héros |
 | `endTurn` | passe le trait à l'autre camp, dont le tour commence | pas son tour · une couleur est due |
 | `face:<case>:<direction>` | **tourne le tireur** qui est sur `<case>` : il tire désormais dans `<direction>` — une des huit, `n`, `ne`, `e`, `se`, `s`, `sw`, `w`, `nw`. Coûte **une activation**, comme un pas ; à une activation par tour, c'est donc le tour entier. Un tireur tient quatre cases sur **une** des huit lignes qui partent de sa case, et il y a huit lignes : c'est là tout son intérêt *(PRD §12)*. **Tourner n'est pas marcher** — l'unité garde son pas | pas son tour · une couleur est due · plus d'activation · pas d'unité à soi sur `<case>` · **sa forme ne lit aucune direction** *(une croix, une étoile, un corps sans portée)* · ce n'est pas une des huit directions · l'unité vient d'arriver · elle est gelée |
+| `usePower:<case>[:<case>…]` | **déclenche le pouvoir de la pièce** qui est sur `<case>` — le Héraut offre une action à un voisin, le Confesseur libère une case voisine. Les cases qui suivent sont ce que le joueur clique. **Ne coûte ni cristal ni activation** ; ce qui le borne est **une fois par tour** | pas son tour · une couleur est due · pas d'unité à soi sur `<case>` · sa carte n'imprime aucun pouvoir · elle l'a déjà déclenché ce tour-ci · elle est gelée · une case que le pouvoir n'autorise pas |
+| `keep` | **garde la carte qu'on vient de piocher** — l'autre réponse à la question du Chambellan. C'est elle qui remet le tour en marche quand on ne jette pas | personne n'attend de réponse |
 | `playCard:<carte>[:<case>…]` | **joue une carte de la main** : la carte, puis les cases qu'elle demande, dans l'ordre. Elle coûte des cristaux et **aucune activation** *(PRD §8.1)*. La commande paie pour le joueur, avec les couleurs dont il a le plus — c'est ce qu'un écran proposera en un clic | pas son tour · une couleur est due · la carte n'est pas en main · les cristaux ne suffisent pas · une case que la carte n'autorise pas |
 | `resign` | abandonne : l'autre camp gagne | jamais — n'importe quel camp, à tout moment |
 | `timeout` | **la pendule de ce camp est tombée à zéro** : l'autre camp gagne. Ce n'est pas le joueur qui la joue, c'est l'écran ou le serveur qui tient la pendule — le moteur ne compte pas le temps | jamais — à tout moment, comme `resign` |
@@ -960,7 +978,7 @@ lower spends 1 activation — 0 left
 
 La position d'après porte `h2:archer@lower/ray:4:n` : c'est la carte qui a changé de direction, rien d'autre n'a bougé.
 
-**Une carte jouée, de bout en bout.** La commande joue avec cinq créatures factices et **deux sorts**. Le premier, `bolt` — *« tue un minion ennemi à quatre cases, à travers tout »*, un cristal — est sur le dessus du deck du bas, donc dans sa main dès la première pioche :
+**Une carte jouée, de bout en bout.** La commande joue avec **sept créatures** factices et **deux sorts**. Deux des sept portent un **pouvoir** — le `herald`, que le joueur déclenche, et le `chamberlain`, à qui le moteur pose sa question à la pioche *(story 3.7)*. Le premier, `bolt` — *« tue un minion ennemi à quatre cases, à travers tout »*, un cristal — est sur le dessus du deck du bas, donc dans sa main dès la première pioche :
 
 ```bash
 npm run show-board play lower consecrate:white,playCard:bolt:d2 "e1:king@lower/move-1/hero e8:queen@upper/move-1/hero d2:orc@upper"
@@ -1244,7 +1262,7 @@ Chacun sort en **code 1**, sauf mention contraire.
 
 | Ce qu'on tape | Le message |
 |---|---|
-| `npm run show-board play lower dance "e1:king@lower/hero e8:queen@upper/hero"` | unknown action: dance (expected endTurn, resign, consecrate, move, attack, playCard, face, timeout) |
+| `npm run show-board play lower dance "e1:king@lower/hero e8:queen@upper/hero"` | unknown action: dance (expected endTurn, resign, consecrate, move, attack, playCard, face, usePower, keep, timeout) |
 | `npm run show-board play lower consecrate "e1:king@lower/hero e8:queen@upper/hero"` | consecrate needs one colour after a colon, as in consecrate:white |
 | `npm run show-board play lower endTurn:white "e1:king@lower/hero e8:queen@upper/hero"` | endTurn takes nothing after a colon |
 | `npm run show-board play lower move:e1 "e1:king@lower/hero e8:queen@upper/hero"` | move needs two squares after colons, as in move:c2:c3 |
@@ -1253,6 +1271,7 @@ Chacun sort en **code 1**, sauf mention contraire.
 | `npm run show-board play lower playCard "e1:king@lower/hero e8:queen@upper/hero"` | playCard needs a card after a colon, as in playCard:bolt:d4 |
 | `npm run show-board play lower face:c2 "e1:king@lower/hero e8:queen@upper/hero"` | face needs a square and a direction after colons, as in face:c2:n |
 | `npm run show-board play lower face:c2:n:n "e1:king@lower/hero e8:queen@upper/hero"` | face needs a square and a direction after colons, as in face:c2:n |
+| `npm run show-board play lower usePower "e1:king@lower/hero e8:queen@upper/hero"` | usePower needs the square of a piece, as in usePower:c2 |
 | `npm run show-board play lower resign "e1:king@lower e8:queen@upper/hero"` | lower has no hero on this board: mark one unit with /hero |
 | `npm run show-board setup "pikeman:c2" "hero:e8"` | lower has no hero: write hero:<square>, as in hero:d1 |
 | `npm run show-board setup "hero:d1 hero:d2" "hero:e8"` | lower writes hero twice |
@@ -1581,7 +1600,7 @@ Chaque camp s'écrit sur une ligne, **une carte par mot** :
 | `+pavise` | une carte achetée **et gardée en main** |
 | `-card-2` | une carte de la main de départ **remise sous le deck** |
 
-Les cartes, leurs prix et les decks sont **ceux de la commande**, factices : cinq créatures — `pikeman` 2 · `archer` 3 · `scout` 2 · `pavise` 2 · `ogre` 5 — et un sort, `bolt` 1 ; des decks de six cartes, `bolt` puis `card-2` à `card-6` pour le bas, `card-7` à `card-12` pour le haut. Les réglages sont ceux de `packages/rules/default.json` : un stock de 18 cristaux gris, une main de départ de 4, un camp de deux rangées, une portée imprimée de 4 au plus — une carte qui tire plus loin est refusée à l'installation.
+Les cartes, leurs prix et les decks sont **ceux de la commande**, factices : sept créatures — `pikeman` 2 · `archer` 3 · `scout` 2 · `pavise` 2 · `ogre` 5 · `herald` 4 · `chamberlain` 2 — et deux sorts, `bolt` 1 et `hunters-eye` 1 ; des decks de six cartes, `bolt` puis `card-2` à `card-6` pour le bas, `card-7` à `card-12` pour le haut. Les réglages sont ceux de `packages/rules/default.json` : un stock de 18 cristaux gris, une main de départ de 4, un camp de deux rangées, une portée imprimée de 4 au plus — une carte qui tire plus loin est refusée à l'installation.
 
 ```bash
 npm run show-board setup "hero:d1 pikeman:c2 pikeman:e2 archer:b1:n scout:b2 +pavise -card-2" "hero:e8 pikeman:d7 ogre:f7"

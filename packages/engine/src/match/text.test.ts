@@ -134,13 +134,14 @@ describe('events, written out', () => {
 
   it('puts words on every reason a refusal can have', () => {
     // The engine keeps a name; this is where the name becomes a sentence. All
-    // twenty-three, so that a reason added without its words shows up here.
+    // twenty-eight, so that a reason added without its words shows up here.
     const turn = { type: 'endTurn', by: 'red' };
     const colour = { type: 'consecrate', by: 'lower', color: 'pink' };
     const walk = { type: 'move', by: 'lower', from: squareFromName('e2'), to: squareFromName('e4') };
     const blow = { type: 'attack', by: 'lower', from: squareFromName('e2'), target: squareFromName('e3') };
     const spell = { type: 'playCard', by: 'lower', card: 'bolt', choices: [squareFromName('e3')], pay: ['white'] };
     const turning = { type: 'face', by: 'lower', from: squareFromName('c2'), facing: 'e' };
+    const power = { type: 'usePower', by: 'lower', from: squareFromName('c2'), choices: [squareFromName('c1')] };
     const shooter = { type: 'playCard', by: 'lower', card: 'archer', choices: [squareFromName('c2')], pay: ['white'] };
     const lines = renderEvents([
       event({ type: 'refused', action: turn, because: 'matchIsOver' }),
@@ -167,6 +168,11 @@ describe('events, written out', () => {
       event({ type: 'refused', action: turning, because: 'unknownFacing' }),
       event({ type: 'refused', action: shooter, because: 'noFacingGiven' }),
       event({ type: 'refused', action: { ...shooter, facing: 'e' }, because: 'nothingToTurn' }),
+      event({ type: 'refused', action: power, because: 'noPowerToUse' }),
+      event({ type: 'refused', action: power, because: 'powerUsedThisTurn' }),
+      event({ type: 'refused', action: walk, because: 'awaitingDiscard' }),
+      event({ type: 'refused', action: { type: 'keep', by: 'lower' }, because: 'nothingToKeep' }),
+      event({ type: 'refused', action: power, because: 'nothingToDiscard' }),
     ]).split('\n');
 
     expect(lines).toEqual([
@@ -194,6 +200,11 @@ describe('events, written out', () => {
       'refused face c2 e by lower: not one of the eight directions',
       'refused playCard archer c2 by lower: say which way it looks: that card puts down a shooter',
       'refused playCard archer c2 e by lower: that unit reads no direction: there is nothing to turn',
+      'refused usePower c2 c1 by lower: that piece has no power to set off',
+      'refused usePower c2 c1 by lower: that piece has already used its power this turn',
+      'refused move e2 e4 by lower: lower still has to answer the Chamberlain',
+      'refused keep by lower: nothing to keep: nobody is asking',
+      'refused usePower c2 c1 by lower: nothing to throw away: nobody is asking',
     ]);
   });
 
@@ -216,6 +227,9 @@ describe('events, written out', () => {
       }),
       event({ type: 'activationGiven', side: 'lower', id: 'archer', left: 3 }),
       event({ type: 'faced', side: 'lower', id: 'archer', facing: 'e' }),
+      event({ type: 'powerUsed', side: 'lower', id: 'herald' }),
+      event({ type: 'discarded', side: 'lower', card: 'bolt' }),
+      event({ type: 'kept', side: 'lower', card: 'bolt' }),
       event({ type: 'paidTowards', side: 'lower', id: 'king', to: squareFromName('e3'), paid: 1, needed: 2 }),
       event({ type: 'paymentLost', side: 'lower', id: 'king' }),
       event({ type: 'held', side: 'lower', change: { does: 'range', by: 2 }, until: 7 }),
@@ -223,6 +237,7 @@ describe('events, written out', () => {
       event({ type: 'held', side: 'lower', change: { does: 'controlsNothing' }, until: 8 }),
       event({ type: 'held', side: 'lower', change: { does: 'cannotAct' }, until: 8 }),
       event({ type: 'held', side: 'lower', change: { does: 'unground' }, until: 9 }),
+      event({ type: 'held', side: 'lower', change: { does: 'freed' }, until: 9 }),
       event({ type: 'modifierExpired', change: { does: 'range', by: 2 }, on: { unit: 'archer' } }),
       event({ type: 'modifierExpired', change: { does: 'unground' }, on: { square: squareFromName('d5') } }),
       event({ type: 'modifierExpired', change: { does: 'cannotAct' }, on: { side: 'upper' } }),
@@ -239,6 +254,9 @@ describe('events, written out', () => {
       'lower exchanges king on d4 with guard on c4',
       'lower offers archer an activation — 3 left',
       'lower turns archer to face e',
+      'lower sets off the power of herald',
+      'lower throws bolt away',
+      'lower keeps bolt',
       'king puts 1 of 2 activations towards e3 — it does not move yet',
       'king loses what it had put aside',
       'lower holds +2 range until the end of hand-over 7',
@@ -246,6 +264,7 @@ describe('events, written out', () => {
       'lower holds no control at all until the end of hand-over 8',
       'lower holds no action at all until the end of hand-over 8',
       'lower holds ground that goes until the end of hand-over 9',
+      'lower holds a square freed — the other camp does not hold it any more until the end of hand-over 9',
       '+2 range is over on archer',
       'ground that goes is over on d5',
       'no action at all is over on upper',

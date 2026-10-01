@@ -201,3 +201,26 @@ describe('what it refuses', () => {
     );
   });
 });
+
+describe('a choice counted from the piece itself (3.7)', () => {
+  it('never allows the piece: a square is not its own neighbour', () => {
+    const board = parsePosition('c2:herald@lower/move-1 c1:pike@lower/cross:1 e1:king@lower/hero e8:queen@upper/hero');
+    const allowed = squaresFor(
+      { what: 'unit', whose: 'friend', from: 'self', range: 1 },
+      { board, side: LOWER, homeZoneDepth: 2, self: squareFromName('c2') },
+    );
+
+    expect(allowed.squares().map(squareName).sort()).toEqual(['c1']);
+  });
+
+  it('stops on an error when nobody is setting a power off', () => {
+    // A guard, not a refusal: only a power counts from a piece, and a power
+    // always says which. A caller that forgot is a caller with a bug.
+    const board = parsePosition('c2:herald@lower/move-1 e1:king@lower/hero e8:queen@upper/hero');
+
+    expect(() =>
+      squaresFor({ what: 'unit', from: 'self', range: 1 }, { board, side: LOWER, homeZoneDepth: 2 }),
+    ).toThrow('a choice counts from the piece');
+  });
+});
+

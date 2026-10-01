@@ -185,7 +185,7 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | identifiant d'une carte *(dans un deck ou une main, le moteur ne fait que le déplacer ; au déploiement, il cherche la carte dans la liste reçue)* | `CardId` |
 | les cartes d'une partie *(reçues, jamais lues d'un fichier — ADR-02)* | `Match.cards` |
 | **tout ce qui ne va pas dans une liste de cartes** *(une liste, pas une exception : on veut les corriger tous d'un coup)* | `problemsWith(cards, rules)` — `cards/problems.ts` |
-| **les erreurs du moteur qu'une carte peut atteindre** *(**huit** phrases, sur `spell.ts`, `board.ts`, `target.ts` et `setup.ts` ; **sept** devancées par le validateur, la huitième déclarée — la 3.6 en a retiré une, devenue un refus. Chacune est **jouée** par un test, et la source de `spell.ts` est lue pour qu'une erreur neuve ne passe pas en silence)* | `match/caught-first.test.ts` |
+| **les erreurs du moteur qu'une carte peut atteindre** *(**neuf** phrases, sur `spell.ts`, `board.ts`, `target.ts` et `setup.ts` ; **huit** devancées par le validateur, la neuvième déclarée. Chacune est **jouée** par un test, et la source des deux fichiers qui résolvent une carte — `spell.ts` et `target.ts` — est lue pour qu'une erreur neuve ne passe pas en silence)* | `match/caught-first.test.ts` |
 | un problème de carte *(quelle carte, **un nom**, et la phrase à imprimer — les tests tiennent au nom)* | `CardProblem` — `card` · `is` · `says` |
 | nom d'un problème de carte *(un nom, jamais une phrase — comme un refus)* | `ProblemKind` — `unknownKey` · `missingKey` · `wrongType` · `unknownWord` · `sameIdTwice` · `badId` · `doesNothing` · `badCost` · `unknownCostColor` *(pas `unknownColor`, qui est le refus d'une consécration)* · `rangeTooFar` · `reachesNothing` · `cannotMove` · `noSuchChoice` · `nothingToSummon` · `holdsNoTurn` · `wrongKindOfChoice` · `givesNothing` · `mayBeTaken` *(un effet a besoin d'une case libre, et son choix ne l'exige pas)* · la liste : `PROBLEM_KINDS` |
 | les réglages contre lesquels une carte se juge *(`cards/` ne connaît pas `match/`, donc pas `Rules` — mais un `Rules` satisfait cette forme)* | `CardRules` — `colors` · `crystalCap` *(le prix le plus cher qu'une carte peut porter : le même chiffre, PRD §6.3)* · `maxRange?` |
@@ -210,7 +210,7 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | ce qu'une carte vise *(un choix que le joueur fait ; un sort en porte une liste, et l'effet les nomme par leur numéro)* | `Target` — `what` *(`square` · `unit`)* · `whose` *(`friend` · `enemy`)* · `role` *(`hero` · `minion`)* · `from` · `range` · `sight` · `must` |
 | les conditions qu'une case doit remplir | `Must` — `empty` · `uncontrolled` · `homeZone` · `awayFromEnemies` *(plus loin de **chaque** ennemi que la case quittée)* |
 | les cases où l'on a le droit de cliquer | `squaresFor(target, aiming)` — `target.ts` |
-| ce qu'une carte fait | `Effect` — `summon` · `ground` · `kill` · `teleport` · `push` · `swapPlaces` · `giveActivation` *(à une unité, `count` imprimé sur la carte)* · `face` · `hold` |
+| ce qu'une carte fait | `Effect` — `summon` · `ground` · `kill` · `teleport` · `push` · `swapPlaces` · `giveActivation` *(à une unité, `count` imprimé sur la carte)* · `face` · `hold` · `discard` |
 | ce qu'un sort porte *(les choix, puis les effets — **une liste** : Second souffle pivote **et** offre une activation)* | `Spell` — `choices` · `effects` |
 | le terrain qu'une carte pose | `Ground` — `blocksMovement` *(les mots du plateau : `BLOCKS_NOBODY` · `BLOCKS_EVERYBODY` · `BLOCKS_ENEMIES`)* · `blocksSight` · `moveCost` · `rangeBonus` |
 | **inerte** *(une créature invoquée : elle ne marche ni ne frappe le tour où elle arrive, mais elle contrôle — PRD §7.1)* | `SideState.inert` — les identifiants, vidés au début du tour · le refus : `unitIsInert` |
@@ -226,7 +226,7 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | **une date, jamais un décompte** *(le tour à la fin duquel le modificateur meurt)* | `Modifier.until` — un numéro de **prise de main** |
 | prise de main *(ce que compte `until` et ce que compte le `turns` d'une carte : un tour plein en vaut deux)* | `handOversTaken(match)` |
 | sur quoi un modificateur est écrit *(une unité, une case ou un camp)* | `On` — `{ unit }` · `{ square }` · `{ side }` |
-| ce qu'un modificateur change | `Change` — `range` · `controlsNothing` · `cannotAct` · `unground` · la liste : `CHANGES` |
+| ce qu'un modificateur change | `Change` — `range` · `controlsNothing` · `cannotAct` · `unground` · `freed` · la liste : `CHANGES` |
 | faire tenir un changement *(l'effet de carte : `turns` compte les prises de main, celle en cours comprise)* | `hold { change, on, turns }` |
 | **le plateau en vigueur** *(les unités avec leurs caractéristiques effectives : imprimé, puis terrain, puis auras, puis modificateurs — ADR-15. Calculé à la demande, **jamais rangé sur une partie**)* | `boardInForce(match)` — `in-force.ts` |
 | **aura** *(ce qu'une pièce donne tant qu'elle est là — relu chaque fois, jamais écrit sur personne : le Banneret meurt, le bonus s'en va tout seul)* | `Unit.gives` — `speed` *(aux amis voisins)* · `crystalsIfHeroStayed` *(à son camp)* |
@@ -255,6 +255,12 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | déplacer une unité *(une case de départ, une d'arrivée)* | `move { from, to }` |
 | attaquer *(une case de départ, une cible ; personne ne bouge en tuant)* | `attack { from, target }` |
 | ce qu'une activation achète *(le fichier)* | `activation.ts` — `move`, `attack`, `face` |
+| **le pouvoir d'une pièce posée** *(ce que le joueur déclenche sur une pièce qui est déjà sur le plateau — le Héraut, le Confesseur. Même forme qu'un sort : des choix, puis des effets. Ne coûte **ni cristal ni activation** ; ce qui le borne est **une fois par tour**)* | `UnitTemplate.power` · l'action : `usePower { from, choices }` · la liste : `SideState.usedPowerThisTurn`, vidée au début du tour · l'événement : `powerUsed` |
+| **compté depuis la pièce elle-même** *(« une unité amie voisine » veut dire voisine de la pièce, pas du héros — et **jamais la pièce elle-même** : une case n'est pas sa propre voisine)* | `Target.from: 'self'` — `FROM_SELF` · la case, dans `Aiming.self` |
+| **jeter la carte qu'on vient de piocher** *(le Chambellan : elle est **retirée**, et on en pioche une autre. Le tour s'arrête à la pioche pour poser la question)* | l'effet : `discard` · les événements : `discarded` · `kept` |
+| **garder la carte piochée** *(l'autre réponse à la question du Chambellan — c'est elle qui remet le tour en marche quand on ne jette pas)* | l'action : `keep` |
+| **le tour s'arrête et attend le Chambellan** *(entre la pioche et les activations. Rien d'autre ne passe ; deux Chambellans font attendre deux fois)* | `phase === 'discarding'` · qui attend : `chamberlains(match, side)` |
+| **une case libérée** *(le Confesseur : **le camp d'en face** ne la tient plus. Jamais le sien — contrôler une case veut dire une seule chose, le héros adverse ne peut pas y mettre les pieds (PRD §4.1), et une pièce amie n'a jamais barré son propre héros. Lue **là où le contrôle d'un camp se rassemble**, donc le pas du héros, ses cases de fuite, l'échec et le mat en profitent tous sans connaître la carte)* | le changement : `freed` · le camp visé : `Modifier.against` · sur le plateau : `board.freed(side)` · `board.withFreed(square, against)` |
 | **tourner un tireur** *(l'action : sa case, et la direction où il tire désormais. Un tireur tient quatre cases sur **une** des huit lignes qui partent de sa case, donc la ligne est tout son intérêt — PRD §12. Coûte une activation, comme un pas ; **tourner n'est pas marcher**, l'unité n'entre pas dans `movedThisTurn`)* | `face { from, facing }` — **le même mot que l'effet de carte**, réexporté, pas un second à côté |
 | **la direction d'un tireur qu'on pose** *(le joueur la donne avec l'action, comme `PlacedCard.facing` la donne à l'installation)* | `playCard { …, facing? }` |
 | une unité a marché *(l'événement)* | `moved` |
@@ -272,7 +278,7 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | la nulle par inaction *(50 tours pleins sans attaque acceptée — la règle des 50 coups des échecs, d'office ; le tour de l'attaque ne compte pas)* | la raison : `noAttack` · le tour de la dernière attaque : `Match.lastAttackTurn` *(0 = jamais, `NO_ATTACK_YET`)* · le compte, lu dessus : `turnsWithoutAttack(match)` · le réglage : `rules.drawAfterTurnsWithoutAttack` |
 | tour plein *(les deux camps ont joué)* | `fullTurnCompleted` — dans `end-of-turn.ts` |
 | refus *(l'action n'est pas acceptée, et c'est un événement)* | `refused` |
-| raison d'un refus *(un nom, jamais une phrase)* | `Refusal` — `matchIsOver` · `notYourTurn` · `unknownAction` · `unknownSide` · `nothingToConsecrate` · `unknownColor` · `awaitingConsecration` · `notEnoughActivations` · `notYourUnit` · `alreadyMoved` · `outOfReach` · `squareIsControlled` · `nothingToAttack` · `heroIsNotATarget` · `unitIsInert` · `unitCannotAct` · `cannotFollow` · `cardNotInHand` · `notEnoughCrystals` · `badChoice` · `nothingToTurn` · `unknownFacing` · `noFacingGiven` |
+| raison d'un refus *(un nom, jamais une phrase)* | `Refusal` — `matchIsOver` · `notYourTurn` · `unknownAction` · `unknownSide` · `nothingToConsecrate` · `unknownColor` · `awaitingConsecration` · `notEnoughActivations` · `notYourUnit` · `alreadyMoved` · `outOfReach` · `squareIsControlled` · `nothingToAttack` · `heroIsNotATarget` · `unitIsInert` · `unitCannotAct` · `cannotFollow` · `cardNotInHand` · `notEnoughCrystals` · `badChoice` · `nothingToTurn` · `unknownFacing` · `noFacingGiven` · `noPowerToUse` · `powerUsedThisTurn` · `awaitingDiscard` · `nothingToKeep` |
 | **un choix que la carte n'autorise pas** *(deux causes sous un seul nom : la case cliquée n'est pas dans celles que la carte propose, **ou** l'unité désignée ne peut pas recevoir l'effet — allonger la portée d'un corps qui n'atteint aucune case. Les deux sont des erreurs du joueur, corrigées en cliquant ailleurs, d'où un seul mot ; le jour où l'écran devra les distinguer, il faudra deux noms)* | `badChoice` |
 | **cette pièce ne lit aucune direction** *(un piquier tient ses quatre voisines quoi qu'il arrive, un pavois ne tient rien : ni l'un ni l'autre n'a de direction à tourner. **Refusé, pas ignoré** — écrire une direction sur une croix lui donnerait en silence ses quatre **diagonales**)* | `nothingToTurn` |
 | **ce n'est pas une des huit directions** | `unknownFacing` |
@@ -281,10 +287,10 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | raison d'une fin de partie | `Reason` — `resignation` · `heroDied` *(frappé par l'autre héros, ou laissé en échec en fin de tour)* · `checkmate` · `timeout` · `noAttack` |
 | ce que `play` rend *(la partie d'après et les événements)* | `Played` |
 | partie terminée | `over` |
-| phase *(où en est le tour)* | `Phase` — `consecrating` *(un cristal attend sa couleur, rien d'autre ne passe)* · `free` *(le tour proprement dit)* |
+| phase *(où en est le tour)* | `Phase` — `consecrating` *(un cristal attend sa couleur, rien d'autre ne passe)* · `discarding` *(le Chambellan attend sa réponse, rien d'autre ne passe)* · `free` *(le tour proprement dit)* |
 | créer une partie *(le tour 1 déjà commencé pour le camp qui ouvre)* | `newMatch(board, rules, start)` |
 | début de tour, première moitié *(les cristaux reviennent, un cristal est gagné, on attend la couleur)* | `beginTurn` |
-| début de tour, seconde moitié *(la pioche, l'échec annoncé, les activations)* | `finishTurnStart` |
+| début de tour, seconde moitié *(la pioche ; l'attente du Chambellan s'il y en a un ; le moteur prévient si le héros est en échec ; les activations reviennent)* | `finishTurnStart` |
 | ce qu'un camp a au départ *(son deck, et au besoin une main et des cristaux)* | `SideStart` |
 | ce qu'un camp possède *(cristaux, main, deck, activations)* | `SideState` |
 | les événements du début de tour | `crystalsReturned` · `crystalGained` *(`count` : un par tour, plus ce que les pièces donnent)* · `consecrated` *(`count` : les cristaux gagnés prennent **une** couleur, choisie une fois)* · `drew` · `deckEmpty` · `inCheck` |

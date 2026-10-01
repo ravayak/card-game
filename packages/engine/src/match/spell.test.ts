@@ -27,6 +27,13 @@ const RULES: Rules = {
  * Their names are the ones of `Docs/classes.md`; their numbers are made up.
  */
 const CARDS: readonly Card[] = [
+  // Chambellan — the engine stops the turn at the draw and asks him: throw the
+  // card that just arrived, or keep it (3.7). His power asks for no choice.
+  {
+    id: 'chamberlain',
+    cost: { [GENERIC]: 2 },
+    unit: { speed: 1, power: { choices: [], effects: [{ does: 'discard' }] } },
+  },
   // Foudre — kills a minion four squares off, through anything.
   {
     id: 'bolt',
@@ -208,7 +215,7 @@ const holding = (id: string, position = BOARD, crystals: string[] = []) => {
 };
 
 describe('the words a card acts with', () => {
-  it('are these nine, and no others', () => {
+  it('are these ten, and no others', () => {
     // Written in clear: a word lost from the list turns this red.
     expect([...DOES]).toEqual([
       'summon',
@@ -220,6 +227,7 @@ describe('the words a card acts with', () => {
       'giveActivation',
       'face',
       'hold',
+      'discard',
     ]);
   });
 
@@ -234,7 +242,14 @@ describe('the words a card acts with', () => {
   });
 
   it('are each employed by a card of the test — none is decoration', () => {
-    const used = new Set(CARDS.flatMap((one) => (one.spell?.effects ?? []).map((effect) => effect.does)));
+    // A power carries effects too — the Chamberlain's `discard` (3.7) — so both
+    // are read: what a card does when it is played, and what a piece does when
+    // the engine asks or the player sets it off.
+    const used = new Set(
+      CARDS.flatMap((one) => [...(one.spell?.effects ?? []), ...(one.unit?.power?.effects ?? [])]).map(
+        (effect) => effect.does,
+      ),
+    );
 
     expect([...DOES].filter((word) => !used.has(word))).toEqual([]);
   });

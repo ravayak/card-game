@@ -312,11 +312,22 @@ describe('replaying', () => {
 });
 
 describe('the names the engine hands out', () => {
-  it('knows exactly these eight actions', () => {
-    expect([...ACTIONS]).toEqual(['endTurn', 'resign', 'consecrate', 'move', 'attack', 'playCard', 'face', 'timeout']);
+  it('knows exactly these ten actions', () => {
+    expect([...ACTIONS]).toEqual([
+      'endTurn',
+      'resign',
+      'consecrate',
+      'move',
+      'attack',
+      'playCard',
+      'face',
+      'usePower',
+      'keep',
+      'timeout',
+    ]);
   });
 
-  it('can say exactly these thirty-five things', () => {
+  it('can say exactly these thirty-eight things', () => {
     expect([...EVENTS]).toEqual([
       'turnEnded',
       'turnBegan',
@@ -349,6 +360,9 @@ describe('the names the engine hands out', () => {
       'swappedPlaces',
       'activationGiven',
       'faced',
+      'powerUsed',
+      'discarded',
+      'kept',
       'paidTowards',
       'paymentLost',
       'held',
@@ -356,7 +370,7 @@ describe('the names the engine hands out', () => {
     ]);
   });
 
-  it('refuses for exactly these twenty-three reasons', () => {
+  it('refuses for exactly these twenty-eight reasons', () => {
     expect([...REFUSALS]).toEqual([
       'matchIsOver',
       'notYourTurn',
@@ -381,11 +395,16 @@ describe('the names the engine hands out', () => {
       'nothingToTurn',
       'unknownFacing',
       'noFacingGiven',
+      'noPowerToUse',
+      'powerUsedThisTurn',
+      'awaitingDiscard',
+      'nothingToKeep',
+      'nothingToDiscard',
     ]);
   });
 
-  it('has exactly these two phases, and ends a match for these five reasons', () => {
-    expect([...PHASES]).toEqual(['consecrating', 'free']);
+  it('has exactly these three phases, and ends a match for these five reasons', () => {
+    expect([...PHASES]).toEqual(['consecrating', 'discarding', 'free']);
     expect([...OUTCOMES]).toEqual(['resignation', 'heroDied', 'checkmate', 'timeout', 'noAttack']);
   });
 });

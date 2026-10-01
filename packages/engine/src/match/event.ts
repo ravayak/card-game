@@ -69,6 +69,20 @@ export const NOTHING_TO_TURN = 'nothingToTurn';
 export const UNKNOWN_FACING = 'unknownFacing';
 /** The card puts down a shooter, and nobody said which way it looks (3.6). */
 export const NO_FACING_GIVEN = 'noFacingGiven';
+/** That piece's card prints no power to set off (3.7). */
+export const NO_POWER_TO_USE = 'noPowerToUse';
+/** It has already set its power off this turn — once a turn is what bounds it (3.7). */
+export const POWER_USED_THIS_TURN = 'powerUsedThisTurn';
+/** The turn is stopped, waiting for the Chamberlain: nothing else passes (3.7). */
+export const AWAITING_DISCARD = 'awaitingDiscard';
+/** Keeping, while nobody is asking: the Chamberlain's answer outside his wait (3.7). */
+export const NOTHING_TO_KEEP = 'nothingToKeep';
+/**
+ * Throwing a card away while nobody is asking (3.7). The Chamberlain's power is
+ * not the player's to set off: the engine asks him at the draw, and outside that
+ * question there is no card that "has just been drawn".
+ */
+export const NOTHING_TO_DISCARD = 'nothingToDiscard';
 export const REFUSALS = Object.freeze([
   MATCH_IS_OVER,
   NOT_YOUR_TURN,
@@ -93,6 +107,11 @@ export const REFUSALS = Object.freeze([
   NOTHING_TO_TURN,
   UNKNOWN_FACING,
   NO_FACING_GIVEN,
+  NO_POWER_TO_USE,
+  POWER_USED_THIS_TURN,
+  AWAITING_DISCARD,
+  NOTHING_TO_KEEP,
+  NOTHING_TO_DISCARD,
 ] as const);
 export type Refusal = (typeof REFUSALS)[number];
 
@@ -155,6 +174,12 @@ export const SWAPPED_PLACES = 'swappedPlaces';
 export const ACTIVATION_GIVEN = 'activationGiven';
 /** A unit turned towards another direction — a shooter's pivot. */
 export const FACED = 'faced';
+/** A piece set its power off — the Herald, the Chamberlain, the Confessor (3.7). */
+export const POWER_USED = 'powerUsed';
+/** The Chamberlain threw the card just drawn away (3.7). */
+export const DISCARDED = 'discarded';
+/** The Chamberlain was asked and the card was kept (3.7). */
+export const KEPT = 'kept';
 
 export const EVENTS = Object.freeze([
   TURN_ENDED,
@@ -188,6 +213,9 @@ export const EVENTS = Object.freeze([
   SWAPPED_PLACES,
   ACTIVATION_GIVEN,
   FACED,
+  POWER_USED,
+  DISCARDED,
+  KEPT,
   PAID_TOWARDS,
   PAYMENT_LOST,
   HELD,
@@ -282,6 +310,9 @@ export type Event =
   /** `id` is the unit it was offered to; `left` is what the camp has now. */
   | { readonly type: typeof ACTIVATION_GIVEN; readonly side: Side; readonly id: string; readonly left: number }
   | { readonly type: typeof FACED; readonly side: Side; readonly id: string; readonly facing: Direction }
+  | { readonly type: typeof POWER_USED; readonly side: Side; readonly id: string }
+  | { readonly type: typeof DISCARDED; readonly side: Side; readonly card: CardId }
+  | { readonly type: typeof KEPT; readonly side: Side; readonly card: CardId }
   /** `paid` of `needed` activations towards `to`. The unit has not moved. */
   | {
       readonly type: typeof PAID_TOWARDS;

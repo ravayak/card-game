@@ -56,8 +56,14 @@ export type Outcome = {
  * not repeat it: one fact written twice can be written wrong once (review 2.2).
  */
 export const CONSECRATING = 'consecrating';
+/**
+ * The turn has stopped after the draw and waits for a Chamberlain to answer:
+ * throw the card just drawn, or keep it (3.7). Nothing else passes, exactly as
+ * nothing passes while a crystal waits for its colour.
+ */
+export const DISCARDING = 'discarding';
 export const FREE = 'free';
-export const PHASES = Object.freeze([CONSECRATING, FREE] as const);
+export const PHASES = Object.freeze([CONSECRATING, DISCARDING, FREE] as const);
 export type Phase = (typeof PHASES)[number];
 
 /**
@@ -95,6 +101,14 @@ export type SideState = {
    * both let the Herald give a Scout its squares back (review 3.3, finding 7).
    */
   readonly mayWalkAgain: readonly string[];
+  /**
+   * The ids of the pieces that set their power off this turn — once a turn is
+   * what bounds a power, and nothing else does: it costs no crystal and no
+   * activation (3.7). Emptied when the turn begins, like `movedThisTurn`.
+   *
+   * It holds **pieces**, not cards: two Heralds give two activations.
+   */
+  readonly usedPowerThisTurn: readonly string[];
   /**
    * The ids of the units summoned this turn: a creature arrives **inert** — it
    * neither walks nor strikes the turn it arrives (PRD 7.1) — but it holds the
@@ -213,6 +227,7 @@ export function sideState(start: SideStart): SideState {
     activations: 0,
     movedThisTurn: [],
     mayWalkAgain: [],
+    usedPowerThisTurn: [],
     inert: [],
     paying: [],
     heroMovedOn: NEVER_MOVED,

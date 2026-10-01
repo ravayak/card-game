@@ -35,6 +35,20 @@ const RULES: Rules = {
  * the end of this turn", `2` "this turn and the one facing it".
  */
 const CARDS: readonly Card[] = [
+  // Confesseur — once a turn, he frees a square next to him that the enemy held:
+  // his hero may walk there again. It lasts two hand-overs, his and the other
+  // camp's, because the mate is read at the END of the attacker's turn (3.7).
+  {
+    id: 'confessor',
+    cost: { [GENERIC]: 3 },
+    unit: {
+      speed: 1,
+      power: {
+        choices: [{ what: 'square', from: 'self', range: 1, must: ['empty'] }],
+        effects: [{ does: 'hold', change: { does: 'freed' }, on: 0, turns: 2 }],
+      },
+    },
+  },
   // Œil du chasseur — until the end of the turn, one of your shooters reaches two squares further.
   {
     id: 'hunters-eye',
@@ -166,13 +180,18 @@ const handOver = (match: Match): Played => {
 const roundTrip = (match: Match): Match => handOver(handOver(match).match).match;
 
 describe('the words a change is made of', () => {
-  it('are these four, and no others', () => {
+  it('are these five, and no others', () => {
     // Written in clear: a word lost from the list turns this red.
-    expect([...CHANGES]).toEqual(['range', 'controlsNothing', 'cannotAct', 'unground']);
+    expect([...CHANGES]).toEqual(['range', 'controlsNothing', 'cannotAct', 'unground', 'freed']);
   });
 
   it('are each employed by a card of the story — none is decoration', () => {
-    const held = CARDS.flatMap((one) => (one.spell?.effects ?? []).filter((effect) => effect.does === 'hold'));
+    // A power holds a change too — the Confessor's freed square (3.7) — so both
+    // are read: what a card does when it is played, and what a piece does when
+    // the player sets it off.
+    const held = CARDS.flatMap((one) =>
+      [...(one.spell?.effects ?? []), ...(one.unit?.power?.effects ?? [])].filter((effect) => effect.does === 'hold'),
+    );
     const used = new Set(held.map((effect) => (effect as { change: { does: string } }).change.does));
 
     expect([...CHANGES].filter((word) => !used.has(word))).toEqual([]);
