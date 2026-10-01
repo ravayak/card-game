@@ -13,8 +13,8 @@ Le début d'un tour existe : le camp qui prend la main récupère ses cristaux d
 
 | Fichier | Rôle |
 |---|---|
-| `packages/engine/src/match/turn.ts` | **Nouveau.** `newMatch(board, rules, start)` · `beginTurn` *(les cristaux reviennent, un cristal est gagné, on attend la couleur)* · `finishTurnStart` *(la pioche, l'échec annoncé, les activations)* · `withSide` · le type `Played` |
-| `packages/engine/src/match/turn.test.ts` | **Nouveau, après relecture.** 22 tests : la partie neuve, le cristal gagné, les cristaux dépensés qui reviennent *(état construit à la main)*, la pioche, l'échec annoncé, les activations — chaque suite d'événements écrite en clair, dans l'ordre |
+| `packages/engine/src/match/turn.ts` | **Nouveau.** `newMatch(board, rules, start)` · `beginTurn` *(les cristaux reviennent, un cristal est gagné, on attend la couleur)* · `finishTurnStart` *(la pioche, l'avertissement d'échec, les activations)* · `withSide` · le type `Played` |
+| `packages/engine/src/match/turn.test.ts` | **Nouveau, après relecture.** 22 tests : la partie neuve, le cristal gagné, les cristaux dépensés qui reviennent *(état construit à la main)*, la pioche, l'avertissement d'échec, les activations — chaque suite d'événements écrite en clair, dans l'ordre |
 | `packages/engine/src/match/rules.ts` | **Nouveau.** `Rules { colors, crystalCap, activationsPerTurn }`, `Color`, et `assertRules` qui refuse une liste de couleurs vide ou en double, et un plafond ou un nombre d'activations qui n'est pas un entier positif ou nul |
 | `packages/engine/src/match/rules.test.ts` | **Nouveau, après relecture.** 4 tests, `assertRules` appelé directement, chaque message en clair |
 | `packages/engine/src/match/match.ts` | `Match` gagne `phase`, `sides`, `rules` · `SideState` *(cristaux disponibles et dépensés, main, deck, activations)* · `SideStart` · `CONSECRATING`, `FREE`, `PHASES` · `CardId`. **Plus de `pending`** : la phase seule dit qu'une couleur est due |

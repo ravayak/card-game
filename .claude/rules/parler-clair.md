@@ -34,6 +34,7 @@ Si un mot ne se comprend que **de l'intérieur** du code ou du métier, il est i
 | **une pièce qui se tait** *(2026-09-27)* | elle **ne contrôle plus aucune case**. Une pièce ne parle pas, donc elle ne se taît pas |
 | **lever une erreur** *(traduction mot à mot de l'anglais « throw », 2026-09-29)* | **casser la partie** : le moteur s'arrête net et il n'y a plus de partie. Ce n'est pas un refus — un refus est une réponse, et la partie continue |
 | **le filet** · **refermer le filet** *(2026-09-29)* | **les cases fermées autour du héros**, celles où il ne peut plus aller. « Refermer le filet » = **fermer ses cases une par une**. Il n'y a pas de filet sur un plateau |
+| **l'échec annoncé** *(2026-09-29)* | **le moteur prévient que le héros est en échec** — une pièce d'en face atteint la case où il se tient. C'est un avertissement, rien de plus : aucune règle ne s'applique là. Ce qui applique la règle, c'est la fin de son tour — s'il y est encore, son héros meurt |
 
 La liste s'allonge : **dès que l'utilisateur demande « c'est quoi ça ? », le mot vient ici avec sa traduction.**
 

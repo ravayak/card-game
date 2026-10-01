@@ -16,7 +16,7 @@ Quand un camp prend la main, **il se passe des choses avant qu'il joue** : ses c
 1. tu gagnes un cristal (jusqu'à 10), et tu choisis sa couleur — définitivement
 2. tes cristaux dépensés reviennent
 3. pioche d'une carte
-4. échec annoncé — si le héros est menacé, on le dit
+4. le moteur prévient si le héros est en échec — une pièce d'en face atteint sa case
 5. phase libre — cartes et 2 activations, dans l'ordre voulu       ← 2.3, Epic 3
 6. fin de tour — si l'échec persiste, le héros meurt               ← 2.6
 ```
@@ -153,7 +153,7 @@ Je ne vois pas comment l'éviter sans écrire une action factice, qui serait pir
 | **ce qui n'est pas dépensé ne s'accumule pas** | avec 4 disponibles et 0 dépensé, le tour suivant donne 5, pas 8 |
 | **le nombre de cristaux n'est pas le numéro du tour** | une partie qui commence avec 3 cristaux : au tour 2 il en a 4 |
 | **la pioche** | la première carte du deck passe en main, dans l'ordre ; le deck raccourcit |
-| **l'échec annoncé** | `inCheck` est émis quand le héros du camp qui prend la main est menacé, et pas sinon — **après** la consécration, jamais avant |
+| **l'avertissement d'échec** | `inCheck` est émis quand le héros du camp qui prend la main est menacé, et pas sinon — **après** la consécration, jamais avant |
 | **la pioche vient après la couleur** | à `endTurn`, la main n'a pas bougé ; c'est `consecrate` qui pioche. Piocher avant fait tomber la suite |
 | **le héros, sur le plateau** | `e1:king@lower/hero` se lit et se réécrit ; un second héros du même camp est refusé par le plateau ; une partie sans héros pour un camp est refusée à la création |
 | **les activations reviennent** | à `rules.activationsPerTurn`, quel que soit le reste |
