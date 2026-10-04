@@ -108,8 +108,8 @@ Trois raisons, toutes structurantes :
 2. **L'interposition devient une vraie mécanique** : placer une unité sur la ligne de tir rouvre réellement la case. Tes propres unités sont des boucliers utiles, pas seulement des bouchons.
 3. C'est lisible : le joueur voit des rayons partir des unités, pas une tache rouge informe.
 
-- **ACTÉ** — Les rayons ont une **portée maximale** *(4 cases)*. Sans plafond, un tireur posté au fond de son camp contrôlerait une colonne entière dès le tour 1, sur un plateau encore vide où rien ne le bloque — et une liste d'armée légère (§7.2) ne serait pas un pari, ce serait un suicide.
-  **Ce plafond peut être retiré** *(ACTÉ le 2026-09-28)* : c'est un réglage, `maxRange`, et **l'enlever des réglages supprime le plafond**. Un héros qui tire d'un bout à l'autre du plateau devient alors une carte comme une autre. Le plafond ne borne de toute façon que ce qu'une **carte imprime** — la colline ajoute son +1 par-dessus, et une carte qui donne de la portée aussi *(§4.1, story 3.2)*.
+- **ACTÉ — aucune portée n'est plafonnée.** Une carte imprime la portée qu'elle veut, et c'est son **prix** qui la borne : une portée longue coûte cher, et ce qui est cher se paie en cases qu'on n'a pas achetées ailleurs. Un tireur qui tient une colonne entière existe donc, et il coûte ce qu'il vaut.
+  Le moteur porte un réglage facultatif, `maxRange`, pour celui qui voudrait un plafond en jouant. **Il est absent des réglages par défaut** : par défaut, rien n'est plafonné.
 
 C'est exactement le dosage des échecs : beaucoup de pièces à portée 1, peu de pièces à longue portée, toutes bloquables.
 
@@ -386,9 +386,9 @@ Trois garde-fous :
 
 - **Pas d'armure sur la troupe.** Toute unité ordinaire meurt en un coup. L'armure conférée par une carte ou un sort est toujours un **événement**, jamais un acquis — c'est ce qui la garde précieuse.
 - **Armure imprimée : réservée aux cartes chères.** Une créature de haut coût peut porter 1 ou 2 d'armure sur sa carte. C'est la traduction correcte de « énorme » dans un jeu sans points de vie : la tuer coûte deux ou trois activations à l'adversaire, soit un tour et demi où il ne fait rien d'autre. Ça reste l'exception, jamais la norme.
-- **Armure totale plafonnée à 3**, toutes sources confondues. Au-delà, on empile et les points de vie reviennent par la fenêtre.
+- **ACTÉ — l'armure n'est pas plafonnée.** Une carte imprime l'armure qu'elle veut, et c'est son prix qui la borne, comme pour la portée. Ce qui empêche une pièce de redevenir une barre de vie n'est pas un chiffre maximum : c'est qu'**encaisser ne rend rien** — une pièce à trois jetons coûte trois coups à l'adversaire et ne lui en rend aucun, elle ne se soigne pas, et elle ne protège que la case où elle se tient.
 
-> **Le plafond est passé de 2 à 3 le 2026-09-27**, pour le **Pavois** *(`cartes-communes.md`)* : une pièce qui **ne peut pas attaquer** n'a que ça pour exister, et l'armure est sa seule caractéristique. Le plafond garde son rôle — empêcher qu'une pièce redevienne une barre de vie — il se place juste un cran plus haut.
+> **Le Pavois est l'exemple à garder en tête** *(`cartes-communes.md`)* : une pièce qui **ne peut pas attaquer** n'a que son armure pour exister. Ses trois jetons coûtent quatre attaques à l'adversaire, soit quatre tours, et il ne rend jamais un coup. C'est son prix — deux cristaux — et son incapacité à frapper qui l'équilibrent, pas un maximum écrit quelque part.
 >
 > **Et un coup ne retire pas forcément un seul jeton.** Rien n'interdit à une carte de retirer deux jetons d'un coup — un tireur spécial, un rayon de Mage, un sort du héros. C'est ce qui empêche une armure 3 d'être une muraille : elle coûte cher à l'adversaire **s'il n'a que de la troupe ordinaire**, et beaucoup moins s'il a payé la bonne carte. *(Le moteur ne retire qu'un jeton par coup aujourd'hui : aucune carte n'en retire deux. Le jour où l'une le fera, c'est un mot de plus dans le vocabulaire des effets.)*
 
@@ -489,12 +489,12 @@ Effet secondaire, plus précieux que les morts infligées : **une zone d'effet n
 
 ### 7.1 Deux pools, deux moments
 
-**ACTÉ — il n'existe qu'un seul pool partagé : les cartes communes.** Toutes les autres cartes appartiennent à une **case classe × couleur** (§9.1) et ne sortent jamais de cette case.
+**ACTÉ — il n'existe qu'un seul pool partagé : les cartes communes.** Toutes les autres cartes appartiennent à une **croisement classe × couleur** (§9.1) et ne sortent jamais de cette case.
 
 | Pool | Contenu | Payé avec | Quand |
 |---|---|---|---|
 | **Gris** | Unités de base, la garde, pièces à déplacement particulier | **cristaux gris**, au tour d'installation | **avant** la partie |
-| **Cartes de classe** | Créatures et sorts propres à une case classe × couleur | **cristaux de la couleur de la carte** | **pendant**, piochées |
+| **Cartes de classe** | Créatures et sorts propres à une croisement classe × couleur | **cristaux de la couleur de la carte** | **pendant**, piochées |
 
 C'est la séparation qui rend le jeu lisible : **le plateau s'ouvre incolore, l'identité arrive avec la pioche.** Deux Prêtres, l'un blanc l'autre noir, déploient la même armée au tour 1 et divergent à partir du tour 2.
 
@@ -507,7 +507,7 @@ C'est la séparation qui rend le jeu lisible : **le plateau s'ouvre incolore, l'
 **ACTÉ — Poser à l'installation est gratuit ; jouer une carte grise gardée coûte son prix en cristaux**, de **n'importe quelle couleur** *(le 2026-09-20 : plus de « prix ÷ 7 » — une seule échelle, §6.3)*. Sans ce coût, garder serait toujours supérieur à poser — même prix, mais en voyant d'abord ce que fait l'adversaire — et la phase d'installation ne servirait plus à rien. L'arbitrage réel est donc : **s'engager tout de suite gratuitement, ou garder de la souplesse et la payer plus tard.** Une carte gardée arrive en outre **inerte** (§6), au fond de son camp.
 
 - **ACTÉ** — Les cartes communes est **partagé par toutes les classes**. C'est le meilleur allié de l'équilibrage en solo : la grammaire de la menace est universelle, apprise une fois, valable partout.
-- **ACTÉ** — Chaque case classe × couleur a **aussi** ses propres créatures. Introduites **une par une**, et **après** que le gris a prouvé que le mat est fun.
+- **ACTÉ** — Chaque croisement classe × couleur a **aussi** ses propres créatures. Introduites **une par une**, et **après** que le gris a prouvé que le mat est fun.
 - **ACTÉ — le gris ne se pioche pas, les couleurs ne s'achètent pas.** Les cartes communes n'entre jamais dans le deck ; les cartes de couleur ne s'achètent jamais à l'installation. Cette étanchéité est ce qui empêche une grise chère de devenir le socle commun de tous les decks — le défaut historique de Hearthstone, où la classe finissait en décoration.
 
 ### 7.2 La liste d'armée et la garde
@@ -531,7 +531,7 @@ La **garde** est le sous-ensemble défensif de cette liste : des unités bon mar
 
 - **ACTÉ** — Pioche **aléatoire**, 1 carte par tour, **main de départ de 4 cartes** et **deck de 30** *(le 2026-09-20 : 4, comme un huitième du deck — ce que font Hearthstone, Runeterra ou Duelyst ; à revoir après de vraies parties)*.
 - **ACTÉ le 2026-09-20 — le mulligan** : avant le tour 1, une fois, le joueur **remet les cartes de sa main de départ qui ne lui conviennent pas** — autant qu'il veut — **sous son deck**, et en repioche autant. Les cartes grises gardées à l'installation ne se remettent pas : elles n'ont pas été piochées.
-- **ACTÉ** — Le **deck** (ce qu'on pioche pendant la partie) porte les **cartes de classe** : sorts et créatures de la case classe × couleur du héros. Les cartes grises ne se piochent pas — elles sont **achetées à l'installation** (§7.1), donc toutes disponibles dès le premier tour, posées ou en main.
+- **ACTÉ** — Le **deck** (ce qu'on pioche pendant la partie) porte les **cartes de classe** : sorts et créatures de la croisement classe × couleur du héros. Les cartes grises ne se piochent pas — elles sont **achetées à l'installation** (§7.1), donc toutes disponibles dès le premier tour, posées ou en main.
 - **La main de départ, c'est 4 cartes de classe piochées, plus les grises gardées** : la taille totale dépend de ce qu'on a choisi de ne pas poser.
 - **ACTÉ le 2026-09-18 — un deck vide ne punit pas.** Quand il n'y a plus rien à piocher, le joueur ne pioche pas et **continue avec ce qu'il a**. Ni fatigue — le héros n'a pas de points de vie — ni défaite : perdre sur le deck vide serait une seconde condition de victoire, étrangère à la position, alors que tout le jeu repose sur *« on le tue en l'enfermant »*. Une partie qui traîne, c'est la limite de tours qui la termine. **Le moteur le signale** tout de même, pour que l'interface puisse l'afficher.
 
@@ -655,7 +655,11 @@ Une classe **ne change pas** la géométrie du jeu, elle la **plie**. Chaque cla
 
 ### 9.1 Deux axes qui ne disent pas la même chose
 
-**ACTÉ — un deck est une case dans une grille classe × couleur, et chaque case est un pool de cartes à part entière.**
+**ACTÉ — chaque classe a un jeu de cartes par couleur, et c'est dans un seul de ces jeux qu'on construit son deck.**
+
+La couleur ne décore pas la classe : elle dit **quel genre** de cette classe on joue. Le Prêtre blanc est le prêtre classique, le Prêtre noir est le nécromancien, le Prêtre vert est le chaman ; le Guerrier rouge est le berserker, le Guerrier blanc le défenseur, le Guerrier noir le chevalier noir. **Ce sont six jeux de cartes différents, pas six habillages.**
+
+Choisir son héros, c'est donc choisir deux choses : la **classe** — ce qu'il sait faire quand il est à une case du mat — et la **couleur** — avec quoi il paie et comment il joue.
 
 | | Ce que ça définit | La question à laquelle ça répond |
 |---|---|---|
@@ -664,7 +668,7 @@ Une classe **ne change pas** la géométrie du jeu, elle la **plie**. Chaque cla
 
 Les deux ne se recouvrent jamais, et c'est ce qui fait que la case produit quelque chose qu'aucun des deux axes ne produirait seul.
 
-**ACTÉ — les cartes sont verrouillées par classe.** Il n'existe **pas** de pool « blanc » partagé : « Prêtre blanc » et « Druide blanc » sont deux pools distincts, sans une seule carte en commun. Conséquence directe : deux classes jouant la même couleur **ne peuvent pas converger vers le même deck**. L'identité de classe est garantie *par construction*, sans aucune règle de quota. Le seul pool partagé du jeu est le gris (§7.1).
+**ACTÉ — aucun jeu de cartes n'est partagé.** Il n'existe **pas** de jeu « blanc » commun : « Prêtre blanc » et « Druide blanc » sont deux jeux distincts, sans une seule carte en commun. Conséquence directe : deux classes jouant la même couleur **ne peuvent pas converger vers le même deck**. L'identité de classe est garantie *par construction*, sans aucune règle de quota. Le seul pool partagé du jeu est le gris (§7.1).
 
 **Les trois couleurs, dites en cases et en activations — jamais en dégâts.**
 
@@ -673,6 +677,10 @@ Les deux ne se recouvrent jamais, et c'est ce qui fait que la case produit quelq
 | **Blanc** — *ne rien perdre* | ce qui est à toi le reste | rendre un jeton d'armure · sanctuariser une case pour un tour · reposer une unité sur la case qu'elle tenait |
 | **Noir** — *payer avec ce qui est à toi* | tes propres corps sont une ressource | tuer ton bloqueur pour ouvrir **ta** ligne de tir · relever un mort **ennemi** sous ton contrôle, ce qui retourne une case contrôlée |
 | **Vert** — *en avoir plus* | le nombre et la portée montent avec le temps | poser des corps · une unité qui gagne 1 de portée par tour, donc de la surface menacée |
+| **Bleu** — *ne pas être où l'on frappe* | se dérober plutôt qu'encaisser | se téléporter · échanger deux de ses pièces · faire taire ce qui menace, le temps d'un tour |
+| **Rouge** — *brûler* | détruire, et c'est tout | tuer à distance à travers les murs · le Guerrier rouge, le berserker, est l'autre exemple qui l'appelle |
+
+**La liste des couleurs n'est pas fermée.** Cinq sont nommées, et le moteur n'en connaît aucune par cœur : elle lui est donnée dans les réglages (`rules.colors`), ce qui permet d'en ajouter une sans toucher une ligne de code.
 
 **ACTÉ — aucune couleur ne rend une unité plus résistante autrement que par l'armure** (§6.1). Il n'y a pas de points de vie, donc pas de soin, pas de drain, pas de régénération. « Soigner », ici, veut dire **rendre un jeton d'armure** : ça coûte une activation de plus à l'attaquant, et ça ne demande aucune addition.
 
@@ -798,7 +806,9 @@ Partie terminée en 12 tours, environ 12 minutes. *(Corrigé le 2026-09-21 : ce 
 
 - **Chiffres** — **plafond d'unités** *(jamais fixé ; le moteur le lit dans sa configuration, ADR-04)*, taille de la main, cartes piochées par tour, nombre de cartes de garde, courbe des cristaux. À caler en jouant de vraies parties.
 - **Installation** — le stock de cristaux gris *(18 pour commencer)*, à ajuster après de vraies parties ; le déploiement caché et l'enchère d'initiative sont actés (§7.2).
-- **Les couleurs** — combien par classe (deux ou trois) · le plafond de coût des cartes communes et son quota par deck, seul endroit où un quota reste probablement nécessaire (§7.1) · la **reconsécration** : carte rare, ou mécanique de base (§8.1) · le coût maximum d'une carte, piste **10**, qui tombe sur le plafond de cristaux et n'est pas un hasard.
+- 🔴 **Où vont les morts** *(ouvert le 2026-10-02)*. Le moteur **ne garde rien** : une unité tuée sort du plateau et disparaît. Or cinq choses du Prêtre en dépendent — son trait de classe, Relève, Résurrection, Charnier, Nécromancie. L'idée retenue à creuser est **une pile de morts par camp**, à ne pas confondre avec une liste des cartes jouées : *quitter le plateau* n'est pas *mourir*, et un sort pourra très bien renvoyer une unité dans son deck. **À payer avant la première carte qui ramène un mort**, donc avant l'epic du second palier. Détail et questions ouvertes : [`planning-artifacts/piste-pile-des-morts.md`](../planning-artifacts/piste-pile-des-morts.md).
+- ✅ **Une carte qui protège de ce que l'adversaire joue** — **écrite le 2026-10-02** : *Bénédiction*, chez le Prêtre blanc *(`classes.md`)*. Elle met **un minion** à l'abri de toute carte adverse jusqu'au tour suivant, jamais le héros, et jamais d'un coup porté par une unité. La première tentative, *Enracinement*, ne protégeait que du déplacement forcé, donc d'une seule carte du jeu : retirée le même jour.
+- **Les couleurs** — lesquelles existent *(cinq nommées, la liste n'est pas fermée)*, et quel genre chaque croisement classe × couleur donne · le plafond de coût des cartes communes et son quota par deck, seul endroit où un quota reste probablement nécessaire (§7.1) · la **reconsécration** : carte rare, ou mécanique de base (§8.1) · le coût maximum d'une carte, piste **10**, qui tombe sur le plafond de cristaux et n'est pas un hasard.
 - **Les objets de case** — un cristal à ramasser, un piège qui paralyse. Décidé sur le principe (§3.1), à concevoir : qui les pose, sont-ils visibles, que devient un piège déclenché.
 - **Trait du Guerrier** — charger sur une case contrôlée reste le trait le plus puissant des quatre, même borné par l'obligation de résoudre l'échec dans le tour même (§5.1). À surveiller en jouant : s'il rend le mat sensiblement plus cher, le restreindre (une fois par tour, ou conditionné à de l'armure).
 - **Portée de la Substitution du voleur** — 3 cases est une hypothèse. Son déplacement de base (échange adjacent) est en revanche **ACTÉ** et suffit à le caractériser.
@@ -807,7 +817,7 @@ Partie terminée en 12 tours, environ 12 minutes. *(Corrigé le 2026-09-21 : ce 
 - **À quelle vitesse les cases se ferment** — il n'existe pas de « vitesse des unités » globale : chaque carte a la sienne. La vraie question est le rapport entre ce que l'attaquant referme **avec son activation** et la **seule case** que le héros ouvre en fuyant. *(Depuis le 2026-09-26 c'est une contre une : l'analyse qui suit a été écrite avec deux activations, et reste à refaire après de vraies parties.)* Sur les cartes actuelles, un Archer qui **pivote** referme jusqu'à 4 cases sans bouger, un Piquier qui avance en ferme jusqu'à 4 autres : l'attaquant tient à peu près le rythme. **Ce sont les tireurs qui ferment vite, en changeant de direction, pas les troupes en marchant** — si le mat tombe trop vite, le levier est donc de rendre le pivot plus cher, pas de ralentir les déplacements.
 - **Attaque héros contre héros** — validée sur le principe, à concevoir après le MVP.
 - ~~**Départage d'une partie infinie** — critère aux points à définir (§4.4).~~ **Tranché le 2026-09-21** : pas de points ; la nulle au bout de 50 tours pleins sans attaque, et la pendule (§4.4).
-- **Classes ou peuples** — la structure retenue (cartes communes + créatures et sorts par case classe × couleur) permet de trancher plus tard. Une classe qui marche peut devenir un peuple en recevant des unités ; l'inverse est impossible.
+- **Classes ou peuples** — la structure retenue (cartes communes + créatures et sorts par croisement classe × couleur) permet de trancher plus tard. Une classe qui marche peut devenir un peuple en recevant des unités ; l'inverse est impossible.
 - **UI de signalement des menaces** — indispensable, et c'est un gros poste. Comment montrer les cases contrôlées sans noyer le plateau de rouge ? Piste : n'afficher que le contrôle **au voisinage du héros**, et les rayons à la demande.
 - **Le pouvoir de héros — hors du MVP, noté le 2026-09-22.** Un bouton réutilisable chaque tour, à la Hearthstone, **n'existe pas** dans ce jeu et n'est pas prévu pour l'instant. On le rouvrira **si les traits de classe se révèlent trop maigres pour différencier les héros** — c'est la solution de repli du §5.1. Deux formes possibles si on y vient : un pouvoir qui coûte des cristaux à chaque usage ; ou, idée retenue le 2026-09-22, **une carte qui revient en main à chaque tour** — jouée, elle revient au tour suivant ; pas jouée, elle reste simplement en main. La seconde a l'avantage de ne rien ajouter au moteur : c'est une carte comme les autres, avec un seul mot de plus *(« elle revient »)*. Reste ouvert dans les deux cas : le prix, et si le pouvoir dépend de la classe seule ou aussi de la couleur dominante.
 - **Survivre une fois à un mat** — **ACTÉ que les pouvoirs de héros se jouent à son propre tour** : le mage se téléporte, le voleur échange sa place, le druide fait pousser un bloqueur. Aucune fenêtre de réponse n'est nécessaire pour ça, et il n'y en a pas.
