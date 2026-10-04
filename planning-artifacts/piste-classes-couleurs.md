@@ -251,7 +251,7 @@ Rien n'interdit de glisser dans son deck une carte qu'on aura du mal à lancer. 
 
 ## 9. Le MVP
 
-Chaque case classe × couleur est un **pool de cartes complet à concevoir**. C'est la contrepartie directe du verrouillage : rien n'est mutualisé, sauf les cartes communes. 3 classes × 3 couleurs = 9 pools, pas 3.
+Chaque croisement classe × couleur est un **pool de cartes complet à concevoir**. C'est la contrepartie directe du verrouillage : rien n'est mutualisé, sauf les cartes communes. 3 classes × 3 couleurs = 9 pools, pas 3.
 
 **Démarrer à 2 classes × 2 couleurs** — quatre pools, plus le gris. C'est déjà un vrai jeu.
 
