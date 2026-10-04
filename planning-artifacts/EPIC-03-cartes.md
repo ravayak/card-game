@@ -57,6 +57,8 @@ Les 29 cartes sont en JSON, le validateur passe, et un Mage qui a **déjà** un 
 - **3.6** — Les cartes communes qui se jouent déjà *(13 des 17)*, et **la direction des tireurs** : l'action de tourner, et la direction donnée en posant la carte
 - **3.7** — Les trois pouvoirs qu'une pièce posée déclenche une fois par tour *(Confesseur, Héraut, Chambellan)* — story ouverte le 2026-09-29, quand la 3.6 a constaté que le moteur ne savait pas faire ça
 - **3.8** — Les 12 sorts du Chasseur et du Mage
-- **3.9** — Le terrain
+- **3.8.1** — **La table de jeu** : une commande qui garde une partie en cours, pour la jouer coup par coup **des deux camps** — ouverte le 2026-10-02, parce qu'aucune commande ne sait montrer un mat aujourd'hui
+- **3.9** — **Le terrain** : séparer ce qui barre le passage de ce qui arrête les projectiles *(le ravin laisse passer les flèches, la forteresse non)*, **détruire** un terrain, et les unités qui **atteignent ce qui s'abrite** — ébauche écrite le 2026-10-03, à la conception du Druide blanc, dont les bois permanents n'avaient aucune réponse
+- **3.10** — **Le déclencheur, et le tirage au sort** : « quand ceci arrive, fais cela », et une case désignée au hasard quand demander au joueur coûterait un clic par tour — ébauche écrite le 2026-10-03 ; quatre cartes l'attendent, dont le *Piège*, que la 3.8 livre en cousant son déclencheur à la main
 
 *(Découpage revu le 2026-09-29 : la 3.6 devait livrer les 17 cartes communes. Quatre ne peuvent pas s'écrire — la **Reine**, dont le pouvoir a été écarté le 2026-09-26 et attend d'être réécrit, et le **Confesseur**, le **Héraut**, le **Chambellan**, qui partagent une forme que le moteur ne connaît pas : une pièce déjà posée dont le joueur déclenche le pouvoir. D'où la 3.7, et deux stories décalées.)*
