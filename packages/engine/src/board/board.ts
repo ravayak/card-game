@@ -209,6 +209,34 @@ type TerrainProperties = {
  * and the **type demands it**: a fortress without an owner cannot be written
  * at all, so nothing has to check for one while the game runs.
  */
+/**
+ * What a **case object** does when the other camp's minion steps on it.
+ *
+ * `killer` is the Hunter's snare: the first enemy minion to come in dies, and
+ * the object goes with it. Named after what it **does**, like terrain is, so no
+ * card name enters the engine (ADR-05) — and so that the paralysing object the
+ * PRD 3.1 keeps in reserve (`trap`) gets its own word rather than sharing this
+ * one.
+ */
+export const KILLER = 'killer';
+export const ITEM_KINDS = Object.freeze([KILLER] as const);
+export type ItemKind = (typeof ITEM_KINDS)[number];
+
+/**
+ * A **case object**: a third thing a square may carry, beside a unit and
+ * terrain (3.8).
+ *
+ * It is neither of the two others: terrain is permanent (PRD 3.1) and a unit
+ * walks and holds squares. An object waits, acts once, and goes.
+ *
+ * `side` is **whose it is** — the camp that put it down. It never acts on its
+ * own camp's pieces.
+ */
+export type Item = {
+  readonly does: ItemKind;
+  readonly side: Side;
+};
+
 export type Terrain =
   | (TerrainProperties & {
       readonly blocksMovement: typeof BLOCKS_NOBODY | typeof BLOCKS_EVERYBODY;
@@ -221,6 +249,8 @@ export type Terrain =
 export class Board {
   private readonly unitsBySquare: ReadonlyMap<Square, Unit>;
   private readonly terrainBySquare: ReadonlyMap<Square, Terrain>;
+  /** The case objects waiting on their squares — the Hunter's snares (3.8). */
+  private readonly itemsBySquare: ReadonlyMap<Square, Item>;
   /**
    * Squares **freed**, camp by camp: that camp no longer holds them, whatever
    * reaches them — the Confessor's power (3.7).
@@ -248,10 +278,12 @@ export class Board {
     units: ReadonlyMap<Square, Unit>,
     terrain: ReadonlyMap<Square, Terrain>,
     freed: Readonly<Record<Side, SquareSet>> = { [LOWER]: SquareSet.empty(), [UPPER]: SquareSet.empty() },
+    items: ReadonlyMap<Square, Item> = new Map(),
   ) {
     this.unitsBySquare = units;
     this.terrainBySquare = terrain;
     this.freedMask = freed;
+    this.itemsBySquare = items;
 
     const { occupied, bySide } = unitMasks(units.values());
     this.occupiedMask = occupied;
@@ -277,6 +309,17 @@ export class Board {
     return this.terrainBySquare.get(square);
   }
 
+  /** What this square hides — a case object, or nothing (3.8). */
+  itemAt(square: Square): Item | undefined {
+    assertSquare(square);
+    return this.itemsBySquare.get(square);
+  }
+
+  /** Every square carrying an object, with it, in square order. */
+  items(): (readonly [Square, Item])[] {
+    return [...this.itemsBySquare.entries()].sort(([a], [b]) => a - b);
+  }
+
   /** The squares this camp does not hold any more, whatever reaches them (3.7). */
   freed(side: Side): SquareSet {
     return this.freedMask[side];
@@ -289,7 +332,7 @@ export class Board {
   withFreed(square: Square, against: Side): Board {
     assertSquare(square);
     const freed = { ...this.freedMask, [against]: this.freedMask[against].with(square) };
-    return new Board(this.unitsBySquare, this.terrainBySquare, freed);
+    return new Board(this.unitsBySquare, this.terrainBySquare, freed, this.itemsBySquare);
   }
 
   units(): Unit[] {
@@ -386,7 +429,7 @@ export class Board {
       );
     }
 
-    return new Board(withEntry(this.unitsBySquare, unit.square, unit), this.terrainBySquare, this.freedMask);
+    return new Board(withEntry(this.unitsBySquare, unit.square, unit), this.terrainBySquare, this.freedMask, this.itemsBySquare);
   }
 
   /** The hero of that camp, if one stands on the board. */
@@ -406,7 +449,7 @@ export class Board {
   withoutUnit(square: Square): Board {
     assertSquare(square);
     if (!this.unitsBySquare.has(square)) return this;
-    return new Board(withoutEntry(this.unitsBySquare, square), this.terrainBySquare, this.freedMask);
+    return new Board(withoutEntry(this.unitsBySquare, square), this.terrainBySquare, this.freedMask, this.itemsBySquare);
   }
 
   /**
@@ -453,13 +496,33 @@ export class Board {
       );
     }
 
-    return new Board(this.unitsBySquare, withEntry(this.terrainBySquare, square, terrain), this.freedMask);
+    return new Board(this.unitsBySquare, withEntry(this.terrainBySquare, square, terrain), this.freedMask, this.itemsBySquare);
   }
 
   withoutTerrain(square: Square): Board {
     assertSquare(square);
     if (!this.terrainBySquare.has(square)) return this;
-    return new Board(this.unitsBySquare, withoutEntry(this.terrainBySquare, square), this.freedMask);
+    return new Board(this.unitsBySquare, withoutEntry(this.terrainBySquare, square), this.freedMask, this.itemsBySquare);
+  }
+
+  /**
+   * The board with this object on that square. One square, one object: what was
+   * there is replaced, as for terrain.
+   *
+   * **A unit standing there is no reason to refuse.** The card that lays a snare
+   * asks for an empty square itself; and a friendly unit may well walk over one
+   * afterwards without springing it.
+   */
+  withItem(square: Square, item: Item): Board {
+    assertSquare(square);
+    return new Board(this.unitsBySquare, this.terrainBySquare, this.freedMask, withEntry(this.itemsBySquare, square, item));
+  }
+
+  /** The board without the object on that square — it has served. */
+  withoutItem(square: Square): Board {
+    assertSquare(square);
+    if (!this.itemsBySquare.has(square)) return this;
+    return new Board(this.unitsBySquare, this.terrainBySquare, this.freedMask, withoutEntry(this.itemsBySquare, square));
   }
 }
 

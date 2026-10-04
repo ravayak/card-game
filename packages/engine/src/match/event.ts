@@ -134,6 +134,13 @@ export const SWAPPED = 'swapped';
 /** An Escort walked with its hero, for free — the player said so (3.3). */
 export const FOLLOWED = 'followed';
 export const KILLED = 'killed';
+/**
+ * A case object has done its work and is gone — the Hunter's snare, sprung by
+ * the first enemy minion to step on it (3.8). `side` is **whose object it
+ * was**. The minion's own death is said right after, by `killed`: one event
+ * about the object, one about the unit.
+ */
+export const SPRUNG = 'sprung';
 export const ARMOR_LOST = 'armorLost';
 export const ACTIVATIONS_SPENT = 'activationsSpent';
 /** Before turn one: who opens, and the generic crystals each camp kept to bid for it (PRD 7.2). */
@@ -164,6 +171,8 @@ export const CRYSTALS_SPENT = 'crystalsSpent';
 export const SUMMONED = 'summoned';
 /** Terrain was put down — a watchtower, a wall of force. */
 export const GROUNDED = 'grounded';
+/** A case object has been laid — the Hunter's snare, waiting on its square (3.8). */
+export const LAID = 'laid';
 /** A unit crossed without walking: it was not a move, nothing was stepped over. */
 export const TELEPORTED = 'teleported';
 /** A unit was pushed one square, against its will. */
@@ -197,6 +206,7 @@ export const EVENTS = Object.freeze([
   SWAPPED,
   FOLLOWED,
   KILLED,
+  SPRUNG,
   ARMOR_LOST,
   ACTIVATIONS_SPENT,
   INITIATIVE,
@@ -208,6 +218,7 @@ export const EVENTS = Object.freeze([
   CRYSTALS_SPENT,
   SUMMONED,
   GROUNDED,
+  LAID,
   TELEPORTED,
   PUSHED,
   SWAPPED_PLACES,
@@ -259,6 +270,7 @@ export type Event =
   | { readonly type: typeof FOLLOWED; readonly side: Side; readonly id: string; readonly from: Square; readonly to: Square }
   /** `side` and `square` are the victim's; `by` is the killer's id. */
   | { readonly type: typeof KILLED; readonly side: Side; readonly id: string; readonly square: Square; readonly by: string }
+  | { readonly type: typeof SPRUNG; readonly side: Side; readonly square: Square }
   /** One blow taken; `left` is what remains, zero meaning the next one kills. */
   | {
       readonly type: typeof ARMOR_LOST;
@@ -284,6 +296,7 @@ export type Event =
   | { readonly type: typeof CRYSTALS_SPENT; readonly side: Side; readonly colors: readonly Color[] }
   | { readonly type: typeof SUMMONED; readonly side: Side; readonly id: string; readonly square: Square }
   | { readonly type: typeof GROUNDED; readonly side: Side; readonly square: Square }
+  | { readonly type: typeof LAID; readonly side: Side; readonly square: Square }
   | {
       readonly type: typeof TELEPORTED;
       readonly side: Side;

@@ -655,3 +655,32 @@ describe('the four words a card prints (3.3, 3.4)', () => {
     );
   });
 });
+
+describe('a case object in the notation', () => {
+  it('is told from a unit by its word, and read back whole', () => {
+    const board = parsePosition('b2:killer@lower g7:killer@upper d4:king@lower/hero');
+
+    expect(board.itemAt(squareFromName('b2'))).toEqual({ does: 'killer', side: 'lower' });
+    expect(board.itemAt(squareFromName('g7'))).toEqual({ does: 'killer', side: 'upper' });
+    // The word is reserved: a unit called `killer` is not what this reads.
+    expect(board.unitAt(squareFromName('b2'))).toBeUndefined();
+    expect(renderPosition(board)).toBe('b2:killer@lower g7:killer@upper d4:king@lower/hero');
+  });
+
+  it('shares its square with a unit, and the object is written first', () => {
+    // A friendly unit may stand on its own camp's object: it never springs it.
+    const line = 'b2:killer@lower b2:guard@lower/cross:1 d4:king@lower/hero';
+    const board = parsePosition(line);
+
+    expect(board.itemAt(squareFromName('b2'))?.side).toBe('lower');
+    expect(board.unitAt(squareFromName('b2'))?.id).toBe('guard');
+    expect(renderPosition(board)).toBe(line);
+  });
+
+  it('refuses two objects on one square, and a camp that is not one', () => {
+    expect(() => parsePosition('b2:killer@lower b2:killer@upper d4:king@lower/hero')).toThrow(
+      /b2 hides an object twice/,
+    );
+    expect(() => parsePosition('b2:killer@middle d4:king@lower/hero')).toThrow(/no such camp "middle"/);
+  });
+});

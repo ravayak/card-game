@@ -35,12 +35,13 @@
 import {
   BLOCKS_NOBODY,
   type Coverage,
-  DIRECTIONS,
   IN_LINE,
   MOVEMENT_BLOCKS,
   MOVE_KINDS,
   NOTHING,
+  ITEM_KINDS,
   SHAPES,
+  needsFacing,
   type Unit,
 } from '../board';
 import { type Card, type CardId, GENERIC, type UnitTemplate } from './card';
@@ -57,6 +58,7 @@ import {
   FACE,
   GIVE_ACTIVATION,
   GROUND,
+  LAY,
   HOLD,
   KILL,
   OWN_HERO,
@@ -186,13 +188,14 @@ const GROUND_KEYS = keysListed<Ground>({ blocksMovement: true, blocksSight: true
 /** One case of the effect union, named by the word it carries. */
 type Doing<W extends (typeof DOES)[number]> = Extract<Effect, { does: W }>;
 const SUMMON_KEYS = keysListed<Doing<typeof SUMMON>>({ does: true, where: true });
+const LAY_KEYS = keysListed<Doing<typeof LAY>>({ does: true, where: true, item: true });
 const GROUNDING_KEYS = keysListed<Doing<typeof GROUND>>({ does: true, where: true, ground: true });
 const KILL_KEYS = keysListed<Doing<typeof KILL>>({ does: true, what: true });
 const TELEPORT_KEYS = keysListed<Doing<typeof TELEPORT>>({ does: true, who: true, to: true });
 const PUSH_KEYS = keysListed<Doing<typeof PUSH>>({ does: true, who: true });
 const SWAP_KEYS = keysListed<Doing<typeof SWAP_PLACES>>({ does: true, a: true, b: true });
 const GIVE_KEYS = keysListed<Doing<typeof GIVE_ACTIVATION>>({ does: true, to: true, count: true });
-const FACE_KEYS = keysListed<Doing<typeof FACE>>({ does: true, who: true, facing: true });
+const FACE_KEYS = keysListed<Doing<typeof FACE>>({ does: true, who: true });
 const HOLD_KEYS = keysListed<Doing<typeof HOLD>>({ does: true, change: true, on: true, turns: true });
 const DISCARD_KEYS = keysListed<Doing<typeof DISCARD>>({ does: true });
 const RANGE_CHANGE_KEYS = keysListed<Extract<Change, { does: typeof RANGE }>>({ does: true, by: true });
@@ -242,7 +245,13 @@ export function problemsWith(cards: unknown, rules: CardRules): readonly CardPro
 
     if (one.id === undefined) found.push({ card: named, is: MISSING_KEY, says: 'no id' });
     else if (typeof one.id !== 'string') found.push({ card: named, is: WRONG_TYPE, says: 'its id is not a word' });
-    else if (!CARD_ID.test(one.id)) {
+    else if (ITEM_KINDS.some((reserved) => reserved === one.id)) {
+      // The notation tells a case object from a unit by its word (3.8): an
+      // object is `b3:killer@lower`, a unit is `b3:archer@lower`. A card called
+      // `kills` would read back as an object, and the position would be wrong
+      // with nothing to say so.
+      found.push({ card: id, is: BAD_ID, says: `${one.id} is the word of a case object: no card carries it` });
+    } else if (!CARD_ID.test(one.id)) {
       found.push({ card: id, is: BAD_ID, says: 'an id is lowercase English words joined by dashes' });
     } else if (seen.has(one.id)) {
       found.push({ card: id, is: SAME_ID_TWICE, says: 'two cards share this id' });
@@ -384,7 +393,25 @@ function spellOf(id: CardId, spell: unknown, card: Partial<Card>, power = false)
   else if (effects.length === 0) found.push({ card: id, is: DOES_NOTHING, says: 'its spell does nothing' });
   else for (const effect of effects) found.push(...effectOf(id, effect, choices ?? [], card, power));
 
+  // One action, one direction. A card that puts a shooter down **and** turns
+  // another would need two, and the action carries one: no card does it, none
+  // is planned, and the card is refused rather than guessed at (3.8).
+  if (effects !== undefined && effects.some(turnsAShooter) && putsAShooterDown(card)) {
+    found.push({ card: id, is: WRONG_TYPE, says: 'it asks for two directions: it puts a shooter down and turns one' });
+  }
+
   return found;
+}
+
+/** Whether this effect reads the direction the action carries. */
+function turnsAShooter(effect: unknown): boolean {
+  return isObject(effect) && effect.does === FACE;
+}
+
+/** Whether the unit this card prints reads a direction when it lands (3.6). */
+function putsAShooterDown(card: Partial<Card>): boolean {
+  const shape = card.unit?.coverage?.shape;
+  return shape !== undefined && SHAPES.some((known) => known === shape) && needsFacing(shape);
 }
 
 /** One choice the player makes: what it aims at, and the conditions it sets. */
@@ -509,6 +536,13 @@ function effectOf(id: CardId, effect: unknown, choices: readonly unknown[], card
       // `needsAFacing` went with the engine's throw it used to run ahead of (3.6).
       return found;
     }
+    case LAY:
+      aims(effect.where, SQUARE, 'where');
+      found.push(...keysOf(id, effect, LAY_KEYS));
+      if (!ITEM_KINDS.some((known) => known === effect.item)) {
+        found.push({ card: id, is: UNKNOWN_WORD, says: `no such case object: ${String(effect.item)}` });
+      }
+      return found;
     case GROUND:
       aims(effect.where, SQUARE, 'where');
       found.push(...keysOf(id, effect, GROUNDING_KEYS));
@@ -554,8 +588,11 @@ function effectOf(id: CardId, effect: unknown, choices: readonly unknown[], card
     case FACE:
       aims(effect.who, UNIT, 'who');
       found.push(...keysOf(id, effect, FACE_KEYS));
-      if (!DIRECTIONS.some((known) => known === effect.facing)) {
-        found.push({ card: id, is: UNKNOWN_WORD, says: `no such facing: ${String(effect.facing)}` });
+      // The direction comes with the action, not with the card (3.8). So only a
+      // **spell** may turn a shooter: a power is set off by `usePower`, which
+      // carries no direction, and the effect would have none to use.
+      if (power) {
+        found.push({ card: id, is: WRONG_TYPE, says: 'only a spell turns a shooter: a power carries no direction' });
       }
       return found;
     case DISCARD:

@@ -24,6 +24,25 @@ export function cardsFrom(text: string, file: string): unknown {
   }
 }
 
+/** One file of cards: its name, and what it holds. */
+export type CardFile = {
+  readonly file: string;
+  readonly cards: unknown;
+  readonly problems: readonly CardProblem[];
+};
+
+/**
+ * The report for several files at once — the repository holds three since 3.8:
+ * the common cards, the Hunter's kit and the Mage's.
+ *
+ * One block per file, named, so that a problem can be found. The command exits
+ * on `problems`, which is all of them together.
+ */
+export function reportFor(files: readonly CardFile[]): { readonly text: string; readonly problems: number } {
+  const blocks = files.map((one) => `${one.file}\n${problemReport(one.problems, Array.isArray(one.cards) ? one.cards.length : 0)}`);
+  return { text: blocks.join('\n\n'), problems: files.reduce((sum, one) => sum + one.problems.length, 0) };
+}
+
 /**
  * One line per problem, the card first, then what is wrong — and a heading that
  * says how many of each. Nothing wrong: one line, and that is the whole report.

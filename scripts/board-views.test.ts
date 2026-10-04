@@ -548,6 +548,27 @@ describe('the play view', () => {
     expect(told).toContain('lower sets off the power of herald');
   });
 
+  it('shows a case object, and springs one (3.8)', () => {
+    // The third thing a square may carry. Every display repeats the position,
+    // and the position writes the object — read here on `occupied`, which is
+    // about units and gives an object no symbol on its grid.
+    const shown = draw('occupied', ['b2:killer@lower d1:king@lower/move-1/hero']);
+    expect(shown).toContain('position: b2:killer@lower');
+
+    // And it springs for real: the pike walks onto the upper camp's object.
+    const position = `${FRESH} c3:killer@upper c2:pike@lower/cross:1/move-2`;
+    const told = draw('play', ['lower', 'consecrate:white,move:c2:c3', position]);
+
+    expect(told).toContain('lower moves pike from c2 to c3');
+    expect(told).toContain("upper's object on c3 springs, and is gone");
+    expect(told).toContain('killer kills pike on c3');
+
+    // Gone from the position printed afterwards — the unit and the object both.
+    const after = told.slice(told.lastIndexOf('after:'));
+    expect(after).not.toContain('killer');
+    expect(after).not.toContain('pike');
+  });
+
   it('turns a shooter: `face:<square>:<direction>` (3.6)', () => {
     const position = `${FRESH} h2:archer@lower/ray:4:e`;
     const told = draw('play', ['lower', 'consecrate:white,face:h2:n', position]);

@@ -8,13 +8,22 @@
  * choice is 0. That is how "kill what you picked" and "put it down next to the
  * unit you picked first" are said without a word of their own.
  */
-import { type Direction, type MovementBlock } from '../board';
+import { type ItemKind, type MovementBlock } from '../board';
 import { type Target } from './target';
 
 /** Put down the unit the card prints, on the chosen square — inert this turn (PRD 7.1). */
 export const SUMMON = 'summon';
 /** Put terrain on the chosen square — a watchtower, a wall of force. */
 export const GROUND = 'ground';
+/**
+ * Lay a **case object** on the chosen square — the Hunter's snare (3.8). Not
+ * `ground`: terrain is permanent and changes how a square is walked, seen and
+ * shot through, while an object waits, acts once, and goes.
+ *
+ * It is **visible to both camps** *(acted 2026-09-26)*, so it is written in the
+ * notation like everything else on the board.
+ */
+export const LAY = 'lay';
 /** Take the chosen unit off the board. */
 export const KILL = 'kill';
 /** Move the hero onto a chosen square without walking the way there. */
@@ -45,7 +54,7 @@ export const HOLD = 'hold';
  */
 export const DISCARD = 'discard';
 
-export const DOES = [SUMMON, GROUND, KILL, TELEPORT, PUSH, SWAP_PLACES, GIVE_ACTIVATION, FACE, HOLD, DISCARD] as const;
+export const DOES = [SUMMON, GROUND, LAY, KILL, TELEPORT, PUSH, SWAP_PLACES, GIVE_ACTIVATION, FACE, HOLD, DISCARD] as const;
 export type Does = (typeof DOES)[number];
 
 /** The hero of the side playing the card — the only unit an effect may name without a choice. */
@@ -54,6 +63,7 @@ export const OWN_HERO = 'hero';
 export type Effect =
   | { readonly does: typeof SUMMON; readonly where: number }
   | { readonly does: typeof GROUND; readonly where: number; readonly ground: Ground }
+  | { readonly does: typeof LAY; readonly where: number; readonly item: ItemKind }
   | { readonly does: typeof KILL; readonly what: number }
   /** Only the hero teleports today — the two cards that do it are his (Clignotement, Retraite). */
   | { readonly does: typeof TELEPORT; readonly who: typeof OWN_HERO; readonly to: number }
@@ -61,7 +71,13 @@ export type Effect =
   | { readonly does: typeof SWAP_PLACES; readonly a: number; readonly b: number }
   /** `count` is printed on the card: one for the Herald, and a card may say two. */
   | { readonly does: typeof GIVE_ACTIVATION; readonly to: number; readonly count: number }
-  | { readonly does: typeof FACE; readonly who: number; readonly facing: Direction }
+  /**
+   * Which way the shooter looks is **not printed**: the player says it with the
+   * action, exactly as he says it when he puts a shooter down (3.6, 3.8). A card
+   * that carried its own direction turned every shooter the same way — measured
+   * on Second Wind, which always looked east because `east` was written on it.
+   */
+  | { readonly does: typeof FACE; readonly who: number }
   /**
    * `on` is the number of a choice, as everywhere else. **`turns` counts
    * hand-overs, this one included**: `1` means "until the end of this turn",

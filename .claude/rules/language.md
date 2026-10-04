@@ -54,6 +54,7 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 |---|---|
 | plateau | `board` |
 | case | `square` *(jamais `cell`, `tile` ni `case`)* |
+| **croisement** *(une classe et une couleur — le Prêtre noir, le Guerrier rouge. **Jamais « case »**, qui est la case du plateau et rien d'autre)* | `pool` — le jeu de cartes de ce croisement |
 | occupée | `occupied` |
 | terrain | `terrain` |
 | camp *(zone : rangées 1-2 / 7-8)* | `homeZone` |
@@ -69,8 +70,11 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | position *(ce qu'il y a sur le plateau à un instant)* | `position` |
 | placement *(une case et ce qui s'y trouve)* | `placement` |
 | notation *(l'écriture textuelle d'une position)* | `notation` |
-| objet *(ce que la case cache)* | `item` |
-| piège *(un objet de case, qui paralyse)* | `trap` |
+| **objet de case** *(la troisième chose qu'une case peut porter, à côté de l'unité et du terrain — 3.8. Il attend, il agit une fois, il s'en va. Le terrain, lui, est permanent ; une unité marche et tient des cases)* | `Item` — `does` · `side` · sur le plateau : `board.itemAt(case)` · `withItem` · `withoutItem` · `items()` |
+| **le nom d'un objet de case** *(ce qu'il **fait**, comme un terrain, jamais le nom de la carte qui l'a posé — ADR-05. **Un nom, pas un verbe** : le mot se lit dans la notation `b3:killer@lower` **et** dans la phrase « killer kills pike on c3 ». `kills` donnait « kills kills pike », tranché le 2026-10-04)* | `ItemKind` — `killer` *(le Piège du Chasseur : le premier minion ennemi qui entre meurt)* · la liste : `ITEM_KINDS` |
+| **poser un objet de case** *(l'effet de carte, et son événement)* | l'effet : `lay` — `where` · `item` · l'événement : `laid` |
+| **l'objet se déclenche** *(il a servi, il s'en va — l'événement porte le camp dont il était et la case ; la mort du minion est dite juste après, par `killed`, avec `by: 'killer'`)* | `sprung` · la fonction : `sprang(board, case)` — `match/items.ts` |
+| piège *(un objet de case, qui paralyse — PRD §3.1, pas encore écrit)* | `trap` |
 | forme canonique *(l'unique écriture d'une position donnée)* | `canonical` |
 | ne bloque personne | `blocksMovement: BLOCKS_NOBODY` |
 | bloque tout le monde | `blocksMovement: BLOCKS_EVERYBODY` |
@@ -130,7 +134,7 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | prêtre · druide | `priest` · `druid` |
 
 > ⚠️ **Deux « pièges » différents, et il ne faut pas les confondre.** Le **`trap`** est un **objet de case** (§3.1 du PRD) : il est posé sur le plateau, il paralyse, il disparaît. Le **`snare`** est la **carte du Chasseur** : elle tue le premier minion ennemi qui entre sur une case de son camp. Même mot en français, deux notions distinctes — d'où deux identifiants.
-| blanc · noir · vert | `white` · `black` · `green` |
+| blanc · bleu · noir · vert · rouge | `white` · `blue` · `black` · `green` · `red` — **le moteur n'en connaît aucune** : la liste vient des `rules`, et elle n'est pas fermée |
 | inerte *(ne bouge ni n'attaque, mais contrôle toujours)* | `inert` |
 | armure *(des coups à encaisser, jamais des dégâts — `/armor-1` dans la notation, absent = aucune)* | `armor` |
 | garde | `guard` |
@@ -144,7 +148,7 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | consacrer / consécration | `consecrate` |
 | couleur | `color` |
 | gris / incolore | `generic` |
-| pool *(les cartes d'une case classe × couleur)* | `pool` |
+| **le jeu de cartes d'un croisement classe × couleur** *(chaque classe en a un par couleur, et c'est le genre de la classe qu'on joue : Prêtre blanc = prêtre classique, Prêtre noir = nécromancien, Guerrier rouge = berserker. Aucun n'est partagé — ADR-17)* | `pool` |
 | activation | `activation` |
 | dépenser des activations *(l'événement : combien, et ce qui reste)* | `activationsSpent` — `count` · `left` |
 | installation *(le tour zéro)* | `setup(rules, cards, choices)` — la fonction qui fabrique la partie |
@@ -156,7 +160,7 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | main de départ | `handSize` *(4 dans le PRD)* |
 | vitesse du héros *(ses points : le héros marche toujours d'une case, ses points disent ce qu'une case chère lui coûte)* | `heroSpeed` *(1 dans le PRD)* |
 | cartes piochées par tour | `drawPerTurn` *(1 dans le PRD)* |
-| portée maximale des rayons *(ce qu'une carte a le droit d'**imprimer** — vérifié à l'installation et par `problemsWith` ; la colline ajoute son +1 par-dessus, et une carte qui donne de la portée aussi)* | `maxRange?` *(4 dans le PRD ; **absent = aucun plafond**, tranché le 2026-09-28)* |
+| portée maximale des rayons *(un réglage facultatif, pour qui veut un plafond en jouant. **Le PRD n'en pose aucun** — ni sur la portée, ni sur l'armure : c'est le prix de la carte qui borne. Absent des réglages par défaut. S'il est posé, il borne ce qu'une carte **imprime**, vérifié à l'installation et par `problemsWith` ; la colline ajoute son +1 par-dessus, et une carte qui donne de la portée aussi)* | `maxRange?` |
 | profondeur du camp *(sur combien de rangées on déploie)* | `homeZoneDepth` *(2 dans le PRD)* · la plus grande : `HOME_ZONE_MAX_DEPTH`, la moitié du plateau |
 | initiative *(qui ouvre — le camp qui a gardé le plus de cristaux gris ; l'événement le dit avec `kept`)* | `initiative` · `Match.opening` |
 | liste d'armée | `army` |
@@ -192,7 +196,7 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 
 > ⚠️ **Le mot « mana » n'existe plus.** La ressource s'appelle **cristal** — `crystal`. On ne consacre pas un liquide : un joueur possède un nombre entier de cristaux dont **chacun porte une couleur** (ADR-17). De même, « point de déploiement » disparaît : c'est un **cristal gris**, disponible au seul tour d'installation.
 >
-> ⚠️ **Un seul nom : les « cartes communes », `generic`.** C'est le **seul** ensemble partagé entre les classes ; tout le reste appartient à une case classe × couleur. Ni « set commun », ni « pool gris » — deux noms qu'on a essayés et abandonnés. La liste est dans [`Docs/cartes-communes.md`](../../Docs/cartes-communes.md).
+> ⚠️ **Un seul nom : les « cartes communes », `generic`.** C'est le **seul** ensemble partagé entre les classes ; tout le reste appartient à une croisement classe × couleur. Ni « set commun », ni « pool gris » — deux noms qu'on a essayés et abandonnés. La liste est dans [`Docs/cartes-communes.md`](../../Docs/cartes-communes.md).
 
 ### Les cartes
 | Français | Anglais |
@@ -208,16 +212,16 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | invoquer | `summon` |
 | jouer une carte *(l'action : la carte, les cases choisies, les cristaux donnés)* | `playCard { card, choices, pay }` |
 | ce qu'une carte vise *(un choix que le joueur fait ; un sort en porte une liste, et l'effet les nomme par leur numéro)* | `Target` — `what` *(`square` · `unit`)* · `whose` *(`friend` · `enemy`)* · `role` *(`hero` · `minion`)* · `from` · `range` · `sight` · `must` |
-| les conditions qu'une case doit remplir | `Must` — `empty` · `uncontrolled` · `homeZone` · `awayFromEnemies` *(plus loin de **chaque** ennemi que la case quittée)* |
+| les conditions qu'une case doit remplir | `Must` — `empty` *(personne dessus, et le sol laisse entrer ce camp — il ne dit **rien** de ce que la case cache)* · `uncontrolled` · `homeZone` · `awayFromEnemies` *(plus loin de **chaque** ennemi que la case quittée)* · `hidesNothing` *(aucun objet de case : ce qu'exige la carte qui en **pose** un, pour qu'un second ne remplace pas le premier en silence — relecture 3.8)* |
 | les cases où l'on a le droit de cliquer | `squaresFor(target, aiming)` — `target.ts` |
-| ce qu'une carte fait | `Effect` — `summon` · `ground` · `kill` · `teleport` · `push` · `swapPlaces` · `giveActivation` *(à une unité, `count` imprimé sur la carte)* · `face` · `hold` · `discard` |
+| ce qu'une carte fait | `Effect` — `summon` · `ground` · `lay` *(un objet de case)* · `kill` · `teleport` · `push` · `swapPlaces` · `giveActivation` *(à une unité, `count` imprimé sur la carte)* · `face` *(**sans direction imprimée** : c'est l'action qui la porte)* · `hold` · `discard` |
 | ce qu'un sort porte *(les choix, puis les effets — **une liste** : Second souffle pivote **et** offre une activation)* | `Spell` — `choices` · `effects` |
 | le terrain qu'une carte pose | `Ground` — `blocksMovement` *(les mots du plateau : `BLOCKS_NOBODY` · `BLOCKS_EVERYBODY` · `BLOCKS_ENEMIES`)* · `blocksSight` · `moveCost` · `rangeBonus` |
 | **inerte** *(une créature invoquée : elle ne marche ni ne frappe le tour où elle arrive, mais elle contrôle — PRD §7.1)* | `SideState.inert` — les identifiants, vidés au début du tour · le refus : `unitIsInert` |
 | la case qu'une unité s'apprête à quitter *(ce que `uncontrolled` lit en moins : le héros ne se cache pas derrière lui-même)* | `Aiming.leaving` |
 | résoudre une carte jouée | `spell.ts` |
 | un paiement que l'écran peut proposer *(le joueur reste libre de le changer)* | `crystalsFor(card, available)` |
-| les événements d'une carte | `cardPlayed` · `crystalsSpent` · `summoned` · `grounded` · `teleported` · `pushed` · `swappedPlaces` · `activationGiven` · `faced` · `held` |
+| les événements d'une carte | `cardPlayed` · `crystalsSpent` · `summoned` · `grounded` · `laid` · `teleported` · `pushed` · `swappedPlaces` · `activationGiven` · `faced` · `held` |
 
 ### Ce qui dure
 | Français | Anglais |
@@ -262,7 +266,7 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | **le tour s'arrête et attend le Chambellan** *(entre la pioche et les activations. Rien d'autre ne passe ; deux Chambellans font attendre deux fois)* | `phase === 'discarding'` · qui attend : `chamberlains(match, side)` |
 | **une case libérée** *(le Confesseur : **le camp d'en face** ne la tient plus. Jamais le sien — contrôler une case veut dire une seule chose, le héros adverse ne peut pas y mettre les pieds (PRD §4.1), et une pièce amie n'a jamais barré son propre héros. Lue **là où le contrôle d'un camp se rassemble**, donc le pas du héros, ses cases de fuite, l'échec et le mat en profitent tous sans connaître la carte)* | le changement : `freed` · le camp visé : `Modifier.against` · sur le plateau : `board.freed(side)` · `board.withFreed(square, against)` |
 | **tourner un tireur** *(l'action : sa case, et la direction où il tire désormais. Un tireur tient quatre cases sur **une** des huit lignes qui partent de sa case, donc la ligne est tout son intérêt — PRD §12. Coûte une activation, comme un pas ; **tourner n'est pas marcher**, l'unité n'entre pas dans `movedThisTurn`)* | `face { from, facing }` — **le même mot que l'effet de carte**, réexporté, pas un second à côté |
-| **la direction d'un tireur qu'on pose** *(le joueur la donne avec l'action, comme `PlacedCard.facing` la donne à l'installation)* | `playCard { …, facing? }` |
+| **la direction d'un tireur qu'on pose, et celle d'un tireur qu'une carte tourne** *(le joueur la donne avec l'action, comme `PlacedCard.facing` la donne à l'installation. **Une carte n'imprime jamais de direction** — Second souffle tournait tous les tireurs vers l'est parce que « est » était écrit dessus, corrigé à la 3.8. Une carte qui poserait un tireur **et** en tournerait un autre voudrait deux directions : le validateur la refuse)* | `playCard { …, facing? }` |
 | une unité a marché *(l'événement)* | `moved` |
 | une Escorte a marché avec son héros *(l'événement — gratuit, et c'est le joueur qui l'a voulu)* | `followed` |
 | une unité est morte *(l'événement — `by` : qui l'a tuée)* | `killed` |
@@ -278,7 +282,7 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | la nulle par inaction *(50 tours pleins sans attaque acceptée — la règle des 50 coups des échecs, d'office ; le tour de l'attaque ne compte pas)* | la raison : `noAttack` · le tour de la dernière attaque : `Match.lastAttackTurn` *(0 = jamais, `NO_ATTACK_YET`)* · le compte, lu dessus : `turnsWithoutAttack(match)` · le réglage : `rules.drawAfterTurnsWithoutAttack` |
 | tour plein *(les deux camps ont joué)* | `fullTurnCompleted` — dans `end-of-turn.ts` |
 | refus *(l'action n'est pas acceptée, et c'est un événement)* | `refused` |
-| raison d'un refus *(un nom, jamais une phrase)* | `Refusal` — `matchIsOver` · `notYourTurn` · `unknownAction` · `unknownSide` · `nothingToConsecrate` · `unknownColor` · `awaitingConsecration` · `notEnoughActivations` · `notYourUnit` · `alreadyMoved` · `outOfReach` · `squareIsControlled` · `nothingToAttack` · `heroIsNotATarget` · `unitIsInert` · `unitCannotAct` · `cannotFollow` · `cardNotInHand` · `notEnoughCrystals` · `badChoice` · `nothingToTurn` · `unknownFacing` · `noFacingGiven` · `noPowerToUse` · `powerUsedThisTurn` · `awaitingDiscard` · `nothingToKeep` |
+| raison d'un refus *(un nom, jamais une phrase)* | `Refusal` — `matchIsOver` · `notYourTurn` · `unknownAction` · `unknownSide` · `nothingToConsecrate` · `unknownColor` · `awaitingConsecration` · `notEnoughActivations` · `notYourUnit` · `alreadyMoved` · `outOfReach` · `squareIsControlled` · `nothingToAttack` · `heroIsNotATarget` · `unitIsInert` · `unitCannotAct` · `cannotFollow` · `cardNotInHand` · `notEnoughCrystals` · `badChoice` · `nothingToTurn` · `unknownFacing` · `noFacingGiven` *(dit aussi quand un **pouvoir** essaie de tourner un tireur : `usePower` ne porte aucune direction)* · `noPowerToUse` · `powerUsedThisTurn` · `awaitingDiscard` · `nothingToKeep` |
 | **un choix que la carte n'autorise pas** *(deux causes sous un seul nom : la case cliquée n'est pas dans celles que la carte propose, **ou** l'unité désignée ne peut pas recevoir l'effet — allonger la portée d'un corps qui n'atteint aucune case. Les deux sont des erreurs du joueur, corrigées en cliquant ailleurs, d'où un seul mot ; le jour où l'écran devra les distinguer, il faudra deux noms)* | `badChoice` |
 | **cette pièce ne lit aucune direction** *(un piquier tient ses quatre voisines quoi qu'il arrive, un pavois ne tient rien : ni l'un ni l'autre n'a de direction à tourner. **Refusé, pas ignoré** — écrire une direction sur une croix lui donnerait en silence ses quatre **diagonales**)* | `nothingToTurn` |
 | **ce n'est pas une des huit directions** | `unknownFacing` |

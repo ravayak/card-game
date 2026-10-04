@@ -46,7 +46,7 @@
 | `npm run coverage` | Mesure la couverture des tests, seuil à 100 % |
 | `npm run typecheck` | Vérifie les types de tout le dépôt |
 | `npm run typecheck:engine` | Vérifie l'**isolation** du moteur : ni DOM, ni Node |
-| `npm run check-cards` | Lit les cartes et **dit tout ce qui ne va pas**, une ligne par problème |
+| `npm run check-cards` | Lit **les trois fichiers de cartes** et **dit tout ce qui ne va pas**, une ligne par problème |
 | `npm run show-board` | Affiche le plateau avec les **numéros** de cases (défaut) |
 | `npm run show-board numbers` | Idem, explicitement |
 | `npm run show-board names` | Affiche le plateau avec les **noms** de cases (`a1`…`h8`) |
@@ -187,12 +187,27 @@ Lit les cartes de `packages/cards/`, les juge avec les réglages de `packages/ru
 npm run check-cards
 ```
 
-Elle prend **un argument facultatif** : le fichier de cartes à lire. Sans argument, elle lit `packages/cards/generic.json`.
+Elle prend **autant d'arguments qu'on veut** : les fichiers de cartes à lire. Sans argument, elle lit **les trois** du dépôt *(story 3.8)* — les cartes communes, le kit du Chasseur et celui du Mage.
 
-Quand tout va bien, une ligne — aujourd'hui ce fichier porte **seize** cartes *(story 3.7)*. Une seule des dix-sept manque : la **Reine**, dont le pouvoir a été écarté le 2026-09-26 et reste à réécrire :
+Quand tout va bien, un bloc par fichier, nommé :
 
 ```
+packages/cards/generic.json
 check-cards — no problem in 16 cards
+
+packages/cards/hunter.json
+check-cards — no problem in 6 cards
+
+packages/cards/mage.json
+check-cards — no problem in 6 cards
+```
+
+*(Seize cartes communes sur dix-sept : la **Reine** manque, son pouvoir ayant été écarté le 2026-09-26 et restant à réécrire.)*
+
+Un fichier à la fois, quand on n'en corrige qu'un :
+
+```bash
+npm run check-cards -- packages/cards/hunter.json
 ```
 
 Quand ça ne va pas, une ligne par problème, et **la commande sort en code 1** :
@@ -591,6 +606,45 @@ On les combine avec `+`, dans n'importe quel ordre :
 **Aucun nom de carte n'est jamais écrit.** On dit `blocks-upper`, pas « forteresse ». C'est une règle d'architecture ([ADR-05](architecture.md)) : le moteur ne connaît aucune carte, seulement des propriétés. Quelle carte porte quelles propriétés est écrit dans [`cartes-communes.md`](cartes-communes.md).
 
 > **Plus aucune carte du set commun ne barre le passage** : la Barricade et la Herse ont été supprimées le 2026-09-11, trop fortes sur 8 × 8. Ces trois mots servent toujours — `blocks-all` pour le **mur de force** du Mage (PRD §9.2), `blocks-lower` / `blocks-upper` pour la **forteresse** à venir.
+
+##### Une case peut aussi cacher un **objet** *(story 3.8)*
+
+Une case porte **trois** choses possibles, et pas deux : une unité, un terrain, et un **objet de case**. L'objet attend, il agit une fois, il s'en va — le terrain, lui, est permanent, et une unité marche et tient des cases.
+
+Un seul objet existe aujourd'hui, le **Piège** du Chasseur :
+
+```
+b3:killer@lower
+```
+
+Ça se lit *« b3 cache un objet du camp bas qui tue »*. Il a un camp, donc il s'écrit avec un `@` comme une unité, et ce qui les distingue est **le mot** : `killer` est réservé, aucune carte ne peut s'appeler comme ça. Comme pour un terrain, **on écrit ce que l'objet fait**, jamais le nom de la carte qui l'a posé.
+
+**Ce qu'il fait :** le premier **minion** ennemi qui entre sur la case meurt, et l'objet disparaît avec lui. Un **héros** passe dessus sans rien et l'objet reste — une carte jouée depuis la main peut coûter du matériel, jamais la partie. Une unité du camp qui l'a posé ne le déclenche pas non plus.
+
+**Il ne tient aucune case.** Un piège ne ferme rien : il ne change ni l'échec, ni les cases de fuite du héros, ni le mat.
+
+**Où le voir.** La **position** est répétée en tête de chacun des seize affichages, donc un objet se voit partout. Aucune grille ne lui donne de symbole : `occupied` répond *« quelles cases portent une unité ? »*, et un objet n'en est pas une.
+
+```bash
+npm run show-board -- occupied 'b2:killer@lower d1:king@lower/move-1/hero'
+```
+
+**Le voir se déclencher**, avec `play` :
+
+```bash
+npm run show-board -- play lower 'consecrate:white,move:c2:c3' \
+  'c3:killer@upper e1:king@lower/move-1/hero c2:pike@lower/cross:1/move-2 e8:queen@upper/move-1/hero'
+```
+
+```
+> move:c2:c3
+lower moves pike from c2 to c3
+upper's object on c3 springs, and is gone
+killer kills pike on c3
+lower spends 1 activation — 0 left
+```
+
+*(Le mot est un **nom**, pas un verbe, et c'est pour cette sortie-là : `kills` imprimait « kills kills pike on c3 ».)*
 
 ##### Voir un terrain : il faut poser la bonne question
 
@@ -1600,7 +1654,7 @@ Chaque camp s'écrit sur une ligne, **une carte par mot** :
 | `+pavise` | une carte achetée **et gardée en main** |
 | `-card-2` | une carte de la main de départ **remise sous le deck** |
 
-Les cartes, leurs prix et les decks sont **ceux de la commande**, factices : sept créatures — `pikeman` 2 · `archer` 3 · `scout` 2 · `pavise` 2 · `ogre` 5 · `herald` 4 · `chamberlain` 2 — et deux sorts, `bolt` 1 et `hunters-eye` 1 ; des decks de six cartes, `bolt` puis `card-2` à `card-6` pour le bas, `card-7` à `card-12` pour le haut. Les réglages sont ceux de `packages/rules/default.json` : un stock de 18 cristaux gris, une main de départ de 4, un camp de deux rangées, une portée imprimée de 4 au plus — une carte qui tire plus loin est refusée à l'installation.
+Les cartes, leurs prix et les decks sont **ceux de la commande**, factices : sept créatures — `pikeman` 2 · `archer` 3 · `scout` 2 · `pavise` 2 · `ogre` 5 · `herald` 4 · `chamberlain` 2 — et deux sorts, `bolt` 1 et `hunters-eye` 1 ; des decks de six cartes, `bolt` puis `card-2` à `card-6` pour le bas, `card-7` à `card-12` pour le haut. Les réglages sont ceux de `packages/rules/default.json` : un stock de 18 cristaux gris, une main de départ de 4, un camp de deux rangées, et **aucune portée plafonnée** — le réglage `maxRange` existe pour qui en voudrait un, il est absent par défaut.
 
 ```bash
 npm run show-board setup "hero:d1 pikeman:c2 pikeman:e2 archer:b1:n scout:b2 +pavise -card-2" "hero:e8 pikeman:d7 ogre:f7"

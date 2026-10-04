@@ -532,3 +532,21 @@ describe('the Scout — it must post itself to hold anything (3.3)', () => {
     expect(holds(summoned.match, 'd2')).toEqual(['c2', 'd1', 'd3', 'e2']);
   });
 });
+
+describe('a case object and the board in force', () => {
+  it('is still there after the board in force is built, change or no change', () => {
+    // `boardInForce` remakes the board unit by unit (3.2). A case object is on
+    // neither a unit nor the terrain, so nothing says it survives — and if it
+    // did not, a snare would vanish the moment any modifier existed (3.8).
+    const plain = match('b2:killer@lower d4:king@lower/move-1/hero f4:orc@upper/cross:1 d8:queen@upper/move-1/hero');
+
+    expect(boardInForce(plain).itemAt(s('b2'))).toEqual({ does: 'killer', side: 'lower' });
+
+    // And with a change in flight, which is the path that rebuilds a unit.
+    const held: Match = {
+      ...plain,
+      modifiers: [{ change: { does: 'controlsNothing' }, on: { unit: 'orc' }, until: 9 }],
+    };
+    expect(boardInForce(held).itemAt(s('b2'))).toEqual({ does: 'killer', side: 'lower' });
+  });
+});

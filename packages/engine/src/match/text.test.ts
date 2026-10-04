@@ -215,6 +215,8 @@ describe('events, written out', () => {
       event({ type: 'crystalsSpent', side: 'lower', colors: [] }),
       event({ type: 'summoned', side: 'lower', id: 'pikeman-2', square: squareFromName('c2') }),
       event({ type: 'grounded', side: 'lower', square: squareFromName('c5') }),
+      event({ type: 'laid', side: 'lower', square: squareFromName('b2') }),
+      event({ type: 'sprung', side: 'upper', square: squareFromName('c3') }),
       event({ type: 'teleported', side: 'lower', id: 'king', from: squareFromName('d4'), to: squareFromName('d6') }),
       event({ type: 'pushed', side: 'upper', id: 'orc', from: squareFromName('f4'), to: squareFromName('g4') }),
       event({
@@ -249,6 +251,8 @@ describe('events, written out', () => {
       'lower pays nothing',
       'lower summons pikeman-2 on c2 — inert this turn',
       'lower lays ground on c5',
+      'lower lays an object on b2',
+      "upper's object on c3 springs, and is gone",
       'lower teleports king from d4 to d6',
       'orc is pushed from f4 to g4',
       'lower exchanges king on d4 with guard on c4',

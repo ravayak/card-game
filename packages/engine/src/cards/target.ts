@@ -55,7 +55,18 @@ export const EMPTY = 'empty';
 export const UNCONTROLLED = 'uncontrolled';
 export const HOME_ZONE = 'homeZone';
 export const AWAY_FROM_ENEMIES = 'awayFromEnemies';
-export const MUSTS = [EMPTY, UNCONTROLLED, HOME_ZONE, AWAY_FROM_ENEMIES] as const;
+/**
+ * The square hides **no case object** (3.8). `empty` says nobody stands there
+ * and the ground lets this camp in; it says nothing about what the square
+ * hides, and it must not — a creature summoned onto an enemy snare springs it,
+ * which is the point.
+ *
+ * What it is for is the card that **lays** one: a second snare on a square that
+ * already hides one would replace it in silence, and the player would have
+ * spent a crystal for nothing (review 3.8, settled 2026-10-04).
+ */
+export const HIDES_NOTHING = 'hidesNothing';
+export const MUSTS = [EMPTY, UNCONTROLLED, HOME_ZONE, AWAY_FROM_ENEMIES, HIDES_NOTHING] as const;
 export type Must = (typeof MUSTS)[number];
 
 export type Target = {
@@ -183,6 +194,8 @@ function meets(must: Must, aiming: Aiming, origin: Square, square: Square): bool
       return homeZone(side, aiming.homeZoneDepth).has(square);
     case AWAY_FROM_ENEMIES:
       return farther(board, side, origin, square);
+    case HIDES_NOTHING:
+      return board.itemAt(square) === undefined;
   }
 }
 

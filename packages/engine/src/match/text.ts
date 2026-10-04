@@ -29,6 +29,8 @@ import {
   INITIATIVE,
   IN_CHECK,
   KILLED,
+  LAID,
+  SPRUNG,
   MATCH_IS_OVER,
   MATCH_OVER,
   MOVED,
@@ -177,6 +179,10 @@ function renderEvent(event: Event): string {
       return `${event.side} swaps ${event.id} on ${squareName(event.from)} with ${event.with} on ${squareName(event.to)}`;
     case KILLED:
       return `${event.by} kills ${event.id} on ${squareName(event.square)}`;
+    case LAID:
+      return `${event.side} lays an object on ${squareName(event.square)}`;
+    case SPRUNG:
+      return `${event.side}'s object on ${squareName(event.square)} springs, and is gone`;
     case ARMOR_LOST:
       return `${event.by} strikes ${event.id} on ${squareName(event.square)} — ${event.left} armor left`;
     case ACTIVATIONS_SPENT:

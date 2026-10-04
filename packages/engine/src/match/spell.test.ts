@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { LOWER, UPPER, controlOfSide, parsePosition, renderPosition, squareFromName } from '../board';
-import { type Card, DOES, GENERIC } from '../cards';
+import {
+  LOWER,
+  UPPER,
+  controlOfSide,
+  escapesOf,
+  isCornered,
+  isInCheck,
+  parsePosition,
+  renderPosition,
+  squareFromName,
+  squareName,
+} from '../board';
+import { type Card, DOES, GENERIC, problemsWith } from '../cards';
 import { type Action } from './action';
 import { type Match, type SideStart } from './match';
 import { play } from './play';
@@ -90,9 +101,38 @@ const CARDS: readonly Card[] = [
     spell: {
       choices: [{ what: 'unit', whose: 'friend', range: 4 }],
       effects: [
-        { does: 'face', who: 0, facing: 'e' },
+        { does: 'face', who: 0 },
         { does: 'giveActivation', to: 0, count: 1 },
       ],
+    },
+  },
+  // Une carte qui invoque pour de vrai — `ghost-summon` prints no unit on
+  // purpose, to be refused. This one puts a pikeman down in your own camp.
+  {
+    id: 'call-pikeman',
+    cost: { [GENERIC]: 1 },
+    unit: { coverage: { shape: 'cross', range: 1 }, speed: 1 },
+    spell: { choices: [{ what: 'square', must: ['empty', 'homeZone'] }], effects: [{ does: 'summon', where: 0 }] },
+  },
+  // A card the validator REFUSES — a power that turns a shooter. It is handed to
+  // the match on purpose, to prove the engine answers rather than writing an
+  // undefined direction on the board (3.8). `usePower` carries no direction.
+  {
+    id: 'turning-post',
+    cost: { [GENERIC]: 1 },
+    unit: {
+      coverage: { shape: 'cross', range: 1 },
+      power: { choices: [{ what: 'unit', whose: 'friend', from: 'self', range: 2 }], effects: [{ does: 'face', who: 0 }] },
+    },
+  },
+  // Piège — a case object on an empty square of your own camp. The first enemy
+  // minion to come in dies; a hero walks over it and nothing happens (3.8).
+  {
+    id: 'snare',
+    cost: { [GENERIC]: 1 },
+    spell: {
+      choices: [{ what: 'square', must: ['empty', 'homeZone', 'hidesNothing'] }],
+      effects: [{ does: 'lay', where: 0, item: 'killer' }],
     },
   },
   // Mur de force — walled ground on an empty square next to one of your units.
@@ -189,13 +229,14 @@ const CARDS: readonly Card[] = [
 
 const s = squareFromName;
 const consecrate = (by: string, color: string): Action => ({ type: 'consecrate', by, color } as Action);
-const card = (by: string, id: string, squares: string[], pay: string[]): Action =>
-  ({ type: 'playCard', by, card: id, choices: squares.map(s), pay } as Action);
+const card = (by: string, id: string, squares: string[], pay: string[], facing?: string): Action =>
+  ({ type: 'playCard', by, card: id, choices: squares.map(s), pay, ...(facing === undefined ? {} : { facing }) } as Action);
 const attack = (by: string, from: string, target: string): Action =>
   ({ type: 'attack', by, from: s(from), target: s(target) } as Action);
 const endTurn = (by: string): Action => ({ type: 'endTurn', by } as Action);
 const move = (by: string, from: string, to: string): Action => ({ type: 'move', by, from: s(from), to: s(to) } as Action);
 const types = (events: readonly { type: string }[]) => events.map((event) => event.type);
+const names = (set: { squares(): number[] }) => set.squares().map(squareName).sort();
 
 /** A lower hero on d4 with a guard on c4, an upper hero on d8 with an orc on f4. */
 const BOARD = 'd4:king@lower/move-1/hero c4:guard@lower/cross:1/move-1 f4:orc@upper d8:queen@upper/move-1/hero';
@@ -215,11 +256,12 @@ const holding = (id: string, position = BOARD, crystals: string[] = []) => {
 };
 
 describe('the words a card acts with', () => {
-  it('are these ten, and no others', () => {
+  it('are these eleven, and no others', () => {
     // Written in clear: a word lost from the list turns this red.
     expect([...DOES]).toEqual([
       'summon',
       'ground',
+      'lay',
       'kill',
       'teleport',
       'push',
@@ -457,25 +499,54 @@ describe('the six spells of the story, played as data', () => {
     // broke the match from there on, and no test saw it.
     const shooters = 'd4:king@lower/move-1/hero c4:archer@lower/ray:3:n f4:orc@upper d8:queen@upper/move-1/hero';
     const before = holding('second-wind', shooters);
-    const { match, events } = play(before, card(LOWER, 'second-wind', ['c4'], ['red']));
+    // The direction is the PLAYER'S, carried by the action — the card prints
+    // none (3.8). The archer looked north; it is sent west, a direction nothing
+    // in the card or the board could have produced on its own.
+    const { match, events } = play(before, card(LOWER, 'second-wind', ['c4'], ['red'], 'w'));
 
     // One card, two effects, in the order the card writes them.
     expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent', 'faced', 'activationGiven']);
-    expect(events[2]).toEqual({ type: 'faced', side: 'lower', id: 'archer', facing: 'e' });
+    expect(events[2]).toEqual({ type: 'faced', side: 'lower', id: 'archer', facing: 'w' });
     expect(events[3]).toEqual({ type: 'activationGiven', side: 'lower', id: 'archer', left: 4 });
-    expect(match.board.unitAt(s('c4'))?.coverage).toEqual({ shape: 'ray', range: 3, facing: 'e' });
+    expect(match.board.unitAt(s('c4'))?.coverage).toEqual({ shape: 'ray', range: 3, facing: 'w' });
     expect(match.sides.lower.activations).toBe(before.sides.lower.activations + 1);
     // And the board stays readable: the shape and its direction agree.
     expect(() => controlOfSide(LOWER, match.board)).not.toThrow();
   });
 
+  it('second-wind sends the shooter wherever the player says — each of the eight', () => {
+    // The card carried `east` until 3.8, so it always turned east whatever the
+    // player wanted. Eight directions, eight results: nothing but the action
+    // decides (3.8).
+    const shooters = 'd4:king@lower/move-1/hero c4:archer@lower/ray:3:n f4:orc@upper d8:queen@upper/move-1/hero';
+    for (const facing of ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw']) {
+      const { match } = play(holding('second-wind', shooters), card(LOWER, 'second-wind', ['c4'], ['red'], facing));
+      expect(match.board.unitAt(s('c4'))?.coverage).toEqual({ shape: 'ray', range: 3, facing });
+    }
+  });
+
+  it('second-wind is refused when no direction comes with it, and when the direction is not one', () => {
+    const shooters = 'd4:king@lower/move-1/hero c4:archer@lower/ray:3:n f4:orc@upper d8:queen@upper/move-1/hero';
+    const before = holding('second-wind', shooters);
+
+    const silent = card(LOWER, 'second-wind', ['c4'], ['red']);
+    expect(play(before, silent).events).toEqual([{ type: 'refused', action: silent, because: 'noFacingGiven' }]);
+
+    const wrong = card(LOWER, 'second-wind', ['c4'], ['red'], 'up');
+    expect(play(before, wrong).events).toEqual([{ type: 'refused', action: wrong, because: 'unknownFacing' }]);
+
+    // Refused before a crystal is spent, and the card stays in hand.
+    expect(play(before, silent).match.sides.lower.hand).toContain('second-wind');
+    expect(play(before, silent).match.sides.lower.crystals).toEqual({ available: ['red'], spent: [] });
+  });
+
   it('refuses to turn a unit whose shape reads no direction — it does not write one on it', () => {
     // The pikeman of the board: a cross holds its four neighbours whichever way
     // it looks. Refused, and the board is left exactly as it was (3.6).
-    const played = play(holding('second-wind'), card(LOWER, 'second-wind', ['c4'], ['red']));
+    const played = play(holding('second-wind'), card(LOWER, 'second-wind', ['c4'], ['red'], 'n'));
 
     expect(played.events).toEqual([
-      { type: 'refused', action: card(LOWER, 'second-wind', ['c4'], ['red']), because: 'nothingToTurn' },
+      { type: 'refused', action: card(LOWER, 'second-wind', ['c4'], ['red'], 'n'), because: 'nothingToTurn' },
     ]);
     expect(played.match.board.unitAt(s('c4'))?.coverage).toEqual({ shape: 'cross', range: 1 });
     expect(() => controlOfSide(LOWER, played.match.board)).not.toThrow();
@@ -493,10 +564,10 @@ describe('the six spells of the story, played as data', () => {
     // Turning a body with no reach is a **choice** that cannot be taken, and the
     // player is told so; the card itself is well written (review 3.5).
     const bodies = 'd4:king@lower/move-1/hero c4:pavise@lower f4:orc@upper d8:queen@upper/move-1/hero';
-    const played = play(holding('second-wind', bodies), card(LOWER, 'second-wind', ['c4'], ['red']));
+    const played = play(holding('second-wind', bodies), card(LOWER, 'second-wind', ['c4'], ['red'], 'n'));
 
     expect(played.events).toEqual([
-      { type: 'refused', action: card(LOWER, 'second-wind', ['c4'], ['red']), because: 'nothingToTurn' },
+      { type: 'refused', action: card(LOWER, 'second-wind', ['c4'], ['red'], 'n'), because: 'nothingToTurn' },
     ]);
     // And nothing of the match moved: the card is still in hand, and so are
     // the crystals — the refusal happens before a single one is spent.
@@ -797,5 +868,272 @@ describe('what playing a card refuses', () => {
     const ready = play(bare, consecrate(LOWER, 'red')).match;
 
     expect(refusal(played(ready, card(LOWER, 'bolt', ['f4'], ['red'])))).toBe('cardNotInHand');
+  });
+});
+
+// ---------------------------------------------------------------- the snare
+//
+// The Hunter's Piège: a **case object**, the third thing a square may carry
+// beside a unit and terrain (3.8). Every way of arriving on a square is played
+// here, and each one says whether the object springs.
+
+describe('the snare — a case object on the board', () => {
+  /** A match where that camp holds the card and plays first, on this position. */
+  const held = (by: string, id: string, position: string, crystals = ['red']) => {
+    const mine: SideStart = { deck: ['m1', 'm2'], hand: [id], crystals: { available: crystals, spent: [] } };
+    const other: SideStart = { deck: ['o1', 'o2'] };
+    const start: Record<'lower' | 'upper', SideStart> =
+      by === LOWER ? { lower: mine, upper: other } : { lower: other, upper: mine };
+    const made = newMatch(parsePosition(position), RULES, start, by as typeof LOWER, CARDS);
+    return play(made.match, consecrate(by, 'red')).match;
+  };
+  const refused = (match: Match, action: Action) =>
+    (play(match, action).events.find((event) => event.type === 'refused') as { because: string } | undefined)?.because;
+  const bringing = (by: string, from: string, to: string, follows: [string, string][]): Action =>
+    ({ type: 'move', by, from: s(from), to: s(to), bring: follows.map(([a, b]) => ({ from: s(a), to: s(b) })) } as Action);
+
+  it('is laid on an empty square of its own camp, and the board carries it', () => {
+    const { match, events } = play(held(LOWER, 'snare', BOARD), card(LOWER, 'snare', ['b1'], ['red']));
+
+    expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent', 'laid']);
+    expect(events[2]).toEqual({ type: 'laid', side: 'lower', square: s('b1') });
+    expect(match.board.itemAt(s('b1'))).toEqual({ does: 'killer', side: 'lower' });
+    // It is neither a unit nor terrain: the two other inhabitants are untouched.
+    expect(match.board.unitAt(s('b1'))).toBeUndefined();
+    expect(match.board.terrainAt(s('b1'))).toBeUndefined();
+  });
+
+  it('is refused outside its own camp, and on a square that is taken', () => {
+    // b5 is nobody's camp: the lower camp is rows one and two.
+    expect(refused(held(LOWER, 'snare', BOARD), card(LOWER, 'snare', ['b5'], ['red']))).toBe('badChoice');
+
+    const crowded = 'd4:king@lower/move-1/hero b1:guard@lower/cross:1 f4:orc@upper d8:queen@upper/move-1/hero';
+    expect(refused(held(LOWER, 'snare', crowded), card(LOWER, 'snare', ['b1'], ['red']))).toBe('badChoice');
+  });
+
+  it('kills the first enemy minion that WALKS in, and goes with it', () => {
+    const position = 'b2:killer@lower d4:king@lower/move-1/hero b3:orc@upper/move-1 d8:queen@upper/move-1/hero';
+    const { match, events } = play(held(UPPER, 'bolt', position), move(UPPER, 'b3', 'b2'));
+
+    expect(types(events)).toEqual(['moved', 'sprung', 'killed', 'activationsSpent']);
+    expect(events[1]).toEqual({ type: 'sprung', side: 'lower', square: s('b2') });
+    expect(events[2]).toEqual({ type: 'killed', side: 'upper', id: 'orc', square: s('b2'), by: 'killer' });
+    // The minion is gone, and so is the object: it serves once.
+    expect(match.board.unitAt(s('b2'))).toBeUndefined();
+    expect(match.board.itemAt(s('b2'))).toBeUndefined();
+  });
+
+  it('never touches a hero — he walks over it, and it stays', () => {
+    // `Docs/classes.md`, in as many words: a card played from the hand may cost
+    // material, never the match. This is the test that has to bite.
+    const position = 'b2:killer@lower d4:king@lower/move-1/hero b3:queen@upper/move-1/hero';
+    const { match, events } = play(held(UPPER, 'bolt', position), move(UPPER, 'b3', 'b2'));
+
+    expect(types(events)).toEqual(['moved', 'activationsSpent']);
+    expect(match.board.unitAt(s('b2'))?.hero).toBe(true);
+    expect(match.board.itemAt(s('b2'))).toEqual({ does: 'killer', side: 'lower' });
+    expect(match.over).toBeUndefined();
+  });
+
+  it('ignores its own camp, and stays in place', () => {
+    const position =
+      'b2:killer@lower b3:guard@lower/cross:1/move-1 d4:king@lower/move-1/hero d8:queen@upper/move-1/hero';
+    const { match, events } = play(held(LOWER, 'bolt', position), move(LOWER, 'b3', 'b2'));
+
+    expect(types(events)).toEqual(['moved', 'activationsSpent']);
+    expect(match.board.unitAt(s('b2'))?.id).toBe('guard');
+    expect(match.board.itemAt(s('b2'))).toEqual({ does: 'killer', side: 'lower' });
+  });
+
+  it('springs on a minion PUSHED onto it — arriving is arriving', () => {
+    // Repousser and the Piège combine, which is what the Hunter's kit promises:
+    // answer (a) of the story's second question, settled 2026-10-03.
+    // Pushed straight away from the hero: from d4 through c3, the orc lands on b2.
+    const position = 'b2:killer@lower d4:king@lower/move-1/hero c3:orc@upper d8:queen@upper/move-1/hero';
+    const { match, events } = play(held(LOWER, 'push-back', position), card(LOWER, 'push-back', ['c3'], ['red']));
+
+    expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent', 'pushed', 'sprung', 'killed']);
+    expect(match.board.unitAt(s('b2'))).toBeUndefined();
+    expect(match.board.itemAt(s('b2'))).toBeUndefined();
+  });
+
+  it('springs on a creature SUMMONED onto it', () => {
+    // No pair of today's cards makes this happen — the Hunter lays his snare in
+    // his own camp, and a creature is summoned in its own. The object is put
+    // there as a fixture, because the **mechanism** is what is read: story 3.10
+    // will lay objects elsewhere.
+    const position = 'b2:killer@upper d4:king@lower/move-1/hero d8:queen@upper/move-1/hero';
+    const { match, events } = play(held(LOWER, 'call-pikeman', position), card(LOWER, 'call-pikeman', ['b2'], ['red']));
+
+    expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent', 'summoned', 'sprung', 'killed']);
+    expect(match.board.unitAt(s('b2'))).toBeUndefined();
+    expect(match.board.itemAt(s('b2'))).toBeUndefined();
+  });
+
+  it('does not spring on a hero TELEPORTED onto it', () => {
+    const position = 'b2:killer@upper d4:king@lower/move-1/hero d8:queen@upper/move-1/hero';
+    const pay = ['red', 'red'];
+    const { match, events } = play(held(LOWER, 'blink', position, pay), card(LOWER, 'blink', ['b2'], pay));
+
+    expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent', 'teleported']);
+    expect(match.board.unitAt(s('b2'))?.hero).toBe(true);
+    expect(match.board.itemAt(s('b2'))).toEqual({ does: 'killer', side: 'upper' });
+  });
+
+  it('springs on each of two units that TRADE places, in the order written', () => {
+    const position =
+      'b2:killer@upper g7:killer@upper b2:guard@lower/cross:1 g7:melee@lower/star:1 d4:king@lower/move-1/hero d8:queen@upper/move-1/hero';
+    const pay = ['red', 'red'];
+    const { match, events } = play(held(LOWER, 'swap', position, pay), card(LOWER, 'swap', ['b2', 'g7'], pay));
+
+    expect(types(events)).toEqual([
+      'cardPlayed',
+      'crystalsSpent',
+      'swappedPlaces',
+      'sprung',
+      'killed',
+      'sprung',
+      'killed',
+    ]);
+    // `b` first, then `a`: the guard arrived on g7, the melee on b2.
+    expect(events[4]).toEqual({ type: 'killed', side: 'lower', id: 'guard', square: s('g7'), by: 'killer' });
+    expect(events[6]).toEqual({ type: 'killed', side: 'lower', id: 'melee', square: s('b2'), by: 'killer' });
+    expect(match.board.unitAt(s('g7'))).toBeUndefined();
+    expect(match.board.unitAt(s('b2'))).toBeUndefined();
+  });
+
+  it('springs on the friend a Thief displaces', () => {
+    // The hero stands ON the object and nothing happened — he never arrived on
+    // it, and it never touches a hero anyway. The friend he trades with does
+    // arrive, and dies there.
+    const position =
+      'd4:killer@upper d4:king@lower/move-1/hero:thief c5:melee@lower/star:1 d8:queen@upper/move-1/hero';
+    const { match, events } = play(held(LOWER, 'bolt', position), move(LOWER, 'd4', 'c5'));
+
+    expect(types(events)).toEqual(['swapped', 'sprung', 'killed', 'activationsSpent']);
+    expect(events[2]).toEqual({ type: 'killed', side: 'lower', id: 'melee', square: s('d4'), by: 'killer' });
+    expect(match.board.unitAt(s('c5'))?.hero).toBe(true);
+    expect(match.board.itemAt(s('d4'))).toBeUndefined();
+  });
+
+  it('springs on the Escort that FOLLOWS its hero', () => {
+    const position =
+      'c3:killer@upper d4:king@lower/move-1/hero c4:escort@lower/star:1/move-1/follows d8:queen@upper/move-1/hero';
+    const { match, events } = play(held(LOWER, 'bolt', position), bringing(LOWER, 'd4', 'd3', [['c4', 'c3']]));
+
+    expect(types(events)).toEqual(['moved', 'followed', 'sprung', 'killed', 'activationsSpent']);
+    expect(match.board.unitAt(s('c3'))).toBeUndefined();
+    expect(match.board.itemAt(s('c3'))).toBeUndefined();
+  });
+
+  it('never touches a hero PUSHED onto it either', () => {
+    // Walking over one is tested above. Being put there by a card is the other
+    // way a hero reaches a square, and the rule is the same: material, never
+    // the match.
+    // The upper hero on d6 pushes the lower one from d4 onto d3 — and the
+    // object is ON d3, so the hero arrives right on it.
+    const position = 'd3:killer@upper d4:king@lower/move-1/hero d6:queen@upper/move-1/hero';
+    const pushed = play(held(UPPER, 'push-back', position, ['red']), {
+      type: 'playCard',
+      by: UPPER,
+      card: 'push-back',
+      choices: [s('d4')],
+      pay: ['red'],
+    } as Action);
+
+    expect(types(pushed.events)).toEqual(['cardPlayed', 'crystalsSpent', 'pushed']);
+    expect(pushed.match.board.unitAt(s('d3'))?.hero).toBe(true);
+    // The object is still waiting: it never touches a hero.
+    expect(pushed.match.board.itemAt(s('d3'))).toEqual({ does: 'killer', side: 'upper' });
+    expect(pushed.match.over).toBeUndefined();
+    expect(pushed.match.board.heroOf(LOWER)).toBeDefined();
+  });
+
+  it("holds no square: check, the hero's escapes and mate know nothing of it", () => {
+    // An object is not a unit. It must not close a square, or a snare would
+    // mate a hero all by itself — and a card from the hand would cost the match.
+    const bare = 'd4:king@lower/move-1/hero d8:queen@upper/move-1/hero';
+    const ringed = [
+      'c3:killer@upper',
+      'c4:killer@upper',
+      'c5:killer@upper',
+      'd3:killer@upper',
+      'd5:killer@upper',
+      'e3:killer@upper',
+      'e4:killer@upper',
+      'e5:killer@upper',
+    ].join(' ');
+
+    const open = parsePosition(bare);
+    const trapped = parsePosition(`${ringed} ${bare}`);
+    const hero = (board: typeof open) => board.heroOf(LOWER) as never;
+
+    expect(isInCheck(hero(trapped), trapped)).toBe(isInCheck(hero(open), open));
+    expect(names(escapesOf(hero(trapped), trapped))).toEqual(names(escapesOf(hero(open), open)));
+    expect(isCornered(hero(trapped), trapped)).toBe(false);
+  });
+
+  it('springs on the Escort that steps ASIDE for its hero in check', () => {
+    // The tenth way of arriving: the hero is in check, his Escort gives him its
+    // square and takes his. It arrives on the hero's old square — and the
+    // object is there.
+    const position =
+      'd4:killer@upper d4:king@lower/move-1/hero d5:escort@lower/star:1/move-1/lets-hero-through h4:queen@upper/move-1/hero/ray:4:w';
+    const { match, events } = play(held(LOWER, 'bolt', position), move(LOWER, 'd4', 'd5'));
+
+    expect(types(events)).toEqual(['swapped', 'sprung', 'killed', 'activationsSpent']);
+    expect(events[2]).toEqual({ type: 'killed', side: 'lower', id: 'escort', square: s('d4'), by: 'killer' });
+    expect(match.board.unitAt(s('d5'))?.hero).toBe(true);
+    expect(match.board.itemAt(s('d4'))).toBeUndefined();
+  });
+
+  it('springs on a Rider that JUMPS onto it — only the square it lands on is read', () => {
+    // A unit that goes in a line leaps over what is in the way; the object it
+    // passes over is untouched, and the one it lands on springs.
+    const position =
+      'c4:killer@upper c2:killer@upper c1:rider@lower/star:1/move-3/line d1:king@lower/move-1/hero d8:queen@upper/move-1/hero';
+    const { match, events } = play(held(LOWER, 'bolt', position), move(LOWER, 'c1', 'c4'));
+
+    expect(types(events)).toEqual(['moved', 'sprung', 'killed', 'activationsSpent']);
+    expect(events[1]).toEqual({ type: 'sprung', side: 'upper', square: s('c4') });
+    // The one it flew over is still waiting.
+    expect(match.board.itemAt(s('c2'))).toEqual({ does: 'killer', side: 'upper' });
+    expect(match.board.itemAt(s('c4'))).toBeUndefined();
+  });
+
+  it('is written in the notation, and read back the same — camp included', () => {
+    const line = 'b2:killer@lower g7:killer@upper d4:king@lower/move-1/hero d8:queen@upper/move-1/hero';
+    const board = parsePosition(line);
+
+    expect(board.itemAt(s('b2'))).toEqual({ does: 'killer', side: 'lower' });
+    expect(board.itemAt(s('g7'))).toEqual({ does: 'killer', side: 'upper' });
+    expect(renderPosition(board)).toBe(line);
+  });
+});
+
+describe('a power that would turn a shooter', () => {
+  it('is refused by the validator, and answered by the engine rather than breaking the match', () => {
+    const card = CARDS.find((one) => one.id === 'turning-post') as Card;
+
+    // The validator says so first: a power carries no direction (3.8).
+    expect(problemsWith([card], RULES).map((problem) => problem.says)).toEqual([
+      'only a spell turns a shooter: a power carries no direction',
+    ]);
+
+    // And if one ever got through, the engine ANSWERS. The post is on c2, the
+    // archer it would turn on c4, two squares off.
+    const position = 'd1:king@lower/move-1/hero c2:turning-post@lower/cross:1 c4:archer@lower/ray:3:n d8:queen@upper/move-1/hero';
+    const made = newMatch(parsePosition(position), RULES, {
+      lower: { deck: ['one'], hand: [], crystals: { available: [], spent: [] } },
+      upper: { deck: ['two'] },
+    }, LOWER, CARDS);
+    const ready = play(made.match, consecrate(LOWER, 'red')).match;
+    const used = play(ready, { type: 'usePower', by: LOWER, from: s('c2'), choices: [s('c4')] } as Action);
+
+    expect(used.events).toEqual([
+      { type: 'refused', action: { type: 'usePower', by: LOWER, from: s('c2'), choices: [s('c4')] }, because: 'noFacingGiven' },
+    ]);
+    // Nothing was written on the archer: it still looks north.
+    expect(used.match.board.unitAt(s('c4'))?.coverage).toEqual({ shape: 'ray', range: 3, facing: 'n' });
   });
 });

@@ -244,7 +244,13 @@ const NOT_CAUGHT: readonly string[] = [
  * put a ninth sentence there — `a choice counts from the piece` — and this file
  * stayed green, because it read one file and one kind of error (review 3.7, N1).
  */
-const RESOLVING = ['packages/engine/src/match/spell.ts', 'packages/engine/src/cards/target.ts'];
+const RESOLVING = [
+  'packages/engine/src/match/spell.ts',
+  'packages/engine/src/cards/target.ts',
+  // Added by 3.8: it holds no error today, and this is what keeps it that way.
+  // A card springing a case object must never break a match.
+  'packages/engine/src/match/items.ts',
+];
 
 /**
  * The fixed halves of every error thrown by those files: the template cut

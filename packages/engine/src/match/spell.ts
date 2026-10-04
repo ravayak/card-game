@@ -40,6 +40,7 @@ import {
   GENERIC,
   GIVE_ACTIVATION,
   GROUND,
+  LAY,
   type Ground,
   HOLD,
   HOME_ZONE,
@@ -68,6 +69,7 @@ import {
   type Event,
   FACED,
   GROUNDED,
+  LAID,
   HELD,
   KILLED,
   NOTHING_TO_DISCARD,
@@ -87,6 +89,7 @@ import {
   UNKNOWN_FACING,
 } from './event';
 import { boardInForce, frozen } from './in-force';
+import { sprangOn, sprangOnAll } from './items';
 import { DISCARDING, type Match, handOversTaken } from './match';
 import { type Modifier, type On } from './modifier';
 import { type Color } from './rules';
@@ -112,7 +115,13 @@ export function playCard(match: Match, action: Extract<Action, { card: unknown }
   // and that unit reads one — a card that prints a unit but kills instead wants
   // none (3.6).
   const shape = card.unit?.coverage?.shape;
-  const wantsFacing = spellOf(card).effects.some((effect) => effect.does === SUMMON) && shape !== undefined && needsFacing(shape);
+  const effects = spellOf(card).effects;
+  // Two cards want one: the one that **puts a shooter down**, and the one that
+  // **turns one** (3.8). A card doing both would want two directions, and the
+  // validator refuses it rather than let the engine pick.
+  const putsOneDown = effects.some((effect) => effect.does === SUMMON) && shape !== undefined && needsFacing(shape);
+  const turnsOne = effects.some((effect) => effect.does === FACE);
+  const wantsFacing = putsOneDown || turnsOne;
   if (action.facing !== undefined && !DIRECTIONS.includes(action.facing)) return UNKNOWN_FACING;
   if (wantsFacing && action.facing === undefined) return NO_FACING_GIVEN;
   if (!wantsFacing && action.facing !== undefined) return NOTHING_TO_TURN;
@@ -132,7 +141,7 @@ export function playCard(match: Match, action: Extract<Action, { card: unknown }
   // Every effect the card prints, in order, each one reading the match the one
   // before it left: a card may do more than one thing.
   let after = beforeEffect;
-  for (const effect of spellOf(card).effects) {
+  for (const effect of effects) {
     // `beforeEffect.board` is the board as the card found it — what a Force Wall
     // covers, and must give back when it lets go (3.2, M4 of the review).
     const done = apply(effect, after, action.by, chosen, card, beforeEffect.board, action.facing);
@@ -295,12 +304,16 @@ function apply(
       // Inert: it neither walks nor strikes this turn (PRD 7.1). It holds what
       // its card reaches from the moment it lands, and nothing has to be done
       // for that — control is read off the board.
+      const landed = withSide({ ...match, board: board.withUnit(unit) }, side, {
+        ...camp,
+        inert: [...camp.inert, unit.id],
+      });
+      // A creature put down on an enemy object springs it like anybody else:
+      // arriving is arriving, whatever brought it (3.8).
+      const object = sprangOn(landed, unit.square);
       return {
-        match: withSide({ ...match, board: board.withUnit(unit) }, side, {
-          ...camp,
-          inert: [...camp.inert, unit.id],
-        }),
-        events: [{ type: SUMMONED, side, id: unit.id, square: unit.square }],
+        match: object.match,
+        events: [{ type: SUMMONED, side, id: unit.id, square: unit.square }, ...object.events],
       };
     }
     case GROUND: {
@@ -308,6 +321,15 @@ function apply(
       return {
         match: { ...match, board: board.withTerrain(square, terrainOf(effect.ground, side)) },
         events: [{ type: GROUNDED, side, square }],
+      };
+    }
+    case LAY: {
+      const square = at(effect.where);
+      // Nothing springs here: the object is **laid**, it does not arrive on
+      // anybody. The card asks for an empty square of its own camp anyway.
+      return {
+        match: { ...match, board: board.withItem(square, { does: effect.item, side }) },
+        events: [{ type: LAID, side, square }],
       };
     }
     case KILL: {
@@ -322,9 +344,10 @@ function apply(
       const from = heroOf(board, side).square;
       const to = at(effect.to);
       const unit = standing(board, from);
+      const object = sprangOn(dated({ ...match, board: board.moveUnit(from, to) }, unit), to);
       return {
-        match: dated({ ...match, board: board.moveUnit(from, to) }, unit),
-        events: [{ type: TELEPORTED, side: unit.side, id: unit.id, from, to }],
+        match: object.match,
+        events: [{ type: TELEPORTED, side: unit.side, id: unit.id, from, to }, ...object.events],
       };
     }
     case PUSH: {
@@ -332,9 +355,13 @@ function apply(
       const unit = standing(board, from);
       const to = away(heroOf(board, side).square, from, board, unit.side);
       if (to === undefined) return { match, events: [] }; // nowhere to go: the push is spent
+      // Pushed onto an object is arriving on it: the Hunter pushes a minion into
+      // its own camp's snare, and that is the combination his kit promises
+      // (3.8, (a) of the story's second question).
+      const object = sprangOn(dated({ ...match, board: board.moveUnit(from, to) }, unit), to);
       return {
-        match: dated({ ...match, board: board.moveUnit(from, to) }, unit),
-        events: [{ type: PUSHED, side: unit.side, id: unit.id, from, to }],
+        match: object.match,
+        events: [{ type: PUSHED, side: unit.side, id: unit.id, from, to }, ...object.events],
       };
     }
     case SWAP_PLACES: {
@@ -342,9 +369,16 @@ function apply(
       const b = at(effect.b);
       const first = standing(board, a);
       const second = standing(board, b);
+      const traded = dated(dated({ ...match, board: board.swapUnits(a, b) }, first), second);
+      // Both have arrived somewhere, so both squares are read. The order is
+      // **written** — the square `b` names first, then the one `a` names — so a
+      // replayed match never diverges. Which of the two comes first changes
+      // nothing: `sprang` only ever touches the square it is handed, so neither
+      // can take the other's victim.
+      const objects = sprangOnAll(traded.board, [b, a]);
       return {
-        match: dated(dated({ ...match, board: board.swapUnits(a, b) }, first), second),
-        events: [{ type: SWAPPED_PLACES, side, id: first.id, with: second.id, from: a, to: b }],
+        match: { ...traded, board: objects.board },
+        events: [{ type: SWAPPED_PLACES, side, id: first.id, with: second.id, from: a, to: b }, ...objects.events],
       };
     }
     case GIVE_ACTIVATION: {
@@ -441,10 +475,15 @@ function apply(
       // direction it cannot read, and **every later reading of control broke the
       // match**. Measured by playing Second Wind on a pikeman.
       if (unit.coverage === undefined || !needsFacing(unit.coverage.shape)) return NOTHING_TO_TURN;
-      const turned = { ...unit, coverage: { ...unit.coverage, facing: effect.facing } };
+      // The direction is the player's, carried by the action (3.8). `playCard`
+      // has already refused when none came, and the validator keeps a power —
+      // which carries none — from ever turning anybody; this answers rather than
+      // breaking the match if both ever let one through.
+      if (facing === undefined) return NO_FACING_GIVEN;
+      const turned = { ...unit, coverage: { ...unit.coverage, facing } };
       return {
         match: { ...match, board: board.withoutUnit(square).withUnit(turned) },
-        events: [{ type: FACED, side: unit.side, id: unit.id, facing: effect.facing }],
+        events: [{ type: FACED, side: unit.side, id: unit.id, facing }],
       };
     }
   }

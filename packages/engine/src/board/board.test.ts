@@ -15,6 +15,7 @@ import {
   LOWER,
   barredSides,
   HOME_ZONE_MAX_DEPTH,
+  KILLER,
   homeZone,
   movementMasks,
   opposing,
@@ -631,5 +632,35 @@ describe('squares off the board', () => {
       // destination is named as such even when the departure square is empty.
       expect(() => board.moveUnit(s('a1'), value)).toThrow(RangeError);
     }
+  });
+});
+
+describe('a case object on the board', () => {
+  it('is laid, read back, and taken away — and a square that hides none is left alone', () => {
+    const square = squareFromName('b2');
+    const laid = Board.empty().withItem(square, { does: KILLER, side: LOWER });
+
+    expect(laid.itemAt(square)).toEqual({ does: KILLER, side: LOWER });
+    expect(laid.items()).toEqual([[square, { does: KILLER, side: LOWER }]]);
+    expect(laid.withoutItem(square).itemAt(square)).toBeUndefined();
+
+    // Taking an object off a square that hides none hands back the very same
+    // board, as `withoutUnit` and `withoutTerrain` do.
+    expect(laid.withoutItem(squareFromName('c3'))).toBe(laid);
+  });
+
+  it('lives beside a unit and terrain, and survives everything that moves them', () => {
+    const square = squareFromName('b2');
+    const unit: Unit = { id: 'guard', side: LOWER, square: squareFromName('c3') };
+    const board = Board.empty()
+      .withItem(square, { does: KILLER, side: UPPER })
+      .withTerrain(squareFromName('d4'), { blocksMovement: BLOCKS_NOBODY, blocksSight: false, moveCost: BARE_MOVE_COST })
+      .withUnit(unit);
+
+    // Every way the board is remade carries the object along.
+    expect(board.moveUnit(squareFromName('c3'), squareFromName('c4')).itemAt(square)?.side).toBe(UPPER);
+    expect(board.withoutUnit(squareFromName('c3')).itemAt(square)?.side).toBe(UPPER);
+    expect(board.withoutTerrain(squareFromName('d4')).itemAt(square)?.side).toBe(UPPER);
+    expect(board.withFreed(squareFromName('e5'), LOWER).itemAt(square)?.side).toBe(UPPER);
   });
 });

@@ -41,6 +41,7 @@ export {
   FREED,
   GIVE_ACTIVATION,
   GROUND,
+  LAY,
   type Ground,
   KILL,
   OWN_HERO,
@@ -53,6 +54,7 @@ export {
 export {
   type Aiming,
   AWAY_FROM_ENEMIES,
+  HIDES_NOTHING,
   EMPTY,
   ENEMY,
   FRIEND,

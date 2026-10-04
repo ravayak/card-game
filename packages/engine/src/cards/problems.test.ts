@@ -102,7 +102,7 @@ describe('a list that is right', () => {
         spell: {
           choices: [{ what: 'unit', whose: 'friend', range: 4 }],
           effects: [
-            { does: 'face', who: 0, facing: 'e' },
+            { does: 'face', who: 0 },
             { does: 'giveActivation', to: 0, count: 1 },
           ],
         },
@@ -229,7 +229,7 @@ describe('the spell a card carries', () => {
       'wrongKindOfChoice',
     ]);
     expect(
-      kinds({ ...BOLT, spell: { choices: [square], effects: [{ does: 'face', who: 0, facing: 'n' }] } }),
+      kinds({ ...BOLT, spell: { choices: [square], effects: [{ does: 'face', who: 0 }] } }),
     ).toEqual(['wrongKindOfChoice']);
   });
 
@@ -299,10 +299,45 @@ describe('the spell a card carries', () => {
     expect(says(none)).toEqual(['it offers 0 activations']);
   });
 
-  it('refuses a facing that is not a direction', () => {
-    const wrong = { ...BOLT, spell: { choices: [{ what: 'unit' }], effects: [{ does: 'face', who: 0, facing: 'up' }] } };
+  it('refuses a direction written on the card: it is the action that carries one', () => {
+    // Until 3.8 the card printed its own direction, so Second Wind always turned
+    // east. The key is gone, and writing it is now an unknown key — not a bad
+    // direction, which the card can no longer get wrong.
+    const written = { ...BOLT, spell: { choices: [{ what: 'unit' }], effects: [{ does: 'face', who: 0, facing: 'n' }] } };
 
-    expect(says(wrong)).toEqual(['no such facing: up']);
+    expect(says(written)).toEqual(['no such key: facing']);
+  });
+
+  it('refuses a power that turns a shooter: `usePower` carries no direction', () => {
+    const power = {
+      id: 'turner',
+      cost: { generic: 1 },
+      unit: { coverage: { shape: 'cross', range: 1 }, power: { choices: [{ what: 'unit' }], effects: [{ does: 'face', who: 0 }] } },
+    };
+
+    expect(says(power)).toEqual(['only a spell turns a shooter: a power carries no direction']);
+  });
+
+  it('refuses a card that would want two directions: one shooter down, one turned', () => {
+    const both = {
+      id: 'two-ways',
+      cost: { generic: 1 },
+      unit: { coverage: { shape: 'ray', range: 2 } },
+      spell: { choices: [{ what: 'square', must: ['empty'] }, { what: 'unit' }], effects: [{ does: 'summon', where: 0 }, { does: 'face', who: 1 }] },
+    };
+
+    expect(says(both)).toEqual(['it asks for two directions: it puts a shooter down and turns one']);
+  });
+
+  it('accepts a card that puts a shooter down without turning anybody', () => {
+    const down = {
+      id: 'one-way',
+      cost: { generic: 1 },
+      unit: { coverage: { shape: 'ray', range: 2 } },
+      spell: { choices: [{ what: 'square', must: ['empty'] }], effects: [{ does: 'summon', where: 0 }] },
+    };
+
+    expect(says(down)).toEqual([]);
   });
 
   it('refuses teleporting anybody but the hero', () => {
@@ -400,7 +435,7 @@ describe('the shape of the file — what an import never checks', () => {
       ['push', unit, { does: 'push', who: 0, ou: 1 }],
       ['swapPlaces', unit, { does: 'swapPlaces', a: 0, b: 0, c: 0 }],
       ['giveActivation', unit, { does: 'giveActivation', to: 0, count: 1, combien: 2 }],
-      ['face', unit, { does: 'face', who: 0, facing: 'n', vers: 'e' }],
+      ['face', unit, { does: 'face', who: 0, vers: 'e' }],
       ['hold', unit, { does: 'hold', change: { does: 'cannotAct' }, on: 0, turns: 1, pendant: 2 }],
     ];
 
@@ -542,5 +577,52 @@ describe('several problems at once', () => {
       { card: 'ghost-summon', is: 'nothingToSummon', says: 'it summons, and prints no unit' },
       { card: 'watchtower', is: 'badCost', says: 'it costs 0: a card costs 1 to 10' },
     ]);
+  });
+});
+
+describe('the case object a card lays', () => {
+  it('refuses a card whose id is the word of a case object', () => {
+    // The notation tells an object from a unit by its word: `b3:killer@lower`
+    // against `b3:archer@lower`. A card called `killer` would read back as an
+    // object, and the position would be wrong with nothing to say so (3.8).
+    const named = { id: 'killer', cost: { generic: 1 }, unit: { coverage: { shape: 'cross', range: 1 } } };
+
+    expect(says(named)).toEqual(['killer is the word of a case object: no card carries it']);
+  });
+
+  it('refuses a word no case object carries', () => {
+    const wrong = {
+      id: 'bad-snare',
+      cost: { generic: 1 },
+      spell: { choices: [{ what: 'square', must: ['empty'] }], effects: [{ does: 'lay', where: 0, item: 'paralyses' }] },
+    };
+
+    expect(says(wrong)).toEqual(['no such case object: paralyses']);
+  });
+
+  it('refuses a `lay` whose `where` aims at a unit, and one with a key too many', () => {
+    const atAUnit = {
+      id: 'misaimed',
+      cost: { generic: 1 },
+      spell: { choices: [{ what: 'unit' }], effects: [{ does: 'lay', where: 0, item: 'killer' }] },
+    };
+    expect(says(atAUnit)).toEqual(['its `where` needs a choice that aims at a square']);
+
+    const extra = {
+      id: 'wordy',
+      cost: { generic: 1 },
+      spell: { choices: [{ what: 'square' }], effects: [{ does: 'lay', where: 0, item: 'killer', side: 'lower' }] },
+    };
+    expect(says(extra)).toEqual(['no such key: side']);
+  });
+
+  it('accepts the snare as the repository writes it', () => {
+    const snare = {
+      id: 'snare',
+      cost: { white: 2 },
+      spell: { choices: [{ what: 'square', must: ['empty', 'homeZone', 'hidesNothing'] }], effects: [{ does: 'lay', where: 0, item: 'killer' }] },
+    };
+
+    expect(says(snare, { colors: ['white'], crystalCap: 10 })).toEqual([]);
   });
 });

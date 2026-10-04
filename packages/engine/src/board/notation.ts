@@ -15,6 +15,15 @@
  *
  * And the word names **the camp that is barred**, not the owner. `blocks-upper`
  * reads without turning the sentence around.
+ *
+ * A square may also hide a **case object** — the Hunter's snare (3.8). It has a
+ * camp, so it is written with an `@` like a unit, and what tells them apart is
+ * that an object's word is one the engine reserves:
+ *
+ *     b3:killer@lower
+ *
+ * `killer` therefore cannot be a unit's id, exactly as `blocks-all` cannot be a
+ * terrain's name: the engine names an object by what it **does**.
  */
 import { HERO_CLASSES, type HeroClassId } from '../classes';
 import {
@@ -24,6 +33,9 @@ import {
   BLOCKS_NOBODY,
   Board,
   IN_LINE,
+  ITEM_KINDS,
+  type Item,
+  type ItemKind,
   LOWER,
   SIDES,
   type Side,
@@ -149,6 +161,7 @@ const RANGE_TRAIT = 'the range it gives';
 export function parsePosition(text: string): Board {
   const ground = new Map<Square, Terrain>();
   const units: Unit[] = [];
+  const objects = new Map<Square, Item>();
 
   // Any run of whitespace separates two placements, line breaks included, so a
   // long position can be written over several lines in a test.
@@ -168,7 +181,17 @@ export function parsePosition(text: string): Board {
     const square = squareFromName(name);
 
     if (what.includes(SIDE_SEPARATOR)) {
-      units.push(unitOn(square, what, placement));
+      // An object and a unit both carry a camp. What tells them apart is the
+      // word: an object's is one the engine reserves, a unit's is its card id.
+      const kind = itemKindOf(what);
+      if (kind !== undefined) {
+        if (objects.has(square)) {
+          throw new SyntaxError(`square ${name} hides an object twice: a position describes each square once`);
+        }
+        objects.set(square, itemOn(kind, what, placement));
+      } else {
+        units.push(unitOn(square, what, placement));
+      }
     } else {
       if (ground.has(square)) {
         throw new SyntaxError(`square ${name} carries terrain twice: a position describes each square once`);
@@ -179,8 +202,25 @@ export function parsePosition(text: string): Board {
 
   let board = Board.empty();
   for (const [square, terrain] of ground) board = board.withTerrain(square, terrain);
+  for (const [square, item] of objects) board = board.withItem(square, item);
   for (const unit of units) board = board.withUnit(unit);
   return board;
+}
+
+/** The reserved word this placement names, if it names one. */
+function itemKindOf(what: string): ItemKind | undefined {
+  const word = what.slice(0, what.indexOf(SIDE_SEPARATOR));
+  return ITEM_KINDS.find((known) => known === word);
+}
+
+/** The object a placement describes: its word, and whose it is. */
+function itemOn(does: ItemKind, what: string, placement: string): Item {
+  const written = what.slice(what.indexOf(SIDE_SEPARATOR) + 1);
+  const side = SIDES.find((known) => known === written);
+  if (side === undefined) {
+    throw new SyntaxError(`malformed placement "${placement}": no such camp "${written}", expected ${SIDES.join(' or ')}`);
+  }
+  return { does, side };
 }
 
 /**
@@ -193,6 +233,12 @@ export function renderPosition(board: Board): string {
   for (const square of allSquares()) {
     const terrain = board.terrainAt(square);
     if (terrain !== undefined) placements.push(`${squareName(square)}${SQUARE_SEPARATOR}${wordsOf(terrain)}`);
+  }
+
+  // Between the ground and what stands on it: an object is under a unit's feet,
+  // and writing it in a fixed place keeps two equal boards giving one line.
+  for (const [square, item] of board.items()) {
+    placements.push(`${squareName(square)}${SQUARE_SEPARATOR}${item.does}${SIDE_SEPARATOR}${item.side}`);
   }
 
   for (const unit of board.units()) {

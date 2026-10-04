@@ -4,7 +4,9 @@
   "private": true,
   "description": "The cards, as data. The engine is handed them, it never reads them — like the rules (ADR-02).",
   "exports": {
-    "./generic.json": "./generic.json"
+    "./generic.json": "./generic.json",
+    "./hunter.json": "./hunter.json",
+    "./mage.json": "./mage.json"
   },
   "devDependencies": {
     "@card/engine": "*",

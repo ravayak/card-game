@@ -3,7 +3,7 @@ import { rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { cardsFrom, problemReport } from './card-report';
+import { cardsFrom, problemReport, reportFor } from './card-report';
 
 /**
  * What `npm run check-cards` prints, word for word. The command itself is three
@@ -76,6 +76,13 @@ describe('the report of check-cards', () => {
 describe('the command itself', () => {
   const run = (...args: string[]) => spawnSync('npx', ['tsx', 'scripts/check-cards.ts', ...args], { encoding: 'utf8' });
 
+  it('reads all three files of the repository when it is given none', () => {
+    const { status, stdout } = run();
+
+    expect(status).toBe(0);
+    for (const file of ['generic.json', 'hunter.json', 'mage.json']) expect(stdout).toContain(file);
+  });
+
   it('says what it found and exits 0 when the cards are right', () => {
     const { status, stdout, stderr } = run();
 
@@ -116,4 +123,26 @@ describe('the command itself', () => {
       rmSync(commented);
     }
   });
+});
+
+describe('the report for several files', () => {
+  it('names each file and sums what is wrong across them', () => {
+    const report = reportFor([
+      { file: 'a.json', cards: [{}, {}], problems: [] },
+      { file: 'b.json', cards: [{}], problems: [{ card: 'watchtower', is: 'badCost', says: 'it costs 0' }] },
+    ]);
+
+    expect(report.problems).toBe(1);
+    expect(report.text).toBe(
+      ['a.json', 'check-cards — no problem in 2 cards', '', 'b.json', 'check-cards — 1 problem in 1 card', '', '  watchtower    it costs 0'].join('\n'),
+    );
+  });
+
+  it('counts no card at all when the file does not hold a list', () => {
+    const report = reportFor([{ file: 'c.json', cards: { id: 'archer' }, problems: [] }]);
+
+    expect(report.problems).toBe(0);
+    expect(report.text).toBe('c.json\ncheck-cards — no problem in 0 cards');
+  });
+
 });

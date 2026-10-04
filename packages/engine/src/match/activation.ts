@@ -68,6 +68,7 @@ import {
   UNKNOWN_FACING,
 } from './event';
 import { boardInForce, frozen } from './in-force';
+import { sprangOnAll } from './items';
 import { HERO_DIED, type Match, handOversTaken, paidTowards, walkedAlready } from './match';
 import { type Played, withSide } from './turn';
 
@@ -179,7 +180,13 @@ export function move(match: Match, action: Move): Played | Refusal {
   const brought = following(action, unit, match, walked, trading !== undefined);
   if (typeof brought === 'string') return brought;
 
-  const after = withSide({ ...match, board: brought.board }, action.by, {
+  // Everything a step makes arrive somewhere, in a written order: the unit, the
+  // friend it traded places with, then the Escorts behind it. An object waiting
+  // on any of those squares springs now (3.8).
+  const landings = [action.to, ...(trading === undefined ? [] : [action.from]), ...brought.landed];
+  const objects = sprangOnAll(brought.board, landings);
+
+  const after = withSide({ ...match, board: objects.board }, action.by, {
     ...camp,
     activations: left,
     // The friend was displaced, not moved: he still has his own step. The
@@ -200,7 +207,13 @@ export function move(match: Match, action: Move): Played | Refusal {
 
   return {
     match: after,
-    events: [...elsewhere, step, ...brought.events, { type: ACTIVATIONS_SPENT, side: action.by, count, left }],
+    events: [
+      ...elsewhere,
+      step,
+      ...brought.events,
+      ...objects.events,
+      { type: ACTIVATIONS_SPENT, side: action.by, count, left },
+    ],
   };
 }
 
@@ -229,7 +242,7 @@ function following(
   traded: boolean,
 ): Escorted | Refusal {
   const brought = action.bring ?? [];
-  if (brought.length === 0) return { board: walked, walked: [], events: [] };
+  if (brought.length === 0) return { board: walked, walked: [], events: [], landed: [] };
 
   // Only a hero is escorted, and only a **step** of his: an Escort never follows
   // a trade of places — the Thief's own step, which goes through this very
@@ -241,6 +254,7 @@ function following(
   let after = walked;
   const ids: string[] = [];
   const events: Event[] = [];
+  const landed: Square[] = [];
   const beside = neighbors(action.from);
   const arriving = neighbors(action.to);
 
@@ -262,14 +276,21 @@ function following(
 
     after = after.moveUnit(one.from, one.to);
     ids.push(escort.id);
+    landed.push(one.to);
     events.push({ type: FOLLOWED, side: escort.side, id: escort.id, from: one.from, to: one.to });
   }
 
-  return { board: after, walked: ids, events };
+  return { board: after, walked: ids, events, landed };
 }
 
 /** What the Escorts brought along add to the hero's step. */
-type Escorted = { readonly board: Board; readonly walked: readonly string[]; readonly events: readonly Event[] };
+type Escorted = {
+  readonly board: Board;
+  readonly walked: readonly string[];
+  readonly events: readonly Event[];
+  /** The squares they arrived on — what a case object is read against (3.8). */
+  readonly landed: readonly Square[];
+};
 
 export function attack(match: Match, action: Attack): Played | Refusal {
   const camp = match.sides[action.by];
