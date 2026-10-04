@@ -334,7 +334,7 @@ Les quatre lignes ci-dessus exercent les trois axes de façon indépendante. Un 
 >
 > **Ce qui dure ne détruit pas ce qui reste.** Un modificateur `unground` retient le terrain que sa case portait *(`Modifier.restores`)* et le repose en expirant — sinon une carte de deux prises de main effacerait une colline pour toute la partie *(relecture 3.2, M4)*. C'est le **seul** changement qui écrit sur le plateau, et le balayage est le seul moment où il le fait.
 >
-> **Le plafond de portée du PRD §4.1 ne s'applique pas ici** : il borne ce qu'une **carte imprime**, vérifié à l'installation. Un archer à 4 cases sur une colline avec l'Œil du chasseur tire 7 cases *(`Docs/classes.md` affirmait le contraire, corrigé le même jour)*.
+> **Rien ne borne la portée ici** : le PRD §4.1 ne plafonne aucune portée, et le réglage facultatif `maxRange` — absent par défaut — ne bornerait de toute façon que ce qu'une **carte imprime**, vérifié à l'installation. Un archer à 4 cases sur une colline avec l'Œil du chasseur tire 7 cases.
 
 **Décision — les cinq autres provisions.**
 1. **Le terrain est une couche de premier rang** du plateau : sa propre liste, un accès `terrainÀ(case)`, distinct des unités.
@@ -483,3 +483,22 @@ Le moteur produit un état complet à chaque action ; l'interface le range dans 
 **Ce que ça coûte.** Le verrouillage par classe multiplie la production par le nombre de cases : 2 classes × 2 ou 3 couleurs = **5 pools** à concevoir et équilibrer, plus le gris — là où l'Epic 03 en prévoyait un partagé et deux classes. Le risque n°1 de ce modèle n'est pas technique, il est éditorial.
 
 **Le risque à surveiller.** Prêtre + noir est le meilleur concept du système *et* son futur problème d'équilibrage : sacrifier ses créatures ne coûte rien quand on sait les ramener. Ce moteur naît spontanément à l'intersection, il est thématiquement parfait, et il casse les jeux. Prévoir un coût croissant sur les résurrections répétées.
+
+---
+
+## ADR-18 · Le moteur tire au sort, et la graine vit dans la partie — **ACTÉ** le 2026-10-03
+
+**Contexte.** Jusqu'ici `play(match, action)` était une fonction pure : la même partie et la même action donnaient toujours le même résultat. Deux cartes du Druide noir cassent ça — *Nécrose* et *Vieille souche* font pousser un **spore** sur une case voisine **à chaque mort**. Désigner cette case au clic voudrait dire **un clic par tour, tous les tours**, pour une carte posée une fois. L'utilisateur l'a refusé le 2026-10-03 : *« si chaque tour le joueur doit cliquer sur une case pour choisir où poser le spore, je dis non. »*
+
+**Décision — le moteur tire au sort quand une carte le dit.** Un effet peut désigner sa case **au hasard** parmi celles qui conviennent, sans demander un clic. C'est le moteur qui tire, jamais l'écran : la règle du jeu ne peut pas vivre dans l'interface.
+
+**Décision — la graine est dans l'état de la partie.** Une partie porte de quoi tirer *(une graine, et le compte des tirages déjà faits)*. Deux conséquences, et ce sont elles qui font que ça marche :
+
+- **rejouer une partie depuis ses actions redonne exactement la même partie.** C'est ce dont le serveur a besoin pour arbitrer, et la commande de la story 3.8.1 pour rejouer coup par coup.
+- **un test choisit sa graine** et retrouve donc toujours le même tirage. Sans ça aucun test d'une carte à tirage ne serait écrivable.
+
+`play(match, action)` reste **déterministe** : le hasard est dans la partie qu'on lui donne, pas dans la fonction. Rien n'appelle `Math.random()`.
+
+**Ce que ça ne change pas.** Aucune carte existante ne tire au sort, et ce n'est pas une porte ouverte : une carte tire **seulement** quand demander au joueur coûterait un clic par tour. Un choix qu'on fait une fois reste un choix du joueur.
+
+**Où c'est écrit.** La mécanique est dans la story **3.10**, avec le déclencheur — les deux arrivent ensemble, réclamés par les mêmes cartes.
