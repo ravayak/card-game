@@ -35,6 +35,11 @@ Si un mot ne se comprend que **de l'intérieur** du code ou du métier, il est i
 | **lever une erreur** *(traduction mot à mot de l'anglais « throw », 2026-09-29)* | **casser la partie** : le moteur s'arrête net et il n'y a plus de partie. Ce n'est pas un refus — un refus est une réponse, et la partie continue |
 | **le filet** · **refermer le filet** *(2026-09-29)* | **les cases fermées autour du héros**, celles où il ne peut plus aller. « Refermer le filet » = **fermer ses cases une par une**. Il n'y a pas de filet sur un plateau |
 | **l'échec annoncé** *(2026-09-29)* | **le moteur prévient que le héros est en échec** — une pièce d'en face atteint la case où il se tient. C'est un avertissement, rien de plus : aucune règle ne s'applique là. Ce qui applique la règle, c'est la fin de son tour — s'il y est encore, son héros meurt |
+| **un corps** *(2026-10-02)* | **une pièce dont tout l'intérêt est d'occuper une case** : elle ne tient presque rien, elle ne tire pas, elle arrête les rayons et ferme le passage. Le Piquier, le Pavois, le Hallebardier. On dit « un corps » et pas « une unité » parce qu'une unité peut être un tireur, et un corps ne l'est jamais |
+| **le déplacement forcé** *(2026-10-02)* | **être déplacé sans l'avoir voulu** — poussé, téléporté ou échangé de place par une carte, la sienne ou celle d'en face. Par opposition au pas qu'on choisit de faire |
+| **CC0** *(2026-10-03)* | **dans le domaine public** : les auteurs ont renoncé à tous leurs droits, on peut copier leur code sans rien demander ni créditer. C'est le cas de **Duelyst** |
+| **AGPL** *(2026-10-03)* | **une licence qui contamine** : copier une ligne de ce code obligerait à publier le nôtre sous la même licence. C'est le cas de **Fireplace** et **SabberStone** — on les lit pour comprendre, on n'en copie rien |
+| **cuire** *(traduction mot à mot de l'anglais « bake », 2026-09-28)* | demander à Blender de **calculer le résultat une fois pour toutes et de l'enregistrer** — dans une image pour un matériau, image par image pour une animation. Le mot anglais *Bake* ne s'écrit que comme nom du menu Blender |
 
 La liste s'allonge : **dès que l'utilisateur demande « c'est quoi ça ? », le mot vient ici avec sa traduction.**
 
