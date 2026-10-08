@@ -16,11 +16,26 @@ apps/
 supabase/
   migrations/             le schéma de la base             (Epic 5)
 
+simulation/               ce que la table de jeu lit — COMMITÉ
+  cards.json              les cartes qu'on veut dans la simulation (3.8.1)
+  positions/              une situation de départ par fichier : plateau, camp qui ouvre, pioches (3.8.2)
+matches/<id>/             une partie — IGNORÉ par git
+  match.json              le journal : la mise en place et les lignes tapées — LA SOURCE
+  replay.json             le curseur d'un rejeu
+  full-replay.log         toute la partie à lire, un bloc par coup (3.8.3)
+  full-replay.json        les mêmes coups pour une machine, événements en objets (3.8.3)
+
 scripts/                  les outils en ligne de commande
   show-board.ts           l'entrée : lit les arguments, imprime — RIEN d'autre
   board-views.ts          ce qu'elle dessine, en fonctions qui renvoient du texte
+  actions.ts              comment une action s'écrit sur une ligne de commande — les DEUX commandes la partagent
+  match.ts                l'entrée de la table de jeu — RIEN d'autre
+  replay.ts               l'entrée du rejeu — RIEN d'autre
+  saved-match.ts          ce que les DEUX calculent : la partie gardée, son rejeu, son dessin
 
 Docs/                     PRD, architecture, audits — en français
+  moteur/reference.md     TOUT ce qu'on passe au moteur et tout ce qu'il renvoie — tenu à jour avec lui
+  moteur/simulation.md    comment jouer une partie dans le terminal
 planning-artifacts/       les epics
 implementation-artifacts/ les stories techniques
 ```
@@ -30,7 +45,7 @@ implementation-artifacts/ les stories techniques
 ```
 packages/engine/src/
   index.ts                  ce que le paquet expose (réexporte les dossiers)
-  no-dependencies.test.ts   le garde-fou, qui parle du paquet lui-même
+  dependencies.test.ts      le garde-fou, qui parle du paquet lui-même
 
   board/                    Epic 1 — la géométrie
     index.ts                réexporte le dossier, et rien d'autre

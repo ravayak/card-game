@@ -1,6 +1,10 @@
 # Commandes de build, de test et de développement
 
 > **La référence complète — chaque commande, chaque option, avec des exemples — est dans [`Docs/commandes.md`](../../Docs/commandes.md).** Ce fichier ne porte que les consignes : quand lancer quoi.
+>
+> **Et tout ce que le moteur accepte et renvoie — actions, refus, événements, mots d'une position — est dans [`Docs/moteur/reference.md`](../../Docs/moteur/reference.md).**
+>
+> **Pour jouer une partie dans le terminal, c'est [`Docs/moteur/simulation.md`](../../Docs/moteur/simulation.md)** : poser un plateau, donner leurs cartes aux deux camps, faire défiler les coups, lire ce que le moteur répond, et rejouer une partie enregistrée.
 
 ## Résumé
 
@@ -12,6 +16,8 @@
 | `npm run typecheck` | Vérifie les types de tout le dépôt |
 | `npm run typecheck:engine` | Vérifie l'isolation du moteur (ni DOM, ni Node) |
 | `npm run check-cards` | Lit les cartes de `packages/cards/` et **dit tout ce qui ne va pas** — une ligne par problème, code de sortie 1 s'il y en a un |
+| `npm run replay` | **Rejoue une partie enregistrée**, coup par coup et dans les deux sens — six verbes : `--from <partie>`, `next`, `back`, `end`, `show` *(`board` ou `deck <camp>`)*, `full <partie>` *(toute la partie dans deux fichiers)* |
+| `npm run match` | **La table de jeu** : garde une partie entre deux appels, pour la jouer coup par coup **des deux camps** — six verbes : `start`, `start-from <nom>`, `show` *(`board` ou `deck <camp>`)*, `<camp> deck`, `<camp> where <carte>`, `<camp> <action>` |
 | `npm run show-board` | Affiche le plateau dans le terminal — seize affichages : `numbers`, `names`, `set <cases>`, `neighbors <case>`, `between <a> <b>`, `ray <a> <b>`, `occupied`, `movement <lower|upper>`, `homeZone <lower|upper>`, `sight`, `coverage <case> <forme:portée[:orientation]>`, `control <case>`, `reach <case>`, `escapes <case>`, `play <camp> <action[,action,…]>`, `setup <camp bas> <camp haut>` |
 
 *(`npm run dev`, `npm run build`, `npm run lint` arrivent à l'Epic 4 ; les commandes Supabase à l'Epic 5.)*
@@ -20,7 +26,7 @@
 
 - **Après toute modification de `packages/engine`** : `npm test` **et** `npm run typecheck:engine`. Les tests sont la seule protection de cette logique et **aucune intégration continue ne les exécute** — ils doivent passer en local avant tout commit.
 - **Après toute modification de types** : `npm run typecheck`. Zéro erreur est obligatoire.
-- **Avant de proposer qu'une story soit terminée** : `npm run coverage`. Le seuil est à **100 %** sur `packages/` **et `scripts/`** — une fonction non exécutée par un test fait échouer la commande, et c'est la seule mesure qui vaut. **Seuls les points d'entrée des commandes sont exclus** — `scripts/show-board.ts` et `scripts/check-cards.ts` *(ajouté le 2026-09-29)* —, parce qu'une commande lancée dans un sous-processus n'est pas mesurable ; leur comportement est prouvé autrement, en les lançant pour de vrai (`scripts/board-views.test.ts`, `scripts/card-report.test.ts`).
+- **Avant de proposer qu'une story soit terminée** : `npm run coverage`. Le seuil est à **100 %** sur `packages/` **et `scripts/`** — une fonction non exécutée par un test fait échouer la commande, et c'est la seule mesure qui vaut. **Seuls les points d'entrée des commandes sont exclus** — `scripts/show-board.ts`, `scripts/check-cards.ts` *(ajouté le 2026-09-29)*, `scripts/match.ts` et `scripts/replay.ts` *(ajoutés le 2026-10-04)* —, parce qu'une commande lancée dans un sous-processus n'est pas mesurable ; leur comportement est prouvé autrement, en les lançant pour de vrai (`scripts/board-views.test.ts`, `scripts/card-report.test.ts`, `scripts/saved-match.test.ts`, `scripts/replay.test.ts`).
 
   **Un point d'entrée de commande n'a pas à être couvert, et il n'y a plus à le demander** *(tranché le 2026-10-02 : « c'est du script, on ne couvre pas les scripts par du test »)*. Toute commande neuve y a droit du moment qu'elle remplit les trois conditions ci-dessous. La règle a d'abord dit *« un seul fichier exclu »*, puis *« deux, et une troisième demande un arbitrage »* : elle ne dit plus ni l'un ni l'autre.
 

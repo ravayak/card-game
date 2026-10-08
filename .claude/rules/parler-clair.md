@@ -39,9 +39,13 @@ Si un mot ne se comprend que **de l'intérieur** du code ou du métier, il est i
 | **le déplacement forcé** *(2026-10-02)* | **être déplacé sans l'avoir voulu** — poussé, téléporté ou échangé de place par une carte, la sienne ou celle d'en face. Par opposition au pas qu'on choisit de faire |
 | **CC0** *(2026-10-03)* | **dans le domaine public** : les auteurs ont renoncé à tous leurs droits, on peut copier leur code sans rien demander ni créditer. C'est le cas de **Duelyst** |
 | **AGPL** *(2026-10-03)* | **une licence qui contamine** : copier une ligne de ce code obligerait à publier le nôtre sous la même licence. C'est le cas de **Fireplace** et **SabberStone** — on les lit pour comprendre, on n'en copie rien |
+| **une seule porte** · **la seule porte du moteur** *(2026-10-04)* | **on ne parle au moteur que par une seule fonction** : `play(partie, action)`. Il n'y a pas de porte sur un moteur, et le mot ne dit rien à qui lit — il vient du glossaire du code, où il est à sa place, mais **un titre de document n'est pas un glossaire** |
+| **le plateau en vigueur** *(2026-10-04)* | **les pièces telles qu'elles sont en ce moment** — avec les bonus et les effets en cours. Par opposition aux pièces **telles que leurs cartes les impriment**. ⚠️ L'expression **reste le mot du glossaire** pour `boardInForce` *(voir [`language.md`](./language.md))* : elle a sa place dans le code et dans une phrase qui l'explique, **jamais seule dans un texte** ni dans un titre |
 | **cuire** *(traduction mot à mot de l'anglais « bake », 2026-09-28)* | demander à Blender de **calculer le résultat une fois pour toutes et de l'enregistrer** — dans une image pour un matériau, image par image pour une animation. Le mot anglais *Bake* ne s'écrit que comme nom du menu Blender |
 
 La liste s'allonge : **dès que l'utilisateur demande « c'est quoi ça ? », le mot vient ici avec sa traduction.**
+
+> ⚠️ **Et cette liste vaut d'abord pour les TITRES.** Un mot du glossaire du code est à sa place dans le code ; dans un titre, il n'a aucun contexte pour se faire comprendre. *« Une seule porte »* était le premier titre d'un document de référence, le 2026-10-04 : illisible.
 
 ## Quatre interdits
 
