@@ -4,6 +4,8 @@
 
 ## Statut : ✅ **DONE** — tous les défauts traités le 2026-10-04
 
+> ⚠️ **Cette clôture a été posée un cran trop tôt**, et la relecture de la story 3.8.1 l'a mesuré : **deux des sept mineurs n'étaient pas traités** — le commentaire du `Terrain`, qui documentait encore la mauvaise chose, et le compte des phrases que le moteur peut casser, qui disait neuf alors qu'il en vaut onze. **Les deux sont traités le 2026-10-04**, avec les défauts de la 3.8.1. La règle dit que cette clôture *« constate un fait vérifiable : plus aucun défaut ouvert »* — alors il faut vérifier les mineurs un par un, pas seulement les majeurs.
+
 Le bloquant, les huit majeurs et les sept mineurs sont traités, et les six décisions de jeu sont tranchées *(détail dans [`HANDOVER-STORY-3.8.md`](./HANDOVER-STORY-3.8.md), section « Les corrections de la relecture »)*.
 
 **Avant** : 1235 tests · 2250/1532/345/1939 · six mutations survivantes · `Docs/commandes.md` muet sur l'objet de case · aucun test de la commande.
