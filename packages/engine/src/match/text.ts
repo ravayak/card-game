@@ -93,7 +93,7 @@ export function renderMatch(match: Match): string {
       ? `turn ${match.turn} — ${match.toPlay} to play${waitingFor(match.phase)}${
           quiet === 0 ? '' : ` · ${quiet} turn${quiet === 1 ? '' : 's'} without an attack`
         }`
-      : `over — ${outcomeWords(match.over)}`;
+      : `over — ${renderOutcome(match.over)}`;
 
   // What holds, one line, only when something does: a match with no modifier
   // says nothing about them (3.2).
@@ -116,7 +116,13 @@ function owesColor(match: Match, side: Side): boolean {
 }
 
 /** `lower wins by checkmate`, or `draw by noAttack` — the same words for the heading and the event. */
-function outcomeWords(outcome: Outcome): string {
+/**
+ * **How an outcome is worded, and the only place it is.**
+ *
+ * Exported since 3.8.3: the full replay of a match says it in its footer too,
+ * and two wordings of one outcome would drift apart.
+ */
+export function renderOutcome(outcome: Outcome): string {
   return outcome.winner === undefined ? `draw by ${outcome.because}` : `${outcome.winner} wins by ${outcome.because}`;
 }
 
@@ -156,7 +162,7 @@ function renderEvent(event: Event): string {
     case RESIGNED:
       return `${event.side} resigned`;
     case MATCH_OVER:
-      return `over — ${outcomeWords(event)}`;
+      return `over — ${renderOutcome(event)}`;
     case REFUSED:
       return `refused ${describe(event.action)}: ${reasonFor(event.because, event.action)}`;
     case CRYSTALS_RETURNED:

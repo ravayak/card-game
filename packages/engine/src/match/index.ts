@@ -105,7 +105,7 @@ export { ONE_A_TURN, boardInForce, crystalsGained, effectiveSpeed, frozen } from
 export { play } from './play';
 export { crystalsFor } from './spell';
 export { type Color, type Rules, assertRules } from './rules';
-export { renderEvents, renderMatch } from './text';
+export { renderEvents, renderMatch, renderOutcome } from './text';
 export { type Deployment, type PlacedCard, setup } from './setup';
 export { type Played, newMatch } from './turn';
 export { modifiersLetGo } from './end-of-turn';
