@@ -2,7 +2,13 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
+import defaultRules from '@card/rules/default.json';
+import generic from '@card/cards/generic.json';
+import hunter from '@card/cards/hunter.json';
+import mage from '@card/cards/mage.json';
+import { type Card, type Rules } from '@card/engine';
 import { DEFAULT_VIEW, draw, reportOf } from './board-views';
+import { answer, replayAnswer } from './saved-match';
 
 /**
  * `Docs/commandes.md` lists every error message under the heading "Tous les
@@ -25,6 +31,45 @@ import { DEFAULT_VIEW, draw, reportOf } from './board-views';
  * are deliberately shortened, or show two runs side by side, so they are not
  * what the command outputs, on purpose.
  */
+/**
+ * No position file at all. The sentences that speak of a **file's contents**
+ * cannot be provoked from a command line, so they live in the table of file
+ * refusals instead — the same place the unreadable log already lives.
+ */
+const noPosition = (): string => {
+  throw new Error('no such file');
+};
+
+/**
+ * **The cards these tests play with — their own list, not the simulation's.**
+ *
+ * The list a simulation is played with is a free choice: removing a line from
+ * it must not redden `npm test`. It did — `snare` removed made 23 tests red
+ * (M4, review 3.8.2) — because every test file read the real list and named its
+ * cards. Only `saved-match.test.ts` reads it now, and it checks that no other
+ * does. The definitions still come from `packages/cards/`, so nothing here is
+ * invented.
+ */
+const inPlay = {
+  cards: [
+    'archer',
+    'pikeman',
+    'escort',
+    'halberdier',
+    'chamberlain',
+    'confessor',
+    'herald',
+    'watchtower',
+    'snare',
+    'retreat',
+    'second-wind',
+    'force-wall',
+    'dispel',
+    'blink',
+    'bolt',
+  ],
+};
+
 const DOC = 'Docs/commandes.md';
 const HEADING = "### Tous les messages d'erreur";
 
@@ -40,11 +85,23 @@ const errorSection = (): string => {
 const documentedErrors = (): Array<[string, string]> => {
   const rows: Array<[string, string]> = [];
   for (const line of errorSection().split('\n')) {
-    const row = /^\| `(npm run show-board[^`]*)` \| (.+?) \|$/.exec(line);
+    const row = /^\| `(npm run (?:show-board|match|replay)[^`]*)` \| (.+?) \|$/.exec(line);
     if (row?.[1] !== undefined && row[2] !== undefined) rows.push([row[1], row[2]]);
   }
   return rows;
 };
+
+/**
+ * The message half of **every** row of that section, runnable or not. Three
+ * refusals speak of a **file** and no command line provokes them, so they have
+ * a table of their own — and they are still checked against the sources.
+ */
+const everyDocumentedMessage = (): string =>
+  errorSection()
+    .split('\n')
+    .map((line) => /^\|[^|]*\| (.+?) \|$/.exec(line)?.[1])
+    .filter((message) => message !== undefined)
+    .join('\n');
 
 /** `npm run show-board a "b c"` becomes what `show-board.ts` hands to `draw`. */
 const asShowBoardWould = (command: string): [string, string[]] => {
@@ -56,14 +113,42 @@ const asShowBoardWould = (command: string): [string, string[]] => {
 };
 
 /**
- * The fixed halves of every `new Error(...)` in `scripts/board-views.ts`: a
- * template string cut wherever a value is inserted. **The longest piece of
- * each throw** is kept, not every piece above some length. A length threshold
- * let `not a side:` through, because it is eleven characters long and the
- * threshold was twelve, so that whole refusal went unchecked.
+ * **Every file of `scripts/` that refuses something.** A fixed list, and the
+ * reason it is a list of three rather than one: the action reader moved out of
+ * `board-views.ts` into `actions.ts` on 2026-10-04, and **eleven refusals left
+ * this test's sight without a sound**. A file added here is a file watched; a
+ * file forgotten here is eleven sentences nobody checks (review 3.8.1).
+ */
+const REFUSING = [
+  'scripts/board-views.ts',
+  'scripts/actions.ts',
+  'scripts/card-report.ts',
+  'scripts/saved-match.ts',
+];
+
+/**
+ * **How many files are watched, and how many sentences come out of them.**
+ *
+ * Both numbers are pinned, because the list did not defend itself: cutting
+ * `REFUSING` from three files to one killed **no test**, left the suite green,
+ * and quietly dropped forty-one checks (M3, review 3.8.2). That is the blocker
+ * of review 3.8.1 reproducible to the letter. `ROWS_WRITTEN_DOWN` below was
+ * already pinned; these two were not.
+ *
+ * Raise them when a file or a refusal is added — and say so, as this line asks.
+ */
+const FILES_WATCHED = 4; // 4 since 3.8.2: card-report.ts joined the three
+const SENTENCES_WATCHED = 56; // 56 since 3.8.3: the `full` verb and its name
+
+/**
+ * The fixed halves of every `new Error(...)` in those files: a template string
+ * cut wherever a value is inserted. **The longest piece of each throw** is
+ * kept, not every piece above some length. A length threshold let `not a side:`
+ * through, because it is eleven characters long and the threshold was twelve,
+ * so that whole refusal went unchecked.
  */
 const messageFragmentsOfTheViews = (): string[] => {
-  const source = readFileSync('scripts/board-views.ts', 'utf8');
+  const source = REFUSING.map((file) => readFileSync(file, 'utf8')).join('\n');
   const longest: string[] = [];
   for (const thrown of source.matchAll(/new Error\(\s*([\s\S]*?)\);/g)) {
     const pieces = (thrown[1] ?? '')
@@ -78,10 +163,20 @@ const messageFragmentsOfTheViews = (): string[] => {
 };
 
 /** How many rows the document carries. Written down so one cannot vanish. */
-const ROWS_WRITTEN_DOWN = 54; // 54 since 3.7: setting a power off takes the square of a piece
+const ROWS_WRITTEN_DOWN = 79; // 79 since 3.8.3: two rows for `full`
 
 describe(`every error message written in ${DOC}`, () => {
   const rows = documentedErrors();
+
+  it('watches the number of files and of sentences it says it watches', () => {
+    // Without these two, the list of files is a comment: shrinking it loses
+    // checks in silence, which is exactly what happened (M3, review 3.8.2).
+    expect(REFUSING, 'a file left REFUSING — say so here').toHaveLength(FILES_WATCHED);
+    expect(
+      messageFragmentsOfTheViews().length,
+      'the number of sentences watched moved — raise or lower SENTENCES_WATCHED and say why',
+    ).toBe(SENTENCES_WATCHED);
+  });
 
   it('is the exact number of rows expected — one removed has to show', () => {
     // A "at least 20" threshold let a row be deleted without a sound. The
@@ -94,20 +189,87 @@ describe(`every error message written in ${DOC}`, () => {
     // Not "somewhere in the section": a refusal "documented" in a sentence of
     // prose, with no row to run, used to pass. It has to be in the message
     // half of a row — and every row is run by the test below.
-    expect(rows.map(([, message]) => message).join('\n')).toContain(fragment);
+    expect(everyDocumentedMessage()).toContain(fragment);
   });
 
   it.each(rows)('comes out of `%s`, word for word', (command, message) => {
-    const [name, args] = asShowBoardWould(command);
-    let thrown: unknown;
+    const said = command.startsWith('npm run match')
+      ? whatMatchSays(command)
+      : command.startsWith('npm run replay')
+        ? whatReplaySays(command)
+        : [whatShowBoardSays(command)];
 
-    try {
-      draw(name, args);
-    } catch (error) {
-      thrown = error;
-    }
-
-    expect(thrown, `${command} did not refuse anything`).toBeInstanceOf(Error);
-    expect(reportOf(thrown)).toBe(message);
+    expect(said, `${command} did not refuse anything`).toContain(message);
   });
 });
+
+/** What `show-board` says when that command is typed — one state, one answer. */
+function whatShowBoardSays(command: string): string {
+  const [name, args] = asShowBoardWould(command);
+  try {
+    draw(name, args);
+  } catch (error) {
+    return reportOf(error);
+  }
+  return `${command} did not refuse anything`;
+}
+
+/**
+ * What `match` says when that line is typed — **tried against three states**,
+ * because the same line says different things depending on where the match
+ * stands: no match at all, one just begun, and one a move has been played on.
+ * The row is honest when its sentence comes out of at least one of them.
+ */
+function whatMatchSays(command: string): string[] {
+  const words = wordsOf(command, 'match');
+  const base = {
+    rules: defaultRules as Rules,
+    kits: [...generic, ...hunter, ...mage] as readonly Card[],
+    inPlay,
+    readPosition: noPosition,
+    now: 'a-match',
+  };
+  const bare = 'd1:king@lower/move-1/hero d8:queen@upper/move-1/hero';
+  const begun = answer(['start', bare], base).match;
+  const moved = answer(['lower', 'consecrate:white'], { ...base, open: begun }).match;
+
+  return [undefined, begun, moved].map((open) => {
+    try {
+      answer(words, { ...base, ...(open === undefined ? {} : { open }) });
+    } catch (error) {
+      return reportOf(error);
+    }
+    return 'nothing was refused';
+  });
+}
+
+/** The words of a `npm run match` or `npm run replay` line, as the shell splits them. */
+function wordsOf(command: string, which: string): string[] {
+  return (command.replace(`npm run ${which}`, '').replace(/^\s*--\s*/, '').match(/"[^"]*"|\S+/g) ?? []).map((word) =>
+    word.startsWith('"') ? word.slice(1, -1) : word,
+  );
+}
+
+/**
+ * What `replay` says when that line is typed — **tried with and without a
+ * replay in progress**, because the same line says different things either way.
+ */
+function whatReplaySays(command: string): string[] {
+  const words = wordsOf(command, 'replay');
+  const base = { rules: defaultRules as Rules, kits: [...generic, ...hunter, ...mage] as readonly Card[], inPlay, readPosition: noPosition, now: 'a-match' };
+  const bare = 'd1:king@lower/move-1/hero d8:queen@upper/move-1/hero';
+  const saved = answer(['lower', 'consecrate:white'], { ...base, open: answer(['start', bare], base).match }).match as never;
+  const read = (id: string) => {
+    if (id !== (saved as { id: string }).id) throw new Error('no such file');
+    return JSON.stringify(saved);
+  };
+
+  return [undefined, { id: (saved as { id: string }).id, at: 1 }].map((cursor) => {
+    try {
+      replayAnswer(words, { rules: defaultRules as Rules, read, ...(cursor === undefined ? {} : { cursor }) });
+    } catch (error) {
+      return reportOf(error);
+    }
+    return 'nothing was refused';
+  });
+}

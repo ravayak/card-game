@@ -15,6 +15,8 @@
 - [`npm run typecheck`](#npm-run-typecheck)
 - [`npm run typecheck:engine`](#npm-run-typecheckengine)
 - [`npm run check-cards`](#npm-run-check-cards)
+- [**`npm run match`**](#npm-run-match) — **la table de jeu** : une partie gardée entre deux appels, jouée coup par coup des deux camps
+- [**`npm run replay`**](#npm-run-replay) — **rejouer une partie enregistrée**, coup par coup, dans les deux sens
 - [`npm run show-board`](#npm-run-show-board)
   - [Comment la commande est faite](#comment-la-commande-est-faite) · [Les affichages qui ne regardent que la grille](#les-affichages-qui-ne-regardent-que-la-grille) — `numbers`, `names`, `set`, `neighbors`, `between`, `ray`
   - [**Écrire une position**](#écrire-une-position) — **à lire en premier** : `h5:hero@upper`, ce que veut dire chaque morceau
@@ -47,6 +49,8 @@
 | `npm run typecheck` | Vérifie les types de tout le dépôt |
 | `npm run typecheck:engine` | Vérifie l'**isolation** du moteur : ni DOM, ni Node |
 | `npm run check-cards` | Lit **les trois fichiers de cartes** et **dit tout ce qui ne va pas**, une ligne par problème |
+| **`npm run match`** | **La table de jeu** : garde une partie entre deux appels, pour la jouer coup par coup **des deux camps** |
+| **`npm run replay`** | **Rejoue une partie enregistrée**, un coup à la fois, en avant et en arrière |
 | `npm run show-board` | Affiche le plateau avec les **numéros** de cases (défaut) |
 | `npm run show-board numbers` | Idem, explicitement |
 | `npm run show-board names` | Affiche le plateau avec les **noms** de cases (`a1`…`h8`) |
@@ -179,6 +183,239 @@ Une fois lancé, le terminal attend des touches : `a` relance tout · `f` ne rel
 
 ---
 
+## `npm run match`
+
+> **Pour apprendre à jouer une partie de bout en bout, lire [`moteur/simulation.md`](moteur/simulation.md)** : poser le plateau, donner leurs cartes aux camps, décider quand une carte le demande, lire le plateau et les réponses du moteur, rejouer une partie enregistrée. Cette section-ci est la référence des options.
+
+**La table de jeu.** Elle **garde une partie entre deux appels**, pour la jouer coup par coup, des deux camps, et lire ce que le moteur répond à chaque fois.
+
+> **Pourquoi elle existe, et quand prendre l'autre.** `npm run show-board play` joue une liste d'actions **toutes du même camp**, imprime, et oublie tout — pratique pour montrer un coup, impossible pour montrer un **mat**, qui se lit quand l'attaquant passe la main. `match` se souvient ; `show-board` répond à une question sur une position.
+
+### Les six verbes de la table de jeu
+
+```bash
+npm run match -- start "<position>" [camp qui ouvre]   poser le plateau
+npm run match -- start-from checkmate-in-the-corner    poser une situation écrite d'avance
+npm run match -- lower deck snare,bolt,archer          donner sa pioche à un camp
+npm run match -- show board                            revoir le plateau, sans rien jouer
+npm run match -- show deck lower                       la main et la pioche d'un camp
+npm run match -- lower where snare                     où a-t-on le droit de cliquer ?
+npm run match -- lower consecrate:white                jouer, pour le camp nommé
+```
+
+Le dernier en prend plusieurs d'un trait, séparés par une virgule — c'est le même verbe : `npm run match -- lower move:d4:d3,attack:d3:d4`.
+
+**Le camp qui ouvre est facultatif** : sans lui, c'est le bas *(PRD)*.
+
+### Une situation de départ écrite d'avance — `start-from`
+
+Une position de cinq pièces fait quarante caractères, et il faut encore donner les deux pioches derrière. Pour ne plus les retaper, on les écrit **une fois** dans un fichier :
+
+```json
+// simulation/positions/checkmate-in-the-corner.json
+{
+  "position": "a1:thief@lower/move-1/hero:thief a3:archer@upper/ray:1:s c3:pikeman@upper/star:1 h1:archer-2@upper/ray:7:n e8:mage@upper/move-1/hero:mage",
+  "opening": "lower",
+  "decks": {
+    "lower": ["snare", "bolt"],
+    "upper": []
+  }
+}
+```
+
+```bash
+npm run match -- start-from checkmate-in-the-corner
+→ saved 2026-10-04T12-58-54-356Z — from simulation/positions/checkmate-in-the-corner.json
+```
+
+Une ligne au lieu de trois, et la partie qui en sort est **exactement** celle qu'on tapait à la main.
+
+**`simulation/positions/` est commité**, contrairement à `matches/`. Une partie se rejoue ou se jette ; une situation de départ, on ne veut pas la perdre.
+
+| La clé | Ce qu'elle porte |
+|---|---|
+| `position` | **obligatoire** — le plateau, en une ligne, comme après `start` |
+| `opening` | facultatif — `lower` ou `upper` ; absent, c'est le bas |
+| `decks` | facultatif — une liste par camp ; un camp absent joue sans pioche |
+
+**Il n'y a pas de clé `hand`, et il n'en faut pas.** La main, ce sont les **quatre premières cartes de la pioche** *(voir la section suivante)*. Deux clés pour un seul fait pourraient se contredire — une carte en main et pas dans la pioche. Pour commencer avec une carte en main, on l'écrit **en tête** de la liste.
+
+**Le nom du fichier dit ce qu'il contient** : `checkmate-in-the-corner.json`, pas `payload-1.json`. Un test refuse un nom qui porte un chiffre.
+
+**Une clé que la commande ne connaît pas l'arrête en la nommant.** Écrire `deck` pour `decks` démarrerait sinon la partie avec deux pioches vides, sans un mot.
+
+### La pioche, et la main qui en vient
+
+**Une seule liste par camp, et c'est la pioche.** La commande en distribue les **quatre premières cartes en main** — comme l'installation d'une vraie partie —, le reste est la pioche. Le moteur ne mélange jamais rien, donc **on choisit sa main en ordonnant sa pioche** : la carte à essayer, on la met dans les quatre premières.
+
+Un camp à qui on ne donne pas de pioche joue avec ses pièces et rien d'autre. C'est ce qu'il faut pour regarder un mat.
+
+**La pioche se donne avant le premier coup.** Après, elle est refusée : la mise en place est la mise en place.
+
+### Les cartes de la simulation
+
+```json
+// simulation/cards.json
+{ "cards": ["archer", "pikeman", "snare", "second-wind", "blink", "bolt"] }
+```
+
+Un fichier **à part**, qu'on tient à jour à la main : il liste les **identifiants** des cartes qu'on veut dans la simulation, et la commande va chercher leur définition dans `packages/cards/`. Retirer une carte de la simulation, c'est **retirer une ligne**.
+
+Un identifiant qu'aucun kit ne porte **arrête la commande en le nommant** — ça attrape une faute de frappe et une carte supprimée d'un kit.
+
+### Chaque partie garde ses cartes
+
+Une partie vit dans **son propre dossier**, `matches/<identifiant>/`, qui porte son journal et son curseur — `matches/` est ignoré par git.
+
+```
+matches/
+  2026-10-04T12-23-47-218Z/
+    match.json      le journal : position, pioches, cartes, et toutes les lignes tapées
+    replay.json     le curseur de CETTE partie — { "at": 3 }
+  2026-10-04T12-23-51-334Z/
+    match.json      une dérivation : elle dit d'où elle vient
+```
+
+Le journal est **plat**, et il porte exactement ceci :
+
+```json
+{
+  "id": "2026-10-04T10-19-52-014Z",
+  "position": "e1:thief@lower/move-1/hero:thief c2:pikeman@lower/cross:1/move-2 c3:killer@upper …",
+  "opening": "lower",
+  "decks": { "lower": ["snare", "bolt", "archer"], "upper": [] },
+  "cards": [ { "id": "snare", "cost": { "white": 2 }, "spell": { … } }, … ],
+  "played": [
+    { "by": "lower", "action": "consecrate:white" },
+    { "by": "lower", "action": "move:c2:c3" }
+  ]
+}
+```
+
+La mise en place, **les lignes tapées**, et les **définitions complètes** des cartes employées.
+
+Donc **une partie se rejoue des mois plus tard**, même si `simulation/cards.json` a changé, même si une carte a été retirée d'un kit, même si son prix a bougé. Rien du moteur n'est écrit en JSON : la partie est **rejouée** depuis ses lignes à chaque appel.
+
+### Ce que chaque appel imprime
+
+**Ce que le moteur a répondu**, un événement par ligne. Puis **le plateau dessiné**, avec une ligne de légende par pièce qui nomme **la carte dont elle vient** — sans quoi un plateau de huit pièces est illisible. Puis l'état des deux camps, et **ce que le moteur attend**.
+
+Voilà la sortie, **recopiée du terminal**, de ces quatre appels — un piquier qui marche sur le piège du camp haut :
+
+```bash
+npm run match -- start "e1:thief@lower/move-1/hero:thief c2:pikeman@lower/cross:1/move-2 c3:killer@upper e8:mage@upper/move-1/hero:mage"
+npm run match -- lower deck snare,bolt,archer
+npm run match -- lower consecrate:white
+npm run match -- lower move:c2:c3
+```
+
+Et **le quatrième appel seul** imprime ceci :
+
+```
+lower moves pikeman from c2 to c3
+upper's object on c3 springs, and is gone
+killer kills pikeman on c3
+lower spends 1 activation — 0 left
+
+     a  b  c  d  e  f  g  h
+ 8   .  .  .  .  m  .  .  .
+ 7   .  .  .  .  .  .  .  .
+ 6   .  .  .  .  .  .  .  .
+ 5   .  .  .  .  .  .  .  .
+ 4   .  .  .  .  .  .  .  .
+ 3   .  .  .  .  .  .  .  .
+ 2   .  .  .  .  .  .  .  .
+ 1   .  .  .  .  T  .  .  .
+
+  T  e1  thief@lower · hero
+  m  e8  mage@upper · hero
+
+turn 1 — lower to play, free · no activation left
+lower  crystals white · hand snare, bolt, archer · deck 0
+upper  crystals none · hand none · deck 0
+to start again from here: e1:thief@lower/move-1/hero:thief e8:mage@upper/move-1/hero:mage
+```
+
+**Deux plateaux, deux étiquettes, et ce n'est pas un doublon.** Le **dessin** montre le plateau **en vigueur** — ce qui s'applique, auras et modificateurs compris. La ligne **`to start again from here:`** écrit le plateau **tel que les cartes l'impriment**, et c'est elle qu'on recolle dans `start` pour repartir de cette position. Sous un modificateur, les deux diffèrent, et c'est voulu.
+
+**Un coup refusé imprime son refus et ne change rien** : la partie reste où elle était, on tape autre chose. Il est quand même gardé dans le fichier — l'historique est ce qu'on a tapé, pas ce qui a marché.
+
+### `where` — où a-t-on le droit de cliquer
+
+Elle **ne joue rien**. **Les trois blocs qui suivent sont recopiés du terminal, sur la même position** — le héros bas seul en `e1`, le héros haut en `e8` :
+
+```bash
+npm run match -- start "e1:thief@lower/move-1/hero:thief e8:mage@upper/move-1/hero:mage"
+npm run match -- lower deck snare,bolt,force-wall
+```
+
+```
+$ npm run match -- lower where snare
+snare — choice 1 of 1: a square — empty, in your own camp, hiding no object
+  a1 b1 c1 d1 f1 g1 h1 a2 b2 c2 d2 e2 f2 g2 h2
+```
+
+`e1` manque : le héros y est. Une carte à **plusieurs** choix imprime **un bloc par choix**, et un choix compté depuis un autre demande qu'on nomme l'autre d'abord :
+
+```
+$ npm run match -- lower where force-wall
+force-wall — choice 1 of 2: a friend unit
+  e1
+force-wall — choice 2 of 2: a square — within 1 of choice 1, empty
+  name choice 1 first: where force-wall <square>
+
+$ npm run match -- lower where force-wall e1
+force-wall — choice 1 of 2: a friend unit — you clicked e1
+  e1
+force-wall — choice 2 of 2: a square — within 1 of choice 1, empty
+  d1 f1 d2 e2 f2
+```
+
+C'est la fonction par laquelle l'écran de jeu allumera les cases à l'Epic 4 : la commande et l'écran posent **la même question au moteur**.
+
+### La partie du mat, de bout en bout
+
+```bash
+npm run match -- start-from checkmate-in-the-corner
+npm run match -- lower consecrate:white
+npm run match -- lower endTurn
+npm run match -- upper consecrate:white
+npm run match -- upper face:h1:w
+npm run match -- upper endTurn
+```
+
+Les trois pièces hautes ferment presque tout ; l'archer de `h1` regarde au **nord**, donc `b1` reste libre et le héros bas n'est pas en échec. On le tourne à l'ouest, puis le camp haut passe la main.
+
+**Les deux derniers appels, chacun avec ce qu'il imprime** — et c'est bien **deux** appels, l'avant-dernier et le dernier :
+
+```
+$ npm run match -- upper face:h1:w
+upper turns archer-2 to face w
+upper spends 1 activation — 0 left
+
+$ npm run match -- upper endTurn
+upper ended their turn
+lower is checkmated — in check, nowhere to go
+over — upper wins by checkmate
+```
+
+*(Chaque appel imprime aussi le plateau et l'état des deux camps, coupés ici.)* Pour voir les cinq lignes **d'un seul coup**, on donne les deux actions d'un trait : `npm run match -- upper face:h1:w,endTurn`.
+
+### Ce qu'elle refuse, et ce qu'elle dit
+
+> **Ce tableau-ci est un résumé.** La liste complète, **confrontée au code par un test dans les deux sens**, est [« Tous les messages d'erreur »](#tous-les-messages-derreur) — c'est elle qui fait foi. Six lignes de résumé ici avaient échappé au test, et l'une disait déjà un message que la commande ne dit plus *(M9, relecture 3.8.2)*.
+
+| Ce qu'on tape | Ce qu'elle répond, et elle sort en **code 1** |
+|---|---|
+| un coup sans avoir fait `start` | `no match in progress: begin one with start "<position>"` |
+| `start` sans position | `start needs a position, as in start "a1:thief@lower/hero:thief e8:mage@upper/hero:mage"` |
+| un camp qui n'en est pas | `not a side: middle (expected lower or upper)` |
+| une pioche après le premier coup | `the match has begun: a deck is only given before the first move` |
+| une carte hors de la simulation | `not in this simulation: wyvern` |
+| `where` sur une carte sans sort | `archer asks for nothing: it carries no spell` |
+
+---
+
 ## `npm run check-cards`
 
 Lit les cartes de `packages/cards/`, les juge avec les réglages de `packages/rules/default.json`, et **dit tout ce qui ne va pas**.
@@ -270,6 +507,200 @@ error TS2584: Cannot find name 'console'.
 Le moteur doit **renvoyer** une chaîne, jamais l'afficher — celui qui s'en sert — l'écran de jeu, ou ici la commande — décide quoi en faire. Si tu as besoin de déboguer, ajoute une fonction dans `packages/engine/src/board/text.ts` qui renvoie du texte, et affiche-la depuis `scripts/`.
 
 `npm run typecheck` passerait sans rien dire dans ce cas : **c'est bien `typecheck:engine` qui tient la frontière.**
+
+---
+
+## `npm run replay`
+
+**Rejoue une partie enregistrée, un coup à la fois.** Le journal n'est jamais touché : ce qui bouge est un **curseur**, le numéro de la ligne où l'on en est.
+
+### Les six verbes du rejeu
+
+```bash
+npm run replay -- --from 2026-10-04T12-01-16-806Z   choisir la partie, et se mettre au début
+npm run replay -- next                              un coup en avant
+npm run replay -- back                              un coup en arrière
+npm run replay -- end                               d'un coup à la fin
+npm run replay -- show board                        le plateau, là où on en est
+npm run replay -- show deck lower                   la main et la pioche d'un camp
+npm run replay -- full 2026-10-04T12-01-16-806Z     toute la partie, dans deux fichiers
+```
+
+### Toute la partie d'un coup — `full`
+
+Les cinq premiers verbes font défiler la partie **un appel à la fois**. `full` l'écrit **en entier**, dans deux fichiers, en une commande :
+
+```bash
+npm run replay -- full 2026-10-05T10-43-24-239Z
+→ matches/2026-10-05T10-43-24-239Z/full-replay.log — 5 moves, 163 lines
+→ matches/2026-10-05T10-43-24-239Z/full-replay.json — 6 moves, events as objects
+```
+
+**Il ne déplace pas le curseur** : c'est une lecture, pas un pas. On peut le lancer au milieu d'un rejeu sans perdre sa place. Le relancer **remplace** les deux fichiers — le journal est la vérité, le déroulé n'en est qu'une lecture, et un déroulé périmé serait pire qu'absent.
+
+**L'identifiant est obligatoire.** Sans lui la commande ferait deux choses selon l'état, et on ne saurait pas quels fichiers ont été écrits sans les ouvrir.
+
+#### `full-replay.log` — à lire
+
+Un en-tête, puis **un bloc par coup**, précédés du coup zéro : la position de départ, avant que personne n'ait joué. Chaque bloc porte exactement ce que `next` imprime sur ce coup-là.
+
+```
+════════════════════════════════════════════════════════════════════════
+  2026-10-05T10-43-24-239Z — 5 moves
+  opening: lower
+  deck lower: snare, bolt
+  deck upper: none
+  cards: 28
+════════════════════════════════════════════════════════════════════════
+
+──────────────────────────────────────── move 0 — the position it started from
+
+     a  b  c  d  e  f  g  h
+ 8   .  .  .  .  m  .  .  .
+ 7   .  .  .  .  .  .  .  .
+ 6   .  .  .  .  .  .  .  .
+ 5   .  .  .  .  .  .  .  .
+ 4   .  .  .  .  .  .  .  .
+ 3   r  .  p  .  .  .  .  .
+ 2   .  .  .  .  .  .  .  .
+ 1   T  .  .  .  .  .  .  a
+
+  T  a1  thief@lower · hero
+  a  h1  archer-2@upper · from archer · holds ray 7, facing n
+  r  a3  archer@upper · from archer · holds ray 1, facing s
+  p  c3  pikeman@upper · from pikeman · holds star 1
+  m  e8  mage@upper · hero
+
+turn 1 — lower to play, consecrating · awaiting a colour
+lower  crystals none · hand snare, bolt · deck 0
+upper  crystals none · hand none · deck 0
+to start again from here: a1:thief@lower/move-1/hero:thief h1:archer-2@upper/ray:7:n a3:archer@upper/ray:1:s c3:pikeman@upper/star:1 e8:mage@upper/move-1/hero:mage
+
+──────────────────────────────────────── move 1/5 — lower consecrate:white
+
+lower consecrates it white
+lower has nothing left to draw
+
+                       … le plateau, la légende, les deux camps …
+
+                        … les coups 2, 3 et 4, de même …
+
+──────────────────────────────────────── move 5/5 — upper endTurn
+
+upper ended their turn
+lower is checkmated — in check, nowhere to go
+over — upper wins by checkmate
+
+                       … le dernier plateau, et la légende …
+
+════════════════════════════════════════════════════════════════════════
+  over — upper wins by checkmate, at move 5
+════════════════════════════════════════════════════════════════════════
+```
+
+*(Recopié du fichier, coupé aux endroits marqués.)* Une partie en cours finit sur `not over — upper to play, 3 moves played` ; une partie où personne n'a joué sort quand même, avec `nothing played yet` et son seul coup zéro.
+
+**Le plateau est redessiné même quand rien n'a bougé** — au coup 1 le camp bas consacre un cristal, aucune pièce ne se déplace. C'est voulu : un bloc qui se lit tout seul vaut mieux qu'un bloc qui renvoie au précédent.
+
+#### `full-replay.json` — pour une machine
+
+Les mêmes coups, mais **les événements en objets au lieu de phrases**. À quoi ça sert : l'écran de jeu de l'Epic 4 pourra rejouer une partie dans l'interface — animer chaque coup — sans relancer le moteur, et on peut chercher dedans par programme.
+
+```json
+{
+  "id": "2026-10-05T10-43-24-239Z",
+  "opening": "lower",
+  "position": "a1:thief@lower/move-1/hero:thief …",
+  "decks": { "lower": ["snare", "bolt"], "upper": [] },
+  "cards": [ { "id": "snare", "cost": { "white": 2 }, "spell": { "…": "…" } } ],
+  "outcome": { "winner": "upper", "because": "checkmate", "atMove": 5 },
+  "moves": [
+    { "at": 0, "events": [], "position": "a1:thief@lower/…", "toPlay": "lower", "phase": "consecrating", "sides": { "…": "…" } },
+    { "at": 1, "by": "lower", "action": "consecrate:white",
+      "events": [ { "type": "consecrated", "side": "lower", "color": "white", "count": 1 },
+                  { "type": "deckEmpty", "side": "lower" } ],
+      "position": "a1:thief@lower/…", "toPlay": "lower", "phase": "free", "sides": { "…": "…" } }
+  ]
+}
+```
+
+| La clé | Ce qu'elle porte |
+|---|---|
+| `moves[].events` | **les objets du moteur**, la liste complète est dans [`moteur/reference.md`](moteur/reference.md) §5 |
+| `moves[].position` | la position **après** ce coup, dans l'écriture que `start` accepte — donc l'écran dessine n'importe quel coup sans rejouer les précédents |
+| `moves[].sides` | l'état des deux camps **en entier**, tel que le moteur le tient |
+| `moves[0]` | le coup que personne n'a joué : la position de départ. Pas de `by`, pas de `action`, `events` vide |
+| `cards` | les **définitions**, pas les identifiants : l'écran charge ce fichier et rien d'autre |
+| `outcome` | `winner`, `because`, et le coup où ça tombe. **Absente** tant que la partie n'est pas finie |
+| `derivedFrom` | présent si la partie dérive d'une autre |
+
+⚠️ **Ce fichier est une lecture, jamais une vérité.** `match.json` est la seule source ; le déroulé s'en déduit. Si les deux se contredisent un jour, c'est le déroulé qui a tort, et une commande le refabrique.
+
+### `next` dit ce que le moteur a répondu à cette ligne-là
+
+```
+> 1/5   lower consecrate:white
+lower consecrates it white
+lower has nothing left to draw
+
+     a  b  c  d  e  f  g  h
+ 8   .  .  .  .  m  .  .  .
+ …
+```
+
+Le `1/5` est le numéro du coup et le nombre de coups du journal. `back` imprime la ligne qu'on vient de défaire :
+
+```
+< 1/5   undone: lower consecrate:white
+```
+
+**Revenir en arrière ne coûte rien** : la commande rejoue la partie depuis le début jusqu'au curseur, ce qu'elle fait de toute façon à chaque appel. Il n'y a pas d'annulation à écrire.
+
+### `show deck` nomme les cartes, au lieu de les compter
+
+```
+lower
+  hand    snare, bolt
+  deck    none
+```
+
+La main est dans l'ordre d'arrivée, la pioche dans l'ordre de pioche — et rien n'est jamais mélangé, donc ce second ordre est une promesse.
+
+**Le même verbe existe dans `npm run match`.** Et dans les deux commandes, **`show` tout seul est refusé** : il ne dit pas ce qu'on veut voir.
+
+### Jouer un coup au milieu d'un rejeu : la partie **dérive**
+
+On est au coup 3 sur 5 et on tape un coup avec `npm run match`. Le journal d'origine **reste intact** ; un **nouveau** fichier est écrit, avec les trois premières lignes plus la ligne neuve :
+
+```
+2026-10-04T12-01-16-806Z derives at move 3 — the new match is 2026-10-04T12-02-44-019Z
+```
+
+```
+matches/2026-10-04T12-01-16-806Z/match.json   5 coups   intact
+matches/2026-10-04T12-02-44-019Z/match.json   4 coups   la dérivation
+```
+
+**Rien n'est jamais perdu**, et on peut comparer deux façons de jouer la même position. Le curseur suit la dérivation, à sa fin : on vient d'y jouer.
+
+### Où tout cela vit
+
+**Un dossier par partie, nommé d'après elle**, et ses deux fichiers dedans :
+
+```
+matches/
+  2026-10-04T12-23-47-218Z/
+    match.json      le journal : position, pioches, cartes, et toutes les lignes tapées
+    replay.json     le curseur de CETTE partie — { "at": 3 }
+  2026-10-04T12-23-51-334Z/
+    match.json      une dérivation : elle dit d'où elle vient
+```
+
+Le chemin dit tout, donc aucun des deux fichiers ne répète l'identifiant. `replay.json` ne contient que le numéro du coup.
+
+**Un rejeu à la fois** : écrire un curseur retire les autres. Un fichier de curseur abîmé est **ignoré**, comme s'il n'y avait pas de rejeu.
+
+**Une dérivation est une autre partie**, donc son propre dossier — avec, dans son journal, `derivedFrom: { "id": …, "atMove": 3 }`. La filiation est une **donnée**, pas un chemin imbriqué : une dérivation de dérivation reste à plat.
 
 ---
 
@@ -1253,7 +1684,7 @@ Chacun sort en **code 1**, sauf mention contraire.
 >
 > - **chaque ligne est lancée** et son message comparé mot pour mot ;
 > - **le nombre de lignes est écrit dans le test**, donc en supprimer une le rend rouge ;
-> - **`scripts/board-views.ts` est relu** et chacun de ses refus doit figurer dans une ligne du tableau — pas dans une phrase à côté.
+> - **les trois fichiers qui refusent sont relus** — `scripts/board-views.ts`, `scripts/actions.ts` et `scripts/saved-match.ts` — et chacun de leurs refus doit figurer dans cette section, pas dans une phrase à côté. *(La liste des fichiers relus a été élargie le 2026-10-04 : la lecture d'action a déménagé dans `actions.ts`, et onze refus sont sortis du regard du test sans que rien ne le dise.)*
 >
 > *(Deux limites, dites franchement : les refus que lèvent le moteur ou `scripts/show-board.ts` ne sont vérifiés que dans le premier sens, et les grilles du reste du document ne sont pas vérifiées du tout — plusieurs sont volontairement abrégées ou montrent deux commandes côte à côte.)*
 
@@ -1340,6 +1771,59 @@ Chacun sort en **code 1**, sauf mention contraire.
 | `npm run show-board setup "hero:d1 pikeman:c3" "hero:e8"` | lower places pikeman on c3, outside its home zone |
 | `npm run show-board setup "hero:d1 ogre:a1 ogre:b1 ogre:c1 ogre:d2" "hero:e8"` | lower spends 20 generic crystals of 18 |
 | `npm run show-board setup "hero:d1 pikeman:d1" "hero:e8"` | square d1 already holds unit hero-lower: two units never share a square |
+
+**Et ceux de `npm run match`** *(ajoutés le 2026-10-04 avec la table de jeu)*. Les trois premières lignes ne demandent aucune partie en cours ; `deck snare` suppose qu'un coup a déjà été joué, et les trois `where` qu'une partie est posée.
+
+| Ce qu'on tape | Ce qu'elle dit |
+|---|---|
+| `npm run match` | a verb is needed: start, start-from, show, <camp> deck, <camp> where, or <camp> <action> |
+| `npm run match -- start` | start needs a position, as in start "a1:thief@lower/hero:thief e8:mage@upper/hero:mage" |
+| `npm run match -- start "…" middle` | not a side: middle (expected lower or upper) |
+| `npm run match -- start-from` | start-from needs a name, as in start-from checkmate-in-the-corner |
+| `npm run match -- start-from nope` | there is no position called nope: look in simulation/positions/ |
+| `npm run match -- show` | no match in progress: begin one with start "<position>" |
+| `npm run match -- lower` | lower what? a deck, a where, or an action |
+| `npm run match -- lower deck` | deck needs its cards, as in lower deck snare,bolt,archer |
+| `npm run match -- lower deck wyvern` | not in this simulation: wyvern |
+| `npm run match -- lower deck snare` | the match has begun: a deck is only given before the first move |
+| `npm run match -- lower where` | where needs a card, as in lower where snare |
+| `npm run match -- lower where wyvern` | not a card of this match: wyvern |
+| `npm run match -- lower where archer` | archer asks for nothing: it carries no spell |
+
+**Et ceux de `npm run replay`** *(ajoutés le 2026-10-04 avec le rejeu)*. Les cinq premières lignes ne demandent aucun rejeu en cours ; les quatre `show` en supposent un.
+
+| Ce qu'on tape | Ce qu'elle dit |
+|---|---|
+| `npm run replay` | a verb is needed: --from <match>, next, back, end, show, or full <match> |
+| `npm run replay -- --from` | --from needs the name of a match, as in --from 2026-10-04T11-01-51-585Z |
+| `npm run replay -- --from nowhere` | there is no match called nowhere: look in matches/ |
+| `npm run replay -- next` | no replay in progress: begin one with --from <match> |
+| `npm run replay -- dance` | no such verb: dance (expected --from, next, back, end, show, or full) |
+| `npm run replay -- full` | full needs the name of a match, as in full 2026-10-04T11-01-51-585Z |
+| `npm run replay -- full nowhere` | there is no match called nowhere: look in matches/ |
+| `npm run replay -- show` | show knows board and deck: say which, as in show board |
+| `npm run replay -- show deck` | show deck needs a camp, as in show deck lower |
+| `npm run replay -- show board lower` | show board takes nothing after it |
+| `npm run replay -- show deck lower extra` | show deck takes nothing after the camp |
+| `npm run match -- show` | show knows board and deck: say which, as in show board |
+
+**Les autres refus ne parlent pas d'une ligne mais d'un fichier**, donc aucune ligne de commande ne les provoque — ils ont leur tableau à eux. **Ce tableau est vérifié comme le précédent** : chacune de ces phrases doit sortir du code, et chaque phrase du code doit être ici.
+
+| Quand | Ce qu'elle dit |
+|---|---|
+| `simulation/cards.json` n'a pas la forme attendue | simulation/cards.json must hold { "cards": [ "archer", … ] } |
+| il nomme un identifiant qu'aucun kit ne porte | simulation/cards.json names cards no kit holds: wyvern |
+| un fichier de cartes n'est pas du JSON — un commentaire, le plus souvent | cards.json is not JSON — a comment in a .json file is the usual reason |
+| le fichier d'une partie est abîmé | matches/x/match.json is not readable: delete it, or begin a new match with start |
+| **c'est du JSON, mais ce n'est pas une partie** *(six formes : pas un objet · pas de position · pas de camp qui ouvre · des pioches qui n'en sont pas · pas de cartes · des lignes qui n'en sont pas)* | matches/x/match.json is not a match: it has no position. Delete it, or begin a new one with start |
+| deux dérivations dans la même milliseconde, cent fois de suite | matches/ already holds 99 matches named 2026-10-04T12-01-16-806Z: move some away |
+| on demande au journal une ligne qu'il n'a pas | this match has no move 7: it holds 5 |
+| une position écrite n'est pas du JSON | simulation/positions/x.json is not readable JSON |
+| elle n'est pas un objet *(une liste, `null`, une chaîne)* | simulation/positions/x.json must hold { "position": "…" } |
+| elle porte une clé qui ne veut rien dire — `deck` pour `decks` | simulation/positions/x.json has keys that mean nothing: deck (expected position, opening, decks) |
+| elle n'a pas de position, ou une position vide | simulation/positions/x.json needs a "position": the board, written as one line |
+| son `decks` n'est pas une liste par camp | simulation/positions/x.json: decks holds a list per camp, as in { "lower": ["snare"], "upper": [] } |
+| le deck d'un camp ne tient pas des noms de cartes | simulation/positions/x.json: the deck of lower holds card names, as in ["snare", "bolt"] |
 
 ### Ce qu'une unité contrôle — `control`
 

@@ -7,20 +7,19 @@
  * the few lines that read the arguments and print the result.
  */
 import {
-  ACTIONS,
-  ATTACK,
-  FACE,
-  USE_POWER,
-  MOVE,
-  type Action,
+  ACTION_SEPARATOR,
+  actionOf,
+  directionOf,
+  paid,
+  sideOf,
+  squareNamed,
+} from './actions';
+import {
   Board,
   type Card,
-  CONSECRATE,
   type Deployment,
-  DIRECTIONS,
   GENERIC,
   type HeroClassId,
-  type Direction,
   LOWER,
   UPPER,
   allSquares,
@@ -37,10 +36,6 @@ import {
   parseCoverage,
   parsePosition,
   play,
-  PLAY_CARD,
-  cardCalled,
-  crystalsFor,
-  type Match,
   reachableFrom,
   ray,
   renderBoard,
@@ -113,9 +108,9 @@ export const VIEWS = {
   numbers: { takes: 0, example: ['numbers'], draw: () => renderSquareNumbers() },
   names: { takes: 0, example: ['names'], draw: () => renderBoard(squareName) },
   set: { takes: 1, example: ['set', 'h4,h5,h6'], draw: (list: string) => renderSquareSet(parseSquares(list)) },
-  neighbors: { takes: 1, example: ['neighbors', 'd4'], draw: (n: string) => mark(neighbors(square(n)), square(n)) },
-  between: { takes: 2, example: ['between', 'h1', 'h5'], draw: (a: string, b: string) => mark(between(square(a), square(b)), square(a), square(b)) },
-  ray: { takes: 2, example: ['ray', 'h1', 'h5'], draw: (a: string, b: string) => mark(ray(square(a), square(b)), square(a), square(b)) },
+  neighbors: { takes: 1, example: ['neighbors', 'd4'], draw: (n: string) => mark(neighbors(squareNamed(n)), squareNamed(n)) },
+  between: { takes: 2, example: ['between', 'h1', 'h5'], draw: (a: string, b: string) => mark(between(squareNamed(a), squareNamed(b)), squareNamed(a), squareNamed(b)) },
+  ray: { takes: 2, example: ['ray', 'h1', 'h5'], draw: (a: string, b: string) => mark(ray(squareNamed(a), squareNamed(b)), squareNamed(a), squareNamed(b)) },
   occupied: {
     takes: 1,
     example: ['occupied', SAMPLE_POSITION],
@@ -129,7 +124,7 @@ export const VIEWS = {
     example: ['movement', 'upper', SAMPLE_POSITION],
     draw: (camp: string, text: string) => {
       const board = parsePosition(text);
-      const asked = side(camp);
+      const asked = sideOf(camp);
       return drawn(
         `movement ${asked} — which squares can the ${asked} camp NOT walk onto?`,
         `the ${asked} camp cannot walk onto this square`,
@@ -142,7 +137,7 @@ export const VIEWS = {
     takes: 1,
     example: ['homeZone', 'upper'],
     draw: (camp: string) => {
-      const asked = side(camp);
+      const asked = sideOf(camp);
       return drawn(
         `homeZone ${asked} — where does the ${asked} camp deploy?`,
         `the ${asked} camp deploys here`,
@@ -164,7 +159,7 @@ export const VIEWS = {
     example: ['control', 'd2', 'd2:range-up-1 d2:archer@lower/ray:4:n'],
     draw: (from: string, text: string) => {
       const board = parsePosition(text);
-      const unit = board.unitAt(square(from));
+      const unit = board.unitAt(squareNamed(from));
       if (unit === undefined) {
         throw new Error(`no unit on ${from}: control is what a unit holds, so there has to be one`);
       }
@@ -173,7 +168,7 @@ export const VIEWS = {
         `held by the unit on ${from}`,
         board,
         controlOf(unit, board),
-        square(from),
+        squareNamed(from),
       );
     },
   },
@@ -182,7 +177,7 @@ export const VIEWS = {
     example: ['reach', 'd4', 'd4:pike@lower/move-2 d5:cost-2 c4:friend@lower'],
     draw: (from: string, text: string) => {
       const board = parsePosition(text);
-      const unit = board.unitAt(square(from));
+      const unit = board.unitAt(squareNamed(from));
       if (unit === undefined) {
         throw new Error(`no unit on ${from}: reach is where a unit can walk, so there has to be one`);
       }
@@ -192,7 +187,7 @@ export const VIEWS = {
         `the unit on ${from} can walk here`,
         board,
         reachableFrom(unit, board),
-        square(from),
+        squareNamed(from),
       );
     },
   },
@@ -201,7 +196,7 @@ export const VIEWS = {
     example: ['escapes', 'h5', 'h5:hero@upper f5:melee@lower/star:1 h2:archer@lower/ray:4:n'],
     draw: (from: string, text: string) => {
       const board = parsePosition(text);
-      const hero = board.unitAt(square(from));
+      const hero = board.unitAt(squareNamed(from));
       if (hero === undefined) {
         throw new Error(`no unit on ${from}: escapes are the squares a hero can flee to, so there has to be one`);
       }
@@ -224,7 +219,7 @@ export const VIEWS = {
         `the hero on ${from} may flee here`,
         board,
         escapesOf(hero, board),
-        square(from),
+        squareNamed(from),
       );
     },
   },
@@ -242,7 +237,7 @@ export const VIEWS = {
       // other, all by the same camp, and everything each one produced. An
       // action is written as the engine names it, what it needs after colons:
       // `consecrate:white`, `move:c2:c3`, `attack:c3:c4`.
-      const camp = side(by);
+      const camp = sideOf(by);
       const ones = written.split(ACTION_SEPARATOR);
       const actions = ones.map((one) => actionOf(one, camp));
       const started = newMatch(parsePosition(text), defaultRules, DEMO_START, undefined, DEMO_CARDS);
@@ -251,7 +246,7 @@ export const VIEWS = {
       lines.push(`before: ${renderMatch(started.match)}`);
       let match = started.match;
       actions.forEach((action, i) => {
-        const played = play(match, paid(action, match));
+        const played = play(match, paid(action, match, DEMO_CARDS));
         lines.push('', `> ${ones[i]}`, renderEvents(played.events));
         match = played.match;
       });
@@ -293,13 +288,13 @@ export const VIEWS = {
     example: ['coverage', 'h2', 'ray:4:n', 'h5:hero@upper f5:melee@lower h2:archer@lower'],
     draw: (from: string, written: string, text: string) => {
       const board = parsePosition(text);
-      const covered = coveredFrom(board, square(from), parseCoverage(written));
+      const covered = coveredFrom(board, squareNamed(from), parseCoverage(written));
       return drawn(
         `coverage — which squares does the unit on ${from} cover, with ${written}?`,
         `covered by the unit on ${from}`,
         board,
         covered,
-        square(from),
+        squareNamed(from),
       );
     },
   },
@@ -450,9 +445,6 @@ const DEMO_CARDS: readonly Card[] = [
   },
 ];
 
-/** What separates the two squares of an Escort brought along: `move:e1:e2:d2-d3`. */
-const FOLLOW_SEPARATOR = '-';
-
 const HERO_WORD = 'hero';
 const KEPT_MARK = '+';
 const PUT_BACK_MARK = '-';
@@ -480,10 +472,10 @@ function deploymentOf(line: string, camp: Side): Deployment {
         // `hero:d1`, or `hero:d1:thief` — the third word is his class, which
         // the engine checks against the list.
         if (hero !== undefined) throw new Error(`${camp} writes ${HERO_WORD} twice`);
-        hero = { id: `${HERO_WORD}-${camp}`, square: square(at), ...(facing === undefined ? {} : { heroClass: facing as HeroClassId }) };
+        hero = { id: `${HERO_WORD}-${camp}`, square: squareNamed(at), ...(facing === undefined ? {} : { heroClass: facing as HeroClassId }) };
       } else {
         bought.push(card);
-        placed.push({ card, square: square(at), ...(facing === undefined ? {} : { facing: direction(facing) }) });
+        placed.push({ card, square: squareNamed(at), ...(facing === undefined ? {} : { facing: directionOf(facing) }) });
       }
     }
   }
@@ -508,114 +500,6 @@ function describeDeployment(camp: Deployment): string {
   return `spends ${spent} of ${defaultRules.genericCrystals} generic crystals · keeps in hand ${kept} · puts back ${back}`;
 }
 
-function direction(name: string): Direction {
-  const value = name as Direction;
-  if (!DIRECTIONS.includes(value)) throw new Error(`not a direction: ${name} (expected ${DIRECTIONS.join(', ')})`);
-  return value;
-}
-
-/** Several actions in one argument: `consecrate:white,move:c2:c3`. */
-const ACTION_SEPARATOR = ',';
-
-/**
- * One action as the command writes it: the engine's name, then what it needs
- * after colons — `endTurn`, `resign`, `timeout`, `consecrate:<colour>`,
- * `move:<from>:<to>`, `attack:<from>:<target>`, `playCard:<card>[:<square>…]`.
- */
-function actionOf(written: string, by: Side): Action {
-  const [name, ...parts] = written.split(':');
-  const type = ACTIONS.find((known) => known === name);
-  if (type === undefined) {
-    throw new Error(`unknown action: ${name} (expected ${ACTIONS.join(', ')})`);
-  }
-  switch (type) {
-    case CONSECRATE: {
-      const [color] = parts;
-      if (color === undefined || color.length === 0 || parts.length > 1) {
-        throw new Error(`${CONSECRATE} needs one colour after a colon, as in ${CONSECRATE}:white`);
-      }
-      return { type, by, color };
-    }
-    case ATTACK: {
-      const [from, to] = parts;
-      if (from === undefined || to === undefined || parts.length > 2) {
-        throw new Error(`${type} needs two squares after colons, as in ${type}:c2:c3`);
-      }
-      return { type, by, from: square(from), target: square(to) };
-    }
-    case MOVE: {
-      // Two squares, and then one pair per Escort brought along (3.3):
-      // `move:e1:e2:d2-d3` — the Escort standing on d2 goes to d3.
-      const [from, to, ...escorts] = parts;
-      if (from === undefined || to === undefined) {
-        throw new Error(`${type} needs two squares after colons, as in ${type}:c2:c3`);
-      }
-      const bring = escorts.map((pair) => {
-        const [stands, goes] = pair.split(FOLLOW_SEPARATOR);
-        if (stands === undefined || goes === undefined || pair.split(FOLLOW_SEPARATOR).length > 2) {
-          throw new Error(`an escort is written <where it stands>${FOLLOW_SEPARATOR}<where it goes>, as in d2${FOLLOW_SEPARATOR}d3`);
-        }
-        return { from: square(stands), to: square(goes) };
-      });
-      return { type, by, from: square(from), to: square(to), ...(bring.length === 0 ? {} : { bring }) };
-    }
-    case FACE: {
-      // `face:c2:n` — the shooter on c2 looks north from now on (3.6).
-      const [from, facing] = parts;
-      if (from === undefined || facing === undefined || parts.length > 2) {
-        throw new Error(`${type} needs a square and a direction after colons, as in ${type}:c2:n`);
-      }
-      return { type, by, from: square(from), facing: direction(facing) };
-    }
-    case USE_POWER: {
-      // `usePower:c2` — the piece on c2 sets its power off; the squares that
-      // follow are what the player clicked, when the power asks for any (3.7).
-      const [from, ...squares] = parts;
-      if (from === undefined || from.length === 0) {
-        throw new Error(`${type} needs the square of a piece, as in ${type}:c2`);
-      }
-      return { type, by, from: square(from), choices: squares.map(square) };
-    }
-    case PLAY_CARD: {
-      const [card, ...squares] = parts;
-      if (card === undefined || card.length === 0) {
-        throw new Error(`${PLAY_CARD} needs a card after a colon, as in ${PLAY_CARD}:bolt:d4`);
-      }
-      // The payment is not written: the command pays for the player, with the
-      // colours he holds most of — what a screen offers in one click (3.1).
-      return { type, by, card, choices: squares.map(square), pay: [] };
-    }
-    default:
-      if (parts.length > 0) throw new Error(`${type} takes nothing after a colon`);
-      return { type, by };
-  }
-}
-
-/**
- * The command pays for the player: a card written without its crystals is
- * played with the ones its camp holds most of, which is what a screen offers
- * in one click (3.1). A card the list does not know keeps an empty payment and
- * is refused by the engine, as it should be.
- */
-function paid(action: Action, match: Match): Action {
-  if (action.type !== PLAY_CARD) return action;
-
-  const card = cardCalled(action.card, DEMO_CARDS);
-  if (card === undefined) return action;
-  return { ...action, pay: crystalsFor(card, match.sides[action.by].crystals.available) ?? [] };
-}
-
-function side(name: string): Side {
-  const value = name.trim() as Side;
-  if (!SIDES.includes(value)) {
-    throw new Error(`not a side: ${name} (expected ${SIDES.join(' or ')})`);
-  }
-  return value;
-}
-
-function square(name: string): Square {
-  return squareFromName(name.trim());
-}
 
 /** `"h4,h5,h6"` becomes the set of those three squares. */
 function parseSquares(list: string): SquareSet {

@@ -28,7 +28,7 @@ export default defineConfig({
         // printing, and the exit code. A coverage run cannot see them, because
         // each is proven by running the command in a subprocess, which v8 does
         // not measure. Everything they draw lives in a file that IS measured —
-        // `board-views.ts`, `card-report.ts`.
+        // `board-views.ts`, `card-report.ts`, `saved-match.ts`.
         //
         // **The bar to join this list**: be the `scripts/*.ts` a `package.json`
         // script points at, hold no logic of its own, and be run for real by a
@@ -36,6 +36,8 @@ export default defineConfig({
         // folder would otherwise slip out of the measurement unnoticed.
         'scripts/show-board.ts',
         'scripts/check-cards.ts',
+        'scripts/match.ts',
+        'scripts/replay.ts',
       ],
       thresholds: {
         lines: 100,

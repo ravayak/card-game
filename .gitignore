@@ -20,3 +20,6 @@ coverage/
 
 # Les dépôts lus comme manuels de conception — jamais commités (2,3 Go), voir /etude
 inspiration/
+
+# Les parties de la table de jeu — un fichier par partie, jamais commité (3.8.1)
+matches/

@@ -1,0 +1,32 @@
+{
+  "cards": [
+    "archer",
+    "slinger",
+    "arquebusier",
+    "bastion",
+    "scout",
+    "pavise",
+    "pikeman",
+    "escort",
+    "halberdier",
+    "jester",
+    "chamberlain",
+    "confessor",
+    "banneret",
+    "herald",
+    "rider",
+    "watchtower",
+    "push-back",
+    "snare",
+    "retreat",
+    "second-wind",
+    "hunters-eye",
+    "precision-shot",
+    "force-wall",
+    "frost-chains",
+    "dispel",
+    "swap",
+    "blink",
+    "bolt"
+  ]
+}

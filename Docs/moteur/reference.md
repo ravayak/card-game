@@ -1,0 +1,365 @@
+# Le moteur : tout ce qu'on lui passe, tout ce qu'il répond
+
+> **Référence exacte.** Les listes de ce document sont **complètes** : le moteur n'accepte **que** ces mots-là, et ne renvoie **que** ceux-là. Tout le reste, il le refuse. Les chiffres entre parenthèses sont les comptes d'aujourd'hui.
+>
+> ⚠️ **Ce document se met à jour dans le même commit que le moteur.** C'est une règle du dépôt : [`doc-du-moteur.md`](../../.claude/rules/doc-du-moteur.md).
+>
+> Pour **jouer** une partie dans le terminal : [`simulation.md`](simulation.md). Pour les **options** des commandes : [`commandes.md`](../commandes.md).
+
+## Ce qu'il y a dedans
+
+- [1. On ne parle au moteur que par une seule fonction](#1-on-ne-parle-au-moteur-que-par-une-seule-fonction)
+- [2. Écrire une position](#2-écrire-une-position)
+  - [Une pièce — `case:nom@camp` puis ses mots](#une-pièce--casenomcamp-puis-ses-mots)
+  - [`ray:4:n`, en clair : **forme : portée : direction**](#ray4n-en-clair--forme--portée--direction)
+  - [Du terrain — `case:mots`, sans `@`](#du-terrain--casemots-sans)
+  - [Un piège posé sur une case — `case:nom@camp`, avec un nom réservé](#un-piège-posé-sur-une-case--casenomcamp-avec-un-nom-réservé)
+  - [Une position complète, qui marche](#une-position-complète-qui-marche)
+- [3. Les dix actions](#3-les-dix-actions)
+- [4. Les vingt-huit refus](#4-les-vingt-huit-refus)
+- [5. Les quarante événements](#5-les-quarante-événements)
+  - [Le tour](#le-tour)
+  - [Les pièces](#les-pièces)
+  - [Les cartes et le plateau](#les-cartes-et-le-plateau)
+  - [La fin](#la-fin)
+- [6. Comment une carte est écrite](#6-comment-une-carte-est-écrite)
+  - [L'unité qu'une carte pose](#lunité-quune-carte-pose)
+  - [Un sort : des choix, puis des effets](#un-sort--des-choix-puis-des-effets)
+  - [Avant de jouer : `problemsWith(cartes, réglages)`](#avant-de-jouer--problemswithcartes-réglages)
+  - [Savoir où le joueur a le droit de cliquer : `squaresFor`](#savoir-où-le-joueur-a-le-droit-de-cliquer--squaresfor)
+- [7. Ce que le moteur ne connaît pas](#7-ce-que-le-moteur-ne-connaît-pas)
+- [8. Tous les mots du moteur, et leur nombre](#8-tous-les-mots-du-moteur-et-leur-nombre)
+
+## 1. On ne parle au moteur que par une seule fonction
+
+```
+play(partie, action)  →  { partie d'après, événements }
+```
+
+C'est tout. **Il n'y a pas d'autre fonction pour jouer.** On lui donne une partie et une action ; il rend une **nouvelle** partie et la liste de ce qu'il a fait. Il ne modifie jamais la partie qu'on lui a donnée — on garde l'ancienne si on veut.
+
+Une action **refusée** rend la partie **inchangée** et un seul événement, `refused`, qui dit pourquoi.
+
+## 2. Écrire une position
+
+Une position décrit tout ce qui est sur le plateau. **Un morceau par case**, séparés par des espaces. Trois sortes de morceaux, et c'est le `@` qui les distingue.
+
+### Une pièce — `case:nom@camp` puis ses mots
+
+```
+e1:hunter@lower/move-1/hero:hunter
+│  │      │     │      └── c'est le héros, de la classe « hunter »
+│  │      │     └── il marche d'une case par tour
+│  │      └── il est au camp bas
+│  └── son nom sur le plateau
+└── sa case
+```
+
+**Le nom est libre.** Une pièce posée par une carte porte l'identifiant de la carte — `archer`, et `archer-1` pour la deuxième. Le héros ne vient d'aucune carte : on le nomme soi-même, et le plus clair est de lui donner le nom de sa classe.
+
+**Les deux camps s'appellent `lower` et `upper`** — le bas tient les rangées 1 et 2, le haut les rangées 7 et 8. Jamais « blanc » et « noir » : la couleur ne veut rien dire ici.
+
+Les mots qu'une pièce peut porter, séparés par des `/` :
+
+| Le mot | Ce qu'il dit |
+|---|---|
+| `ray:4:n` | **ce qu'elle atteint** : la forme, la portée, la direction — voir juste en dessous |
+| `cross:1` | pareil, et une croix n'a pas de direction : elle tient ses quatre voisines quoi qu'il arrive |
+| `move-2` | sa **vitesse** : deux points de déplacement par tour. Sans ce mot, elle ne bouge pas du tout |
+| `armor-3` | elle encaisse **trois coups** avant de mourir. Sans ce mot, aucun |
+| `hero` | c'est le héros de son camp. **Il en faut un par camp** |
+| `hero:hunter` | le héros, et sa **classe** — `warrior`, `mage`, `hunter`, `thief`, `priest`, `druid` |
+| `line` | elle va **en ligne droite** et saute ce qui est en chemin — seule la case d'arrivée doit être libre |
+| `nothing-after-moving` | le tour où elle a marché, **elle ne tient aucune case** |
+| `follows` | elle peut **avancer avec son héros**, gratuitement |
+| `lets-hero-through` | **en échec seulement**, elle échange sa case avec son héros |
+
+### `ray:4:n`, en clair : **forme : portée : direction**
+
+C'est le mot le plus important, et le moins évident. Il dit **quelles cases la pièce atteint** — donc lesquelles elle **tient**, donc où le héros d'en face ne peut pas aller.
+
+```
+ray : 4 : n
+ │    │   └── vers le nord — une des huit directions : n ne e se s sw w nw
+ │    └── sur quatre cases
+ └── en ligne droite
+```
+
+Les six formes (6) :
+
+| La forme | Les cases qu'elle atteint | A-t-elle une direction ? |
+|---|---|---|
+| `ray` | une **ligne droite**, dans la direction donnée | **oui, obligatoire** |
+| `forwardDiagonals` | les **deux diagonales avant** | **oui** |
+| `cone` | un **cône** qui s'élargit devant elle | **oui** |
+| `cross` | ses voisines en **croix** — haut, bas, gauche, droite | non |
+| `star` | ses **huit** voisines | non |
+| `nothing` | **aucune** case — une pièce qui occupe la sienne et c'est tout | non |
+
+**Une forme sans direction en refuse une**, et une forme qui en demande une sans en recevoir est refusée aussi. Écrire `cross:1:e` est une faute, pas un détail : ça donnerait en silence les quatre **diagonales**.
+
+### Du terrain — `case:mots`, sans `@`
+
+Le terrain se dit par **ce qu'il fait**, jamais par le nom d'une carte. Plusieurs mots se collent avec des `+`.
+
+| Le mot | Ce qu'il fait |
+|---|---|
+| `blocks-all` | **personne** n'entre sur cette case |
+| `blocks-lower` | le camp **bas** n'entre pas ; le haut, si |
+| `blocks-upper` | l'inverse |
+| `blocks-sight` | **aucun tir ne traverse** — et celui qui s'y tient n'est atteint que depuis une case voisine |
+| `cost-2` | **en sortir** coûte 2 points de déplacement *(voir ci-dessous)* |
+| `range-up-1` | qui s'y tient atteint **une case de plus** |
+| `range-down-1` | une case de moins |
+
+**`cost-2` est ce qu'il coûte de QUITTER la case, pas d'y entrer.** On y entre pour le prix normal, et on y reste collé. Une pièce qui a **1** point de déplacement met donc **deux tours** à en sortir : elle met son point de côté le premier tour sans bouger, et part le second.
+
+> **Le moteur ne connaît que le nombre.** `cost-2` n'est pas « un marais » : c'est `moveCost: 2`. « Marais », « boue », « forêt » sont les noms que le [PRD](../PRD.md) donne à certaines combinaisons de ces mots — le moteur n'en sait rien et n'a pas à en savoir. Une « forêt », par exemple, c'est `blocks-sight+cost-2`.
+
+### Un piège posé sur une case — `case:nom@camp`, avec un nom réservé
+
+```
+b2:killer@lower
+```
+
+Un **objet de case** attend sur une case, agit une fois, et disparaît. C'est la troisième chose qu'une case peut porter, à côté d'une pièce et du terrain. Un seul existe aujourd'hui : `killer` (1) — le piège du Chasseur. Il tue le premier **minion** ennemi qui entre sur la case, il ne touche **jamais** un héros, et il ignore les pièces de son propre camp.
+
+`killer` est un mot **réservé** : aucune carte ne peut s'appeler comme ça, sinon on ne saurait plus si `b2:killer@lower` est un objet ou une pièce.
+
+### Une position complète, qui marche
+
+```
+e1:hunter@lower/move-1/hero:hunter c4:archer@lower/ray:4:n f6:pikeman@upper/cross:1 e8:mage@upper/move-1/hero:mage
+```
+
+Un héros Chasseur en e1, un archer en c4 qui tire vers le nord sur quatre cases, un piquier adverse en f6 qui tient ses quatre voisines, un héros Mage en e8.
+
+## 3. Les dix actions
+
+Toutes portent `by` : le camp qui joue. **Un camp ne joue qu'à son tour**, sinon c'est `notYourTurn`.
+
+| L'action | Ce qu'elle porte en plus | Ce qu'elle coûte |
+|---|---|---|
+| `endTurn` | — | — · **c'est là que le moteur regarde si quelqu'un est mat** |
+| `resign` | — | — |
+| `consecrate` | `color` | — · le moteur l'**attend** au début de chaque tour |
+| `move` | `from`, `to`, et `bring?` — les Escortes emmenées, chacune `{ from, to }` | **une activation** |
+| `attack` | `from`, `target` | une activation |
+| `face` | `from`, `facing` | une activation — tourner n'est pas marcher |
+| `playCard` | `card`, `choices` *(les cases cliquées, dans l'ordre que la carte demande)*, `pay` *(les cristaux donnés)*, `facing?` | des **cristaux** |
+| `usePower` | `from`, `choices` | **rien** — mais une fois par tour et par pièce |
+| `keep` | — | — · la réponse au Chambellan |
+| `timeout` | — | — · la pendule à zéro, envoyée par l'écran ou le serveur |
+
+**Une case s'écrit `a1` à `h8`** partout, et le moteur refuse tout le reste.
+
+## 4. Les vingt-huit refus
+
+Un refus est **un nom**, jamais une phrase. La partie ne bouge pas.
+
+| Le refus | Quand |
+|---|---|
+| `matchIsOver` | la partie est finie |
+| `notYourTurn` | ce n'est pas à ce camp de jouer |
+| `unknownAction` | ce n'est pas une des dix |
+| `unknownSide` | ce n'est ni `lower` ni `upper` |
+| `nothingToConsecrate` | aucun cristal n'attend de couleur |
+| `unknownColor` | cette couleur n'est pas dans les réglages |
+| `awaitingConsecration` | un cristal attend sa couleur : rien d'autre ne passe |
+| `awaitingDiscard` | le Chambellan attend sa réponse : rien d'autre ne passe |
+| `nothingToKeep` | `keep` alors que rien n'est en attente |
+| `nothingToDiscard` | jeter une carte hors de l'attente du Chambellan |
+| `notEnoughActivations` | plus d'activation ce tour |
+| `notYourUnit` | cette pièce n'est pas à ce camp |
+| `alreadyMoved` | cette pièce a déjà marché ce tour |
+| `outOfReach` | elle ne peut pas aller là |
+| `squareIsControlled` | le **héros** ne va pas sur une case que l'ennemi tient |
+| `nothingToAttack` | il n'y a rien à frapper là |
+| `heroIsNotATarget` | cette carte ne vise pas un héros |
+| `unitIsInert` | elle vient d'arriver : elle ne marche ni ne frappe ce tour |
+| `unitCannotAct` | elle est empêchée par un effet en cours |
+| `cannotFollow` | cette Escorte ne peut pas suivre là |
+| `cardNotInHand` | cette carte n'est pas en main |
+| `notEnoughCrystals` | les cristaux donnés ne paient pas la carte |
+| `badChoice` | la case cliquée n'est pas une de celles que la carte propose — **ou** la pièce désignée ne peut pas recevoir l'effet |
+| `nothingToTurn` | cette pièce ne lit aucune direction |
+| `unknownFacing` | ce n'est pas une des huit directions |
+| `noFacingGiven` | la carte pose ou tourne un tireur, et personne n'a dit où il regarde |
+| `noPowerToUse` | cette pièce n'a pas de pouvoir |
+| `powerUsedThisTurn` | elle l'a déjà déclenché ce tour |
+
+## 5. Les quarante événements
+
+Ce que le moteur **a fait**, une ligne par chose. Il n'abrège pas. Tous portent `side`, sauf `matchOver`, `refused` et `modifierExpired`.
+
+### Le tour
+
+| L'événement | Ce qu'il porte en plus |
+|---|---|
+| `turnBegan` | `turn` |
+| `crystalsReturned` | `count` — les cristaux dépensés qui reviennent |
+| `crystalGained` | `count` — un par tour, plus ce que les pièces donnent |
+| `consecrated` | `color`, `count` |
+| `drew` | `card` |
+| `deckEmpty` | — |
+| `inCheck` | — · **un avertissement**, aucune règle ne s'applique là |
+| `activationsSpent` | `count`, `left` |
+| `turnEnded` | — |
+| `initiative` | `kept` — les cristaux gris que chaque camp a gardés pour ouvrir |
+
+### Les pièces
+
+| L'événement | Ce qu'il porte en plus |
+|---|---|
+| `moved` | `id`, `from`, `to` |
+| `swapped` | `id`, `with`, `from`, `to` — le Voleur, ou l'Escorte qui s'écarte |
+| `followed` | `id`, `from`, `to` — une Escorte, gratuitement |
+| `teleported` | `id`, `from`, `to` |
+| `pushed` | `id`, `from`, `to` |
+| `swappedPlaces` | `id`, `with`, `from`, `to` |
+| `faced` | `id`, `facing` |
+| `killed` | `id`, `square`, `by` — **qui l'a tuée** |
+| `armorLost` | `id`, `square`, `left`, `by` |
+| `summoned` | `id`, `square` |
+| `paidTowards` | `id`, `to`, `paid`, `needed` — elle met de côté et ne bouge pas |
+| `paymentLost` | `id` — elle a quitté la case pour laquelle elle payait |
+
+### Les cartes et le plateau
+
+| L'événement | Ce qu'il porte en plus |
+|---|---|
+| `cardPlayed` | `card` |
+| `crystalsSpent` | `colors` |
+| `grounded` | `square` — du terrain posé |
+| `laid` | `square` — un objet posé |
+| `sprung` | `square` — un objet a servi et s'en va |
+| `activationGiven` | `id`, `left` |
+| `powerUsed` | `id` |
+| `discarded` | `card` |
+| `kept` | `card` |
+| `held` | `change`, `until` — un effet, et la **prise de main** à la fin de laquelle il s'en va. Une prise de main = un camp qui prend le trait ; un tour complet en vaut donc deux |
+| `modifierExpired` | `change`, `on` — il s'en va |
+
+### La fin
+
+| L'événement | Ce qu'il porte en plus |
+|---|---|
+| `heroDied` | `square` — en échec à la fin de **son propre** tour |
+| `checkmate` | — |
+| `cornered` | — · plus de case où aller, mais **pas** en échec : ça ne finit pas la partie |
+| `resigned` | — |
+| `timedOut` | — |
+| `matchOver` | `winner?` *(absent pour une nulle)*, `because` |
+| `refused` | `action`, `because` |
+
+**Les cinq raisons d'une fin** (5) : `resignation` · `heroDied` · `checkmate` · `timeout` · `noAttack` *(50 tours sans une seule attaque)*.
+
+**Les trois moments d'un tour** (3) : `consecrating` *(un cristal attend sa couleur)* · `discarding` *(le Chambellan attend)* · `free` *(le tour proprement dit)*.
+
+## 6. Comment une carte est écrite
+
+Une carte est un objet JSON à quatre clés, dont deux facultatives :
+
+```json
+{
+  "id": "snare",
+  "cost": { "white": 2 },
+  "spell": {
+    "choices": [{ "what": "square", "must": ["empty", "homeZone", "hidesNothing"] }],
+    "effects": [{ "does": "lay", "where": 0, "item": "killer" }]
+  }
+}
+```
+
+| La clé | Ce qu'elle dit |
+|---|---|
+| `id` | son identifiant, en minuscules, mots joints par des tirets |
+| `cost` | ce qu'elle coûte, **par couleur** : `{ "white": 2 }`, `{ "generic": 3 }` pour une carte commune |
+| `unit?` | l'unité qu'elle **pose**, si elle en pose une |
+| `spell?` | ce qu'elle **fait** quand on la joue |
+
+### L'unité qu'une carte pose
+
+`coverage` *(forme et portée)* · `speed` · `armor` · `moves` *(`walk` ou `line`)* · `controlsNothingAfterMoving` · `followsHero` · `letsHeroThrough` · `gives` *(ce qu'elle donne autour d'elle)* · `power` *(un sort que le joueur déclenche, une fois par tour)*.
+
+### Un sort : des choix, puis des effets
+
+**`choices`** — ce que le joueur doit désigner, dans l'ordre. Chacun :
+
+| La clé | Les valeurs |
+|---|---|
+| `what` | `square` ou `unit` (2) |
+| `whose?` | `friend` ou `enemy` (2) |
+| `role?` | `hero` ou `minion` (2) |
+| `from?` | `hero`, `self` *(la pièce dont on déclenche le pouvoir)*, ou **le numéro d'un choix déjà fait** |
+| `range?` | à combien de cases de ce point |
+| `sight?` | `false` : ça traverse ce qui est en chemin |
+| `must?` | les conditions que la case doit remplir (5) : `empty` *(personne dessus)* · `uncontrolled` *(l'ennemi ne la tient pas)* · `homeZone` *(dans son camp)* · `awayFromEnemies` *(plus loin de **chaque** ennemi qu'avant)* · `hidesNothing` *(aucun objet dessus)* |
+
+**`effects`** — ce que la carte fait, dans l'ordre. Chacun nomme les choix **par leur numéro**, à partir de 0 (11) :
+
+| L'effet | Ce qu'il porte |
+|---|---|
+| `summon` | `where` — pose l'unité que la carte imprime |
+| `ground` | `where`, `ground` — pose du terrain |
+| `lay` | `where`, `item` — pose un objet de case |
+| `kill` | `what` |
+| `teleport` | `who` *(`hero` seulement, aujourd'hui)*, `to` |
+| `push` | `who` — d'une case, en s'éloignant du point d'où la portée était comptée |
+| `swapPlaces` | `a`, `b` |
+| `giveActivation` | `to`, `count` |
+| `face` | `who` — **la direction vient de l'action, pas de la carte** |
+| `hold` | `change`, `on`, `turns` — fait tenir un changement un moment |
+| `discard` | — · réservé à un **pouvoir** |
+
+**Le terrain qu'un `ground` pose** : `blocksMovement` *(`nobody`, `everybody`, `enemies`)* · `blocksSight` · `moveCost` · `rangeBonus`.
+
+**Ce qu'un `hold` peut faire tenir** (5) : `range` *(avec `by`)* · `controlsNothing` · `cannotAct` · `unground` *(le terrain s'en va)* · `freed` *(un camp ne tient plus cette case)*.
+
+**`turns` compte les prises de main, celle en cours comprise** : `1` veut dire « jusqu'à la fin de ce tour », `2` « ce tour et celui d'en face ».
+
+### Avant de jouer : `problemsWith(cartes, réglages)`
+
+Elle rend **la liste** de tout ce qui ne va pas, jamais la première faute. Chaque problème porte un **nom** (18) : `unknownKey` · `missingKey` · `wrongType` · `unknownWord` · `sameIdTwice` · `badId` · `doesNothing` · `badCost` · `unknownCostColor` · `rangeTooFar` · `reachesNothing` · `cannotMove` · `noSuchChoice` · `nothingToSummon` · `holdsNoTurn` · `wrongKindOfChoice` · `givesNothing` · `mayBeTaken`.
+
+C'est ce que lance `npm run check-cards`.
+
+### Savoir où le joueur a le droit de cliquer : `squaresFor`
+
+On lui donne **un choix de la carte** et **l'état de la visée** — le plateau, le camp qui joue, et les cases déjà cliquées. Elle rend les cases que ce choix autorise.
+
+L'écran l'appellera **avant** de jouer, pour allumer le plateau. Et le moteur la rappelle lui-même quand il reçoit l'action : **il ne fait jamais confiance à l'écran.**
+
+## 7. Ce que le moteur ne connaît pas
+
+Pour que ce qu'il **ne** fait pas soit aussi clair que le reste :
+
+- **aucune carte.** On lui donne la liste des cartes d'une partie ; il n'en lit aucun fichier ;
+- **aucun chiffre de réglage.** Les cristaux par tour, la taille de la main, la profondeur des camps : on lui donne ;
+- **aucune couleur.** La liste vient des réglages ;
+- **aucun nom de carte dans le plateau.** Le terrain dit ce qu'il fait, pas d'où il vient ;
+- **aucun hasard** *(aujourd'hui — l'[ADR-18](../architecture.md) l'ouvre pour la story 3.10)* ;
+- **aucun temps.** La pendule est ailleurs ; on lui envoie `timeout` ;
+- **aucune dépendance.** Ni React, ni le DOM, ni Node : un test le vérifie.
+
+## 8. Tous les mots du moteur, et leur nombre
+
+| La liste | Combien | Les valeurs |
+|---|---|---|
+| camps | 2 | `lower` `upper` |
+| directions | 8 | `n` `ne` `e` `se` `s` `sw` `w` `nw` |
+| formes | 6 | `ray` `forwardDiagonals` `cone` `cross` `star` `nothing` |
+| façons de se déplacer | 2 | `walk` `line` |
+| classes de héros | 6 | `warrior` `mage` `hunter` `thief` `priest` `druid` |
+| objets de case | 1 | `killer` |
+| actions | 10 | §3 |
+| refus | 28 | §4 |
+| événements | 40 | §5 |
+| moments d'un tour | 3 | `consecrating` `discarding` `free` |
+| raisons d'une fin | 5 | `resignation` `heroDied` `checkmate` `timeout` `noAttack` |
+| effets d'une carte | 11 | §6 |
+| changements qui durent | 5 | `range` `controlsNothing` `cannotAct` `unground` `freed` |
+| conditions d'une case | 5 | `empty` `uncontrolled` `homeZone` `awayFromEnemies` `hidesNothing` |
+| problèmes d'une carte | 18 | §6 |
+
+**Chacun de ces nombres est vérifié par un test** — `scripts/engine-reference.test.ts`, qui lit ce tableau-ci et le confronte aux listes du moteur, par le nombre **et** par les valeurs. Ajouter ou retirer un mot fait échouer `npm test`, et celui qui le fait doit venir corriger ce tableau. *(Le test a été écrit le 2026-10-04 : cette phrase promettait jusque-là un test qui n'existait pas.)*

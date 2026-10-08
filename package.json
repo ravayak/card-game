@@ -13,7 +13,9 @@
     "typecheck:engine": "tsc -p packages/engine/tsconfig.json --noEmit",
     "show-board": "tsx scripts/show-board.ts",
     "check-cards": "tsx scripts/check-cards.ts",
-    "coverage": "vitest run --coverage"
+    "coverage": "vitest run --coverage",
+    "match": "tsx scripts/match.ts",
+    "replay": "tsx scripts/replay.ts"
   },
   "devDependencies": {
     "@types/node": "^24.7.0",
