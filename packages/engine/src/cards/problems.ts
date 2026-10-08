@@ -1,18 +1,19 @@
 /**
  * Everything wrong with a list of cards — read **before** a match, never during.
  *
- * The engine already refuses an impossible card by throwing: **nine sentences a
- * card can reach**, across `spell.ts`, `board.ts`, `target.ts` and `setup.ts`.
+ * The engine already refuses an impossible card by throwing: **eleven sentences
+ * a card can reach**, across `spell.ts`, `board.ts`, `target.ts` and `setup.ts`.
  * Throwing is right — a card that summons nothing is not a move to refuse, it is
  * a card that cannot exist — but **nobody should ever see one**, because an error
  * thrown mid-match goes through `play()` and kills the match. This is where such
  * a card is stopped instead.
  *
- * **Eight of the nine are caught here; the ninth is declared, not hidden.** The
- * list, each sentence played for real against the card that reaches it, is
- * `match/caught-first.test.ts` — which reads the source of the two files that
- * resolve a card, `spell.ts` and `target.ts`, so a sentence added to either turns
- * it red. It did not, at 3.7, because it read one file: that is mended.
+ * **Nine of the eleven are caught here; the other two are declared, not
+ * hidden.** The list, each sentence played for real against the card that
+ * reaches it, is `match/caught-first.test.ts` — which reads the source of the
+ * **three** files that resolve a card, `spell.ts`, `target.ts` and `items.ts`,
+ * so a sentence added to any of them turns it red. It did not, at 3.7, because
+ * it read one file: that is mended.
  *
  * There were nine until story 3.6: a card that summoned a shooter used to be
  * impossible, because nothing asked the player which way it looked. Now the

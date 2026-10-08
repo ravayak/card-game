@@ -16,10 +16,15 @@
  *     `NOT_CAUGHT`, with its reason. A throw added by story 3.6 turns this file
  *     red until someone decides which of the two it is.
  *
- * `spell.ts` is the file read, because it is the one that resolves a played
- * card: every sentence it throws is reachable by a card. The throws of
- * `setup.ts`, `target.ts` and `board.ts` are named here one by one instead —
- * those files throw for many reasons that have nothing to do with a card.
+ * **Three files are read** — `spell.ts`, `target.ts` and `items.ts`, the ones
+ * that resolve what a card asks for: every sentence they throw is reachable by
+ * a card. The throws of `setup.ts` and `board.ts` are named here one by one
+ * instead, because those files throw for many reasons that have nothing to do
+ * with a card.
+ *
+ * **Eleven sentences in all**: nine caught in advance by the validator, two
+ * declared below. The count said nine until 2026-10-04, when the review of
+ * story 3.8.1 measured it.
  */
 import { readFileSync } from 'node:fs';
 
@@ -236,8 +241,8 @@ const NOT_CAUGHT: readonly string[] = [
 ];
 
 /**
- * The two files that resolve what a card asks for, and therefore the two whose
- * every sentence a card can reach: `spell.ts` applies the effects, `target.ts`
+ * The files that resolve what a card asks for, and therefore those whose every
+ * sentence a card can reach: `spell.ts` applies the effects, `target.ts`
  * works out what may be clicked.
  *
  * `target.ts` was added at 3.7 and it is the point of this reading: the story

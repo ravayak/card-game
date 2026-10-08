@@ -201,15 +201,6 @@ type TerrainProperties = {
 };
 
 /**
- * Terrain is a set of properties, never a card name. `{ blocksMovement:
- * BLOCKS_ENEMIES, blocksSight: false }` *is* the fortress, but the board does
- * not know that (ADR-05, ADR-15).
- *
- * Terrain that stops enemies carries the owner that says who the enemies are,
- * and the **type demands it**: a fortress without an owner cannot be written
- * at all, so nothing has to check for one while the game runs.
- */
-/**
  * What a **case object** does when the other camp's minion steps on it.
  *
  * `killer` is the Hunter's snare: the first enemy minion to come in dies, and
@@ -237,6 +228,15 @@ export type Item = {
   readonly side: Side;
 };
 
+/**
+ * Terrain is a set of properties, never a card name. `{ blocksMovement:
+ * BLOCKS_ENEMIES, blocksSight: false }` *is* the fortress, but the board does
+ * not know that (ADR-05, ADR-15).
+ *
+ * Terrain that stops enemies carries the owner that says who the enemies are,
+ * and the **type demands it**: a fortress without an owner cannot be written
+ * at all, so nothing has to check for one while the game runs.
+ */
 export type Terrain =
   | (TerrainProperties & {
       readonly blocksMovement: typeof BLOCKS_NOBODY | typeof BLOCKS_EVERYBODY;
