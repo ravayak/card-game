@@ -40,7 +40,13 @@ export function controlOfSide(side: Side, board: Board): SquareSet {
   // — the Confessor's power (3.7). It is taken off **here**, in the one place a
   // camp's control is gathered, so the hero's step, his escape squares, the
   // check and the mate all see it without one of them having to know the card.
-  return held.minus(board.freed(side));
+  //
+  // **A fortress is held by nobody** (3.9), and taken off in the same place for
+  // the same reason. Whoever stands there cannot be struck, so the square is
+  // not threatened — therefore no check there, and no mate. A hero may always
+  // walk in, if the ground lets him; the answer to one who turtles is to
+  // **raze** the ground under him, not an exception written into the mate.
+  return held.minus(board.freed(side)).minus(board.sheltering());
 }
 
 /** Whether the square the hero stands on is held by the other camp. */

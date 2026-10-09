@@ -356,6 +356,7 @@ describe('the names the engine hands out', () => {
       'crystalsSpent',
       'summoned',
       'grounded',
+      'razed',
       'laid',
       'teleported',
       'pushed',
@@ -372,7 +373,7 @@ describe('the names the engine hands out', () => {
     ]);
   });
 
-  it('refuses for exactly these twenty-eight reasons', () => {
+  it('refuses for exactly these twenty-nine reasons', () => {
     expect([...REFUSALS]).toEqual([
       'matchIsOver',
       'notYourTurn',
@@ -388,6 +389,7 @@ describe('the names the engine hands out', () => {
       'squareIsControlled',
       'nothingToAttack',
       'heroIsNotATarget',
+      'targetIsProtected',
       'unitIsInert',
       'unitCannotAct',
       'cannotFollow',

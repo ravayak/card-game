@@ -108,6 +108,18 @@ describe('reading terrain — words together', () => {
     );
   });
 
+  it('reads a fortress, and writes it out word for word', () => {
+    const board = parsePosition('c4:blocks-sight+protects');
+
+    expect(board.terrainAt(s('c4'))?.protects).toBe(true);
+    expect(board.cover().has(s('c4'))).toBe(true);
+    // Empty, it bars nobody: it has to be enterable to be taken (3.9).
+    for (const side of SIDES) expect(board.blocksMovement(side).has(s('c4'))).toBe(false);
+    // And it comes back out as it went in — the pinned literal, not a round trip.
+    expect(renderPosition(board)).toBe('c4:blocks-sight+protects');
+    expect(renderPosition(parsePosition('b2:protects+cost-2'))).toBe('b2:protects+cost-2');
+  });
+
   it('reads a fortress that also costs', () => {
     const board = parsePosition('f4:blocks-upper+cost-3');
 
@@ -189,6 +201,9 @@ describe('the round trip — on top of the pinned text, never instead of it', ()
     '',
     'h5:hero@upper f5:melee@lower h1:archer@lower',
     'e4:blocks-all+blocks-sight f4:blocks-upper c5:blocks-sight+cost-2 c3:cost-2 g7:blocks-lower',
+    // A fortress (3.9): it says `protects` and NEVER a camp — who it belongs to
+    // is read off its occupant, not written down.
+    'c4:blocks-sight+protects b2:protects+cost-2',
     'a1:one@lower h8:two@upper d4:cost-9 d4:walker@upper',
   ];
 
@@ -267,7 +282,7 @@ describe('what it refuses', () => {
 
   it('refuses a terrain word it does not know, and offers the ones it does', () => {
     expect(() => parsePosition('e4:blocks-everything')).toThrow(
-      /unknown terrain word "blocks-everything".*expected blocks-all, blocks-lower, blocks-upper, blocks-sight, cost-<n>/,
+      /unknown terrain word "blocks-everything".*expected blocks-all, blocks-lower, blocks-upper, blocks-sight, protects, cost-<n>/,
     );
   });
 

@@ -41,7 +41,7 @@ describe('the words a choice is written with', () => {
     expect([...WHATS]).toEqual(['square', 'unit']);
     expect([...WHOSES]).toEqual(['friend', 'enemy']);
     expect([...ROLES]).toEqual(['hero', 'minion']);
-    expect([...MUSTS]).toEqual(['empty', 'uncontrolled', 'homeZone', 'awayFromEnemies', 'hidesNothing']);
+    expect([...MUSTS]).toEqual(['empty', 'uncontrolled', 'homeZone', 'awayFromEnemies', 'hidesNothing', 'hasGround']);
   });
 });
 

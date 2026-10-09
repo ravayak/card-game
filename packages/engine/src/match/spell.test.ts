@@ -144,7 +144,24 @@ const CARDS: readonly Card[] = [
         { what: 'unit', whose: 'friend' },
         { what: 'square', from: 0, range: 1, must: ['empty'] },
       ],
-      effects: [{ does: 'ground', where: 1, ground: { blocksMovement: 'everybody', blocksSight: true } }],
+      effects: [
+        { does: 'ground', where: 1, ground: { blocksMovement: 'everybody', blocksSight: true } },
+        // It takes itself away two hand-overs later, as the real card does — and
+        // it gives back whatever it was covering (settled 2026-09-27). Without
+        // this second effect the test card was not a Force Wall at all, and the
+        // blocker of review 3.9 could not be written against it.
+        { does: 'hold', change: { does: 'unground' }, on: 1, turns: 2 },
+      ],
+    },
+  },
+  // Brûlis — razes the terrain on a square that carries some (3.9). The red
+  // Mage burns, the black Druid rots: the engine knows only the act (ADR-05).
+  {
+    id: 'burn-off',
+    cost: { [GENERIC]: 1 },
+    spell: {
+      choices: [{ what: 'square', must: ['hasGround'] }],
+      effects: [{ does: 'raze', where: 0 }],
     },
   },
   // Tour de guet — a platform in your own camp: two squares more of range.
@@ -256,11 +273,12 @@ const holding = (id: string, position = BOARD, crystals: string[] = []) => {
 };
 
 describe('the words a card acts with', () => {
-  it('are these eleven, and no others', () => {
+  it('are these twelve, and no others', () => {
     // Written in clear: a word lost from the list turns this red.
     expect([...DOES]).toEqual([
       'summon',
       'ground',
+      'raze',
       'lay',
       'kill',
       'teleport',
@@ -587,6 +605,127 @@ describe('what an effect puts on the board', () => {
     // c5 is next to the guard on c4; it is NOT next to the hero on d4's own
     // choice being the guard — a square next to nothing chosen is refused.
     expect(types(play(holding('force-wall'), card(LOWER, 'force-wall', ['c4', 'h8'], ['red'])).events)).toEqual(['refused']);
+  });
+
+  /**
+   * **A piece in a fortress cannot be named by a spell** (3.9, settled
+   * 2026-10-09) — *« elle ne peut pas être ciblée dans une forteresse »*.
+   *
+   * Friend as well as enemy: nothing reaches in, so nothing helps either. It is
+   * the same trade as the rest of the fortress.
+   */
+  describe('a fortress and the spells that name a unit', () => {
+    const SHELTERED = `${BOARD} f4:blocks-sight+protects`;
+
+    it('refuses a kill that names the piece inside', () => {
+      // `bolt` kills an enemy minion; the orc on f4 is one, and sheltered.
+      expect(types(play(holding('bolt', SHELTERED), card(LOWER, 'bolt', ['f4'], ['red'])).events)).toEqual(['refused']);
+      // The very same card, the very same orc, on bare ground: it dies.
+      expect(types(play(holding('bolt', BOARD), card(LOWER, 'bolt', ['f4'], ['red'])).events)).toContain('killed');
+    });
+
+    it('refuses a card that names one of YOUR OWN pieces inside', () => {
+      // The price of the shelter: nothing reaches in, so nothing helps either.
+      // `swap` names two friends — the hero on d4 and the guard on c4.
+      const mine = `${BOARD} c4:blocks-sight+protects`;
+      const pay = ['red', 'red'];
+
+      expect(types(play(holding('swap', mine, pay), card(LOWER, 'swap', ['d4', 'c4'], pay)).events)).toEqual([
+        'refused',
+      ]);
+      // The very same exchange on bare ground goes through.
+      expect(
+        types(play(holding('swap', BOARD, pay), card(LOWER, 'swap', ['d4', 'c4'], pay)).events),
+      ).toContain('swappedPlaces');
+    });
+
+    it('leaves the SQUARE nameable — only the piece on it is out of reach', () => {
+      // The card that razes names a square, not a unit, so a fortress is razed
+      // like any other ground. Otherwise nothing could ever answer one.
+      const { match } = play(holding('burn-off', SHELTERED), card(LOWER, 'burn-off', ['f4'], ['red']));
+
+      expect(match.board.terrainAt(s('f4'))).toBeUndefined();
+    });
+  });
+
+  /**
+   * **Razing is the answer to what grows and stays** (3.9). The terrain is the
+   * only permanent thing in the game, so it is the only thing that needs one.
+   */
+  describe('burn-off razes the ground, at once and for good', () => {
+    const WITH_WOOD = `${BOARD} f6:blocks-sight+cost-2`;
+
+    it('takes the terrain away, and says so', () => {
+      const { match, events } = play(holding('burn-off', WITH_WOOD), card(LOWER, 'burn-off', ['f6'], ['red']));
+
+      expect(events[2]).toEqual({ type: 'razed', side: 'lower', square: s('f6') });
+      expect(match.board.terrainAt(s('f6'))).toBeUndefined();
+      // What the wood hid is reachable again, in the same turn.
+      expect(match.board.cover().has(s('f6'))).toBe(false);
+      expect(match.board.blocksSight().has(s('f6'))).toBe(false);
+    });
+
+    it('is refused on a square that carries nothing — the card asks for ground', () => {
+      // `hasGround` is what makes the screen light up only what there is to
+      // raze; without it a crystal would buy nothing, in silence.
+      expect(types(play(holding('burn-off', WITH_WOOD), card(LOWER, 'burn-off', ['f5'], ['red'])).events)).toEqual([
+        'refused',
+      ]);
+    });
+
+    /**
+     * **The blocker of the 3.9 review, and the user's answer**: razing a Force
+     * Wall *« révèle ce qu'il cachait »* — and **at once**, not at the sweep
+     * two hand-overs later.
+     *
+     * The wall covers a hill, it does not destroy it (settled 2026-09-27). So
+     * razing the wall gives the hill back; otherwise a card at two crystals
+     * could wipe a permanent part of the board out for good, by being laid on
+     * it and then razed.
+     */
+    it('razing a Force Wall gives back the ground it was covering, at once', () => {
+      const onAHill = `${BOARD} c5:range-up-1`;
+      const walled = play(holding('force-wall', onAHill, ['red']), card(LOWER, 'force-wall', ['c4', 'c5'], ['red']));
+
+      // The wall is there, and the hill is hidden under it.
+      expect(walled.match.board.terrainAt(s('c5'))).toMatchObject({ blocksMovement: 'everybody' });
+      expect(walled.match.modifiers.some((one) => one.change.does === 'unground')).toBe(true);
+
+      // Hand the wall's own card over to the other camp? No: raze it ourselves,
+      // which is what a red Mage would do.
+      const holdingBoth: Match = {
+        ...walled.match,
+        sides: { ...walled.match.sides, lower: { ...walled.match.sides.lower, hand: ['burn-off'], crystals: { available: ['red'], spent: [] } } },
+      };
+      const { match } = play(holdingBoth, card(LOWER, 'burn-off', ['c5'], ['red']));
+
+      // **The hill is back, now** — not bare ground, and not two turns later.
+      expect(match.board.terrainAt(s('c5'))).toEqual({ blocksMovement: 'nobody', blocksSight: false, moveCost: 1, rangeBonus: 1 });
+      // And the modifier that was going to do it is gone, so the sweep will not
+      // write the hill a second time over whatever stands there by then.
+      expect(match.modifiers.some((one) => one.change.does === 'unground')).toBe(false);
+    });
+
+    it('razes to bare ground when the wall was covering nothing', () => {
+      const walled = play(holding('force-wall', BOARD, ['red']), card(LOWER, 'force-wall', ['c4', 'c5'], ['red']));
+      const holdingBoth: Match = {
+        ...walled.match,
+        sides: { ...walled.match.sides, lower: { ...walled.match.sides.lower, hand: ['burn-off'], crystals: { available: ['red'], spent: [] } } },
+      };
+      const { match } = play(holdingBoth, card(LOWER, 'burn-off', ['c5'], ['red']));
+
+      expect(match.board.terrainAt(s('c5'))).toBeUndefined();
+      expect(match.modifiers.some((one) => one.change.does === 'unground')).toBe(false);
+    });
+
+    it('leaves the unit standing there, and takes away what the ground gave it', () => {
+      const onIt = `${BOARD} f6:blocks-sight+cost-2 f6x:x@upper`.replace('f6x:x@upper', 'f6:bow@upper/ray:2:s');
+      const { match } = play(holding('burn-off', onIt), card(LOWER, 'burn-off', ['f6'], ['red']));
+
+      expect(match.board.unitAt(s('f6'))?.id).toBe('bow');
+      // It was sheltered by the wood a moment ago; it is not any more.
+      expect(match.board.cover().has(s('f6'))).toBe(false);
+    });
   });
 
   it('watchtower lays ground that gives range, in your own camp only', () => {

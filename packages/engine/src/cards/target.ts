@@ -66,7 +66,15 @@ export const AWAY_FROM_ENEMIES = 'awayFromEnemies';
  * spent a crystal for nothing (review 3.8, settled 2026-10-04).
  */
 export const HIDES_NOTHING = 'hidesNothing';
-export const MUSTS = [EMPTY, UNCONTROLLED, HOME_ZONE, AWAY_FROM_ENEMIES, HIDES_NOTHING] as const;
+/**
+ * The square **carries terrain** (3.9) — what the card that razes asks for.
+ *
+ * Without it, razing a bare square would cost a crystal and do nothing, in
+ * silence. With it, the screen lights up only the squares there is something to
+ * raze, and a click anywhere else is a `badChoice`.
+ */
+export const HAS_GROUND = 'hasGround';
+export const MUSTS = [EMPTY, UNCONTROLLED, HOME_ZONE, AWAY_FROM_ENEMIES, HIDES_NOTHING, HAS_GROUND] as const;
 export type Must = (typeof MUSTS)[number];
 
 export type Target = {
@@ -161,6 +169,16 @@ function allows(target: Target, aiming: Aiming, origin: Square, square: Square):
   if (target.what === UNIT) {
     const unit = board.unitAt(square);
     if (unit === undefined) return false;
+    // **A piece in a fortress cannot be named by a spell** (3.9, settled
+    // 2026-10-09): *« elle ne peut pas être ciblée dans une forteresse »*.
+    //
+    // Friend as well as enemy, and that is the price of the shelter: nothing
+    // reaches in, so nothing helps either. It is the same trade as the rest —
+    // total shelter against total passivity.
+    //
+    // ⚠️ A **traversing** spell, one that goes through obstacles, is to come
+    // and will ignore this. It has no word yet (noted 2026-10-09).
+    if (board.terrainAt(square)?.protects === true) return false;
     if (target.whose === FRIEND && unit.side !== side) return false;
     if (target.whose === ENEMY && unit.side === side) return false;
     if (target.role === HERO && unit.hero !== true) return false;
@@ -196,6 +214,8 @@ function meets(must: Must, aiming: Aiming, origin: Square, square: Square): bool
       return farther(board, side, origin, square);
     case HIDES_NOTHING:
       return board.itemAt(square) === undefined;
+    case HAS_GROUND:
+      return board.terrainAt(square) !== undefined;
   }
 }
 

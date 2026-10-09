@@ -40,6 +40,7 @@ import {
   GENERIC,
   GIVE_ACTIVATION,
   GROUND,
+  RAZE,
   LAY,
   type Ground,
   HOLD,
@@ -69,6 +70,7 @@ import {
   type Event,
   FACED,
   GROUNDED,
+  RAZED,
   LAID,
   HELD,
   KILLED,
@@ -321,6 +323,34 @@ function apply(
       return {
         match: { ...match, board: board.withTerrain(square, terrainOf(effect.ground, side)) },
         events: [{ type: GROUNDED, side, square }],
+      };
+    }
+    case RAZE: {
+      const square = at(effect.where);
+      // The card asks for a square that carries terrain (`hasGround`), so there
+      // is something here. Nothing is written on the unit standing on it: the
+      // board in force reads the ground every time, so it simply stops getting
+      // the shelter, the range and the protection (ADR-15).
+      //
+      // **Razing a Force Wall reveals what it was covering, at once** (3.9,
+      // settled 2026-10-09). The wall hides a hill, it does not destroy it
+      // (settled 2026-09-27) — so razing the wall gives the hill back, and
+      // **now**, not at the sweep two hand-overs later. The modifier that was
+      // going to do it goes with the wall, or it would write the ground a
+      // second time over whatever is there by then.
+      // Whether or not it was covering something: the modifier goes. Left
+      // behind on a bare square it would fire at the sweep and **delete any
+      // terrain laid there in between** — found by the test just below.
+      const covering = match.modifiers.find((one) => one.change.does === UNGROUND && one.on.square === square);
+      const after =
+        covering?.restores === undefined ? board.withoutTerrain(square) : board.withTerrain(square, covering.restores);
+      return {
+        match: {
+          ...match,
+          board: after,
+          modifiers: covering === undefined ? match.modifiers : match.modifiers.filter((one) => one !== covering),
+        },
+        events: [{ type: RAZED, side, square }],
       };
     }
     case LAY: {

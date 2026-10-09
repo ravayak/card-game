@@ -59,6 +59,7 @@ import {
   FACE,
   GIVE_ACTIVATION,
   GROUND,
+  RAZE,
   LAY,
   HOLD,
   KILL,
@@ -70,7 +71,7 @@ import {
   TELEPORT,
   UNGROUND,
 } from './effect';
-import { EMPTY, FROM_HERO, FROM_SELF, MUSTS, ROLES, SQUARE, type Target, UNIT, WHATS, WHOSES } from './target';
+import { EMPTY, FROM_HERO, FROM_SELF, HAS_GROUND, MUSTS, ROLES, SQUARE, type Target, UNIT, WHATS, WHOSES } from './target';
 
 /**
  * What is wrong, as a word. The list is closed, like `Refusal` is, and a test
@@ -100,6 +101,16 @@ export const WRONG_KIND_OF_CHOICE = 'wrongKindOfChoice';
 export const GIVES_NOTHING = 'givesNothing';
 /** A card puts something where something already is — its choice must ask for an empty square. */
 export const MAY_BE_TAKEN = 'mayBeTaken';
+/**
+ * A card razes a square that may carry no terrain — its choice must ask for one
+ * that does (3.9).
+ *
+ * **Its own name, and not `mayBeTaken`.** The two are both "the choice does not
+ * demand enough", but one is about who stands there and the other about what
+ * the ground is: one concept, one word *(`language.md`)*. Sharing a name would
+ * also have made the count of §8 lie — 18 names for 19 things.
+ */
+export const MAY_CARRY_NOTHING = 'mayCarryNothing';
 
 export const PROBLEM_KINDS = Object.freeze([
   UNKNOWN_KEY,
@@ -120,6 +131,7 @@ export const PROBLEM_KINDS = Object.freeze([
   WRONG_KIND_OF_CHOICE,
   GIVES_NOTHING,
   MAY_BE_TAKEN,
+  MAY_CARRY_NOTHING,
 ] as const);
 export type ProblemKind = (typeof PROBLEM_KINDS)[number];
 
@@ -191,6 +203,7 @@ type Doing<W extends (typeof DOES)[number]> = Extract<Effect, { does: W }>;
 const SUMMON_KEYS = keysListed<Doing<typeof SUMMON>>({ does: true, where: true });
 const LAY_KEYS = keysListed<Doing<typeof LAY>>({ does: true, where: true, item: true });
 const GROUNDING_KEYS = keysListed<Doing<typeof GROUND>>({ does: true, where: true, ground: true });
+const RAZE_KEYS = keysListed<Doing<typeof RAZE>>({ does: true, where: true });
 const KILL_KEYS = keysListed<Doing<typeof KILL>>({ does: true, what: true });
 const TELEPORT_KEYS = keysListed<Doing<typeof TELEPORT>>({ does: true, who: true, to: true });
 const PUSH_KEYS = keysListed<Doing<typeof PUSH>>({ does: true, who: true });
@@ -504,6 +517,24 @@ function effectOf(id: CardId, effect: unknown, choices: readonly unknown[], card
     }
   };
 
+  /**
+   * Razing a bare square would cost a crystal and do nothing, in silence. So
+   * the card has to ask for a square that **carries terrain** (3.9), and then
+   * the screen lights up only what there is to raze.
+   */
+  const mustCarryGround = (at: unknown, key: string): void => {
+    const choice = choices[at as number];
+    if (!isObject(choice)) return;
+    const must = Array.isArray(choice.must) ? choice.must : [];
+    if (!must.includes(HAS_GROUND)) {
+      found.push({
+        card: id,
+        is: MAY_CARRY_NOTHING,
+        says: `its \`${key}\` needs a choice that asks for a square carrying terrain`,
+      });
+    }
+  };
+
   /** A choice named by its number has to be there, and to aim at the right thing. */
   const aims = (at: unknown, what: typeof SQUARE | typeof UNIT, key: string): void => {
     if (!Number.isInteger(at)) {
@@ -557,6 +588,11 @@ function effectOf(id: CardId, effect: unknown, choices: readonly unknown[], card
           mustBeEmpty(effect.where, 'where');
         }
       }
+      return found;
+    case RAZE:
+      aims(effect.where, SQUARE, 'where');
+      mustCarryGround(effect.where, 'where');
+      found.push(...keysOf(id, effect, RAZE_KEYS));
       return found;
     case KILL:
       aims(effect.what, UNIT, 'what');

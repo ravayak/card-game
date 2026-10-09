@@ -16,6 +16,72 @@
 
 ---
 
+## Ce qu'il y a dedans
+
+**Ce document tient deux choses** : ce qu'un **héros** sait faire du seul fait de sa classe, et les **cartes** de chaque croisement classe × couleur.
+
+### Les règles, avant les cartes
+
+| | Ce qu'on y trouve |
+|---|---|
+| [**Les six traits de héros**](#les-six-traits-de-héros--la-table-et-où-se-trouve-le-détail) | **la table des six**, et ce qui est codé. Le détail en prose est dans [`PRD.md` §5.1](./PRD.md#51-différencier-les-héros--par-la-forme-jamais-par-la-distance) |
+| &nbsp;&nbsp;&nbsp;[Aucun trait ne coûte d'activation](#aucun-trait-ne-coûte-dactivation-et-cest-voulu) | pourquoi il n'y a pas de bouton de pouvoir héroïque |
+| [Un jeu de cartes par couleur](#chaque-classe-a-un-jeu-de-cartes-par-couleur) | une classe n'a pas **une** couleur : elle en a autant qu'il y a de couleurs |
+| [Règles de deck](#règles-de-deck--ouvert) | **OUVERT** — combien de cartes, combien d'exemplaires |
+| [Ni l'armure ni la portée ne sont plafonnées](#ni-larmure-ni-la-portée-ne-sont-plafonnées) | c'est le **prix** d'une carte qui la borne, pas un plafond |
+| [Ce qu'un sort a le droit de faire](#ce-quun-sort-a-le-droit-de-faire) | la liste des effets permis — **à lire avant d'écrire une carte** |
+
+### Les kits, classe par classe
+
+Les deux du **premier palier** — ce sont eux qui existent en JSON :
+
+| | |
+|---|---|
+| [**Le Chasseur**](#le-chasseur--il-tue-de-loin-ce-qui-sapproche--proposition) — *il tue de loin ce qui s'approche* | [blanc](#chasseur-blanc--il-tient-lennemi-à-distance-de-son-terrain) · [bleu](#chasseur-bleu--il-frappe-de-loin-et-ne-se-laisse-pas-rejoindre) · [vert](#chasseur-vert--il-voit-plus-loin-que-tout-le-monde) |
+| [**Le Mage**](#le-mage--il-change-les-pièces-de-place-la-sienne-comprise--proposition) — *il change les pièces de place* | [blanc](#mage-blanc--il-arrête-ce-qui-vient) · [bleu](#mage-bleu--il-nest-jamais-là-où-on-le-frappe) · [noir](#mage-noir--lalchimiste--idée-notée-le-2026-10-03) · [rouge](#mage-rouge--il-brûle-ce-qui-le-gêne) |
+| [Contraste des deux kits](#contraste-des-deux-kits) | ce qui distingue le Chasseur du Mage, en une table |
+
+Ceux du **second palier**, pas encore en JSON :
+
+| | |
+|---|---|
+| [**Prêtre**](#prêtre--ramener--proposition) — *ramener* | [blanc](#prêtre-blanc--remettre-en-place) · [noir](#prêtre-noir--reprendre-aux-morts) |
+| [**Druide**](#druide--faire-pousser--proposition) — *faire pousser* | [blanc](#druide-blanc--ce-qui-pousse-tient) · [noir](#druide-noir--pourrir-pour-pousser) · [vert](#druide-vert--croître) |
+| [Le test qui décide de tout](#le-test-qui-décide-de-tout--les-deux-blancs) | les deux blancs : si le Prêtre blanc ressemble au Druide blanc, la grille ne tient pas |
+
+Et [**Guerrier et Voleur**](#guerrier-et-voleur--hors-mvp-esquisses) — hors MVP, deux esquisses, pas de couleurs décidées.
+
+[**Journal des décisions**](#journal-des-décisions) — ce qui a été tranché, et quand.
+
+---
+
+## Les six traits de héros — la table, et où se trouve le détail
+
+**Le détail de chacun est dans [`PRD.md` §5.1](./PRD.md), en prose.** Cette table est là pour ne plus avoir à le chercher, et elle dit en plus **ce qui est codé**.
+
+| Classe | Son trait | Ce qu'il coûte | Codé ? |
+|---|---|---|---|
+| **Guerrier** | il **charge** : seul héros qui traverse une case contrôlée **et y termine son pas**. Il entre volontairement en échec, et doit le résoudre dans le tour — avec des cristaux, puisqu'il a dépensé son activation à charger. Trait secondaire : **immunisé au déplacement forcé** | son pas, comme tout le monde | **oui** — `endsOnControlled` |
+| **Voleur** | il **échange sa case avec une unité amie voisine**. Ses propres troupes ne le mettent donc jamais en cage ; seules les cases **contrôlées** l'enferment | son pas | **oui** — `swapsWithFriend` |
+| **Chasseur** | il **décroche** : un **second pas dans le tour**, à condition que la case d'arrivée soit **strictement plus loin de chaque** unité ennemie que celle qu'il quitte. C'est la seule exception à « une unité ne se déplace qu'une fois par tour » | **rien** — pas d'activation | **non** |
+| **Mage** | il **traverse ses propres murs** | rien, c'est une immunité | **non** |
+| **Prêtre** | quand une de ses unités meurt, **la case reste consacrée jusqu'à son prochain tour**, et ses cartes de retour peuvent y ramener quelqu'un. Sa sortie n'existe que **là où l'adversaire a tué** | rien, c'est un effet passif | **non** |
+| **Druide** | **une fois par tour, il pose une créature voisine d'un de ses minions** au lieu de son camp. Il fait pousser un bloqueur là où il a déjà quelqu'un | le prix de la créature | **non** |
+
+⚠️ **Quatre des six ne sont pas codés.** Le moteur ne connaît que deux crochets — `endsOnControlled` et `swapsWithFriend` *(`packages/engine/src/classes/`)*. Le décrochage du Chasseur, les murs du Mage, la case consacrée du Prêtre et l'invocation du Druide **n'existent que sur le papier**. *(Constaté le 2026-10-08.)*
+
+### Aucun trait ne coûte d'activation, et c'est voulu
+
+**Il n'y a pas de « pouvoir héroïque » qu'on déclenche contre une activation.** Le PRD §12 l'a acté le 2026-09-22 :
+
+> **Le pouvoir de héros — hors du MVP.** Un bouton réutilisable chaque tour, à la Hearthstone, **n'existe pas** dans ce jeu et n'est pas prévu pour l'instant. On le rouvrira **si les traits de classe se révèlent trop maigres pour différencier les héros**.
+
+Et si on le rouvre, deux formes sont déjà notées, **dont aucune n'est une activation** : un pouvoir qui coûte des **cristaux**, ou — l'idée retenue — **une carte qui revient en main à chaque tour**. La seconde n'ajoute rien au moteur : c'est une carte comme les autres, avec un mot de plus.
+
+**Donc l'activation d'un héros sert à deux choses, et deux seulement** : un pas, ou un coup. Ce que la story 3.13 change, c'est **la portée du coup** — pas le nombre d'actions.
+
+---
+
 ## Chaque classe a un jeu de cartes par couleur
 
 **Une classe n'a pas une couleur : elle en a autant qu'il y a de couleurs.** La couleur dit **quel genre** de cette classe on joue, et chaque croisement classe × couleur est un **jeu de cartes à part entière**.
@@ -132,7 +198,7 @@ Ses six sorts se rangent en **deux croisements** *(attribués le 2026-10-01)*.
 
 | Sort · `id` | Coût | Effet |
 |---|---|---|
-| **Mur de force** `force-wall` | 2 blanc | Une case vide adjacente à une de tes unités devient **infranchissable et opaque** pendant **deux prises de main** — ton tour et celui d'en face *(ACTÉ le 2026-09-26 : « 2 tours » se lit ainsi, et pas « deux tours pleins », qui en ferait quatre)* : personne n'y entre, aucun rayon ne la traverse. **Le Mage seul traverse les siens** *(trait de classe, PRD §5.1)*. **Le mur recouvre le terrain, il ne le détruit pas** *(ACTÉ le 2026-09-27)* : posé sur une colline, il s'en va deux prises de main plus tard et la colline est de nouveau là. Une carte qui ne dure pas ne doit pas effacer un élément permanent du plateau |
+| **Mur de force** `force-wall` | 2 blanc | Une case vide adjacente à une de tes unités devient **infranchissable et opaque** pendant **deux prises de main** — ton tour et celui d'en face *(ACTÉ le 2026-09-26 : « 2 tours » se lit ainsi, et pas « deux tours pleins », qui en ferait quatre)* : personne n'y entre, aucun rayon ne la traverse. **Le Mage seul traverse les siens** *(trait de classe, PRD §5.1)*. **Le mur peut être rasé avant sa date** *(3.9)* — et alors **ce qu'il recouvrait est de nouveau là, tout de suite** *(ACTÉ le 2026-10-09)* : posé sur une colline puis rasé, la colline revient au moment où l'on rase, et le changement qui devait la rendre s'en va avec le mur. **Le mur recouvre le terrain, il ne le détruit pas** *(ACTÉ le 2026-09-27)* : posé sur une colline, il s'en va deux prises de main plus tard et la colline est de nouveau là. Une carte qui ne dure pas ne doit pas effacer un élément permanent du plateau |
 | **Chaînes de givre** `frost-chains` | 2 blanc | Une unité ennemie est **endormie** jusqu'au prochain tour adverse : elle ne peut pas être activée **et elle ne contrôle plus aucune case** *(ACTÉ le 2026-10-03 — la carte gardait son contrôle depuis le 2026-09-27, ce n'était pas l'intention)*. Sur le **héros** adverse, c'est une carte de mat : un héros endormi et en échec ne peut pas partir |
 
 ### Mage bleu — il n'est jamais là où on le frappe

@@ -93,14 +93,15 @@ describe('what stops a ray', () => {
     expect(names(beside)).toEqual(['h4']);
   });
 
-  it('goes straight through a fortress — it is a grating, not a wall', () => {
-    // THE trap of this story: a fortress is in blocksMovement, not blocksSight.
-    // Reading the wrong mask would stop the ray here and nowhere else.
+  it('goes straight through ground that bars one camp and stops no arrow', () => {
+    // The trap: barring feet lives in blocksMovement, stopping arrows in
+    // blocksSight. Reading the wrong mask would stop the ray here, and nowhere
+    // else. A **fortress** does both since 3.9 — this ground does only the first.
     const covered = coveredFrom(at(`${archer} h4:blocks-upper`), s('h2'), upTheFile);
     expect(names(covered)).toEqual(['h3', 'h4', 'h5', 'h6']);
   });
 
-  it('goes through terrain that stops everyone but hides nothing', () => {
+  it('goes through a ravine — nobody crosses it, arrows fly over', () => {
     const covered = coveredFrom(at(`${archer} h4:blocks-all`), s('h2'), upTheFile);
     expect(names(covered)).toEqual(['h3', 'h4', 'h5', 'h6']);
   });

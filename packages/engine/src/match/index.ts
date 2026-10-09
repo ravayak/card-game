@@ -46,6 +46,7 @@ export {
   type Event,
   type EventType,
   HERO_IS_NOT_A_TARGET,
+  TARGET_IS_PROTECTED,
   INITIATIVE,
   IN_CHECK,
   KILLED,

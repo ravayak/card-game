@@ -16,7 +16,8 @@
  * would turn effective values into printed ones and the Hunter's Eye would
  * never expire. The name says so — *in force* — and a test says so too.
  */
-import { type Board, MOTIONLESS, type Side, type Unit, neighbors } from '../board';
+import {
+  BLOCKS_ENEMIES, type Board, MOTIONLESS, type Side, type Unit, neighbors } from '../board';
 import { HAND_OVERS_IN_A_TURN, type Match, NEVER_MOVED, handOversTaken } from './match';
 import { CANNOT_ACT, CONTROLS_NOTHING, FREED, RANGE } from '../cards';
 import { type Modifier, carries, modifiersOn } from './modifier';
@@ -121,10 +122,29 @@ export function boardInForce(match: Match): Board {
     }
   }
 
+  // **A fortress belongs to whoever stands in it** (3.9). Empty, it is open to
+  // both camps; occupied, it closes on the other. Read off the occupant here
+  // rather than written on the square, so that walking in or dying out of it
+  // needs no bookkeeping — exactly how an aura is read off its piece (ADR-15).
+  board = conquered(board);
+
   // `UNGROUND` is not read here on purpose: while the modifier holds, the ground
   // it watches over is **standing**. It is the sweep that takes the ground away,
   // on the hand-over the modifier dies (`modifiersLetGo`).
   return board;
+}
+
+/** Every fortress, closed on the camp that is not inside it. */
+function conquered(board: Board): Board {
+  let after = board;
+  for (const [square, terrain] of board.terrain()) {
+    if (terrain.protects !== true) continue;
+    const holder = board.unitAt(square);
+    // An empty fortress bars nobody: it has to be enterable to be taken.
+    if (holder === undefined) continue;
+    after = after.withTerrain(square, { ...terrain, blocksMovement: BLOCKS_ENEMIES, owner: holder.side });
+  }
+  return after;
 }
 
 /** One unit, folded: the aura first, then what modifiers change. */

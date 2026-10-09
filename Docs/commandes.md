@@ -1005,7 +1005,7 @@ Il y a deux joueurs, nommés par **le bout du plateau où ils déploient leur ar
 
 #### 3. Du terrain : une case sans `@`
 
-Sur une case, il peut y avoir autre chose qu'une unité : **un mur, une grille, un marais**. C'est ce qu'on appelle du **terrain**.
+Sur une case, il peut y avoir autre chose qu'une unité : **un mur, un ravin, un marais, une forteresse**. C'est ce qu'on appelle du **terrain**.
 
 **Le `@` est ce qui tranche.** `d4:pikeman@lower` est une unité, `e4:blocks-all` est du terrain.
 
@@ -1031,7 +1031,7 @@ On les combine avec `+`, dans n'importe quel ordre :
 |---|---|
 | `e4:blocks-all` | une case où personne ne marche — mais **on peut tirer à travers** |
 | `e4:blocks-all+blocks-sight` | un **sol muré** : ni les gens, ni les tirs |
-| `f4:blocks-upper` | une **forteresse** du camp du bas : il y passe, le camp du haut non, et les tirs traversent |
+| `f4:blocks-upper` | un sol qui **barre le camp du haut** et laisse passer celui du bas — et les tirs traversent. **Ce n'est pas une forteresse** : une forteresse s'écrit `protects`, elle arrête les tirs, et à qui elle est se lit sur son occupant *(3.9)* |
 | `c5:blocks-sight+cost-2` | une **forêt** : on y entre, ça coûte double, et elle **cache celui qui est dedans** |
 
 **Aucun nom de carte n'est jamais écrit.** On dit `blocks-upper`, pas « forteresse ». C'est une règle d'architecture ([ADR-05](architecture.md)) : le moteur ne connaît aucune carte, seulement des propriétés. Quelle carte porte quelles propriétés est écrit dans [`cartes-communes.md`](cartes-communes.md).
@@ -1132,7 +1132,7 @@ movement lower — which squares can the lower camp NOT walk onto?
 
 **`T` cette fois — majuscule, donc oui.** Même position, question différente, réponse différente : le mur est bien ce qui empêche de passer.
 
-Et une grille, qui n'arrête qu'un seul camp :
+Et un sol qui n'arrête qu'un seul camp :
 
 ```bash
 npm run show-board movement lower "f4:blocks-upper"
@@ -1193,7 +1193,7 @@ Les grilles sont montrées juste au-dessus, dans [Écrire une position](#3-du-te
 | `movement <camp> "<position>"` | **peut-on passer ?** — et la réponse **dépend du camp qui demande** | 2 |
 | `sight "<position>"` | **les tirs passent-ils ?** | 1 |
 
-**Ce sont bien trois questions, pas une.** Aucune ne se déduit des deux autres : une case peut être vide et infranchissable *(un mur)*, occupée et transparente aux tirs *(rien de tel aujourd'hui, mais le modèle l'autorise)*, ou franchissable par un camp et pas par l'autre *(une grille)*.
+**Ce sont bien trois questions, pas une.** Aucune ne se déduit des deux autres : une case peut être vide et infranchissable *(un mur)*, occupée et transparente aux tirs *(rien de tel aujourd'hui, mais le modèle l'autorise)*, ou franchissable par un camp et pas par l'autre *(une forteresse prise)*.
 
 #### La première ligne de la sortie
 
@@ -1710,7 +1710,7 @@ Chacun sort en **code 1**, sauf mention contraire.
 
 | Ce qu'on tape | Le message |
 |---|---|
-| `npm run show-board sight "e4:blocks-everything"` | unknown terrain word "blocks-everything" in "e4:blocks-everything": expected blocks-all, blocks-lower, blocks-upper, blocks-sight, cost-<n>, range-up-<n>, range-down-<n>, or an id and its camp, as in h5:hero@lower |
+| `npm run show-board sight "e4:blocks-everything"` | unknown terrain word "blocks-everything" in "e4:blocks-everything": expected blocks-all, blocks-lower, blocks-upper, blocks-sight, protects, cost-<n>, range-up-<n>, range-down-<n>, or an id and its camp, as in h5:hero@lower |
 | `npm run show-board occupied "h5:hero@red"` | unknown camp "red" in "h5:hero@red": expected lower or upper |
 | `npm run show-board movement red "h5:hero@upper"` | not a side: red (expected lower or upper) |
 | `npm run show-board sight "c3:cost-2+cost-3"` | "c3:cost-2+cost-3" says the cost twice: a position describes a square, it does not update it |

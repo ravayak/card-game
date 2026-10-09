@@ -7,6 +7,51 @@
 
 ---
 
+## Ce qu'il y a dedans
+
+**Si tu ne lis qu'une chose, lis le [§4](#4-condition-de-victoire--le-cœur-du-jeu)** : c'est la condition de victoire, et tout le reste du jeu en découle.
+
+| | Ce qu'on y trouve |
+|---|---|
+| [1. Vision](#1-vision) | ce qu'est ce jeu en quelques phrases |
+| [2. Public & différenciateur](#2-public--différenciateur) | pour qui, et ce qui le distingue des autres |
+| [3. Le plateau](#3-le-plateau) | la grille, et [**ce qu'une case peut porter**](#31-ce-quune-case-peut-porter--trois-choses-pas-une) — une unité, du terrain, un objet |
+| [**4. Condition de victoire**](#4-condition-de-victoire--le-cœur-du-jeu) | **le cœur du jeu** |
+| &nbsp;&nbsp;&nbsp;[4.1 Le contrôle](#41-le-contrôle) | *le héros d'en face ne peut pas y mettre les pieds* — et c'est la seule chose qui mate |
+| &nbsp;&nbsp;&nbsp;[4.2 Case fermée](#42-case-fermée) | ce qui bouche une case : un corps, du terrain, du contrôle |
+| &nbsp;&nbsp;&nbsp;[4.3 Échec et mat](#43-échec-et-mat) | les deux moments de la fin d'un tour, et la sanction |
+| &nbsp;&nbsp;&nbsp;[4.4 Pas de pat, mais un « acculé »](#44-pas-de-pat--mais-un-état--acculé-) | pourquoi il n'y a pas de pat ici |
+| &nbsp;&nbsp;&nbsp;[4.5 Un mat en deux unités](#45-illustration--un-mat-en-deux-unités) | l'exemple à lire avant de discuter du mat |
+| &nbsp;&nbsp;&nbsp;[4.6 Ce qui termine une partie](#46-ce-qui-termine-une-partie) | les cinq fins, mat et nulle comprises |
+| [5. Le héros](#5-le-héros) | une pièce qui meurt par sa position, jamais par des dégâts |
+| &nbsp;&nbsp;&nbsp;[**5.1 Les six traits de classe**](#51-différencier-les-héros--par-la-forme-jamais-par-la-distance) | **le détail des six pouvoirs héroïques** — la table est dans [`classes.md`](./classes.md#les-six-traits-de-héros--la-table-et-où-se-trouve-le-détail) |
+| &nbsp;&nbsp;&nbsp;[5.2 Mater un Voleur](#52-exemple--mater-un-voleur-coûte-exactement-une-unité-de-plus) | ce qu'un trait coûte à l'adversaire, chiffré |
+| [6. Les unités](#6-les-unités) | |
+| &nbsp;&nbsp;&nbsp;[**6.1 Pas de points de vie**](#61-pas-de-points-de-vie) | **un coup tue** — l'armure encaisse des coups, jamais des dégâts |
+| &nbsp;&nbsp;&nbsp;[6.2 La grille de conception](#62-ce-quune-unité-fait--la-grille-de-conception-des-cartes) | tout ce qu'une carte a le droit de faire |
+| &nbsp;&nbsp;&nbsp;[6.3 Les deux règles d'équilibrage](#63-les-deux-règles-déquilibrage) | ce qu'on refuse d'écrire sur une carte |
+| &nbsp;&nbsp;&nbsp;[6.4 Les grosses cartes](#64-les-grosses-cartes-dans-un-jeu-sans-points-de-vie) | comment une carte chère se justifie sans points de vie |
+| [7. Les cartes](#7-les-cartes) | |
+| &nbsp;&nbsp;&nbsp;[7.1 Deux pools, deux moments](#71-deux-pools-deux-moments) | les cartes communes, et celles d'un croisement classe × couleur |
+| &nbsp;&nbsp;&nbsp;[7.2 La liste d'armée et la garde](#72-la-liste-darmée-et-la-garde) | ce qu'on apporte, et ce qu'on garde |
+| &nbsp;&nbsp;&nbsp;[7.3 Main et pioche](#73-main-et-pioche) | combien en main, combien par tour |
+| &nbsp;&nbsp;&nbsp;[7.4 L'invariant de l'anticipation](#74-linvariant-de-lanticipation) | pourquoi rien ne doit se jouer en réaction, sauf exception écrite |
+| [8. Économie du tour](#8-économie-du-tour) | |
+| &nbsp;&nbsp;&nbsp;[8.1 Les cristaux](#81-les-cristaux--gouvernent-la-main) | ils gouvernent la main — un par tour, une couleur à la fois |
+| &nbsp;&nbsp;&nbsp;[8.2 Les activations](#82-les-activations--gouvernent-le-plateau) | elles gouvernent le plateau — **une seule par tour** |
+| &nbsp;&nbsp;&nbsp;[8.3 Structure d'un tour](#83-structure-dun-tour) | l'ordre exact des étapes |
+| [9. Les classes et les couleurs](#9-les-classes-et-les-couleurs) | |
+| &nbsp;&nbsp;&nbsp;[9.1 Deux axes](#91-deux-axes-qui-ne-disent-pas-la-même-chose) | la classe dit quoi, la couleur dit comment |
+| &nbsp;&nbsp;&nbsp;[9.2 Le verbe de chaque classe](#92-le-verbe-de-chaque-classe) | tenir · déplacer · atteindre · contourner · ramener · faire pousser |
+| [10. Invariants de conception](#10-invariants-de-conception) | les règles qu'aucune carte ne doit casser |
+| [11. Une partie type](#11-une-partie-type-de-bout-en-bout) | douze tours, du déploiement au mat |
+| [**12. Questions ouvertes**](#12-questions-ouvertes) | **ce qui n'est pas tranché** — à lire avant de proposer une règle |
+| [13. Périmètre du MVP](#13-périmètre-du-mvp) | ce qui est [inclus](#inclus), le [deuxième palier](#le-deuxième-palier--prêtre-et-druide-et-les-couleurs), ce qui est [exclu](#exclu--explicitement) |
+
+**Les autres documents** : les cartes de classe dans [`classes.md`](./classes.md) · les cartes communes dans [`cartes-communes.md`](./cartes-communes.md) · les décisions techniques dans [`architecture.md`](./architecture.md) · ce que le moteur accepte dans [`moteur/reference.md`](./moteur/reference.md).
+
+---
+
 ## 1. Vision
 
 Un jeu de cartes tactique sur une grille 8×8, jouable dans un navigateur, en duel.
@@ -80,7 +125,66 @@ Trois précisions, parce que la règle est plus étroite qu'elle n'en a l'air :
 
 *(Cette règle n'était écrite nulle part avant le 2026-09-22. Le moteur en avait donc choisi une tout seul, à l'Epic 1 — l'inverse de celle-ci : il couvrait la case de forêt, si bien qu'aucun héros ne pouvait s'y réfugier. Corrigé par la story 1.11. La « montagne » de la ligne ci-dessus reste à concevoir, mais son idée principale — abriter des tirs — est désormais celle de l'abri ; il lui restera à donner de la portée.)*
 
-**ACTÉ le 2026-09-11 — la Barricade et la Herse sont supprimées, la mécanique reste.** Sur un plateau de 8 × 8, une carte qui ferme une case était trop forte pour la place disponible. Mais **le blocage asymétrique reste au modèle** : c'est ce dont la **forteresse** — ou la citadelle, ou la tour — aura besoin. Elle laissera passer son camp, arrêtera l'autre, et donnera quelque chose à qui l'occupe. Sa forme exacte est à concevoir (§12).
+**ACTÉ le 2026-09-11 — la Barricade et la Herse sont supprimées, la mécanique reste.** Sur un plateau de 8 × 8, une carte qui ferme une case était trop forte pour la place disponible. Mais **le blocage asymétrique reste au modèle** : c'est ce dont la **forteresse** avait besoin, et elle l'a pris.
+
+### Les six terrains — **ACTÉ le 2026-10-08**
+
+**Un terrain n'est jamais un nom** : c'est un jeu de propriétés, et le moteur ne connaît que les propriétés (ADR-05). Ces six-là sont les combinaisons que le jeu emploie.
+
+| Terrain | barre le passage | arrête les projectiles | abrite son occupant | donne |
+|---|---|---|---|---|
+| **forêt** | personne | **oui** | **oui** | — |
+| **montagne** | personne | **oui** | **oui** | **+1 de portée** |
+| **forteresse** | l'ennemi, **une fois prise** | **oui** | **oui** | **personne n'y est frappé, et qui s'y tient ne frappe rien à côté** |
+| **ravin** | tout le monde | **non** | personne n'y tient | — |
+| **marais** | personne | non | non | coûte 2 à **quitter** |
+| **colline** | personne | non | non | +1 de portée |
+
+**Barrer le passage et arrêter les projectiles sont deux choses séparées**, et le ravin est ce qui le prouve : on ne le traverse pas, les flèches passent au-dessus.
+
+**La montagne n'est pas une forêt** : elle donne **une case de portée** à qui s'y tient. Et arrêter les projectiles ne l'empêche pas d'en lancer — un rayon part de la case **suivante**.
+
+**Il n'y a pas de « sol muré » parmi eux.** Une case qui barre tout le monde et arrête les flèches existe, mais ce n'est pas un terrain du plateau : c'est ce que la carte **Mur de force** pose, pour deux prises de main.
+
+### La forteresse : l'abri total contre la passivité totale — **ACTÉ le 2026-10-08**
+
+**Personne n'y est frappé, personne n'y est ciblé ; et qui s'y tient ne frappe rien à côté de lui.** Les deux moitiés sont **un seul marché** : un abri qui ne ferait pas taire serait une tourelle que rien ne répond.
+
+**ACTÉ le 2026-10-09 — une pièce dans une forteresse ne peut pas être CIBLÉE par un sort.** Ni par l'adversaire, ni par son propre camp : rien n'entre, donc rien ne vient aider non plus. C'est le même marché que le reste.
+
+**Mais la CASE reste visable** : une carte qui rase nomme une case, pas une unité — sinon rien ne pourrait jamais répondre à une forteresse.
+
+⚠️ **Un sort « traversant » est à venir** *(noté le 2026-10-09)*, qui passera à travers les obstacles et **ignorera cet abri**. Il n'a pas encore de mot, et aucune carte ne l'écrit.
+
+Une règle, et elle n'a pas de clause :
+
+> **Dans une forteresse, une unité ne tient ni ne frappe les cases qui la touchent.** Le reste de sa portée marche normalement.
+
+Trois conséquences :
+
+- un **corps** — un piquier, qui n'atteint que ses voisines — n'y tient rien et n'y frappe rien : **il doit sortir pour se battre** ;
+- un **archer** y tire par-dessus le mur, mais pas sur le pied du mur ;
+- un **héros** n'y frappe rien, parce qu'il ne frappe que ses voisines. **Conséquence, pas exception** — le jour où une classe lui donnera une portée (§5.1), la même phrase le laissera tirer.
+
+**Un héros dans une forteresse n'est jamais mat.** Rien n'atteint la case, donc il n'est pas en échec, donc ni sanction ni mat. Il sera dit **acculé** s'il ne peut aller nulle part, et ça ne termine rien (§4.4).
+
+**La réponse est de raser le sol sous lui**, pas une exception dans la règle du mat. Donc une carte qui détruit du terrain cesse d'être un luxe : **c'est une réponse qu'un deck doit porter.**
+
+**Deux forteresses par plateau, jamais plus**, posées à peu près au hasard à l'installation. **Une forteresse vide est ouverte aux deux camps ; celui qui y met une unité la conquiert**, et elle se referme sur l'autre jusqu'à ce que la case se vide. On prend un terrain en y entrant — et ce sera la même idée pour tout terrain qu'on possède.
+
+**Il n'y a pas de carte qui construit une forteresse.**
+
+### Détruire un terrain — **ACTÉ le 2026-10-08**
+
+**Le terrain est la seule chose permanente du jeu** : tout le reste meurt à une date. C'est pour ça qu'il faut pouvoir le détruire, et **tout de suite** — pas à une date, pas réversible.
+
+**L'effet est un seul, et il n'appartient à personne.** Chaque classe l'habille à sa façon : le Mage rouge brûle, le Druide noir fait pourrir.
+
+**ACTÉ le 2026-10-09 — raser un Mur de force révèle ce qu'il cachait, et tout de suite.** Le mur **recouvre** le terrain, il ne le détruit pas *(acté le 2026-09-27)* : posé sur une colline puis rasé, la colline est de nouveau là — **au moment où on rase**, pas au balayage. Sans ça, une carte à deux cristaux effacerait pour de bon un élément permanent du plateau, en deux coups : la poser sur une forêt, puis la raser.
+
+*(Cette ligne disait l'inverse quand elle a été écrite le 2026-10-08 — « ne laisse rien derrière lui » — et elle contredisait le moteur. Corrigée à la relecture de la story 3.9.)*
+
+**L'unité qui se tenait dessus reste**, et elle perd ce que le sol lui donnait : l'abri, la portée, la protection.
 
 **Les objets** — **ACTÉ sur le principe, à concevoir (§12).** Deux usages d'emblée :
 
@@ -828,7 +932,7 @@ Partie terminée en 12 tours, environ 12 minutes. *(Corrigé le 2026-09-21 : ce 
   2. **Ce qui la borne, c'est le prix.** Ce qui rend cette immunité acceptable est l'invariant n°2 : elle est toujours là, mais **elle se paye**, et un second usage coûte plus cher. Gratuite, elle sauverait le héros à chaque fois et l'invariant n°1 tomberait.
 
      *(Corrigé le 2026-09-12. Cette phrase disait que « le moteur essaie tout ce que le défenseur pourrait faire, traits passifs de classe et cartes en main compris (§4.3) ». C'était l'ancien modèle, et elle citait le §4.3 comme autorité alors qu'il dit le contraire depuis le même jour : **au tour de l'attaquant, le défenseur est passif**, et seule une carte réactive **déjà jouée** peut le sauver. C'est exactement l'effet dont parle ce paragraphe.)*
-- **La forteresse** — une **citadelle** ou une **tour** qui laisse passer son camp, arrête l'autre, et donne quelque chose à qui l'occupe. Retenue sur le principe le 2026-09-11, forme à concevoir : ce qu'elle donne *(de la portée ? une protection contre les tirs ?)*, et à quel prix. C'est elle qui reprendra le blocage asymétrique de l'ancienne Herse.
+- ~~**La forteresse**~~ — **tranchée le 2026-10-08**, voir §3.1. Ce qu'elle donne : personne n'y est frappé, et qui s'y tient ne frappe rien à côté de lui. Deux par plateau, posées à l'installation, conquises en y entrant, et il n'y a pas de carte qui en construit.
 - **Nom du jeu.**
 
 ---

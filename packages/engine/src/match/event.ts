@@ -46,6 +46,14 @@ export const SQUARE_IS_CONTROLLED = 'squareIsControlled';
 export const NOTHING_TO_ATTACK = 'nothingToAttack';
 /** A minion aiming at the hero: minions put him in check, only heroes kill heroes. */
 export const HERO_IS_NOT_A_TARGET = 'heroIsNotATarget';
+/**
+ * **It stands in a fortress, and nothing strikes it there** (3.9).
+ *
+ * Not even a neighbour: cover already stops a ray short of the square, and the
+ * fortress closes the one way left. The answer to a piece that turtles is to
+ * **raze** the ground under it, not to find an angle.
+ */
+export const TARGET_IS_PROTECTED = 'targetIsProtected';
 /** A creature summoned this turn: it neither walks nor strikes before the next one (PRD 7.1). */
 export const UNIT_IS_INERT = 'unitIsInert';
 /** Frost Chains: that unit may neither walk nor strike this turn (3.2). */
@@ -98,6 +106,7 @@ export const REFUSALS = Object.freeze([
   SQUARE_IS_CONTROLLED,
   NOTHING_TO_ATTACK,
   HERO_IS_NOT_A_TARGET,
+  TARGET_IS_PROTECTED,
   UNIT_IS_INERT,
   UNIT_CANNOT_ACT,
   CANNOT_FOLLOW,
@@ -171,6 +180,8 @@ export const CRYSTALS_SPENT = 'crystalsSpent';
 export const SUMMONED = 'summoned';
 /** Terrain was put down — a watchtower, a wall of force. */
 export const GROUNDED = 'grounded';
+/** The terrain on that square is gone, at once and for good (3.9). */
+export const RAZED = 'razed';
 /** A case object has been laid — the Hunter's snare, waiting on its square (3.8). */
 export const LAID = 'laid';
 /** A unit crossed without walking: it was not a move, nothing was stepped over. */
@@ -218,6 +229,7 @@ export const EVENTS = Object.freeze([
   CRYSTALS_SPENT,
   SUMMONED,
   GROUNDED,
+  RAZED,
   LAID,
   TELEPORTED,
   PUSHED,
@@ -296,6 +308,7 @@ export type Event =
   | { readonly type: typeof CRYSTALS_SPENT; readonly side: Side; readonly colors: readonly Color[] }
   | { readonly type: typeof SUMMONED; readonly side: Side; readonly id: string; readonly square: Square }
   | { readonly type: typeof GROUNDED; readonly side: Side; readonly square: Square }
+  | { readonly type: typeof RAZED; readonly side: Side; readonly square: Square }
   | { readonly type: typeof LAID; readonly side: Side; readonly square: Square }
   | {
       readonly type: typeof TELEPORTED;

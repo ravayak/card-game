@@ -25,7 +25,9 @@ import {
   type Event,
   FACED,
   GROUNDED,
+  RAZED,
   HERO_IS_NOT_A_TARGET,
+  TARGET_IS_PROTECTED,
   INITIATIVE,
   IN_CHECK,
   KILLED,
@@ -211,6 +213,8 @@ function renderEvent(event: Event): string {
       return `${event.side} summons ${event.id} on ${squareName(event.square)} — inert this turn`;
     case GROUNDED:
       return `${event.side} lays ground on ${squareName(event.square)}`;
+    case RAZED:
+      return `${event.side} razes the ground on ${squareName(event.square)}`;
     case TELEPORTED:
       return `${event.side} teleports ${event.id} from ${squareName(event.from)} to ${squareName(event.to)}`;
     case PUSHED:
@@ -303,6 +307,8 @@ function reasonFor(refusal: Refusal, action: Action): string {
       return 'nothing to attack there';
     case HERO_IS_NOT_A_TARGET:
       return 'only a hero may strike the hero — a minion puts him in check';
+    case TARGET_IS_PROTECTED:
+      return 'it stands in a fortress: raze the ground under it';
     case UNIT_CANNOT_ACT:
       return 'that unit cannot act — something holds it';
     case CANNOT_FOLLOW:

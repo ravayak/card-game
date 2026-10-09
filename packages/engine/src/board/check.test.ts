@@ -253,9 +253,61 @@ describe('where the hero can go', () => {
     expect(escapesOf(hilly.unit, hilly.board).has(s('d4'))).toBe(false);
   });
 
-  it('is not fooled by a fortress, which stops feet and not arrows', () => {
+  it('is not fooled by ground that bars one camp and stops no arrow', () => {
     const { board, unit } = on('h5:hero@upper h2:archer@lower/ray:4:n h3:blocks-upper', 'h5');
-    expect(isInCheck(unit, board)).toBe(true); // the ray goes through the grating
+    expect(isInCheck(unit, board)).toBe(true); // feet barred, the ray goes on
+  });
+
+  /**
+   * **An EMPTY fortress is held by nobody either** (3.9) — and this is what
+   * makes one useful at all.
+   *
+   * A hero hunted into a corner must be able to **walk in**. If an empty
+   * fortress stayed held by the enemy, he could only sit in one the enemy was
+   * not covering — that is, one he did not need. Restricting `sheltering()` to
+   * the occupied squares killed **no test** at the review of 3.9: this is that
+   * test.
+   */
+  it('lets the hero flee INTO an empty fortress a NEIGHBOUR holds', () => {
+    /**
+     * ⚠️ **The enemy must be beside it, and that is the whole difficulty.**
+     * A fortress stops arrows, so a shooter two squares away never held the
+     * square in the first place — a test built that way passes whether
+     * `sheltering()` exists or not, and proves nothing. It must be a piece
+     * standing **next to** the fortress, because cover never hides a square
+     * from its own neighbour.
+     *
+     * *(My first attempt at this test used an archer three squares away. It
+     * was green with the rule removed. Found by replaying the mutation.)*
+     */
+    const orc = 'd2:orc@lower/star:1';
+    const sheltered = on(`d4:hero@upper ${orc} d3:blocks-sight+protects`, 'd4');
+    const bare = on(`d4:hero@upper ${orc}`, 'd4');
+
+    expect(escapesOf(sheltered.unit, sheltered.board).has(s('d3'))).toBe(true);
+    // The very same position without the fortress: d3 is held, and closed.
+    expect(escapesOf(bare.unit, bare.board).has(s('d3'))).toBe(false);
+  });
+
+  it('holds no empty fortress, for either camp', () => {
+    const orc = 'd2:orc@lower/star:1';
+    const board = at(`d4:hero@upper ${orc} d3:blocks-sight+protects`);
+
+    expect(controlOfSide(LOWER, board).has(s('d3'))).toBe(false);
+    expect(controlOfSide(UPPER, board).has(s('d3'))).toBe(false);
+    // Its other neighbours are held as ever — only the fortress is spared.
+    expect(controlOfSide(LOWER, board).has(s('c3'))).toBe(true);
+    expect(controlOfSide(LOWER, board).has(s('e3'))).toBe(true);
+    // And without it, the same square is held.
+    expect(controlOfSide(LOWER, at(`d4:hero@upper ${orc}`)).has(s('d3'))).toBe(true);
+  });
+
+  it('IS stopped by a fortress, which does both since 3.9', () => {
+    // The same position, `protects` instead: the ray now stops before h3, the
+    // hero on h5 is out of its reach, and the fortress itself is held by
+    // nobody. The two are side by side so the difference cannot be missed.
+    const { board, unit } = on('h5:hero@upper h2:archer@lower/ray:4:n h3:blocks-sight+protects', 'h5');
+    expect(isInCheck(unit, board)).toBe(false);
   });
 });
 

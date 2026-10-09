@@ -60,6 +60,7 @@ import {
   NOT_ENOUGH_ACTIVATIONS,
   NOT_YOUR_UNIT,
   OUT_OF_REACH,
+  TARGET_IS_PROTECTED,
   PAID_TOWARDS,
   PAYMENT_LOST,
   type Refusal,
@@ -312,9 +313,18 @@ export function attack(match: Match, action: Attack): Played | Refusal {
 
   // A unit strikes where it controls (PRD 6.2: the same reach, in the base
   // rules). The hero carries no reach: he strikes what stands next to him.
+  //
+  // **From a fortress, nothing it touches** (3.9). `controlOf` already takes
+  // the neighbours off, so a shooter needs nothing here; the hero does, since
+  // his reach IS his neighbours — he therefore strikes nothing from inside, and
+  // that is a consequence of the one rule, not a clause written for him.
+  const sheltered = board.terrainAt(action.from)?.protects === true;
   const reach = unit.hero === true ? neighbors(action.from) : controlOf(unit, board);
   if (!reach.has(action.target)) return OUT_OF_REACH;
+  if (sheltered && neighbors(action.from).has(action.target)) return OUT_OF_REACH;
   if (target.hero === true && unit.hero !== true) return HERO_IS_NOT_A_TARGET;
+  // **Nothing strikes what stands in a fortress**, not even from beside it.
+  if (board.terrainAt(action.target)?.protects === true) return TARGET_IS_PROTECTED;
 
   const count = 1;
   const left = camp.activations - count;

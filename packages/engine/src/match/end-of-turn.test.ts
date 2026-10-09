@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { LOWER, type Side, UPPER, escapesOf, opposing, parsePosition, renderPosition, squareFromName } from '../board';
+import { LOWER, type Side, UPPER, type Unit, escapesOf, isInCheck, opposing, parsePosition, renderPosition, squareFromName } from '../board';
 import { type Action } from './action';
 import { type Event } from './event';
 import { type Match, type SideStart, turnsWithoutAttack } from './match';
 import { endOfTurn } from './end-of-turn';
+import { boardInForce } from './in-force';
 import { play } from './play';
 import { type Rules } from './rules';
 import { newMatch } from './turn';
@@ -198,6 +199,87 @@ describe('mate, read at the end of the attacker’s turn', () => {
 
     expect(types(ended.events)).toEqual(['turnEnded', 'turnBegan', 'crystalGained']);
     expect(ended.match.over).toBeUndefined();
+  });
+});
+
+/**
+ * **A hero in a fortress is not in check, so he is never mated** — and the
+ * answer is to raze the ground under him (3.9, settled 2026-10-08).
+ *
+ * The user's own objection killed the first proposal, which had the shelter
+ * hold against a blow but not against the sanction: *« le héros ne peut pas
+ * être attaqué mais il est déclaré mat ? ce n'est pas cohérent »*. It is not:
+ * mate means **threatened and nowhere to go**, and a square nobody can strike
+ * is not threatened.
+ */
+describe('a hero in a fortress, and the mate', () => {
+  /**
+   * The corner mate of the game table, with the lower hero in a fortress on a1.
+   * Three upper pieces close everything around him; on bare ground this is a
+   * mate, and `a1:blocks-sight+protects` is the only difference.
+   */
+  const CORNERED = 'a1:king@lower/move-1/hero a2:bow@upper/ray:1:s b2:pike@upper/star:1 b1:orc@upper/cross:1 e8:queen@upper/move-1/hero';
+  const SHELTERED = `a1:blocks-sight+protects ${CORNERED}`;
+
+  const upperReady = (position: string): Match => {
+    const made = newMatch(parsePosition(position), RULES, DECKS, UPPER);
+    return play(made.match, consecrate(UPPER, 'red')).match;
+  };
+
+  it('mates on bare ground — so the position is a mate, and the fortress is the only change', () => {
+    const { match, events } = play(upperReady(CORNERED), endTurn(UPPER));
+
+    expect(types(events)).toContain('checkmate');
+    expect(match.over).toEqual({ winner: 'upper', because: 'checkmate' });
+  });
+
+  it('does not mate when the hero stands in a fortress', () => {
+    const { match, events } = play(upperReady(SHELTERED), endTurn(UPPER));
+
+    expect(types(events)).not.toContain('checkmate');
+    expect(match.over).toBeUndefined();
+    // And the turn simply changes hands, as any turn does.
+    expect(match.toPlay).toBe(LOWER);
+
+    // **He IS cornered, and that is the right word**: nowhere to go, and no
+    // threat either. Cornered ends nothing (PRD 4.4, no stalemate here) — it
+    // says out loud what the position is, and the answer is to raze.
+    expect(types(events)).toContain('cornered');
+  });
+
+  it('is not even in check there — nothing reaches the square', () => {
+    /**
+     * ⚠️ **Asked of the position, not of an absent event.** This test used to
+     * say `not.toContain('inCheck')`, which a **refused** action satisfies just
+     * as well: it stayed green with the rule removed (major, review 3.9).
+     *
+     * So it asks `isInCheck` straight out, and asks it twice — once on the
+     * fortress, once on bare ground — because an answer that is the same both
+     * ways proves nothing either.
+     */
+    const sheltered = play(upperReady(SHELTERED), endTurn(UPPER)).match;
+    const bare = play(upperReady(CORNERED), endTurn(UPPER)).match;
+
+    const heroIn = boardInForce(sheltered).heroOf(LOWER) as Unit;
+    expect(isInCheck(heroIn, boardInForce(sheltered))).toBe(false);
+
+    // The very same position without the fortress: he IS in check — which is
+    // why that one ends on a mate.
+    const heroOut = bare.board.heroOf(LOWER) as Unit;
+    expect(isInCheck(heroOut, bare.board)).toBe(true);
+
+    // And the turn that follows begins the ordinary way, saying nothing of a check.
+    const his = play(sheltered, consecrate(LOWER, 'red'));
+    expect(types(his.events)).toEqual(['consecrated', 'drew']);
+  });
+
+  it('mates again the moment the fortress is razed', () => {
+    // The very same position, the ground taken away: `raze` is the answer, and
+    // the mate is not an exception written into the rule.
+    const open = upperReady(SHELTERED);
+    const razed: Match = { ...open, board: open.board.withoutTerrain(sq('a1')) };
+
+    expect(types(play(razed, endTurn(UPPER)).events)).toContain('checkmate');
   });
 });
 

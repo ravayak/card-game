@@ -108,6 +108,7 @@ Le terrain se dit par **ce qu'il fait**, jamais par le nom d'une carte. Plusieur
 | `blocks-lower` | le camp **bas** n'entre pas ; le haut, si |
 | `blocks-upper` | l'inverse |
 | `blocks-sight` | **aucun tir ne traverse** — et celui qui s'y tient n'est atteint que depuis une case voisine |
+| `protects` | **personne n'y est frappé, et qui s'y tient ne frappe rien à côté de lui** *(3.9)*. Une forteresse, et c'est tout ce qu'elle est |
 | `cost-2` | **en sortir** coûte 2 points de déplacement *(voir ci-dessous)* |
 | `range-up-1` | qui s'y tient atteint **une case de plus** |
 | `range-down-1` | une case de moins |
@@ -115,6 +116,29 @@ Le terrain se dit par **ce qu'il fait**, jamais par le nom d'une carte. Plusieur
 **`cost-2` est ce qu'il coûte de QUITTER la case, pas d'y entrer.** On y entre pour le prix normal, et on y reste collé. Une pièce qui a **1** point de déplacement met donc **deux tours** à en sortir : elle met son point de côté le premier tour sans bouger, et part le second.
 
 > **Le moteur ne connaît que le nombre.** `cost-2` n'est pas « un marais » : c'est `moveCost: 2`. « Marais », « boue », « forêt » sont les noms que le [PRD](../PRD.md) donne à certaines combinaisons de ces mots — le moteur n'en sait rien et n'a pas à en savoir. Une « forêt », par exemple, c'est `blocks-sight+cost-2`.
+
+### `protects` — la forteresse, et ce qu'elle échange
+
+**L'abri total contre la passivité totale.** Une seule propriété, parce que les deux moitiés sont **un seul marché** : un terrain qui abriterait sans faire taire serait une tourelle que rien ne répond.
+
+| Ce que ça fait | Comment le moteur le dit |
+|---|---|
+| **aucun coup ne l'atteint**, pas même d'une case voisine | le refus `targetIsProtected` |
+| **aucun sort ne la cible** — ni ennemi, ni ami | `squaresFor` ne propose pas la case ; un clic dessus est un `badChoice` |
+| **la case n'est tenue par personne** — donc ni échec, ni mat, ni sanction | `board.sheltering()`, retiré là où le contrôle d'un camp se rassemble |
+| **qui s'y tient ne tient ni ne frappe les cases qui la touchent** | `controlOf` retire les voisines ; frapper suit, puisqu'une unité frappe là où elle tient |
+
+**Trois conséquences, voulues :**
+
+- un **corps** — un piquier, qui n'atteint que ses voisines — n'y tient rien et n'y frappe rien : **il doit sortir pour se battre** ;
+- un **archer** y tire par-dessus le mur, mais pas sur le pied du mur ;
+- un **héros** n'y frappe rien, parce qu'il ne frappe que ses voisines — **conséquence, pas exception**.
+
+**La CASE reste visable.** Une carte qui rase nomme une **case**, pas une unité — sinon rien ne pourrait répondre à une forteresse. ⚠️ Et un sort **traversant** est à venir, qui ignorera cet abri : il n'a pas encore de mot *(noté le 2026-10-09)*.
+
+**À qui elle est ne s'écrit nulle part.** Une forteresse vide est ouverte aux deux camps ; celui qui y met une unité la conquiert, et elle se referme sur l'autre. C'est **lu** sur l'occupant à chaque fois par `boardInForce`, comme une aura est lue sur sa pièce *(ADR-15)*. Donc la position écrit `blocks-sight+protects`, et jamais le camp.
+
+**Et un héros qui s'y terre n'est jamais mat.** Rien n'atteint la case, donc il n'est pas en échec, donc ni sanction ni mat. **La réponse est de raser le sol sous lui** — l'effet `raze` —, pas une exception écrite dans la règle du mat. Il sera dit **acculé** *(`cornered`)* s'il ne peut aller nulle part, et ça ne termine rien.
 
 ### Un piège posé sur une case — `case:nom@camp`, avec un nom réservé
 
@@ -176,6 +200,7 @@ Un refus est **un nom**, jamais une phrase. La partie ne bouge pas.
 | `squareIsControlled` | le **héros** ne va pas sur une case que l'ennemi tient |
 | `nothingToAttack` | il n'y a rien à frapper là |
 | `heroIsNotATarget` | cette carte ne vise pas un héros |
+| `targetIsProtected` | **elle est dans une forteresse** : aucun coup n'y atteint personne, pas même d'une case voisine. La réponse est de **raser** le sol sous elle |
 | `unitIsInert` | elle vient d'arriver : elle ne marche ni ne frappe ce tour |
 | `unitCannotAct` | elle est empêchée par un effet en cours |
 | `cannotFollow` | cette Escorte ne peut pas suivre là |
@@ -231,6 +256,7 @@ Ce que le moteur **a fait**, une ligne par chose. Il n'abrège pas. Tous portent
 | `cardPlayed` | `card` |
 | `crystalsSpent` | `colors` |
 | `grounded` | `square` — du terrain posé |
+| `razed` | `square` — **le terrain est parti**, tout de suite et pour toujours |
 | `laid` | `square` — un objet posé |
 | `sprung` | `square` — un objet a servi et s'en va |
 | `activationGiven` | `id`, `left` |
@@ -294,7 +320,7 @@ Une carte est un objet JSON à quatre clés, dont deux facultatives :
 | `from?` | `hero`, `self` *(la pièce dont on déclenche le pouvoir)*, ou **le numéro d'un choix déjà fait** |
 | `range?` | à combien de cases de ce point |
 | `sight?` | `false` : ça traverse ce qui est en chemin |
-| `must?` | les conditions que la case doit remplir (5) : `empty` *(personne dessus)* · `uncontrolled` *(l'ennemi ne la tient pas)* · `homeZone` *(dans son camp)* · `awayFromEnemies` *(plus loin de **chaque** ennemi qu'avant)* · `hidesNothing` *(aucun objet dessus)* |
+| `must?` | les conditions que la case doit remplir (6) : `empty` *(personne dessus)* · `uncontrolled` *(l'ennemi ne la tient pas)* · `homeZone` *(dans son camp)* · `awayFromEnemies` *(plus loin de **chaque** ennemi qu'avant)* · `hidesNothing` *(aucun objet dessus)* · `hasGround` *(elle porte du terrain — ce que demande la carte qui rase)* |
 
 **`effects`** — ce que la carte fait, dans l'ordre. Chacun nomme les choix **par leur numéro**, à partir de 0 (11) :
 
@@ -302,6 +328,7 @@ Une carte est un objet JSON à quatre clés, dont deux facultatives :
 |---|---|
 | `summon` | `where` — pose l'unité que la carte imprime |
 | `ground` | `where`, `ground` — pose du terrain |
+| `raze` | `where` — **retire le terrain**, tout de suite. Si un **Mur de force** était posé là, il **révèle ce que le mur cachait** *(acté le 2026-10-09)*, et le modificateur qui devait le faire s'en va avec. À ne pas confondre avec le changement `unground`, qui retire le terrain **à une date**, au balayage |
 | `lay` | `where`, `item` — pose un objet de case |
 | `kill` | `what` |
 | `teleport` | `who` *(`hero` seulement, aujourd'hui)*, `to` |
@@ -320,7 +347,7 @@ Une carte est un objet JSON à quatre clés, dont deux facultatives :
 
 ### Avant de jouer : `problemsWith(cartes, réglages)`
 
-Elle rend **la liste** de tout ce qui ne va pas, jamais la première faute. Chaque problème porte un **nom** (18) : `unknownKey` · `missingKey` · `wrongType` · `unknownWord` · `sameIdTwice` · `badId` · `doesNothing` · `badCost` · `unknownCostColor` · `rangeTooFar` · `reachesNothing` · `cannotMove` · `noSuchChoice` · `nothingToSummon` · `holdsNoTurn` · `wrongKindOfChoice` · `givesNothing` · `mayBeTaken`.
+Elle rend **la liste** de tout ce qui ne va pas, jamais la première faute. Chaque problème porte un **nom** (19) : `unknownKey` · `missingKey` · `wrongType` · `unknownWord` · `sameIdTwice` · `badId` · `doesNothing` · `badCost` · `unknownCostColor` · `rangeTooFar` · `reachesNothing` · `cannotMove` · `noSuchChoice` · `nothingToSummon` · `holdsNoTurn` · `wrongKindOfChoice` · `givesNothing` · `mayBeTaken` · `mayCarryNothing` *(un effet rase, et son choix n'exige pas une case qui porte du terrain)*.
 
 C'est ce que lance `npm run check-cards`.
 
@@ -353,13 +380,13 @@ Pour que ce qu'il **ne** fait pas soit aussi clair que le reste :
 | classes de héros | 6 | `warrior` `mage` `hunter` `thief` `priest` `druid` |
 | objets de case | 1 | `killer` |
 | actions | 10 | §3 |
-| refus | 28 | §4 |
-| événements | 40 | §5 |
+| refus | 29 | §4 |
+| événements | 41 | §5 |
 | moments d'un tour | 3 | `consecrating` `discarding` `free` |
 | raisons d'une fin | 5 | `resignation` `heroDied` `checkmate` `timeout` `noAttack` |
-| effets d'une carte | 11 | §6 |
+| effets d'une carte | 12 | §6 |
 | changements qui durent | 5 | `range` `controlsNothing` `cannotAct` `unground` `freed` |
-| conditions d'une case | 5 | `empty` `uncontrolled` `homeZone` `awayFromEnemies` `hidesNothing` |
-| problèmes d'une carte | 18 | §6 |
+| conditions d'une case | 6 | `empty` `uncontrolled` `homeZone` `awayFromEnemies` `hidesNothing` `hasGround` |
+| problèmes d'une carte | 19 | §6 |
 
 **Chacun de ces nombres est vérifié par un test** — `scripts/engine-reference.test.ts`, qui lit ce tableau-ci et le confronte aux listes du moteur, par le nombre **et** par les valeurs. Ajouter ou retirer un mot fait échouer `npm test`, et celui qui le fait doit venir corriger ce tableau. *(Le test a été écrit le 2026-10-04 : cette phrase promettait jusque-là un test qui n'existait pas.)*

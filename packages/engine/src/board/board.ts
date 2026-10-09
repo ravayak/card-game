@@ -4,7 +4,8 @@
  * It answers three questions the rest of the engine asks constantly — who is
  * here, can this side pass, do shots go through — and they are three questions,
  * not one. A unit is in all three. Terrain that stops everyone is not "here" — it is not a unit
- * yet it blocks both movement and sight. A fortress blocks the enemy only,
+ * yet it blocks both movement and sight. A ravine blocks movement and not
+ * sight. A fortress blocks the enemy only,
  * and lets shots straight through. No answer can be derived from another.
  *
  * The units and the terrain are the single source of truth; the masks are
@@ -198,6 +199,21 @@ type TerrainProperties = {
    * is the most powerful thing in the game, control being the win condition.
    */
   readonly rangeBonus?: number;
+  /**
+   * **Whoever stands here cannot be struck — and strikes nothing beside him.**
+   * A fortress, and the whole of what one is (3.9, PRD 3.1).
+   *
+   * One property and not two, because the two halves are **one trade**: total
+   * shelter against total passivity. A terrain that sheltered without silencing
+   * would be a turret nothing answers.
+   *
+   * **Who it belongs to is not written here.** An empty fortress is open to
+   * both camps; whoever puts a unit in it conquers it, and it closes on the
+   * other. That is read off the occupant every time — `boardInForce` — the way
+   * an aura is read off its piece, never written down (ADR-15, settled
+   * 2026-10-08).
+   */
+  readonly protects?: boolean;
 };
 
 /**
@@ -230,8 +246,8 @@ export type Item = {
 
 /**
  * Terrain is a set of properties, never a card name. `{ blocksMovement:
- * BLOCKS_ENEMIES, blocksSight: false }` *is* the fortress, but the board does
- * not know that (ADR-05, ADR-15).
+ * BLOCKS_EVERYBODY, blocksSight: false }` *is* the ravine — not crossed, and
+ * arrows fly over it — but the board does not know that (ADR-05, ADR-15).
  *
  * Terrain that stops enemies carries the owner that says who the enemies are,
  * and the **type demands it**: a fortress without an owner cannot be written
@@ -318,6 +334,26 @@ export class Board {
   /** Every square carrying an object, with it, in square order. */
   items(): (readonly [Square, Item])[] {
     return [...this.itemsBySquare.entries()].sort(([a], [b]) => a - b);
+  }
+
+  /** Every square carrying terrain, with it, in square order. */
+  terrain(): (readonly [Square, Terrain])[] {
+    return [...this.terrainBySquare.entries()].sort(([a], [b]) => a - b);
+  }
+
+  /**
+   * The squares whose holder cannot be struck — a fortress (3.9).
+   *
+   * **Held by nobody**, which is why `controlOfSide` takes them off: a square
+   * nothing can strike is not threatened, so there is no check and no mate
+   * there. A hero may always walk in, if the ground lets him in.
+   */
+  sheltering(): SquareSet {
+    let set = SquareSet.empty();
+    for (const [square, terrain] of this.terrainBySquare) {
+      if (terrain.protects === true) set = set.with(square);
+    }
+    return set;
   }
 
   /** The squares this camp does not hold any more, whatever reaches them (3.7). */

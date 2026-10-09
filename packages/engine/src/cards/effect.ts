@@ -24,6 +24,20 @@ export const GROUND = 'ground';
  * notation like everything else on the board.
  */
 export const LAY = 'lay';
+/**
+ * **Take the terrain off the chosen square, at once and for good** (3.9) — the
+ * answer to what grows and stays.
+ *
+ * Not `unground`, which is a **change that lasts**: the Force Wall lays its
+ * ground and takes it away itself, at a date, on the sweep. `raze` is an act,
+ * it happens when the card is played, and nothing comes back.
+ *
+ * **The effect is one, and belongs to nobody.** Each class dresses it its own
+ * way — the red Mage burns, the black Druid rots — the way `summon` is called
+ * "grow" by the Druid. The engine knows the act; the name and the price are
+ * the card's business (ADR-05).
+ */
+export const RAZE = 'raze';
 /** Take the chosen unit off the board. */
 export const KILL = 'kill';
 /** Move the hero onto a chosen square without walking the way there. */
@@ -54,7 +68,20 @@ export const HOLD = 'hold';
  */
 export const DISCARD = 'discard';
 
-export const DOES = [SUMMON, GROUND, LAY, KILL, TELEPORT, PUSH, SWAP_PLACES, GIVE_ACTIVATION, FACE, HOLD, DISCARD] as const;
+export const DOES = [
+  SUMMON,
+  GROUND,
+  RAZE,
+  LAY,
+  KILL,
+  TELEPORT,
+  PUSH,
+  SWAP_PLACES,
+  GIVE_ACTIVATION,
+  FACE,
+  HOLD,
+  DISCARD,
+] as const;
 export type Does = (typeof DOES)[number];
 
 /** The hero of the side playing the card — the only unit an effect may name without a choice. */
@@ -63,6 +90,7 @@ export const OWN_HERO = 'hero';
 export type Effect =
   | { readonly does: typeof SUMMON; readonly where: number }
   | { readonly does: typeof GROUND; readonly where: number; readonly ground: Ground }
+  | { readonly does: typeof RAZE; readonly where: number }
   | { readonly does: typeof LAY; readonly where: number; readonly item: ItemKind }
   | { readonly does: typeof KILL; readonly what: number }
   /** Only the hero teleports today — the two cards that do it are his (Clignotement, Retraite). */

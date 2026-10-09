@@ -458,6 +458,7 @@ const CONDITIONS: Readonly<Record<Must, string>> = {
   homeZone: 'in your own camp',
   awayFromEnemies: 'farther from every enemy',
   hidesNothing: 'hiding no object',
+  hasGround: 'carrying terrain',
 };
 
 function asked(target: Target): string {

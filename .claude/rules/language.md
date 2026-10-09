@@ -81,13 +81,22 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | bloque les ennemis | `blocksMovement: BLOCKS_ENEMIES` |
 | forêt | `wood` |
 | marais | `marsh` |
-| **sol muré** *(le terrain qui barre tout le monde)* | `WALLED` *(données d'essai)* |
-| **forteresse** *(le terrain qui barre l'ennemi, pas son camp)* | `FORTRESS` *(données d'essai)* |
+| **ravin** *(on ne le traverse pas, les flèches passent au-dessus — c'est lui qui prouve que barrer le passage et arrêter les projectiles sont deux choses)* | `RAVINE` *(données d'essai)* |
+| **montagne** *(une forêt qui donne en plus une case de portée)* | `MOUNTAIN` *(données d'essai)* |
+| **colline** *(la portée d'une montagne, sans son abri)* | `HILL` *(données d'essai)* |
+| **forteresse** *(3.9 — personne n'y est frappé **ni ciblé par un sort**, et qui s'y tient ne frappe rien à côté de lui. La **case**, elle, reste visable : c'est ce qui permet de la raser. Deux par plateau, posées à l'installation ; **aucune carte n'en construit**)* | la propriété : `Terrain.protects` · dans la notation : `protects` · les cases : `board.sheltering()` · le refus d'un coup : `targetIsProtected` |
+| **un sort traversant** *(à venir, noté le 2026-10-09 : il passe à travers les obstacles et **ignore l'abri d'une forteresse**. Aucune carte ne l'écrit, et il n'a pas encore de mot)* | — |
+| **conquérir un terrain** *(une forteresse vide est ouverte aux deux ; celui qui y met une unité la prend. **À qui elle est ne s'écrit nulle part** : c'est lu sur l'occupant par le plateau en vigueur, comme une aura est lue sur sa pièce)* | `boardInForce` — `in-force.ts` |
+| **raser un terrain** *(l'effet de carte : il retire le terrain d'une case, **tout de suite**. Sur un **Mur de force**, il **révèle ce que le mur cachait** — le mur recouvre, il ne détruit pas, acté le 2026-09-27. À ne pas confondre avec `unground`, le changement qui retire le terrain **à une date**, au balayage)* | l'effet : `raze` — `where` · l'événement : `razed` |
+| **le sol porte du terrain** *(la condition qu'exige une carte qui rase : sans elle, raser une case nue coûterait un cristal pour rien, en silence)* | `hasGround` |
+| **sol muré** *(ce que la carte Mur de force pose : barre tout le monde et arrête les flèches. **Ce n'est pas un terrain du plateau** — retiré de la liste le 2026-10-08)* | `WALLED` *(données d'essai)* |
 
 > ⚠️ **Ces deux-là ont déjà eu quatre noms chacun. Un seul survit.**
 > Pour le terrain qui barre tout le monde : **sol muré**, jamais « case pleine », « mur » ni « terrain infranchissable ».
 > Pour celui qui barre l'ennemi : **forteresse**, jamais « citadelle » ni « **tour** » — *« tour » est déjà pris par `turn`*, et `Docs/cartes-communes.md` a déjà une carte « Tour de guet ».
 > **« Mur de force » reste un nom de carte** (`force-wall`, `Docs/classes.md`), pas un mot du domaine : c'est une carte qui pose un sol muré.
+>
+> ⚠️ **Et « forteresse » ne veut plus dire « barre l'ennemi ».** Depuis le 2026-10-08 c'est `protects` qui la fait : elle barre l'ennemi **par conséquence**, une fois prise, et ça se lit sur son occupant. Un terrain qui barre un camp **sans** `protects` existe toujours — la notation l'écrit `blocks-lower` ou `blocks-upper` — mais ce n'est pas une forteresse, et aucune carte n'en pose.
 
 ### Le contrôle et la victoire
 | Français | Anglais |
@@ -134,6 +143,28 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | prêtre · druide | `priest` · `druid` |
 
 > ⚠️ **Deux « pièges » différents, et il ne faut pas les confondre.** Le **`trap`** est un **objet de case** (§3.1 du PRD) : il est posé sur le plateau, il paralyse, il disparaît. Le **`snare`** est la **carte du Chasseur** : elle tue le premier minion ennemi qui entre sur une case de son camp. Même mot en français, deux notions distinctes — d'où deux identifiants.
+
+> ### ⚠️ Immobiliser n'est pas endormir — **snare** et **mez**
+>
+> **Deux forces différentes, et c'est le CONTRÔLE qui les sépare.** *(Dit par l'utilisateur le 2026-10-08, après avoir dû le répéter : ce n'était écrit nulle part, et c'est la faute de celui qui tient ce glossaire.)*
+>
+> | Le mot | Ce que la pièce ne peut plus faire | Tient-elle encore ses cases ? | Force |
+> |---|---|---|---|
+> | **snare** — *immobiliser* | **marcher**, et rien d'autre | **oui** | le **moins** fort |
+> | **mez** — *endormir* | marcher **et** frapper | **non — elle ne tient plus rien** | le **plus** fort |
+>
+> **C'est le contrôle qui fait la différence de prix.** Une pièce immobilisée ferme toujours ses cases au héros d'en face : elle gêne encore. Une pièce endormie ne ferme plus rien — d'où son emploi pour mater.
+>
+> **Ce que le moteur a, et ce qui manque :**
+>
+> | Ce dont on a besoin | Ce que le moteur en dit |
+> |---|---|
+> | **mez** | `cannotAct` **et** `controlsNothing`, posés ensemble. Les deux existent et sont testés |
+> | **snare** | **rien** : `cannotAct` retire aussi le coup. Il faudra un changement qui ne retire que **le pas** |
+>
+> ⚠️ **« snare » est le mot FRANÇAIS de l'effet, et il ne sera pas son nom dans le code.** `snare` y désigne déjà **la carte du Chasseur** *(la note juste au-dessus)*, et `trap` l'objet de case qui paralyse. Le changement neuf prendra donc un troisième nom — quelque chose comme *« ne peut pas marcher »* —, et il le prendra à l'écriture de la story 3.13.
+>
+> **Les Chaînes de givre sont un mez, et elles le sont déjà.** La carte pose les **deux** changements — `cannotAct` **et** `controlsNothing` — depuis le 2026-10-03, et `Docs/classes.md` le dit : *« sur le héros adverse, c'est une carte de mat »*. C'est la ligne `cannotAct` de ce glossaire qui était restée en retard, et elle est corrigée.
 | blanc · bleu · noir · vert · rouge | `white` · `blue` · `black` · `green` · `red` — **le moteur n'en connaît aucune** : la liste vient des `rules`, et elle n'est pas fermée |
 | inerte *(ne bouge ni n'attaque, mais contrôle toujours)* | `inert` |
 | armure *(des coups à encaisser, jamais des dégâts — `/armor-1` dans la notation, absent = aucune)* | `armor` |
@@ -191,7 +222,7 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | **tout ce qui ne va pas dans une liste de cartes** *(une liste, pas une exception : on veut les corriger tous d'un coup)* | `problemsWith(cards, rules)` — `cards/problems.ts` |
 | **les erreurs du moteur qu'une carte peut atteindre** *(**onze** phrases, sur `spell.ts`, `board.ts`, `target.ts` et `setup.ts` ; **neuf** devancées par le validateur, **deux** déclarées. Chacune est **jouée** par un test, et la source des trois fichiers qui résolvent une carte — `spell.ts`, `target.ts` et `items.ts` — est lue pour qu'une erreur neuve ne passe pas en silence. **Le compte se relit à chaque story** : il disait neuf jusqu'au 2026-10-04, où la relecture de la 3.8.1 a mesuré onze)* | `match/caught-first.test.ts` |
 | un problème de carte *(quelle carte, **un nom**, et la phrase à imprimer — les tests tiennent au nom)* | `CardProblem` — `card` · `is` · `says` |
-| nom d'un problème de carte *(un nom, jamais une phrase — comme un refus)* | `ProblemKind` — `unknownKey` · `missingKey` · `wrongType` · `unknownWord` · `sameIdTwice` · `badId` · `doesNothing` · `badCost` · `unknownCostColor` *(pas `unknownColor`, qui est le refus d'une consécration)* · `rangeTooFar` · `reachesNothing` · `cannotMove` · `noSuchChoice` · `nothingToSummon` · `holdsNoTurn` · `wrongKindOfChoice` · `givesNothing` · `mayBeTaken` *(un effet a besoin d'une case libre, et son choix ne l'exige pas)* · la liste : `PROBLEM_KINDS` |
+| nom d'un problème de carte *(un nom, jamais une phrase — comme un refus)* | `ProblemKind` — `unknownKey` · `missingKey` · `wrongType` · `unknownWord` · `sameIdTwice` · `badId` · `doesNothing` · `badCost` · `unknownCostColor` *(pas `unknownColor`, qui est le refus d'une consécration)* · `rangeTooFar` · `reachesNothing` · `cannotMove` · `noSuchChoice` · `nothingToSummon` · `holdsNoTurn` · `wrongKindOfChoice` · `givesNothing` · `mayBeTaken` *(un effet a besoin d'une case libre, et son choix ne l'exige pas)* · `mayCarryNothing` *(un effet a besoin d'une case qui **porte du terrain** — celui qui rase — et son choix ne l'exige pas. Un nom à lui, pas `mayBeTaken` : qui se tient là et ce qu'est le sol sont deux questions)* · la liste : `PROBLEM_KINDS` |
 | les réglages contre lesquels une carte se juge *(`cards/` ne connaît pas `match/`, donc pas `Rules` — mais un `Rules` satisfait cette forme)* | `CardRules` — `colors` · `crystalCap` *(le prix le plus cher qu'une carte peut porter : le même chiffre, PRD §6.3)* · `maxRange?` |
 
 > ⚠️ **Le mot « mana » n'existe plus.** La ressource s'appelle **cristal** — `crystal`. On ne consacre pas un liquide : un joueur possède un nombre entier de cristaux dont **chacun porte une couleur** (ADR-17). De même, « point de déploiement » disparaît : c'est un **cristal gris**, disponible au seul tour d'installation.
@@ -237,7 +268,7 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | la vitesse d'une unité, auras comprises *(lue sur les valeurs **imprimées** des voisins, jamais sur leurs valeurs effectives — sinon deux auras se nourriraient)* | `effectiveSpeed(unit, board)` |
 | ce qu'un camp gagne au début de son tour *(un par tour, plus ce que ses pièces donnent, borné par le plafond — déduit, jamais rangé)* | `crystalsGained(match, side)` · un par tour : `ONE_A_TURN` |
 | la prise de main où le héros a marché pour la dernière fois *(0 = jamais, `NEVER_MOVED` — un fait daté, comme `lastAttackTurn` ; le Fou du Roi le lit)* | `SideState.heroMovedOn` |
-| ne peut pas agir *(ni marcher ni frapper — mais **contrôle toujours** : les Chaînes de givre ne sont pas une carte de mat)* | le changement : `cannotAct` · la question : `frozen(match, id)` · le refus : `unitCannotAct` |
+| ne peut pas agir *(ni marcher ni frapper — **mais contrôle toujours**, pris seul. C'est **la moitié** d'un mez : les Chaînes de givre posent `controlsNothing` avec, depuis le 2026-10-03, et c'est **bien** une carte de mat)* | le changement : `cannotAct` · la question : `frozen(match, id)` · le refus : `unitCannotAct` |
 | ne contrôle plus rien *(Dissipation — le corps reste, il ne tient plus aucune case)* | `controlsNothing` |
 | le terrain s'en va *(le Mur de force : le seul changement qui laisse une trace, la case perd son terrain au balayage)* | `unground` |
 | le balayage *(ce qui a tenu assez longtemps s'en va — **après** la lecture du mat, jamais avant)* | `modifiersLetGo(match)` — `end-of-turn.ts` |

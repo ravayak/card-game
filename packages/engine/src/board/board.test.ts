@@ -31,16 +31,34 @@ const names = (set: { squares(): number[] }) => set.squares().map(squareName);
 
 const unit = (id: string, side: Side, square: string): Unit => ({ id, side, square: s(square) });
 
-/** The shapes of terrain the common set needs, by their properties alone. */
-const WALLED: Terrain = { blocksMovement: BLOCKS_EVERYBODY, blocksSight: true, moveCost: BARE_MOVE_COST };
-const FORTRESS = (owner: Side): Terrain => ({
-  blocksMovement: BLOCKS_ENEMIES,
-  blocksSight: false,
-  moveCost: BARE_MOVE_COST,
-  owner,
-});
-const MARSH: Terrain = { blocksMovement: BLOCKS_NOBODY, blocksSight: false, moveCost: 2 };
+/**
+ * **The six terrains of the PRD, by their properties alone** — no terrain is
+ * ever a name in the engine (ADR-05). Settled with the user on 2026-10-08.
+ *
+ * | | bars | stops arrows | shelters | gives |
+ * |---|---|---|---|---|
+ * | wood | nobody | **yes** | **yes** | — |
+ * | mountain | nobody | **yes** | **yes** | **+1 of range** |
+ * | fortress | the enemy *(once taken)* | **yes** | **yes** | **no blow lands, none is struck** |
+ * | ravine | everybody | no | nobody stands there | — |
+ * | marsh | nobody | no | no | costs 2 to leave |
+ * | hill | nobody | no | no | +1 of range |
+ */
 const WOOD: Terrain = { blocksMovement: BLOCKS_NOBODY, blocksSight: true, moveCost: 2 };
+const MOUNTAIN: Terrain = { blocksMovement: BLOCKS_NOBODY, blocksSight: true, moveCost: BARE_MOVE_COST, rangeBonus: 1 };
+const MARSH: Terrain = { blocksMovement: BLOCKS_NOBODY, blocksSight: false, moveCost: 2 };
+const HILL: Terrain = { blocksMovement: BLOCKS_NOBODY, blocksSight: false, moveCost: BARE_MOVE_COST, rangeBonus: 1 };
+/** **Not crossed, and arrows fly over it** — the whole point of the two properties being separate. */
+const RAVINE: Terrain = { blocksMovement: BLOCKS_EVERYBODY, blocksSight: false, moveCost: BARE_MOVE_COST };
+/**
+ * **An empty fortress bars nobody**: it has to be enterable to be taken. Who it
+ * belongs to is read off its occupant, by `boardInForce` — never written here.
+ */
+const FORTRESS: Terrain = { blocksMovement: BLOCKS_NOBODY, blocksSight: true, moveCost: BARE_MOVE_COST, protects: true };
+/** A fortress already taken, as the board in force writes it. */
+const TAKEN = (owner: Side): Terrain => ({ ...FORTRESS, blocksMovement: BLOCKS_ENEMIES, owner });
+/** Walled ground: what the Force Wall lays, and no terrain of the board (3.9). */
+const WALLED: Terrain = { blocksMovement: BLOCKS_EVERYBODY, blocksSight: true, moveCost: BARE_MOVE_COST };
 
 describe('sides', () => {
   it('has two, facing each other', () => {
@@ -131,8 +149,8 @@ describe('the three masks, each derived on its own', () => {
     });
 
     it('stops only the side facing the owner', () => {
-      expect(barredSides(FORTRESS(LOWER))).toEqual([UPPER]);
-      expect(barredSides(FORTRESS(UPPER))).toEqual([LOWER]);
+      expect(barredSides(TAKEN(LOWER))).toEqual([UPPER]);
+      expect(barredSides(TAKEN(UPPER))).toEqual([LOWER]);
     });
 
     it('answers for every way terrain can block, and never invents a camp', () => {
@@ -159,7 +177,7 @@ describe('the three masks, each derived on its own', () => {
     });
 
     it('gives the two sides different masks as soon as a fortress is there', () => {
-      const barred = movementMasks(SquareSet.empty(), [[s('f4'), FORTRESS(LOWER)]]);
+      const barred = movementMasks(SquareSet.empty(), [[s('f4'), TAKEN(LOWER)]]);
       expect(names(barred[LOWER])).toEqual([]);
       expect(names(barred[UPPER])).toEqual(['f4']);
     });
@@ -179,9 +197,10 @@ describe('the three masks, each derived on its own', () => {
       const stopped = sightMask(SquareSet.empty(), [
         [s('c5'), WOOD],
         [s('e4'), WALLED],
-        [s('f4'), FORTRESS(LOWER)],
+        [s('f4'), RAVINE],
         [s('c3'), MARSH],
       ]);
+      // A ravine and a marsh stop no arrow; walled ground and a wood do.
       expect(names(stopped)).toEqual(['e4', 'c5']); // board order: e4 is 28, c5 is 34
     });
   });
@@ -191,7 +210,7 @@ describe('the three masks, each derived on its own', () => {
       const ground = coverMask([
         [s('c5'), WOOD],
         [s('e4'), WALLED],
-        [s('f4'), FORTRESS(LOWER)],
+        [s('f4'), RAVINE],
         [s('c3'), MARSH],
       ]);
       expect(names(ground)).toEqual(['e4', 'c5']);
@@ -258,18 +277,94 @@ describe('an empty board', () => {
   });
 });
 
+/**
+ * **The six terrains of the PRD, each played on a real board** (3.9).
+ *
+ * Not deduced from the table above: the table says what we decided, these say
+ * what the board does.
+ */
+describe('the six terrains, one by one', () => {
+  const on = (terrain: Terrain) => Board.empty().withTerrain(s('d4'), terrain);
+
+  it('a wood: nobody is barred, arrows stop, whoever stands there is sheltered', () => {
+    const board = on(WOOD);
+    for (const side of SIDES) expect(board.blocksMovement(side).has(s('d4'))).toBe(false);
+    expect(board.blocksSight().has(s('d4'))).toBe(true);
+    expect(board.cover().has(s('d4'))).toBe(true);
+    expect(board.moveCost(s('d4'))).toBe(2);
+  });
+
+  it('a mountain: a wood, and one square more of range', () => {
+    const board = on(MOUNTAIN);
+    expect(board.blocksSight().has(s('d4'))).toBe(true);
+    expect(board.cover().has(s('d4'))).toBe(true);
+    expect(board.terrainAt(s('d4'))?.rangeBonus).toBe(1);
+    // And it costs no more to leave than bare ground — that is the wood's part.
+    expect(board.moveCost(s('d4'))).toBe(BARE_MOVE_COST);
+  });
+
+  it('a hill: the range of a mountain, and none of its shelter', () => {
+    const board = on(HILL);
+    expect(board.terrainAt(s('d4'))?.rangeBonus).toBe(1);
+    expect(board.blocksSight().has(s('d4'))).toBe(false);
+    expect(board.cover().has(s('d4'))).toBe(false);
+  });
+
+  it('a ravine: nobody crosses it, and arrows fly over', () => {
+    const board = on(RAVINE);
+    for (const side of SIDES) expect(board.blocksMovement(side).has(s('d4'))).toBe(true);
+    expect(board.blocksSight().has(s('d4'))).toBe(false);
+    expect(board.cover().has(s('d4'))).toBe(false);
+  });
+
+  it('a marsh: it costs two to LEAVE, and nothing else', () => {
+    const board = on(MARSH);
+    expect(board.moveCost(s('d4'))).toBe(2);
+    for (const side of SIDES) expect(board.blocksMovement(side).has(s('d4'))).toBe(false);
+    expect(board.blocksSight().has(s('d4'))).toBe(false);
+    expect(board.cover().has(s('d4'))).toBe(false);
+  });
+
+  it('a fortress, empty: open to both camps, and already a shelter', () => {
+    const board = on(FORTRESS);
+    // It has to be enterable to be taken (settled 2026-10-08).
+    for (const side of SIDES) expect(board.blocksMovement(side).has(s('d4'))).toBe(false);
+    expect(board.blocksSight().has(s('d4'))).toBe(true);
+    expect(board.cover().has(s('d4'))).toBe(true);
+    expect(board.terrainAt(s('d4'))?.protects).toBe(true);
+  });
+
+  it('a fortress, taken: closed on the other camp, open to its own', () => {
+    const mine = on(TAKEN(LOWER));
+    expect(mine.blocksMovement(LOWER).has(s('d4'))).toBe(false);
+    expect(mine.blocksMovement(UPPER).has(s('d4'))).toBe(true);
+    expect(mine.terrainAt(s('d4'))?.protects).toBe(true);
+  });
+
+  it('the mountain and the hill differ by one property, and that is the point', () => {
+    // Both give range; only the mountain stops an arrow. Written side by side
+    // because the story asked whether the two were the same thing (they are not).
+    expect(MOUNTAIN.rangeBonus).toBe(HILL.rangeBonus);
+    expect(MOUNTAIN.blocksSight).toBe(true);
+    expect(HILL.blocksSight).toBe(false);
+  });
+});
+
 describe('the three masks are three different questions', () => {
   // One of each, side by side, so the three answers can be compared directly.
   const board = Board.empty()
     .withUnit(unit('pikeman', LOWER, 'd4'))
     .withTerrain(s('e4'), WALLED)
-    .withTerrain(s('f4'), FORTRESS(LOWER));
+    .withTerrain(s('f4'), TAKEN(LOWER))
+    .withTerrain(s('g4'), RAVINE);
 
   it('gives three different grids', () => {
     expect(names(board.occupied())).toEqual(['d4']);
-    expect(names(board.blocksMovement(LOWER))).toEqual(['d4', 'e4']);
-    expect(names(board.blocksMovement(UPPER))).toEqual(['d4', 'e4', 'f4']);
-    expect(names(board.blocksSight())).toEqual(['d4', 'e4']);
+    expect(names(board.blocksMovement(LOWER))).toEqual(['d4', 'e4', 'g4']);
+    expect(names(board.blocksMovement(UPPER))).toEqual(['d4', 'e4', 'f4', 'g4']);
+    // `g4` bars everybody and stops no arrow: that is the ravine, and it is why
+    // the two properties are separate (3.9).
+    expect(names(board.blocksSight())).toEqual(['d4', 'e4', 'f4']);
   });
 
   it('never mistakes terrain for a unit', () => {
@@ -285,12 +380,23 @@ describe('the three masks are three different questions', () => {
       expect(board.blocksMovement(UPPER).has(s('f4'))).toBe(true);
     });
 
-    it('lets shots straight through — it is a grating', () => {
-      expect(board.blocksSight().has(s('f4'))).toBe(false);
+    it('stops arrows and shelters whoever holds it', () => {
+      // It was written as a grating until 3.9, and the PRD said the opposite:
+      // "a mountain: whoever stands on it is not reachable at range; a fortress
+      // too" (PRD 3.1).
+      expect(board.blocksSight().has(s('f4'))).toBe(true);
+      expect(board.cover().has(s('f4'))).toBe(true);
+    });
+
+    it('is the ravine that lets shots through, not the fortress', () => {
+      expect(board.blocksSight().has(s('g4'))).toBe(false);
+      expect(board.cover().has(s('g4'))).toBe(false);
+      // And nobody walks into it, from either camp.
+      for (const side of SIDES) expect(board.blocksMovement(side).has(s('g4'))).toBe(true);
     });
 
     it('changes sides with its owner', () => {
-      const theirs = Board.empty().withTerrain(s('f4'), FORTRESS(UPPER));
+      const theirs = Board.empty().withTerrain(s('f4'), TAKEN(UPPER));
       expect(theirs.blocksMovement(LOWER).has(s('f4'))).toBe(true);
       expect(theirs.blocksMovement(UPPER).has(s('f4'))).toBe(false);
     });
@@ -378,7 +484,7 @@ describe('one square, one terrain', () => {
   });
 
   it('replaces a fortress with the enemy one, and the masks swap sides', () => {
-    const board = Board.empty().withTerrain(s('f4'), FORTRESS(LOWER)).withTerrain(s('f4'), FORTRESS(UPPER));
+    const board = Board.empty().withTerrain(s('f4'), TAKEN(LOWER)).withTerrain(s('f4'), TAKEN(UPPER));
 
     expect(board.blocksMovement(LOWER).has(s('f4'))).toBe(true);
     expect(board.blocksMovement(UPPER).has(s('f4'))).toBe(false);
@@ -395,7 +501,7 @@ describe('nobody stands where the ground bars them', () => {
   });
 
   it('refuses to put a unit inside the enemy fortress, and lets the owner stand in its own', () => {
-    const board = Board.empty().withTerrain(s('f4'), FORTRESS(LOWER));
+    const board = Board.empty().withTerrain(s('f4'), TAKEN(LOWER));
 
     expect(() => board.withUnit(unit('intruder', UPPER, 'f4'))).toThrow(/bars upper/);
     expect(board.withUnit(unit('holder', LOWER, 'f4')).unitAt(s('f4'))?.id).toBe('holder');
@@ -412,14 +518,14 @@ describe('nobody stands where the ground bars them', () => {
     const board = Board.empty().withUnit(unit('buried', LOWER, 'd4'));
 
     expect(() => board.withTerrain(s('d4'), WALLED)).toThrow(/holds unit buried/);
-    expect(() => board.withTerrain(s('d4'), FORTRESS(UPPER))).toThrow(/bars lower/);
+    expect(() => board.withTerrain(s('d4'), TAKEN(UPPER))).toThrow(/bars lower/);
   });
 
   it('lays harmless ground under a standing unit, and its own fortress too', () => {
     const board = Board.empty().withUnit(unit('wader', LOWER, 'd4'));
 
     expect(board.withTerrain(s('d4'), MARSH).moveCost(s('d4'))).toBe(2);
-    expect(board.withTerrain(s('d4'), FORTRESS(LOWER)).unitAt(s('d4'))?.id).toBe('wader');
+    expect(board.withTerrain(s('d4'), TAKEN(LOWER)).unitAt(s('d4'))?.id).toBe('wader');
   });
 
   it('stops a move onto a square the ground bars', () => {
@@ -594,7 +700,7 @@ describe('the masks always agree with what stands on the board', () => {
       () => (board = board.withTerrain(s('d4'), WALLED)),
       () => (board = board.moveUnit(s('a1'), s('b2'))),
       () => (board = board.withUnit(unit('u3', LOWER, 'a1'))),
-      () => (board = board.withTerrain(s('e5'), FORTRESS(UPPER))),
+      () => (board = board.withTerrain(s('e5'), TAKEN(UPPER))),
       () => (board = board.withoutUnit(s('h8'))),
       () => (board = board.withoutTerrain(s('d4'))),
       () => (board = board.moveUnit(s('b2'), s('c3'))),

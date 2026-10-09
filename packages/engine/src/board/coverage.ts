@@ -86,7 +86,8 @@ export function needsFacing(shape: Shape): boolean {
  *
  * A ray stops at the first square that **blocks sight**, and that square is
  * covered: one shoots *at* the obstacle, not *through* it. It never stops on
- * `blocksMovement` — a fortress is a grating, arrows go through.
+ * `blocksMovement` — **a ravine is not crossed and arrows fly over it**. The
+ * two properties are separate, and this is what the separation buys (3.9).
  *
  * One exception, and it is the whole point of cover: ground that stops a ray —
  * a wood — **hides whoever stands on it** (PRD 3.1, settled 2026-09-22). The

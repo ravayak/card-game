@@ -33,7 +33,7 @@ const BOLT: Card = {
 };
 
 describe('the names a problem can have', () => {
-  it('are these eighteen, and no others', () => {
+  it('are these nineteen, and no others', () => {
     // Written in clear: a name lost from the list turns this red.
     expect([...PROBLEM_KINDS]).toEqual([
       'unknownKey',
@@ -54,6 +54,7 @@ describe('the names a problem can have', () => {
       'wrongKindOfChoice',
       'givesNothing',
       'mayBeTaken',
+      'mayCarryNothing',
     ]);
   });
 });
@@ -274,6 +275,44 @@ describe('the spell a card carries', () => {
     expect(says1({ does: 'summon', where: 0 }, empty)).toEqual([]);
     expect(says1({ does: 'teleport', who: 'hero', to: 0 }, empty)).toEqual([]);
     expect(says1({ does: 'ground', where: 0, ground: { rangeBonus: 2 } })).toEqual([]);
+  });
+
+  it('refuses razing a square that may carry nothing', () => {
+    /**
+     * Razing bare ground would cost a crystal and do nothing, in silence. So
+     * the card has to ask for a square that **carries terrain** (3.9), the way
+     * the card that lays a snare has to ask for one hiding no object.
+     */
+    const razes = (choice: unknown) =>
+      says({ id: 'careless', cost: { generic: 1 }, spell: { choices: [choice], effects: [{ does: 'raze', where: 0 }] } });
+
+    expect(razes({ what: 'square' })).toEqual([
+      'its `where` needs a choice that asks for a square carrying terrain',
+    ]);
+    // Asking for an empty square is not the same question at all.
+    expect(razes({ what: 'square', must: ['empty'] })).toEqual([
+      'its `where` needs a choice that asks for a square carrying terrain',
+    ]);
+    // A unit is not a square, and it carries no ground either: both are said.
+    expect(razes({ what: 'unit', whose: 'enemy' })).toEqual([
+      'its `where` needs a choice that aims at a square',
+      'its `where` needs a choice that asks for a square carrying terrain',
+    ]);
+    // And asked for ground, it is right.
+    expect(razes({ what: 'square', must: ['hasGround'] })).toEqual([]);
+  });
+
+  it('refuses a raze that names no choice, or a key it has no business with', () => {
+    const raze = (effect: unknown) =>
+      says({
+        id: 'careless',
+        cost: { generic: 1 },
+        spell: { choices: [{ what: 'square', must: ['hasGround'] }], effects: [effect] },
+      });
+
+    expect(raze({ does: 'raze' })).toEqual(['its `where` is the number of a choice']);
+    expect(raze({ does: 'raze', where: 3 })).toEqual(['it names choice 3, and there is none']);
+    expect(raze({ does: 'raze', where: 0, ground: {} })).toEqual(['no such key: ground']);
   });
 
   it('refuses a ground whose values are not what a ground is made of', () => {

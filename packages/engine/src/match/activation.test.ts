@@ -533,6 +533,101 @@ describe('striking', () => {
     expect(refusal(play(board, attack(LOWER, 'c3', 'c2')).events)).toBe('nothingToAttack');
   });
 
+  /**
+   * **A fortress: no blow lands on its holder, and he lands none beside him**
+   * (3.9, settled 2026-10-08). Total shelter against total passivity.
+   */
+  describe('a fortress', () => {
+    const FORTRESS = 'c4:blocks-sight+protects';
+
+    it('refuses every blow against whoever stands in it, even from beside it', () => {
+      // `pike` reaches its four neighbours, and c3 touches c4.
+      const board = ready(`${FORTRESS} c4:orc@upper/cross:1 c3:pike@lower/cross:1`);
+
+      expect(refusal(play(board, attack(LOWER, 'c3', 'c4')).events)).toBe('targetIsProtected');
+    });
+
+    it('refuses the blow of whoever stands in it against anything beside it', () => {
+      // The same two pieces, the other way round: it is the sheltered one that
+      // strikes now, and it must step out of the walls to fight.
+      const board = ready(`${FORTRESS} c4:pike@lower/cross:1 c3:orc@upper/cross:1`);
+
+      expect(refusal(play(board, attack(LOWER, 'c4', 'c3')).events)).toBe('outOfReach');
+    });
+
+    it('lets a shooter in it strike beyond the wall, and not at its foot', () => {
+      // A ray of 3 north from c4: c5 touches the fortress, c6 does not. c5 is
+      // left EMPTY on purpose — a body there would stop the ray on itself, and
+      // the test would prove the fortress rule where the ordinary rule applies.
+      const board = ready(`${FORTRESS} c4:bow@lower/ray:3:n c6:ogre@upper`);
+
+      expect(types(play(board, attack(LOWER, 'c4', 'c6')).events)).toContain('killed');
+    });
+
+    it('refuses the shooter the square at the foot of its wall', () => {
+      // The same shooter, the enemy one square away instead of two.
+      const board = ready(`${FORTRESS} c4:bow@lower/ray:3:n c5:orc@upper`);
+
+      expect(refusal(play(board, attack(LOWER, 'c4', 'c5')).events)).toBe('outOfReach');
+      // And on bare ground the very same blow lands: the wall is the reason.
+      const bare = ready('c4:bow@lower/ray:3:n c5:orc@upper');
+      expect(types(play(bare, attack(LOWER, 'c4', 'c5')).events)).toContain('killed');
+    });
+
+    it('refuses the HERO any blow from inside, and that is a consequence', () => {
+      /**
+       * The hero's reach **is** his neighbours, whatever is printed on him
+       * (`activation.ts`: "The hero carries no reach"). So from a fortress he
+       * strikes nothing at all — not by a clause written for him, but because
+       * the one rule takes the squares that touch him away (3.9).
+       *
+       * The day a class gives him a range (story 3.13), the same sentence will
+       * let him shoot over the wall. Nothing here has to change.
+       */
+      // The lower hero stands on e1; the fortress is written under him.
+      const his = ready('e1:blocks-sight+protects d1:orc@upper');
+
+      expect(refusal(play(his, attack(LOWER, 'e1', 'd1')).events)).toBe('outOfReach');
+
+      // Off the walls, the very same blow lands.
+      expect(types(play(ready('d1:orc@upper'), attack(LOWER, 'e1', 'd1')).events)).toContain('killed');
+    });
+
+    /**
+     * **Hero against hero, the case the 3.9 review found untested.**
+     *
+     * Only a hero may strike a hero (`heroIsNotATarget`), so this is the only
+     * blow that can ever reach one — and a fortress closes it, in both
+     * directions. The two heroes of `ready` stand on e1 and e8, so the match
+     * is built by hand to put them side by side.
+     */
+    it('closes the duel of the heroes, in both directions', () => {
+      const side = (position: string): Match => {
+        const made = newMatch(parsePosition(position), RULES, DECKS, LOWER);
+        return play(made.match, consecrate(LOWER, 'red')).match;
+      };
+      const SHELTERED = 'd4:blocks-sight+protects d4:king@lower/move-1/hero d5:queen@upper/move-1/hero';
+      const BARE = 'd4:king@lower/move-1/hero d5:queen@upper/move-1/hero';
+
+      // The lower hero is in the fortress: he strikes nothing beside him.
+      expect(refusal(play(side(SHELTERED), attack(LOWER, 'd4', 'd5')).events)).toBe('outOfReach');
+      // And he is struck by nobody — the upper hero's blow is refused too.
+      const theirs = play(play(side(SHELTERED), endTurn(LOWER)).match, consecrate(UPPER, 'red')).match;
+      expect(refusal(play(theirs, attack(UPPER, 'd5', 'd4')).events)).toBe('targetIsProtected');
+
+      // On bare ground, the very same duel kills — and ends the match.
+      const duel = play(side(BARE), attack(LOWER, 'd4', 'd5'));
+      expect(types(duel.events)).toContain('killed');
+      expect(duel.match.over).toEqual({ winner: LOWER, because: 'heroDied' });
+    });
+
+    it('strikes normally from bare ground — the refusal is the fortress, not the piece', () => {
+      const board = ready('c4:pike@lower/cross:1 c3:orc@upper/cross:1');
+
+      expect(types(play(board, attack(LOWER, 'c4', 'c3')).events)).toContain('killed');
+    });
+  });
+
   it('is refused to a minion aiming at the hero — a minion puts him in check, no more', () => {
     // The pike on e7 has the upper hero on e8 in its cross.
     const { match, events } = play(ready('e7:pike@lower/cross:1'), attack(LOWER, 'e7', 'e8'));

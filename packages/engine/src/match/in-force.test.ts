@@ -8,7 +8,7 @@
  * empty, which each of these tests says out loud.
  */
 import { describe, expect, it } from 'vitest';
-import { LOWER, UPPER, type Unit, controlOf, parsePosition, reachableFrom, squareFromName, squareName } from '../board';
+import { LOWER, SIDES, UPPER, type Unit, controlOf, parsePosition, reachableFrom, squareFromName, squareName } from '../board';
 import { type Card, GENERIC } from '../cards';
 import { type Action } from './action';
 import { ONE_A_TURN, boardInForce, crystalsGained, effectiveSpeed } from './in-force';
@@ -530,6 +530,75 @@ describe('the Scout — it must post itself to hold anything (3.3)', () => {
     expect(types(summoned.events)).toEqual(['cardPlayed', 'crystalsSpent', 'summoned']);
     expect(summoned.match.sides.lower.inert).toEqual(['scout-1']);
     expect(holds(summoned.match, 'd2')).toEqual(['c2', 'd1', 'd3', 'e2']);
+  });
+});
+
+/**
+ * **A fortress belongs to whoever stands in it** (3.9, settled 2026-10-08).
+ *
+ * Nothing is written on the square: the camp is read off the occupant every
+ * time the board in force is built, the way an aura is read off its piece. So
+ * walking in, dying, being pushed out — none of them needs any bookkeeping.
+ */
+describe('a fortress, and who it belongs to', () => {
+  const EMPTY_FORTRESS = 'c4:blocks-sight+protects';
+
+  it('bars nobody while it is empty — it has to be enterable to be taken', () => {
+    const open = match(`${EMPTY_FORTRESS} d4:king@lower/move-1/hero d8:queen@upper/move-1/hero`);
+    const board = boardInForce(open);
+
+    for (const side of SIDES) expect(board.blocksMovement(side).has(s('c4'))).toBe(false);
+    expect(board.terrainAt(s('c4'))?.blocksMovement).toBe('nobody');
+  });
+
+  it('closes on the other camp as soon as a unit stands in it', () => {
+    const held = match(`${EMPTY_FORTRESS} c4:orc@lower/cross:1 d4:king@lower/move-1/hero d8:queen@upper/move-1/hero`);
+    // Read on the GROUND, not on `blocksMovement`, which folds the bodies in:
+    // the orc closes its own square for both camps just by standing there.
+    const ground = boardInForce(held).terrainAt(s('c4'));
+
+    expect(ground?.blocksMovement).toBe('enemies');
+    expect(ground).toMatchObject({ owner: LOWER });
+    // The printed board says nothing of the sort: it is read, not written.
+    expect(held.board.terrainAt(s('c4'))?.blocksMovement).toBe('nobody');
+    expect(held.board.terrainAt(s('c4'))).not.toHaveProperty('owner');
+  });
+
+  it('changes hands with its occupant, and opens again when it empties', () => {
+    const theirs = match(`${EMPTY_FORTRESS} c4:orc@upper/cross:1 d4:king@lower/move-1/hero d8:queen@upper/move-1/hero`);
+    expect(boardInForce(theirs).terrainAt(s('c4'))).toMatchObject({ blocksMovement: 'enemies', owner: UPPER });
+
+    // Take the occupant away and nothing is left over: no owner was stored.
+    const emptied: Match = { ...theirs, board: theirs.board.withoutUnit(s('c4')) };
+    const ground = boardInForce(emptied).terrainAt(s('c4'));
+    expect(ground?.blocksMovement).toBe('nobody');
+    expect(ground).not.toHaveProperty('owner');
+    for (const side of SIDES) expect(boardInForce(emptied).blocksMovement(side).has(s('c4'))).toBe(false);
+  });
+
+  it('holds nothing that touches it — a body in a fortress must step out to fight', () => {
+    // `orc` reaches its four neighbours and nothing else, so inside a fortress
+    // it holds NOTHING: that is "a melee unit must leave the walls" (3.9).
+    const inside = match(`${EMPTY_FORTRESS} c4:orc@lower/cross:1 d4:king@lower/move-1/hero d8:queen@upper/move-1/hero`);
+    const outside = match(`c4:orc@lower/cross:1 d4:king@lower/move-1/hero d8:queen@upper/move-1/hero`);
+    const board = boardInForce(inside);
+    const bare = boardInForce(outside);
+
+    expect(controlOf(board.unitOf('orc') as never, board).isEmpty()).toBe(true);
+    // The same piece on bare ground holds its four neighbours.
+    expect(controlOf(bare.unitOf('orc') as never, bare).isEmpty()).toBe(false);
+  });
+
+  it('lets a shooter hold — and strike — what lies beyond the wall', () => {
+    // A ray of 3 north from c4 would be c5 c6 c7; c5 touches the fortress and
+    // falls away, the other two stay. That is "the archer shoots over the wall".
+    const inside = match(`${EMPTY_FORTRESS} c4:bow@lower/ray:3:n d4:king@lower/move-1/hero d8:queen@upper/move-1/hero`);
+    const board = boardInForce(inside);
+    const held = controlOf(board.unitOf('bow') as never, board);
+
+    expect(held.has(s('c5'))).toBe(false);
+    expect(held.has(s('c6'))).toBe(true);
+    expect(held.has(s('c7'))).toBe(true);
   });
 });
 

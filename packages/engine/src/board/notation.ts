@@ -57,6 +57,8 @@ const BLOCKS_UPPER = 'blocks-upper';
 /** Terrain a ray does not cross. */
 const BLOCKS_SIGHT = 'blocks-sight';
 /** What a square costs to LEAVE, written `cost-2` — the mud holds (PRD 3.1). */
+/** Terrain whose occupant cannot be struck, and strikes nothing beside him. */
+const PROTECTS = 'protects';
 const COST = 'cost';
 /**
  * What a square adds to the range of whoever stands on it — a hill, a marsh.
@@ -136,6 +138,7 @@ const VOCABULARY =
     BLOCKS_LOWER,
     BLOCKS_UPPER,
     BLOCKS_SIGHT,
+    PROTECTS,
     `${COST}${COST_SEPARATOR}<n>`,
     `${RANGE_UP}${COST_SEPARATOR}<n>`,
     `${RANGE_DOWN}${COST_SEPARATOR}<n>`,
@@ -145,6 +148,7 @@ const VOCABULARY =
 /** The four things a placement can say about a square, each of them once. */
 const MOVEMENT_TRAIT = 'who is stopped';
 const SIGHT_TRAIT = BLOCKS_SIGHT;
+const PROTECTS_TRAIT = PROTECTS;
 const COST_TRAIT = 'the cost';
 const RANGE_TRAIT = 'the range it gives';
 
@@ -457,6 +461,7 @@ function terrainOf(what: string, placement: string): Terrain {
   let barred: Side | undefined;
   let stopsEverybody = false;
   let blocksSight = false;
+  let protects = false;
   let moveCost = BARE_MOVE_COST;
   let rangeBonus: number | undefined;
   const said = new Set<string>();
@@ -478,6 +483,12 @@ function terrainOf(what: string, placement: string): Terrain {
     if (word === BLOCKS_SIGHT) {
       sayOnce(SIGHT_TRAIT);
       blocksSight = true;
+      continue;
+    }
+
+    if (word === PROTECTS) {
+      sayOnce(PROTECTS_TRAIT);
+      protects = true;
       continue;
     }
 
@@ -503,7 +514,10 @@ function terrainOf(what: string, placement: string): Terrain {
     else barred = stopped;
   }
 
-  const gives = rangeBonus === undefined ? {} : { rangeBonus };
+  const gives = {
+    ...(rangeBonus === undefined ? {} : { rangeBonus }),
+    ...(protects ? { protects } : {}),
+  };
 
   if (stopsEverybody) return { blocksMovement: BLOCKS_EVERYBODY, blocksSight, moveCost, ...gives };
   if (barred !== undefined) {
@@ -549,6 +563,7 @@ function wordsOf(terrain: Terrain): string {
   else if (terrain.blocksMovement === BLOCKS_ENEMIES) words.push(BARRED_WORD[opposing(terrain.owner)]);
 
   if (terrain.blocksSight) words.push(BLOCKS_SIGHT);
+  if (terrain.protects === true) words.push(PROTECTS);
   if (terrain.moveCost !== BARE_MOVE_COST) words.push(`${COST}${COST_SEPARATOR}${terrain.moveCost}`);
   // A zero bonus is left out, so that what comes back out can be read back in.
   if (terrain.rangeBonus !== undefined && terrain.rangeBonus !== 0) {
