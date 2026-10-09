@@ -92,7 +92,10 @@ describe('the three masks of a position given on the command line', () => {
     expect(marked(draw('movement', [UPPER, POSITION]))).toEqual(['d4', 'e4', 'e6', 'f4']);
   });
 
-  it('stops rays on what blocks sight, but not on the fortress', () => {
+  it('stops rays on what blocks sight, and not on f4, which only bars a camp', () => {
+    // ⚠️ **`f4:blocks-upper` is NOT a fortress** (3.9): one stops arrows and
+    // shelters its holder. This ground bars the upper camp and nothing else —
+    // which is why it is absent from the sight grid.
     expect(marked(draw('sight', [POSITION]))).toEqual(['c5', 'd4', 'e4', 'e6']);
   });
 

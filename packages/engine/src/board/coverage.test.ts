@@ -384,7 +384,9 @@ describe('the escape squares a hero has, position by position', () => {
     for (const behind of ['h4', 'h5', 'h6']) expect(held.has(s(behind)), behind).toBe(false);
   });
 
-  it('shoots straight through a fortress, which stops feet and not arrows', () => {
+  it('shoots straight through ground that bars a camp and stops no arrow', () => {
+    // ⚠️ **Not a fortress** (3.9): one stops arrows too. This ground only bars
+    // feet, and that is what the test is about.
     const held = heldAgainst('h5:hero@upper h2:archer@lower h3:blocks-upper', 'h5', [
       ['h2', { shape: RAY, range: 4, facing: 'n' }],
     ]);

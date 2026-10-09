@@ -342,11 +342,22 @@ describe('the six terrains, one by one', () => {
   });
 
   it('the mountain and the hill differ by one property, and that is the point', () => {
-    // Both give range; only the mountain stops an arrow. Written side by side
-    // because the story asked whether the two were the same thing (they are not).
-    expect(MOUNTAIN.rangeBonus).toBe(HILL.rangeBonus);
-    expect(MOUNTAIN.blocksSight).toBe(true);
-    expect(HILL.blocksSight).toBe(false);
+    /**
+     * The story asked whether the two were the same thing. They are not, and
+     * **it is the board that says so**: this test used to compare the two
+     * constants to each other and never call the engine at all — it would have
+     * passed with an engine that did nothing (minor, second review of 3.9).
+     */
+    const mountain = on(MOUNTAIN);
+    const hill = on(HILL);
+
+    // The same gift: one square more of range for whoever stands there.
+    expect(mountain.terrainAt(s('d4'))?.rangeBonus).toBe(hill.terrainAt(s('d4'))?.rangeBonus);
+    // One difference, and only one: the mountain shelters, the hill does not.
+    expect(mountain.cover().has(s('d4'))).toBe(true);
+    expect(hill.cover().has(s('d4'))).toBe(false);
+    expect(mountain.blocksSight().has(s('d4'))).toBe(true);
+    expect(hill.blocksSight().has(s('d4'))).toBe(false);
   });
 });
 

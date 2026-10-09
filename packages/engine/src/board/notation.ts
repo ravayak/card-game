@@ -56,9 +56,13 @@ const BLOCKS_LOWER = 'blocks-lower';
 const BLOCKS_UPPER = 'blocks-upper';
 /** Terrain a ray does not cross. */
 const BLOCKS_SIGHT = 'blocks-sight';
-/** What a square costs to LEAVE, written `cost-2` — the mud holds (PRD 3.1). */
-/** Terrain whose occupant cannot be struck, and strikes nothing beside him. */
+/**
+ * Terrain whose occupant cannot be struck and strikes nothing beside him — a
+ * fortress (3.9). Who it belongs to is never written: it is read off whoever
+ * stands in it.
+ */
 const PROTECTS = 'protects';
+/** What a square costs to LEAVE, written `cost-2` — the mud holds (PRD 3.1). */
 const COST = 'cost';
 /**
  * What a square adds to the range of whoever stands on it — a hill, a marsh.
@@ -145,7 +149,7 @@ const VOCABULARY =
   ].join(', ') +
   `, or an id and its camp, as in h5:hero${SIDE_SEPARATOR}${SIDES[0]}`;
 
-/** The four things a placement can say about a square, each of them once. */
+/** The five things a placement can say about a square, each of them once. */
 const MOVEMENT_TRAIT = 'who is stopped';
 const SIGHT_TRAIT = BLOCKS_SIGHT;
 const PROTECTS_TRAIT = PROTECTS;

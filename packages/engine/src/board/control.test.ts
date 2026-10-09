@@ -164,9 +164,19 @@ describe('control is blocked the way coverage is', () => {
     expect(names(controlOf(next.unit, next.board))).toEqual(['d2']);
   });
 
-  it('goes straight through a fortress', () => {
+  it('goes straight through ground that bars a camp and stops no arrow', () => {
+    // ⚠️ **Not a fortress.** One does both since 3.9 — it stops arrows and
+    // shelters its holder — so the ray would stop before it. What this ground
+    // does is bar feet and nothing else, and that combination has no name.
     const { board, unit } = on(`${ARCHER} d3:blocks-upper`, 'd1');
     expect(names(controlOf(unit, board))).toEqual(['d2', 'd3', 'd4', 'd5']);
+  });
+
+  it('is stopped by a fortress, and does not hold it', () => {
+    const { board, unit } = on(`${ARCHER} d3:blocks-sight+protects`, 'd1');
+    // The ray stops **before** it — a shelter is not aimed at from afar — and
+    // the fortress itself is held by nobody.
+    expect(names(controlOf(unit, board))).toEqual(['d2']);
   });
 
   it('is cut by the edge of the board', () => {
