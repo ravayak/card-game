@@ -71,7 +71,7 @@ import {
   TELEPORT,
   UNGROUND,
 } from './effect';
-import { EMPTY, FROM_HERO, FROM_SELF, HAS_GROUND, MUSTS, ROLES, SQUARE, type Target, UNIT, WHATS, WHOSES } from './target';
+import { EMPTY, FROM_HERO, FROM_SELF, HAS_GROUND, MUSTS, PROTECTS_NOBODY, ROLES, SQUARE, type Target, UNIT, WHATS, WHOSES } from './target';
 
 /**
  * What is wrong, as a word. The list is closed, like `Refusal` is, and a test
@@ -111,6 +111,14 @@ export const MAY_BE_TAKEN = 'mayBeTaken';
  * also have made the count of §8 lie — 18 names for 19 things.
  */
 export const MAY_CARRY_NOTHING = 'mayCarryNothing';
+/**
+ * A card lays a case object on a square that may be a fortress — its choice
+ * must ask for one that shelters nobody (3.9).
+ *
+ * Its own name again, for the same reason as `mayCarryNothing`: one concept,
+ * one word.
+ */
+export const MAY_SHELTER = 'mayShelter';
 
 export const PROBLEM_KINDS = Object.freeze([
   UNKNOWN_KEY,
@@ -132,6 +140,7 @@ export const PROBLEM_KINDS = Object.freeze([
   GIVES_NOTHING,
   MAY_BE_TAKEN,
   MAY_CARRY_NOTHING,
+  MAY_SHELTER,
 ] as const);
 export type ProblemKind = (typeof PROBLEM_KINDS)[number];
 
@@ -535,6 +544,24 @@ function effectOf(id: CardId, effect: unknown, choices: readonly unknown[], card
     }
   };
 
+  /**
+   * A card that lays a case object must ask for a square that **shelters
+   * nobody** (3.9, settled 2026-10-09). An object in a fortress would kill
+   * whoever walked into the shelter, which is the one thing a shelter is for.
+   */
+  const mustShelterNobody = (at: unknown, key: string): void => {
+    const choice = choices[at as number];
+    if (!isObject(choice)) return;
+    const must = Array.isArray(choice.must) ? choice.must : [];
+    if (!must.includes(PROTECTS_NOBODY)) {
+      found.push({
+        card: id,
+        is: MAY_SHELTER,
+        says: `its \`${key}\` needs a choice that asks for a square sheltering nobody`,
+      });
+    }
+  };
+
   /** A choice named by its number has to be there, and to aim at the right thing. */
   const aims = (at: unknown, what: typeof SQUARE | typeof UNIT, key: string): void => {
     if (!Number.isInteger(at)) {
@@ -570,6 +597,7 @@ function effectOf(id: CardId, effect: unknown, choices: readonly unknown[], card
     }
     case LAY:
       aims(effect.where, SQUARE, 'where');
+      mustShelterNobody(effect.where, 'where');
       found.push(...keysOf(id, effect, LAY_KEYS));
       if (!ITEM_KINDS.some((known) => known === effect.item)) {
         found.push({ card: id, is: UNKNOWN_WORD, says: `no such case object: ${String(effect.item)}` });

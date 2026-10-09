@@ -74,7 +74,26 @@ export const HIDES_NOTHING = 'hidesNothing';
  * raze, and a click anywhere else is a `badChoice`.
  */
 export const HAS_GROUND = 'hasGround';
-export const MUSTS = [EMPTY, UNCONTROLLED, HOME_ZONE, AWAY_FROM_ENEMIES, HIDES_NOTHING, HAS_GROUND] as const;
+/**
+ * The square **shelters nobody** — it is no fortress (3.9, settled 2026-10-09).
+ *
+ * What it is for is the card that **lays a case object**: an object there would
+ * kill whoever walked into the shelter, which is the one thing a shelter is for.
+ * *« Il ne pose pas de piège sur une forteresse — IMPOSSIBLE. »*
+ *
+ * Named after the property and not after a terrain, like every other word here:
+ * the engine knows `protects`, it has never heard of a fortress (ADR-05).
+ */
+export const PROTECTS_NOBODY = 'protectsNobody';
+export const MUSTS = [
+  EMPTY,
+  UNCONTROLLED,
+  HOME_ZONE,
+  AWAY_FROM_ENEMIES,
+  HIDES_NOTHING,
+  HAS_GROUND,
+  PROTECTS_NOBODY,
+] as const;
 export type Must = (typeof MUSTS)[number];
 
 export type Target = {
@@ -216,6 +235,8 @@ function meets(must: Must, aiming: Aiming, origin: Square, square: Square): bool
       return board.itemAt(square) === undefined;
     case HAS_GROUND:
       return board.terrainAt(square) !== undefined;
+    case PROTECTS_NOBODY:
+      return board.terrainAt(square)?.protects !== true;
   }
 }
 

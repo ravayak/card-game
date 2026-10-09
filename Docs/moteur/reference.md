@@ -124,7 +124,7 @@ Le terrain se dit par **ce qu'il fait**, jamais par le nom d'une carte. Plusieur
 | Ce que ça fait | Comment le moteur le dit |
 |---|---|
 | **aucun coup ne l'atteint**, pas même d'une case voisine | le refus `targetIsProtected` |
-| **aucun sort ne la cible** — ni ennemi, ni ami | `squaresFor` ne propose pas la case ; un clic dessus est un `badChoice` |
+| **aucun sort ne CHOISIT la pièce qui s'y tient** — ni ennemi, ni ami | `squaresFor` ne propose pas la case ; un clic dessus est un `badChoice` |
 | **la case n'est tenue par personne** — donc ni échec, ni mat, ni sanction | `board.sheltering()`, retiré là où le contrôle d'un camp se rassemble |
 | **qui s'y tient ne tient ni ne frappe les cases qui la touchent** | `controlOf` retire les voisines ; frapper suit, puisqu'une unité frappe là où elle tient |
 
@@ -133,6 +133,14 @@ Le terrain se dit par **ce qu'il fait**, jamais par le nom d'une carte. Plusieur
 - un **corps** — un piquier, qui n'atteint que ses voisines — n'y tient rien et n'y frappe rien : **il doit sortir pour se battre** ;
 - un **archer** y tire par-dessus le mur, mais pas sur le pied du mur ;
 - un **héros** n'y frappe rien, parce qu'il ne frappe que ses voisines — **conséquence, pas exception**.
+
+**Deux choses que la protection ne fait PAS, et il faut les dire** *(précisé le 2026-10-09, après la seconde relecture : le document promettait plus que le code ne fait)* :
+
+| Ce qui passe quand même | Pourquoi |
+|---|---|
+| **sortir de l'abri** — un héros se téléporte hors de sa forteresse *(Clignotement, Retraite)* | ces cartes choisissent **une case**, pas une pièce : le héros est nommé par l'**effet**. Et l'abri arrête ce qui **entre**, pas ce qui sort |
+
+**Et ce qui ne passe pas du tout : un objet de case.** On n'en pose **aucun** dans une forteresse *(tranché le 2026-10-09)* — un piège y tuerait celui qui vient s'abriter. Toute carte qui pose un objet doit demander `protectsNobody`, et le validateur la refuse sinon : c'est le problème `mayShelter`.
 
 **La CASE reste visable.** Une carte qui rase nomme une **case**, pas une unité — sinon rien ne pourrait répondre à une forteresse. ⚠️ Et un sort **traversant** est à venir, qui ignorera cet abri : il n'a pas encore de mot *(noté le 2026-10-09)*.
 
@@ -320,7 +328,7 @@ Une carte est un objet JSON à quatre clés, dont deux facultatives :
 | `from?` | `hero`, `self` *(la pièce dont on déclenche le pouvoir)*, ou **le numéro d'un choix déjà fait** |
 | `range?` | à combien de cases de ce point |
 | `sight?` | `false` : ça traverse ce qui est en chemin |
-| `must?` | les conditions que la case doit remplir (6) : `empty` *(personne dessus)* · `uncontrolled` *(l'ennemi ne la tient pas)* · `homeZone` *(dans son camp)* · `awayFromEnemies` *(plus loin de **chaque** ennemi qu'avant)* · `hidesNothing` *(aucun objet dessus)* · `hasGround` *(elle porte du terrain — ce que demande la carte qui rase)* |
+| `must?` | les conditions que la case doit remplir (7) : `empty` *(personne dessus)* · `uncontrolled` *(l'ennemi ne la tient pas)* · `homeZone` *(dans son camp)* · `awayFromEnemies` *(plus loin de **chaque** ennemi qu'avant)* · `hidesNothing` *(aucun objet dessus)* · `hasGround` *(elle porte du terrain — ce que demande la carte qui rase)* · `protectsNobody` *(elle n'abrite personne — **ce que toute carte qui pose un objet doit demander** : un piège dans une forteresse tuerait celui qui vient s'y abriter)* |
 
 **`effects`** — ce que la carte fait, dans l'ordre. Chacun nomme les choix **par leur numéro**, à partir de 0 (11) :
 
@@ -347,7 +355,7 @@ Une carte est un objet JSON à quatre clés, dont deux facultatives :
 
 ### Avant de jouer : `problemsWith(cartes, réglages)`
 
-Elle rend **la liste** de tout ce qui ne va pas, jamais la première faute. Chaque problème porte un **nom** (19) : `unknownKey` · `missingKey` · `wrongType` · `unknownWord` · `sameIdTwice` · `badId` · `doesNothing` · `badCost` · `unknownCostColor` · `rangeTooFar` · `reachesNothing` · `cannotMove` · `noSuchChoice` · `nothingToSummon` · `holdsNoTurn` · `wrongKindOfChoice` · `givesNothing` · `mayBeTaken` · `mayCarryNothing` *(un effet rase, et son choix n'exige pas une case qui porte du terrain)*.
+Elle rend **la liste** de tout ce qui ne va pas, jamais la première faute. Chaque problème porte un **nom** (19) : `unknownKey` · `missingKey` · `wrongType` · `unknownWord` · `sameIdTwice` · `badId` · `doesNothing` · `badCost` · `unknownCostColor` · `rangeTooFar` · `reachesNothing` · `cannotMove` · `noSuchChoice` · `nothingToSummon` · `holdsNoTurn` · `wrongKindOfChoice` · `givesNothing` · `mayBeTaken` · `mayCarryNothing` *(un effet rase, et son choix n'exige pas une case qui porte du terrain)* · `mayShelter` *(un effet pose un objet, et son choix n'exige pas une case qui n'abrite personne)*.
 
 C'est ce que lance `npm run check-cards`.
 
@@ -386,7 +394,7 @@ Pour que ce qu'il **ne** fait pas soit aussi clair que le reste :
 | raisons d'une fin | 5 | `resignation` `heroDied` `checkmate` `timeout` `noAttack` |
 | effets d'une carte | 12 | §6 |
 | changements qui durent | 5 | `range` `controlsNothing` `cannotAct` `unground` `freed` |
-| conditions d'une case | 6 | `empty` `uncontrolled` `homeZone` `awayFromEnemies` `hidesNothing` `hasGround` |
-| problèmes d'une carte | 19 | §6 |
+| conditions d'une case | 7 | `empty` `uncontrolled` `homeZone` `awayFromEnemies` `hidesNothing` `hasGround` `protectsNobody` |
+| problèmes d'une carte | 20 | §6 |
 
 **Chacun de ces nombres est vérifié par un test** — `scripts/engine-reference.test.ts`, qui lit ce tableau-ci et le confronte aux listes du moteur, par le nombre **et** par les valeurs. Ajouter ou retirer un mot fait échouer `npm test`, et celui qui le fait doit venir corriger ce tableau. *(Le test a été écrit le 2026-10-04 : cette phrase promettait jusque-là un test qui n'existait pas.)*

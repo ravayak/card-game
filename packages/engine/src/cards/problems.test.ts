@@ -33,7 +33,7 @@ const BOLT: Card = {
 };
 
 describe('the names a problem can have', () => {
-  it('are these nineteen, and no others', () => {
+  it('are these twenty, and no others', () => {
     // Written in clear: a name lost from the list turns this red.
     expect([...PROBLEM_KINDS]).toEqual([
       'unknownKey',
@@ -55,6 +55,7 @@ describe('the names a problem can have', () => {
       'givesNothing',
       'mayBeTaken',
       'mayCarryNothing',
+      'mayShelter',
     ]);
   });
 });
@@ -300,6 +301,21 @@ describe('the spell a card carries', () => {
     ]);
     // And asked for ground, it is right.
     expect(razes({ what: 'square', must: ['hasGround'] })).toEqual([]);
+  });
+
+  it('names that problem `mayCarryNothing`, and not the one about an empty square', () => {
+    /**
+     * ⚠️ **The tests of this file read `says`, never `is`** — so swapping one
+     * problem's name for another's killed nothing, and `mayCarryNothing` was
+     * proven by no assertion at all (major, second review of 3.9). The names are
+     * what the engine's callers hold on to; the sentence is only for printing.
+     */
+    const raze = { id: 'careless', cost: { generic: 1 }, spell: { choices: [{ what: 'square' }], effects: [{ does: 'raze', where: 0 }] } };
+    const summon = { id: 'careless', cost: { generic: 1 }, unit: {}, spell: { choices: [{ what: 'square' }], effects: [{ does: 'summon', where: 0 }] } };
+
+    expect(kinds(raze)).toEqual(['mayCarryNothing']);
+    // Its neighbour, which asks for an empty square, keeps its own name.
+    expect(kinds(summon)).toEqual(['mayBeTaken']);
   });
 
   it('refuses a raze that names no choice, or a key it has no business with', () => {
@@ -633,7 +649,10 @@ describe('the case object a card lays', () => {
     const wrong = {
       id: 'bad-snare',
       cost: { generic: 1 },
-      spell: { choices: [{ what: 'square', must: ['empty'] }], effects: [{ does: 'lay', where: 0, item: 'paralyses' }] },
+      spell: {
+        choices: [{ what: 'square', must: ['empty', 'protectsNobody'] }],
+        effects: [{ does: 'lay', where: 0, item: 'paralyses' }],
+      },
     };
 
     expect(says(wrong)).toEqual(['no such case object: paralyses']);
@@ -645,21 +664,38 @@ describe('the case object a card lays', () => {
       cost: { generic: 1 },
       spell: { choices: [{ what: 'unit' }], effects: [{ does: 'lay', where: 0, item: 'killer' }] },
     };
-    expect(says(atAUnit)).toEqual(['its `where` needs a choice that aims at a square']);
+    // A unit is not a square, and it shelters nobody either: both are said.
+    expect(says(atAUnit)).toEqual([
+      'its `where` needs a choice that aims at a square',
+      'its `where` needs a choice that asks for a square sheltering nobody',
+    ]);
+
+    // And when the choice is not there at all, nothing more is guessed from it.
+    const nowhere = {
+      id: 'misaimed',
+      cost: { generic: 1 },
+      spell: { choices: [{ what: 'square', must: ['protectsNobody'] }], effects: [{ does: 'lay', where: 3, item: 'killer' }] },
+    };
+    expect(says(nowhere)).toEqual(['it names choice 3, and there is none']);
 
     const extra = {
       id: 'wordy',
       cost: { generic: 1 },
       spell: { choices: [{ what: 'square' }], effects: [{ does: 'lay', where: 0, item: 'killer', side: 'lower' }] },
     };
-    expect(says(extra)).toEqual(['no such key: side']);
+    expect(says(extra)).toContain('no such key: side');
   });
 
   it('accepts the snare as the repository writes it', () => {
     const snare = {
       id: 'snare',
       cost: { white: 2 },
-      spell: { choices: [{ what: 'square', must: ['empty', 'homeZone', 'hidesNothing'] }], effects: [{ does: 'lay', where: 0, item: 'killer' }] },
+      spell: {
+        // `protectsNobody` since 3.9: a snare in a fortress would kill whoever
+        // came to shelter there, which is the one thing a shelter is for.
+        choices: [{ what: 'square', must: ['empty', 'homeZone', 'hidesNothing', 'protectsNobody'] }],
+        effects: [{ does: 'lay', where: 0, item: 'killer' }],
+      },
     };
 
     expect(says(snare, { colors: ['white'], crystalCap: 10 })).toEqual([]);

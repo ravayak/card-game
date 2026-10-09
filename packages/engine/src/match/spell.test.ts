@@ -131,7 +131,8 @@ const CARDS: readonly Card[] = [
     id: 'snare',
     cost: { [GENERIC]: 1 },
     spell: {
-      choices: [{ what: 'square', must: ['empty', 'homeZone', 'hidesNothing'] }],
+      // `protectsNobody` since 3.9: no object is ever laid in a fortress.
+      choices: [{ what: 'square', must: ['empty', 'homeZone', 'hidesNothing', 'protectsNobody'] }],
       effects: [{ does: 'lay', where: 0, item: 'killer' }],
     },
   },
@@ -639,6 +640,40 @@ describe('what an effect puts on the board', () => {
       ).toContain('swappedPlaces');
     });
 
+    /**
+     * **The two things the shelter does NOT stop** — pinned here because the
+     * document promised more than the code did, and it is the document that was
+     * wrong (major, second review of 3.9).
+     */
+    it('refuses to lay an object in a fortress, and lays it on bare ground', () => {
+      /**
+       * *« Il ne pose pas de piège sur une forteresse — IMPOSSIBLE »* (settled
+       * 2026-10-09). A snare there would kill whoever came to shelter, which is
+       * the one thing a shelter is for.
+       *
+       * The validator makes every card that lays **ask** for a square that
+       * shelters nobody; this test is the other half — the question is really
+       * put to the ground.
+       */
+      const fort = `${BOARD} b1:blocks-sight+protects`;
+
+      expect(types(play(holding('snare', fort), card(LOWER, 'snare', ['b1'], ['red'])).events)).toEqual(['refused']);
+      // The square beside it, bare, takes the snare.
+      expect(types(play(holding('snare', fort), card(LOWER, 'snare', ['b2'], ['red'])).events)).toContain('laid');
+    });
+
+    it('lets a hero teleport OUT of his own fortress', () => {
+      // `blink` chooses a SQUARE; the hero is named by the effect, never by a
+      // choice. And a shelter stops what comes in, not what goes out.
+      const inside = 'd4:blocks-sight+protects d4:king@lower/move-1/hero c4:guard@lower/cross:1/move-1 f4:orc@upper d8:queen@upper/move-1/hero';
+      const pay = ['red', 'red'];
+      const { match, events } = play(holding('blink', inside, pay), card(LOWER, 'blink', ['d6'], pay));
+
+      expect(types(events)).toContain('teleported');
+      expect(match.board.unitAt(s('d6'))?.hero).toBe(true);
+      expect(match.board.unitAt(s('d4'))).toBeUndefined();
+    });
+
     it('leaves the SQUARE nameable — only the piece on it is out of reach', () => {
       // The card that razes names a square, not a unit, so a fortress is razed
       // like any other ground. Otherwise nothing could ever answer one.
@@ -719,7 +754,7 @@ describe('what an effect puts on the board', () => {
     });
 
     it('leaves the unit standing there, and takes away what the ground gave it', () => {
-      const onIt = `${BOARD} f6:blocks-sight+cost-2 f6x:x@upper`.replace('f6x:x@upper', 'f6:bow@upper/ray:2:s');
+      const onIt = `${BOARD} f6:blocks-sight+cost-2 f6:bow@upper/ray:2:s`;
       const { match } = play(holding('burn-off', onIt), card(LOWER, 'burn-off', ['f6'], ['red']));
 
       expect(match.board.unitAt(s('f6'))?.id).toBe('bow');

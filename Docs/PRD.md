@@ -150,7 +150,11 @@ Trois précisions, parce que la règle est plus étroite qu'elle n'en a l'air :
 
 **Personne n'y est frappé, personne n'y est ciblé ; et qui s'y tient ne frappe rien à côté de lui.** Les deux moitiés sont **un seul marché** : un abri qui ne ferait pas taire serait une tourelle que rien ne répond.
 
-**ACTÉ le 2026-10-09 — une pièce dans une forteresse ne peut pas être CIBLÉE par un sort.** Ni par l'adversaire, ni par son propre camp : rien n'entre, donc rien ne vient aider non plus. C'est le même marché que le reste.
+**ACTÉ le 2026-10-09 — une pièce dans une forteresse ne peut pas être CHOISIE par un sort.** Ni par l'adversaire, ni par son propre camp : rien n'entre, donc rien ne vient aider non plus. C'est le même marché que le reste.
+
+**Ce que ça ne fait pas : sortir reste possible.** Un héros se téléporte hors de son abri — ces cartes choisissent une **case** et non une pièce, et un abri arrête ce qui entre, il n'enferme pas celui qui s'abrite.
+
+**ACTÉ le 2026-10-09 — on ne pose aucun objet de case dans une forteresse.** Un piège y tuerait celui qui vient s'y abriter, ce qui est tout ce qu'un abri sert à faire. Toute carte qui pose un objet doit donc demander une case qui **n'abrite personne**, et le validateur de cartes le refuse sinon.
 
 **Mais la CASE reste visable** : une carte qui rase nomme une case, pas une unité — sinon rien ne pourrait jamais répondre à une forteresse.
 
