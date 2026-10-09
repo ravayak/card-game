@@ -917,6 +917,17 @@ describe('which match the lines fall on', () => {
   });
 });
 
+/**
+ * **Every test here spawns `npx tsx`, and that is slow.**
+ *
+ * They had no explicit timeout, so vitest's default of 5 000 ms applied — and
+ * the slowest of them spends about 3 658 ms on a quiet machine. Under load it
+ * went over, and a whole suite run came back with one red where the truth was
+ * zero. Seen once in ten passes by the review of 3.9; the delay is written down
+ * here so a measurement never has to be doubted again.
+ */
+const SLOW = { timeout: 120_000 };
+
 describe('the command itself', () => {
   const run = (home: string, ...args: string[]) =>
     spawnSync('npx', ['tsx', join(process.cwd(), 'scripts/match.ts'), ...args], {
@@ -941,7 +952,7 @@ describe('the command itself', () => {
     return home;
   };
 
-  it('starts from a position written down, in one call, and plays the mate out', () => {
+  it('starts from a position written down, in one call, and plays the mate out', SLOW, () => {
     // The whole point of `start-from`: one line where three were typed, and
     // the match that comes out of it is the one the complete case plays.
     const home = sandbox();
@@ -968,7 +979,7 @@ describe('the command itself', () => {
     }
   });
 
-  it('shows a deck and refuses `show` nu, through the real command', () => {
+  it('shows a deck and refuses `show` nu, through the real command', SLOW, () => {
     // Two verbs went through no real command at all, though the story says
     // "all of them do now" (minor 15, review 3.8.2).
     const home = sandbox();
@@ -993,7 +1004,7 @@ describe('the command itself', () => {
     }
   });
 
-  it('says there is no such position, and sets the exit code to 1', () => {
+  it('says there is no such position, and sets the exit code to 1', SLOW, () => {
     const home = sandbox();
     try {
       const said = run(home, 'start-from', 'nope');
@@ -1005,7 +1016,7 @@ describe('the command itself', () => {
     }
   });
 
-  it('starts a saved, keeps it, and replays the mate across six calls', () => {
+  it('starts a saved, keeps it, and replays the mate across six calls', SLOW, () => {
     const home = sandbox();
     try {
       const mate =
@@ -1028,7 +1039,7 @@ describe('the command itself', () => {
     }
   });
 
-  it('writes the file for `deck` too, and answers `show` and `where` on a real match', () => {
+  it('writes the file for `deck` too, and answers `show` and `where` on a real match', SLOW, () => {
     // Two verbs out of five went through the entry point before (review 3.8.1),
     // and `deck` is the other one that writes a file.
     const home = sandbox();
@@ -1050,7 +1061,7 @@ describe('the command itself', () => {
     }
   });
 
-  it('exits 1 on a file it cannot read, naming it', () => {
+  it('exits 1 on a file it cannot read, naming it', SLOW, () => {
     const home = sandbox();
     try {
       mkdirSync(join(home, 'matches', 'broken'), { recursive: true });
@@ -1064,7 +1075,7 @@ describe('the command itself', () => {
     }
   });
 
-  it('exits 1 and says so when there is no match yet', () => {
+  it('exits 1 and says so when there is no match yet', SLOW, () => {
     const home = sandbox();
     try {
       const { status, stderr } = run(home, 'show', 'board');

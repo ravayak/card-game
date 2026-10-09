@@ -696,6 +696,9 @@ describe('full, the file a machine reads', () => {
   });
 });
 
+/** Every test here spawns `npx tsx`: the default 5 000 ms is not enough (3.9). */
+const SLOW = { timeout: 120_000 };
+
 describe('the whole case, the way the story writes it', () => {
   const run = (home: string, which: 'match' | 'replay', ...args: string[]) =>
     spawnSync('npx', ['tsx', join(process.cwd(), `scripts/${which}.ts`), ...args], { encoding: 'utf8', cwd: home });
@@ -710,7 +713,7 @@ describe('the whole case, the way the story writes it', () => {
   };
 
   // Twenty-odd subprocesses at about 700 ms each: it needs the room.
-  it('plays a match, replays it in both directions, and derives from the middle', { timeout: 120_000 }, () => {
+  it('plays a match, replays it in both directions, and derives from the middle', SLOW, () => {
     const home = sandbox();
     try {
       // 1. the match — the mate in the corner, five moves.
@@ -797,7 +800,7 @@ describe('the whole case, the way the story writes it', () => {
     }
   });
 
-  it('exits 1 and says so when there is no replay, and when the match does not exist', () => {
+  it('exits 1 and says so when there is no replay, and when the match does not exist', SLOW, () => {
     const home = sandbox();
     try {
       const none = run(home, 'replay', 'next');
@@ -819,7 +822,7 @@ describe('the whole case, the way the story writes it', () => {
    * file. This one runs `npm run replay` twenty times against a log on the
    * disk and compares its bytes before and after.
    */
-  it('never writes to the log it replays — twenty steps there and back', { timeout: 120_000 }, () => {
+  it('never writes to the log it replays — twenty steps there and back', SLOW, () => {
     const home = sandbox();
     try {
       expect(run(home, 'match', 'start', MATE).status).toBe(0);
@@ -844,7 +847,7 @@ describe('the whole case, the way the story writes it', () => {
    * **A folder left behind by a deleted match used to kill every verb** —
    * `start` included, while the sentence it printed advised `start`. Blocker B2.
    */
-  it('plays on, start included, when a cursor names a match that is gone', () => {
+  it('plays on, start included, when a cursor names a match that is gone', SLOW, () => {
     const home = sandbox();
     try {
       mkdirSync(join(home, 'matches', 'ghost'), { recursive: true });
@@ -869,7 +872,7 @@ describe('the whole case, the way the story writes it', () => {
    * **`full`, through the real command** — story 3.8.3. The two files land on
    * the disk, the cursor does not move, and a second run replaces them.
    */
-  it('writes both files, leaves the cursor alone, and replaces them when run again', { timeout: 120_000 }, () => {
+  it('writes both files, leaves the cursor alone, and replaces them when run again', SLOW, () => {
     const home = sandbox();
     try {
       expect(run(home, 'match', 'start', MATE).status).toBe(0);
@@ -916,7 +919,7 @@ describe('the whole case, the way the story writes it', () => {
     }
   });
 
-  it('exits 1 and writes nothing when full is given no match, or one that is gone', () => {
+  it('exits 1 and writes nothing when full is given no match, or one that is gone', SLOW, () => {
     const home = sandbox();
     try {
       expect(run(home, 'match', 'start', MATE).status).toBe(0);
@@ -943,7 +946,7 @@ describe('the whole case, the way the story writes it', () => {
    * tried on `--from` and on `match show board`, never on `full` itself
    * (minor 5, review 3.8.3). Both ways of being damaged are tried here.
    */
-  it('exits 1 and writes nothing when the log full reads is damaged', () => {
+  it('exits 1 and writes nothing when the log full reads is damaged', SLOW, () => {
     const home = sandbox();
     try {
       expect(run(home, 'match', 'start', MATE).status).toBe(0);
@@ -971,7 +974,7 @@ describe('the whole case, the way the story writes it', () => {
   });
 
   /** A log that is JSON but not a match — blocker B3, found at the 3.8.1 review. */
-  it('names what is missing when a log is JSON but not a match', () => {
+  it('names what is missing when a log is JSON but not a match', SLOW, () => {
     const home = sandbox();
     try {
       expect(run(home, 'match', 'start', MATE).status).toBe(0);
@@ -987,7 +990,7 @@ describe('the whole case, the way the story writes it', () => {
     }
   });
 
-  it('ignores a cursor file that is not one', () => {
+  it('ignores a cursor file that is not one', SLOW, () => {
     const home = sandbox();
     try {
       expect(run(home, 'match', 'start', MATE).status).toBe(0);
