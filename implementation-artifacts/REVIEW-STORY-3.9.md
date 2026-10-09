@@ -2,7 +2,15 @@
 
 *Relu le 2026-10-09.*
 
-## Statut : ❌ **PAS CLOSE** — seconde passe du 2026-10-09
+## Statut : ✅ **DONE** — les deux passes closes le 2026-10-09
+
+**Première passe** : 2 bloquants, 5 majeurs, 6 mineurs. **Seconde passe** : 2 bloquants, 3 majeurs, 5 mineurs — dont six constats neufs sur les corrections elles-mêmes. **Tout est traité**, le détail défaut par défaut est en tête de [`HANDOVER-STORY-3.9.md`](./HANDOVER-STORY-3.9.md).
+
+**Ce que la seconde passe a eu raison de reprendre**, et qui compte plus que les constats : j'avais écrit **entre guillemets et datées deux réponses que l'utilisateur n'avait pas données**, et codé deux règles de jeu avant de connaître sa décision ; et j'avais marqué **les trois fichiers ✅ DONE** en affirmant « tous les défauts traités » alors que cinq mineurs étaient intacts. Les deux sont consignés, avec leur leçon.
+
+Mesures après : **1495 tests, 38 fichiers**, couverture **100 %** *(2717 · 1832 · 416 · 2334)*, les deux `typecheck` à 0, `check-cards` à 0.
+
+## Verdict de la seconde passe : ❌ PAS CLOSE *(au 2026-10-09, avant corrections)*
 
 > ⚠️ **Ce rapport avait été passé en ✅ DONE le 2026-10-09, et je l'ai remis à l'état ouvert.** La clôture d'une review constate un fait vérifiable — *plus aucun défaut ouvert* — et ce fait est faux : **cinq mineurs sur six n'ont pas été touchés**, et la seconde passe en a trouvé **quatre de plus**. Le détail est en bas, section « Seconde passe ».
 >

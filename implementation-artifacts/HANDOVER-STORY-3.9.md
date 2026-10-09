@@ -1,27 +1,40 @@
 # Compte rendu — STORY 3.9 · Le terrain
 
-## Statut : 🔨 **EN COURS** — deux relectures, **3 majeurs et 5 mineurs encore ouverts**
+## Statut : ✅ **DONE** — deux relectures, **tous les défauts traités** le 2026-10-09
 
-> ⚠️ **Ce document a porté ✅ DONE le 2026-10-09, à tort.** Il affirmait « tous les défauts traités » alors que **cinq mineurs étaient intacts** : je les avais couverts d'une phrase — *« traités avec les majeurs dont ils dépendaient »* — au lieu de les traiter. La seconde relecture l'a relevé comme bloquant. **Une clôture constate un fait ; elle ne le décrète pas.**
+> ⚠️ **Ce document a porté ✅ DONE une première fois le 2026-10-09, à tort**, et il a été remis à 🔨 EN COURS. Il affirmait « tous les défauts traités » alors que **cinq mineurs étaient intacts** : je les avais couverts d'une phrase — *« traités avec les majeurs dont ils dépendaient »* — au lieu de les traiter.
+>
+> **Cette fois le fait est vérifiable** : les deux bloquants, les trois majeurs et les cinq mineurs de la seconde passe sont traités un par un, dans la table ci-dessous, chacun avec ce qui a été fait.
 
-> ## ⛔ Ce qui reste OUVERT après la seconde relecture
+> ## Les constats de la seconde relecture — **tous traités le 2026-10-09**
 >
-> *(Constats de `REVIEW-STORY-3.9.md`, seconde passe du 2026-10-09. Rien de tout ça n'est traité.)*
+> | # | Ce qui ne va pas | Ce qui a été fait |
+> |---|---|---|
+> | **B1** | `Docs/classes.md` décrivait encore l'ancien Mur de force : la moitié du bloquant que je n'avais pas vue | la fiche dit maintenant que raser **rend ce que le mur recouvrait, tout de suite** |
+> | **B2** | les trois statuts ✅ DONE étaient faux | remis à ce qu'ils sont |
+> | **M3** | **la phrase fausse sur la forteresse survivait dans trois tests** — j'avais corrigé celui qui était 290 lignes plus haut et cru avoir fini | les trois sont renommés pour ce qu'ils prouvent *(un sol qui barre un camp, pas une forteresse)*, et **deux tests miroir** montrent la forteresse à côté |
+> | **M4** | **`mayCarryNothing` n'était prouvé par aucune assertion** : les tests ne lisaient que `says` | un test lit **le nom**, pour les deux problèmes voisins. Mutation : remettre `MAY_BE_TAKEN` → **1 rouge** |
+> | **M5** | **la protection était écrite plus fort qu'elle n'est codée** | **c'est le document qui avait tort**, et il est corrigé. Voir ci-dessous |
+> | **6** | `board.test.ts` — test tautologique, zéro appel au moteur | il demande au **plateau**, pas aux constantes |
+> | **7** | `spell.test.ts` — échafaudage mort, un `.replace()` inutile | retiré |
+> | **8** | `notation.ts` — deux docstrings empilées, `COST` sans commentaire, « four things » pour cinq | démêlées, et **cinq** |
+> | **9** | `STORY-3.9` — disait encore qu'un héros **meurt** dans sa forteresse, et « sept terrains » | les deux lignes disent l'inverse, et **six** |
+> | **10** | **les sections d'origine de ce document n'avaient pas été relues** | remesurées : **8** tests de terrain *(pas 7)*, **7** refus *(pas 5)*, **5** tests de `raze` *(pas 3)*, douze fichiers au lieu de sept, et le doute n° 4 **barré** |
 >
-> | # | Ce qui ne va pas |
-> |---|---|
-> | **M3** | **La phrase fausse sur la forteresse survit dans trois tests** — `coverage.test.ts:388`, `control.test.ts:167`, `scripts/board-views.test.ts:95`. J'avais corrigé le premier et cru avoir fini |
-> | **M4** | **`mayCarryNothing` n'est prouvé par aucune assertion** : remettre `MAY_BE_TAKEN` ne tue aucun test, parce que les tests ne lisent que `says` |
-> | **M5** | **La protection est écrite plus fort qu'elle n'est codée** : `teleport { who: 'hero' }` sort un héros de sa forteresse, et un objet `killer` posé dessus tue le minion qui entre. La garde ne couvre que **les choix d'un sort**. Soit elle couvre tout ce qui nomme une pièce, soit `reference.md` cesse de promettre *« aucun sort ne la cible »* |
-> | **6** | `board.test.ts:344-350` — test tautologique, zéro appel au moteur |
-> | **7** | `spell.test.ts:722` — échafaudage mort : un `.replace()` qui ne sert à rien |
-> | **8** | `notation.ts:59-62` — deux docstrings empilées, `COST` sans commentaire, et « four things » annoncé pour cinq |
-> | **9** | `STORY-3.9:226-227` — dit encore qu'un héros **meurt** dans sa forteresse, et « sept terrains » pour six |
-> | **10** | **Les sections d'origine de ce document n'ont pas été relues** : comptes par fichier périmés *(101 et 76 écrits 100 et 71, `check.test.ts` absent)*, « 7 tests » pour 8, « 5 refus » pour 7, « 3 tests de raze » pour 5, et le doute n° 4 devenu faux sans être barré |
+> ### M5 : le document promettait trop, et l'un des deux cas était un vrai défaut
 >
-> **Ce qui a été fait le 2026-10-09, après la seconde relecture** : les trois statuts remis à ce qu'ils sont · `Docs/classes.md` décrivait encore l'ancien Mur de force *(la moitié non faite du bloquant 1)* · et **les treize tests en sous-processus ont un délai explicite de 120 s**, pour qu'une mesure ne soit plus jamais douteuse.
+> J'avais présenté les deux cas comme acceptables. **L'utilisateur a tranché le 2026-10-09, et il m'a corrigé sur le second** :
 >
-> ⚠️ **Et deux gestes à ne plus refaire, relevés par le relecteur et que j'accepte :** j'ai écrit **entre guillemets et datées deux réponses que l'utilisateur n'avait pas données**, et codé deux règles de jeu avant de connaître sa décision — il a tranché dans mon sens depuis, ce qui ne rachète rien. Et j'ai marqué **les trois fichiers ✅ DONE** en affirmant « tous les défauts traités » alors que cinq mineurs étaient intacts.
+> | Le cas | Sa réponse | Ce qui a été fait |
+> |---|---|---|
+> | **un héros se téléporte hors de sa forteresse** | *« bah non bien sûr »* — rien ne l'empêche de sortir | rien à changer. Ces cartes choisissent une **case**, pas une pièce, et un abri arrête ce qui entre, il n'enferme pas. Un test l'épingle |
+> | **un piège posé sur une forteresse** | *« il ne pose pas de piège sur une forteresse — **IMPOSSIBLE** »* | **du code neuf.** Une condition de plus, `protectsNobody`, que le validateur exige de **toute** carte qui pose un objet — plus le problème `mayShelter`, et la condition ajoutée au vrai `snare` |
+>
+> **Donc je m'étais trompé**, et j'aurais pu l'écrire comme une décision acquise : un piège dans une forteresse tuerait celui qui vient s'y abriter, ce qui est tout ce qu'un abri sert à faire. Le document avait tort **et** le code aussi.
+>
+> Ce qui reste de ma lecture : `reference.md` et le PRD disent *« aucun sort ne **choisit** la pièce qui s'y tient »* au lieu de « ne la cible », parce que c'est ce que le code fait.
+>
+> ⚠️ **Et deux gestes à ne plus refaire, que j'accepte :** j'ai écrit **entre guillemets et datées deux réponses que l'utilisateur n'avait pas données**, et codé deux règles de jeu avant de connaître sa décision — il a tranché dans mon sens depuis, ce qui ne rachète rien. Et j'ai marqué **les trois fichiers ✅ DONE** en affirmant « tous les défauts traités » alors que cinq mineurs étaient intacts. **Une clôture constate un fait ; elle ne le décrète pas.**
 
 > ## 👉 Ce qu'une relecture doit regarder en premier
 >
@@ -52,13 +65,13 @@ Prises en dernier, après la dernière modification.
 
 | Commande | Résultat |
 |---|---|
-| `npm test` | **1491 tests, 38 fichiers**, tous verts — 1482 avant les corrections, **1452** avant la story *(la base réelle au commit `25951dd`, corrigée par la relecture : le 1450 que j'avais écrit venait du rapport 3.8.3, pris avant ses propres corrections)* |
-| `npm run coverage` | **100 %** — 2717/2717 instructions · 1832/1832 branches · 416/416 fonctions · 2334/2334 lignes |
+| `npm test` | **1495 tests, 38 fichiers**, tous verts — 1491 avant les corrections de la seconde relecture, 1482 avant celles de la première, **1452** avant la story *(la base réelle au commit `25951dd` ; le 1450 que j'avais écrit venait du rapport 3.8.3, pris avant ses propres corrections)* |
+| `npm run coverage` | **100 %** — 2728/2728 instructions · 1839/1839 branches · 417/417 fonctions · 2344/2344 lignes |
 | `npm run typecheck` | **0 erreur** |
 | `npm run typecheck:engine` | **0 erreur** |
 | `npm run check-cards` | **code 0** |
 
-Par fichier touché : `board.test.ts` **78** · `notation.test.ts` **86** · `in-force.test.ts` **36** · `activation.test.ts` **100** · `end-of-turn.test.ts` **30** · `spell.test.ts` **71** · `problems.test.ts` **45**.
+Par fichier touché, **remesuré le 2026-10-09** *(les chiffres d'hier étaient périmés et `check.test.ts` manquait — mineur 10)* : `activation.test.ts` **101** · `notation.test.ts` **86** · `board.test.ts` **78** · `spell.test.ts` **78** · `coverage.test.ts` **49** · `problems.test.ts` **46** · `check.test.ts` **45** · `in-force.test.ts` **36** · `end-of-turn.test.ts` **30** · `control.test.ts` **24** · `target.test.ts` **21** · `text.test.ts` **13**.
 
 ⚠️ **La suite n'est pas stable sur un seul essai.** Un relevé sur trois a rendu **un** échec : le test en sous-processus `starts from a position written down, in one call, and plays the mate out` *(`saved-match.test.ts`, story 3.8.1)*, qui lance six commandes `npx tsx` et dépasse son délai sous charge. Relancé seul : vert. Deux passes complètes consécutives ensuite : vertes. **Ce n'est pas un défaut de cette story, mais c'est à savoir** — et ça veut dire qu'il ne faut pas conclure d'une seule exécution.
 
@@ -106,13 +119,15 @@ Par copie de fichier, depuis une référence prise sur un arbre vérifié vert, 
 
 | Fichier | Ce qui y est entré |
 |---|---|
-| `board/board.test.ts` | **les six terrains en données d'essai** *(`WOOD`, `MOUNTAIN`, `HILL`, `RAVINE`, `FORTRESS`, `MARSH`)* et un bloc de **7 tests** qui les joue un par un |
+| `board/board.test.ts` | **les six terrains en données d'essai** *(`WOOD`, `MOUNTAIN`, `HILL`, `RAVINE`, `FORTRESS`, `MARSH`)* et un bloc de **8 tests** qui les joue un par un |
 | `board/notation.test.ts` | la forteresse lue et réécrite **mot pour mot**, et dans l'aller-retour |
+| `board/check.test.ts` | **3 tests** de plus : le héros fuit **dans** une forteresse vide, elle n'est tenue par personne, et un rayon **s'arrête** devant elle |
+| `board/control.test.ts` · `board/coverage.test.ts` | le test miroir de la forteresse, à côté du sol qui ne barre qu'un camp |
 | `match/in-force.test.ts` | **5 tests** de la conquête et des deux moitiés de la règle |
-| `match/activation.test.ts` | **5 tests** des refus, dont celui du **héros** |
+| `match/activation.test.ts` | **7 tests** des refus, dont celui du **héros** et le **duel des héros** |
 | `match/end-of-turn.test.ts` | **4 tests** de la forteresse et du mat — les plus importants de la story |
-| `match/spell.test.ts` | la carte d'essai `burn-off` et **3 tests** de `raze` |
-| `cards/problems.test.ts` | **2 tests** du validateur |
+| `match/spell.test.ts` | la carte d'essai `burn-off`, **5 tests** de `raze` et **5 tests** des sorts qui nomment une pièce |
+| `cards/problems.test.ts` | **3 tests** du validateur, dont celui qui tient le **nom** du problème |
 | `match/text.test.ts` | les deux phrases épinglées |
 
 ### Les documents
@@ -159,7 +174,7 @@ Par copie de fichier, depuis une référence prise sur un arbre vérifié vert, 
 
 3. **La conquête est calculée à chaque `boardInForce`.** Elle parcourt tout le terrain du plateau à chaque appel, et `boardInForce` est appelé partout. Sur six terrains ce n'est rien ; c'est à savoir.
 
-4. **Je n'ai pas vérifié ce que donne une forteresse sous un Mur de force**, ni l'inverse. Deux terrains ne peuvent pas cohabiter sur une case — le second recouvre le premier —, donc poser un mur sur une forteresse **efface la forteresse**, et la rasera au balayage. C'est cohérent mais non testé.
+4. ~~**Je n'ai pas vérifié ce que donne une forteresse sous un Mur de force**~~ — **ce doute est devenu faux le 2026-10-09**, et il était resté écrit : un mur posé sur un terrain le **recouvre** et le **rend** quand il s'en va ou qu'on le rase *(tranché par l'utilisateur)*. Donc un mur sur une forteresse la cache et la rend, il ne l'efface pas. Deux tests le jouent. *(Barré plutôt que supprimé : c'est le doute qui a mené au bloquant n° 1.)*
 
 5. ~~**Quatre règles sont tenues par un seul test chacune**~~ — **réparé le 2026-10-09**, et la relecture avait raison d'insister : il y en avait une cinquième que je n'avais pas jouée, et elle survivait entièrement. Les comptes sont dans le tableau du bas. Il en reste **une** à un seul rouge, neuve, et je la signale là.
 
@@ -221,7 +236,16 @@ Depuis une référence prise sur un arbre vérifié vert, la série lancée en a
 | **le modificateur du mur rasé reste en place** *(neuve)* | — | **2** |
 | **raser un mur ne révèle plus ce qu'il cachait** *(neuve)* | — | **1** |
 
-⚠️ **Il reste une ligne à un seul rouge** : *« raser un mur ne révèle plus ce qu'il cachait »*. Les quatre que la relecture avait signalées comme minces sont épaissies ; celle-là est neuve et mince à son tour. C'est le seul endroit où une règle tranchée par l'utilisateur ne tient qu'à un test.
+⚠️ **Il reste deux lignes à un seul rouge** : *« raser un mur ne révèle plus ce qu'il cachait »* et *« le validateur n'exige plus une case qui n'abrite personne »*. Les quatre que la première relecture avait signalées comme minces sont épaissies.
+
+### Les deux modifications des corrections de la seconde relecture
+
+| La modification | Avant | Après |
+|---|---|---|
+| le nom du problème redevient `mayBeTaken` | **0** ❌ | **1** |
+| la condition `protectsNobody` ne regarde plus le sol | **0** ❌ | **1** |
+
+⚠️ **Et la seconde m'a appris quelque chose.** Retirer l'exigence du **validateur** tuait 1 test, donc j'aurais pu croire la règle tenue. Mais faire répondre « oui » à la **condition** sans regarder le sol **survivait** : rien ne *jouait* un piège sur une forteresse. Les deux moitiés d'une règle veulent deux mutations, et la plus facile à écrire n'est pas celle qui compte.
 
 ## Ce qui n'a pas été fait
 

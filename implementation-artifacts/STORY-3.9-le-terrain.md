@@ -1,6 +1,6 @@
 # STORY 3.9 · Le terrain
 
-## Statut : 🔨 **EN COURS** — relue deux fois, **des défauts restent ouverts**
+## Statut : ✅ **DONE** — le 2026-10-09, **les deux relectures closes**
 
 *Ouverte et codée le 2026-10-08. Relue le même jour : 2 bloquants, 5 majeurs, 6 mineurs, **tous traités le 2026-10-09** — `REVIEW-STORY-3.9.md`.*
 
@@ -204,7 +204,7 @@ J'avais noté le 2026-10-08 au matin qu'une carte pourrait en poser une, et que 
 
 ## Les tests
 
-**Les sept terrains, un par un** — chacun joué sur un vrai plateau, pas déduit d'une table :
+**Les six terrains, un par un** — chacun joué sur un vrai plateau, pas déduit d'une table *(« sept » jusqu'au 2026-10-09 : le sol muré a été retiré de la liste et le compte n'avait pas suivi)* :
 
 | Le terrain | Ce que le test prouve |
 |---|---|
@@ -223,8 +223,8 @@ J'avais noté le 2026-10-08 au matin qu'une carte pourrait en poser une, et que 
 
 | Le test | Ce qu'il prouve |
 |---|---|
-| un héros dans sa forteresse, en échec à la fin de son tour | **il meurt** — la protection vaut contre un coup, pas contre la sanction |
-| un héros dans sa forteresse, mis en échec par une pièce voisine | il **est** en échec : l'abri ne protège jamais d'un voisin |
+| un héros dans sa forteresse | **il n'est pas en échec, donc il ne meurt pas** — rien n'atteint la case, donc ni sanction ni mat *(corrigé le 2026-10-09 : ces deux lignes disaient l'inverse, et c'est la raison pour laquelle j'ai d'abord codé la mauvaise règle)* |
+| la même position, le sol rasé | **il est mat** — c'est la carte qui répond, pas une exception dans la règle |
 | le héros d'en face à côté de la forteresse | son coup est **refusé** |
 | l'occupant de la forteresse qui essaie de frapper | **refusé**, et par le refus que le moteur a déjà |
 
