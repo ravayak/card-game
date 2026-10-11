@@ -137,6 +137,24 @@ Trois précisions, parce que la règle est plus étroite qu'elle n'en a l'air :
 
 Conséquence immédiate : les **forteresses** posées à l'installation sont vues avant qu'on déploie — sinon on déploie à l'aveugle contre un terrain qui décide de la partie.
 
+#### Mais une carte pourra cacher ce qu'elle pose — **à concevoir** *(noté le 2026-10-09)*
+
+**L'absence de brouillard de guerre n'interdirait pas qu'une carte cache délibérément ce qu'elle pose.** Un piège qu'on voit n'est pas un piège : l'adversaire fait le tour.
+
+**Ce n'est pas le cas aujourd'hui** : un **objet de case est visible des deux camps**, et le Piège du Chasseur se lit dans la notation comme le reste. C'est la décision du 2026-09-26, et elle tient.
+
+**La mécanique a sa story : [3.14](../implementation-artifacts/STORY-3.14-les-objets-caches.md).**
+
+**Trois choses à décider le jour où on s'y met**, et aucune n'est petite :
+
+1. **Qui voit quoi.** Aujourd'hui une position est **une** chaîne de caractères, la même pour tout le monde. Un objet caché veut dire que le plateau se lit **depuis un camp** — donc une position par point de vue, et deux façons de la dessiner. C'est le vrai coût, et il touche la commande, l'écran et le serveur.
+2. **Ce qui le révèle.** Marcher dessus ? Une carte qui révèle ? Rien, et il reste caché jusqu'à ce qu'il serve ?
+3. **Ce que l'adversaire apprend quand il se déclenche.** Qu'il y avait un piège là, ou aussi *lequel* ?
+
+⏳ **Quatrième chose à décider : est-ce que l'effet de surprise est voulu ?** Un objet caché qui ferait autre chose que tuer rendrait **un mat imprévisible** — un joueur marche dessus et déclenche l'effet. C'est peut-être l'intérêt de la chose, et c'est peut-être ce qu'on ne veut pas. **Non tranché.**
+
+*Ce que ça n'enfreindrait pas*, si on le voulait : l'invariant n° 3 (§10), *« aucune carte ne crée une menace mortelle dans le tour où elle est jouée »* — un piège posé des tours plus tôt est une menace qui existait déjà sur le plateau ; ce qui change, c'est qu'on ne la voyait pas. Et la phrase du §9.2 *« un mat n'est juste que si on pouvait le voir venir »* n'est pas un invariant : écrite le 2026-09-09 comme un corollaire sur les **sorts**, elle ne figure pas dans la liste du §10 et n'a jamais été validée à part. **Aucune des deux ne décide, dans un sens ni dans l'autre.**
+
 ### Les six terrains — **ACTÉ le 2026-10-08**
 
 **Un terrain n'est jamais un nom** : c'est un jeu de propriétés, et le moteur ne connaît que les propriétés (ADR-05). Ces six-là sont les combinaisons que le jeu emploie.

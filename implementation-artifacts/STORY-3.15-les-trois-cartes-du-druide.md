@@ -87,7 +87,7 @@ Et les mesures : `npm test`, les deux `typecheck`, `npm run coverage` à 100 %, 
 ## Ce qui n'est pas dedans
 
 - **Le reste du kit du Druide.** *Écorce*, *Futaie*, *Animation* demandent l'armure donnée et l'effet de zone : c'est la story **3.11** *(pas encore écrite)*. *Bois dur*, *Pourriture*, *Ronces* demandent du terrain et du contrôle qui durent, pas des réactions.
-- **Les objets cachés** — story **3.14**.
+- **Les objets cachés** — story [3.14](./STORY-3.14-les-objets-caches.md).
 - **Une réaction qui annule une action** *(« quand on attaque ta pièce, l'attaque n'a pas lieu »)*. Aucune des trois ne le demande, et ça demanderait de rejouer l'action : un sujet entier.
 
 ## Où cette story se place

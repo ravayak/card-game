@@ -1,0 +1,120 @@
+# STORY 3.14 · Les objets cachés
+
+## Statut : ⏳ **À VALIDER**
+
+*Écrite le 2026-10-09, à la demande de l'utilisateur, pendant la discussion de la story 3.10. Rien n'est codé.*
+
+## En une phrase
+
+Une carte peut poser quelque chose que **l'adversaire ne voit pas** — un piège —, ce qui veut dire qu'une position cesse d'être la même pour les deux camps.
+
+## D'où vient cette story
+
+**Un piège qu'on voit n'est pas un piège** : l'adversaire fait le tour. C'est tout l'objet de cette story.
+
+> ⛔ **Elle a été ouverte le 2026-10-09 sur des phrases que j'ai attribuées à l'utilisateur et qu'il n'a pas reconnues** quand on lui a montrées, le 2026-10-10. Je les ai retirées. **Ce qui reste est donc une proposition entière, et rien n'y est tranché** — pas même qu'on veuille des objets cachés. La question se pose parce que le Piège du Chasseur existe et se voit ; la réponse appartient à l'utilisateur.
+
+## Ce que le jeu fait aujourd'hui
+
+- **Un objet de case est visible des deux camps**, et il se lit dans la notation comme le reste : `b3:killer@lower`. Le Piège du Chasseur est donc annoncé.
+- **C'est la décision du 2026-09-26, et elle tient** : un objet posé est annoncé.
+
+> ### ⛔ Cette story demande une EXCEPTION, pas un prolongement
+>
+> **« Il n'y a pas de brouillard de guerre » est ACTÉ** *(PRD §3.1, le 2026-10-11)*, et il dit : *« tout ce qui est sur le plateau est vu des deux camps, tout le temps »* — les unités, le terrain, **les objets de case**. Et : *« l'information cachée est la main et la pioche »*.
+>
+> Donc un objet caché **contredit une règle actée**. Ce n'est pas une nuance qu'on ajoute : c'est une exception à écrire, en toutes lettres, dans la section du PRD qui pose la règle. Et la règle donne elle-même la raison de s'en méfier : *« un mat n'est juste que si on pouvait le voir venir, et on ne peut pas le voir venir sur un plateau qu'on ne voit pas »*.
+>
+> **Première question de cette story, avant toutes les autres : veut-on cette exception ?** Si la réponse est non, la story se ferme et le Piège du Chasseur reste annoncé. *(Signalé par la relecture du 2026-10-11, qui a eu raison de refuser que je le suppose : j'avais écrit que la règle « n'interdisait pas » de cacher, ce qui était une façon de ne pas voir la contradiction.)*
+
+## Une phrase qui ne décide rien, et pourquoi il faut le dire
+
+J'avais présenté *« un mat n'est juste que si on pouvait le voir venir »* comme **un invariant à ne pas casser**, et j'en avais déduit qu'un objet caché ne devait pas pouvoir contrôler de case. **Personne ne l'a jamais validée.**
+
+Mesuré : la phrase vient du commit `278135f` du **2026-09-09**, le premier commit du dossier de conception ; elle vit au **§9.2** comme un corollaire sur les **sorts** ; elle ne figure **pas** dans la liste des invariants du §10, qui en compte cinq.
+
+**Le vrai invariant proche est le n° 3** : *« aucune carte ne crée une menace mortelle dans le tour où elle est jouée »*. Un piège caché ne l'enfreindrait pas : il aurait été posé des tours plus tôt, donc la menace existait bien sur le plateau. Ce qui changerait, c'est qu'on ne la voyait pas.
+
+**Donc rien dans le PRD n'interdit l'effet de surprise — et rien ne le demande non plus.** ⏳ **C'est la question à trancher**, et la plus importante de cette story : la voir ouverte vaut mieux que la voir refermée par une phrase que personne n'a écrite.
+
+## Ce qu'on construit
+
+### 1. Le vrai coût : une position a un point de vue
+
+**C'est le morceau lourd, et il n'est pas dans le moteur du jeu : il est dans la façon de l'écrire.**
+
+Aujourd'hui une position est **une** chaîne de caractères, la même pour tout le monde :
+
+```
+b3:killer@lower e1:thief@lower/hero:thief e8:mage@upper/hero:mage
+```
+
+`renderPosition(board)` la fabrique, `parsePosition` la relit, et tout le dépôt s'appuie dessus : la commande `npm run match`, le rejeu, le journal d'une partie, les seize affichages de `show-board`, et demain l'écran et le serveur.
+
+**Un objet caché veut dire qu'il y a deux positions** : celle du camp qui l'a posé, et celle de l'autre. Donc :
+
+- `renderPosition` prend **un point de vue** — ou une seconde fonction existe à côté ;
+- la **forme canonique** d'une position n'est plus unique : elle l'est *pour un camp donné* ;
+- le **journal** d'une partie garde la vérité complète *(sinon on ne peut pas rejouer)*, mais ce qu'on **montre** dépend du camp ;
+- et il faudra décider ce que `npm run match -- show board` affiche : les deux vérités, ou celle d'un camp qu'on nomme.
+
+⚠️ **C'est là que la story coûte.** Le reste — un objet qui porte « caché », un effet qui le pose — est petit.
+
+### 2. Ce qu'un objet caché peut faire — ⏳ **rien n'est tranché**
+
+Un objet caché pourrait faire tout ce qu'un objet de case fait, ou seulement tuer. **Les deux se défendent**, et j'avais écrit que le premier était décidé : il ne l'était pas.
+
+**Et la question qui touche le mat : peut-il contrôler une case ?** Les deux lectures :
+
+| | Ce que ça donne |
+|---|---|
+| **il peut contrôler** | un piège ferme une case de fuite sans qu'on le sache, donc un mat peut tomber d'une case qu'on croyait ouverte. **C'est la surprise poussée au bout**, et c'est peut-être ce que tu veux |
+| **il ne contrôle pas** | il tue, il paralyse, il pousse — mais il ne participe pas à l'encerclement. Le mat reste lisible, la surprise reste réelle |
+
+### 3. Les trois autres décisions de la mécanique
+
+1. **Qui voit quoi.** Le camp qui l'a posé le voit, évidemment. L'autre : rien du tout, ou « il y a quelque chose ici » sans savoir quoi ?
+2. **Ce qui le révèle.** Marcher dessus ? Une carte qui révèle ? Rien, et il reste caché jusqu'à ce qu'il serve ?
+3. **Ce que l'adversaire apprend quand il se déclenche.** Qu'il y avait un piège là — ou aussi **lequel**, donc quelle carte l'autre a jouée ?
+
+## Les pièges de cette story
+
+- ⚠️ **La première chose à faire n'est pas du code, c'est l'exception au PRD.** Tant qu'elle n'est pas écrite, le dépôt dit deux choses contraires : « tout est vu » et « ceci ne l'est pas ».
+
+- **Le journal doit rester la vérité entière.** Si on y cache ce qu'un camp ne voit pas, la partie ne se rejoue plus — et tout ce que la story 3.8.2 a construit tombe. Ce qui se cache est **l'affichage**, jamais l'enregistrement.
+- **Deux points de vue veulent deux jeux de tests.** Un test qui ne regarde qu'un camp passera pendant que l'autre voit tout.
+- **La forme canonique est un invariant du moteur** *(story 1.x)* : une position s'écrit d'une seule façon. Elle devient « d'une seule façon **pour un camp** », et tous les tests d'aller-retour doivent le dire.
+- **Le validateur de cartes devra refuser l'incohérent** : un objet caché qui serait écrit visible, ou l'inverse.
+- **Et l'écran de l'Epic 4 hérite du problème** : il devra savoir pour qui il dessine. À noter dans l'épique 4, pas à résoudre ici.
+
+## Les tests
+
+| Le test | Ce qu'il prouve |
+|---|---|
+| le camp qui a posé le voit | sa position le porte |
+| l'autre camp ne le voit pas | sa position ne le porte **pas** |
+| le journal le porte toujours | la partie se rejoue à l'identique, caché ou pas |
+| l'aller-retour, pour chaque camp | écrire puis relire la position d'un camp redonne la même |
+| un objet caché se déclenche | et l'adversaire apprend ce qui a été décidé au point 3, pas plus |
+| un objet **visible** ne change pas | le Piège du Chasseur d'aujourd'hui se lit comme avant |
+| `show board` | affiche ce qui a été décidé, et le dit |
+
+Et les mesures : `npm test`, les deux `typecheck`, `npm run coverage` à 100 %, `npm run check-cards` propre.
+
+## Comment on sait que c'est fini
+
+**L'exception au §3.1 du PRD est écrite et actée** — sans elle rien ne commence —, les décisions des points 2 et 3 sont arbitrées et écrites dans `Docs/PRD.md`, une carte d'essai pose un objet caché, les deux camps en ont une vue différente, **une partie avec un objet caché se rejoue à l'identique**, et les quatre commandes passent.
+
+## Ce qui n'est pas dedans
+
+- **Les cartes** qui posent des objets cachés. Cette story livre la mécanique.
+- **L'écran.** Il devra choisir pour qui il dessine — c'est l'Epic 4.
+- **Cacher autre chose qu'un objet** : une unité invisible, un terrain caché. Rien ne le demande, et chacun aurait ses propres questions.
+
+## Où cette story se place, et pourquoi
+
+**Dans l'Epic 3**, après la 3.13, parce que c'est une mécanique de **carte** — un objet qu'une carte pose — et que le gros du travail est dans le moteur et sa notation.
+
+⚠️ **Mais elle a une queue dans l'Epic 4** : l'écran devra dessiner depuis un point de vue. Et elle **dépend de la 3.10**, qui livre le déclencheur : un piège caché est d'abord un piège, et le Piège du Chasseur passe au mécanisme général à la 3.10.
+
+**Donc l'ordre est : 3.10, puis celle-ci.** Pas avant.
