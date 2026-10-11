@@ -26,6 +26,7 @@ const RULES: Rules = {
   activationsPerTurn: 3,
   drawPerTurn: 1,
   maxRange: 5,
+  cascadeCap: 4,
   homeZoneDepth: 2,
   genericCrystals: 7,
   handSize: 2,
@@ -1089,9 +1090,12 @@ describe('the snare — a case object on the board', () => {
     const position = 'b2:killer@lower d4:king@lower/move-1/hero b3:orc@upper/move-1 d8:queen@upper/move-1/hero';
     const { match, events } = play(held(UPPER, 'bolt', position), move(UPPER, 'b3', 'b2'));
 
-    expect(types(events)).toEqual(['moved', 'sprung', 'killed', 'activationsSpent']);
-    expect(events[1]).toEqual({ type: 'sprung', side: 'lower', square: s('b2') });
-    expect(events[2]).toEqual({ type: 'killed', side: 'upper', id: 'orc', square: s('b2'), by: 'killer' });
+    // The object springs **after** the step is paid for: the activation belongs
+    // to the step, and what the step set off comes next (3.10 — the trigger is
+    // read off the events once the action is done, not sewn into it).
+    expect(types(events)).toEqual(['moved', 'activationsSpent', 'sprung', 'killed']);
+    expect(events[2]).toEqual({ type: 'sprung', side: 'lower', square: s('b2') });
+    expect(events[3]).toEqual({ type: 'killed', side: 'upper', id: 'orc', square: s('b2'), by: 'killer' });
     // The minion is gone, and so is the object: it serves once.
     expect(match.board.unitAt(s('b2'))).toBeUndefined();
     expect(match.board.itemAt(s('b2'))).toBeUndefined();
@@ -1169,9 +1173,13 @@ describe('the snare — a case object on the board', () => {
       'sprung',
       'killed',
     ]);
-    // `b` first, then `a`: the guard arrived on g7, the melee on b2.
-    expect(events[4]).toEqual({ type: 'killed', side: 'lower', id: 'guard', square: s('g7'), by: 'killer' });
-    expect(events[6]).toEqual({ type: 'killed', side: 'lower', id: 'melee', square: s('b2'), by: 'killer' });
+    // **By the object's own square, lowest first** — b2 is square 9, g7 is 54,
+    // so the object on b2 springs first and kills the melee that arrived there
+    // (3.10). The order used to be the one the event names its two squares in;
+    // it is now read off the position, which does not depend on how an event is
+    // written.
+    expect(events[4]).toEqual({ type: 'killed', side: 'lower', id: 'melee', square: s('b2'), by: 'killer' });
+    expect(events[6]).toEqual({ type: 'killed', side: 'lower', id: 'guard', square: s('g7'), by: 'killer' });
     expect(match.board.unitAt(s('g7'))).toBeUndefined();
     expect(match.board.unitAt(s('b2'))).toBeUndefined();
   });
@@ -1184,8 +1192,8 @@ describe('the snare — a case object on the board', () => {
       'd4:killer@upper d4:king@lower/move-1/hero:thief c5:melee@lower/star:1 d8:queen@upper/move-1/hero';
     const { match, events } = play(held(LOWER, 'bolt', position), move(LOWER, 'd4', 'c5'));
 
-    expect(types(events)).toEqual(['swapped', 'sprung', 'killed', 'activationsSpent']);
-    expect(events[2]).toEqual({ type: 'killed', side: 'lower', id: 'melee', square: s('d4'), by: 'killer' });
+    expect(types(events)).toEqual(['swapped', 'activationsSpent', 'sprung', 'killed']);
+    expect(events[3]).toEqual({ type: 'killed', side: 'lower', id: 'melee', square: s('d4'), by: 'killer' });
     expect(match.board.unitAt(s('c5'))?.hero).toBe(true);
     expect(match.board.itemAt(s('d4'))).toBeUndefined();
   });
@@ -1195,9 +1203,21 @@ describe('the snare — a case object on the board', () => {
       'c3:killer@upper d4:king@lower/move-1/hero c4:escort@lower/star:1/move-1/follows d8:queen@upper/move-1/hero';
     const { match, events } = play(held(LOWER, 'bolt', position), bringing(LOWER, 'd4', 'd3', [['c4', 'c3']]));
 
-    expect(types(events)).toEqual(['moved', 'followed', 'sprung', 'killed', 'activationsSpent']);
+    expect(types(events)).toEqual(['moved', 'followed', 'activationsSpent', 'sprung', 'killed']);
     expect(match.board.unitAt(s('c3'))).toBeUndefined();
     expect(match.board.itemAt(s('c3'))).toBeUndefined();
+  });
+
+  it('does NOT spring on the square NEXT to it', () => {
+    // An object hears an arrival **on its own square** and nowhere else. Without
+    // that, a snare would kill whatever walked past it, and laying one would
+    // close nine squares instead of one (measured by mutation, 2026-10-09).
+    const position = 'b2:killer@lower d4:king@lower/move-1/hero b4:orc@upper/move-1 d8:queen@upper/move-1/hero';
+    const { match, events } = play(held(UPPER, 'bolt', position), move(UPPER, 'b4', 'b3'));
+
+    expect(types(events)).toEqual(['moved', 'activationsSpent']);
+    expect(match.board.unitAt(s('b3'))?.id).toBe('orc');
+    expect(match.board.itemAt(s('b2'))).toEqual({ does: 'killer', side: 'lower' });
   });
 
   it('never touches a hero PUSHED onto it either', () => {
@@ -1255,8 +1275,8 @@ describe('the snare — a case object on the board', () => {
       'd4:killer@upper d4:king@lower/move-1/hero d5:escort@lower/star:1/move-1/lets-hero-through h4:queen@upper/move-1/hero/ray:4:w';
     const { match, events } = play(held(LOWER, 'bolt', position), move(LOWER, 'd4', 'd5'));
 
-    expect(types(events)).toEqual(['swapped', 'sprung', 'killed', 'activationsSpent']);
-    expect(events[2]).toEqual({ type: 'killed', side: 'lower', id: 'escort', square: s('d4'), by: 'killer' });
+    expect(types(events)).toEqual(['swapped', 'activationsSpent', 'sprung', 'killed']);
+    expect(events[3]).toEqual({ type: 'killed', side: 'lower', id: 'escort', square: s('d4'), by: 'killer' });
     expect(match.board.unitAt(s('d5'))?.hero).toBe(true);
     expect(match.board.itemAt(s('d4'))).toBeUndefined();
   });
@@ -1268,8 +1288,8 @@ describe('the snare — a case object on the board', () => {
       'c4:killer@upper c2:killer@upper c1:rider@lower/star:1/move-3/line d1:king@lower/move-1/hero d8:queen@upper/move-1/hero';
     const { match, events } = play(held(LOWER, 'bolt', position), move(LOWER, 'c1', 'c4'));
 
-    expect(types(events)).toEqual(['moved', 'sprung', 'killed', 'activationsSpent']);
-    expect(events[1]).toEqual({ type: 'sprung', side: 'upper', square: s('c4') });
+    expect(types(events)).toEqual(['moved', 'activationsSpent', 'sprung', 'killed']);
+    expect(events[2]).toEqual({ type: 'sprung', side: 'upper', square: s('c4') });
     // The one it flew over is still waiting.
     expect(match.board.itemAt(s('c2'))).toEqual({ does: 'killer', side: 'upper' });
     expect(match.board.itemAt(s('c4'))).toBeUndefined();

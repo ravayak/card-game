@@ -8,7 +8,7 @@ import { newMatch } from './turn';
 import { withRules } from './with-rules';
 
 /** Not the game's numbers, on purpose — see the note at the top of play.test.ts. */
-const RULES: Rules = { colors: ['red', 'blue'], crystalCap: 4, activationsPerTurn: 3, drawPerTurn: 1, maxRange: 5, homeZoneDepth: 3, genericCrystals: 7, handSize: 2, heroSpeed: 1 };
+const RULES: Rules = { colors: ['red', 'blue'], crystalCap: 4, activationsPerTurn: 3, drawPerTurn: 1, maxRange: 5, cascadeCap: 4, homeZoneDepth: 3, genericCrystals: 7, handSize: 2, heroSpeed: 1 };
 /** Both heroes with everything a hero can carry, so that a rewrite that drops something is seen. */
 const BOARD = 'e1:king@lower/move-1/hero:thief/armor-1 e8:queen@upper/move-1/hero d2:orc@upper';
 const DECKS: Record<'lower' | 'upper', SideStart> = {

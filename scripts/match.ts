@@ -11,6 +11,7 @@
  *     npm run match -- lower where snare
  *     npm run match -- lower consecrate:white
  */
+import { randomInt } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import defaultRules from '@card/rules/default.json';
@@ -48,6 +49,11 @@ try {
     inPlay: JSON.parse(readFileSync('simulation/cards.json', 'utf8')),
     readPosition: (name: string) => readFileSync(join(POSITIONS, `${name}.json`), 'utf8'),
     now: freeName(new Date().toISOString().replace(/[:.]/g, '-'), (id) => existsSync(join(MATCHES, id))),
+    // **Where a new match's luck starts** (3.10, ADR-18). Made here, from a
+    // cryptographic source: the engine imports nothing, not even `crypto`, so
+    // the seed is handed in exactly as the clock is. It goes into `match.json`,
+    // which is what makes a replay draw the same squares.
+    seed: randomInt(0, 2 ** 32),
     ...lineFallsOn(here, cursor, logOf),
   });
 

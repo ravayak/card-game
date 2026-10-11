@@ -87,6 +87,8 @@ npm run match -- start-from checkmate-in-the-corner
 
 Seule `position` est obligatoire. `opening` absent, c'est le bas ; `decks` absent, les deux camps jouent sans pioche.
 
+**Une quatrième clé, facultative : `seed`** *(3.10)* — le nombre dont partent les **tirages au sort** du moteur, quand une carte tire au lieu de demander. L'écrire **fige la chance** : la même situation tire exactement les mêmes cases à chaque ouverture, ce qui est précisément ce qu'on veut d'une situation écrite une fois. Absente, l'horloge en donne une, et deux ouvertures de la même situation ne tirent pas pareil.
+
 **Il n'y a pas de clé pour la main.** La main, ce sont les quatre premières cartes de la pioche — relire l'étape 2. Pour commencer avec une carte en main, on l'écrit **en tête** de sa liste.
 
 **Ce dossier est commité**, contrairement à `matches/`. Une partie se jette ; une situation de départ, non.
@@ -235,7 +237,7 @@ over — upper wins by checkmate
 ```
 matches/
   2026-10-04T12-23-47-218Z/
-    match.json      le journal : position, pioches, cartes, et toutes les lignes tapées
+    match.json      le journal : position, graine, pioches, cartes, et toutes les lignes tapées
     replay.json     le curseur de CETTE partie — { "at": 3 }
   2026-10-04T12-23-51-334Z/
     match.json      une dérivation : elle dit d'où elle vient
@@ -248,6 +250,7 @@ Le chemin dit de quelle partie il s'agit, donc aucun des deux fichiers ne répè
   "id": "2026-10-04T11-01-51-585Z",
   "position": "e1:hunter@lower/move-1/hero:hunter c4:archer@lower/ray:4:n …",
   "opening": "lower",
+  "seed": 2149610151,
   "decks": { "lower": ["snare", "bolt", "archer"], "upper": [] },
   "cards": [ { "id": "snare", "cost": { "white": 2 }, "spell": { … } }, … ],
   "played": [
@@ -258,6 +261,8 @@ Le chemin dit de quelle partie il s'agit, donc aucun des deux fichiers ne répè
 ```
 
 **Il ne contient aucune partie, il contient son journal** : la mise en place, les cartes, et **toutes les lignes tapées dans l'ordre**. La partie est refaite depuis tout ça à chaque appel.
+
+**`seed` est là pour ça** *(3.10)*. Depuis que le moteur tire au sort, refaire la partie depuis ses lignes ne suffit plus : il faut aussi retirer **les mêmes cases**. La graine est donc écrite dans le journal, une fois, à la création — `start` la prend d'une source cryptographique. Une **dérivation garde la graine de sa mère** : les deux branches tirent la même chose jusqu'au point où elles se séparent. Un journal écrit avant la 3.10 n'en a pas, et joue alors la suite de la graine zéro — la même à chaque fois, donc il se rejoue quand même.
 
 Trois choses en découlent :
 

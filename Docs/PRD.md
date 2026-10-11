@@ -127,6 +127,16 @@ Trois précisions, parce que la règle est plus étroite qu'elle n'en a l'air :
 
 **ACTÉ le 2026-09-11 — la Barricade et la Herse sont supprimées, la mécanique reste.** Sur un plateau de 8 × 8, une carte qui ferme une case était trop forte pour la place disponible. Mais **le blocage asymétrique reste au modèle** : c'est ce dont la **forteresse** avait besoin, et elle l'a pris.
 
+### Il n'y a pas de brouillard de guerre — **ACTÉ le 2026-10-11**
+
+> *Cette section avait été marquée ACTÉE le 2026-10-09 sans décision écrite, puis ramenée à « à confirmer » le 2026-10-10 quand la relecture a montré qu'aucune des phrases citées n'était retrouvable. **Elle est confirmée le 2026-10-11**, et le moteur garde ce qu'il faisait.*
+
+**Tout ce qui est sur le plateau est vu des deux camps, tout le temps** : les unités, le terrain, les objets de case, les orientations des tireurs. Personne ne découvre une pièce en s'en approchant, et **rien ne se cache par la distance**.
+
+**L'information cachée est la main et la pioche** — ce qu'un joueur *pourrait* faire, jamais ce qui *est*. C'est ce qui rend l'anticipation possible : **un mat n'est juste que si on pouvait le voir venir** (§9.2), et on ne peut pas le voir venir sur un plateau qu'on ne voit pas.
+
+Conséquence immédiate : les **forteresses** posées à l'installation sont vues avant qu'on déploie — sinon on déploie à l'aveugle contre un terrain qui décide de la partie.
+
 ### Les six terrains — **ACTÉ le 2026-10-08**
 
 **Un terrain n'est jamais un nom** : c'est un jeu de propriétés, et le moteur ne connaît que les propriétés (ADR-05). Ces six-là sont les combinaisons que le jeu emploie.
@@ -177,6 +187,12 @@ Trois conséquences :
 **Deux forteresses par plateau, jamais plus**, posées à peu près au hasard à l'installation. **Une forteresse vide est ouverte aux deux camps ; celui qui y met une unité la conquiert**, et elle se referme sur l'autre jusqu'à ce que la case se vide. On prend un terrain en y entrant — et ce sera la même idée pour tout terrain qu'on possède.
 
 **Il n'y a pas de carte qui construit une forteresse.**
+
+**Où elles tombent — livré à la story 3.10, et le chiffre reste à trancher.** Une par moitié de plateau, tirée au sort parmi les cases d'**un rang**, et ce rang est un **réglage** : on le change en jouant, sans toucher une ligne de code. La valeur de départ est le **rang 3** pour le camp bas — donc le rang 6 pour le haut, le même rang compté de l'autre bout.
+
+> ⚠️ **Le rang 3 est une recommandation, pas une décision.** Une forteresse **dans** le camp *(rangées 1-2)* est un abri qu'on n'a pas à aller chercher : le héros s'y installe au tour 1. Au rang 3, il faut avancer d'une case, donc s'exposer un peu. C'est pour ça que je propose 3 ; la décision appartient à l'utilisateur, et le réglage est là pour qu'elle ne coûte rien.
+
+Les deux camps les voient avant de déployer — c'est la conséquence directe de « il n'y a pas de brouillard de guerre » *(§3.1, acté le 2026-10-11)* : déployer à l'aveugle contre un terrain qui décide de la partie n'aurait pas de sens.
 
 ### Détruire un terrain — **ACTÉ le 2026-10-08**
 
@@ -612,6 +628,12 @@ C'est la séparation qui rend le jeu lisible : **le plateau s'ouvre incolore, l'
 
 **ACTÉ — Il pose ensuite celles qu'il veut, et garde les autres en main.** Les cartes posées à l'installation forment son armée de départ. Celles qu'il conserve restent jouables **à n'importe quel moment** de la partie.
 
+> ### ACTÉ le 2026-10-10 — **une pièce posée par une réaction ne joue pas sa carte**
+>
+> Quand une carte réagit à quelque chose et **pose une créature**, cette créature arrive, et c'est tout : le sort de la carte dont elle vient n'est pas joué. Elle est **inerte** le tour de son arrivée, comme n'importe quelle créature invoquée.
+>
+> **C'est ce qui empêche un enchaînement de grossir tout seul.** Une carte qui pose une créature, dont la créature rejouerait la carte, serait un enchaînement sans fin que seul le plafond des réglages arrêterait — et le joueur verrait sa carte s'arrêter au milieu, sans raison lisible. *(Déjà vrai dans le moteur depuis la 3.1 ; écrit ici le 2026-10-10 parce que personne ne l'avait écrit, et que c'est le genre de chose qu'on défait sans voir ce qu'on ouvre. Duelyst a la même règle, pour la même raison — étude de la boucle de réactions, §3.4.)*
+
 **ACTÉ — Poser à l'installation est gratuit ; jouer une carte grise gardée coûte son prix en cristaux**, de **n'importe quelle couleur** *(le 2026-09-20 : plus de « prix ÷ 7 » — une seule échelle, §6.3)*. Sans ce coût, garder serait toujours supérieur à poser — même prix, mais en voyant d'abord ce que fait l'adversaire — et la phase d'installation ne servirait plus à rien. L'arbitrage réel est donc : **s'engager tout de suite gratuitement, ou garder de la souplesse et la payer plus tard.** Une carte gardée arrive en outre **inerte** (§6), au fond de son camp.
 
 - **ACTÉ** — Les cartes communes est **partagé par toutes les classes**. C'est le meilleur allié de l'équilibrage en solo : la grammaire de la menace est universelle, apprise une fois, valable partout.
@@ -655,7 +677,7 @@ Sans hasard, on obtient des échecs habillés en cartes : information parfaite, 
 
 Tout ce qui tue doit avoir marché jusque-là.
 
-**Corollaire pour les sorts (voir [classes.md](classes.md)) :** un sort peut **rediriger ou accélérer** ce qui est déjà sur le plateau — faire pivoter un tireur, offrir une activation, pousser une unité. Il ne peut pas **faire apparaître du contrôle depuis rien**. Un archer qu'on fait pivoter était visible et sa portée connue : la menace avait marché. Un tir de barrage qui conjure du contrôle sur du vide, non. C'est la règle qui permet à l'information cachée et à l'anticipation de coexister : les créatures apparaissent dans leur propre camp, donc jamais à côté du héros adverse. Un mat n'est juste que s'il était visible venir.
+**Corollaire pour les sorts (voir [classes.md](classes.md)) :** un sort peut **rediriger ou accélérer** ce qui est déjà sur le plateau — faire pivoter un tireur, offrir une activation, pousser une unité. Il ne peut pas **faire apparaître du contrôle depuis rien**. Un archer qu'on fait pivoter était visible et sa portée connue : la menace avait marché. Un tir de barrage qui conjure du contrôle sur du vide, non. C'est la règle qui permet à l'information cachée et à l'anticipation de coexister : les créatures apparaissent dans leur propre camp, donc jamais à côté du héros adverse. Un mat n'est juste que **si on pouvait le voir venir**.
 
 ---
 

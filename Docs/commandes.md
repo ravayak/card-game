@@ -219,9 +219,12 @@ Une position de cinq pièces fait quarante caractères, et il faut encore donner
   "decks": {
     "lower": ["snare", "bolt"],
     "upper": []
-  }
+  },
+  "seed": 2026
 }
 ```
+
+Seule `position` est obligatoire. **`seed` fige la chance** *(3.10)* : la même situation tire exactement les mêmes cases à chaque ouverture. Absente, l'horloge en donne une.
 
 ```bash
 npm run match -- start-from checkmate-in-the-corner
@@ -283,6 +286,7 @@ Le journal est **plat**, et il porte exactement ceci :
   "id": "2026-10-04T10-19-52-014Z",
   "position": "e1:thief@lower/move-1/hero:thief c2:pikeman@lower/cross:1/move-2 c3:killer@upper …",
   "opening": "lower",
+  "seed": 2149610151,
   "decks": { "lower": ["snare", "bolt", "archer"], "upper": [] },
   "cards": [ { "id": "snare", "cost": { "white": 2 }, "spell": { … } }, … ],
   "played": [
@@ -293,6 +297,8 @@ Le journal est **plat**, et il porte exactement ceci :
 ```
 
 La mise en place, **les lignes tapées**, et les **définitions complètes** des cartes employées.
+
+**`seed` est la graine des tirages au sort** *(3.10)* : depuis que le moteur tire, refaire la partie depuis ses lignes ne suffit plus — il faut retirer les mêmes cases. `start` la prend d'une source cryptographique et l'écrit ici, une fois. Une dérivation garde celle de sa mère.
 
 Donc **une partie se rejoue des mois plus tard**, même si `simulation/cards.json` a changé, même si une carte a été retirée d'un kit, même si son prix a bougé. Rien du moteur n'est écrit en JSON : la partie est **rejouée** depuis ses lignes à chaque appel.
 
@@ -313,9 +319,9 @@ Et **le quatrième appel seul** imprime ceci :
 
 ```
 lower moves pikeman from c2 to c3
+lower spends 1 activation — 0 left
 upper's object on c3 springs, and is gone
 killer kills pikeman on c3
-lower spends 1 activation — 0 left
 
      a  b  c  d  e  f  g  h
  8   .  .  .  .  m  .  .  .
@@ -1070,9 +1076,9 @@ npm run show-board -- play lower 'consecrate:white,move:c2:c3' \
 ```
 > move:c2:c3
 lower moves pike from c2 to c3
+lower spends 1 activation — 0 left
 upper's object on c3 springs, and is gone
 killer kills pike on c3
-lower spends 1 activation — 0 left
 ```
 
 *(Le mot est un **nom**, pas un verbe, et c'est pour cette sortie-là : `kills` imprimait « kills kills pike on c3 ».)*
@@ -1820,8 +1826,9 @@ Chacun sort en **code 1**, sauf mention contraire.
 | on demande au journal une ligne qu'il n'a pas | this match has no move 7: it holds 5 |
 | une position écrite n'est pas du JSON | simulation/positions/x.json is not readable JSON |
 | elle n'est pas un objet *(une liste, `null`, une chaîne)* | simulation/positions/x.json must hold { "position": "…" } |
-| elle porte une clé qui ne veut rien dire — `deck` pour `decks` | simulation/positions/x.json has keys that mean nothing: deck (expected position, opening, decks) |
+| elle porte une clé qui ne veut rien dire — `deck` pour `decks` | simulation/positions/x.json has keys that mean nothing: deck (expected position, opening, decks, seed) |
 | elle n'a pas de position, ou une position vide | simulation/positions/x.json needs a "position": the board, written as one line |
+| sa graine de tirage n'est pas un nombre entier | simulation/positions/x.json has a "seed" that is not a whole number: soon |
 | son `decks` n'est pas une liste par camp | simulation/positions/x.json: decks holds a list per camp, as in { "lower": ["snare"], "upper": [] } |
 | le deck d'un camp ne tient pas des noms de cartes | simulation/positions/x.json: the deck of lower holds card names, as in ["snare", "bolt"] |
 
@@ -2156,14 +2163,14 @@ upper opens — kept 11 generic crystals against 7
 upper gains 1 crystal — waiting for a colour
 
 turn 1 — upper to play, consecrating
-position: b1:archer-1@lower/ray:4:n/move-1 d1:hero-lower@lower/move-1/hero b2:scout-1@lower/cross:1/move-3 c2:pikeman-1@lower/cross:1/move-1 e2:pikeman-2@lower/cross:1/move-1 d7:pikeman-3@upper/cross:1/move-1 f7:ogre-1@upper/star:1/armor-1 e8:hero-upper@upper/move-1/hero
+position: a3:blocks-sight+protects e6:blocks-sight+protects b1:archer-1@lower/ray:4:n/move-1 d1:hero-lower@lower/move-1/hero b2:scout-1@lower/cross:1/move-3 c2:pikeman-1@lower/cross:1/move-1 e2:pikeman-2@lower/cross:1/move-1 d7:pikeman-3@upper/cross:1/move-1 f7:ogre-1@upper/star:1/armor-1 e8:hero-upper@upper/move-1/hero
 lower: crystals none · hand 5 · deck 2 · activations 0
 upper: crystals none + one to consecrate · hand 4 · deck 2 · activations 0
 lower holds pavise, bolt, card-3, card-4, card-5 — deck card-6, card-2
 upper holds card-7, card-8, card-9, card-10 — deck card-11, card-12
 ```
 
-À lire de haut en bas. Le bas a dépensé 11 et gardé 7 ; le haut a dépensé 7 et gardé 11 : **le haut ouvre**, et c'est lui qui doit une couleur. Les unités posées portent ce que leur carte dit — le piquier sa croix et sa vitesse, l'ogre son étoile et son armure — et un numéro, parce que deux piquiers sont deux pièces : `pikeman-1`, `pikeman-2`, `pikeman-3` sur tout le plateau. Le bas a remis `card-2` : elle est **sous** son deck, il a pioché `card-5` à la place, et sa main compte le Pavois gardé. Le héros marche d'une case, `move-1`, comme le réglage le dit.
+À lire de haut en bas. **La position commence par les deux forteresses** — `a3:blocks-sight+protects` et `e6:blocks-sight+protects` —, une par moitié. Le rang est tiré au sort lui aussi, parmi ceux que disent les réglages *(3.10 ; `shelterRanks` vaut `[3, 4]`, et ce tirage-ci a donné le rang 3 en bas, donc le rang 6 en haut)*, puis une case sur ce rang pour chaque camp. La commande ne reçoit pas de graine, donc elle tire la même chose à chaque appel. Puis : le bas a dépensé 11 et gardé 7 ; le haut a dépensé 7 et gardé 11 : **le haut ouvre**, et c'est lui qui doit une couleur. Les unités posées portent ce que leur carte dit — le piquier sa croix et sa vitesse, l'ogre son étoile et son armure — et un numéro, parce que deux piquiers sont deux pièces : `pikeman-1`, `pikeman-2`, `pikeman-3` sur tout le plateau. Le bas a remis `card-2` : elle est **sous** son deck, il a pioché `card-5` à la place, et sa main compte le Pavois gardé. Le héros marche d'une case, `move-1`, comme le réglage le dit.
 
 **Ce qui est refusé l'est en entier** — on ne commence pas une partie à moitié posée — et sort en **code 1** avec la raison : acheter au-delà du stock, poser une carte qu'on n'a pas achetée, poser hors de son camp ou sur une case prise, un rayon sans orientation, remettre une carte qui n'est pas dans la main de départ *(voir le tableau des erreurs)*.
 

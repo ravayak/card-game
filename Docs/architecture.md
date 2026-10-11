@@ -502,3 +502,35 @@ Le moteur produit un état complet à chaque action ; l'interface le range dans 
 **Ce que ça ne change pas.** Aucune carte existante ne tire au sort, et ce n'est pas une porte ouverte : une carte tire **seulement** quand demander au joueur coûterait un clic par tour. Un choix qu'on fait une fois reste un choix du joueur.
 
 **Où c'est écrit.** La mécanique est dans la story **3.10**, avec le déclencheur — les deux arrivent ensemble, réclamés par les mêmes cartes.
+
+**Livré le 2026-10-09** *(story 3.10)*. Ce qui a été construit, et une précision qui n'était pas dans la décision :
+
+- le générateur est **`xoshiro128**`**, écrit à la main, la graine étalée par `splitmix32` — une quinzaine de lignes, aucune dépendance. Ses mots ont été vérifiés contre une seconde implémentation, écrite en Python depuis l'implémentation de référence : quatre graines, six tirages chacune, les mêmes nombres des deux côtés ;
+- une partie porte **deux nombres** : la graine, et le compte des tirages. L'état du générateur n'est **pas** rangé à côté : il est recalculé depuis la graine à chaque tirage. Deux nombres ne peuvent pas se contredire, et c'est exactement le défaut contre lequel la story prévenait — *« le tirage qui se décale »* ;
+- **le moteur ne fabrique pas la graine.** Il n'importe rien, pas même `crypto` (ADR-01) : l'écran, et demain le serveur, la lui donnent en créant la partie. `scripts/match.ts` la tire de `node:crypto` et l'**écrit dans `match.json`**, ce qui est ce qui fait qu'un rejeu tire les mêmes cases.
+
+## ADR-19 · Une carte ne réagit pas à ce que sa propre réaction a provoqué — **ACTÉ** le 2026-10-10
+
+**Contexte.** La story 3.10 a donné au moteur les **réactions** : « quand ceci arrive, fais cela ». Deux cartes suffisent à les faire tourner sans fin — **A** *« quand une pièce meurt, pose une créature »* et **B** *« quand une créature arrive, tue une pièce »* : A pose, B tue, A repose. Le moteur s'arrêtait sur un **plafond**, `rules.cascadeCap`, réglé à 4. Ça marchait, et c'était mauvais : le joueur voyait sa carte s'arrêter au milieu d'une combinaison honnête, sans raison lisible. L'étude [`etude-boucle-de-reactions.md`](../planning-artifacts/etude-boucle-de-reactions.md) a lu les trois moteurs clonés pour voir comment ils s'en sortent.
+
+**Décision — on reprend le garde-fou de Duelyst.** *(Duelyst est en **CC0**, c'est-à-dire dans le domaine public : on peut recopier son code sans rien demander. Les dix-neuf lignes sont `app/sdk/modifiers/modifier.coffee:1721-1740`, et la cause d'une action est posée en `gameSession.coffee:1571-1574`.)*
+
+**Chaque événement porte la liste des cartes dont les réactions y ont mené.** Avant qu'une carte réagisse, le moteur cherche cette carte dans la liste : si elle y est, **elle ne réagit pas**. Ce n'est pas un compteur, c'est une règle qu'un joueur peut lire.
+
+```
+ 1   une pièce meurt              (le coup du joueur)          → A réagit : une créature est posée
+ 2   la créature arrive           posée par A                  → B réagit : la créature est tuée
+ 3   la créature meurt            tuée par B, posée par A      → A ne réagit pas. Fin.
+```
+
+**Ce qui a emporté la décision — le garde-fou n'agit QUE dans un même coup.** Au coup suivant et au tour suivant, la carte réagit normalement. Il n'annule donc **jamais** l'effet d'une carte : il borne un enchaînement immédiat. *Vieille souche* fait pousser un spore, le piège le tue, et ça s'arrête **pour ce coup** — ce qui est légitime, et lisible.
+
+Rien n'est rangé sur la partie : la liste des causes se passe **de main en main entre les vagues** et disparaît avec le coup (ADR-02).
+
+**Décision — une carte qui veut s'enchaîner avec elle-même l'écrit SUR LA CARTE.** `Trigger.reactsToItsOwn`. C'est la seule chose que Duelyst a ratée : sa carte à enchaînement rouvre la porte **dans le code**, et n'a ensuite plus qu'un tirage au sort pour s'arrêter. Chez nous c'est une donnée de carte, donc le texte imprimé peut le dire — ADR-05 : *la règle est sur la carte, jamais cachée dans le moteur*. **Et qui écrit `true` doit à sa carte une borne imprimée** : un nombre de fois, un coût, un tirage.
+
+**Décision — le plafond reste, en dernier recours, et passe de 4 à 64.** L'étude n'a trouvé **aucune preuve** qu'un enchaînement termine toujours sans lui — ni chez Duelyst, qui n'a aucun plafond, ni ailleurs (§8, §11). Il couvre ce que le garde-fou ne couvre pas : deux cartes qui se nourrissent l'une l'autre, et une carte qui renonce au garde-fou. **64, c'est le nombre de cases** : la seule quantité du jeu qui borne naturellement un enchaînement qui *grossit*, puisque chaque pièce ajoutée prend une case libre. Avec le garde-fou, il ne devrait plus jamais se déclencher — et s'il se déclenche, c'est **dit**, par `cascadeStopped`.
+
+**Ce que ça ne change pas.** `play(partie, action)` reste déterministe et sans état caché. Aucune carte existante ne réagit, donc rien de joué aujourd'hui ne bouge.
+
+**Où c'est écrit.** Le mécanisme est dans `packages/engine/src/match/triggers.ts`, et il est prouvé dans les deux sens par `triggers.test.ts` : la paire A/B s'arrête **sans** atteindre le plafond, et la même paire avec `reactsToItsOwn` des deux côtés l'atteint.

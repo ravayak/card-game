@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { LOWER, UPPER, controlOf, parsePosition, renderPosition, squareFromName } from '../board';
+import { LOWER, UPPER, controlOf, parsePosition, rankOf, renderPosition, squareFromName, squareName } from '../board';
 import { type Card } from '../cards';
 import { type Action } from './action';
 import { play } from './play';
@@ -13,7 +13,7 @@ import { type Deployment, setup } from './setup';
  * a stock of 7 generic crystals, a hand of 2, a hero that walks 2, cards at made-up
  * prices — by colour, as ADR-17 wants, all generic here.
  */
-const RULES: Rules = { colors: ['red', 'blue'], crystalCap: 4, activationsPerTurn: 3, drawPerTurn: 1, maxRange: 5, homeZoneDepth: 2, genericCrystals: 7, handSize: 2, heroSpeed: 2 };
+const RULES: Rules = { colors: ['red', 'blue'], crystalCap: 4, activationsPerTurn: 3, drawPerTurn: 1, maxRange: 5, cascadeCap: 4, homeZoneDepth: 2, genericCrystals: 7, handSize: 2, heroSpeed: 2 };
 const CARDS: readonly Card[] = [
   { id: 'pike', cost: { generic: 2 }, unit: { coverage: { shape: 'cross', range: 1 }, speed: 1 } },
   { id: 'bow', cost: { generic: 3 }, unit: { coverage: { shape: 'ray', range: 4 }, speed: 1 } },
@@ -377,5 +377,102 @@ describe('the range cap of the rules (3.5)', () => {
 
     expect(() => setup(uncapped, CARDS, choices)).not.toThrow();
     expect(() => setup(RULES, CARDS, choices)).toThrow(/exceeds the/);
+  });
+});
+
+describe('the two sheltering squares (3.10)', () => {
+  /** One rank only, so the pair of ranks is certain: 3 in the lower half, 6 in the upper. */
+  const SHELTERED: Rules = { ...RULES, shelterRanks: [3] };
+  /** The two the PRD plays with: a match draws one of them for both camps. */
+  const EITHER: Rules = { ...RULES, shelterRanks: [3, 4] };
+
+  const shelters = (rules: Rules = SHELTERED, ground?: Parameters<typeof setup>[3], seed?: number) =>
+    setup(rules, CARDS, { lower: quiet('lower'), upper: quiet('upper') }, ground, seed)
+      .match.board.terrain()
+      .filter(([, terrain]) => terrain.protects === true)
+      .map(([square]) => square);
+
+  it('places none when the rules name no ranks', () => {
+    // Which is every match whose board was handed in whole — and every other
+    // test of this file.
+    expect(shelters(RULES)).toEqual([]);
+  });
+
+  it('places exactly two: one per half of the board', () => {
+    expect(shelters()).toHaveLength(2);
+  });
+
+  it('places them on the one rank the rules name, counted from each camp\u2019s own end', () => {
+    // `rankOf` counts from zero, so rank 3 is index 2 and the same rank from the
+    // other end is index 5 — rank 6. Read as if it counted from one, the two
+    // squares came out on ranks 4 and 7.
+    expect(shelters().map(rankOf).sort()).toEqual([2, 5]);
+  });
+
+  it('shelters whoever stands there, and stops arrows', () => {
+    const [where] = shelters() as [number];
+    const terrain = setup(SHELTERED, CARDS, { lower: quiet('lower'), upper: quiet('upper') }).match.board.terrainAt(where);
+
+    // It bars **nobody** as it is written: an empty one is open to both camps,
+    // and it closes on the other only once somebody has taken it, which is read
+    // off the occupant (3.9, `boardInForce`).
+    expect(terrain).toEqual({ blocksMovement: 'nobody', blocksSight: true, moveCost: 1, protects: true });
+  });
+
+  it('draws the same two from the same seed, and two others from another', () => {
+    expect(shelters(SHELTERED, undefined, 2026)).toEqual(shelters(SHELTERED, undefined, 2026));
+    expect(shelters(SHELTERED, undefined, 1)).not.toEqual(shelters(SHELTERED, undefined, 42));
+  });
+
+  it('leaves the match its draw, so a card drawing later does not start over', () => {
+    // **Three** draws before turn one — the rank, then one square per camp — and
+    // the count says so: the first card that draws goes on from there (ADR-18).
+    const { match } = setup(SHELTERED, CARDS, { lower: quiet('lower'), upper: quiet('upper') }, undefined, 42);
+
+    expect(match.draws).toEqual({ seed: 42, made: 3 });
+  });
+
+  it('draws WHICH rank, among those the rules allow — and the same one for both camps', () => {
+    // Settled 2026-10-10: `[3, 4]`, so a match has either shelters one step out
+    // of each camp or two steps out. **One rank for both, settled 2026-10-11**:
+    // drawing separately would give one camp a close shelter and the other a far
+    // one in the same match, and the two camps are mirror images everywhere else.
+    const seen = new Set<string>();
+    for (let seed = 0; seed < 40; seed += 1) {
+      const ranks = shelters(EITHER, undefined, seed).map(rankOf).sort((a, b) => a - b);
+      // Either rank 3 and rank 6 — indices 2 and 5 — or rank 4 and rank 5.
+      expect([[2, 5], [3, 4]]).toContainEqual(ranks);
+      seen.add(ranks.join(','));
+    }
+    // And both pairs really come up: a draw that always answered the same would
+    // make the setting pointless.
+    expect(seen.size).toBe(2);
+  });
+
+  it('places none when the rules allow no rank at all', () => {
+    expect(shelters({ ...RULES, shelterRanks: [] })).toEqual([]);
+  });
+
+  it('keeps the terrain the board was handed with, and draws among what is bare', () => {
+    // A board handed in with its own ground keeps it: the draw only ever lands
+    // on a square carrying nothing.
+    const hill = { blocksMovement: 'nobody', blocksSight: false, moveCost: 1, rangeBonus: 1 } as const;
+    const ground = parsePosition('a3:range-up-1 b3:range-up-1 c3:range-up-1');
+
+    const placed = shelters(SHELTERED, ground);
+    expect(placed).toHaveLength(2);
+    expect(placed.map(squareName)).not.toContain('a3');
+    expect(ground.terrainAt(sq('a3'))).toEqual(hill);
+  });
+
+  it('places none for a camp whose whole rank is taken', () => {
+    // Eight squares of ground on rank 3, and there is nothing left to draw
+    // from: that camp gets no shelter, and the other still gets its own.
+    const full = 'abcdefgh'
+      .split('')
+      .map((file) => `${file}3:range-up-1`)
+      .join(' ');
+
+    expect(shelters(SHELTERED, parsePosition(full)).map(rankOf)).toEqual([5]);
   });
 });

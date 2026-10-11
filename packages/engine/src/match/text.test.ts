@@ -7,7 +7,7 @@ import { play } from './play';
 import { renderEvents, renderMatch } from './text';
 import { newMatch } from './turn';
 
-const RULES = { colors: ['red', 'blue'], crystalCap: 4, activationsPerTurn: 3, drawPerTurn: 1, maxRange: 5, homeZoneDepth: 3, genericCrystals: 7, handSize: 2, heroSpeed: 1 };
+const RULES = { colors: ['red', 'blue'], crystalCap: 4, activationsPerTurn: 3, drawPerTurn: 1, maxRange: 5, cascadeCap: 4, homeZoneDepth: 3, genericCrystals: 7, handSize: 2, heroSpeed: 1 };
 const BOARD = 'e1:king@lower/hero e8:queen@upper/hero';
 const DECKS = { lower: { deck: ['l1', 'l2'] }, upper: { deck: ['u1'] } };
 
@@ -233,6 +233,16 @@ describe('events, written out', () => {
       event({ type: 'activationGiven', side: 'lower', id: 'archer', left: 3 }),
       event({ type: 'faced', side: 'lower', id: 'archer', facing: 'e' }),
       event({ type: 'powerUsed', side: 'lower', id: 'herald' }),
+      event({ type: 'triggered', side: 'lower', when: 'killed', square: squareFromName('b3'), at: squareFromName('b2') }),
+      event({
+        type: 'noSquareToPick',
+        side: 'lower',
+        when: 'killed',
+        square: squareFromName('b3'),
+        at: squareFromName('b2'),
+      }),
+      event({ type: 'cascadeStopped', count: 1 }),
+      event({ type: 'cascadeStopped', count: 4 }),
       event({ type: 'discarded', side: 'lower', card: 'bolt' }),
       event({ type: 'kept', side: 'lower', card: 'bolt' }),
       event({ type: 'paidTowards', side: 'lower', id: 'king', to: squareFromName('e3'), paid: 1, needed: 2 }),
@@ -263,6 +273,10 @@ describe('events, written out', () => {
       'lower offers archer an activation — 3 left',
       'lower turns archer to face e',
       'lower sets off the power of herald',
+      "lower's piece on b2 hears killed on b3",
+      "lower's piece on b2 heard killed on b3 — and there is no square to pick",
+      'the chain stops after 1 round of triggers',
+      'the chain stops after 4 rounds of triggers',
       'lower throws bolt away',
       'lower keeps bolt',
       'king puts 1 of 2 activations towards e3 — it does not move yet',

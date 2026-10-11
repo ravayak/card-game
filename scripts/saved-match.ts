@@ -43,6 +43,7 @@ import {
   allSquares,
   boardInForce,
   cardCalled,
+  drawsFrom,
   newMatch,
   parsePosition,
   play,
@@ -70,6 +71,15 @@ export type SavedMatch = {
   readonly decks: Readonly<Record<Side, readonly CardId[]>>;
   readonly cards: readonly Card[];
   readonly played: readonly Typed[];
+  /**
+   * **Where this match's luck starts** (3.10, ADR-18) — the seed the engine
+   * draws from. Written down, because a replay has to draw the same squares: the
+   * log is the history, and the history includes what was drawn.
+   *
+   * The entry point makes it, from a source the engine has no business knowing
+   * about: `packages/engine` imports nothing, not even `crypto`.
+   */
+  readonly seed: number;
   /**
    * Where this match broke off from another, when it did — the lineage, as
    * **data** rather than as a folder path, so a branch of a branch stays flat
@@ -100,9 +110,15 @@ export type SavedPosition = {
   readonly position: string;
   readonly opening?: Side;
   readonly decks?: Readonly<Partial<Record<Side, readonly CardId[]>>>;
+  /**
+   * The seed to draw from (3.10). **Left out, the clock gives one** — which is
+   * what a real match wants. Written down, the situation plays out the same way
+   * every time, which is what a situation written down once is for.
+   */
+  readonly seed?: number;
 };
 
-const POSITION_KEYS: readonly string[] = ['position', 'opening', 'decks'];
+const POSITION_KEYS: readonly string[] = ['position', 'opening', 'decks', 'seed'];
 
 /**
  * That file, read — or a sentence naming exactly what is wrong with it.
@@ -130,12 +146,16 @@ export function positionIn(name: string, text: string): SavedPosition {
   if (typeof held.position !== 'string' || held.position.length === 0) {
     throw new Error(`${where} needs a "position": the board, written as one line`);
   }
+  if (held.seed !== undefined && !Number.isInteger(held.seed)) {
+    throw new Error(`${where} has a "seed" that is not a whole number: ${String(held.seed)}`);
+  }
   const opening = held.opening === undefined ? undefined : sideOf(String(held.opening));
   const decks = decksIn(where, held.decks);
   return {
     position: held.position,
     ...(opening === undefined ? {} : { opening }),
     ...(decks === undefined ? {} : { decks }),
+    ...(held.seed === undefined ? {} : { seed: held.seed as number }),
   };
 }
 
@@ -182,7 +202,13 @@ export function cardsInPlay(listed: unknown, kits: readonly Card[]): readonly Ca
 }
 
 /** A match nobody has played on yet. */
-export function freshMatch(id: string, position: string, opening: Side, cards: readonly Card[]): SavedMatch {
+export function freshMatch(
+  id: string,
+  position: string,
+  opening: Side,
+  cards: readonly Card[],
+  seed: number,
+): SavedMatch {
   parsePosition(position); // said here, where the sentence is still about the position
   return {
     id,
@@ -191,6 +217,7 @@ export function freshMatch(id: string, position: string, opening: Side, cards: r
     decks: { lower: [], upper: [] },
     cards,
     played: [],
+    seed,
   };
 }
 
@@ -227,7 +254,11 @@ export function matchOf(saved: SavedMatch, rules: Rules, upTo = saved.played.len
   };
   const start: Readonly<Record<Side, SideStart>> = { lower: dealt('lower'), upper: dealt('upper') };
 
-  let match = newMatch(parsePosition(saved.position), rules, start, saved.opening, saved.cards).match;
+  // The seed the file holds, so every reading of this log draws the same squares
+  // (3.10). A file written before the seed existed has none, and then the match
+  // plays the unseeded sequence — the same one, every time, which is still a
+  // match that replays.
+  let match = newMatch(parsePosition(saved.position), rules, start, saved.opening, saved.cards, drawsFrom(saved.seed)).match;
   for (const line of saved.played.slice(0, upTo)) {
     match = play(match, readAction(line, match, saved.cards)).match;
   }
@@ -511,6 +542,12 @@ export type Context = {
   /** What a new match is named after. The entry hands it the clock. */
   readonly now: string;
   /**
+   * **The seed a new match is given** (3.10) — the entry hands it one from a
+   * source nothing here has to know about, exactly as it hands the clock. A
+   * position written down with its own seed uses that one instead.
+   */
+  readonly seed: number;
+  /**
    * Where a replay stands, when one is in progress — which match, and how many
    * of its lines are played. Absent, `match` plays at the end of the log, which
    * is the ordinary case.
@@ -654,7 +691,8 @@ function startedFrom(args: readonly string[], context: Context): Answer {
 function begun(written: SavedPosition, context: Context, from?: string): Answer {
   const cards = cardsInPlay(context.inPlay, context.kits);
   try {
-    let saved = freshMatch(context.now, written.position, written.opening ?? OPENING_SIDE, cards);
+    const seed = written.seed ?? context.seed;
+    let saved = freshMatch(context.now, written.position, written.opening ?? OPENING_SIDE, cards, seed);
     for (const side of SIDES) {
       const deck = written.decks?.[side];
       if (deck !== undefined) saved = withDeck(saved, side, deck);

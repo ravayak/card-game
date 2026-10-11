@@ -23,6 +23,7 @@ const RULES: Rules = {
   activationsPerTurn: 1,
   drawPerTurn: 1,
   maxRange: 5,
+  cascadeCap: 4,
   homeZoneDepth: 2,
   genericCrystals: 7,
   handSize: 2,

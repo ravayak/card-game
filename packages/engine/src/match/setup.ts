@@ -17,8 +17,14 @@
  * to fix: it is the screen's mistake, not a player's action in a match.
  */
 import {
+  BARE_MOVE_COST,
+  BLOCKS_NOBODY,
   Board,
   DIRECTIONS,
+  RANK_COUNT,
+  allSquares,
+  rankOf,
+  type Terrain,
   type Direction,
   LOWER,
   SIDES,
@@ -34,6 +40,7 @@ import { type Card, type CardId, GENERIC, type UnitTemplate, cardCalled, totalCo
 import { HERO_CLASSES, type HeroClassId } from '../classes';
 import { INITIATIVE } from './event';
 import { OPENING_SIDE, type SideStart } from './match';
+import { type Draws, UNSEEDED, drawsFrom, pick } from './random';
 import { type Rules, assertRules } from './rules';
 import { type Played, newMatch } from './turn';
 
@@ -65,19 +72,29 @@ export type Deployment = {
  * `ground` is the board as it is before anyone stands on it — its terrain,
  * which is permanent (PRD 3.1) and so already there at setup. Nobody may be
  * on it. Left out, the board is bare.
+ *
+ * `seed` is where the match's luck starts (3.10, ADR-18) — the rank of the two
+ * sheltering squares and the squares themselves are drawn from it, and so is
+ * everything a card draws afterwards. The
+ * engine makes no seed: it imports nothing, not even `crypto` (ADR-01), so the
+ * screen or the server hands one in. Left out, every match draws the same.
  */
 export function setup(
   rules: Rules,
   cards: readonly Card[],
   choices: Readonly<Record<Side, Deployment>>,
   ground: Board = Board.empty(),
+  seed: number = UNSEEDED,
 ): Played {
   // Checked first: the home zone and the range cap below read the rules before newMatch does.
   assertRules(rules);
   if (ground.units().length > 0) {
     throw new Error(`the ground already holds ${ground.units().length} unit(s): setup places every unit itself`);
   }
-  let board = ground;
+  // The sheltering squares go down before anybody stands anywhere: they are part
+  // of the board, and both camps see them before they deploy (PRD 3.1).
+  const sheltered = sheltering(ground, rules, drawsFrom(seed));
+  let board = sheltered.board;
   const start = {} as Record<Side, SideStart>;
   const kept = {} as Record<Side, number>;
 
@@ -140,10 +157,74 @@ export function setup(
   }
 
   const opening = kept[LOWER] > kept[UPPER] ? LOWER : kept[UPPER] > kept[LOWER] ? UPPER : OPENING_SIDE;
-  const begun = newMatch(board, rules, start, opening, cards);
+  const begun = newMatch(board, rules, start, opening, cards, sheltered.draws);
 
   return { match: begun.match, events: [{ type: INITIATIVE, side: opening, kept }, ...begun.events] };
 }
+
+/**
+ * One **sheltering** square per half of the board, drawn (3.10, PRD 3.1).
+ *
+ * Nobody is struck there and nobody strikes from there; empty, it belongs to
+ * neither camp, and whoever puts a unit in it takes it (3.9). Two per board and
+ * never more, drawn rather than chosen (PRD 3.1, settled 2026-10-08): **no card
+ * builds one.**
+ *
+ * **Where they may fall is a setting** (`rules.shelterRanks`, ADR-04): the ranks
+ * counted from a camp's own end of the board. **One of them is drawn**, and it
+ * holds for both camps — rank 3 for the lower camp is rank 6 for the upper one,
+ * the same rank from the other end. The PRD's value is `[3, 4]` *(settled
+ * 2026-10-10)*, so a match has either close shelters or shelters to walk to.
+ * Left out of the rules, nothing is placed and the board is the one handed in.
+ *
+ * **One rank for both camps, not one each — settled 2026-10-11.** Drawing
+ * separately would give one camp a shelter one step out and the other two steps
+ * out, in the same match: the two camps are mirror images everywhere else, and
+ * luck that favours a side is not the luck this was for.
+ *
+ * Then one square per camp, drawn among those of that rank that **carry no
+ * terrain**: a board handed in with its own ground keeps it, and if the whole
+ * rank is taken, that camp gets no shelter. **Three draws, in a written order**
+ * — the rank, then the lower camp's square, then the upper camp's — so a
+ * replayed match lays the same board.
+ */
+function sheltering(ground: Board, rules: Rules, draws: Draws): { readonly board: Board; readonly draws: Draws } {
+  const ranks = rules.shelterRanks ?? [];
+  const chosen = pick(draws, ranks);
+  if (chosen.chosen === undefined) return { board: ground, draws };
+
+  let board = ground;
+  let after = chosen.draws;
+  for (const side of SIDES) {
+    // `rankOf` counts from zero — 0 is rank 1 (`board/square.ts`). So rank 3 for
+    // the lower camp is index 2, and the same rank from the other end is index
+    // `RANK_COUNT - 3`, which is 5: rank 6. Read as if it counted from one, the
+    // two squares came out on ranks 4 and 7 — caught by `board-views.test.ts`.
+    const rank = side === LOWER ? chosen.chosen - 1 : RANK_COUNT - chosen.chosen;
+    const bare = allSquares().filter((square) => rankOf(square) === rank && board.terrainAt(square) === undefined);
+    const drawn = pick(after, bare);
+    after = drawn.draws;
+    if (drawn.chosen !== undefined) board = board.withTerrain(drawn.chosen, SHELTER);
+  }
+
+  return { board, draws: after };
+}
+
+/**
+ * What a sheltering square is, as the board holds it: nothing passes through it
+ * — arrows included — and whoever stands there is neither struck nor named by a
+ * spell (3.9).
+ *
+ * It bars **nobody** as it is written. It bars the enemy only once somebody has
+ * taken it, and that is read off its occupant every time, never written down
+ * (`boardInForce`, ADR-15).
+ */
+const SHELTER: Terrain = {
+  blocksMovement: BLOCKS_NOBODY,
+  blocksSight: true,
+  moveCost: BARE_MOVE_COST,
+  protects: true,
+};
 
 /** The card, if grey — a coloured card is never bought at setup (PRD 7.1). */
 function generic(card: Card, side: Side): Card {

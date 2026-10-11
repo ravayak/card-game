@@ -63,8 +63,12 @@ export {
   REFUSED,
   RESIGNED,
   type Refusal,
+  SPRUNG,
   SQUARE_IS_CONTROLLED,
   SWAPPED,
+  TRIGGERED,
+  NO_SQUARE_TO_PICK,
+  CASCADE_STOPPED,
   TIMED_OUT,
   TURN_BEGAN,
   TURN_ENDED,
@@ -102,6 +106,7 @@ export {
   type SideState,
 } from './match';
 export { type Modifier, type On, carries, modifiersOn } from './modifier';
+export { type Draws, NOTHING_DRAWN, UNSEEDED, drawsFrom, pick } from './random';
 export { ONE_A_TURN, boardInForce, crystalsGained, effectiveSpeed, frozen } from './in-force';
 export { play } from './play';
 export { crystalsFor } from './spell';

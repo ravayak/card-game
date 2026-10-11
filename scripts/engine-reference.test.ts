@@ -17,6 +17,7 @@ import {
   REFUSALS,
   SHAPES,
   SIDES,
+  WHENS,
 } from '@card/engine';
 
 /**
@@ -49,6 +50,7 @@ const COUNTED: ReadonlyArray<readonly [string, readonly string[]]> = [
   ["raisons d'une fin", OUTCOMES],
   ["effets d'une carte", DOES],
   ['changements qui durent', CHANGES],
+  ['moments où une carte réagit', WHENS],
   ["conditions d'une case", MUSTS],
   ["problèmes d'une carte", PROBLEM_KINDS],
 ];
@@ -70,6 +72,37 @@ const rowsOfSectionEight = (): Map<string, { count: number; values: string }> =>
   return rows;
 };
 
+/**
+ * The numbers written **in words** in the headings of §3, §4 and §5.
+ *
+ * The table of §8 was held by a test and the headings were not: §4 said "les
+ * vingt-huit refus" while §8 said 29, and nobody noticed for a story and a half
+ * (review 3.10, finding 13). Now they cannot drift either.
+ */
+const SPELLED: ReadonlyArray<readonly [string, readonly string[]]> = [
+  ['## 3. Les dix actions', ACTIONS],
+  ['## 4. Les vingt-neuf refus', REFUSALS],
+  ['## 5. Les quarante-quatre événements', EVENTS],
+];
+
+/** The French words for the numbers these headings can carry. */
+const IN_WORDS: Readonly<Record<number, string>> = {
+  3: 'trois', 4: 'quatre', 5: 'cinq', 6: 'six', 7: 'sept', 8: 'huit', 9: 'neuf', 10: 'dix',
+  11: 'onze', 12: 'douze', 20: 'vingt', 28: 'vingt-huit', 29: 'vingt-neuf', 30: 'trente',
+  41: 'quarante-et-un', 42: 'quarante-deux', 43: 'quarante-trois', 44: 'quarante-quatre', 45: 'quarante-cinq',
+};
+
+describe(`the headings of ${DOC}`, () => {
+  const text = readFileSync(DOC, 'utf8');
+
+  it.each(SPELLED)('says the right number in words: "%s"', (heading, list) => {
+    const written = IN_WORDS[list.length];
+    expect(written, `no French word listed for ${list.length} — add it to IN_WORDS`).toBeDefined();
+    expect(heading, 'this heading does not spell its own list length').toContain(written as string);
+    expect(text, `${DOC} has no heading "${heading}"`).toContain(heading);
+  });
+});
+
 describe(`the table of §8 of ${DOC}`, () => {
   const rows = rowsOfSectionEight();
 
@@ -82,7 +115,7 @@ describe(`the table of §8 of ${DOC}`, () => {
   });
 
   /**
-   * Eleven rows write their values out; four point at a section instead,
+   * Twelve rows write their values out; five point at a section instead,
    * because the list is long and §3 to §6 already carry it row by row.
    */
   it.each(COUNTED.filter(([label]) => !['actions', 'refus', 'événements', "effets d'une carte", "problèmes d'une carte"].includes(label)))(

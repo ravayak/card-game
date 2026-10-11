@@ -138,7 +138,7 @@ const REFUSING = [
  * Raise them when a file or a refusal is added — and say so, as this line asks.
  */
 const FILES_WATCHED = 4; // 4 since 3.8.2: card-report.ts joined the three
-const SENTENCES_WATCHED = 56; // 56 since 3.8.3: the `full` verb and its name
+const SENTENCES_WATCHED = 57; // 57 since 3.10: a position may carry its own seed
 
 /**
  * The fixed halves of every `new Error(...)` in those files: a template string
@@ -227,6 +227,7 @@ function whatMatchSays(command: string): string[] {
     kits: [...generic, ...hunter, ...mage] as readonly Card[],
     inPlay,
     readPosition: noPosition,
+    seed: 2026,
     now: 'a-match',
   };
   const bare = 'd1:king@lower/move-1/hero d8:queen@upper/move-1/hero';
@@ -256,7 +257,7 @@ function wordsOf(command: string, which: string): string[] {
  */
 function whatReplaySays(command: string): string[] {
   const words = wordsOf(command, 'replay');
-  const base = { rules: defaultRules as Rules, kits: [...generic, ...hunter, ...mage] as readonly Card[], inPlay, readPosition: noPosition, now: 'a-match' };
+  const base = { rules: defaultRules as Rules, kits: [...generic, ...hunter, ...mage] as readonly Card[], inPlay, readPosition: noPosition, seed: 2026, now: 'a-match' };
   const bare = 'd1:king@lower/move-1/hero d8:queen@upper/move-1/hero';
   const saved = answer(['lower', 'consecrate:white'], { ...base, open: answer(['start', bare], base).match }).match as never;
   const read = (id: string) => {

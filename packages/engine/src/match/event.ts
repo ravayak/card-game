@@ -11,7 +11,7 @@
  */
 import { type Direction, type Side, type Square } from '../board';
 import { type Action } from './action';
-import { type CardId, type Change } from '../cards';
+import { type CardId, type Change, type When } from '../cards';
 import { type On } from './modifier';
 import { CHECKMATE, HERO_DIED, type Reason } from './match';
 import { type Color } from './rules';
@@ -196,6 +196,34 @@ export const ACTIVATION_GIVEN = 'activationGiven';
 export const FACED = 'faced';
 /** A piece set its power off — the Herald, the Chamberlain, the Confessor (3.7). */
 export const POWER_USED = 'powerUsed';
+/**
+ * Something went off: a piece or an object heard what it was listening for
+ * (3.10). What it then did is said by the events of its effects, right after.
+ *
+ * Said even when nothing comes of it, because the player has to see **why** a
+ * spore grew — or why one did not. It carries what was listened for and the
+ * square the event happened on.
+ */
+export const TRIGGERED = 'triggered';
+/**
+ * It went off, and there was **no square to pick** (3.10, decision 7).
+ *
+ * *Nécrose* grows a spore on a free square beside the corpse; a corpse walled in
+ * on every side leaves none. Then nothing grows — and this says so. **Not a
+ * refusal**: the card was played three turns ago, and nobody has just typed
+ * anything to be refused.
+ */
+export const NO_SQUARE_TO_PICK = 'noSquareToPick';
+/**
+ * The chain of triggers was **stopped** at the bound the rules set (3.10,
+ * decision 2) — `count` is how many rounds went off.
+ *
+ * Two cards that set each other off would otherwise never finish, and the engine
+ * would hang. The bound is a setting like every number of the game (ADR-04), and
+ * reaching it is **said**, never silent: a game that quietly stopped halfway
+ * through what a player built would be unplayable.
+ */
+export const CASCADE_STOPPED = 'cascadeStopped';
 /** The Chamberlain threw the card just drawn away (3.7). */
 export const DISCARDED = 'discarded';
 /** The Chamberlain was asked and the card was kept (3.7). */
@@ -237,6 +265,9 @@ export const EVENTS = Object.freeze([
   ACTIVATION_GIVEN,
   FACED,
   POWER_USED,
+  TRIGGERED,
+  NO_SQUARE_TO_PICK,
+  CASCADE_STOPPED,
   DISCARDED,
   KEPT,
   PAID_TOWARDS,
@@ -337,6 +368,21 @@ export type Event =
   | { readonly type: typeof ACTIVATION_GIVEN; readonly side: Side; readonly id: string; readonly left: number }
   | { readonly type: typeof FACED; readonly side: Side; readonly id: string; readonly facing: Direction }
   | { readonly type: typeof POWER_USED; readonly side: Side; readonly id: string }
+  /**
+   * `side` is whose piece listened, `at` is **where it stands**, and `square` is
+   * where the thing happened. Two squares, because they are two facts: the stump
+   * on `b2` heard the death on `b3`, and the screen has to light up both.
+   */
+  | { readonly type: typeof TRIGGERED; readonly side: Side; readonly when: When; readonly square: Square; readonly at: Square }
+  | {
+      readonly type: typeof NO_SQUARE_TO_PICK;
+      readonly side: Side;
+      readonly when: When;
+      readonly square: Square;
+      readonly at: Square;
+    }
+  /** How many rounds of triggers went off before the bound stopped the chain. */
+  | { readonly type: typeof CASCADE_STOPPED; readonly count: number }
   | { readonly type: typeof DISCARDED; readonly side: Side; readonly card: CardId }
   | { readonly type: typeof KEPT; readonly side: Side; readonly card: CardId }
   /** `paid` of `needed` activations towards `to`. The unit has not moved. */

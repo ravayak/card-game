@@ -13,6 +13,7 @@
  */
 import { type Coverage, type Unit } from '../board';
 import { type Spell } from './effect';
+import { type Trigger } from './trigger';
 
 export type CardId = string;
 
@@ -58,6 +59,19 @@ export type UnitTemplate = {
    * what bounds it is once a turn.
    */
   readonly power?: Spell;
+  /**
+   * What the piece listens for while it stands there — « quand ceci arrive,
+   * fais cela » (3.10). *Vieille souche* grows a spore at every death.
+   *
+   * Read off the card every time, never written on anybody — the same way an
+   * aura is, and the Chamberlain's question, and a power. A piece dies and what
+   * it listened for stops on its own; nothing has to be remembered and nothing
+   * can be left behind.
+   *
+   * A list, because a piece may listen for more than one thing, and they go off
+   * **in the order printed**.
+   */
+  readonly triggers?: readonly Trigger[];
 };
 
 /**

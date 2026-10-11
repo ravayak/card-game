@@ -91,7 +91,6 @@ import {
   UNKNOWN_FACING,
 } from './event';
 import { boardInForce, frozen } from './in-force';
-import { sprangOn, sprangOnAll } from './items';
 import { DISCARDING, type Match, handOversTaken } from './match';
 import { type Modifier, type On } from './modifier';
 import { type Color } from './rules';
@@ -286,8 +285,14 @@ function checked(
   return chosen;
 }
 
-/** What the effect does to the match, and what it says it did. */
-function apply(
+/**
+ * What the effect does to the match, and what it says it did.
+ *
+ * Shared with the firing of a trigger (3.10): a card played, a piece's power and
+ * something that went off all apply their effects the same way — in order, each
+ * reading the match the one before it left.
+ */
+export function apply(
   effect: Effect,
   match: Match,
   side: Side,
@@ -306,17 +311,23 @@ function apply(
       // Inert: it neither walks nor strikes this turn (PRD 7.1). It holds what
       // its card reaches from the moment it lands, and nothing has to be done
       // for that — control is read off the board.
+      //
+      // ⚠️ **A piece put down here does not play the card it came from.** It
+      // arrives, it is said to have arrived, and that is all: the spell of the
+      // card that prints it is never resolved. Written down because it is what
+      // keeps a chain of reactions from growing on its own (PRD 7.1, study of
+      // the reaction loop 2026-10-10 §3.4, §10.2) — a card that summoned and
+      // whose summoned piece played the card again would be a loop with nothing
+      // to stop it but the bound of the rules. Duelyst has the same rule, for
+      // the same reason.
       const landed = withSide({ ...match, board: board.withUnit(unit) }, side, {
         ...camp,
         inert: [...camp.inert, unit.id],
       });
       // A creature put down on an enemy object springs it like anybody else:
-      // arriving is arriving, whatever brought it (3.8).
-      const object = sprangOn(landed, unit.square);
-      return {
-        match: object.match,
-        events: [{ type: SUMMONED, side, id: unit.id, square: unit.square }, ...object.events],
-      };
+      // arriving is arriving, whatever brought it — said by the event, and heard
+      // by whatever was listening (3.10).
+      return { match: landed, events: [{ type: SUMMONED, side, id: unit.id, square: unit.square }] };
     }
     case GROUND: {
       const square = at(effect.where);
@@ -374,10 +385,9 @@ function apply(
       const from = heroOf(board, side).square;
       const to = at(effect.to);
       const unit = standing(board, from);
-      const object = sprangOn(dated({ ...match, board: board.moveUnit(from, to) }, unit), to);
       return {
-        match: object.match,
-        events: [{ type: TELEPORTED, side: unit.side, id: unit.id, from, to }, ...object.events],
+        match: dated({ ...match, board: board.moveUnit(from, to) }, unit),
+        events: [{ type: TELEPORTED, side: unit.side, id: unit.id, from, to }],
       };
     }
     case PUSH: {
@@ -387,11 +397,11 @@ function apply(
       if (to === undefined) return { match, events: [] }; // nowhere to go: the push is spent
       // Pushed onto an object is arriving on it: the Hunter pushes a minion into
       // its own camp's snare, and that is the combination his kit promises
-      // (3.8, (a) of the story's second question).
-      const object = sprangOn(dated({ ...match, board: board.moveUnit(from, to) }, unit), to);
+      // (3.8, (a) of the story's second question). The event says it arrived;
+      // the object hears the event (3.10).
       return {
-        match: object.match,
-        events: [{ type: PUSHED, side: unit.side, id: unit.id, from, to }, ...object.events],
+        match: dated({ ...match, board: board.moveUnit(from, to) }, unit),
+        events: [{ type: PUSHED, side: unit.side, id: unit.id, from, to }],
       };
     }
     case SWAP_PLACES: {
@@ -400,15 +410,12 @@ function apply(
       const first = standing(board, a);
       const second = standing(board, b);
       const traded = dated(dated({ ...match, board: board.swapUnits(a, b) }, first), second);
-      // Both have arrived somewhere, so both squares are read. The order is
-      // **written** — the square `b` names first, then the one `a` names — so a
-      // replayed match never diverges. Which of the two comes first changes
-      // nothing: `sprang` only ever touches the square it is handed, so neither
-      // can take the other's victim.
-      const objects = sprangOnAll(traded.board, [b, a]);
+      // Both have arrived somewhere, and the one event says both squares: the
+      // piece it names went to `b`, the one it traded with went to `a`. Whatever
+      // was waiting on either hears it (3.10).
       return {
-        match: { ...traded, board: objects.board },
-        events: [{ type: SWAPPED_PLACES, side, id: first.id, with: second.id, from: a, to: b }, ...objects.events],
+        match: traded,
+        events: [{ type: SWAPPED_PLACES, side, id: first.id, with: second.id, from: a, to: b }],
       };
     }
     case GIVE_ACTIVATION: {

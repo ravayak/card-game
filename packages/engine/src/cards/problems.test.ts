@@ -686,6 +686,133 @@ describe('the case object a card lays', () => {
     expect(says(extra)).toContain('no such key: side');
   });
 
+  it('reads what a piece listens for, and refuses what is not one', () => {
+    const listening = (triggers: unknown) => ({ ...PIKEMAN, unit: { ...PIKEMAN.unit, triggers } });
+    const rattle = {
+      when: 'killed',
+      does: { choices: [{ what: 'square', from: 'event', range: 0 }], effects: [{ does: 'ground', where: 0, ground: {} }] },
+    };
+
+    expect(says(listening([rattle]))).toEqual([]);
+    expect(says(listening('killed'))).toEqual(['its triggers are not a list']);
+    expect(says(listening(['killed']))).toEqual(['a trigger is not an object']);
+    expect(says(listening([{ ...rattle, when: undefined }]))).toEqual(['a trigger says no `when`']);
+    expect(says(listening([{ ...rattle, when: 'grounded' }]))).toEqual(['no such thing to listen for: grounded']);
+    expect(says(listening([{ ...rattle, does: undefined }]))).toEqual(['a trigger says no `does`']);
+    expect(says(listening([{ ...rattle, hears: 'everything' }]))).toEqual(['no such key: hears']);
+  });
+
+  it('refuses a trigger with no choice at all', () => {
+    // Its first choice is what it listens for, and every effect names a choice
+    // by its number: one with none would hand its effect a square that does not
+    // exist. Nothing a trigger may do asks for no choice.
+    const deaf = {
+      ...PIKEMAN,
+      unit: {
+        ...PIKEMAN.unit,
+        triggers: [{ when: 'killed', does: { choices: [], effects: [{ does: 'ground', where: 0, ground: {} }] } }],
+      },
+    };
+
+    expect(says(deaf)).toEqual([
+      'it names choice 0, and there is none',
+      'a trigger with no choice hears nothing: its first choice is what it listens for',
+    ]);
+  });
+
+  it('takes a `within` of zero or more, or none at all', () => {
+    const listening = (within: unknown) => ({
+      ...PIKEMAN,
+      unit: {
+        ...PIKEMAN.unit,
+        triggers: [
+          {
+            when: 'killed',
+            within,
+            does: { choices: [{ what: 'square', from: 'event', range: 0 }], effects: [{ does: 'ground', where: 0, ground: {} }] },
+          },
+        ],
+      },
+    });
+
+    // Zero is its own square, which is the snare. Left out, the whole board.
+    expect(says(listening(0))).toEqual([]);
+    expect(says(listening(undefined))).toEqual([]);
+    for (const wrong of [-1, 1.5, 'near'] as const) {
+      expect(says(listening(wrong)), String(wrong)).toEqual([
+        `a \`within\` is a whole number, zero or more: ${String(wrong)}`,
+      ]);
+    }
+  });
+
+  it('lets only a trigger count from the event, and only a power throw a card', () => {
+    // Three kinds of spell, and each word belongs to one of them (3.10). The
+    // engine would break the match rather than answer, so the card is refused.
+    const spelled = {
+      id: 'wrong-from',
+      cost: { generic: 1 },
+      spell: { choices: [{ what: 'unit', from: 'event', range: 1 }], effects: [{ does: 'kill', what: 0 }] },
+    };
+    expect(says(spelled)).toEqual(['only a trigger counts from `event`: nothing else has an event to count from']);
+
+    const powered = {
+      ...PIKEMAN,
+      unit: {
+        ...PIKEMAN.unit,
+        power: { choices: [{ what: 'unit', from: 'event', range: 1 }], effects: [{ does: 'kill', what: 0 }] },
+      },
+    };
+    expect(says(powered)).toEqual(['only a trigger counts from `event`: nothing else has an event to count from']);
+
+    // And a trigger may count from itself, like a power — the piece that carries
+    // it is standing right there.
+    const itself = {
+      ...PIKEMAN,
+      unit: {
+        ...PIKEMAN.unit,
+        triggers: [
+          {
+            when: 'killed',
+            does: {
+              choices: [{ what: 'square', from: 'self', range: 1, must: ['empty'] }],
+              effects: [{ does: 'ground', where: 0, ground: {} }],
+            },
+          },
+        ],
+      },
+    };
+    expect(says(itself)).toEqual([]);
+  });
+
+  it('refuses a trigger that would turn a shooter or throw a card away', () => {
+    // Neither carries a direction, and neither is ever asked at the draw: the
+    // sentence names which of the three kinds it is.
+    const turning = {
+      ...PIKEMAN,
+      unit: {
+        ...PIKEMAN.unit,
+        triggers: [
+          {
+            when: 'killed',
+            does: { choices: [{ what: 'unit', from: 'event', range: 0 }], effects: [{ does: 'face', who: 0 }] },
+          },
+        ],
+      },
+    };
+    expect(says(turning)).toEqual(['only a spell turns a shooter: a trigger carries no direction']);
+
+    const throwing = {
+      ...PIKEMAN,
+      unit: { ...PIKEMAN.unit, triggers: [{ when: 'turnBegan', does: { choices: [], effects: [{ does: 'discard' }] } }] },
+    };
+    // Two things wrong with it: the word belongs to a power, and `discard` is
+    // the one effect that names no choice — which a trigger may not do either.
+    expect(says(throwing)).toEqual([
+      'only a power throws a card away: a trigger is never asked',
+      'a trigger with no choice hears nothing: its first choice is what it listens for',
+    ]);
+  });
+
   it('accepts the snare as the repository writes it', () => {
     const snare = {
       id: 'snare',

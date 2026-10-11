@@ -224,3 +224,45 @@ describe('a choice counted from the piece itself (3.7)', () => {
   });
 });
 
+
+describe('a choice counted from the event (3.10)', () => {
+  const BOARD = 'c2:stump@lower/cross:1 c3:orc@upper e1:king@lower/hero e8:queen@upper/hero';
+
+  it('allows the square the thing happened on, and that one alone', () => {
+    // How a trigger filters: `range: 0` from the event allows the one square,
+    // and the rest of the choice decides whether the trigger goes off at all.
+    const allowed = squaresFor(
+      { what: 'unit', whose: 'enemy', role: 'minion', from: 'event', range: 0 },
+      { board: parsePosition(BOARD), side: LOWER, homeZoneDepth: 2, event: squareFromName('c3') },
+    );
+
+    expect(allowed.squares().map(squareName)).toEqual(['c3']);
+  });
+
+  it('allows it even when it is the listener’s own square — unlike `self`', () => {
+    // `self` excludes the piece it counts from; the event's square is exactly
+    // what a trigger wants, so nothing is taken out of it.
+    const allowed = squaresFor(
+      { what: 'square', from: 'event', range: 0 },
+      { board: parsePosition(BOARD), side: LOWER, homeZoneDepth: 2, event: squareFromName('c2'), self: squareFromName('c2') },
+    );
+
+    expect(allowed.squares().map(squareName)).toEqual(['c2']);
+  });
+
+  it('stops on an error when nothing is going off', () => {
+    // A guard, not a refusal: only a trigger counts from an event, and the
+    // validator refuses every card that tries. A caller that gets here has a bug.
+    expect(() =>
+      squaresFor({ what: 'unit', from: 'event', range: 1 }, { board: parsePosition(BOARD), side: LOWER, homeZoneDepth: 2 }),
+    ).toThrow('a choice counts from the event');
+  });
+
+  it('stops on an error when it counts from a choice nobody has made', () => {
+    // Passing no `chosen` at all is the same as passing an empty list: a choice
+    // that counts from the first one has nothing to count from.
+    expect(() =>
+      squaresFor({ what: 'square', from: 0, range: 1 }, { board: parsePosition(BOARD), side: LOWER, homeZoneDepth: 2 }),
+    ).toThrow('a choice counts from choice 0, which has not been made');
+  });
+});

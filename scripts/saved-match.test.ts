@@ -77,6 +77,7 @@ const session = (
       rules: RULES,
       kits: KITS,
       inPlay,
+      seed: 2026,
       now: 'a-saved',
       readPosition: (name: string) => {
         const held = written[name];
@@ -189,7 +190,7 @@ describe('setting the match up', () => {
   });
 
   it('gives a camp no cards at all when it is given no deck — what a mate needs', () => {
-    const match = matchOf(freshMatch('t', BARE, 'lower', CARDS), RULES);
+    const match = matchOf(freshMatch('t', BARE, 'lower', CARDS, 2026), RULES);
 
     expect(match.sides.lower.hand).toEqual([]);
     expect(match.sides.upper.deck).toEqual([]);
@@ -205,7 +206,7 @@ describe('setting the match up', () => {
   });
 
   it('refuses a card this simulation does not hold', () => {
-    const saved = freshMatch('t', BARE, 'lower', cardsInPlay({ cards: ['archer'] }, KITS));
+    const saved = freshMatch('t', BARE, 'lower', cardsInPlay({ cards: ['archer'] }, KITS), 2026);
 
     expect(() => withDeck(saved, 'lower', ['archer', 'snare'])).toThrow(/not in this simulation: snare/);
     expect(withDeck(saved, 'lower', ['archer']).decks.lower).toEqual(['archer']);
@@ -308,10 +309,32 @@ describe('a position written down once', () => {
     // with two empty decks and say nothing at all.
     expect(() =>
       session([['start-from', 'x']], { x: JSON.stringify({ position: MATE, deck: { lower: ['snare'] } }) }),
-    ).toThrow(/has keys that mean nothing: deck \(expected position, opening, decks\)/);
+    ).toThrow(/has keys that mean nothing: deck \(expected position, opening, decks, seed\)/);
     expect(() =>
       session([['start-from', 'x']], { x: JSON.stringify({ position: MATE, hand: ['snare'], facing: 'n' }) }),
     ).toThrow(/keys that mean nothing: hand, facing/);
+  });
+
+  it('takes a written seed, so the situation plays out the same way every time', () => {
+    // A position written down once is for studying one situation, and a drawn
+    // square that changed every run would make it a different situation. Left
+    // out, the clock gives one (3.10).
+    const written = JSON.stringify({ position: MATE, seed: 7 });
+    const opened = session([['start-from', 'x']], { x: written });
+
+    expect(opened.saved?.seed).toBe(7);
+    // And a seed that is not a whole number stops everything, naming the file:
+    // `"seed": "soon"` would otherwise be dropped and the match would draw from
+    // somewhere else, in silence.
+    expect(() => session([['start-from', 'x']], { x: JSON.stringify({ position: MATE, seed: 'soon' }) })).toThrow(
+      /has a "seed" that is not a whole number: soon/,
+    );
+  });
+
+  it('is given the clock\u2019s seed when it writes none down', () => {
+    const opened = session([['start-from', 'x']], { x: JSON.stringify({ position: MATE }) });
+
+    expect(opened.saved?.seed).toBe(2026);
   });
 
   it('refuses a file with no position, an empty one, or one that is not a string', () => {
@@ -455,7 +478,7 @@ const columnsOf = (drawn: string): string =>
   (drawn.split('\n').find((line) => line.includes('a  b  c')) as string).trim();
 
 describe('the grid itself', () => {
-  const drawnOf = (position: string) => drawMatch(matchOf(freshMatch('t', position, 'lower', CARDS), RULES), CARDS);
+  const drawnOf = (position: string) => drawMatch(matchOf(freshMatch('t', position, 'lower', CARDS, 2026), RULES), CARDS);
 
   it('heads its columns, and shows a dot where nothing stands', () => {
     const drawn = drawnOf(BARE);
@@ -523,7 +546,7 @@ describe('the grid itself', () => {
 
 describe('the match, drawn', () => {
   it('draws every piece, names the card it comes from, and says what is awaited', () => {
-    const drawn = drawMatch(matchOf(freshMatch('t', BARE, 'lower', CARDS), RULES), CARDS);
+    const drawn = drawMatch(matchOf(freshMatch('t', BARE, 'lower', CARDS, 2026), RULES), CARDS);
 
     expect(drawn).toContain('a  b  c  d  e  f  g  h');
     expect(drawn).toContain('king@lower · hero');
@@ -535,7 +558,7 @@ describe('the match, drawn', () => {
 
   it('names the card a summoned creature comes from', () => {
     const summoned = `d1:king@lower/move-1/hero c4:archer-1@lower/ray:4:n d8:queen@upper/move-1/hero`;
-    const drawn = drawMatch(matchOf(freshMatch('t', summoned, 'lower', CARDS), RULES), CARDS);
+    const drawn = drawMatch(matchOf(freshMatch('t', summoned, 'lower', CARDS, 2026), RULES), CARDS);
 
     // `archer-1` comes from the card `archer`, and the legend says so.
     expect(drawn).toContain('archer-1@lower · from archer · holds ray 4, facing n');
@@ -544,7 +567,7 @@ describe('the match, drawn', () => {
   it('names a card a piece carries outright, and nothing for a piece from no card', () => {
     const mixed =
       'd1:king@lower/move-1/hero c4:archer@lower/ray:4:n f4:orc@upper/armor-2 g4:ghost-2@upper d8:queen@upper/move-1/hero';
-    const drawn = drawMatch(matchOf(freshMatch('t', mixed, 'lower', CARDS), RULES), CARDS);
+    const drawn = drawMatch(matchOf(freshMatch('t', mixed, 'lower', CARDS, 2026), RULES), CARDS);
 
     expect(drawn).toContain('archer@lower · from archer · holds ray 4, facing n');
     expect(drawn).toContain('orc@upper · armor 2');
@@ -556,12 +579,12 @@ describe('the match, drawn', () => {
 
   it('draws a case object, and keeps the piece standing on it visible', () => {
     const hidden = `b2:killer@lower ${BARE}`;
-    expect(drawMatch(matchOf(freshMatch('t', hidden, 'lower', CARDS), RULES), CARDS)).toContain(
+    expect(drawMatch(matchOf(freshMatch('t', hidden, 'lower', CARDS, 2026), RULES), CARDS)).toContain(
       "lower's killer — an object",
     );
 
     const under = `d1:killer@upper ${BARE}`;
-    const drawn = drawMatch(matchOf(freshMatch('t', under, 'lower', CARDS), RULES), CARDS);
+    const drawn = drawMatch(matchOf(freshMatch('t', under, 'lower', CARDS, 2026), RULES), CARDS);
     // The unit wins the square's letter; the object still has its legend line.
     expect(drawn).toContain('king@lower · hero');
     expect(drawn).toContain("upper's killer — an object");
@@ -569,7 +592,7 @@ describe('the match, drawn', () => {
 
   it('gives two pieces of one card two different letters', () => {
     const twins = 'd1:king@lower/move-1/hero a1:archer@lower/ray:2:n b1:archer-2@lower/ray:2:n d8:queen@upper/move-1/hero';
-    const drawn = drawMatch(matchOf(freshMatch('t', twins, 'lower', CARDS), RULES), CARDS);
+    const drawn = drawMatch(matchOf(freshMatch('t', twins, 'lower', CARDS, 2026), RULES), CARDS);
     const letters = [...drawn.matchAll(/^ {2}(\S)\s{2}[a-h]\d/gm)].map((found) => found[1]);
 
     expect(new Set(letters).size).toBe(letters.length);
@@ -581,7 +604,7 @@ describe('the match, drawn', () => {
     const files = 'abcdefgh';
     const crowd = [...Array(26).keys()].map((at) => `${files[at % 8] as string}${Math.floor(at / 8) + 1}:m${at}@lower`);
     const packed = `h4:king@lower/move-1/hero ${crowd.join(' ')} d8:queen@upper/move-1/hero`;
-    const drawn = drawMatch(matchOf(freshMatch('t', packed, 'lower', CARDS), RULES), CARDS);
+    const drawn = drawMatch(matchOf(freshMatch('t', packed, 'lower', CARDS, 2026), RULES), CARDS);
 
     expect(drawn).toContain('?');
   });
@@ -613,7 +636,7 @@ describe('the match, drawn', () => {
   });
 
   it('counts the activations left in words, one, none, or several', () => {
-    const one = drawMatch(matchOf(freshMatch('t', BARE, 'lower', CARDS), RULES), CARDS);
+    const one = drawMatch(matchOf(freshMatch('t', BARE, 'lower', CARDS, 2026), RULES), CARDS);
     expect(one).toContain('awaiting a colour');
 
     const played = session([['start', BARE], ['lower', 'consecrate:white']]).saved as SavedMatch;
@@ -634,7 +657,7 @@ describe('the match, drawn', () => {
   it('says only that the match is over — the engine already said why', () => {
     // Printing the outcome again below the grid repeated the event word for
     // word (review 3.8.1). The drawing says what is left to do: nothing.
-    const over = { ...matchOf(freshMatch('t', BARE, 'lower', CARDS), RULES), over: { because: 'noAttack' as const } };
+    const over = { ...matchOf(freshMatch('t', BARE, 'lower', CARDS, 2026), RULES), over: { because: 'noAttack' as const } };
 
     expect(drawMatch(over, CARDS)).toContain('the match is over');
     expect(drawMatch(over, CARDS)).not.toContain('noAttack');
@@ -768,7 +791,7 @@ describe('where a card may be played', () => {
 describe('show, which plays nothing', () => {
   it('draws the saved without touching it', () => {
     const { saved } = session([['start', BARE]]);
-    const shown = answer(['show', 'board'], { rules: RULES, kits: KITS, inPlay, now: 'x', readPosition: noPosition, open: saved as SavedMatch });
+    const shown = answer(['show', 'board'], { rules: RULES, kits: KITS, inPlay, seed: 2026, now: 'x', readPosition: noPosition, open: saved as SavedMatch });
 
     expect(shown.match).toBeUndefined();
     expect(shown.text).toContain('turn 1 — lower to play');
@@ -806,7 +829,7 @@ describe('one action reader, shared by both commands', () => {
 
 describe('which match the lines fall on', () => {
   /** A log of the shape a real one has — the shape check demands all of it. */
-  const logNamed = (id: string): string => JSON.stringify(freshMatch(id, BARE, 'lower', CARDS));
+  const logNamed = (id: string): string => JSON.stringify(freshMatch(id, BARE, 'lower', CARDS, 2026));
 
   const THREE: Record<string, string> = {
     '2026-10-01T08-00-00-000Z': logNamed('older'),

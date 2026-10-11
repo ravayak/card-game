@@ -16,15 +16,18 @@
  *     `NOT_CAUGHT`, with its reason. A throw added by story 3.6 turns this file
  *     red until someone decides which of the two it is.
  *
- * **Three files are read** — `spell.ts`, `target.ts` and `items.ts`, the ones
+ * **Three files are read** — `spell.ts`, `target.ts` and `triggers.ts`, the ones
  * that resolve what a card asks for: every sentence they throw is reachable by
  * a card. The throws of `setup.ts` and `board.ts` are named here one by one
  * instead, because those files throw for many reasons that have nothing to do
  * with a card.
  *
- * **Eleven sentences in all**: nine caught in advance by the validator, two
- * declared below. The count said nine until 2026-10-04, when the review of
- * story 3.8.1 measured it.
+ * **Thirteen sentences in all**: ten caught in advance by the validator, three
+ * declared below. The count said nine until 2026-10-04, when the review of story
+ * 3.8.1 measured eleven, and thirteen since 3.10 — which added one of each and
+ * put `triggers.ts` where `items.ts` was. **It is measured, never recounted**:
+ * the length of `REACHABLE` and of `NOT_CAUGHT`, which the test just below
+ * reads, so this sentence cannot drift again.
  */
 import { readFileSync } from 'node:fs';
 
@@ -46,6 +49,7 @@ const RULES: Rules = {
   activationsPerTurn: 3,
   drawPerTurn: 1,
   maxRange: 5,
+  cascadeCap: 4,
   homeZoneDepth: 2,
   genericCrystals: 7,
   handSize: 2,
@@ -206,6 +210,17 @@ const REACHABLE: readonly Reachable[] = [
     reach: playing('f4'),
   },
   {
+    where: 'target.ts — a spell whose choice counts from an event, where there is none',
+    card: {
+      id: 'from-no-event',
+      cost: { [GENERIC]: 1 },
+      spell: { choices: [{ what: 'unit', from: 'event', range: 1 }], effects: [{ does: 'kill', what: 0 }] },
+    },
+    is: 'wrongType',
+    says: 'a choice counts from the event',
+    reach: playing('f4'),
+  },
+  {
     where: 'setup.ts — a card bought whose range is past what the rules allow',
     card: { id: 'tower', cost: { [GENERIC]: 1 }, unit: { coverage: { shape: 'cross', range: 9 } } },
     is: 'rangeTooFar',
@@ -238,6 +253,16 @@ const NOT_CAUGHT: readonly string[] = [
   // board long before a card is played, and no card can take a hero off — only
   // another hero kills one, and the match ends there (PRD 4.3).
   'has no hero: mark one unit with',
+  // **The one throw of a trigger** (3.10). Its effects are drawn, so there is
+  // nobody to refuse: a refusal is an answer to something somebody typed, and a
+  // trigger goes off three turns after the card was played.
+  //
+  // One combination reaches it, and only one: a trigger that **holds range** on
+  // the unit it drew, where that unit reaches nothing — `hold` answers
+  // `badChoice`, which no player asked for. To see it coming the validator would
+  // have to know what a draw will land on. No card does it today; written here
+  // rather than left to be found.
+  'and its effect answered',
 ];
 
 /**
@@ -252,9 +277,10 @@ const NOT_CAUGHT: readonly string[] = [
 const RESOLVING = [
   'packages/engine/src/match/spell.ts',
   'packages/engine/src/cards/target.ts',
-  // Added by 3.8: it holds no error today, and this is what keeps it that way.
-  // A card springing a case object must never break a match.
-  'packages/engine/src/match/items.ts',
+  // Added by 3.10 in place of `items.ts`, which this read before: the trigger
+  // that was sewn by hand for the snare is now the general mechanism, and it
+  // resolves what a card asks for exactly as `spell.ts` does.
+  'packages/engine/src/match/triggers.ts',
 ];
 
 /**
@@ -279,6 +305,88 @@ const sentencesOfSpell = (): string[] => {
   }
   return longest;
 };
+
+/**
+ * **The three numbers this count is written in, and the four files that write
+ * them.**
+ *
+ * There is **no number written in this test**, on purpose. The first version of
+ * this guard held the lists against a constant `WRITTEN = { 13, 10, 3 }` — and
+ * that guards only half: adding an entry to `NOT_CAUGHT` turned one test red,
+ * and whoever saw that red would correct the **constant**, leaving four headers
+ * still saying thirteen (review 3.10, N1). So the numbers are **read out of the
+ * prose**, in English where the code is and in French where the glossary is, and
+ * compared to the lengths of the lists. Correcting one place is no longer enough.
+ */
+const SPELLED_IN_ENGLISH: Readonly<Record<number, string>> = {
+  1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight', 9: 'nine', 10: 'ten',
+  11: 'eleven', 12: 'twelve', 13: 'thirteen', 14: 'fourteen', 15: 'fifteen', 16: 'sixteen', 17: 'seventeen',
+  18: 'eighteen', 19: 'nineteen', 20: 'twenty',
+};
+const SPELLED_IN_FRENCH: Readonly<Record<number, string>> = {
+  1: 'une', 2: 'deux', 3: 'trois', 4: 'quatre', 5: 'cinq', 6: 'six', 7: 'sept', 8: 'huit', 9: 'neuf', 10: 'dix',
+  11: 'onze', 12: 'douze', 13: 'treize', 14: 'quatorze', 15: 'quinze', 16: 'seize', 17: 'dix-sept',
+  18: 'dix-huit', 19: 'dix-neuf', 20: 'vingt',
+};
+
+/**
+ * The files that write the count, and the sentence each one has to carry.
+ *
+ * The sentences are built from the **lengths of the lists**, so there is nothing
+ * to correct here when one of them changes: the four files are. Matched on the
+ * text with its comment markers and line breaks flattened, and **ignoring case**,
+ * so a sentence that opens a paragraph still matches.
+ */
+const WRITES_THE_COUNT: ReadonlyArray<
+  readonly [string, (inAll: string, caught: string, declared: string) => readonly string[]]
+> = [
+  [
+    'packages/engine/src/match/caught-first.test.ts',
+    (inAll, caught, declared) => [
+      `${inAll} sentences in all`,
+      `${caught} caught in advance by the validator, ${declared}`,
+    ],
+  ],
+  [
+    'packages/engine/src/cards/problems.ts',
+    (inAll, caught) => [`**${inAll} sentences a card can reach**`, `**${caught} of the ${inAll} are caught here`],
+  ],
+  [
+    '.claude/rules/language.md',
+    (inAll, caught, declared) => [
+      `**${inAll}** phrases`,
+      `**${caught}** devancées par le validateur, **${declared}** déclarées`,
+    ],
+  ],
+];
+
+/** A file's text, with comment markers and line breaks flattened, lowercased. */
+const flattened = (file: string): string =>
+  readFileSync(file, 'utf8')
+    .replace(/\n\s*\*\s?/g, ' ')
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
+
+describe('the count of what a card can reach', () => {
+  it('says the same thing in every file that says it, and the lists agree', () => {
+    for (const [file, sentences] of WRITES_THE_COUNT) {
+      const words = file.endsWith('.md') ? SPELLED_IN_FRENCH : SPELLED_IN_ENGLISH;
+      const inWords = (n: number): string => {
+        const written = words[n];
+        if (written === undefined) throw new RangeError(`no word listed for ${n} — add it above`);
+        return written;
+      };
+      const wanted = sentences(
+        inWords(REACHABLE.length + NOT_CAUGHT.length),
+        inWords(REACHABLE.length),
+        inWords(NOT_CAUGHT.length),
+      );
+      for (const sentence of wanted) {
+        expect(flattened(file), `${file} should say "${sentence}"`).toContain(sentence.toLowerCase());
+      }
+    }
+  });
+});
 
 describe('every sentence the engine can throw over a card', () => {
   it('is more than none — the reading itself has to work', () => {

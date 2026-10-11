@@ -15,7 +15,7 @@ import { newMatch } from './turn';
  * Every value is written **in clear** — see the note at the top of
  * play.test.ts — and the rules are NOT the game's.
  */
-const RULES: Rules = { colors: ['red', 'blue'], crystalCap: 4, activationsPerTurn: 3, drawPerTurn: 1, maxRange: 5, homeZoneDepth: 3, genericCrystals: 7, handSize: 2, heroSpeed: 1 };
+const RULES: Rules = { colors: ['red', 'blue'], crystalCap: 4, activationsPerTurn: 3, drawPerTurn: 1, maxRange: 5, cascadeCap: 4, homeZoneDepth: 3, genericCrystals: 7, handSize: 2, heroSpeed: 1 };
 const DECKS: Record<'lower' | 'upper', SideStart> = {
   lower: { deck: ['l1', 'l2', 'l3'] },
   upper: { deck: ['u1', 'u2', 'u3'] },

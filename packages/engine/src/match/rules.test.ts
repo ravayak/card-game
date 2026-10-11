@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { type Rules, assertRules } from './rules';
 
 /** Not the game's numbers, on purpose — see the note at the top of play.test.ts. */
-const RULES: Rules = { colors: ['red', 'blue'], crystalCap: 4, activationsPerTurn: 3, drawPerTurn: 1, maxRange: 5, homeZoneDepth: 3, genericCrystals: 7, handSize: 2, heroSpeed: 1 };
+const RULES: Rules = { colors: ['red', 'blue'], crystalCap: 4, activationsPerTurn: 3, drawPerTurn: 1, maxRange: 5, cascadeCap: 4, homeZoneDepth: 3, genericCrystals: 7, handSize: 2, heroSpeed: 1 };
 
 describe('rules a match can be played with', () => {
   it('pass — and so do a single colour, zeros everywhere, and a unit cap of one', () => {
@@ -15,6 +15,7 @@ describe('rules a match can be played with', () => {
         activationsPerTurn: 0,
         drawPerTurn: 0,
         maxRange: 1,
+        cascadeCap: 4,
         homeZoneDepth: 1,
         genericCrystals: 0,
         handSize: 0,
@@ -96,6 +97,44 @@ describe('rules a match can be played with', () => {
     ] as const) {
       expect(() => assertRules({ ...RULES, drawAfterTurnsWithoutAttack: wrong }), written).toThrow(
         new RangeError(`rules.drawAfterTurnsWithoutAttack is ${written}: expected a whole number, one or more — or nothing, for no such draw`),
+      );
+    }
+  });
+
+  it('take a cascade bound of one or more, and never none at all', () => {
+    // There is no way to say "no bound" (3.10): a chain of triggers with nothing
+    // to stop it is a match that may never finish, and the engine would hang.
+    // A bound of zero is a game where four cards silently do nothing.
+    expect(() => assertRules({ ...RULES, cascadeCap: 1 })).not.toThrow();
+    for (const [wrong, written] of [
+      [0, '0'],
+      [-2, '-2'],
+      [1.5, '1.5'],
+    ] as const) {
+      expect(() => assertRules({ ...RULES, cascadeCap: wrong }), written).toThrow(
+        new RangeError(`rules.cascadeCap is ${written}: expected a whole number, one or more`),
+      );
+    }
+  });
+
+  it('take shelter ranks inside the board, or none at all', () => {
+    // Left out — or empty — no sheltering square is placed at all, which is
+    // every match whose board was handed in whole. A rank off the board would
+    // place nothing anywhere, in silence.
+    expect(() => assertRules({ ...RULES, shelterRanks: [1, 8] })).not.toThrow();
+    expect(() => assertRules({ ...RULES, shelterRanks: [] })).not.toThrow();
+    expect(() => assertRules({ ...RULES, shelterRanks: [3, 4] })).not.toThrow();
+    for (const [wrong, written] of [
+      [0, '0'],
+      [9, '9'],
+      [-1, '-1'],
+      [3.5, '3.5'],
+    ] as const) {
+      // Checked rank by rank: a good one beside a bad one must not hide it.
+      expect(() => assertRules({ ...RULES, shelterRanks: [3, wrong] }), written).toThrow(
+        new RangeError(
+          `rules.shelterRanks holds ${written}: expected whole numbers from 1 to 8 — or nothing, for no sheltering square`,
+        ),
       );
     }
   });

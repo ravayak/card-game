@@ -10,7 +10,7 @@
  * in `packages/rules/default.json`, which the engine never reads: it is handed
  * them. To change them during a match: `withRules`.
  */
-import { HOME_ZONE_MAX_DEPTH } from '../board';
+import { HOME_ZONE_MAX_DEPTH, RANK_COUNT } from '../board';
 
 /** A colour is whatever the rules list. The engine never names one. */
 export type Color = string;
@@ -60,6 +60,42 @@ export type Rules = {
    * no such draw.
    */
   readonly drawAfterTurnsWithoutAttack?: number;
+  /**
+   * **The last resort**: how many waves of reactions one action may set off
+   * (3.10; settled 2026-10-10 after the study of the reaction loop).
+   *
+   * One action's own events are the first wave; what the reactions of a wave do
+   * makes the next one. **What really stops a run of reactions is the guard**,
+   * not this number: a card does not react, within one move, to what its own
+   * reaction led to (`match/triggers.ts`). This is here for the case the guard
+   * does not cover — two cards feeding each other, or a card that waives the
+   * guard — and the study found no proof that such a run always ends on its own.
+   * That is why it is **not optional**: without it the engine could hang.
+   *
+   * The PRD's value is **64**, the number of squares: the only quantity of the
+   * game that naturally bounds a run of reactions that *grows*, since each piece
+   * added takes a free square. With the guard in place it should never be
+   * reached; reaching it is said all the same, by `cascadeStopped`.
+   */
+  readonly cascadeCap: number;
+  /**
+   * The ranks a **sheltering** square may fall on, counted from a camp's own end
+   * of the board (3.10, PRD 3.1) — **one is drawn, and it holds for both camps**
+   * (settled 2026-10-11): rank 3 for the lower camp is rank 6 for the upper one,
+   * the same rank from the other end.
+   *
+   * The PRD's value is `[3, 4]` *(settled 2026-10-10)*, so a match has either
+   * shelters one step out of each camp — close, almost given — or two steps out,
+   * which have to be walked to. **A list, not a range**: `[2, 5]` is a perfectly
+   * good pair of ranks and a range could not say it.
+   *
+   * **Left out, or empty: none is placed**, which is every match whose board was
+   * handed in whole.
+   *
+   * Named after the property and not after a terrain, like everything else here:
+   * the engine knows `protects`, it has never heard of a fortress (ADR-05).
+   */
+  readonly shelterRanks?: readonly number[];
 };
 
 /** Rules that cannot be played with are a mistake of the caller, not a refusal. */
@@ -80,6 +116,21 @@ export function assertRules(rules: Rules): void {
   ] as const) {
     if (!Number.isInteger(value) || value < 0) {
       throw new RangeError(`rules.${name} is ${value}: expected a whole number, zero or more`);
+    }
+  }
+  // A bound of zero would mean no card ever reacts, which is a game where four
+  // cards silently do nothing. There is no way to say "no bound": that is a
+  // match that may never finish.
+  if (!Number.isInteger(rules.cascadeCap) || rules.cascadeCap < 1) {
+    throw new RangeError(`rules.cascadeCap is ${rules.cascadeCap}: expected a whole number, one or more`);
+  }
+  // A rank outside the board places nothing anywhere. Left out, nothing is
+  // placed — and there is nothing to check.
+  for (const rank of rules.shelterRanks ?? []) {
+    if (!Number.isInteger(rank) || rank < 1 || rank > RANK_COUNT) {
+      throw new RangeError(
+        `rules.shelterRanks holds ${rank}: expected whole numbers from 1 to ${RANK_COUNT} — or nothing, for no sheltering square`,
+      );
     }
   }
   // A range of zero would print a card that reaches nothing; there is a shape

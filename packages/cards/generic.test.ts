@@ -847,7 +847,7 @@ describe('the power and the wait, and what the review found between them (3.7)',
     };
 
     expect(problemsWith([wrong], { colors: RULES.colors, crystalCap: RULES.crystalCap })).toEqual([
-      { card: 'from-nowhere', is: 'wrongType', says: 'only a power counts from `self`: a spell has no piece to count from' },
+      { card: 'from-nowhere', is: 'wrongType', says: 'only a power or a trigger counts from `self`: a spell has no piece to count from' },
     ]);
   });
 

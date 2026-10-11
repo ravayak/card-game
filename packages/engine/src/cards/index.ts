@@ -61,7 +61,9 @@ export {
   EMPTY,
   ENEMY,
   FRIEND,
+  FROM_EVENT,
   FROM_HERO,
+  FROM_SELF,
   HERO,
   HOME_ZONE,
   MINION,
@@ -79,3 +81,14 @@ export {
   type Whose,
   squaresFor,
 } from './target';
+export {
+  ITEM_TRIGGERS,
+  ON_ENTERED,
+  ON_KILLED,
+  ON_SUMMONED,
+  ON_TURN_BEGAN,
+  type Trigger,
+  WHENS,
+  type When,
+  cardOfItem,
+} from './trigger';

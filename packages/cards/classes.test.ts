@@ -178,7 +178,7 @@ describe('the Hunter, played', () => {
     // And now an enemy minion walks in. A fresh match, the object already laid.
     const position = 'b2:killer@lower d1:king@lower/move-1/hero b3:orc@upper/move-1 d8:queen@upper/move-1/hero';
     const sprung = play(holding(UPPER, 'bolt', position), { type: 'move', by: UPPER, from: s('b3'), to: s('b2') } as Action);
-    expect(types(sprung.events)).toEqual(['moved', 'sprung', 'killed', 'activationsSpent']);
+    expect(types(sprung.events)).toEqual(['moved', 'activationsSpent', 'sprung', 'killed']);
     expect(sprung.match.board.unitAt(s('b2'))).toBeUndefined();
     expect(sprung.match.board.itemAt(s('b2'))).toBeUndefined();
   });

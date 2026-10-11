@@ -13,7 +13,7 @@ import { newMatch } from './turn';
  * — see the note at the top of play.test.ts — and the rules are NOT the
  * game's: a cap of 4, three activations, two colours the PRD does not have.
  */
-const RULES: Rules = { colors: ['red', 'blue'], crystalCap: 4, activationsPerTurn: 3, drawPerTurn: 1, maxRange: 5, homeZoneDepth: 3, genericCrystals: 7, handSize: 2, heroSpeed: 1 };
+const RULES: Rules = { colors: ['red', 'blue'], crystalCap: 4, activationsPerTurn: 3, drawPerTurn: 1, maxRange: 5, cascadeCap: 4, homeZoneDepth: 3, genericCrystals: 7, handSize: 2, heroSpeed: 1 };
 const BOARD = 'e1:king@lower/hero e8:queen@upper/hero';
 /** An archer on e4 shoots south at the lower king. */
 const THREATENED = 'e1:king@lower/hero e8:queen@upper/hero e4:archer@upper/ray:4:s';

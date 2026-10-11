@@ -33,6 +33,9 @@ import {
   KILLED,
   LAID,
   SPRUNG,
+  TRIGGERED,
+  NO_SQUARE_TO_PICK,
+  CASCADE_STOPPED,
   MATCH_IS_OVER,
   MATCH_OVER,
   MOVED,
@@ -227,6 +230,12 @@ function renderEvent(event: Event): string {
       return `${event.side} turns ${event.id} to face ${event.facing}`;
     case POWER_USED:
       return `${event.side} sets off the power of ${event.id}`;
+    case TRIGGERED:
+      return `${event.side}'s piece on ${squareName(event.at)} hears ${event.when} on ${squareName(event.square)}`;
+    case NO_SQUARE_TO_PICK:
+      return `${event.side}'s piece on ${squareName(event.at)} heard ${event.when} on ${squareName(event.square)} — and there is no square to pick`;
+    case CASCADE_STOPPED:
+      return `the chain stops after ${event.count} round${event.count === 1 ? '' : 's'} of triggers`;
     case DISCARDED:
       return `${event.side} throws ${event.card} away`;
     case KEPT:

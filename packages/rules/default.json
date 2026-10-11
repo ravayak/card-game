@@ -7,5 +7,7 @@
   "homeZoneDepth": 2,
   "genericCrystals": 18,
   "handSize": 4,
+  "cascadeCap": 64,
+  "shelterRanks": [3, 4],
   "drawAfterTurnsWithoutAttack": 50
 }

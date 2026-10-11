@@ -38,9 +38,27 @@ import {
 } from './event';
 import { CONSECRATING, DISCARDING, FREE, type Match, RESIGNATION, TIMEOUT } from './match';
 import { playCard, usePower } from './spell';
+import { triggered } from './triggers';
 import { type Played, beginTurn, chamberlains, finishTurnStart, withSide } from './turn';
 
 export function play(match: Match, action: Action): Played {
+  const done = taken(match, action);
+  // Everything that was listening now reads what the action said, and so on up
+  // to the bound the rules set (3.10). **One place**: a trigger does not care
+  // which action set it off, and the ten ways of arriving on a square are ten
+  // events, not ten call sites.
+  //
+  // Nothing goes off on a match already over: the hero is dead, and a spore
+  // growing after the mate would be read as part of the position.
+  if (done.match.over !== undefined) return done;
+  // The board **the action found** — who was listening is read on it, so a piece
+  // hears its own death and a creature does not hear its own arrival.
+  const heard = triggered(done.match, done.events, match.board);
+  return { match: heard.match, events: [...done.events, ...heard.events] };
+}
+
+/** The action itself — what an activation, a card or a decision does to the match. */
+function taken(match: Match, action: Action): Played {
   if (match.over !== undefined) return refused(match, action, MATCH_IS_OVER);
 
   // The type says these two cannot happen; a caller in plain JavaScript can

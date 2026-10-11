@@ -73,7 +73,7 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | **objet de case** *(la troisième chose qu'une case peut porter, à côté de l'unité et du terrain — 3.8. Il attend, il agit une fois, il s'en va. Le terrain, lui, est permanent ; une unité marche et tient des cases)* | `Item` — `does` · `side` · sur le plateau : `board.itemAt(case)` · `withItem` · `withoutItem` · `items()` |
 | **le nom d'un objet de case** *(ce qu'il **fait**, comme un terrain, jamais le nom de la carte qui l'a posé — ADR-05. **Un nom, pas un verbe** : le mot se lit dans la notation `b3:killer@lower` **et** dans la phrase « killer kills pike on c3 ». `kills` donnait « kills kills pike », tranché le 2026-10-04)* | `ItemKind` — `killer` *(le Piège du Chasseur : le premier minion ennemi qui entre meurt)* · la liste : `ITEM_KINDS` |
 | **poser un objet de case** *(l'effet de carte, et son événement)* | l'effet : `lay` — `where` · `item` · l'événement : `laid` |
-| **l'objet se déclenche** *(il a servi, il s'en va — l'événement porte le camp dont il était et la case ; la mort du minion est dite juste après, par `killed`, avec `by: 'killer'`)* | `sprung` · la fonction : `sprang(board, case)` — `match/items.ts` |
+| **l'objet se déclenche** *(il a servi, il s'en va — l'événement porte le camp dont il était et la case ; la mort du minion est dite juste après, par `killed`, avec `by: 'killer'`)* | `sprung` — **l'événement, et plus rien d'autre.** Depuis la 3.10 aucune fonction ne s'appelle comme ça : `sprang()` et `match/items.ts` sont supprimés, et ce à quoi l'objet réagit est une donnée, `ITEM_TRIGGERS` |
 | piège *(un objet de case, qui paralyse — PRD §3.1, pas encore écrit)* | `trap` |
 | forme canonique *(l'unique écriture d'une position donnée)* | `canonical` |
 | ne bloque personne | `blocksMovement: BLOCKS_NOBODY` |
@@ -84,7 +84,7 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | **ravin** *(on ne le traverse pas, les flèches passent au-dessus — c'est lui qui prouve que barrer le passage et arrêter les projectiles sont deux choses)* | `RAVINE` *(données d'essai)* |
 | **montagne** *(une forêt qui donne en plus une case de portée)* | `MOUNTAIN` *(données d'essai)* |
 | **colline** *(la portée d'une montagne, sans son abri)* | `HILL` *(données d'essai)* |
-| **forteresse** *(3.9 — personne n'y est frappé **ni ciblé par un sort**, et qui s'y tient ne frappe rien à côté de lui. La **case**, elle, reste visable : c'est ce qui permet de la raser. Deux par plateau, posées à l'installation ; **aucune carte n'en construit**)* | la propriété : `Terrain.protects` · dans la notation : `protects` · les cases : `board.sheltering()` · le refus d'un coup : `targetIsProtected` |
+| **forteresse** *(3.9 — personne n'y est frappé **ni ciblé par un sort**, et qui s'y tient ne frappe rien à côté de lui. La **case**, elle, reste visable : c'est ce qui permet de la raser. Deux par plateau, **tirées au sort à l'installation** sur le rang que disent les réglages (3.10) ; **aucune carte n'en construit**)* | la propriété : `Terrain.protects` · dans la notation : `protects` · les cases : `board.sheltering()` · le refus d'un coup : `targetIsProtected` · les rangs où elle peut tomber : `rules.shelterRanks?` |
 | **un sort traversant** *(à venir, noté le 2026-10-09 : il passe à travers les obstacles et **ignore l'abri d'une forteresse**. Aucune carte ne l'écrit, et il n'a pas encore de mot)* | — |
 | **on ne pose aucun objet de case dans une forteresse** *(tranché le 2026-10-09 : « IMPOSSIBLE ». Un piège y tuerait celui qui vient s'abriter, ce qui est tout ce qu'un abri sert à faire. Le validateur l'exige de **toute** carte qui pose un objet)* | la condition : `protectsNobody` · le problème : `mayShelter` |
 | **conquérir un terrain** *(une forteresse vide est ouverte aux deux ; celui qui y met une unité la prend. **À qui elle est ne s'écrit nulle part** : c'est lu sur l'occupant par le plateau en vigueur, comme une aura est lue sur sa pièce)* | `boardInForce` — `in-force.ts` |
@@ -210,7 +210,7 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | les Escortes qu'on emmène *(dans l'action : où chacune se tient, où elle va)* | `move { from, to, bring }` · le type : `Follow` |
 | une Escorte a suivi *(l'événement — elle n'a rien coûté)* | `followed` |
 | elle ne peut pas suivre là *(le refus — case occupée, sol qui la barre, pas voisine du héros, ou ce n'est pas une Escorte)* | `cannotFollow` |
-| réglages *(ce qui se règle et que le moteur ne connaît pas par cœur — la liste complète est le type)* | `Rules` — `colors` · `crystalCap` · `activationsPerTurn` · `drawPerTurn` · `heroSpeed` · `maxRange` · `homeZoneDepth` · `genericCrystals` · `handSize` · `unitCap?` · `drawAfterTurnsWithoutAttack?` |
+| réglages *(ce qui se règle et que le moteur ne connaît pas par cœur — la liste complète est le type)* | `Rules` — `colors` · `crystalCap` · `activationsPerTurn` · `drawPerTurn` · `heroSpeed` · `maxRange` · `homeZoneDepth` · `genericCrystals` · `handSize` · `cascadeCap` · `shelterRanks?` · `unitCap?` · `drawAfterTurnsWithoutAttack?` |
 | les réglages par défaut *(les chiffres du PRD, en données — le moteur ne lit pas ce fichier, on les lui donne)* | `packages/rules/default.json` |
 | changer les réglages en cours de partie *(le bouton du panneau de réglages — pas une action : personne ne la joue)* | `withRules(match, rules)` — `with-rules.ts` |
 | plafond de cristaux *(10 dans le PRD, `rules.crystalCap` dans le moteur — il borne le gain du début de tour, pas ce qu'on possède : une carte pourra faire monter au-dessus, Epic 3)* | `crystalCap` |
@@ -221,7 +221,7 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | identifiant d'une carte *(dans un deck ou une main, le moteur ne fait que le déplacer ; au déploiement, il cherche la carte dans la liste reçue)* | `CardId` |
 | les cartes d'une partie *(reçues, jamais lues d'un fichier — ADR-02)* | `Match.cards` |
 | **tout ce qui ne va pas dans une liste de cartes** *(une liste, pas une exception : on veut les corriger tous d'un coup)* | `problemsWith(cards, rules)` — `cards/problems.ts` |
-| **les erreurs du moteur qu'une carte peut atteindre** *(**onze** phrases, sur `spell.ts`, `board.ts`, `target.ts` et `setup.ts` ; **neuf** devancées par le validateur, **deux** déclarées. Chacune est **jouée** par un test, et la source des trois fichiers qui résolvent une carte — `spell.ts`, `target.ts` et `items.ts` — est lue pour qu'une erreur neuve ne passe pas en silence. **Le compte se relit à chaque story** : il disait neuf jusqu'au 2026-10-04, où la relecture de la 3.8.1 a mesuré onze)* | `match/caught-first.test.ts` |
+| **les erreurs du moteur qu'une carte peut atteindre** *(**treize** phrases, sur `spell.ts`, `board.ts`, `target.ts`, `setup.ts` et `triggers.ts` ; **dix** devancées par le validateur, **trois** déclarées. Chacune est **jouée** par un test, et la source des trois fichiers qui résolvent une carte — `spell.ts`, `target.ts` et `triggers.ts` — est lue pour qu'une erreur neuve ne passe pas en silence. **Le compte ne se recompte plus à la main : un test le tient** — il était faux à quatre endroits à la fois, parce que quatre lecteurs le recomptaient chacun de son côté, relecture 3.10)* | `match/caught-first.test.ts` |
 | un problème de carte *(quelle carte, **un nom**, et la phrase à imprimer — les tests tiennent au nom)* | `CardProblem` — `card` · `is` · `says` |
 | nom d'un problème de carte *(un nom, jamais une phrase — comme un refus)* | `ProblemKind` — `unknownKey` · `missingKey` · `wrongType` · `unknownWord` · `sameIdTwice` · `badId` · `doesNothing` · `badCost` · `unknownCostColor` *(pas `unknownColor`, qui est le refus d'une consécration)* · `rangeTooFar` · `reachesNothing` · `cannotMove` · `noSuchChoice` · `nothingToSummon` · `holdsNoTurn` · `wrongKindOfChoice` · `givesNothing` · `mayBeTaken` *(un effet a besoin d'une case libre, et son choix ne l'exige pas)* · `mayCarryNothing` *(un effet a besoin d'une case qui **porte du terrain** — celui qui rase — et son choix ne l'exige pas. Un nom à lui, pas `mayBeTaken` : qui se tient là et ce qu'est le sol sont deux questions)* · la liste : `PROBLEM_KINDS` |
 | les réglages contre lesquels une carte se juge *(`cards/` ne connaît pas `match/`, donc pas `Rules` — mais un `Rules` satisfait cette forme)* | `CardRules` — `colors` · `crystalCap` *(le prix le plus cher qu'une carte peut porter : le même chiffre, PRD §6.3)* · `maxRange?` |
@@ -254,6 +254,7 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | résoudre une carte jouée | `spell.ts` |
 | un paiement que l'écran peut proposer *(le joueur reste libre de le changer)* | `crystalsFor(card, available)` |
 | les événements d'une carte | `cardPlayed` · `crystalsSpent` · `summoned` · `grounded` · `laid` · `teleported` · `pushed` · `swappedPlaces` · `activationGiven` · `faced` · `held` |
+| les événements d'un déclencheur *(3.10)* | `triggered` · `noSquareToPick` · `cascadeStopped` — l'objet de case, lui, garde le sien : `sprung` |
 
 ### Ce qui dure
 | Français | Anglais |
@@ -274,6 +275,41 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | le terrain s'en va *(le Mur de force : le seul changement qui laisse une trace, la case perd son terrain au balayage)* | `unground` |
 | le balayage *(ce qui a tenu assez longtemps s'en va — **après** la lecture du mat, jamais avant)* | `modifiersLetGo(match)` — `end-of-turn.ts` |
 | les événements de ce qui dure | `held` *(`change`, `until`)* · `modifierExpired` *(`change`, `on`)* |
+
+### Les réactions, et le tirage au sort
+| Français | Anglais |
+|---|---|
+| **déclencheur** *(« quand ceci arrive, fais cela » — 3.10. Ce qu'une **carte imprime** : à quoi elle réagit, à quelle distance, et ce qu'elle fait)* | `Trigger` — `when` · `within?` · `does` · `reactsToItsOwn?` · la liste des moments : `WHENS` |
+| **le moment où une carte réagit** *(une liste **fermée de quatre** : en ajouter un cinquième casse la compilation jusqu'à ce que quelqu'un ait dit ce qu'il en fait)* | `When` — `killed` *(le **râle d'agonie**)* · `entered` *(une pièce est arrivée sur une case — marché, sauté, posé, téléporté, poussé, échangé : **arriver est arriver**)* · `summoned` · `turnBegan` *(celui de **son propre** camp)* |
+| **râle d'agonie** *(pas un mécanisme à part : un déclencheur dont l'événement est la mort d'une pièce. Et **une carte réagit à la mort de sa propre pièce** — c'est d'abord ça, un râle)* | pas de mot à lui — c'est un `Trigger` avec `when: 'killed'` |
+| **à quelle distance de sa pièce la chose doit arriver** *(absent : n'importe où sur le plateau. `0` est sa propre case, et c'est le piège du Chasseur)* | `Trigger.within?` |
+| **à quoi une pièce réagit** *(lu sur sa carte chaque fois, écrit sur personne — comme une aura, comme un pouvoir)* | `UnitTemplate.triggers?` |
+| **à quoi un objet de case réagit** *(donnée du moteur, une par `ItemKind` : le piège du Chasseur n'a plus une ligne de règle dans le code)* | `ITEM_TRIGGERS` · la carte dont son travail est signé : `cardOfItem(kind)` |
+| **compté depuis la case où la chose est arrivée** *(le **premier choix** d'un déclencheur, et c'est lui qui filtre l'événement : s'il n'autorise rien, le déclencheur ne part pas)* | `Target.from: 'event'` — `FROM_EVENT` · la case, dans `Aiming.event` |
+| **une carte a réagi** *(l'événement : à quel moment, où **la chose** est arrivée, et où **la pièce qui réagit** se tient)* | `triggered` — `when` · `square` · `at` |
+| **aucune case ne convient** *(elle a réagi et n'a rien où poser : rien ne pousse, et c'est **dit**. Jamais un refus — personne n'a rien tapé)* | `noSquareToPick` |
+| **une vague de réactions** *(tout ce qui part d'un même lot d'événements ; ce que fait une vague donne la suivante)* | une boucle de `triggered()` — `match/triggers.ts` |
+
+> ### ⚠️ Ce qui arrête les réactions qui s'enchaînent — [ADR-19](../../Docs/architecture.md)
+>
+> **Une carte ne réagit pas, dans un même coup, à ce que sa propre réaction a provoqué.** Repris de Duelyst, qui est en CC0. Au coup suivant, elle réagit normalement : ça borne un enchaînement immédiat, ça n'annule jamais ce qu'une carte fait.
+
+| Français | Anglais |
+|---|---|
+| **la chaîne des causes** *(la liste des cartes dont les réactions ont mené à cet événement — passée de vague en vague, **jamais rangée sur la partie**)* | `Because`, une liste de `carrierId` · rien ne l'a provoquée : `NOBODY` |
+| **un événement avec sa chaîne des causes** | `Caused` — `event` · `because` |
+| **ce qui réagit** *(une pièce, ou un objet de case)* | `Carrier` — `at` · `side` · `card` · `object?` · `piece?` |
+| **de quoi une carte est reconnue dans la chaîne** *(l'identifiant de la pièce, ou ce que l'objet fait et où il est. **La pièce, pas sa carte** : deux souches sont deux cartes, et chacune réagit à ce que l'autre a provoqué)* | `carrierId(carrier)` |
+| **cette carte a déjà provoqué ce qui arrive** | `alreadyCaused(carrier, because)` |
+| **cette carte réagit même à ce qu'elle a provoqué** *(**écrit sur la carte**, jamais dans le moteur — ADR-05. Et qui l'écrit doit à sa carte une borne **imprimée**)* | `Trigger.reactsToItsOwn?` |
+| **le plafond, en dernier recours** *(combien de vagues un coup peut déclencher. **Pas facultatif** : l'étude n'a trouvé aucune preuve qu'un enchaînement termine toujours. 64 dans les réglages, le nombre de cases)* | `rules.cascadeCap` · l'événement : `cascadeStopped` — `count` |
+
+| Français | Anglais |
+|---|---|
+| **de quoi une partie tire** *(deux nombres, et pas trois : l'état du générateur n'est pas rangé à côté, il est recalculé depuis la graine — deux nombres ne peuvent pas se contredire)* | `Draws` — `seed` · `made` · sur la partie : `Match.draws` |
+| graine *(ce dont les tirages partent — **le moteur ne la fabrique pas**, on la lui donne : il n'importe rien, pas même `crypto`)* | `seed` · aucune donnée : `UNSEEDED` · la partie qui n'a rien tiré : `drawsFrom(graine)`, `NOTHING_DRAWN` |
+| tirer un élément d'une liste *(une liste vide ne tire rien et ne compte pas de tirage)* | `pick(draws, among)` — `chosen?` · `draws` |
+| **les rangs où une forteresse peut tomber** *(comptés depuis le bout du plateau de chaque camp — **un est tiré au sort**, et il vaut pour les deux camps : le rang 3 en bas veut dire le rang 6 en haut. Une forteresse par moitié. Absent ou vide : aucune n'est posée)* | `rules.shelterRanks?` |
 
 ### Le tour
 | Français | Anglais |

@@ -185,7 +185,7 @@ Toutes portent `by` : le camp qui joue. **Un camp ne joue qu'à son tour**, sino
 
 **Une case s'écrit `a1` à `h8`** partout, et le moteur refuse tout le reste.
 
-## 4. Les vingt-huit refus
+## 4. Les vingt-neuf refus
 
 Un refus est **un nom**, jamais une phrase. La partie ne bouge pas.
 
@@ -221,9 +221,24 @@ Un refus est **un nom**, jamais une phrase. La partie ne bouge pas.
 | `noPowerToUse` | cette pièce n'a pas de pouvoir |
 | `powerUsedThisTurn` | elle l'a déjà déclenché ce tour |
 
-## 5. Les quarante événements
+## 5. Les quarante-quatre événements
 
 Ce que le moteur **a fait**, une ligne par chose. Il n'abrège pas. Tous portent `side`, sauf `matchOver`, `refused` et `modifierExpired`.
+
+> ### ⚠️ L'ordre : l'action d'abord, ce qu'elle déclenche ensuite
+>
+> **Une action dit tout ce qu'elle fait, puis les cartes réagissent.** Depuis la 3.10, `play` applique l'action, **puis** lit ses événements pour les déclencheurs *(§6)*. Donc un pas qui déclenche un piège sort dans cet ordre :
+>
+> ```
+> lower moves pikeman from c2 to c3
+> lower spends 1 activation — 0 left     ← l'activation appartient au pas
+> upper's object on c3 springs, and is gone
+> killer kills pikeman on c3             ← ce que le pas a déclenché
+> ```
+>
+> **Ça a changé avec la 3.10** : avant, le piège était cousu dans le pas, et `sprung` sortait **avant** `activationsSpent`. Qui écrit l'écran doit lire cet ordre ici, pas dans les tests.
+>
+> Et entre deux réactions d'une même vague, l'ordre est celui de **la case de la pièce qui réagit**, la plus petite d'abord — §6.
 
 ### Le tour
 
@@ -269,6 +284,9 @@ Ce que le moteur **a fait**, une ligne par chose. Il n'abrège pas. Tous portent
 | `sprung` | `square` — un objet a servi et s'en va |
 | `activationGiven` | `id`, `left` |
 | `powerUsed` | `id` |
+| `triggered` | `when`, `square`, `at` — **une pièce a réagi** : `at` est là où **elle se tenait au début de la vague**, `square` là où la chose est arrivée. Ce qu'elle fait ensuite est dit juste après, événement par événement. *(Les deux ne diffèrent que si la même action l'a déplacée — une carte qui tue **et** échange deux pièces : elle agit alors depuis la case qu'elle a quittée, et `at` nomme celle-là. Aucune carte du dépôt ne le fait ; c'est épinglé par un test.)* |
+| `noSquareToPick` | `when`, `square`, `at` — elle a réagi, et **aucune case ne convenait**. Rien ne pousse. Ce n'est pas un refus : personne n'a rien tapé |
+| `cascadeStopped` | `count` — la chaîne de déclencheurs s'est arrêtée à la borne des réglages, après ce nombre de vagues de réactions. **Jamais en silence** |
 | `discarded` | `card` |
 | `kept` | `card` |
 | `held` | `change`, `until` — un effet, et la **prise de main** à la fin de laquelle il s'en va. Une prise de main = un camp qui prend le trait ; un tour complet en vaut donc deux |
@@ -314,7 +332,53 @@ Une carte est un objet JSON à quatre clés, dont deux facultatives :
 
 ### L'unité qu'une carte pose
 
-`coverage` *(forme et portée)* · `speed` · `armor` · `moves` *(`walk` ou `line`)* · `controlsNothingAfterMoving` · `followsHero` · `letsHeroThrough` · `gives` *(ce qu'elle donne autour d'elle)* · `power` *(un sort que le joueur déclenche, une fois par tour)*.
+`coverage` *(forme et portée)* · `speed` · `armor` · `moves` *(`walk` ou `line`)* · `controlsNothingAfterMoving` · `followsHero` · `letsHeroThrough` · `gives` *(ce qu'elle donne autour d'elle)* · `power` *(un sort que le joueur déclenche, une fois par tour)* · `triggers` *(à quoi elle réagit — voir juste en dessous)*.
+
+### À quoi une pièce réagit — `triggers`
+
+« Quand ceci arrive, fais cela ». Une liste : une pièce peut réagir à plusieurs choses, et ses réactions partent **dans l'ordre imprimé**.
+
+| La clé | Ce qu'elle dit |
+|---|---|
+| `when` | à quoi elle réagit, **une liste fermée de quatre** : `killed` *(une pièce est morte — c'est le râle d'agonie)* · `entered` *(une pièce est arrivée sur une case : marché, sauté, invoqué, téléporté, poussé, échangé — **arriver est arriver**)* · `summoned` *(une créature est arrivée d'une carte)* · `turnBegan` *(le tour de **son propre** camp commence)* |
+| `within?` | à combien de cases de la pièce la chose doit s'être passée. **Absent : n'importe où sur le plateau.** `0` est sa propre case, et c'est le piège du Chasseur |
+| `does` | des `choices` puis des `effects`, exactement comme un sort — **mais le joueur n'est pas là pour cliquer : chaque choix est tiré au sort** parmi les cases qu'il autorise |
+| `reactsToItsOwn?` | **cette carte réagit même à ce qu'elle a provoqué elle-même**. Absent, et c'est le cas ordinaire, elle ne le fait pas — voir « ce qui arrête les réactions qui s'enchaînent », juste en dessous. Qui l'écrit doit à sa carte une borne **imprimée** |
+
+**Le premier choix est le filtre.** Un déclencheur ne porte ni « à qui » ni « laquelle » : son premier choix dit `from: "event"`, et les mots de `Target` font le reste. Le piège du Chasseur s'écrit ainsi, et pas une ligne de sa règle n'est dans le moteur :
+
+```json
+{
+  "when": "entered",
+  "within": 0,
+  "does": {
+    "choices": [{ "what": "unit", "from": "event", "range": 0, "whose": "enemy", "role": "minion" }],
+    "effects": [{ "does": "kill", "what": 0 }]
+  }
+}
+```
+
+Quand ce premier choix n'autorise rien — un ami est entré, ou un héros —, **le déclencheur ne part pas**, et rien n'est dit.
+
+**L'ordre est écrit** : par la case de la pièce qui réagit, la plus petite d'abord, et un objet avant la pièce posée dessus. Jamais dans l'ordre d'une liste que le moteur construit : une partie rejouée divergerait le jour où cet ordre changerait, et le tirage avec elle.
+
+**Qui peut réagir est fixé au début de chaque vague**, lu sur le plateau tel que cette vague l'a trouvé. Donc **une carte réagit à la mort de sa propre pièce** — un râle d'agonie, c'est d'abord « quand je meurs » — et une pièce qui vient d'arriver ne réagit pas à sa propre arrivée. Un **objet**, lui, est relu sur le plateau avant d'agir : il sert une fois et s'en va.
+
+### Ce qui arrête les réactions qui s'enchaînent
+
+**Une carte ne réagit pas, dans un même coup, à ce que sa propre réaction a provoqué** — [ADR-19](../architecture.md), repris de Duelyst. Chaque événement porte la liste des cartes dont les réactions y ont mené ; une carte qui s'y trouve se range.
+
+```
+ 1   une pièce meurt              (le coup du joueur)          → A réagit : une créature est posée
+ 2   la créature arrive           posée par A                  → B réagit : la créature est tuée
+ 3   la créature meurt            tuée par B, posée par A      → A ne réagit pas. Fin.
+```
+
+**Ça ne vaut que dans un même coup.** Au coup suivant et au tour suivant, la carte réagit normalement : la règle borne un enchaînement immédiat, elle n'annule jamais ce que fait une carte. Rien n'est rangé sur la partie — la liste des causes se passe de vague en vague et disparaît avec le coup.
+
+**Une carte qui veut s'enchaîner avec elle-même l'écrit sur la carte** : `reactsToItsOwn`. Et qui l'écrit doit à sa carte une borne **imprimée**, parce que le plafond ci-dessous n'est pas une règle qu'un joueur peut lire.
+
+**Le plafond, en dernier recours** : `rules.cascadeCap` — combien de vagues de réactions un coup peut déclencher. Il couvre ce que la règle ci-dessus ne couvre pas, deux cartes qui se nourrissent l'une de l'autre ; les réglages du jeu le mettent à **64**, le nombre de cases. L'atteindre est dit, par `cascadeStopped`.
 
 ### Un sort : des choix, puis des effets
 
@@ -325,12 +389,12 @@ Une carte est un objet JSON à quatre clés, dont deux facultatives :
 | `what` | `square` ou `unit` (2) |
 | `whose?` | `friend` ou `enemy` (2) |
 | `role?` | `hero` ou `minion` (2) |
-| `from?` | `hero`, `self` *(la pièce dont on déclenche le pouvoir)*, ou **le numéro d'un choix déjà fait** |
+| `from?` | `hero`, `self` *(la pièce dont on déclenche le pouvoir, ou celle qui porte le déclencheur)*, `event` *(**la case où la chose est arrivée** — réservé à un déclencheur)*, ou **le numéro d'un choix déjà fait** |
 | `range?` | à combien de cases de ce point |
 | `sight?` | `false` : ça traverse ce qui est en chemin |
 | `must?` | les conditions que la case doit remplir (7) : `empty` *(personne dessus)* · `uncontrolled` *(l'ennemi ne la tient pas)* · `homeZone` *(dans son camp)* · `awayFromEnemies` *(plus loin de **chaque** ennemi qu'avant)* · `hidesNothing` *(aucun objet dessus)* · `hasGround` *(elle porte du terrain — ce que demande la carte qui rase)* · `protectsNobody` *(elle n'abrite personne — **ce que toute carte qui pose un objet doit demander** : un piège dans une forteresse tuerait celui qui vient s'y abriter)* |
 
-**`effects`** — ce que la carte fait, dans l'ordre. Chacun nomme les choix **par leur numéro**, à partir de 0 (11) :
+**`effects`** — ce que la carte fait, dans l'ordre. Chacun nomme les choix **par leur numéro**, à partir de 0 (12) :
 
 | L'effet | Ce qu'il porte |
 |---|---|
@@ -355,7 +419,7 @@ Une carte est un objet JSON à quatre clés, dont deux facultatives :
 
 ### Avant de jouer : `problemsWith(cartes, réglages)`
 
-Elle rend **la liste** de tout ce qui ne va pas, jamais la première faute. Chaque problème porte un **nom** (19) : `unknownKey` · `missingKey` · `wrongType` · `unknownWord` · `sameIdTwice` · `badId` · `doesNothing` · `badCost` · `unknownCostColor` · `rangeTooFar` · `reachesNothing` · `cannotMove` · `noSuchChoice` · `nothingToSummon` · `holdsNoTurn` · `wrongKindOfChoice` · `givesNothing` · `mayBeTaken` · `mayCarryNothing` *(un effet rase, et son choix n'exige pas une case qui porte du terrain)* · `mayShelter` *(un effet pose un objet, et son choix n'exige pas une case qui n'abrite personne)*.
+Elle rend **la liste** de tout ce qui ne va pas, jamais la première faute. Chaque problème porte un **nom** (20) : `unknownKey` · `missingKey` · `wrongType` · `unknownWord` · `sameIdTwice` · `badId` · `doesNothing` · `badCost` · `unknownCostColor` · `rangeTooFar` · `reachesNothing` · `cannotMove` · `noSuchChoice` · `nothingToSummon` · `holdsNoTurn` · `wrongKindOfChoice` · `givesNothing` · `mayBeTaken` · `mayCarryNothing` *(un effet rase, et son choix n'exige pas une case qui porte du terrain)* · `mayShelter` *(un effet pose un objet, et son choix n'exige pas une case qui n'abrite personne)*.
 
 C'est ce que lance `npm run check-cards`.
 
@@ -373,7 +437,7 @@ Pour que ce qu'il **ne** fait pas soit aussi clair que le reste :
 - **aucun chiffre de réglage.** Les cristaux par tour, la taille de la main, la profondeur des camps : on lui donne ;
 - **aucune couleur.** La liste vient des réglages ;
 - **aucun nom de carte dans le plateau.** Le terrain dit ce qu'il fait, pas d'où il vient ;
-- **aucun hasard** *(aujourd'hui — l'[ADR-18](../architecture.md) l'ouvre pour la story 3.10)* ;
+- **aucune graine de hasard.** Il tire au sort *(depuis la 3.10, [ADR-18](../architecture.md))*, mais il n'invente pas de quoi : il n'importe rien, pas même `crypto`. L'écran, et demain le serveur, lui donnent une **graine** en créant la partie ; `play` reste déterministe, le hasard voyage dans l'état ;
 - **aucun temps.** La pendule est ailleurs ; on lui envoie `timeout` ;
 - **aucune dépendance.** Ni React, ni le DOM, ni Node : un test le vérifie.
 
@@ -389,11 +453,12 @@ Pour que ce qu'il **ne** fait pas soit aussi clair que le reste :
 | objets de case | 1 | `killer` |
 | actions | 10 | §3 |
 | refus | 29 | §4 |
-| événements | 41 | §5 |
+| événements | 44 | §5 |
 | moments d'un tour | 3 | `consecrating` `discarding` `free` |
 | raisons d'une fin | 5 | `resignation` `heroDied` `checkmate` `timeout` `noAttack` |
 | effets d'une carte | 12 | §6 |
 | changements qui durent | 5 | `range` `controlsNothing` `cannotAct` `unground` `freed` |
+| moments où une carte réagit | 4 | `killed` `entered` `summoned` `turnBegan` |
 | conditions d'une case | 7 | `empty` `uncontrolled` `homeZone` `awayFromEnemies` `hidesNothing` `hasGround` `protectsNobody` |
 | problèmes d'une carte | 20 | §6 |
 

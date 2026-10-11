@@ -69,7 +69,6 @@ import {
   UNKNOWN_FACING,
 } from './event';
 import { boardInForce, frozen } from './in-force';
-import { sprangOnAll } from './items';
 import { HERO_DIED, type Match, handOversTaken, paidTowards, walkedAlready } from './match';
 import { type Played, withSide } from './turn';
 
@@ -181,13 +180,7 @@ export function move(match: Match, action: Move): Played | Refusal {
   const brought = following(action, unit, match, walked, trading !== undefined);
   if (typeof brought === 'string') return brought;
 
-  // Everything a step makes arrive somewhere, in a written order: the unit, the
-  // friend it traded places with, then the Escorts behind it. An object waiting
-  // on any of those squares springs now (3.8).
-  const landings = [action.to, ...(trading === undefined ? [] : [action.from]), ...brought.landed];
-  const objects = sprangOnAll(brought.board, landings);
-
-  const after = withSide({ ...match, board: objects.board }, action.by, {
+  const after = withSide({ ...match, board: brought.board }, action.by, {
     ...camp,
     activations: left,
     // The friend was displaced, not moved: he still has his own step. The
@@ -212,7 +205,6 @@ export function move(match: Match, action: Move): Played | Refusal {
       ...elsewhere,
       step,
       ...brought.events,
-      ...objects.events,
       { type: ACTIVATIONS_SPENT, side: action.by, count, left },
     ],
   };

@@ -9,6 +9,7 @@
 import { type Board, LOWER, type Side, type Square } from '../board';
 import { type Card, type CardId } from '../cards';
 import { type Modifier } from './modifier';
+import { type Draws } from './random';
 import { type Color, type Rules } from './rules';
 
 /** Turns are numbered from one, and one turn is both camps having played. */
@@ -207,6 +208,15 @@ export type Match = {
    * lookups everywhere.
    */
   readonly modifiers: readonly Modifier[];
+  /**
+   * What the match draws from when a card draws instead of asking (3.10,
+   * ADR-18): the seed it was handed, and how many draws it has made.
+   *
+   * On the match and nowhere else, which is the whole point: `play` stays
+   * deterministic, the luck travels with the state, and a match replayed from
+   * its actions draws the very same squares.
+   */
+  readonly draws: Draws;
   /** Absent while the match is being played. */
   readonly over?: Outcome;
 };

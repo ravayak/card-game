@@ -1,0 +1,955 @@
+/**
+ * « Quand ceci arrive, fais cela » (3.10) — the trigger, and the draw that goes
+ * with it.
+ *
+ * **The cards are data, here and nowhere else.** If they go off, they go off
+ * without a line of code of their own — the same bar story 3.2 set for the
+ * cards that hold. Their names are the Druid's, from `Docs/classes.md`; their
+ * numbers are made up.
+ *
+ * The snare is tested where it was written, in `spell.test.ts`: its trigger used
+ * to be sewn by hand and is now one of these, so those tests are what proves the
+ * mechanism took it over without the card being rewritten.
+ */
+import { describe, expect, it } from 'vitest';
+import { LOWER, type Side, UPPER, neighbors, parsePosition, squareFromName, squareName } from '../board';
+import { type Card, GENERIC, WHENS, problemsWith } from '../cards';
+import { type Action } from './action';
+import { type SideStart } from './match';
+import { play } from './play';
+import { type Rules } from './rules';
+import { triggered } from './triggers';
+import { newMatch } from './turn';
+import { withRules } from './with-rules';
+
+/** Not the game's numbers, on purpose — see the note at the top of play.test.ts. */
+const RULES: Rules = {
+  colors: ['red', 'blue'],
+  crystalCap: 4,
+  activationsPerTurn: 3,
+  drawPerTurn: 1,
+  maxRange: 5,
+  cascadeCap: 3,
+  homeZoneDepth: 2,
+  genericCrystals: 7,
+  handSize: 2,
+  heroSpeed: 1,
+};
+
+/** What a spore puts on the ground: nothing passes through it, and that is all. */
+const MOSS = { blocksSight: true };
+
+const CARDS: readonly Card[] = [
+  // Foudre — kills a minion four squares off, through anything. The hand that
+  // sets the death rattles off.
+  {
+    id: 'bolt',
+    cost: { [GENERIC]: 1 },
+    spell: { choices: [{ what: 'unit', whose: 'enemy', role: 'minion', range: 4 }], effects: [{ does: 'kill', what: 0 }] },
+  },
+  // **Vieille souche** — at every death, anywhere, moss grows on a free square
+  // **beside the stump**. Choice 0 is the corpse's square, which is the filter;
+  // choice 1 counts `from: 'self'`, which never allows the stump's own square,
+  // and is **drawn** — asking the player would be a click every turn.
+  {
+    id: 'stump',
+    cost: { [GENERIC]: 2 },
+    unit: {
+      coverage: { shape: 'cross', range: 1 },
+      triggers: [
+        {
+          when: 'killed',
+          does: {
+            choices: [
+              { what: 'square', from: 'event', range: 0 },
+              { what: 'square', from: 'self', range: 1, must: ['empty'] },
+            ],
+            effects: [{ does: 'ground', where: 1, ground: MOSS }],
+          },
+        },
+      ],
+    },
+  },
+  // The same, but it only hears what happens **on its own square or next to
+  // it** — `within: 1`.
+  {
+    id: 'near-stump',
+    cost: { [GENERIC]: 2 },
+    unit: {
+      coverage: { shape: 'cross', range: 1 },
+      triggers: [
+        {
+          when: 'killed',
+          within: 1,
+          does: {
+            choices: [
+              { what: 'square', from: 'event', range: 0 },
+              { what: 'square', from: 0, range: 1, must: ['empty'] },
+            ],
+            effects: [{ does: 'ground', where: 1, ground: MOSS }],
+          },
+        },
+      ],
+    },
+  },
+  // **Cycle** — at the start of its own camp's turn, moss grows beside it. A
+  // turn names no square, so choice 0 is the piece's own.
+  {
+    id: 'cycle',
+    cost: { [GENERIC]: 2 },
+    unit: {
+      coverage: { shape: 'cross', range: 1 },
+      triggers: [
+        {
+          when: 'turnBegan',
+          does: {
+            choices: [
+              { what: 'square', from: 'event', range: 0 },
+              { what: 'square', from: 0, range: 1, must: ['empty'] },
+            ],
+            effects: [{ does: 'ground', where: 1, ground: MOSS }],
+          },
+        },
+      ],
+    },
+  },
+  // **Futaie** — every creature that arrives makes another one grow beside it.
+  // Which chains: the one that grew is an arrival too. What stops it is the
+  // bound of the rules, and nothing else.
+  {
+    id: 'grove',
+    cost: { [GENERIC]: 2 },
+    unit: {
+      coverage: { shape: 'cross', range: 1 },
+      triggers: [
+        {
+          when: 'summoned',
+          does: {
+            choices: [
+              { what: 'square', from: 'event', range: 0 },
+              { what: 'square', from: 0, range: 1, must: ['empty'] },
+            ],
+            effects: [{ does: 'summon', where: 1 }],
+          },
+        },
+      ],
+    },
+    spell: { choices: [{ what: 'square', must: ['empty', 'homeZone'] }], effects: [{ does: 'summon', where: 0 }] },
+  },
+  // **Quickening** — at every death, a friend beside it is given a square of
+  // range for two hand-overs. Drawn, so it may land on a **body** that reaches
+  // nothing — and `hold range` answers `badChoice` to that, which no player
+  // asked for. The one card that makes a trigger break the match.
+  {
+    id: 'quickening',
+    cost: { [GENERIC]: 2 },
+    unit: {
+      coverage: { shape: 'cross', range: 1 },
+      triggers: [
+        {
+          when: 'killed',
+          does: {
+            choices: [
+              { what: 'square', from: 'event', range: 0 },
+              { what: 'unit', whose: 'friend', from: 'self', range: 1 },
+            ],
+            effects: [{ does: 'hold', change: { does: 'range', by: 1 }, on: 1, turns: 2 }],
+          },
+        },
+      ],
+    },
+  },
+  // **A card the validator refuses**, handed to the match on purpose: a trigger
+  // with no choice at all. It proves the engine stays silent rather than handing
+  // its effect a square that does not exist.
+  {
+    id: 'deaf',
+    cost: { [GENERIC]: 2 },
+    unit: {
+      coverage: { shape: 'cross', range: 1 },
+      triggers: [{ when: 'killed', does: { choices: [], effects: [{ does: 'ground', where: 0, ground: MOSS }] } }],
+    },
+  },
+  // **Moisson** — it kills a minion and puts a creature down, in that order. One
+  // card, two effects, and therefore **two different watchers** set off by one
+  // action: whoever listens for a death, and whatever was waiting on the square
+  // the creature lands on.
+  {
+    id: 'reaping',
+    cost: { [GENERIC]: 2 },
+    unit: { coverage: { shape: 'cross', range: 1 } },
+    spell: {
+      choices: [
+        { what: 'unit', whose: 'enemy', role: 'minion', range: 4 },
+        { what: 'square', must: ['empty', 'homeZone'] },
+      ],
+      effects: [
+        { does: 'kill', what: 0 },
+        { does: 'summon', where: 1 },
+      ],
+    },
+  },
+  // **Dissipation** — the piece it names holds no square any more, for two
+  // hand-overs. Here to prove that a trigger aims on the board **in force**: the
+  // square a dispelled piece used to hold becomes a square a trigger may pick.
+  {
+    id: 'dispel',
+    cost: { [GENERIC]: 1 },
+    spell: {
+      choices: [{ what: 'unit', whose: 'enemy', range: 4 }],
+      effects: [{ does: 'hold', change: { does: 'controlsNothing' }, on: 0, turns: 2 }],
+    },
+  },
+  // **Ronce** — the same rattle as the stump, but the moss only grows on a
+  // square **the enemy does not hold**. The one card that can tell whether a
+  // trigger reads what lasts.
+  {
+    id: 'bramble',
+    cost: { [GENERIC]: 2 },
+    unit: {
+      coverage: { shape: 'cross', range: 1 },
+      triggers: [
+        {
+          when: 'killed',
+          does: {
+            choices: [
+              { what: 'square', from: 'event', range: 0 },
+              { what: 'square', from: 'self', range: 1, must: ['empty', 'uncontrolled'] },
+            ],
+            effects: [{ does: 'ground', where: 1, ground: MOSS }],
+          },
+        },
+      ],
+    },
+  },
+  // **Bouleversement** — it kills a minion **and** exchanges two of your own
+  // pieces. Here to pin one oddity: a piece carried away by the very action it
+  // hears acts from the square it **left**.
+  {
+    id: 'turmoil',
+    cost: { [GENERIC]: 2 },
+    spell: {
+      choices: [
+        { what: 'unit', whose: 'enemy', role: 'minion', range: 4 },
+        { what: 'unit', whose: 'friend' },
+        { what: 'unit', whose: 'friend' },
+      ],
+      effects: [
+        { does: 'kill', what: 0 },
+        { does: 'swapPlaces', a: 1, b: 2 },
+      ],
+    },
+  },
+  // **The pair the study of 2026-10-10 asks for** (§10.4) — the loop that only
+  // the guard can stop, and which no card of this file built before.
+  //
+  // `necro` — *« when a piece dies, a spore grows beside the corpse »*.
+  {
+    id: 'necro',
+    cost: { [GENERIC]: 2 },
+    unit: {
+      coverage: { shape: 'cross', range: 1 },
+      triggers: [
+        {
+          when: 'killed',
+          does: {
+            choices: [
+              { what: 'square', from: 'event', range: 0 },
+              { what: 'square', from: 0, range: 1, must: ['empty'] },
+            ],
+            effects: [{ does: 'summon', where: 1 }],
+          },
+        },
+      ],
+    },
+  },
+  // `reaper` — *« when a creature arrives, it dies »*. The other half.
+  {
+    id: 'reaper',
+    cost: { [GENERIC]: 2 },
+    unit: {
+      coverage: { shape: 'cross', range: 1 },
+      triggers: [
+        {
+          when: 'summoned',
+          does: {
+            choices: [{ what: 'unit', from: 'event', range: 0, role: 'minion' }],
+            effects: [{ does: 'kill', what: 0 }],
+          },
+        },
+      ],
+    },
+  },
+  // A piece that listens for two things at once, to prove they go off in the
+  // order printed.
+  {
+    id: 'double',
+    cost: { [GENERIC]: 2 },
+    unit: {
+      coverage: { shape: 'cross', range: 1 },
+      triggers: [
+        {
+          when: 'killed',
+          does: { choices: [{ what: 'square', from: 'event', range: 0 }], effects: [{ does: 'ground', where: 0, ground: MOSS }] },
+        },
+        {
+          when: 'killed',
+          does: {
+            choices: [
+              { what: 'square', from: 'event', range: 0 },
+              { what: 'square', from: 0, range: 1, must: ['empty'] },
+            ],
+            effects: [{ does: 'ground', where: 1, ground: MOSS }],
+          },
+        },
+      ],
+    },
+  },
+];
+
+const s = squareFromName;
+const consecrate = (by: string, color: string): Action => ({ type: 'consecrate', by, color }) as Action;
+const card = (by: string, id: string, squares: string[], pay: string[]): Action =>
+  ({ type: 'playCard', by, card: id, choices: squares.map(s), pay }) as Action;
+const endTurn = (by: string): Action => ({ type: 'endTurn', by }) as Action;
+const move = (by: string, from: string, to: string): Action => ({ type: 'move', by, from: s(from), to: s(to) }) as Action;
+const types = (events: readonly { type: string }[]) => events.map((event) => event.type);
+const grounds = (board: { terrain(): (readonly [number, unknown])[] }) =>
+  board
+    .terrain()
+    .map(([square]) => squareName(square))
+    .sort();
+
+/** Two heroes, far apart, and nothing else. */
+const HEROES = 'd1:king@lower/move-1/hero d8:queen@upper/move-1/hero';
+
+/**
+ * A match where the lower camp holds that card, plus the red crystal every turn
+ * begins with, consecrated right away. Turn one, phase free.
+ */
+const holding = (id: string, position: string, side: Side = LOWER, seed?: number, crystals: string[] = []) => {
+  const purse = { available: crystals, spent: [] };
+  const start: Record<'lower' | 'upper', SideStart> = {
+    lower: { deck: ['l1', 'l2'], hand: side === LOWER ? [id] : [], crystals: purse },
+    upper: { deck: ['u1', 'u2'], hand: side === UPPER ? [id] : [], crystals: purse },
+  };
+  const made = newMatch(parsePosition(position), RULES, start, side, CARDS, seed === undefined ? undefined : { seed, made: 0 });
+  return play(made.match, consecrate(side, 'red')).match;
+};
+
+describe('what a trigger may listen for', () => {
+  it('is exactly these four, and no others', () => {
+    // Written in clear: a word lost from the closed list turns this red, and a
+    // fifth one has to be decided before it compiles (3.10, decision 1).
+    expect([...WHENS]).toEqual(['killed', 'entered', 'summoned', 'turnBegan']);
+  });
+
+  it('is written on cards the validator accepts — all but the one written wrong', () => {
+    const judged = problemsWith(CARDS, { colors: RULES.colors, crystalCap: RULES.crystalCap });
+
+    expect(judged).toEqual([
+      { card: 'deaf', is: 'noSuchChoice', says: 'it names choice 0, and there is none' },
+      {
+        card: 'deaf',
+        is: 'noSuchChoice',
+        says: 'a trigger with no choice hears nothing: its first choice is what it listens for',
+      },
+    ]);
+  });
+
+  it('hears nothing when it says no choice at all', () => {
+    // The validator refuses that card; the engine is handed it anyway, because a
+    // caller in plain JavaScript can hand in anything (ADR-02). **Silence**, and
+    // not a square that does not exist handed to an effect.
+    const deaf = `b2:deaf@lower/cross:1 b3:orc@upper ${HEROES}`;
+
+    expect(types(play(holding('bolt', deaf), card(LOWER, 'bolt', ['b3'], ['red'])).events)).toEqual([
+      'cardPlayed',
+      'crystalsSpent',
+      'killed',
+    ]);
+  });
+
+  it('is each listened for by a card of this test — none is decoration', () => {
+    const heard = new Set(CARDS.flatMap((one) => one.unit?.triggers ?? []).map((one) => one.when));
+    // `entered` is the snare's, and it is played in spell.test.ts: the object's
+    // trigger is engine data, not a card's.
+    expect([...WHENS].filter((when) => when !== 'entered').every((when) => heard.has(when))).toBe(true);
+  });
+});
+
+describe('a death rattle', () => {
+  /** The lower camp bolts the orc on b3, with a stump of its own on b2. */
+  const bolted = (position: string, seed?: number) =>
+    play(holding('bolt', position, LOWER, seed), card(LOWER, 'bolt', ['b3'], ['red']));
+
+  const WITH_STUMP = `b2:stump@lower/cross:1 b3:orc@upper ${HEROES}`;
+
+  it('goes off on a death, and says what heard it and where', () => {
+    const { events } = bolted(WITH_STUMP);
+
+    expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent', 'killed', 'triggered', 'grounded']);
+    expect(events[3]).toEqual({ type: 'triggered', side: LOWER, when: 'killed', square: s('b3'), at: s('b2') });
+  });
+
+  it('goes off ONCE, not once per way of reading the event', () => {
+    expect(types(bolted(WITH_STUMP).events).filter((type) => type === 'triggered')).toHaveLength(1);
+  });
+
+  it('puts the moss on a free square beside itself — drawn, not asked for', () => {
+    const { match } = bolted(WITH_STUMP);
+    const grown = match.board.terrain();
+
+    expect(grown).toHaveLength(1);
+    const [[where]] = grown as [[number, unknown]];
+    expect(neighbors(s('b2')).has(where)).toBe(true);
+    // Never its own square: a choice counted `from: 'self'` does not allow the
+    // piece it counts from, and a square is never its own neighbour.
+    expect(where).not.toBe(s('b2'));
+  });
+
+  it('draws the same square every time, from the same seed', () => {
+    expect(grounds(bolted(WITH_STUMP, 2026).match.board)).toEqual(grounds(bolted(WITH_STUMP, 2026).match.board));
+  });
+
+  it('draws another square from another seed', () => {
+    // Not merely "it draws": a generator that always answered the same square
+    // would pass every test above and make the game dull. Two seeds, two squares.
+    const once = grounds(bolted(WITH_STUMP, 1).match.board);
+    const twice = grounds(bolted(WITH_STUMP, 42).match.board);
+
+    expect(once).not.toEqual(twice);
+  });
+
+  it('counts its draw on the match, so the next one is another', () => {
+    // Two choices, and only the second is a real draw — the first allows the one
+    // square the event happened on. One trigger, two draws counted: `pick` makes
+    // one per choice, and the rule is the rule.
+    expect(bolted(WITH_STUMP, 42).match.draws).toEqual({ seed: 42, made: 2 });
+  });
+
+  it('is heard by its own corpse: a stump that dies rattles', () => {
+    // The canonical death rattle is *« quand JE meurs »*. Who is listening is
+    // read on the board **the round found**, so the stump is still there to hear
+    // it — read afterwards it would already be gone, and the card would be dead
+    // data.
+    const { events, match } = play(
+      holding('bolt', `b2:stump@upper/cross:1 ${HEROES}`),
+      card(LOWER, 'bolt', ['b2'], ['red']),
+    );
+
+    expect(events[3]).toEqual({ type: 'triggered', side: UPPER, when: 'killed', square: s('b2'), at: s('b2') });
+    // And its own square is free now, so the moss may grow right where it stood.
+    expect(match.board.terrain()).toHaveLength(1);
+  });
+
+  it('says nothing when there is no square to pick', () => {
+    // The corpse walled in on every side: no free square for the moss. Nothing
+    // grows, and that is **said** — never a refusal, because nobody has just
+    // typed anything (3.10, decision 7).
+    const walled = [
+      'a1:stump@lower/cross:1',
+      'b1:pike-1@upper/cross:1',
+      'a2:pike-2@upper/cross:1',
+      'b2:pike-3@upper/cross:1',
+      'd4:orc@upper',
+      'd1:king@lower/move-1/hero',
+      'd8:queen@upper/move-1/hero',
+    ].join(' ');
+    const { events, match } = play(holding('bolt', walled), card(LOWER, 'bolt', ['d4'], ['red']));
+
+    expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent', 'killed', 'noSquareToPick']);
+    expect(events[3]).toEqual({ type: 'noSquareToPick', side: LOWER, when: 'killed', square: s('d4'), at: s('a1') });
+    expect(match.board.terrain()).toHaveLength(0);
+  });
+
+  it('counts the draw it could not make: the first choice is still a draw', () => {
+    // The first choice allows the corpse's square, so it IS drawn; the second
+    // finds nothing. One draw counted, not two — and the sequence has not
+    // skipped a step, so the next trigger draws what it would have drawn.
+    const walled = [
+      'a1:stump@lower/cross:1',
+      'b1:pike-1@upper/cross:1',
+      'a2:pike-2@upper/cross:1',
+      'b2:pike-3@upper/cross:1',
+      'd4:orc@upper',
+      'd1:king@lower/move-1/hero',
+      'd8:queen@upper/move-1/hero',
+    ].join(' ');
+
+    expect(play(holding('bolt', walled, LOWER, 42), card(LOWER, 'bolt', ['d4'], ['red'])).match.draws).toEqual({
+      seed: 42,
+      made: 1,
+    });
+  });
+});
+
+describe('how far a trigger listens', () => {
+  it('hears a death next to it when it says `within: 1`', () => {
+    const near = `b2:near-stump@lower/cross:1 b3:orc@upper ${HEROES}`;
+    expect(types(play(holding('bolt', near), card(LOWER, 'bolt', ['b3'], ['red'])).events)).toContain('triggered');
+  });
+
+  it('hears nothing further off, and says nothing at all', () => {
+    // Two squares away: not its business. **Silent**, not `noSquareToPick` —
+    // that one means it heard and found nowhere to put the moss.
+    const far = `b2:near-stump@lower/cross:1 b4:orc@upper ${HEROES}`;
+    expect(types(play(holding('bolt', far), card(LOWER, 'bolt', ['b4'], ['red'])).events)).toEqual([
+      'cardPlayed',
+      'crystalsSpent',
+      'killed',
+    ]);
+  });
+
+  it('hears a death anywhere on the board when it says no `within`', () => {
+    const far = `a8:stump@lower/cross:1 d4:orc@upper ${HEROES}`;
+    const { events } = play(holding('bolt', far), card(LOWER, 'bolt', ['d4'], ['red']));
+
+    // The stump is at the far corner — seven squares from the death — and it
+    // still hears: a trigger with no `within` listens to the whole board.
+    expect(types(events)).toContain('triggered');
+  });
+});
+
+describe('the order two triggers go off in', () => {
+  it('is by the listener’s square, lowest first', () => {
+    // **Written on the position**, never on the order of a list the engine
+    // builds: b2 is square 9 and g7 is 54, so b2 goes first.
+    //
+    // ⚠️ **g7 is written FIRST on purpose.** A position is read left to right,
+    // so the pieces come out of the board in the order they were written: with
+    // b2 written first, dropping the sort altogether would change nothing and
+    // this test would prove nothing (measured by mutation, 2026-10-09).
+    const two = `g7:stump-2@lower/cross:1 b2:stump-1@lower/cross:1 d4:orc@upper ${HEROES}`;
+    const heard = play(holding('bolt', two), card(LOWER, 'bolt', ['d4'], ['red'])).events.filter(
+      (event) => event.type === 'triggered',
+    );
+
+    expect(heard.map((event) => squareName((event as { at: number }).at))).toEqual(['b2', 'g7']);
+  });
+
+  it('is by square for an OBJECT and a PIECE too, not objects first', () => {
+    // The one case where the sort really decides: a round that carries **two
+    // different events**, heard by two different kinds of watcher. The stump on
+    // a1 hears the death; the object on b1 hears the creature land on it.
+    //
+    // ⚠️ Pieces already come off the board sorted by square, and so do objects —
+    // but a list of objects **then** pieces is not sorted. Without the sort, the
+    // object on b1 would go first merely because objects are put in the list
+    // first (measured by mutation, 2026-10-09).
+    const mixed = 'a1:stump@lower/cross:1 b1:killer@upper d1:king@lower/move-1/hero c3:orc@upper d8:queen@upper/move-1/hero';
+    const { events } = play(
+      holding('reaping', mixed, LOWER, undefined, ['red']),
+      card(LOWER, 'reaping', ['c3', 'b1'], ['red', 'red']),
+    );
+
+    expect(types(events)).toEqual([
+      'cardPlayed',
+      'crystalsSpent',
+      'killed',
+      'summoned',
+      // a1 is square 0, b1 is square 1: the stump first, then the object.
+      'triggered',
+      'grounded',
+      'sprung',
+      'killed',
+      // And the object's kill is a death too, so the stump rattles again — the
+      // second round of the chain, and nothing printed says it should not.
+      'triggered',
+      'grounded',
+    ]);
+  });
+
+  it('is the printed order, for two triggers on one piece', () => {
+    // The first lays moss on the corpse's own square; the second on a free
+    // neighbour. Both go off, in the order the card prints them.
+    const one = `b2:double@lower/cross:1 b3:orc@upper ${HEROES}`;
+    const { match, events } = play(holding('bolt', one), card(LOWER, 'bolt', ['b3'], ['red']));
+
+    expect(types(events)).toEqual([
+      'cardPlayed',
+      'crystalsSpent',
+      'killed',
+      'triggered',
+      'grounded',
+      'triggered',
+      'grounded',
+    ]);
+    // The corpse's own square carries moss, and so does one of its neighbours.
+    expect(grounds(match.board)).toContain('b3');
+    expect(match.board.terrain()).toHaveLength(2);
+  });
+});
+
+describe('a turn that begins', () => {
+  const WITH_CYCLE = `b2:cycle@lower/cross:1 ${HEROES}`;
+
+  it('is heard by its own camp', () => {
+    // The lower camp ends its turn, the upper one plays, then the lower camp's
+    // own turn begins again — and that is the one its piece hears.
+    const first = play(holding('bolt', WITH_CYCLE), endTurn(LOWER));
+    const second = play(first.match, consecrate(UPPER, 'red'));
+    const back = play(second.match, endTurn(UPPER));
+
+    expect(types(back.events)).toContain('triggered');
+    expect(back.match.board.terrain()).toHaveLength(1);
+  });
+
+  it('is not heard when it is the other camp’s', () => {
+    // *« Au début de VOTRE tour »* — every card that has wanted this says so,
+    // and a card that wanted both camps' would be a decision nobody has taken.
+    const ended = play(holding('bolt', WITH_CYCLE), endTurn(LOWER));
+
+    expect(types(ended.events)).not.toContain('triggered');
+    expect(ended.match.board.terrain()).toHaveLength(0);
+  });
+
+  it('names the listener’s own square, since a turn names none', () => {
+    const first = play(holding('bolt', WITH_CYCLE), endTurn(LOWER));
+    const second = play(first.match, consecrate(UPPER, 'red'));
+    const heard = play(second.match, endTurn(UPPER)).events.find((event) => event.type === 'triggered');
+
+    expect(heard).toEqual({ type: 'triggered', side: LOWER, when: 'turnBegan', square: s('b2'), at: s('b2') });
+  });
+});
+
+describe('a creature that arrives', () => {
+  const WITH_GROVE = `b2:grove@lower/cross:1 ${HEROES}`;
+
+  it('is heard by the pieces that were already there', () => {
+    const { events } = play(holding('grove', WITH_GROVE, LOWER, undefined, ['red']), card(LOWER, 'grove', ['c1'], ['red', 'red']));
+
+    expect(types(events).slice(0, 4)).toEqual(['cardPlayed', 'crystalsSpent', 'summoned', 'triggered']);
+  });
+
+  it('does not hear its OWN arrival', () => {
+    // Who is listening is read on the board the round found, and the newcomer
+    // was not on it. Otherwise every grove played would set itself off and the
+    // chain would start from nothing.
+    const { events } = play(holding('grove', HEROES, LOWER, undefined, ['red']), card(LOWER, 'grove', ['c1'], ['red', 'red']));
+
+    expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent', 'summoned']);
+  });
+});
+
+describe('a card that chains with itself', () => {
+  it('is stopped by the bound of the rules, and it is said', () => {
+    // `grove` puts down a grove, and **the one that grew is another card**, so
+    // the guard of `reactsToItsOwn` does not catch it: a card only stands down
+    // for what **it itself** caused. One reaction a wave, for ever, until the
+    // bound — and reaching it is **said**: a game that quietly stopped halfway
+    // through what a player built would be unplayable.
+    const { events, match } = play(
+      holding('grove', `b2:grove@lower/cross:1 ${HEROES}`, LOWER, undefined, ['red']),
+      card(LOWER, 'grove', ['c1'], ['red', 'red']),
+    );
+
+    expect(events[events.length - 1]).toEqual({ type: 'cascadeStopped', count: RULES.cascadeCap });
+    // **One reaction a wave**, which is the guard working: before it, every
+    // grove that had grown reacted again and the waves multiplied.
+    expect(types(events).filter((type) => type === 'triggered')).toHaveLength(RULES.cascadeCap);
+    // One played from the hand, then one a wave.
+    expect(match.board.units().filter((unit) => unit.id.startsWith('grove'))).toHaveLength(RULES.cascadeCap + 2);
+  });
+
+  it('does not say so when it ended on its own', () => {
+    // A death rattle sets nothing off: nothing listens for moss.
+    expect(
+      types(play(holding('bolt', `b2:stump@lower/cross:1 b3:orc@upper ${HEROES}`), card(LOWER, 'bolt', ['b3'], ['red'])).events),
+    ).not.toContain('cascadeStopped');
+  });
+});
+
+describe('a match that is over', () => {
+  it('sets nothing off — not even a death rattle on the hero that died', () => {
+    // **The death that ends the match is still a death.** A hero struck by the
+    // other hero is `killed`, which is exactly what a stump listens for — so
+    // without the guard, moss would grow after the match was over and be read
+    // as part of the final position.
+    const ending = 'd4:stump@lower/cross:1 e1:king@lower/move-1/hero e2:queen@upper/move-1/hero';
+    const { events, match } = play(holding('bolt', ending), {
+      type: 'attack',
+      by: LOWER,
+      from: s('e1'),
+      target: s('e2'),
+    } as Action);
+
+    expect(types(events)).toContain('matchOver');
+    expect(types(events)).not.toContain('triggered');
+    expect(match.board.terrain()).toHaveLength(0);
+  });
+
+  it('sets nothing off after a resignation either', () => {
+    const { events } = play(holding('bolt', `b2:cycle@lower/cross:1 ${HEROES}`), { type: 'resign', by: UPPER } as Action);
+
+    expect(types(events)).toEqual(['resigned', 'matchOver']);
+  });
+});
+
+describe('a piece whose card is not in the list', () => {
+  it('listens for nothing', () => {
+    // The notation names a piece the match was handed no card for — a board put
+    // together by hand, which every test here does. Nothing is read off it, and
+    // nothing breaks.
+    const { events } = play(
+      holding('bolt', `b2:unknown-piece@lower/cross:1 b3:orc@upper ${HEROES}`),
+      card(LOWER, 'bolt', ['b3'], ['red']),
+    );
+
+    expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent', 'killed']);
+  });
+});
+
+describe('replaying a match with triggers in it', () => {
+  it('gives the same match and the same events, twice over', () => {
+    // What the draw is for: the luck travels in the state, so the server and the
+    // replay command read back exactly what was played (ADR-18).
+    const script: Action[] = [
+      card(LOWER, 'bolt', ['b3'], ['red']),
+      endTurn(LOWER),
+      consecrate(UPPER, 'red'),
+      move(UPPER, 'd8', 'd7'),
+      endTurn(UPPER),
+    ];
+    const run = () => {
+      let match = holding('bolt', `b2:stump@lower/cross:1 b3:orc@upper ${HEROES}`, LOWER, 2026);
+      const trail: unknown[] = [];
+      for (const action of script) {
+        const played = play(match, action);
+        trail.push(played.events, played.match.draws, played.match.board.terrain());
+        match = played.match;
+      }
+      return JSON.stringify(trail);
+    };
+
+    expect(run()).toBe(run());
+  });
+});
+
+describe('an object and a piece on one square', () => {
+  it('spring in a written order: the object first, because it is the one that goes', () => {
+    // Both are listening and both stand on b2. The order is written — the object
+    // is under the piece, and it is the one that may go away — so it is never
+    // left to the order of a list the engine happens to build.
+    const both = `b2:killer@upper b2:stump@lower/cross:1 b3:orc@upper ${HEROES}`;
+    const { events } = play(holding('bolt', both), card(LOWER, 'bolt', ['b3'], ['red']));
+
+    // The death is not an arrival, so the object hears nothing this time: what
+    // is held here is that two listeners on one square do not break the sort.
+    expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent', 'killed', 'triggered', 'grounded']);
+  });
+});
+
+describe('two arrivals on one square in one round', () => {
+  it('spring the object once: it serves once and goes', () => {
+    // **The events are handed in by hand**, and on purpose: no card of the game
+    // lands two pieces on one square in a single action, so there is no way
+    // through `play` to reach this. The rule is written all the same — an object
+    // is read off the board again before it acts, and the second reading finds
+    // nothing.
+    const match = holding('bolt', `b2:killer@upper b3:orc@lower/move-1 ${HEROES}`);
+    const arrived = { side: LOWER, id: 'orc', from: s('b3'), to: s('b2') } as const;
+    const twice = [
+      { type: 'moved', ...arrived },
+      { type: 'moved', ...arrived },
+    ] as never;
+
+    const heard = triggered({ ...match, board: match.board.moveUnit(s('b3'), s('b2')) }, twice, match.board);
+
+    expect(types(heard.events)).toEqual(['sprung', 'killed']);
+    expect(heard.match.board.itemAt(s('b2'))).toBeUndefined();
+  });
+});
+
+describe('a trigger whose effect cannot take what it drew', () => {
+  it('breaks the match, and names the card that did it', () => {
+    // The one throw of a trigger (3.10), and it is declared uncatchable in
+    // `caught-first.test.ts`. A refusal is an **answer** to something somebody
+    // typed; nobody typed anything here, three turns after the card was played.
+    // To see it coming, the validator would have to know what a draw will land
+    // on.
+    const body = `b2:quickening@lower/cross:1 b1:pavise@lower b3:orc@upper ${HEROES}`;
+
+    expect(() => play(holding('bolt', body), card(LOWER, 'bolt', ['b3'], ['red']))).toThrow(
+      'quickening triggered on b3 and its effect answered badChoice',
+    );
+  });
+});
+
+describe('a piece killed by ANOTHER trigger', () => {
+  it('hears its own death all the same', () => {
+    // The hardest half of *« qui écoute est lu sur le plateau avant le tour de
+    // chaîne »*, and the one the first version of this file left unproven
+    // (review 3.10, finding 2): the stump walks onto the snare, the snare kills
+    // it — **in the second round** — and its own rattle still goes off.
+    //
+    // The test that existed only covered a death caused by the **action**.
+    const trap = `b1:killer@upper a1:stump@lower/cross:1/move-1 d4:king@lower/move-1/hero d8:queen@upper/move-1/hero`;
+    const { events, match } = play(holding('bolt', trap), move(LOWER, 'a1', 'b1'));
+
+    expect(types(events)).toEqual([
+      'moved',
+      'activationsSpent',
+      // Round one: the snare hears the arrival and kills the stump.
+      'sprung',
+      'killed',
+      // Round two: the stump — dead — hears its own death, and the moss grows.
+      'triggered',
+      'grounded',
+    ]);
+    // It heard from b1, where it had walked to and where it died.
+    expect(events[4]).toEqual({ type: 'triggered', side: LOWER, when: 'killed', square: s('b1'), at: s('b1') });
+    expect(match.board.terrain()).toHaveLength(1);
+    expect(match.board.unitAt(s('b1'))).toBeUndefined();
+  });
+});
+
+describe('what a trigger aims on', () => {
+  /**
+   * A bramble boxed in: the enemy ogre on b2 holds every square around a1, so
+   * *« a free square the enemy does not hold »* leaves none.
+   */
+  const BOXED = 'a1:bramble@lower/cross:1 b2:ogre@upper/star:1 d4:king@lower/move-1/hero d8:queen@upper/move-1/hero';
+
+  it('is the board as it is NOW: killing the holder frees the squares it held', () => {
+    // The ogre is the one that boxed the bramble in, and the bolt kills it. The
+    // trigger then reads a board where nothing holds a1's neighbours any more —
+    // so the moss grows on one of them. A trigger does not aim at the position
+    // as the action found it, but at the one it left.
+    const { events, match } = play(holding('bolt', BOXED), card(LOWER, 'bolt', ['b2'], ['red']));
+
+    expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent', 'killed', 'triggered', 'grounded']);
+    expect(match.board.terrain()).toHaveLength(1);
+  });
+
+  it('reads what LASTS: a dispelled piece holds nothing, so the moss may grow there', () => {
+    // **The modification that survived** (review 3.10, finding 3). The comment
+    // over the line promises the board in force; nothing proved it. Here the
+    // ogre is still standing in both runs — only a `controlsNothing` tells them
+    // apart.
+    const other = 'c3:orc@upper';
+    const position = `${BOXED} ${other}`;
+
+    // Without anything that lasts: the ogre holds all of a1's neighbours, and
+    // there is no square to pick.
+    const bare = play(holding('bolt', position, LOWER, undefined, ['red']), card(LOWER, 'bolt', ['c3'], ['red']));
+    expect(types(bare.events)).toEqual(['cardPlayed', 'crystalsSpent', 'killed', 'noSquareToPick']);
+
+    // Dispel the ogre first — it stands there and holds nothing — then kill the
+    // orc. The same death, the same bramble, and now the moss grows.
+    const dispelled = play(holding('dispel', position, LOWER, undefined, ['red', 'red']), card(LOWER, 'dispel', ['b2'], ['red']));
+    const held = { ...dispelled.match, sides: { ...dispelled.match.sides, lower: { ...dispelled.match.sides.lower, hand: ['bolt'] } } };
+    const after = play(held, card(LOWER, 'bolt', ['c3'], ['red']));
+
+    expect(types(after.events)).toEqual(['cardPlayed', 'crystalsSpent', 'killed', 'triggered', 'grounded']);
+    expect(after.match.board.terrain()).toHaveLength(1);
+  });
+});
+
+describe('a piece carried away by the very action it hears', () => {
+  it('acts from the square it LEFT, and the event says that square', () => {
+    // ⚠️ **A declared oddity, not a wish** (review 3.10, finding 11). Who is
+    // listening is read on the board the round found, and a watcher carries the
+    // square it stood on then. So a stump that the same card exchanges away
+    // grows its moss beside **where it was**, and `at` names that square — not
+    // where it ends up.
+    //
+    // No card of the repository reaches it: it takes one card that kills **and**
+    // moves the listener. This pins the behaviour so it cannot change in
+    // silence, and `Docs/moteur/reference.md` says the same of `at`.
+    const position = [
+      'a1:stump@lower/cross:1',
+      'h8:pavise@lower',
+      'c3:orc@upper',
+      'd4:king@lower/move-1/hero',
+      'd8:queen@upper/move-1/hero',
+    ].join(' ');
+    const { events, match } = play(
+      holding('turmoil', position, LOWER, undefined, ['red']),
+      card(LOWER, 'turmoil', ['c3', 'a1', 'h8'], ['red', 'red']),
+    );
+
+    // It really did travel: the pavise is on a1 now, the stump on h8.
+    expect(match.board.unitAt(s('h8'))?.id).toBe('stump');
+    expect(match.board.unitAt(s('a1'))?.id).toBe('pavise');
+    // And it heard from a1 — the square it had left.
+    const heard = events.find((event) => event.type === 'triggered');
+    expect(heard).toEqual({ type: 'triggered', side: LOWER, when: 'killed', square: s('c3'), at: s('a1') });
+    // So the moss grew beside a1, nowhere near where the stump now stands.
+    const [[where]] = match.board.terrain() as [[number, unknown]];
+    expect(neighbors(s('a1')).has(where)).toBe(true);
+  });
+});
+
+describe('two cards that would feed each other for ever', () => {
+  /**
+   * The loop of the study (§10.4): `necro` grows a spore at every death,
+   * `reaper` kills every creature that arrives. Without a guard they take turns
+   * for ever and only the bound of the rules stops them — mid-combination, for
+   * no reason a player can read.
+   *
+   * The bound is raised to 64, the game's own value, so that **nothing but the
+   * guard** can end this.
+   */
+  const LOOP = `b2:necro@lower/cross:1 g7:reaper@upper/cross:1 d4:orc@upper ${HEROES}`;
+  const looping = () =>
+    play(
+      withRules(holding('bolt', LOOP, LOWER, 2026), { ...RULES, cascadeCap: 64 }),
+      card(LOWER, 'bolt', ['d4'], ['red']),
+    );
+
+  it('come to a stop on their own, without the bound ever being reached', () => {
+    // **The only proof that the guard is worth anything.** It used to end on
+    // `cascadeStopped`; it must not any more.
+    const { events } = looping();
+
+    expect(types(events)).not.toContain('cascadeStopped');
+    // And it really did run: the pair reacted several times before standing down.
+    expect(types(events).filter((type) => type === 'triggered').length).toBeGreaterThan(2);
+  });
+
+  it('stand down because each finds ITSELF in what led here, not because of a count', () => {
+    // Read wave by wave: a death, a spore, the spore killed, a spore from that
+    // death — and there it ends, because `necro` is in the chain of causes of
+    // every death after the second one.
+    const { events, match } = looping();
+
+    expect(types(events)).toEqual([
+      'cardPlayed',
+      'crystalsSpent',
+      'killed', // the player's bolt kills the orc
+      'triggered', // `necro` reacts: a spore grows
+      'summoned',
+      'triggered', // `reaper` reacts — it caused nothing yet: the spore dies
+      'killed',
+      'triggered', // the spore is **another card**, so IT reacts to its own death
+      'summoned',
+      // And there it ends. The second spore's arrival was caused by `reaper`
+      // *(it killed the first)*, so `reaper` finds itself in the chain and
+      // stands down. Nothing counted anything.
+    ]);
+    // One spore left standing, the second: nothing killed it.
+    expect(match.board.units().filter((unit) => unit.id.startsWith('necro-'))).toHaveLength(1);
+  });
+
+  it('would never stop if BOTH reacted to what they caused themselves', () => {
+    // The same pair with the guard waived on both — which is what
+    // `reactsToItsOwn` is for, and why a card that writes it **owes its own
+    // printed bound**. These two have none, so the bound of the rules is all
+    // that is left, and it is reached: this is the loop the study described.
+    const greedy = CARDS.map((one) =>
+      one.unit?.triggers === undefined
+        ? one
+        : { ...one, unit: { ...one.unit, triggers: one.unit.triggers.map((each) => ({ ...each, reactsToItsOwn: true })) } },
+    );
+    const start: Record<'lower' | 'upper', SideStart> = {
+      lower: { deck: ['l1'], hand: ['bolt'], crystals: { available: [], spent: [] } },
+      upper: { deck: ['u1'] },
+    };
+    const made = newMatch(parsePosition(LOOP), { ...RULES, cascadeCap: 6 }, start, LOWER, greedy, { seed: 2026, made: 0 });
+    const ready = play(made.match, consecrate(LOWER, 'red')).match;
+    const { events } = play(ready, card(LOWER, 'bolt', ['d4'], ['red']));
+
+    expect(events[events.length - 1]).toEqual({ type: 'cascadeStopped', count: 6 });
+  });
+});

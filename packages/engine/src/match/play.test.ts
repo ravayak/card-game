@@ -23,7 +23,7 @@ import { newMatch } from './turn';
  * why. What the start of a turn does is in turn.test.ts; the rules a match is
  * made with, in rules.test.ts.
  */
-const RULES: Rules = { colors: ['red', 'blue'], crystalCap: 4, activationsPerTurn: 3, drawPerTurn: 1, maxRange: 5, homeZoneDepth: 3, genericCrystals: 7, handSize: 2, heroSpeed: 1 };
+const RULES: Rules = { colors: ['red', 'blue'], crystalCap: 4, activationsPerTurn: 3, drawPerTurn: 1, maxRange: 5, cascadeCap: 4, homeZoneDepth: 3, genericCrystals: 7, handSize: 2, heroSpeed: 1 };
 const BOARD = 'e1:king@lower/move-1/hero e8:queen@upper/move-1/hero d2:orc@upper';
 const DECKS: Record<'lower' | 'upper', SideStart> = {
   lower: { deck: ['l1', 'l2', 'l3'] },
@@ -327,7 +327,7 @@ describe('the names the engine hands out', () => {
     ]);
   });
 
-  it('can say exactly these forty things', () => {
+  it('can say exactly these forty-four things', () => {
     expect([...EVENTS]).toEqual([
       'turnEnded',
       'turnBegan',
@@ -364,6 +364,9 @@ describe('the names the engine hands out', () => {
       'activationGiven',
       'faced',
       'powerUsed',
+      'triggered',
+      'noSquareToPick',
+      'cascadeStopped',
       'discarded',
       'kept',
       'paidTowards',

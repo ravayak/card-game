@@ -34,6 +34,7 @@ import {
   standing,
 } from './match';
 import { crystalsGained } from './in-force';
+import { type Draws, drawsFrom } from './random';
 import { type Rules, assertRules } from './rules';
 
 export type Played = { readonly match: Match; readonly events: readonly Event[] };
@@ -45,6 +46,10 @@ export type Played = { readonly match: Match; readonly events: readonly Event[] 
  * `opening` is the camp that won the initiative (`setup`); left out, the lower
  * camp opens, as at a tie. Both camps need a hero on the board: without one
  * there is nobody to put in check, and the whole game is about him.
+ *
+ * `draws` is where the match's luck starts (3.10, ADR-18). Left out, it starts
+ * from the unseeded seed and draws the same sequence every time — which is what
+ * a test wants, and what the screen must never do.
  */
 export function newMatch(
   board: Board,
@@ -52,6 +57,7 @@ export function newMatch(
   start: Readonly<Record<Side, SideStart>>,
   opening: Side = OPENING_SIDE,
   cards: readonly Card[] = [],
+  draws: Draws = drawsFrom(),
 ): Played {
   assertRules(rules);
   heroOf(board, opening);
@@ -71,6 +77,7 @@ export function newMatch(
     rules,
     cards,
     modifiers: [],
+    draws,
   };
 
   return beginTurn(match, opening);

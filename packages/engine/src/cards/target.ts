@@ -49,6 +49,16 @@ export const FROM_HERO = 'hero';
  * "A friendly unit next to it" means next to the Herald, not next to the hero.
  */
 export const FROM_SELF = 'self';
+/**
+ * Counted from **the square the event happened on** — a trigger's choices, and
+ * nobody else's (3.10). The corpse's square for a death rattle, the square come
+ * onto for a snare, the watcher's own square when the event names none.
+ *
+ * A trigger's **first** choice says this, and it is what filters the event: a
+ * choice of `range: 0` allows that one square, and the rest of `Target` — whose
+ * piece, hero or minion — decides whether the trigger goes off at all.
+ */
+export const FROM_EVENT = 'event';
 
 /** Conditions a square must meet. */
 export const EMPTY = 'empty';
@@ -105,7 +115,7 @@ export type Target = {
    * Left out with a `range`, the range is counted from the hero all the same;
    * it is written for the cards that count from somewhere else.
    */
-  readonly from?: typeof FROM_HERO | typeof FROM_SELF | number;
+  readonly from?: typeof FROM_HERO | typeof FROM_SELF | typeof FROM_EVENT | number;
   /** How many hero steps away at most. Left out: the whole board. */
   readonly range?: number;
   /** `true`: a clear line is needed. **Left out: obstacles are ignored.** */
@@ -135,6 +145,11 @@ export type Aiming = {
    * says `from: 'self'` counts from here.
    */
   readonly self?: Square;
+  /**
+   * The square the event happened on, when a trigger is going off (3.10). A
+   * choice that says `from: 'event'` counts from here.
+   */
+  readonly event?: Square;
 };
 
 /**
@@ -144,7 +159,7 @@ export type Aiming = {
  * `hero` is the side's own hero, which the board always holds (PRD 5).
  */
 export function squaresFor(target: Target, aiming: Aiming): SquareSet {
-  const origin = originOf(target, heroSquare(aiming.board, aiming.side), aiming.chosen ?? [], aiming.self);
+  const origin = originOf(target, heroSquare(aiming.board, aiming.side), aiming);
 
   // The square the range is counted from is not set aside: the conditions
   // decide. A destination asks for `empty`, so the hero's own square falls out
@@ -164,15 +179,22 @@ export function squaresFor(target: Target, aiming: Aiming): SquareSet {
   return itself === undefined ? allowed : allowed.without(itself);
 }
 
-/** Where the range is counted from: a choice already made, the piece itself, or the side's own hero. */
-function originOf(target: Target, hero: Square, chosen: readonly Square[], self: Square | undefined): Square {
+/**
+ * Where the range is counted from: a choice already made, the piece itself, the
+ * square an event happened on, or the side's own hero.
+ */
+function originOf(target: Target, hero: Square, aiming: Aiming): Square {
   if (target.from === FROM_SELF) {
-    if (self === undefined) throw new RangeError('a choice counts from the piece, and no piece is using a power');
-    return self;
+    if (aiming.self === undefined) throw new RangeError('a choice counts from the piece, and no piece is using a power');
+    return aiming.self;
+  }
+  if (target.from === FROM_EVENT) {
+    if (aiming.event === undefined) throw new RangeError('a choice counts from the event, and no trigger is going off');
+    return aiming.event;
   }
   if (target.from === undefined || target.from === FROM_HERO) return hero;
 
-  const earlier = chosen[target.from];
+  const earlier = (aiming.chosen ?? [])[target.from];
   if (earlier === undefined) {
     throw new RangeError(`a choice counts from choice ${target.from}, which has not been made`);
   }

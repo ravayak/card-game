@@ -78,7 +78,7 @@ const FIVE: readonly string[][] = [
 
 /** A match with those lines played on it, built the way the command builds it. */
 const matchWith = (position: string, lines: readonly string[][], decks: readonly string[][] = []): SavedMatch => {
-  const base = { rules: RULES, kits: KITS, inPlay, readPosition: noPosition, now: 'a-match' };
+  const base = { rules: RULES, kits: KITS, inPlay, readPosition: noPosition, seed: 2026, now: 'a-match' };
   let saved = answer(['start', position], base).match as SavedMatch;
   for (const [side, list] of decks) saved = answer([side as string, 'deck', list as string], { ...base, open: saved }).match as SavedMatch;
   for (const line of lines) saved = answer(line, { ...base, open: saved }).match as SavedMatch;
@@ -274,7 +274,7 @@ describe('show, in both commands', () => {
 
   it('answers the same two words in `match` as in `replay`', () => {
     const one = saved();
-    const base = { rules: RULES, kits: KITS, inPlay, readPosition: noPosition, now: 'x', open: one };
+    const base = { rules: RULES, kits: KITS, inPlay, readPosition: noPosition, seed: 2026, now: 'x', open: one };
 
     expect(answer(['show', 'board'], base).text).toBe(replayAnswer(['show', 'board'], on(one, { id: one.id, at: 5 })).text);
     expect(answer(['show', 'deck', 'lower'], base).text).toBe(
@@ -309,7 +309,7 @@ describe('deriving: a move typed in the middle of a replay', () => {
    * sequence there is. No test went through here: they all played one move.
    */
   it('goes on playing, two moves in a row, without ever deriving', () => {
-    const base = { rules: RULES, kits: KITS, inPlay, readPosition: noPosition, now: 'never-used' };
+    const base = { rules: RULES, kits: KITS, inPlay, readPosition: noPosition, seed: 2026, now: 'never-used' };
     let saved = matchWith(MATE, FIVE.slice(0, 2));
     // A replay is open on it, at the end of its two lines.
     let cursor: Cursor | undefined = { id: saved.id, at: 2 };
@@ -344,6 +344,12 @@ describe('deriving: a move typed in the middle of a replay', () => {
       kits: KITS,
       inPlay,
       readPosition: noPosition,
+      // **A seed the mother does not have** (3.10): hers is 2026. If the branch
+      // took the one it was handed instead of hers, the two would draw
+      // differently and comparing two ways of playing one position would
+      // compare two pieces of luck. With the same number on both sides, no test
+      // could tell which it took.
+      seed: 7,
       now: 'the-branch',
       open: origin,
       cursor: { id: origin.id, at: 3 },
@@ -368,6 +374,11 @@ describe('deriving: a move typed in the middle of a replay', () => {
     expect(done.text).toContain(`${origin.id} derives at move 3 — the new match is the-branch`);
     // And it holds its own cards, so it replays on its own.
     expect(branch.cards.map((card) => card.id)).toEqual(origin.cards.map((card) => card.id));
+    // **And its mother's seed** (3.10): the two branches have to draw the same
+    // squares up to the move they part on, or comparing two ways of playing the
+    // same position would compare two different pieces of luck.
+    expect(origin.seed).toBe(2026);
+    expect(branch.seed).toBe(2026);
   });
 
   it('writes WHERE it diverged, and the number follows the cursor', () => {
@@ -381,6 +392,7 @@ describe('deriving: a move typed in the middle of a replay', () => {
         kits: KITS,
         inPlay,
         readPosition: noPosition,
+        seed: 2026,
         now: `branch-at-${upTo}`,
         open: origin,
         cursor: { id: origin.id, at: upTo },
@@ -403,6 +415,7 @@ describe('deriving: a move typed in the middle of a replay', () => {
       kits: KITS,
       inPlay,
       readPosition: noPosition,
+      seed: 2026,
       now: 'not-a-branch',
       open: origin,
     });
@@ -420,6 +433,7 @@ describe('deriving: a move typed in the middle of a replay', () => {
       kits: KITS,
       inPlay,
       readPosition: noPosition,
+      seed: 2026,
       now: 'not-a-branch',
       open: origin,
       cursor: { id: origin.id, at: 2 },
@@ -642,6 +656,7 @@ describe('full, the file a machine reads', () => {
         kits: KITS,
         inPlay,
         readPosition: noPosition,
+        seed: 2026,
         now: `move-${move.at}`,
       }).match as SavedMatch;
       expect(again.position, `move ${move.at}`).toBe(move.position);

@@ -8,7 +8,7 @@
 
 ## Ce qui déclenche une mise à jour
 
-Dès qu'un de ces onze mots change — un ajouté, un retiré, un renommé :
+Dès qu'un de ces douze mots change — un ajouté, un retiré, un renommé :
 
 | Ce qui change | Où c'est écrit dans le document |
 |---|---|
@@ -22,6 +22,7 @@ Dès qu'un de ces onze mots change — un ajouté, un retiré, un renommé :
 | une **forme** de portée, une **façon** de se déplacer | §2 |
 | un mot de la **notation** d'une position | §2 |
 | un **objet de case**, une **classe** de héros | §2 |
+| un **moment où une carte réagit** *(`When`)* | §6 — et §8 |
 | un **champ** d'une action, d'un événement, d'une carte | la table qui le porte |
 
 **Et les comptes de §8.** Chaque liste y porte son nombre. Un mot ajouté sans toucher ce nombre laisse le document faux de la pire façon : il a l'air exact.
@@ -33,7 +34,7 @@ Dès qu'un de ces onze mots change — un ajouté, un retiré, un renommé :
 **Les comptes se mesurent, ils ne se recomptent pas à la main.** Un fichier jetable à la racine du dépôt :
 
 ```ts
-import { ACTIONS, REFUSALS, EVENTS, DOES, CHANGES, MUSTS, PROBLEM_KINDS } from '@card/engine';
+import { ACTIONS, REFUSALS, EVENTS, DOES, CHANGES, MUSTS, PROBLEM_KINDS, WHENS } from '@card/engine';
 const show = (name: string, list: readonly string[]) => console.log(`${name} (${list.length}): ${list.join(' · ')}`);
 show('ACTIONS', ACTIONS);
 show('REFUSALS', REFUSALS);
