@@ -76,11 +76,15 @@ describe('the report of check-cards', () => {
 describe('the command itself', () => {
   const run = (...args: string[]) => spawnSync('npx', ['tsx', 'scripts/check-cards.ts', ...args], { encoding: 'utf8' });
 
-  it('reads all three files of the repository when it is given none', () => {
+  it('reads all FIVE files of the repository when it is given none', () => {
     const { status, stdout } = run();
 
     expect(status).toBe(0);
-    for (const file of ['generic.json', 'hunter.json', 'mage.json']) expect(stdout).toContain(file);
+    // **The five files the command reads**, and this is what holds the list:
+    // taking one out of `check-cards.ts` turns this red (review 3.11).
+    for (const file of ['generic.json', 'hunter.json', 'mage.json', 'priest.json', 'druid.json']) {
+      expect(stdout, file).toContain(file);
+    }
   });
 
   it('says what it found and exits 0 when the cards are right', () => {

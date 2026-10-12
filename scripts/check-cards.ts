@@ -12,7 +12,13 @@ import defaultRules from '@card/rules/default.json';
 import { problemsWith } from '@card/engine';
 import { type CardFile, cardsFrom, reportFor } from './card-report';
 
-const ALL = ['packages/cards/generic.json', 'packages/cards/hunter.json', 'packages/cards/mage.json'];
+const ALL = [
+  'packages/cards/generic.json',
+  'packages/cards/hunter.json',
+  'packages/cards/mage.json',
+  'packages/cards/priest.json',
+  'packages/cards/druid.json',
+];
 const given = process.argv.slice(2);
 const files: CardFile[] = (given.length === 0 ? ALL : given).map((file) => {
   const cards: unknown = cardsFrom(readFileSync(file, 'utf8'), file);

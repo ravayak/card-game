@@ -18,6 +18,8 @@ import defaultRules from '@card/rules/default.json';
 import generic from '@card/cards/generic.json';
 import hunter from '@card/cards/hunter.json';
 import mage from '@card/cards/mage.json';
+import priest from '@card/cards/priest.json';
+import druid from '@card/cards/druid.json';
 import { type Card, type Rules } from '@card/engine';
 import { CURSOR, LOG, MATCHES, POSITIONS, answer, freeName, lineFallsOn, openCursor } from './saved-match';
 
@@ -45,7 +47,7 @@ try {
 
   const done = answer(process.argv.slice(2), {
     rules: defaultRules as Rules,
-    kits: [...generic, ...hunter, ...mage] as readonly Card[],
+    kits: [...generic, ...hunter, ...mage, ...priest, ...druid] as readonly Card[],
     inPlay: JSON.parse(readFileSync('simulation/cards.json', 'utf8')),
     readPosition: (name: string) => readFileSync(join(POSITIONS, `${name}.json`), 'utf8'),
     now: freeName(new Date().toISOString().replace(/[:.]/g, '-'), (id) => existsSync(join(MATCHES, id))),

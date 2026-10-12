@@ -6,6 +6,8 @@ import defaultRules from '@card/rules/default.json';
 import generic from '@card/cards/generic.json';
 import hunter from '@card/cards/hunter.json';
 import mage from '@card/cards/mage.json';
+import priest from '@card/cards/priest.json';
+import druid from '@card/cards/druid.json';
 import { type Card, type Rules } from '@card/engine';
 import { DEFAULT_VIEW, draw, reportOf } from './board-views';
 import { answer, replayAnswer } from './saved-match';
@@ -224,7 +226,7 @@ function whatMatchSays(command: string): string[] {
   const words = wordsOf(command, 'match');
   const base = {
     rules: defaultRules as Rules,
-    kits: [...generic, ...hunter, ...mage] as readonly Card[],
+    kits: [...generic, ...hunter, ...mage, ...priest, ...druid] as readonly Card[],
     inPlay,
     readPosition: noPosition,
     seed: 2026,
@@ -257,7 +259,7 @@ function wordsOf(command: string, which: string): string[] {
  */
 function whatReplaySays(command: string): string[] {
   const words = wordsOf(command, 'replay');
-  const base = { rules: defaultRules as Rules, kits: [...generic, ...hunter, ...mage] as readonly Card[], inPlay, readPosition: noPosition, seed: 2026, now: 'a-match' };
+  const base = { rules: defaultRules as Rules, kits: [...generic, ...hunter, ...mage, ...priest, ...druid] as readonly Card[], inPlay, readPosition: noPosition, seed: 2026, now: 'a-match' };
   const bare = 'd1:king@lower/move-1/hero d8:queen@upper/move-1/hero';
   const saved = answer(['lower', 'consecrate:white'], { ...base, open: answer(['start', bare], base).match }).match as never;
   const read = (id: string) => {

@@ -11,7 +11,7 @@
  * The engine never reads a card: it is handed the list, match by match (ADR-02).
  */
 import {
-  type Board,
+  Board,
   type Side,
   type Square,
   SquareSet,
@@ -19,10 +19,13 @@ import {
   areAligned,
   between,
   controlOfSide,
+  coveredFrom,
   distance,
   homeZone,
   opposing,
 } from '../board';
+
+import { type Zone } from './effect';
 
 /** A square of the board, or whoever stands on it. */
 export const SQUARE = 'square';
@@ -199,6 +202,35 @@ function originOf(target: Target, hero: Square, aiming: Aiming): Square {
     throw new RangeError(`a choice counts from choice ${target.from}, which has not been made`);
   }
   return earlier;
+}
+
+/**
+ * **The squares a zone touches**, spread from the square the effect was handed
+ * (3.11) — what the Druid's Bark armours, what his Grove turns into woods.
+ *
+ * **Pure geometry, and nothing stops it.** The shape is read on an **empty**
+ * board on purpose: an effect does not travel to its square, it touches it, so a
+ * wood in between changes nothing. A card that wants a clear line says `sight`
+ * on its **choice**, where the player clicks.
+ *
+ * **The square handed in is always in the zone**, and the zone's own words do
+ * the filtering — `whose: 'friend'` for the Bark, `must: ['empty']` for the
+ * Grove. Those words are a choice's words, and they mean the same thing here.
+ */
+export function squaresOfZone(zone: Zone, around: Square, aiming: Aiming): SquareSet {
+  const reach = coveredFrom(Board.empty(), around, { shape: zone.shape, range: zone.range }).with(around);
+  const asTarget: Target = {
+    what: zone.what,
+    ...(zone.whose === undefined ? {} : { whose: zone.whose }),
+    ...(zone.role === undefined ? {} : { role: zone.role }),
+    ...(zone.must === undefined ? {} : { must: zone.must }),
+  };
+
+  let touched = SquareSet.empty();
+  for (const square of reach.squares()) {
+    if (allows(asTarget, aiming, around, square)) touched = touched.with(square);
+  }
+  return touched;
 }
 
 function allows(target: Target, aiming: Aiming, origin: Square, square: Square): boolean {

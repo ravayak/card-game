@@ -82,14 +82,15 @@ const rowsOfSectionEight = (): Map<string, { count: number; values: string }> =>
 const SPELLED: ReadonlyArray<readonly [string, readonly string[]]> = [
   ['## 3. Les dix actions', ACTIONS],
   ['## 4. Les vingt-neuf refus', REFUSALS],
-  ['## 5. Les quarante-quatre événements', EVENTS],
+  ['## 5. Les quarante-cinq événements', EVENTS],
 ];
 
 /** The French words for the numbers these headings can carry. */
 const IN_WORDS: Readonly<Record<number, string>> = {
   3: 'trois', 4: 'quatre', 5: 'cinq', 6: 'six', 7: 'sept', 8: 'huit', 9: 'neuf', 10: 'dix',
   11: 'onze', 12: 'douze', 20: 'vingt', 28: 'vingt-huit', 29: 'vingt-neuf', 30: 'trente',
-  41: 'quarante-et-un', 42: 'quarante-deux', 43: 'quarante-trois', 44: 'quarante-quatre', 45: 'quarante-cinq',
+  41: 'quarante-et-un', 42: 'quarante-deux', 43: 'quarante-trois', 44: 'quarante-quatre',
+  45: 'quarante-cinq', 46: 'quarante-six',
 };
 
 describe(`the headings of ${DOC}`, () => {

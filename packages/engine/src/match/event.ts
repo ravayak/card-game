@@ -151,6 +151,15 @@ export const KILLED = 'killed';
  */
 export const SPRUNG = 'sprung';
 export const ARMOR_LOST = 'armorLost';
+/**
+ * **A token of armour was given** — the Priest's Anointing, the Druid's Bark
+ * (3.11). `now` is what the unit carries afterwards, the way `armorLost` says
+ * what is left: one number, read the same way in both directions.
+ *
+ * `side` is **whose unit it is**, not who played the card: a card may armour a
+ * friend, and one day perhaps somebody else's piece.
+ */
+export const ARMOR_GIVEN = 'armorGiven';
 export const ACTIVATIONS_SPENT = 'activationsSpent';
 /** Before turn one: who opens, and the generic crystals each camp kept to bid for it (PRD 7.2). */
 export const INITIATIVE = 'initiative';
@@ -247,6 +256,7 @@ export const EVENTS = Object.freeze([
   KILLED,
   SPRUNG,
   ARMOR_LOST,
+  ARMOR_GIVEN,
   ACTIVATIONS_SPENT,
   INITIATIVE,
   HERO_DIED,
@@ -314,6 +324,14 @@ export type Event =
   /** `side` and `square` are the victim's; `by` is the killer's id. */
   | { readonly type: typeof KILLED; readonly side: Side; readonly id: string; readonly square: Square; readonly by: string }
   | { readonly type: typeof SPRUNG; readonly side: Side; readonly square: Square }
+  /** One token given; `now` is what the unit carries afterwards. */
+  | {
+      readonly type: typeof ARMOR_GIVEN;
+      readonly side: Side;
+      readonly id: string;
+      readonly square: Square;
+      readonly now: number;
+    }
   /** One blow taken; `left` is what remains, zero meaning the next one kills. */
   | {
       readonly type: typeof ARMOR_LOST;

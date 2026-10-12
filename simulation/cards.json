@@ -27,6 +27,10 @@
     "dispel",
     "swap",
     "blink",
-    "bolt"
+    "bolt",
+    "anointing",
+    "bark",
+    "hardwood",
+    "grove"
   ]
 }

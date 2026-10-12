@@ -431,7 +431,7 @@ C'est la seule action du jeu qui ne dépend pas de savoir à qui est le trait. T
 - **ACTÉ** — Il se déplace d'**1 case par tour**, dans les **8 directions**, comme un roi d'échecs. Lent et vulnérable.
 - **ACTÉ** — Il porte les **cristaux** et joue les cartes.
 - **ACTÉ** — Il peut tuer une unité ennemie adjacente — **héros adverse compris** — sans bouger. Il ne porte pas de portée et **ne contrôle rien** : deux héros peuvent se tenir côte à côte, et celui qui a le trait frappe. *(Tranché le 2026-09-19 : « on n'est pas aux échecs ».)*
-- Des buffs, bonus ou points d'**armure** temporaires pourront lui être conférés par des cartes — jamais une barre de vie permanente.
+- Des buffs, bonus ou **jetons d'armure** pourront lui être conférés par des cartes — jamais une barre de vie permanente. Un jeton **n'a pas de date** : il tient jusqu'à ce qu'un coup le prenne, et il ne revient pas *(précisé le 2026-10-12 : le mot « temporaires » laissait croire à une date de fin, et le §6.2 dit l'inverse — « on retire un jeton, on n'additionne jamais rien », « encaisser ne rend rien ». C'est le §6.2 que le moteur applique)*.
 
 **Conséquence à assumer.** Un héros à 8 directions est difficile à enfermer. C'est ce qui **oblige** les unités à longue portée à exister et à être fortes : une seule d'entre elles doit pouvoir fermer plusieurs cases d'un coup. Sans elles, les cases ne se ferment jamais. C'est le rôle de la tour et du fou aux échecs.
 

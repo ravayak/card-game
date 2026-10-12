@@ -9,6 +9,8 @@ import defaultRules from '@card/rules/default.json';
 import generic from '@card/cards/generic.json';
 import hunter from '@card/cards/hunter.json';
 import mage from '@card/cards/mage.json';
+import priest from '@card/cards/priest.json';
+import druid from '@card/cards/druid.json';
 import { draw } from './board-views';
 import { POSITIONS, type SavedMatch, answer, checkedLog, freeName, lineFallsOn, newestOf, openCursor, cardsInPlay, drawMatch, freshMatch, matchOf, playOn, whereFor, withDeck } from './saved-match';
 
@@ -49,7 +51,7 @@ const inPlay = {
 };
 
 const RULES = defaultRules as Rules;
-const KITS = [...generic, ...hunter, ...mage] as readonly Card[];
+const KITS = [...generic, ...hunter, ...mage, ...priest, ...druid] as readonly Card[];
 const CARDS = cardsInPlay(inPlay, KITS);
 
 /** A hero each side, far apart: the position every test starts from. */

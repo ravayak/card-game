@@ -39,11 +39,13 @@ export {
   DISCARD,
   FACE,
   FREED,
+  ARMOR,
   GIVE_ACTIVATION,
   GROUND,
   RAZE,
   LAY,
   type Ground,
+  type Zone,
   KILL,
   OWN_HERO,
   PUSH,
@@ -80,6 +82,7 @@ export {
   type What,
   type Whose,
   squaresFor,
+  squaresOfZone,
 } from './target';
 export {
   ITEM_TRIGGERS,

@@ -1,0 +1,98 @@
+[
+  {
+    "id": "bark",
+    "cost": {
+      "white": 2
+    },
+    "spell": {
+      "choices": [
+        {
+          "what": "square",
+          "from": "hero",
+          "range": 4
+        }
+      ],
+      "effects": [
+        {
+          "does": "armor",
+          "to": 0,
+          "count": 1,
+          "zone": {
+            "what": "unit",
+            "whose": "friend",
+            "shape": "star",
+            "range": 1
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "hardwood",
+    "cost": {
+      "white": 1
+    },
+    "spell": {
+      "choices": [
+        {
+          "what": "unit",
+          "whose": "friend",
+          "role": "minion",
+          "from": "hero",
+          "range": 4
+        },
+        {
+          "what": "square",
+          "from": 0,
+          "range": 1,
+          "must": [
+            "empty"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "does": "ground",
+          "where": 1,
+          "ground": {
+            "blocksSight": true
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "grove",
+    "cost": {
+      "white": 4
+    },
+    "spell": {
+      "choices": [
+        {
+          "what": "unit",
+          "whose": "friend",
+          "role": "minion",
+          "from": "hero",
+          "range": 4
+        }
+      ],
+      "effects": [
+        {
+          "does": "ground",
+          "where": 0,
+          "ground": {
+            "blocksSight": true
+          },
+          "zone": {
+            "what": "square",
+            "must": [
+              "empty"
+            ],
+            "shape": "star",
+            "range": 1
+          }
+        }
+      ]
+    }
+  }
+]

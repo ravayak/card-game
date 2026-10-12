@@ -10,6 +10,7 @@ import {
   ACTIVATIONS_SPENT,
   ACTIVATION_GIVEN,
   ALREADY_MOVED,
+  ARMOR_GIVEN,
   ARMOR_LOST,
   AWAITING_CONSECRATION,
   BAD_CHOICE,
@@ -194,6 +195,8 @@ function renderEvent(event: Event): string {
       return `${event.side} lays an object on ${squareName(event.square)}`;
     case SPRUNG:
       return `${event.side}'s object on ${squareName(event.square)} springs, and is gone`;
+    case ARMOR_GIVEN:
+      return `${event.id} on ${squareName(event.square)} is given armor — ${event.now} token${event.now === 1 ? '' : 's'} now`;
     case ARMOR_LOST:
       return `${event.by} strikes ${event.id} on ${squareName(event.square)} — ${event.left} armor left`;
     case ACTIVATIONS_SPENT:

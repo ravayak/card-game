@@ -6,7 +6,9 @@
   "exports": {
     "./generic.json": "./generic.json",
     "./hunter.json": "./hunter.json",
-    "./mage.json": "./mage.json"
+    "./mage.json": "./mage.json",
+    "./priest.json": "./priest.json",
+    "./druid.json": "./druid.json"
   },
   "devDependencies": {
     "@card/engine": "*",

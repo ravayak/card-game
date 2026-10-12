@@ -48,7 +48,7 @@
 | `npm run coverage` | Mesure la couverture des tests, seuil à 100 % |
 | `npm run typecheck` | Vérifie les types de tout le dépôt |
 | `npm run typecheck:engine` | Vérifie l'**isolation** du moteur : ni DOM, ni Node |
-| `npm run check-cards` | Lit **les trois fichiers de cartes** et **dit tout ce qui ne va pas**, une ligne par problème |
+| `npm run check-cards` | Lit **les cinq fichiers de cartes** et **dit tout ce qui ne va pas**, une ligne par problème |
 | **`npm run match`** | **La table de jeu** : garde une partie entre deux appels, pour la jouer coup par coup **des deux camps** |
 | **`npm run replay`** | **Rejoue une partie enregistrée**, un coup à la fois, en avant et en arrière |
 | `npm run show-board` | Affiche le plateau avec les **numéros** de cases (défaut) |
@@ -430,7 +430,7 @@ Lit les cartes de `packages/cards/`, les juge avec les réglages de `packages/ru
 npm run check-cards
 ```
 
-Elle prend **autant d'arguments qu'on veut** : les fichiers de cartes à lire. Sans argument, elle lit **les trois** du dépôt *(story 3.8)* — les cartes communes, le kit du Chasseur et celui du Mage.
+Elle prend **autant d'arguments qu'on veut** : les fichiers de cartes à lire. Sans argument, elle lit **les cinq** du dépôt — les cartes communes, le kit du Chasseur, celui du Mage, et ceux du Prêtre et du Druide blanc *(les deux derniers depuis la story 3.11, et ils sont **partiels** : seules les cartes écrivables aujourd'hui y sont)*.
 
 Quand tout va bien, un bloc par fichier, nommé :
 
@@ -443,9 +443,15 @@ check-cards — no problem in 6 cards
 
 packages/cards/mage.json
 check-cards — no problem in 6 cards
+
+packages/cards/priest.json
+check-cards — no problem in 1 card
+
+packages/cards/druid.json
+check-cards — no problem in 3 cards
 ```
 
-*(Seize cartes communes sur dix-sept : la **Reine** manque, son pouvoir ayant été écarté le 2026-09-26 et restant à réécrire.)*
+*(Seize cartes communes sur dix-sept : la **Reine** manque, son pouvoir ayant été écarté le 2026-09-26 et restant à réécrire. Et le Prêtre n'a qu'une carte, le Druide trois : les autres demandent des mécaniques que personne n'a construites.)*
 
 Un fichier à la fois, quand on n'en corrige qu'un :
 

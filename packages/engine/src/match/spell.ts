@@ -39,6 +39,7 @@ import {
   FREED,
   GENERIC,
   GIVE_ACTIVATION,
+  ARMOR,
   GROUND,
   RAZE,
   LAY,
@@ -54,8 +55,10 @@ import {
   type Spell,
   TELEPORT,
   UNGROUND,
+  type Zone,
   cardCalled,
   squaresFor,
+  squaresOfZone,
 } from '../cards';
 import { type Action, USE_POWER } from './action';
 import {
@@ -69,6 +72,7 @@ import {
   CRYSTALS_SPENT,
   type Event,
   FACED,
+  ARMOR_GIVEN,
   GROUNDED,
   RAZED,
   LAID,
@@ -303,11 +307,28 @@ export function apply(
 ): Played | Refusal {
   const board = match.board;
   const at = (which: number): Square => chosen[which] as Square;
+  /**
+   * **The squares one effect touches** — its choice's square alone, or the whole
+   * zone the card prints around it (3.11).
+   *
+   * Read on the board **in force**, as a player's own choices are: a piece
+   * dispelled this turn holds nothing, and a zone that asks for an uncontrolled
+   * square must see that. Always in a written order — **by square, lowest
+   * first** — because nine squares is nine events, and a replayed match must not
+   * diverge.
+   */
+  const over = (which: number, zone: Zone | undefined): readonly Square[] =>
+    zone === undefined
+      ? [at(which)]
+      : squaresOfZone(zone, at(which), {
+          board: boardInForce(match),
+          side,
+          chosen,
+          homeZoneDepth: match.rules.homeZoneDepth,
+        }).squares();
 
   switch (effect.does) {
     case SUMMON: {
-      const unit = summoned(card, at(effect.where), side, match, facing);
-      const camp = match.sides[side];
       // Inert: it neither walks nor strikes this turn (PRD 7.1). It holds what
       // its card reaches from the moment it lands, and nothing has to be done
       // for that — control is read off the board.
@@ -320,24 +341,57 @@ export function apply(
       // whose summoned piece played the card again would be a loop with nothing
       // to stop it but the bound of the rules. Duelyst has the same rule, for
       // the same reason.
-      const landed = withSide({ ...match, board: board.withUnit(unit) }, side, {
-        ...camp,
-        inert: [...camp.inert, unit.id],
-      });
+      // One creature per square of the zone, each numbered on its own (3.11):
+      // the Druid's Awaken raises a whole grove at once. Without a zone there is
+      // one square and one creature, which is every other card.
+      let landed = match;
+      const arrived: Event[] = [];
+      for (const square of over(effect.where, effect.zone)) {
+        const one = summoned(card, square, side, landed, facing);
+        const camp = landed.sides[side];
+        landed = withSide({ ...landed, board: landed.board.withUnit(one) }, side, {
+          ...camp,
+          inert: [...camp.inert, one.id],
+        });
+        arrived.push({ type: SUMMONED, side, id: one.id, square });
+      }
       // A creature put down on an enemy object springs it like anybody else:
       // arriving is arriving, whatever brought it — said by the event, and heard
       // by whatever was listening (3.10).
-      return { match: landed, events: [{ type: SUMMONED, side, id: unit.id, square: unit.square }] };
+      return { match: landed, events: arrived };
     }
     case GROUND: {
-      const square = at(effect.where);
-      return {
-        match: { ...match, board: board.withTerrain(square, terrainOf(effect.ground, side)) },
-        events: [{ type: GROUNDED, side, square }],
-      };
+      const ground = terrainOf(effect.ground, side);
+      let after = board;
+      const laid: Event[] = [];
+      for (const square of over(effect.where, effect.zone)) {
+        after = after.withTerrain(square, ground);
+        laid.push({ type: GROUNDED, side, square });
+      }
+      return { match: { ...match, board: after }, events: laid };
+    }
+    case ARMOR: {
+      // **A token is written on the board**, right where a blow comes to take it
+      // back (PRD 6.2): armour counts blows absorbed, and taking one gives
+      // nothing back. So nothing expires and no modifier is needed — a token
+      // lasts until somebody strikes.
+      let after = board;
+      const given: Event[] = [];
+      for (const square of over(effect.to, effect.zone)) {
+        const unit = after.unitAt(square);
+        // The choice asks for a unit, and so does a zone that gives armour; a
+        // card validated by `problemsWith` cannot point anywhere else. An empty
+        // square is therefore passed over rather than refused — a zone that
+        // covers nine squares is not wrong for covering an empty one.
+        if (unit === undefined) continue;
+        const now = (unit.armor ?? NO_ARMOR) + effect.count;
+        after = after.withoutUnit(square).withUnit({ ...unit, armor: now });
+        given.push({ type: ARMOR_GIVEN, side: unit.side, id: unit.id, square, now });
+      }
+      return { match: { ...match, board: after }, events: given };
     }
     case RAZE: {
-      const square = at(effect.where);
+      const razed = over(effect.where, effect.zone);
       // The card asks for a square that carries terrain (`hasGround`), so there
       // is something here. Nothing is written on the unit standing on it: the
       // board in force reads the ground every time, so it simply stops getting
@@ -352,17 +406,17 @@ export function apply(
       // Whether or not it was covering something: the modifier goes. Left
       // behind on a bare square it would fire at the sweep and **delete any
       // terrain laid there in between** — found by the test just below.
-      const covering = match.modifiers.find((one) => one.change.does === UNGROUND && one.on.square === square);
-      const after =
-        covering?.restores === undefined ? board.withoutTerrain(square) : board.withTerrain(square, covering.restores);
-      return {
-        match: {
-          ...match,
-          board: after,
-          modifiers: covering === undefined ? match.modifiers : match.modifiers.filter((one) => one !== covering),
-        },
-        events: [{ type: RAZED, side, square }],
-      };
+      let after = board;
+      let left = match.modifiers;
+      const gone: Event[] = [];
+      for (const square of razed) {
+        const covering = left.find((one) => one.change.does === UNGROUND && one.on.square === square);
+        after =
+          covering?.restores === undefined ? after.withoutTerrain(square) : after.withTerrain(square, covering.restores);
+        if (covering !== undefined) left = left.filter((one) => one !== covering);
+        gone.push({ type: RAZED, side, square });
+      }
+      return { match: { ...match, board: after, modifiers: left }, events: gone };
     }
     case LAY: {
       const square = at(effect.where);
@@ -603,6 +657,9 @@ function freshId(card: Card, match: Match): string {
  * One hand-over: what `turns: 1` buys, and the least a card may hold for.
  */
 const ONE_HAND_OVER = 1;
+
+/** A unit with no armour at all carries none, and the notation writes nothing. */
+const NO_ARMOR = 0;
 
 /**
  * The match with that unit's camp remembering this hand-over, when the unit is a

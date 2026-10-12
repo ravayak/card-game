@@ -828,3 +828,178 @@ describe('the case object a card lays', () => {
     expect(says(snare, { colors: ['white'], crystalCap: 10 })).toEqual([]);
   });
 });
+
+/**
+ * **A zone, judged** (3.11). Written here rather than next to the spell that
+ * resolves it: what these tests read is `problemsWith`, and a test belongs
+ * beside what it tests *(moved on the 2026-10-12, after a review said so)*.
+ */
+describe('what the validator refuses', () => {
+  const judged = (effect: unknown, choices: unknown = [{ what: 'unit', whose: 'friend', range: 2 }], unit?: object) =>
+    problemsWith(
+      [{ id: 'wrong', cost: { generic: 1 }, ...(unit === undefined ? {} : { unit }), spell: { choices, effects: [effect] } }],
+      // `maxRange` is handed in too: a zone obeys the same cap as a printed
+      // range, and without it nothing here could show that.
+      RULES,
+    ).map((problem) => problem.says);
+  /** A card that summons has to print the unit it puts down, zone or no zone. */
+  const PRINTS_A_UNIT = { coverage: { shape: 'cross', range: 1 } };
+
+  it('a token of nothing', () => {
+    expect(judged({ does: 'armor', to: 0, count: 0 })).toEqual(['it gives 0 tokens of armour']);
+  });
+
+  it('armour given to a choice of SQUARES', () => {
+    expect(judged({ does: 'armor', to: 0, count: 1 }, [{ what: 'square', range: 2 }])).toEqual([
+      'its `to` needs a choice that aims at a unit',
+    ]);
+  });
+
+  it('a zone of squares on a card that gives armour', () => {
+    // A zone of squares would hand the effect nine empty squares and give
+    // nothing. And the sentence names the **zone**, not the choice: with a
+    // zone, the choice is only the centre.
+    expect(judged({ does: 'armor', to: 0, count: 1, zone: { what: 'square', shape: 'star', range: 1 } })).toEqual([
+      'its zone touches squares, and its `to` needs units',
+    ]);
+  });
+
+  it('a choice that does not exist — ZONE OR NO ZONE', () => {
+    // **The blocker of the first review.** With a zone, `aims` answered about
+    // the zone and then left, skipping the two checks that matter most: an
+    // effect names a choice **by its number**, and the engine then reads that
+    // number. A card that armoured with `to: 7` and printed one choice passed
+    // the validator, `check-cards` said « no problem », and the match **broke
+    // in play** — `not a square: undefined`.
+    const zone = { what: 'unit', whose: 'friend', shape: 'star', range: 1 };
+    expect(judged({ does: 'armor', to: 7, count: 1, zone }, [{ what: 'square' }])).toContain(
+      'it names choice 7, and there is none',
+    );
+    expect(judged({ does: 'armor', to: 'first', count: 1, zone }, [{ what: 'square' }])).toContain(
+      'its `to` is the number of a choice',
+    );
+    // And the same hole was open on the three other effects that take a zone.
+    const squares = { what: 'square', shape: 'star', range: 1 };
+    expect(judged({ does: 'ground', where: 9, ground: {}, zone: squares }, [{ what: 'square' }])).toContain(
+      'it names choice 9, and there is none',
+    );
+    expect(
+      judged({ does: 'raze', where: 9, zone: { ...squares, must: ['hasGround'] } }, [{ what: 'square' }]),
+    ).toContain('it names choice 9, and there is none');
+    expect(
+      judged({ does: 'summon', where: 9, zone: { ...squares, must: ['empty'] } }, [{ what: 'square' }], PRINTS_A_UNIT),
+    ).toContain('it names choice 9, and there is none');
+  });
+
+  it('a zone of units on a card that lays ground — and the other way round', () => {
+    // Both ways the sentence names the zone, and both ways it says which of
+    // the two the effect wanted.
+    expect(
+      judged({ does: 'ground', where: 0, ground: {}, zone: { what: 'unit', shape: 'star', range: 1 } }, [
+        { what: 'square', range: 2 },
+      ]),
+    ).toEqual(['its zone touches units, and its `where` needs squares']);
+  });
+
+  it('a zone that puts something down without asking for an empty square', () => {
+    // **With a zone, the zone is what has to ask** — the choice is only the
+    // centre, and the effect never touches it on its own. The Awaken of the
+    // Druid is exactly this card: it raises a creature on every square of a
+    // zone, so the **zone** must ask for an empty one.
+    const summoning = { does: 'summon', where: 0, zone: { what: 'square', shape: 'star', range: 1 } };
+    expect(judged(summoning, [{ what: 'square', must: ['empty'] }], PRINTS_A_UNIT)).toEqual([
+      'its `where` needs a choice that asks for an empty square',
+    ]);
+    // And with the condition on the zone, the same card is accepted.
+    expect(
+      judged(
+        { ...summoning, zone: { what: 'square', must: ['empty'], shape: 'star', range: 1 } },
+        [{ what: 'square' }],
+        PRINTS_A_UNIT,
+      ),
+    ).toEqual([]);
+  });
+
+  it('a zone that lays barring ground without asking for an empty square', () => {
+    const walls = {
+      does: 'ground',
+      where: 0,
+      ground: { blocksMovement: 'everybody' },
+      zone: { what: 'square', shape: 'star', range: 1 },
+    };
+    expect(judged(walls, [{ what: 'square', must: ['empty'] }])).toEqual([
+      'its `where` needs a choice that asks for an empty square',
+    ]);
+  });
+
+  it('a zone that destroys terrain without asking for a square carrying any', () => {
+    // The fire of a Mage, burning several woods at once: the **zone** has to
+    // ask for terrain, or the card would spend a crystal on bare squares.
+    const fire = { does: 'raze', where: 0, zone: { what: 'square', shape: 'star', range: 1 } };
+    expect(judged(fire, [{ what: 'square', must: ['hasGround'] }])).toEqual([
+      'its `where` needs a choice that asks for a square carrying terrain',
+    ]);
+    expect(
+      judged({ ...fire, zone: { what: 'square', must: ['hasGround'], shape: 'star', range: 1 } }, [{ what: 'square' }]),
+    ).toEqual([]);
+  });
+
+  it('a zone whose shape would need a direction', () => {
+    expect(judged({ does: 'armor', to: 0, count: 1, zone: { what: 'unit', shape: 'ray', range: 1 } })).toEqual([
+      'a zone cannot be a ray: it would need a direction, and a card prints none',
+    ]);
+  });
+
+  it('a zone that reaches nothing', () => {
+    expect(judged({ does: 'armor', to: 0, count: 1, zone: { what: 'unit', shape: 'nothing', range: 1 } })).toEqual([
+      'its zone reaches nothing: a single square is written with no zone',
+    ]);
+  });
+
+  it('a zone that spreads further than the rules allow', () => {
+    // **The same cap as a printed range** (2026-10-12). With this file's
+    // `maxRange: 4`, a shooter printing 20 is refused and a zone of 20 went
+    // straight through — which made the cap mean nothing.
+    expect(judged({ does: 'armor', to: 0, count: 1, zone: { what: 'unit', shape: 'star', range: 20 } })).toEqual([
+      'its zone spreads 20 squares, more than the 4 the rules allow',
+    ]);
+    // And exactly the cap is fine.
+    expect(judged({ does: 'armor', to: 0, count: 1, zone: { what: 'unit', shape: 'star', range: 4 } })).toEqual([]);
+  });
+
+  it('a zone that spreads nowhere', () => {
+    expect(judged({ does: 'armor', to: 0, count: 1, zone: { what: 'unit', shape: 'star', range: 0 } })).toEqual([
+      'its zone spreads 0 squares: expected a whole number, one or more',
+    ]);
+  });
+
+  it('a zone that is not an object, and one with a key that means nothing', () => {
+    expect(judged({ does: 'armor', to: 0, count: 1, zone: 1 })).toEqual(['its zone is not an object']);
+    expect(judged({ does: 'armor', to: 0, count: 1, zone: { what: 'unit', shape: 'star', range: 1, from: 0 } })).toEqual(
+      ['no such key: from'],
+    );
+  });
+
+  it('a zone on an effect that may not carry one', () => {
+    expect(judged({ does: 'kill', what: 0, zone: { what: 'unit', shape: 'star', range: 1 } })).toContain(
+      'no such key: zone',
+    );
+  });
+
+  it('every word of a zone, one wrong at a time', () => {
+    // The zone shares four words with a choice, and each is read on its own
+    // here rather than by `choiceOf` — which also reads `from` and `sight`,
+    // two words a zone must not carry. So each one wants its own test.
+    const zoned = (zone: object) => judged({ does: 'ground', where: 0, ground: {}, zone }, [{ what: 'square', range: 2 }]);
+    const right = { what: 'square', shape: 'star', range: 1 };
+
+    expect(zoned({ ...right, what: undefined })).toEqual(['its zone says no `what`']);
+    expect(zoned({ ...right, what: 'terrain' })).toEqual(['no such thing for a zone to aim at: terrain']);
+    expect(zoned({ ...right, whose: 'nobody' })).toEqual(['no such camp for a zone to aim at: nobody']);
+    expect(zoned({ ...right, role: 'captain' })).toEqual(['no such role for a zone: captain']);
+    expect(zoned({ ...right, must: ['sunny'] })).toEqual(['no such condition for a zone: sunny']);
+    expect(zoned({ ...right, must: 'empty' })).toEqual(["a zone's `must` is a list"]);
+    expect(zoned({ ...right, shape: undefined })).toEqual(['its zone says no shape']);
+    expect(zoned({ ...right, shape: 'blob' })).toEqual(['no such shape for a zone: blob']);
+  });
+});

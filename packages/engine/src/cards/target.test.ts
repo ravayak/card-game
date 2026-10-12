@@ -17,7 +17,9 @@ import {
   WHATS,
   WHOSES,
   squaresFor,
+  squaresOfZone,
 } from './target';
+import { type Zone } from './effect';
 
 /**
  * Written in clear, never read back from the code under test. The depth of a
@@ -264,5 +266,79 @@ describe('a choice counted from the event (3.10)', () => {
     expect(() =>
       squaresFor({ what: 'square', from: 0, range: 1 }, { board: parsePosition(BOARD), side: LOWER, homeZoneDepth: 2 }),
     ).toThrow('a choice counts from choice 0, which has not been made');
+  });
+});
+
+/**
+ * **What a zone touches** (3.11). Measured here, on the function itself:
+ * `squaresOfZone` lives in this file, and a test belongs beside what it tests
+ * *(moved here on the 2026-10-12, after a review said the address was wrong)*.
+ */
+describe('the squares a zone touches', () => {
+  const touched = (zone: Zone, around: string, position = BOARD, side: Side = LOWER) =>
+    names(squaresOfZone(zone, s(around), on(position, side)));
+
+  it('a star of range 1 covers nine squares — the one handed in and its eight neighbours', () => {
+    expect(touched({ what: SQUARE, shape: 'star', range: 1 }, 'd4')).toEqual([
+      'c3',
+      'd3',
+      'e3',
+      'c4',
+      'd4',
+      'e4',
+      'c5',
+      'd5',
+      'e5',
+    ]);
+  });
+
+  it('a star of range 2 covers SEVENTEEN, not twenty-five', () => {
+    // Eight rays of two squares, and the one in the middle. A five-by-five
+    // block would be 25 — and that is what the story claimed before a review
+    // measured it.
+    expect(touched({ what: SQUARE, shape: 'star', range: 2 }, 'd4')).toHaveLength(17);
+  });
+
+  it('a cross of range 1 covers FIVE', () => {
+    expect(touched({ what: SQUARE, shape: 'cross', range: 1 }, 'd4')).toEqual(['d3', 'c4', 'd4', 'e4', 'd5']);
+  });
+
+  it('is cut by the edge of the board', () => {
+    expect(touched({ what: SQUARE, shape: 'star', range: 1 }, 'a1')).toEqual(['a1', 'b1', 'a2', 'b2']);
+  });
+
+  it('NOTHING STOPS IT: a unit in the way does not shorten the zone', () => {
+    // **Pure geometry** — the claim the story, the glossary and
+    // `Docs/moteur/reference.md` all make, and which nothing held until this
+    // test. An effect does not travel to its square, it touches it. A guard
+    // stands on d5, which stops rays; d6, right behind him, is still touched.
+    //
+    // Only a zone of range 2 or more can show it: at range 1 there is nothing
+    // "in between". No card of the game has one yet.
+    const zone: Zone = { what: SQUARE, shape: 'star', range: 2 };
+
+    expect(touched(zone, 'd4')).toContain('d5');
+    expect(touched(zone, 'd4')).toContain('d6');
+    // And the same ray stops at the guard when the real board IS read — which
+    // is what `sight` on a choice does, and what a zone must not do.
+    expect(names(squaresFor({ what: SQUARE, from: FROM_HERO, range: 2, sight: true }, on(BOARD)))).not.toContain('d6');
+  });
+
+  it('filters with its own words, which are a choice’s words', () => {
+    const around = (zone: Zone) => touched(zone, 'd4');
+
+    // The friends of the square, the hero included: the Bark.
+    expect(around({ what: UNIT, shape: 'star', range: 1, whose: FRIEND })).toEqual(['d4', 'd5']);
+    // Its minions only: the hero is left out.
+    expect(around({ what: UNIT, shape: 'star', range: 1, whose: FRIEND, role: MINION })).toEqual(['d5']);
+    // The free squares: the Grove of woods.
+    expect(around({ what: SQUARE, shape: 'star', range: 1, must: [EMPTY] })).toEqual(['c3', 'd3', 'e3', 'c4', 'e4', 'c5', 'e5']);
+  });
+
+  it('always holds the square handed in, even when the shape reaches nothing', () => {
+    // `nothing` is a real shape of the engine. The validator refuses it on a
+    // zone — a single square is written with no zone at all — but the geometry
+    // answers anyway, and it answers with that square.
+    expect(touched({ what: SQUARE, shape: 'nothing', range: 1 }, 'd4')).toEqual(['d4']);
   });
 });

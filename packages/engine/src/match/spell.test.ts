@@ -115,6 +115,44 @@ const CARDS: readonly Card[] = [
     unit: { coverage: { shape: 'cross', range: 1 }, speed: 1 },
     spell: { choices: [{ what: 'square', must: ['empty', 'homeZone'] }], effects: [{ does: 'summon', where: 0 }] },
   },
+  // **Onction** — a token of armour to one of your units, the hero included
+  // (3.11). The Priest's card, and the whole of `armor` without a zone.
+  {
+    id: 'anointing',
+    cost: { [GENERIC]: 1 },
+    spell: {
+      choices: [{ what: 'unit', whose: 'friend', range: 4 }],
+      effects: [{ does: 'armor', to: 0, count: 1 }],
+    },
+  },
+  // **Écorce** — the same token, over a three-by-three square, to **your** units
+  // and the hero among them. The card that asked for the zone.
+  {
+    id: 'bark',
+    cost: { [GENERIC]: 2 },
+    spell: {
+      choices: [{ what: 'square', range: 4 }],
+      effects: [{ does: 'armor', to: 0, count: 1, zone: { what: 'unit', whose: 'friend', shape: 'star', range: 1 } }],
+    },
+  },
+  // **Futaie** — every FREE square next to one of your minions becomes a wood.
+  // The zone aims at squares, and its own `must` does the filtering: the
+  // minion's own square is taken, so it falls out by itself.
+  {
+    id: 'grove-of-woods',
+    cost: { [GENERIC]: 2 },
+    spell: {
+      choices: [{ what: 'unit', whose: 'friend', role: 'minion', range: 4 }],
+      effects: [
+        {
+          does: 'ground',
+          where: 0,
+          ground: { blocksSight: true },
+          zone: { what: 'square', must: ['empty'], shape: 'star', range: 1 },
+        },
+      ],
+    },
+  },
   // A card the validator REFUSES — a power that turns a shooter. It is handed to
   // the match on purpose, to prove the engine answers rather than writing an
   // undefined direction on the board (3.8). `usePower` carries no direction.
@@ -275,13 +313,14 @@ const holding = (id: string, position = BOARD, crystals: string[] = []) => {
 };
 
 describe('the words a card acts with', () => {
-  it('are these twelve, and no others', () => {
+  it('are these thirteen, and no others', () => {
     // Written in clear: a word lost from the list turns this red.
     expect([...DOES]).toEqual([
       'summon',
       'ground',
       'raze',
       'lay',
+      'armor',
       'kill',
       'teleport',
       'push',
@@ -1329,5 +1368,421 @@ describe('a power that would turn a shooter', () => {
     ]);
     // Nothing was written on the archer: it still looks north.
     expect(used.match.board.unitAt(s('c4'))?.coverage).toEqual({ shape: 'ray', range: 3, facing: 'n' });
+  });
+});
+
+/**
+ * Donner de l'armure, et l'effet de zone (3.11).
+ *
+ * The three cards are written **as data** in `CARDS` above, and nowhere in the
+ * engine: if they play, they play without a line of code of their own.
+ */
+describe('a token of armour, and the zone (3.11)', () => {
+  /** A match where that camp holds the card, plus the red the turn begins with. */
+  const held = (by: string, id: string, position: string, crystals = ['red'], copies = 1) => {
+    const hand = Array.from({ length: copies }, () => id);
+    const mine: SideStart = { deck: ['m1', 'm2'], hand, crystals: { available: crystals, spent: [] } };
+    const other: SideStart = { deck: ['o1', 'o2'] };
+    const start: Record<'lower' | 'upper', SideStart> =
+      by === LOWER ? { lower: mine, upper: other } : { lower: other, upper: mine };
+    const made = newMatch(parsePosition(position), RULES, start, by as typeof LOWER, CARDS);
+    return play(made.match, consecrate(by, 'red')).match;
+  };
+  const armorAt = (match: Match, name: string) => match.board.unitAt(s(name))?.armor;
+  const why = (match: Match, action: Action) =>
+    (play(match, action).events[0] as { because?: string } | undefined)?.because;
+
+  describe('the Anointing — one unit, no zone', () => {
+    const POSITION = 'd4:king@lower/move-1/hero c4:guard@lower/cross:1 f4:orc@upper d8:queen@upper/move-1/hero';
+
+    it('gives a token, and says what the unit carries now', () => {
+      const { match, events } = play(held(LOWER, 'anointing', POSITION), card(LOWER, 'anointing', ['c4'], ['red']));
+
+      expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent', 'armorGiven']);
+      expect(events[2]).toEqual({ type: 'armorGiven', side: LOWER, id: 'guard', square: s('c4'), now: 1 });
+      expect(armorAt(match, 'c4')).toBe(1);
+    });
+
+    it('gives it to the HERO too — no card of this game protects him alone', () => {
+      const { match } = play(held(LOWER, 'anointing', POSITION), card(LOWER, 'anointing', ['d4'], ['red']));
+
+      expect(armorAt(match, 'd4')).toBe(1);
+    });
+
+    it('is taken back by a blow, and the unit survives it', () => {
+      // The whole point of a token: armour counts blows absorbed, and it is
+      // written where a blow comes to read it — so nothing had to be added here.
+      // The hero stands well away from the orc: at d4 he would be in check, and
+      // a hero left in check at the end of his own turn dies (2.6).
+      const next = 'g1:king@lower/move-1/hero c4:guard@lower/cross:1 c5:orc@upper/star:1 h8:queen@upper/move-1/hero';
+      const given = play(held(LOWER, 'anointing', next), card(LOWER, 'anointing', ['c4'], ['red'])).match;
+      const upper = play(play(given, endTurn(LOWER)).match, consecrate(UPPER, 'red')).match;
+      const struck = play(upper, attack(UPPER, 'c5', 'c4'));
+
+      // One blow, the token gone, and the guard still standing.
+      expect(types(struck.events)).toEqual(['armorLost', 'activationsSpent']);
+      expect(struck.events[0]).toEqual({ type: 'armorLost', side: LOWER, id: 'guard', square: s('c4'), left: 0, by: 'orc' });
+      expect(struck.match.board.unitAt(s('c4'))?.id).toBe('guard');
+      expect(armorAt(struck.match, 'c4')).toBeUndefined();
+    });
+
+    it('stacks: two Anointings make two tokens', () => {
+      const once = play(held(LOWER, 'anointing', POSITION, ['red', 'red'], 2), card(LOWER, 'anointing', ['c4'], ['red']));
+      const twice = play(once.match, card(LOWER, 'anointing', ['c4'], ['red']));
+
+      expect(twice.events[2]).toEqual({ type: 'armorGiven', side: LOWER, id: 'guard', square: s('c4'), now: 2 });
+      expect(armorAt(twice.match, 'c4')).toBe(2);
+    });
+
+    it('refuses an enemy unit: the card says `whose: friend`', () => {
+      expect(why(held(LOWER, 'anointing', POSITION), card(LOWER, 'anointing', ['f4'], ['red']))).toBe('badChoice');
+    });
+  });
+
+  describe('the Bark — nine squares at once', () => {
+    /** Four of the lower camp round d4, one enemy inside the square, one outside. */
+    const CROWD = [
+      'd4:king@lower/move-1/hero', // the hero, in the middle
+      'c4:guard@lower/cross:1',
+      'd5:pike@lower/cross:1',
+      'e3:melee@lower/star:1',
+      'c3:orc@upper', // an enemy INSIDE the three-by-three
+      'h8:ogre@upper/star:1', // and one far outside
+      'h1:queen@upper/move-1/hero',
+    ].join(' ');
+
+    it('gives a token to every friendly unit of the square, the hero included', () => {
+      const { match, events } = play(held(LOWER, 'bark', CROWD, ['red', 'red']), card(LOWER, 'bark', ['d4'], ['red', 'red']));
+
+      expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent', 'armorGiven', 'armorGiven', 'armorGiven', 'armorGiven']);
+      for (const where of ['c4', 'd4', 'd5', 'e3']) expect(armorAt(match, where), where).toBe(1);
+    });
+
+    it('gives NOTHING to the enemy inside the square', () => {
+      // The zone carries its own `whose: friend`. The first version of the story
+      // said the choice would filter, and the choice here is a **square**: it
+      // carries no camp at all, so the enemy would have been armoured.
+      const { match } = play(held(LOWER, 'bark', CROWD, ['red', 'red']), card(LOWER, 'bark', ['d4'], ['red', 'red']));
+
+      expect(armorAt(match, 'c3')).toBeUndefined();
+    });
+
+    it('can be narrowed to the minions, leaving the hero out', () => {
+      // The zone carries `role` like a choice does. The Bark does **not** — it
+      // touches the hero on purpose (ACTÉ 2026-10-03) — so a card that wanted
+      // the other reading writes the word, and this is it.
+      const minionsOnly: Card = {
+        id: 'rough-bark',
+        cost: { [GENERIC]: 1 },
+        spell: {
+          choices: [{ what: 'square', range: 4 }],
+          effects: [
+            { does: 'armor', to: 0, count: 2, zone: { what: 'unit', whose: 'friend', role: 'minion', shape: 'cross', range: 1 } },
+          ],
+        },
+      };
+      const start: Record<'lower' | 'upper', SideStart> = {
+        lower: { deck: ['m1'], hand: ['rough-bark'], crystals: { available: [], spent: [] } },
+        upper: { deck: ['o1'] },
+      };
+      const made = newMatch(parsePosition(CROWD), RULES, start, LOWER, [...CARDS, minionsOnly]);
+      const ready = play(made.match, consecrate(LOWER, 'red')).match;
+      const { match } = play(ready, card(LOWER, 'rough-bark', ['d4'], ['red']));
+
+      // A cross of 1 round d4 is c4, e4, d3, d5 — plus d4, where the hero is.
+      expect(armorAt(match, 'd4')).toBeUndefined();
+      expect(armorAt(match, 'c4')).toBe(2);
+      expect(armorAt(match, 'd5')).toBe(2);
+      // And e3 is a diagonal: a cross does not reach it.
+      expect(armorAt(match, 'e3')).toBeUndefined();
+    });
+
+    it('gives nothing outside the square', () => {
+      const { match } = play(held(LOWER, 'bark', CROWD, ['red', 'red']), card(LOWER, 'bark', ['d4'], ['red', 'red']));
+
+      expect(armorAt(match, 'h8')).toBeUndefined();
+    });
+
+    it('says the tokens in a written order — by square, lowest first', () => {
+      // Four units is four events, and a replayed match must not put them in
+      // another order. e3 is square 20, c4 is 26, d4 is 27, d5 is 35.
+      const { events } = play(held(LOWER, 'bark', CROWD, ['red', 'red']), card(LOWER, 'bark', ['d4'], ['red', 'red']));
+      const given = events.filter((event) => event.type === 'armorGiven');
+
+      expect(given.map((event) => squareName((event as { square: number }).square))).toEqual(['e3', 'c4', 'd4', 'd5']);
+    });
+
+    it('cuts at the edge of the board, and touches what is there', () => {
+      const corner = 'a1:king@lower/move-1/hero b2:guard@lower/cross:1 h8:queen@upper/move-1/hero';
+      const { match, events } = play(held(LOWER, 'bark', corner, ['red', 'red']), card(LOWER, 'bark', ['a1'], ['red', 'red']));
+
+      expect(types(events).filter((type) => type === 'armorGiven')).toHaveLength(2);
+      expect(armorAt(match, 'a1')).toBe(1);
+      expect(armorAt(match, 'b2')).toBe(1);
+    });
+
+    it('passes over an empty square of the zone, and the ones with somebody get their token', () => {
+      // A zone of **units** only ever hands the effect squares with somebody on
+      // them. But a zone of squares on a card that gave armour would hand it
+      // empty ones — the validator refuses that card, and this is the engine's
+      // answer if one is handed in anyway: the empty square is passed over.
+      const lone = 'd4:king@lower/move-1/hero h8:queen@upper/move-1/hero';
+      const anyway: Card = {
+        id: 'loose-bark',
+        cost: { [GENERIC]: 1 },
+        spell: {
+          choices: [{ what: 'square', range: 4 }],
+          effects: [{ does: 'armor', to: 0, count: 1, zone: { what: 'square', shape: 'star', range: 1 } }],
+        },
+      };
+      const start: Record<'lower' | 'upper', SideStart> = {
+        lower: { deck: ['m1'], hand: ['loose-bark'], crystals: { available: [], spent: [] } },
+        upper: { deck: ['o1'] },
+      };
+      const made = newMatch(parsePosition(lone), RULES, start, LOWER, [...CARDS, anyway]);
+      const ready = play(made.match, consecrate(LOWER, 'red')).match;
+      const { match, events } = play(ready, card(LOWER, 'loose-bark', ['d4'], ['red']));
+
+      // Nine squares, one unit: one token, and nothing breaks.
+      expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent', 'armorGiven']);
+      expect(armorAt(match, 'd4')).toBe(1);
+    });
+
+    it('touches nobody at all, and says nothing — the card is still played', () => {
+      // A Bark on an empty corner: the crystals are gone and nothing happened.
+      // Acceptable, because the player aimed; what matters is that it does not
+      // break the match.
+      const empty = 'd4:king@lower/move-1/hero h8:queen@upper/move-1/hero';
+      const { events } = play(held(LOWER, 'bark', empty, ['red', 'red']), card(LOWER, 'bark', ['a1'], ['red', 'red']));
+
+      expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent']);
+    });
+  });
+
+  describe('the Grove of woods — a zone of SQUARES, not of units', () => {
+    const POSITION = 'd4:king@lower/move-1/hero c4:guard@lower/cross:1 c5:orc@upper h8:queen@upper/move-1/hero';
+
+    it('lays a wood on every free square next to the chosen minion', () => {
+      const { match, events } = play(
+        held(LOWER, 'grove-of-woods', POSITION, ['red', 'red']),
+        card(LOWER, 'grove-of-woods', ['c4'], ['red', 'red']),
+      );
+
+      // c4's neighbours are b3 b4 b5 c3 c5 d3 d4 d5. Of those, c5 holds the orc
+      // and d4 the hero — so six woods, and c4 itself is taken by the guard.
+      expect(types(events).filter((type) => type === 'grounded')).toHaveLength(6);
+      expect(match.board.terrain().map(([square]) => squareName(square)).sort()).toEqual([
+        'b3',
+        'b4',
+        'b5',
+        'c3',
+        'd3',
+        'd5',
+      ]);
+    });
+
+    it('leaves the chosen minion’s own square bare', () => {
+      // Nothing says "except the centre": the zone asks for an **empty** square,
+      // and the minion is standing there.
+      const { match } = play(
+        held(LOWER, 'grove-of-woods', POSITION, ['red', 'red']),
+        card(LOWER, 'grove-of-woods', ['c4'], ['red', 'red']),
+      );
+
+      expect(match.board.terrainAt(s('c4'))).toBeUndefined();
+    });
+
+    it('lays nothing under a unit, friend or enemy', () => {
+      const { match } = play(
+        held(LOWER, 'grove-of-woods', POSITION, ['red', 'red']),
+        card(LOWER, 'grove-of-woods', ['c4'], ['red', 'red']),
+      );
+
+      expect(match.board.terrainAt(s('c5'))).toBeUndefined();
+      expect(match.board.terrainAt(s('d4'))).toBeUndefined();
+    });
+  });
+
+  describe('what a zone really covers — a bundle of rays, not a block', () => {
+    /**
+     * ⛔ **The story got this wrong, and so did I.** It wrote that an eight-ray
+     * star of range 2 covers a five-by-five square — 25 squares. It covers
+     * **17**: eight rays of two squares, plus the one in the middle. A review
+     * measured it; this is the test that should have been here from the start.
+     */
+    const covered = (shape: string, range: number, from: string, position: string) => {
+      const zoned: Card = {
+        id: 'measured',
+        cost: { [GENERIC]: 1 },
+        spell: {
+          choices: [{ what: 'square' }],
+          effects: [{ does: 'armor', to: 0, count: 1, zone: { what: 'unit', shape, range } as never }],
+        },
+      };
+      const start: Record<'lower' | 'upper', SideStart> = {
+        lower: { deck: ['m1'], hand: ['measured'], crystals: { available: [], spent: [] } },
+        upper: { deck: ['o1'] },
+      };
+      const made = newMatch(parsePosition(position), { ...RULES, maxRange: 8 }, start, LOWER, [...CARDS, zoned]);
+      const ready = play(made.match, consecrate(LOWER, 'red')).match;
+      return play(ready, card(LOWER, 'measured', [from], ['red'])).events.filter((one) => one.type === 'armorGiven');
+    };
+
+    /** Every square of the board held by a unit of the lower camp, so a zone can be counted. */
+    const CROWDED = [...'abcdefgh']
+      .flatMap((file) => [1, 2, 3, 4, 5, 6, 7, 8].map((rank) => `${file}${rank}`))
+      .filter((where) => where !== 'h8')
+      .map((where, n) => `${where}:piece-${n}@lower`)
+      .concat('h8:queen@upper/move-1/hero')
+      .join(' ');
+
+    it('a star of range 1 covers nine squares — the one chosen and its eight neighbours', () => {
+      expect(covered('star', 1, 'd4', `${CROWDED} d4:king@lower/move-1/hero`.replace(/d4:piece-\d+@lower /, ''))).toHaveLength(
+        9,
+      );
+    });
+
+    it('a star of range 2 covers SEVENTEEN, not twenty-five', () => {
+      // Eight rays of two squares, and the one in the middle. A five-by-five
+      // block would be 25 — and that is what the story claimed.
+      expect(covered('star', 2, 'd4', CROWDED.replace(/d4:piece-\d+@lower/, 'd4:king@lower/move-1/hero'))).toHaveLength(17);
+    });
+
+    it('a cross of range 1 covers FIVE — the chosen square is always in the zone', () => {
+      expect(covered('cross', 1, 'd4', CROWDED.replace(/d4:piece-\d+@lower/, 'd4:king@lower/move-1/hero'))).toHaveLength(5);
+    });
+
+    it('is cut by the edge of the board', () => {
+      // A star of 2 from a1 reaches three of its eight rays, not eight.
+      expect(
+        covered('star', 2, 'a1', CROWDED.replace(/a1:piece-\d+@lower/, 'a1:king@lower/move-1/hero')).length,
+      ).toBeLessThan(17);
+    });
+  });
+
+  describe('a zone on the two effects no card of the game uses yet', () => {
+    const start = (hand: string, cards: readonly Card[], position: string): Match => {
+      const sides: Record<'lower' | 'upper', SideStart> = {
+        lower: { deck: ['m1'], hand: [hand], crystals: { available: ['red'], spent: [] } },
+        upper: { deck: ['o1'] },
+      };
+      const made = newMatch(parsePosition(position), RULES, sides, LOWER, cards);
+      return play(made.match, consecrate(LOWER, 'red')).match;
+    };
+
+    it('summons one creature per square of the zone — the shape of the Druid\u2019s Awaken', () => {
+      // No card of `packages/cards/` does this yet, so nothing played it: two
+      // broken lines went unnoticed (review 3.11, finding 4).
+      const awaken: Card = {
+        id: 'awaken-like',
+        cost: { [GENERIC]: 2 },
+        unit: { coverage: { shape: 'cross', range: 1 }, armor: 1 },
+        spell: {
+          choices: [{ what: 'square', range: 4 }],
+          effects: [{ does: 'summon', where: 0, zone: { what: 'square', must: ['empty'], shape: 'star', range: 1 } }],
+        },
+      };
+      const position = 'd1:king@lower/move-1/hero c5:guard@lower/cross:1 h8:queen@upper/move-1/hero';
+      const { match, events } = play(
+        start('awaken-like', [...CARDS, awaken], position),
+        card(LOWER, 'awaken-like', ['c4'], ['red', 'red']),
+      );
+
+      // c4 and its eight neighbours, less c5 where the guard stands: eight.
+      const risen = events.filter((one) => one.type === 'summoned');
+      expect(risen).toHaveLength(8);
+      // Each one numbered on its own, and each inert for this turn.
+      expect(new Set(risen.map((one) => (one as { id: string }).id)).size).toBe(8);
+      expect(match.sides.lower.inert).toHaveLength(8);
+      expect(match.board.unitAt(s('c4'))?.armor).toBe(1);
+      // And nothing was put under the guard.
+      expect(match.board.unitAt(s('c5'))?.id).toBe('guard');
+    });
+
+    it('destroys the terrain of a whole zone — the shape of a fire', () => {
+      const fire: Card = {
+        id: 'fire-like',
+        cost: { [GENERIC]: 1 },
+        spell: {
+          choices: [{ what: 'square', range: 4, must: ['hasGround'] }],
+          effects: [{ does: 'raze', where: 0, zone: { what: 'square', must: ['hasGround'], shape: 'star', range: 1 } }],
+        },
+      };
+      const woods = 'c3:blocks-sight c4:blocks-sight c5:blocks-sight d4:blocks-sight g7:blocks-sight';
+      const position = `${woods} a1:king@lower/move-1/hero h8:queen@upper/move-1/hero`;
+      const { match, events } = play(start('fire-like', [...CARDS, fire], position), card(LOWER, 'fire-like', ['c4'], ['red']));
+
+      // The four woods round c4 are gone; the one on g7 is untouched.
+      expect(events.filter((one) => one.type === 'razed')).toHaveLength(4);
+      expect(match.board.terrain().map(([square]) => squareName(square))).toEqual(['g7']);
+    });
+
+    it('is filtered on the board IN FORCE: a dispelled enemy opens the square he held', () => {
+      // **What `over()` reads, and why it matters.** A zone is filtered exactly
+      // as a player's own click is — on the board in force (ADR-15), not on the
+      // printed one. An enemy under `controlsNothing` holds nothing any more,
+      // so a zone that asks for an uncontrolled square may take his.
+      //
+      // Declared as a gap by the compte rendu of 3.11 and measured by the
+      // review: reading `match.board` raw instead made **no test** fail.
+      const dispel: Card = {
+        id: 'dispel-like',
+        cost: { [GENERIC]: 1 },
+        spell: {
+          choices: [{ what: 'unit', whose: 'enemy' }],
+          effects: [{ does: 'hold', change: { does: 'controlsNothing' }, on: 0, turns: 1 }],
+        },
+      };
+      const grove: Card = {
+        id: 'grove-wide',
+        cost: { [GENERIC]: 1 },
+        spell: {
+          choices: [{ what: 'square', range: 4 }],
+          effects: [
+            {
+              does: 'ground',
+              where: 0,
+              ground: { blocksSight: true },
+              zone: { what: 'square', must: ['empty', 'uncontrolled'], shape: 'star', range: 1 },
+            },
+          ],
+        },
+      };
+      // The enemy archer on f4 holds a cross of one: e4 is his, and e4 is in
+      // the zone round d4.
+      const position = 'a1:king@lower/move-1/hero f4:archer@upper/cross:1 h8:queen@upper/move-1/hero';
+      const sides: Record<'lower' | 'upper', SideStart> = {
+        lower: { deck: ['m1'], hand: ['dispel-like', 'grove-wide'], crystals: { available: ['red', 'red'], spent: [] } },
+        upper: { deck: ['o1'] },
+      };
+      const made = newMatch(parsePosition(position), RULES, sides, LOWER, [...CARDS, dispel, grove]);
+      const ready = play(made.match, consecrate(LOWER, 'red')).match;
+      const laid = (match: Match) =>
+        play(match, card(LOWER, 'grove-wide', ['d4'], ['red']))
+          .events.filter((one) => one.type === 'grounded')
+          .map((one) => squareName((one as { square: number }).square));
+
+      // Without the dispel: eight squares, and e4 is left out because the
+      // archer holds it.
+      expect(laid(ready)).toEqual(['c3', 'd3', 'e3', 'c4', 'd4', 'c5', 'd5', 'e5']);
+
+      // With it: nine, e4 included. Nothing moved on the board — only what the
+      // archer holds changed.
+      const dispelled = play(ready, card(LOWER, 'dispel-like', ['f4'], ['red'])).match;
+      expect(laid(dispelled)).toEqual(['c3', 'd3', 'e3', 'c4', 'd4', 'e4', 'c5', 'd5', 'e5']);
+    });
+  });
+
+  describe('the three cards of this story, judged', () => {
+    it('are accepted as they are written at the top of this file', () => {
+      // **What the validator refuses is tested where the validator lives** —
+      // `cards/problems.test.ts`, moved there on the 2026-10-12 after a review
+      // pointed out the address was wrong. What stays here is the only check
+      // that needs this file's own list of cards.
+      const kit = CARDS.filter((one) => ['anointing', 'bark', 'grove-of-woods'].includes(one.id));
+
+      expect(kit).toHaveLength(3);
+      expect(problemsWith(kit, { colors: RULES.colors, crystalCap: RULES.crystalCap })).toEqual([]);
+    });
   });
 });

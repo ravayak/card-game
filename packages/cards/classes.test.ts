@@ -22,9 +22,16 @@ import {
 import defaultRules from '@card/rules/default.json';
 import hunter from './hunter.json';
 import mage from './mage.json';
+import priest from './priest.json';
+import druid from './druid.json';
 
 /**
- * The twelve spells of the Hunter and the Mage, judged and then **played**.
+ * Every class card the repository holds, judged and then **played**.
+ *
+ * Twelve of the Hunter and the Mage, complete kits; and **four of the Priest and
+ * the white Druid** — only the ones that can be written today, which is why
+ * those two are confronted to the document card by card rather than as whole
+ * lists (3.11).
  *
  * The second half is the one that matters. The validator saying yes proves
  * nothing: eleven of these twelve passed it for two whole stories while Second
@@ -36,7 +43,7 @@ import mage from './mage.json';
  * one place where the document and the data are confronted.
  */
 const RULES = defaultRules as Rules;
-const CARDS = [...hunter, ...mage] as readonly Card[];
+const CARDS = [...hunter, ...mage, ...priest, ...druid] as readonly Card[];
 const s = squareFromName;
 const names = (squares: ReturnType<typeof controlOf>): string[] => squares.squares().map(squareName).sort();
 const types = (events: readonly { type: string }[]) => events.map((event) => event.type);
@@ -140,6 +147,102 @@ describe('the twelve, against the document', () => {
     const used = [...new Set(CARDS.map((card) => Object.keys(card.cost)[0] as string))].sort();
     expect(used).toEqual(['blue', 'green', 'white']);
     for (const color of used) expect(RULES.colors).toContain(color);
+  });
+});
+
+/**
+ * **The four cards of story 3.11, judged and played from their own files.**
+ *
+ * The first review of 3.11 found that nothing imported `priest.json` nor
+ * `druid.json`: the tests played **copies**, with other prices and other ids,
+ * and removing both files from `check-cards` would have turned nothing red. The
+ * end criterion of the story — *« les trois cartes se jouent pour de vrai, en
+ * données, dans `packages/cards/` »* — was held by nothing.
+ *
+ * ⚠️ These two kits are **partial** on purpose: only the cards that can be
+ * written today are in them. So they are confronted to `Docs/classes.md` card by
+ * card, not as whole lists — the other way would demand every card of both
+ * classes, and most of them need mechanisms nobody has built.
+ */
+describe('the Priest and the white Druid, from their own files (3.11)', () => {
+  const PARTIAL = [
+    ['## Prêtre', priest],
+    ['## Druide', druid],
+  ] as const;
+
+  it('are judged clean by the validator, with the rules of the repository', () => {
+    expect(problemsWith(priest, RULES)).toEqual([]);
+    expect(problemsWith(druid, RULES)).toEqual([]);
+  });
+
+  it('each carry the price `Docs/classes.md` prints for them', () => {
+    for (const [heading, file] of PARTIAL) {
+      const written = inTheDocument(heading);
+      for (const one of file as readonly { id: string }[]) {
+        const row = written.find((each) => each.id === one.id);
+        expect(row, `${one.id} is in ${heading} of Docs/classes.md`).toBeDefined();
+        expect(cardCalled(one.id).cost, one.id).toEqual({ [(row as { color: string }).color]: (row as { count: number }).count });
+      }
+    }
+  });
+
+  it('anointing gives a token to a friendly unit, the hero included', () => {
+    const position = `c1:pikeman@lower/cross:1 ${BARE}`;
+    const onMinion = played('anointing', position, ['c1']);
+    expect(types(onMinion.events)).toEqual(['cardPlayed', 'crystalsSpent', 'armorGiven']);
+    expect(onMinion.match.board.unitAt(s('c1'))?.armor).toBe(1);
+
+    // And on the hero, because no card of this game protects him alone.
+    const onHero = played('anointing', position, ['d1']);
+    expect(onHero.match.board.unitAt(s('d1'))?.armor).toBe(1);
+  });
+
+  it('anointing refuses an enemy unit', () => {
+    expect(refusal(played('anointing', `d2:orc@upper ${BARE}`, ['d2']).events)).toBe('badChoice');
+  });
+
+  it('bark gives a token to every friendly unit of a three-by-three, and none to the enemy', () => {
+    const crowd = ['c1:pikeman@lower/cross:1', 'd2:archer@lower/ray:4:n', 'c2:orc@upper', BARE].join(' ');
+    const { match, events } = played('bark', crowd, ['d1']);
+
+    // Round d1: c1, d2 and d1 itself are the lower camp's; c2 is the enemy's.
+    expect(types(events).filter((type) => type === 'armorGiven')).toHaveLength(3);
+    for (const where of ['c1', 'd1', 'd2']) expect(match.board.unitAt(s(where))?.armor, where).toBe(1);
+    expect(match.board.unitAt(s('c2'))?.armor).toBeUndefined();
+  });
+
+  it('hardwood lays ONE wood on a free square beside a chosen minion', () => {
+    const position = `c1:pikeman@lower/cross:1 ${BARE}`;
+    const { match, events } = played('hardwood', position, ['c1', 'b2']);
+
+    expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent', 'grounded']);
+    // What `Docs/classes.md` promises of it: arrows do not cross it, units do,
+    // and it stays.
+    expect(match.board.terrainAt(s('b2'))).toEqual({ blocksMovement: 'nobody', blocksSight: true, moveCost: 1 });
+    expect(match.board.terrain()).toHaveLength(1);
+  });
+
+  it('hardwood refuses a square that is not next to the minion, and one that is taken', () => {
+    const position = `c1:pikeman@lower/cross:1 b2:orc@upper ${BARE}`;
+    expect(refusal(played('hardwood', position, ['c1', 'g7']).events)).toBe('badChoice');
+    expect(refusal(played('hardwood', position, ['c1', 'b2']).events)).toBe('badChoice');
+  });
+
+  it('grove lays a wood on EVERY free square beside the minion, and none under a unit', () => {
+    const position = `c3:pikeman@lower/cross:1 c4:orc@upper ${BARE}`;
+    const { match, events } = played('grove', position, ['c3']);
+
+    // c3's neighbours are b2 b3 b4 c2 c4 d2 d3 d4 — c4 holds the orc, so seven.
+    expect(types(events).filter((type) => type === 'grounded')).toHaveLength(7);
+    expect(match.board.terrainAt(s('c4'))).toBeUndefined();
+    expect(match.board.terrainAt(s('c3'))).toBeUndefined();
+  });
+
+  it('grove costs four, and hardwood one — the two prices settled on 2026-10-11', () => {
+    // The point of the two numbers: eight woods at once must not be cheaper per
+    // wood than planting them one by one would ever be worth.
+    expect(cardCalled('grove').cost).toEqual({ white: 4 });
+    expect(cardCalled('hardwood').cost).toEqual({ white: 1 });
   });
 });
 

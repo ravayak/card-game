@@ -45,11 +45,13 @@ import {
   NOTHING,
   ITEM_KINDS,
   SHAPES,
+  type Shape,
   needsFacing,
   type Unit,
 } from '../board';
 import { type Card, type CardId, GENERIC, type UnitTemplate } from './card';
 import {
+  ARMOR,
   type Change,
   CHANGES,
   CONTROLS_NOTHING,
@@ -73,6 +75,7 @@ import {
   SWAP_PLACES,
   TELEPORT,
   UNGROUND,
+  type Zone,
 } from './effect';
 import {
   EMPTY,
@@ -249,10 +252,12 @@ const GROUND_KEYS = keysListed<Ground>({ blocksMovement: true, blocksSight: true
 
 /** One case of the effect union, named by the word it carries. */
 type Doing<W extends (typeof DOES)[number]> = Extract<Effect, { does: W }>;
-const SUMMON_KEYS = keysListed<Doing<typeof SUMMON>>({ does: true, where: true });
+const SUMMON_KEYS = keysListed<Doing<typeof SUMMON>>({ does: true, where: true, zone: true });
 const LAY_KEYS = keysListed<Doing<typeof LAY>>({ does: true, where: true, item: true });
-const GROUNDING_KEYS = keysListed<Doing<typeof GROUND>>({ does: true, where: true, ground: true });
-const RAZE_KEYS = keysListed<Doing<typeof RAZE>>({ does: true, where: true });
+const GROUNDING_KEYS = keysListed<Doing<typeof GROUND>>({ does: true, where: true, ground: true, zone: true });
+const RAZE_KEYS = keysListed<Doing<typeof RAZE>>({ does: true, where: true, zone: true });
+const ARMOR_KEYS = keysListed<Doing<typeof ARMOR>>({ does: true, to: true, count: true, zone: true });
+const ZONE_KEYS = keysListed<Zone>({ what: true, shape: true, range: true, whose: true, role: true, must: true });
 const KILL_KEYS = keysListed<Doing<typeof KILL>>({ does: true, what: true });
 const TELEPORT_KEYS = keysListed<Doing<typeof TELEPORT>>({ does: true, who: true, to: true });
 const PUSH_KEYS = keysListed<Doing<typeof PUSH>>({ does: true, who: true });
@@ -325,7 +330,7 @@ export function problemsWith(cards: unknown, rules: CardRules): readonly CardPro
     found.push(...keysOf(id, one, CARD_KEYS));
     found.push(...costOf(id, one.cost, rules));
     if (one.unit !== undefined) found.push(...unitOf(id, one.unit, rules, one as Partial<Card>));
-    if (one.spell !== undefined) found.push(...spellOf(id, one.spell, one as Partial<Card>));
+    if (one.spell !== undefined) found.push(...spellOf(id, one.spell, one as Partial<Card>, rules));
     if (one.unit === undefined && one.spell === undefined) {
       found.push({ card: id, is: DOES_NOTHING, says: 'neither prints a unit nor does anything' });
     }
@@ -404,16 +409,16 @@ function unitOf(id: CardId, unit: unknown, rules: CardRules, card: Partial<Card>
   // A power has a spell's shape, so it is read as one — the same keys, the same
   // effects, the same choices (3.7). What differs is who sets it off, and that
   // is not the validator's business.
-  if (unit.power !== undefined) found.push(...spellOf(id, unit.power, card, POWER_KIND));
+  if (unit.power !== undefined) found.push(...spellOf(id, unit.power, card, rules, POWER_KIND));
   // What it listens for, and what it does about it (3.10). A trigger's `does` is
   // a spell's own shape, so it is read as one too — what differs is which words
   // its choices may use, and that is `TRIGGER_KIND`.
-  if (unit.triggers !== undefined) found.push(...triggersOf(id, unit.triggers, card));
+  if (unit.triggers !== undefined) found.push(...triggersOf(id, unit.triggers, card, rules));
   return found;
 }
 
 /** What a piece listens for while it stands there (3.10). */
-function triggersOf(id: CardId, triggers: unknown, card: Partial<Card>): CardProblem[] {
+function triggersOf(id: CardId, triggers: unknown, card: Partial<Card>, rules: CardRules): CardProblem[] {
   if (!Array.isArray(triggers)) return [{ card: id, is: WRONG_TYPE, says: 'its triggers are not a list' }];
 
   const found: CardProblem[] = [];
@@ -434,7 +439,7 @@ function triggersOf(id: CardId, triggers: unknown, card: Partial<Card>): CardPro
     }
     if (trigger.does === undefined) found.push({ card: id, is: MISSING_KEY, says: 'a trigger says no `does`' });
     else {
-      found.push(...spellOf(id, trigger.does, card, TRIGGER_KIND));
+      found.push(...spellOf(id, trigger.does, card, rules, TRIGGER_KIND));
       // Its first choice is what it listens for, and every effect names a choice
       // by its number: a trigger with none would hand its effect a square that
       // does not exist. Nothing a trigger may do asks for no choice.
@@ -486,7 +491,7 @@ function coverageOf(id: CardId, coverage: unknown, rules: CardRules): CardProble
 }
 
 /** The choices a spell asks for, then the effects it applies, in order. */
-function spellOf(id: CardId, spell: unknown, card: Partial<Card>, kind: SpellKind = SPELL_KIND): CardProblem[] {
+function spellOf(id: CardId, spell: unknown, card: Partial<Card>, rules: CardRules, kind: SpellKind = SPELL_KIND): CardProblem[] {
   if (!isObject(spell)) return [{ card: id, is: WRONG_TYPE, says: 'its spell is not an object' }];
 
   const found = keysOf(id, spell, SPELL_KEYS);
@@ -500,7 +505,7 @@ function spellOf(id: CardId, spell: unknown, card: Partial<Card>, kind: SpellKin
   if (spell.effects === undefined) found.push({ card: id, is: MISSING_KEY, says: 'its spell has no effects' });
   else if (effects === undefined) found.push({ card: id, is: WRONG_TYPE, says: 'its effects are not a list' });
   else if (effects.length === 0) found.push({ card: id, is: DOES_NOTHING, says: 'its spell does nothing' });
-  else for (const effect of effects) found.push(...effectOf(id, effect, choices ?? [], card, kind));
+  else for (const effect of effects) found.push(...effectOf(id, effect, choices ?? [], card, rules, kind));
 
   // One action, one direction. A card that puts a shooter down **and** turns
   // another would need two, and the action carries one: no card does it, none
@@ -522,6 +527,76 @@ function putsAShooterDown(card: Partial<Card>): boolean {
   const shape = card.unit?.coverage?.shape;
   return shape !== undefined && SHAPES.some((known) => known === shape) && needsFacing(shape);
 }
+
+/**
+ * **What an effect touches around the square it was handed** (3.11).
+ *
+ * A zone carries a choice's own words, so they are read the same way — but it
+ * carries **no `from`** *(where it spreads from is the effect's own choice)* and
+ * **no `sight`** *(an effect does not travel to its square)*, and the key map
+ * above is what refuses those.
+ */
+function zoneOf(id: CardId, zone: unknown, rules: CardRules): CardProblem[] {
+  if (!isObject(zone)) return [{ card: id, is: WRONG_TYPE, says: 'its zone is not an object' }];
+
+  const found = keysOf(id, zone, ZONE_KEYS);
+  // The filtering words are a choice's, and a choice is read by `choiceOf` — but
+  // it reads `from` and `sight` too, which a zone must not carry. So the three
+  // words a zone shares are read here, on their own.
+  if (zone.what === undefined) found.push({ card: id, is: MISSING_KEY, says: 'its zone says no `what`' });
+  else if (!WHATS.some((known) => known === zone.what)) {
+    found.push({ card: id, is: UNKNOWN_WORD, says: `no such thing for a zone to aim at: ${String(zone.what)}` });
+  }
+  if (zone.whose !== undefined && !WHOSES.some((known) => known === zone.whose)) {
+    found.push({ card: id, is: UNKNOWN_WORD, says: `no such camp for a zone to aim at: ${String(zone.whose)}` });
+  }
+  if (zone.role !== undefined && !ROLES.some((known) => known === zone.role)) {
+    found.push({ card: id, is: UNKNOWN_WORD, says: `no such role for a zone: ${String(zone.role)}` });
+  }
+  if (Array.isArray(zone.must)) {
+    for (const one of zone.must) {
+      if (!MUSTS.some((known) => known === one)) {
+        found.push({ card: id, is: UNKNOWN_WORD, says: `no such condition for a zone: ${String(one)}` });
+      }
+    }
+  } else if (zone.must !== undefined) {
+    found.push({ card: id, is: WRONG_TYPE, says: "a zone's `must` is a list" });
+  }
+
+  // A zone spreads from a square, so it needs a shape and a distance. And
+  // **only the shapes that read no facing**: a card never prints a direction
+  // (3.6), so a ray or a cone would have none to spread along. `nothing`
+  // reaches nothing, and a zone of one square is written by having no zone.
+  if (zone.shape === undefined) found.push({ card: id, is: MISSING_KEY, says: 'its zone says no shape' });
+  else if (!SHAPES.some((known) => known === zone.shape)) {
+    found.push({ card: id, is: UNKNOWN_WORD, says: `no such shape for a zone: ${String(zone.shape)}` });
+  } else if (zone.shape === NOTHING) {
+    found.push({ card: id, is: REACHES_NOTHING, says: 'its zone reaches nothing: a single square is written with no zone' });
+  } else if (needsFacing(zone.shape as Shape)) {
+    found.push({ card: id, is: WRONG_TYPE, says: `a zone cannot be a ${String(zone.shape)}: it would need a direction, and a card prints none` });
+  }
+  if (!Number.isInteger(zone.range) || (zone.range as number) < ONE_SQUARE_OUT) {
+    found.push({ card: id, is: RANGE_TOO_FAR, says: `its zone spreads ${String(zone.range)} squares: expected a whole number, one or more` });
+  } else if (rules.maxRange !== undefined && (zone.range as number) > rules.maxRange) {
+    // **The same cap as a printed range** (settled 2026-10-12): a zone's reach
+    // is the same kind of number, and a cap that bounded a shooter's range while
+    // letting a zone spread twenty squares would not mean anything. Measured
+    // before it was written: with `maxRange: 4`, a zone of 20 went through.
+    found.push({
+      card: id,
+      is: RANGE_TOO_FAR,
+      says: `its zone spreads ${String(zone.range)} squares, more than the ${rules.maxRange} the rules allow`,
+    });
+  }
+
+  return found;
+}
+
+/** The least a zone may spread: one square out, which is the square and its neighbours. */
+const ONE_SQUARE_OUT = 1;
+
+/** The least a card may give: one token. */
+const ONE_TOKEN = 1;
 
 /** One choice the player makes: what it aims at, and the conditions it sets. */
 function choiceOf(id: CardId, choice: unknown, at: number, kind: SpellKind): CardProblem[] {
@@ -590,7 +665,14 @@ function choiceOf(id: CardId, choice: unknown, at: number, kind: SpellKind): Car
  * validator at all, and that is the exact fault of SabberStone's own switch
  * (study of 2026-09-28).
  */
-function effectOf(id: CardId, effect: unknown, choices: readonly unknown[], card: Partial<Card>, kind: SpellKind): CardProblem[] {
+function effectOf(
+  id: CardId,
+  effect: unknown,
+  choices: readonly unknown[],
+  card: Partial<Card>,
+  rules: CardRules,
+  kind: SpellKind,
+): CardProblem[] {
   if (!isObject(effect)) return [{ card: id, is: WRONG_TYPE, says: 'an effect is not an object' }];
   if (effect.does === undefined) return [{ card: id, is: MISSING_KEY, says: 'an effect says no `does`' }];
   if (!DOES.some((known) => known === effect.does)) {
@@ -599,6 +681,19 @@ function effectOf(id: CardId, effect: unknown, choices: readonly unknown[], card
 
   const does = effect.does as (typeof DOES)[number];
   const found: CardProblem[] = [];
+  // **What a zone says, judged once for every effect that may carry one** — and
+  // the key maps above are what refuses a zone on an effect that may not (3.11).
+  if (effect.zone !== undefined) found.push(...zoneOf(id, effect.zone, rules));
+  /**
+   * **When an effect carries a zone, it is the ZONE that says what is touched**
+   * — the choice is only the centre, and may be anything (3.11).
+   *
+   * The Druid's Bark is clicked on a **square** and armours the **units** of the
+   * zone; his Grove is clicked on a **minion** and lays ground on the empty
+   * **squares** around it. Reading the choice in either case would refuse two
+   * perfectly good cards — which is what it did, and a test caught it.
+   */
+  const zone = isObject(effect.zone) ? effect.zone : undefined;
   /**
    * A square this effect puts something on has to be **asked for empty**.
    *
@@ -608,7 +703,9 @@ function effectOf(id: CardId, effect: unknown, choices: readonly unknown[], card
    * the validator accepted (review 3.5, second pass).
    */
   const mustBeEmpty = (at: unknown, key: string): void => {
-    const choice = choices[at as number];
+    // With a zone, it is the zone that has to ask for it: the choice is only the
+    // centre, and the effect never touches it on its own (3.11).
+    const choice = zone ?? choices[at as number];
     if (!isObject(choice)) return; // already said: there is no such choice
     const must = Array.isArray(choice.must) ? choice.must : [];
     if (!must.includes(EMPTY)) {
@@ -622,7 +719,9 @@ function effectOf(id: CardId, effect: unknown, choices: readonly unknown[], card
    * the screen lights up only what there is to raze.
    */
   const mustCarryGround = (at: unknown, key: string): void => {
-    const choice = choices[at as number];
+    // With a zone, it is the zone that has to ask for it: the choice is only the
+    // centre, and the effect never touches it on its own (3.11).
+    const choice = zone ?? choices[at as number];
     if (!isObject(choice)) return;
     const must = Array.isArray(choice.must) ? choice.must : [];
     if (!must.includes(HAS_GROUND)) {
@@ -640,6 +739,10 @@ function effectOf(id: CardId, effect: unknown, choices: readonly unknown[], card
    * whoever walked into the shelter, which is the one thing a shelter is for.
    */
   const mustShelterNobody = (at: unknown, key: string): void => {
+    // **No zone here, and that is not an omission**: `lay` is the only effect
+    // that asks for this, and `lay` carries no zone (3.11) — a second object on
+    // a square would replace the first in silence, so laying nine at once is not
+    // a card anybody wants. Reading a zone here would be dead code.
     const choice = choices[at as number];
     if (!isObject(choice)) return;
     const must = Array.isArray(choice.must) ? choice.must : [];
@@ -654,6 +757,12 @@ function effectOf(id: CardId, effect: unknown, choices: readonly unknown[], card
 
   /** A choice named by its number has to be there, and to aim at the right thing. */
   const aims = (at: unknown, what: typeof SQUARE | typeof UNIT, key: string): void => {
+    // ⚠️ **These two are read whatever happens, zone or no zone.** An effect
+    // names a choice by its number, and the engine then reads that number — so a
+    // number that is not one, or that names no choice, **breaks the match**:
+    // `armor` with `to: 7` and one choice threw `not a square: undefined` while
+    // the validator said the card was fine (review 3.11, first blocker). The
+    // zone says *what is touched*; it never says *which choice*.
     if (!Number.isInteger(at)) {
       found.push({ card: id, is: WRONG_TYPE, says: `its \`${key}\` is the number of a choice` });
       return;
@@ -661,6 +770,19 @@ function effectOf(id: CardId, effect: unknown, choices: readonly unknown[], card
     const choice = choices[at as number];
     if (choice === undefined) {
       found.push({ card: id, is: NO_SUCH_CHOICE, says: `it names choice ${String(at)}, and there is none` });
+      return;
+    }
+    // Only now does the zone answer, and only about **what** is touched —
+    // `zoneOf` has already said whether its own `what` is a word at all, so an
+    // unknown one is not named twice.
+    if (zone !== undefined) {
+      if (WHATS.some((known) => known === zone.what) && zone.what !== what) {
+        found.push({
+          card: id,
+          is: WRONG_KIND_OF_CHOICE,
+          says: `its zone touches ${String(zone.what)}s, and its \`${key}\` needs ${what === UNIT ? 'units' : 'squares'}`,
+        });
+      }
       return;
     }
     // A choice whose `what` is not a word at all has already been reported as
@@ -711,6 +833,16 @@ function effectOf(id: CardId, effect: unknown, choices: readonly unknown[], card
       aims(effect.where, SQUARE, 'where');
       mustCarryGround(effect.where, 'where');
       found.push(...keysOf(id, effect, RAZE_KEYS));
+      return found;
+    case ARMOR:
+      aims(effect.to, UNIT, 'to');
+      found.push(...keysOf(id, effect, ARMOR_KEYS));
+      // A token of nothing is not a price to tune, it is a card that does
+      // nothing — and a negative one would take armour away, which is a blow's
+      // business (PRD 6.2).
+      if (!Number.isInteger(effect.count) || (effect.count as number) < ONE_TOKEN) {
+        found.push({ card: id, is: GIVES_NOTHING, says: `it gives ${String(effect.count)} tokens of armour` });
+      }
       return found;
     case KILL:
       aims(effect.what, UNIT, 'what');

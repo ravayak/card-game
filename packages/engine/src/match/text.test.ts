@@ -232,6 +232,8 @@ describe('events, written out', () => {
       }),
       event({ type: 'activationGiven', side: 'lower', id: 'archer', left: 3 }),
       event({ type: 'faced', side: 'lower', id: 'archer', facing: 'e' }),
+      event({ type: 'armorGiven', side: 'lower', id: 'guard', square: squareFromName('c4'), now: 1 }),
+      event({ type: 'armorGiven', side: 'lower', id: 'guard', square: squareFromName('c4'), now: 2 }),
       event({ type: 'powerUsed', side: 'lower', id: 'herald' }),
       event({ type: 'triggered', side: 'lower', when: 'killed', square: squareFromName('b3'), at: squareFromName('b2') }),
       event({
@@ -272,6 +274,8 @@ describe('events, written out', () => {
       'lower exchanges king on d4 with guard on c4',
       'lower offers archer an activation — 3 left',
       'lower turns archer to face e',
+      'guard on c4 is given armor — 1 token now',
+      'guard on c4 is given armor — 2 tokens now',
       'lower sets off the power of herald',
       "lower's piece on b2 hears killed on b3",
       "lower's piece on b2 heard killed on b3 — and there is no square to pick",

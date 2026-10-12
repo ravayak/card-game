@@ -8,8 +8,8 @@
  * choice is 0. That is how "kill what you picked" and "put it down next to the
  * unit you picked first" are said without a word of their own.
  */
-import { type ItemKind, type MovementBlock } from '../board';
-import { type Target } from './target';
+import { type ItemKind, type MovementBlock, type Shape } from '../board';
+import { type Must, type Role, type Target, type What, type Whose } from './target';
 
 /** Put down the unit the card prints, on the chosen square — inert this turn (PRD 7.1). */
 export const SUMMON = 'summon';
@@ -38,6 +38,19 @@ export const LAY = 'lay';
  * the card's business (ADR-05).
  */
 export const RAZE = 'raze';
+/**
+ * **Give the chosen unit a token of armour** — the Priest's Anointing, the
+ * Druid's Bark (3.11).
+ *
+ * A token is written **on the board**, exactly where a blow comes to take it
+ * back: armour counts blows absorbed, never damage, and taking one does not
+ * give anything back (PRD 6.2). So there is no modifier here and nothing
+ * expires — a token lasts until somebody strikes.
+ *
+ * `count` is printed on the card: one for both cards named above, and nothing
+ * forbids a card from giving two.
+ */
+export const ARMOR = 'armor';
 /** Take the chosen unit off the board. */
 export const KILL = 'kill';
 /** Move the hero onto a chosen square without walking the way there. */
@@ -73,6 +86,7 @@ export const DOES = [
   GROUND,
   RAZE,
   LAY,
+  ARMOR,
   KILL,
   TELEPORT,
   PUSH,
@@ -87,11 +101,50 @@ export type Does = (typeof DOES)[number];
 /** The hero of the side playing the card — the only unit an effect may name without a choice. */
 export const OWN_HERO = 'hero';
 
+/**
+ * **What an effect touches around the square it was handed** — the *zone* of
+ * story 3.11. The Druid's Bark gives a token to a whole three-by-three square;
+ * his Grove turns every free neighbour of a minion into a wood.
+ *
+ * **The zone is on the EFFECT, not on the choice**, because the player clicks
+ * **one** square and that is what the screen lights up. A choice that yielded
+ * several squares would break the one thing everything else rests on — one
+ * choice, one square, and an effect naming a choice by its number.
+ *
+ * **It carries its own words, and they are a choice's words.** The first
+ * version of story 3.11 said the choice's conditions would filter the zone, and
+ * that was wrong: Bark's choice is a *square*, so it carries no `whose`, and the
+ * zone would have armoured the enemy. The Grove's choice is a *minion* while its
+ * zone wants **empty** squares. **The two never speak of the same thing**: a
+ * choice says what may be clicked, a zone says what the effect reaches.
+ *
+ * **Where it spreads from is implicit** — the square of the choice the effect
+ * names — so it writes no `from`. And it carries no `sight`: an effect does not
+ * travel to its square, it touches it. **Pure geometry**, stopping at no
+ * obstacle; a card that wants a clear line says so on its **choice**.
+ */
+export type Zone = {
+  /** A square of the zone, or whoever stands on it. */
+  readonly what: What;
+  /**
+   * How it spreads — **`cross` or `star` only**. The other shapes read a
+   * facing, and a card never prints one (3.6); the validator refuses them.
+   */
+  readonly shape: Shape;
+  /** How far, in hero steps. The square of the choice is always in the zone. */
+  readonly range: number;
+  readonly whose?: Whose;
+  readonly role?: Role;
+  readonly must?: readonly Must[];
+};
+
 export type Effect =
-  | { readonly does: typeof SUMMON; readonly where: number }
-  | { readonly does: typeof GROUND; readonly where: number; readonly ground: Ground }
-  | { readonly does: typeof RAZE; readonly where: number }
+  | { readonly does: typeof SUMMON; readonly where: number; readonly zone?: Zone }
+  | { readonly does: typeof GROUND; readonly where: number; readonly ground: Ground; readonly zone?: Zone }
+  | { readonly does: typeof RAZE; readonly where: number; readonly zone?: Zone }
   | { readonly does: typeof LAY; readonly where: number; readonly item: ItemKind }
+  /** `to` is the number of a choice; `count` is printed on the card (3.11). */
+  | { readonly does: typeof ARMOR; readonly to: number; readonly count: number; readonly zone?: Zone }
   | { readonly does: typeof KILL; readonly what: number }
   /** Only the hero teleports today — the two cards that do it are his (Clignotement, Retraite). */
   | { readonly does: typeof TELEPORT; readonly who: typeof OWN_HERO; readonly to: number }
