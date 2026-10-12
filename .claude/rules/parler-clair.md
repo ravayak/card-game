@@ -48,6 +48,7 @@ Si un mot ne se comprend que **de l'intérieur** du code ou du métier, il est i
 | **en réveiller un autre** *(2026-10-10)* | **en déclencher une autre**. Rien ne dort sur un plateau |
 | **laisser respirer** *(2026-10-10 — « laisse respirer les suites longues »)* | **permettre des enchaînements plus longs**. Un réglage ne respire pas |
 | **dans un seul coup, combien de fois de suite…** *(2026-10-10)* | une question se pose **dans l'ordre où on la lit** : *« Combien de réactions peuvent s'enchaîner, au maximum, après un même coup ? »*. Empiler trois compléments avant le verbe rend la question illisible |
+| **une carte qui rase** *(2026-10-11)* | **une carte qui détruit un terrain.** « Raser » sans son complément veut dire *se raser* : une carte qui rase ne rase rien. Le verbe demande son objet — on rase **un terrain**, ou mieux, on le **détruit**. ⚠️ `raze` reste le mot du **code** et *« raser un terrain »* celui du glossaire *(voir [`language.md`](./language.md))* ; c'est la forme courte, sans objet, qui est interdite |
 | **cuire** *(traduction mot à mot de l'anglais « bake », 2026-09-28)* | demander à Blender de **calculer le résultat une fois pour toutes et de l'enregistrer** — dans une image pour un matériau, image par image pour une animation. Le mot anglais *Bake* ne s'écrit que comme nom du menu Blender |
 
 La liste s'allonge : **dès que l'utilisateur demande « c'est quoi ça ? », le mot vient ici avec sa traduction.**

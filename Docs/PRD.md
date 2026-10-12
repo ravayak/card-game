@@ -184,7 +184,7 @@ Conséquence immédiate : les **forteresses** posées à l'installation sont vue
 
 **ACTÉ le 2026-10-09 — on ne pose aucun objet de case dans une forteresse.** Un piège y tuerait celui qui vient s'y abriter, ce qui est tout ce qu'un abri sert à faire. Toute carte qui pose un objet doit donc demander une case qui **n'abrite personne**, et le validateur de cartes le refuse sinon.
 
-**Mais la CASE reste visable** : une carte qui rase nomme une case, pas une unité — sinon rien ne pourrait jamais répondre à une forteresse.
+**Mais la CASE reste visable** : une carte qui détruit un terrain nomme une case, pas une unité — sinon rien ne pourrait jamais répondre à une forteresse.
 
 ⚠️ **Un sort « traversant » est à venir** *(noté le 2026-10-09)*, qui passera à travers les obstacles et **ignorera cet abri**. Il n'a pas encore de mot, et aucune carte ne l'écrit.
 
@@ -218,7 +218,7 @@ Les deux camps les voient avant de déployer — c'est la conséquence directe d
 
 **L'effet est un seul, et il n'appartient à personne.** Chaque classe l'habille à sa façon : le Mage rouge brûle, le Druide noir fait pourrir.
 
-**ACTÉ le 2026-10-09 — raser un Mur de force révèle ce qu'il cachait, et tout de suite.** Le mur **recouvre** le terrain, il ne le détruit pas *(acté le 2026-09-27)* : posé sur une colline puis rasé, la colline est de nouveau là — **au moment où on rase**, pas au balayage. Sans ça, une carte à deux cristaux effacerait pour de bon un élément permanent du plateau, en deux coups : la poser sur une forêt, puis la raser.
+**ACTÉ le 2026-10-09 — raser un Mur de force révèle ce qu'il cachait, et tout de suite.** Le mur **recouvre** le terrain, il ne le détruit pas *(acté le 2026-09-27)* : posé sur une colline puis rasé, la colline est de nouveau là — **au moment où le mur est détruit**, pas au balayage. Sans ça, une carte à deux cristaux effacerait pour de bon un élément permanent du plateau, en deux coups : la poser sur une forêt, puis la raser.
 
 *(Cette ligne disait l'inverse quand elle a été écrite le 2026-10-08 — « ne laisse rien derrière lui » — et elle contredisait le moteur. Corrigée à la relecture de la story 3.9.)*
 
