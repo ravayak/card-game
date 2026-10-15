@@ -32,4 +32,4 @@ Après le MVP : les comptes et la sauvegarde (Supabase), puis le réseau (Colyse
 
 Autres documents ici : [étude lichess](etude-lichess.md).
 
-Références : [PRD](../Docs/PRD.md) · [architecture](../Docs/architecture.md) · [cartes communes](../Docs/cartes-communes.md) · [classes](../Docs/classes.md)
+Références : [PRD](../Docs/PRD.md) · [architecture](../Docs/architecture.md) · [cartes communes](../Docs/cartes-communes.md) · [classes](../Docs/classes/README.md)

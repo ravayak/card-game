@@ -2,7 +2,16 @@
 
 ## Statut : ⏳ **À VALIDER**
 
-*Écrite le 2026-10-08, pendant la discussion de la story 3.9. Rien n'est codé. **Six décisions t'appartiennent** — une par classe.*
+*Écrite le 2026-10-08, pendant la discussion de la story 3.9. **Reprise le 2026-10-15**, quand l'utilisateur a séparé le **trait** du **pouvoir** et nommé les six pouvoirs. Rien n'est codé.*
+
+> ## ⚠️ Le trait n'est pas le pouvoir
+>
+> | | **Le trait** | **Le pouvoir** |
+> |---|---|---|
+> | Ce que c'est | un **pouvoir spécial** — il change une règle du jeu pour ce héros-là | ce qu'on joue **quand on sélectionne le héros et qu'on le fait attaquer** |
+> | Ce qu'il coûte | **rien** | **une activation**, comme un pas |
+>
+> **Cette story ne livre que les pouvoirs.** Les traits existent déjà sur le papier *(deux sur six sont codés)* et ne bougent pas. Le détail de chaque classe est dans [`Docs/classes/`](../Docs/classes/README.md), un fichier par classe depuis le 2026-10-15.
 
 ## En une phrase
 
@@ -43,32 +52,31 @@ const reach = unit.hero === true ? neighbors(action.from) : controlOf(unit, boar
 
 Deux façons de lever la contradiction, et **elles ne se valent pas du tout.**
 
-### Pourquoi « le héros frappe où il tient » serait un désastre
+### ✅ Ce que l'utilisateur a tranché le 2026-10-15 : **un héros tient exactement ce que son pouvoir atteint**
 
-C'est la solution qui vient d'abord à l'esprit : retirer la ligne qui écrase sa portée, et laisser `contrôler = frapper` comme pour n'importe quelle pièce.
+**Comme un roi aux échecs.** Les cases que son pouvoir peut frapper sont celles où le héros d'en face ne peut pas mettre les pieds. Ni plus, ni moins.
 
-**Elle tue le duel des héros.** Contrôler une case veut dire une seule chose : *le héros d'en face ne peut pas y mettre les pieds* — c'est écrit en tête de `board/control.ts`, et c'est la seule chose qui mate. Donc si un héros Guerrier tient ses huit voisines :
-
-- le héros d'en face **ne peut jamais devenir son voisin** ;
-- donc il ne peut jamais le frapper ;
-- donc `heroDied` — *« frappé par l'autre héros »*, une des cinq fins de partie — **devient impossible**.
-
-Et ça s'étend : deux héros ne pourraient plus jamais se tenir côte à côte, quelle que soit leur classe.
-
-### Ce que je propose : un héros ne tient jamais rien, et frappe ce que sa classe lui donne
-
-| | Aujourd'hui | Après |
+| | Avant | Après |
 |---|---|---|
-| un héros **sans** forme écrite | tient **rien** · frappe ses voisines | tient **rien** · frappe ce que sa classe donne |
-| un héros **avec** une forme écrite | tient sa forme · frappe ses voisines | tient **rien** · frappe ce que sa classe donne |
+| un héros **sans** forme écrite | tient **rien** · frappe ses voisines | tient et frappe **ce que sa classe donne** |
+| un héros **avec** une forme écrite dans la notation | tient sa forme · frappe ses voisines | **sa classe gagne** ; la forme écrite est un héritage qu'on ignore |
 
-**« Un héros ne tient aucune case » n'est pas une invention : c'est déjà la règle de fait.** Un héros sans forme — tous ceux des parties jouées jusqu'ici — ne tient rien. Le défaut est l'autre cas, celui où une forme écrite se met à peser sur le plateau.
+> ⛔ **La première version de cette story proposait l'inverse** — *« un héros ne tient jamais rien »* — et s'appuyait sur le PRD §5, acté le 2026-09-19 : *« il ne porte pas de portée et ne contrôle rien, deux héros peuvent se tenir côte à côte »*.
+>
+> **Cette ligne a été prise quand un héros n'avait aucun pouvoir** et ne frappait que ses voisines. Lui donner ses huit cases aurait alors rendu impossible qu'un héros en tue un autre — donc aurait supprimé une des cinq fins de partie. **Ce n'est plus vrai** : chaque classe frappe désormais à distance, donc deux héros s'atteignent sans jamais se toucher.
+>
+> *(Et j'avais présenté cette lecture comme non négociable. C'était faux : c'était une décision de jeu, elle appartient à l'utilisateur, et elle a changé.)*
 
-Ce que ça achète :
+**Trois conséquences, et elles portent le reste de la story :**
 
-- **le chapitre du mat ne bouge pas d'une ligne.** Le contrôle reste l'affaire des minions, et c'est ce que le PRD §4 décrit de bout en bout ;
-- **le duel des héros survit** : deux héros peuvent se tenir côte à côte, et celui qui a le trait frappe ;
-- **la portée du héros devient un vrai choix de classe**, lisible, et bornée par ce qu'on lui écrit.
+1. **Deux héros ne se collent plus** — sauf le **Guerrier**, qui charge. Sa charge, inutile jusqu'ici, devient sa raison d'être.
+2. **Le Prêtre et le Druide ne tuent personne**, donc ils n'achèvent aucun héros : ils gagnent par le mat. ✅ Et ils peuvent **viser un héros** avec leur pouvoir *(tranché le 2026-10-15)* — un héros endormi ou immobilisé **et** en échec meurt à la fin de son tour.
+3. **La portée d'un pouvoir est devenue un chiffre d'équilibrage**, parce qu'elle dit deux choses à la fois : jusqu'où il frappe, et combien de cases il ferme.
+
+> ✅ **Et la géométrie équilibre toute seule, sans règle à écrire** *(mesuré le 2026-10-15)*. **Une étoile est symétrique** : si B est sur un des huit rayons de A, alors A est sur un des huit rayons de B. Donc **aucun héros à étoile ne peut en frapper un autre sans se mettre à sa portée** — c'est un duel, et c'est le risque que l'utilisateur voulait : *« je veux que chaque héros puisse se tuer en prenant le risque de jouer sa pièce »*.
+>
+> **Le Chasseur casse la symétrie** — son rayon de 4 dépasse l'étoile de 2 d'un Mage, donc il tire sans être atteint. **Son contrepoids** : il ne tient que 4 cases, les moins du jeu, et on vient se coller à lui par les sept autres directions.
+
 
 ## Ce qu'on construit
 
@@ -78,18 +86,26 @@ Ce que ça achète :
 
 Donc une classe dit **ce que son héros atteint** — une forme, une portée, et s'il faut une orientation. Le reste du moteur ne change pas : frapper coûte une activation, personne ne bouge en tuant, l'armure encaisse, et un minion ne peut toujours pas frapper un héros.
 
-### 2. Les six pouvoirs — **à trancher, un par classe**
+### 2. Les six pouvoirs — **leur nature est donnée, leur forme reste à trancher**
 
-Ce que je propose, et la raison. **Chaque ligne est à arbitrer.**
+**Ce que fait chaque pouvoir est tranché** *(par l'utilisateur, le 2026-10-15)*. Ce qui reste, c'est **la géométrie** : quelles cases, et jusqu'où.
 
-| Classe | Son identité | Ce que je propose | Pourquoi |
-|---|---|---|---|
-| **Guerrier** | *tenir* | **ses 8 voisines** — `star:1` | C'est ce que fait un héros aujourd'hui. Le Guerrier garde la règle actuelle, et c'est lui qui tient le corps à corps |
-| **Chasseur** | *tuer de loin ce qui s'approche* | **un rayon droit de 2, orientable** — `ray:2`, et il peut le tourner | Son identité est la distance. **2 et non 4** : un héros qui frappe à 4 cases tue un minion qui s'avance sans jamais s'exposer, et la partie se fige. Tourner coûte une activation, comme pour un tireur |
-| **Mage** | *changer les pièces de place* | **ses 4 voisines en croix** — `cross:1` | Un sort de base, plus court que l'épée du Guerrier : il n'est pas là pour frapper, il est là pour déplacer. Les diagonales lui manquent, et ça se sent |
-| **Voleur** | *contourner* | **ses 4 diagonales** | Le complément exact du Mage, et ça dit « il ne vient jamais en face ». Il frappe où personne ne l'attend |
-| **Prêtre** | *ramener* | **il ne tue pas : il endort — un `mez`** — à `star:2`, **16 cases** | *« on va mez un adversaire avec le prêtre, mais de loin, 16 cases au lieu de 8 »* **(tranché le 2026-10-08)**. Endormir est le plus fort des deux, donc c'est lui qui a la portée la plus courte |
-| **Druide** | *faire pousser* | **il ne tue pas : il immobilise — un `snare`** — à `star:3`, **24 cases** | *« pour le druide il lui faut une distance encore plus lointaine que le prêtre, car l'effet est moins fort »* **(tranché le 2026-10-08)**. Faire pousser, c'est retenir : des racines immobilisent, elles n'endorment pas |
+| Classe | Son pouvoir | Ce qu'il atteint — **donc ce qu'il tient** |
+|---|---|---|
+| **Guerrier** | il **balaie** : un coup sur **deux** de ses 8 voisines, qu'il choisit. Un coup ordinaire, donc **l'armure encaisse** — une pièce sans armure meurt, une pièce avec armure perd un jeton | **8** |
+| **Chasseur** | il **tire à l'arc** — un rayon droit qu'il **oriente**, et tourner coûte une activation | **4** |
+| **Mage** | il **lance un projectile magique** — une étoile, et **il n'a rien à viser** | **16** |
+| **Prêtre** | il **endort** — un `mez` : la pièce ne marche plus, ne frappe plus, **et ne tient plus rien** | **8** |
+| **Druide** | il **immobilise** — un `root` : la pièce ne marche plus, **mais tient toujours ses cases** | **16** |
+| **Voleur** | il **empoisonne** **une** créature : elle meurt **à son prochain tour**, et **le poison perce l'armure** | ⏳ portée à trancher |
+
+**Tous tranchés par l'utilisateur, les 2026-10-08 et 2026-10-15.** Ne reste que la portée du Voleur.
+
+> ⚠️ **L'ordre du Prêtre et du Druide est une règle.** Endormir est **plus fort** qu'immobiliser — l'un ferme les cases de la pièce, l'autre les lui laisse —, donc le Prêtre a la **plus courte** portée. Les deux chiffres ont bougé le 2026-10-15, le jour où la portée est devenue aussi ce que le héros tient : le Druide de 24 à 16, le Prêtre de 16 à 8.
+
+> **Ce qui sépare le Mage du Chasseur, puisque les deux frappent loin** : **le Chasseur doit viser** — son rayon ne couvre qu'une direction, et tourner coûte une activation. **Le Mage, non** : son étoile part dans les huit, et il n'a rien à régler. Donc le Chasseur porte **plus loin** *(4 contre 2)* et le Mage **plus large** *(16 cases contre 4)*.
+>
+> *(La version du 2026-10-08 donnait `cross:1` au Mage — quatre voisines, « plus court que l'épée du Guerrier ». Elle est tombée le 2026-10-15 : un projectile qui vole moins loin qu'une épée ne se défend pas.)*
 
 **Immobiliser n'est pas endormir, et c'est le contrôle qui les sépare** *(écrit au glossaire le 2026-10-08)* :
 
@@ -139,10 +155,28 @@ Le français dit « snare » pour l'effet ; l'anglais du code ne peut pas, puisq
 
 **Et « 1 tour » se lit comme pour les Chaînes de givre** : une **prise de main**, ton tour et celui d'en face *(ACTÉ le 2026-09-26 : « 2 tours » en vaut deux)*.
 
+### 2 quater. ⛔ La charge du Guerrier ne sert aujourd'hui qu'à mourir
+
+*(Trouvé le 2026-10-15, en lisant le moteur pour répondre à une question de l'utilisateur.)*
+
+Son trait dit : *« seul héros qui peut terminer son pas sur une case contrôlée »*, et le crochet ajoute, en toutes lettres, *« he is still in check there »*. Or il y a **une activation par tour**. Donc :
+
+```
+il charge  ->  son tour s'arrête  ->  il est en échec  ->  HERO_DIED
+```
+
+`end-of-turn.ts:49` est sans appel — en échec à la fin de **son propre** tour, le héros meurt, sans condition. Il ne peut pas charger **et** frapper, donc **il n'existe aucun chemin où la charge serve à quelque chose**, sauf si l'adversaire perd son contrôle entre-temps.
+
+⏳ **À trancher, et deux pistes :** qu'il **survive un tour** sur une case contrôlée, ou que **charger et frapper tiennent dans une seule activation**. ⚠️ La première touche la sanction de fin de tour, qui est le cœur du mat.
+
 **Deux questions transversales qui restent :**
 
-1. **Le Chasseur doit-il orienter son arc ?** Un rayon demande une direction. S'il l'oriente, il a une action de plus à jouer *(`face`, qui existe)* ; s'il ne l'oriente pas, il faut lui donner une forme sans direction — une croix, une étoile — et il perd ce qui le distingue.
-2. **Le Druide et le Prêtre paralysent-ils un héros ?** Un héros paralysé ne peut pas fuir, donc il meurt à la fin de son tour s'il est en échec : **ce serait une carte de mat en un coup**. Je recommande **non** — comme `heroIsNotATarget` ferme déjà le coup d'un minion sur un héros.
+1. ✅ **Le Chasseur oriente son arc** *(tranché le 2026-10-15)*. Tourner coûte une activation, comme pour un tireur ordinaire — l'action `face` existe déjà.
+2. ✅ **Oui, un pouvoir peut viser un héros — les six** *(tranché le 2026-10-15)*. Un héros endormi ou immobilisé **et** en échec meurt à la fin de son tour, donc le Prêtre et le Druide ont une voie vers la victoire comme les quatre autres. **Chaque héros peut tuer l'autre en prenant le risque de jouer sa pièce**, et c'est voulu.
+
+   **J'avais recommandé non**, en craignant un mat en un coup gratuit. **La mesure m'a donné tort** : une étoile est **symétrique** — si B est sur un des huit rayons de A, A est sur un des huit rayons de B. Donc le Prêtre doit se mettre **à portée** du héros qu'il endort, et celui-ci le tient en retour. Le risque est dans la géométrie, il n'y a rien à écrire.
+
+   ⚠️ **Le seul vrai déséquilibre restant** : le **Guerrier**, dont la portée est 1 et que personne ne laisse approcher. Sa seule entrée est la **charge** — et la charge le tue *(§2 quater)*. Elle doit donc être réparée, et ce n'est plus facultatif.
 
 ### 3. Le PRD change, et c'est une ligne ACTÉE
 
@@ -153,6 +187,22 @@ Le français dit « snare » pour l'effet ; l'anglais du code ne peut pas, puisq
 La seconde phrase reste vraie et devient même plus vraie : le héros aussi frappe à sa portée. C'est la première qui se réécrit — **adjacente** devient **à sa portée**, et la portée vient de sa classe, puisqu'un héros n'a pas de carte.
 
 **Et il faut écrire noir sur blanc qu'un héros ne tient aucune case**, ce que le PRD ne dit nulle part — c'est ce silence qui a laissé le moteur en décider tout seul.
+
+## ⛔ Ce que les traits ont ouvert, et qui est parti en 3.17
+
+En reprenant les six classes le 2026-10-15, l'utilisateur a aussi **réécrit deux traits** et précisé les quatre autres. Trois d'entre eux demandent une mécanique qui n'existe pas, **dont une qui touche le calcul du mat** :
+
+| Ce qu'il faut | D'où ça vient |
+|---|---|
+| les **cases de fuite** ne sont plus les huit voisines | le Mage **se téléporte de 2** — et `escapesOf` le déclarerait mat alors qu'il peut partir |
+| un changement qui **tue** à sa date | le Voleur **empoisonne** |
+| **changer le camp** d'une pièce | le Prêtre **convertit** |
+
+✅ **La coupe a été validée le 2026-10-15** : tout ça part dans la story **[3.17 — les six traits de classe](./STORY-3.17-les-six-traits-de-classe.md)**, et **celle-ci ne garde que les pouvoirs**.
+
+**Pourquoi la coupe tient** : la 3.13 répare un défaut mesuré, et **elle ne touche ni le mat ni le camp d'une pièce**. La 3.17, elle, ouvre `escapesOf`, qui est le code le plus sensible du projet. Les mélanger aurait fait dépendre une réparation sûre d'un chantier qui ne l'est pas.
+
+⚠️ **Et une carte attend ailleurs** : le **Double** du Mage *(`Docs/classes/mage.md`)*, qui remplace le Clignotement. Il demande qu'une pièce **mente sur ce qu'elle est**, donc une position vue d'un camp — c'est la story **[3.14](./STORY-3.14-les-objets-caches.md)**, et il est la deuxième carte à en dépendre.
 
 ## Les pièges de cette story
 
@@ -184,15 +234,16 @@ Et les mesures : `npm test`, les deux `typecheck`, `npm run coverage` à 100 %, 
 
 ## Comment on sait que c'est fini
 
-Les six pouvoirs sont arbitrés et écrits dans `Docs/classes.md`, le §4.1 du PRD est réécrit, un test épingle qu'un héros ne tient aucune case, **aucun test de mat existant n'a changé de résultat**, et `npm run show-board control` sur un héros de chaque classe montre une grille vide.
+Les six pouvoirs sont arbitrés et écrits dans [`Docs/classes/`](../Docs/classes/README.md), un fichier par classe, le §4.1 du PRD est réécrit, un test épingle qu'un héros ne tient aucune case, **aucun test de mat existant n'a changé de résultat**, et `npm run show-board control` sur un héros de chaque classe montre une grille vide.
 
-Et le mot **« snare » n'apparaît nulle part** pour le Druide ni pour le Prêtre : c'est `cannotAct`.
+Et le mot **`snare` n'apparaît nulle part** pour le Druide ni pour le Prêtre : il est pris par la carte du Chasseur.
 
 ## Ce qui n'est pas dedans
 
-- **Les traits de classe** — ils existent déjà et ne bougent pas. Cette story ajoute un pouvoir **à côté** du trait, elle ne le touche pas.
+- **Les six traits de classe** — story [3.17](./STORY-3.17-les-six-traits-de-classe.md), coupée d'ici le 2026-10-15. Y compris la **charge** du Guerrier, qui doit emmener son coup.
+- **Le poison du Voleur.** Son pouvoir est tranché — il empoisonne une voisine, elle meurt au tour d'après, l'armure n'y peut rien — mais **la mort à retardement est une mécanique neuve**, donc elle part en 3.17 avec les autres. ⚠️ **Tant qu'elle n'est pas là, le Voleur n'a pas de pouvoir jouable**, et il est hors MVP de toute façon.
 - **Les sorts des classes** : ils se jouent avec des cristaux, le pouvoir de base avec une activation. Deux choses séparées.
-- **Le Guerrier et le Voleur en entier** : leurs kits sont hors MVP *(`Docs/classes.md`)*. Seul leur pouvoir de base entre ici, parce qu'un héros sans pouvoir ne peut pas jouer.
+- **Le Guerrier et le Voleur en entier** : leurs kits sont hors MVP *([`warrior.md`](../Docs/classes/warrior.md), [`thief.md`](../Docs/classes/thief.md))*. Seul leur pouvoir de base entre ici, parce qu'un héros sans pouvoir ne peut pas jouer.
 
 ## Ce dont elle dépend, et ce qui dépend d'elle
 

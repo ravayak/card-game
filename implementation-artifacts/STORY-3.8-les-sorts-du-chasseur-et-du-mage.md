@@ -10,7 +10,7 @@ Les six sorts du Chasseur et les six du Mage deviennent des données. **Onze des
 
 ## Ce que j'ai mesuré avant d'écrire
 
-J'ai écrit les douze cartes de [`Docs/classes.md`](../Docs/classes.md) et je les ai données au validateur.
+J'ai écrit les douze cartes de [`Docs/classes.md`](../Docs/classes/README.md) et je les ai données au validateur.
 
 **Onze passent sans un mot** : `retreat`, `push-back`, `second-wind`, `hunters-eye`, `precision-shot` pour le Chasseur ; `dispel`, `force-wall`, `frost-chains`, `swap`, `bolt`, `blink` pour le Mage. Ce n'est pas un hasard : ces onze ont été écrites comme **données de test** aux stories 3.1 et 3.2, justement pour prouver que le moteur savait les jouer. Elles sortent des fichiers de test pour devenir des cartes.
 
@@ -80,7 +80,7 @@ Et le déplacement le lit : quand une unité arrive sur une case, s'il y a là u
 
 **1. De quelle couleur sont le Chasseur et le Mage ? — RÉPONDU, et la question est périmée**
 
-Elle l'était déjà en écrivant la story : les couleurs ont été attribuées **carte par carte** le 2026-10-01 et le 2026-10-02, et [`Docs/classes.md`](../Docs/classes.md) les porte. Les douze ne se répartissent pas en deux couleurs mais en **cinq croisements** :
+Elle l'était déjà en écrivant la story : les couleurs ont été attribuées **carte par carte** le 2026-10-01 et le 2026-10-02, et [`Docs/classes.md`](../Docs/classes/README.md) les porte. Les douze ne se répartissent pas en deux couleurs mais en **cinq croisements** :
 
 | Croisement | Les cartes |
 |---|---|

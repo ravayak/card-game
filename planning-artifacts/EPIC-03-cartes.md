@@ -19,7 +19,7 @@ Concevoir ce vocabulaire — ni trop pauvre pour exprimer nos 29 cartes, ni si r
 - Le vocabulaire des cibles et des effets.
 - Le schéma JSON d'une carte, **sa couleur et son coût par couleur** (ADR-17), et un validateur qui refuse une carte mal écrite.
 - Les 17 cartes des **cartes communes**.
-- Les 12 sorts du Chasseur et du Mage, **sans couleur** — la leur n'est pas décidée (voir `classes.md`).
+- Les 12 sorts du Chasseur et du Mage, **sans couleur** — la leur n'est pas décidée (voir `Docs/classes/`).
 - Le terrain, avec les champs déjà prévus (coût de déplacement, effet sur l'occupant…).
 
 ## Ce qui n'y est pas
@@ -32,7 +32,7 @@ L'ADR-17 arrive **après** l'écriture de cette epic et en déplace le périmèt
 
 - **Le schéma d'une carte gagne deux choses** : sa `color` *(ou `generic`)*, et un `cost` **par couleur** — `{ "white": 4 }`, `{ "white": 2, "black": 2 }`, `{ "generic": 3 }`. Le moteur ne connaît que la liste des couleurs, injectée (ADR-04).
 - **Le « set commun » devient les cartes communes.** Les 17 cartes restent, mais elles ne portent **jamais d'identité** : des corps, du blocage, du retrait simple. Ni résurrection, ni sacrifice, ni croissance.
-- **Le périmètre double au palier suivant** : cinq pools classe × couleur — Prêtre blanc/noir, Druide blanc/noir/vert — soit **30 sorts de plus**, déjà proposés dans [`Docs/classes.md`](../Docs/classes.md). On passe de 29 cartes à **59**. C'est le risque n°1 du modèle, et il est éditorial, pas technique.
+- **Le périmètre double au palier suivant** : cinq pools classe × couleur — Prêtre blanc/noir, Druide blanc/noir/vert — soit **30 sorts de plus**, déjà proposés dans [`Docs/classes/`](../Docs/classes/README.md). On passe de 29 cartes à **59**. C'est le risque n°1 du modèle, et il est éditorial, pas technique.
 - **Le test qui valide le modèle** est une carte, pas du code : le blanc du Prêtre et le blanc du Druide doivent être reconnaissables sans lire leur classe (PRD §13).
 
 ## Ce dont elle dépend

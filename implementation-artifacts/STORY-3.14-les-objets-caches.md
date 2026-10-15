@@ -2,7 +2,9 @@
 
 ## Statut : ⏳ **À VALIDER**
 
-*Écrite le 2026-10-09, à la demande de l'utilisateur, pendant la discussion de la story 3.10. Rien n'est codé.*
+*Écrite le 2026-10-09, à la demande de l'utilisateur, pendant la discussion de la story 3.10. **Une deuxième carte en dépend depuis le 2026-10-15** : le Double du Mage, qui ne marche que si l'adversaire ne peut pas distinguer les deux pièces. Rien n'est codé.*
+
+⚠️ **Le titre est trop étroit.** Cette story ne porte pas « les objets cachés » : elle porte **une position vue d'un camp**. Les objets cachés n'en sont qu'un usage, et le Double en est un second — cacher une **identité** plutôt qu'une **existence**. Le titre sera corrigé quand la question d'ouverture aura été tranchée.
 
 ## En une phrase
 
@@ -36,6 +38,30 @@ Mesuré : la phrase vient du commit `278135f` du **2026-09-09**, le premier comm
 **Le vrai invariant proche est le n° 3** : *« aucune carte ne crée une menace mortelle dans le tour où elle est jouée »*. Un piège caché ne l'enfreindrait pas : il aurait été posé des tours plus tôt, donc la menace existait bien sur le plateau. Ce qui changerait, c'est qu'on ne la voyait pas.
 
 **Donc rien dans le PRD n'interdit l'effet de surprise — et rien ne le demande non plus.** ⏳ **C'est la question à trancher**, et la plus importante de cette story : la voir ouverte vaut mieux que la voir refermée par une phrase que personne n'a écrite.
+
+## ⚠️ Une deuxième carte dépend de cette story depuis le 2026-10-15, et elle pèse plus que la première
+
+**Le Double du Mage** *(`Docs/classes/mage.md`)* — la carte qui remplace le Clignotement. Le héros se dédouble ; la seconde pièce lui est identique et reste jusqu'à la fin de la partie ; **l'adversaire ne sait pas laquelle est le vrai héros**, et il ne le saura qu'en en frappant une.
+
+**Ce n'est pas le même genre de dissimulation que le piège**, et les deux méritent d'être nommés :
+
+| | Ce qui est caché | Exemple |
+|---|---|---|
+| **cacher une existence** | il y a quelque chose sur cette case, **et tu ne le vois pas du tout** | le **Piège** du Chasseur |
+| **cacher une identité** | **tu vois les deux pièces**, elles sont là, posées — mais tu ne sais pas **laquelle est le héros** | le **Double** du Mage |
+
+```
+l'adversaire VOIT      deux pièces identiques, en c4 et en f6
+il ne sait PAS         laquelle des deux est le vrai héros
+```
+
+⚠️ **Mais le coût est le même, et c'est la section 1 ci-dessous** : le moteur doit savoir répondre *« voilà ce que ce camp voit »*. Une fois qu'il le sait, les deux cartes s'écrivent. Tant qu'il ne le sait pas, aucune des deux.
+
+**Et ça change la question posée en tête de cette story.** Elle disait : *« si la réponse est non, la story se ferme et le Piège du Chasseur reste annoncé »*. Autrement dit : **une seule carte avait besoin de la réponse, et elle marche très bien visible** — le Piège est déjà dans le jeu comme ça. Répondre « non » ne coûtait rien.
+
+**Le Double, lui, ne marche que si l'adversaire ne peut pas distinguer les deux pièces.** S'il sait laquelle est le vrai héros, il ignore l'autre et mate le vrai : la carte ne sert plus à rien, et c'est une créature de plus. **Répondre « non » supprime donc une carte entière**, au lieu de n'en changer aucune.
+
+Donc la question *« veut-on de l'information cachée ? »* ne se pose plus sur un piège, mais sur **une famille de cartes** : tout ce qui joue sur ce que l'adversaire ignore.
 
 ## Ce qu'on construit
 
