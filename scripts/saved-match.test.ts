@@ -515,6 +515,20 @@ describe('the grid itself', () => {
     expect(drawnOf(`d4:cost-1 ${BARE}`)).toContain('bare ground — the ground here');
   });
 
+  it('says WHAT A TERRAIN IS CALLED, and that a fortress shelters (3.16)', () => {
+    // Without the name, the legend gave identical lines for four woods, a
+    // mountain and a fortress, and there was no way to aim a Ram but to
+    // re-read the position by hand. `protects` was missing too, so a fortress
+    // printed as « bare ground » (review 3.16, minor 7).
+    const drawn = drawnOf(
+      `c4:name-wood+blocks-sight b4:name-mountain+blocks-sight+range-up-1 a4:name-fortress+protects ${BARE}`,
+    );
+
+    expect(drawn).toContain('a wood, stops shots');
+    expect(drawn).toContain('a mountain, stops shots, and shelters whoever stands here, gives 1 of range');
+    expect(drawn).toContain('a fortress, nobody is struck here, and nobody strikes from here');
+  });
+
   it('lets a piece and an object keep the square they share with the ground', () => {
     const drawn = drawnOf(`d1:cost-2 b2:killer@lower b2:cost-2 ${BARE}`);
 

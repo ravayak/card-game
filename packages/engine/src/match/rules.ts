@@ -10,7 +10,7 @@
  * in `packages/rules/default.json`, which the engine never reads: it is handed
  * them. To change them during a match: `withRules`.
  */
-import { HOME_ZONE_MAX_DEPTH, RANK_COUNT } from '../board';
+import { HOME_ZONE_MAX_DEPTH, RANK_COUNT, isTerrainName } from '../board';
 
 /** A colour is whatever the rules list. The engine never names one. */
 export type Color = string;
@@ -96,6 +96,20 @@ export type Rules = {
    * the engine knows `protects`, it has never heard of a fortress (ADR-05).
    */
   readonly shelterRanks?: readonly number[];
+  /**
+   * **What those two shelters are called** (3.16) — `fortress` in the rules the
+   * PRD gives.
+   *
+   * They are the one terrain the engine lays itself, so they are the one it has
+   * to name: without a name, no card that names a terrain could ever break one,
+   * and a hero shut in a shelter would have no answer at all.
+   *
+   * **The word comes from here and from nowhere else.** Written as a constant
+   * in the code it would be the first terrain name the engine knows by heart,
+   * and ADR-05 would fall on the first day. Left out, the shelters are
+   * anonymous and a Ram finds nothing to break.
+   */
+  readonly shelterName?: string;
 };
 
 /** Rules that cannot be played with are a mistake of the caller, not a refusal. */
@@ -146,6 +160,14 @@ export function assertRules(rules: Rules): void {
   // A cap that leaves no room for the hero is not a cap, it is a match nobody can start.
   if (rules.unitCap !== undefined && (!Number.isInteger(rules.unitCap) || rules.unitCap < 1)) {
     throw new RangeError(`rules.unitCap is ${rules.unitCap}: expected a whole number, one or more — or nothing, for no cap`);
+  }
+  // The engine writes this word onto the two shelters it lays, so a position
+  // carries it — and a word a position cannot write back is a position that
+  // cannot be read again (3.16). Left out, the shelters are anonymous.
+  if (rules.shelterName !== undefined && !isTerrainName(rules.shelterName)) {
+    throw new RangeError(
+      `rules.shelterName is ${String(rules.shelterName)}: expected one word, letters, digits, "_", "." and "-" — or nothing, for anonymous shelters`,
+    );
   }
   const quiet = rules.drawAfterTurnsWithoutAttack;
   if (quiet !== undefined && (!Number.isInteger(quiet) || quiet < 1)) {

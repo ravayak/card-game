@@ -832,7 +832,7 @@ describe('the setup view', () => {
         // the match is set up. The rank is drawn too, among those the rules
         // allow — `[3, 4]` — so this run drew rank 3 and rank 6 (3.10). No seed
         // is handed in, so every run of this command draws the same two.
-        'position: a3:blocks-sight+protects e6:blocks-sight+protects b1:archer-1@lower/ray:4:n/move-1 d1:hero-lower@lower/move-1/hero b2:scout-1@lower/cross:1/move-3 c2:pikeman-1@lower/cross:1/move-1 e2:pikeman-2@lower/cross:1/move-1 d7:pikeman-3@upper/cross:1/move-1 f7:ogre-1@upper/star:1/armor-1 e8:hero-upper@upper/move-1/hero',
+        'position: a3:name-fortress+blocks-sight+protects e6:name-fortress+blocks-sight+protects b1:archer-1@lower/ray:4:n/move-1 d1:hero-lower@lower/move-1/hero b2:scout-1@lower/cross:1/move-3 c2:pikeman-1@lower/cross:1/move-1 e2:pikeman-2@lower/cross:1/move-1 d7:pikeman-3@upper/cross:1/move-1 f7:ogre-1@upper/star:1/armor-1 e8:hero-upper@upper/move-1/hero',
         'lower: crystals none · hand 5 · deck 2 · activations 0',
         'upper: crystals none + one to consecrate · hand 4 · deck 2 · activations 0',
         'lower holds pavise, bolt, card-3, card-4, card-5 — deck card-6, card-2',
@@ -885,7 +885,7 @@ describe('the class of the hero, through the displays', () => {
   it('setup: writes the class with the hero', () => {
     const lines = draw('setup', ['hero:d1:thief', 'hero:e8:warrior']).split('\n');
     expect(lines.find((line) => line.startsWith('position:'))).toBe(
-      'position: a3:blocks-sight+protects e6:blocks-sight+protects d1:hero-lower@lower/move-1/hero:thief e8:hero-upper@upper/move-1/hero:warrior',
+      'position: a3:name-fortress+blocks-sight+protects e6:name-fortress+blocks-sight+protects d1:hero-lower@lower/move-1/hero:thief e8:hero-upper@upper/move-1/hero:warrior',
     );
   });
 

@@ -31,7 +31,7 @@ const RULES: Rules = {
 };
 
 /**
- * The four cards of the story that hold, with the words of `Docs/classes.md`
+ * The four cards of the story that hold, with the words of `Docs/classes/`
  * and its numbers. `turns` counts hand-overs, this one included: `1` is "until
  * the end of this turn", `2` "this turn and the one facing it".
  */

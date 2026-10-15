@@ -55,7 +55,7 @@ export {
   type Direction,
 } from './geometry';
 export { reachableFrom } from './movement';
-export { parseCoverage, parsePosition, renderPosition } from './notation';
+export { isTerrainName, parseCoverage, parsePosition, renderPosition } from './notation';
 export { renderBoard, renderSquareNumbers, renderSquareSet } from './text';
 export { SquareSet } from './square-set';
 export {

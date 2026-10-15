@@ -39,6 +39,25 @@ export const LAY = 'lay';
  */
 export const RAZE = 'raze';
 /**
+ * **Lift a terrain into the creature the card prints** — the Druid's Awaken
+ * turns a grove into a grove of walking trees (3.16).
+ *
+ * **One gesture, never two.** Written as `raze` then `summon` it does not work:
+ * once the first has taken the woods away, nothing says any more where a tree
+ * stood, and the second puts a creature on every free square of the zone. And
+ * the other way round, with the summon first, a wood somebody stands in would
+ * be destroyed with nothing rising from it — the player would read that as a
+ * bug, and the card would quietly strip the shelter off whoever hid there.
+ *
+ * So the terrain goes **and** the creature lands, on the same square, in the
+ * same breath — or nothing happens there at all (settled by the user,
+ * 2026-10-12, on his own question: what about somebody standing in the wood?).
+ *
+ * Like `summon`, it demands a free square, and the validator refuses a card
+ * that does not ask for one.
+ */
+export const RAISE = 'raise';
+/**
  * **Give the chosen unit a token of armour** — the Priest's Anointing, the
  * Druid's Bark (3.11).
  *
@@ -85,6 +104,7 @@ export const DOES = [
   SUMMON,
   GROUND,
   RAZE,
+  RAISE,
   LAY,
   ARMOR,
   KILL,
@@ -136,12 +156,15 @@ export type Zone = {
   readonly whose?: Whose;
   readonly role?: Role;
   readonly must?: readonly Must[];
+  /** Which terrain the square must carry — `wood` for a fire (3.16). A choice's word. */
+  readonly name?: string;
 };
 
 export type Effect =
   | { readonly does: typeof SUMMON; readonly where: number; readonly zone?: Zone }
   | { readonly does: typeof GROUND; readonly where: number; readonly ground: Ground; readonly zone?: Zone }
   | { readonly does: typeof RAZE; readonly where: number; readonly zone?: Zone }
+  | { readonly does: typeof RAISE; readonly where: number; readonly zone?: Zone }
   | { readonly does: typeof LAY; readonly where: number; readonly item: ItemKind }
   /** `to` is the number of a choice; `count` is printed on the card (3.11). */
   | { readonly does: typeof ARMOR; readonly to: number; readonly count: number; readonly zone?: Zone }
@@ -215,12 +238,22 @@ export type Ground = {
   readonly blocksSight?: boolean;
   readonly moveCost?: number;
   readonly rangeBonus?: number;
+  /**
+   * **What the terrain it lays is called** — `wood` for the Druid's Hardwood
+   * (3.16). Left out, it lays an anonymous terrain that no card naming one can
+   * ever touch.
+   *
+   * A card that plants a wood **has to say so**, or neither a fire nor the
+   * Awaken will ever find it. That is the card's business, not the engine's:
+   * the word is data from end to end (ADR-05).
+   */
+  readonly name?: string;
 };
 
 /**
  * What a card does when it is played: the choices to make, then the effects, in
  * order. **A list**, because a card may do more than one thing — Second Wind
- * turns a shooter *and* hands back an activation (`Docs/classes.md`), and the
+ * turns a shooter *and* hands back an activation (`Docs/classes/hunter.md`), and the
  * card is what it is: the model bends, not the card.
  */
 export type Spell = {

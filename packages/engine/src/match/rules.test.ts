@@ -150,4 +150,18 @@ describe('rules a match can be played with', () => {
       );
     }
   });
+
+  it('take a shelter name the notation can write back, or none at all (3.16)', () => {
+    // The engine writes this word onto the two shelters it lays, so it ends up
+    // in a position — and a word a position cannot carry is a position nobody
+    // can read again. The same shape the notation reads, asked here too.
+    for (const wrong of ['dark fortress', 'fort+ress', '-fort', '', 7]) {
+      expect(() => assertRules({ ...RULES, shelterName: wrong as never }), String(wrong)).toThrow(
+        /rules\.shelterName is .*: expected one word/,
+      );
+    }
+    expect(() => assertRules({ ...RULES, shelterName: 'fortress' })).not.toThrow();
+    // Left out, the shelters are anonymous — and that is allowed.
+    expect(() => assertRules(RULES)).not.toThrow();
+  });
 });

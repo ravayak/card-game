@@ -7,6 +7,7 @@ import {
   FRIEND,
   FROM_HERO,
   HERO,
+  HAS_GROUND,
   HOME_ZONE,
   MINION,
   MUSTS,
@@ -340,5 +341,50 @@ describe('the squares a zone touches', () => {
     // zone — a single square is written with no zone at all — but the geometry
     // answers anyway, and it answers with that square.
     expect(touched({ what: SQUARE, shape: 'nothing', range: 1 }, 'd4')).toEqual(['d4']);
+  });
+});
+
+/**
+ * **Which terrain a card means** (3.16). The engine compares the word a card
+ * prints to the word written on the terrain, and does nothing else with it.
+ */
+describe('a choice that names a terrain', () => {
+  const GROUND = 'c4:name-wood+blocks-sight d4:name-fortress+protects e4:blocks-sight f4:name-wood+blocks-sight';
+  const allowed = (name: string | undefined, must: string[] = [HAS_GROUND]) =>
+    names(
+      squaresFor(
+        { what: SQUARE, must: must as never, ...(name === undefined ? {} : { name }) },
+        on(`${GROUND} ${BOARD}`),
+      ),
+    );
+
+  it('narrows to the squares carrying a terrain of that name', () => {
+    expect(allowed('wood')).toEqual(['c4', 'f4']);
+    expect(allowed('fortress')).toEqual(['d4']);
+  });
+
+  it('leaves out a terrain written with NO name', () => {
+    // e4 carries terrain and no name: every square written before 3.16 does.
+    expect(allowed('wood')).not.toContain('e4');
+    expect(allowed('fortress')).not.toContain('e4');
+  });
+
+  it('names a word the game has never seen, and finds nothing', () => {
+    // The engine keeps no list: it compares, and nothing matches.
+    expect(allowed('swamp')).toEqual([]);
+  });
+
+  it('takes any terrain when it names none — which is every card before 3.16', () => {
+    expect(allowed(undefined)).toEqual(['c4', 'd4', 'e4', 'f4']);
+  });
+
+  it('compares LETTER FOR LETTER, capitals and all', () => {
+    // A name is data, and the engine compares it the way it compares a colour:
+    // `Wood` is not `wood`. Nothing refuses a capital — a card may print any
+    // word — so this is written down rather than left to whoever reads the
+    // code next *(settled while answering review 3.16, minor 8)*.
+    expect(allowed('Wood')).toEqual([]);
+    expect(allowed('WOOD')).toEqual([]);
+    expect(allowed('wood')).toEqual(['c4', 'f4']);
   });
 });

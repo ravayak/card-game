@@ -1,103 +1,280 @@
 [
   {
     "id": "archer",
-    "cost": {"generic": 3},
-    "unit": {"coverage": {"shape": "ray", "range": 4}, "speed": 1}
+    "cost": {
+      "generic": 3
+    },
+    "unit": {
+      "coverage": {
+        "shape": "ray",
+        "range": 4
+      },
+      "speed": 1
+    }
   },
   {
     "id": "slinger",
-    "cost": {"generic": 3},
-    "unit": {"coverage": {"shape": "forwardDiagonals", "range": 3}, "speed": 1}
+    "cost": {
+      "generic": 3
+    },
+    "unit": {
+      "coverage": {
+        "shape": "forwardDiagonals",
+        "range": 3
+      },
+      "speed": 1
+    }
   },
   {
     "id": "arquebusier",
-    "cost": {"generic": 3},
-    "unit": {"coverage": {"shape": "cone", "range": 2}, "speed": 2}
+    "cost": {
+      "generic": 3
+    },
+    "unit": {
+      "coverage": {
+        "shape": "cone",
+        "range": 2
+      },
+      "speed": 2
+    }
   },
   {
     "id": "bastion",
-    "cost": {"generic": 3},
-    "unit": {"coverage": {"shape": "cross", "range": 2}}
+    "cost": {
+      "generic": 3
+    },
+    "unit": {
+      "coverage": {
+        "shape": "cross",
+        "range": 2
+      }
+    }
   },
   {
     "id": "scout",
-    "cost": {"generic": 2},
-    "unit": {"coverage": {"shape": "cross", "range": 1}, "speed": 4, "controlsNothingAfterMoving": true}
+    "cost": {
+      "generic": 2
+    },
+    "unit": {
+      "coverage": {
+        "shape": "cross",
+        "range": 1
+      },
+      "speed": 4,
+      "controlsNothingAfterMoving": true
+    }
   },
   {
     "id": "pavise",
-    "cost": {"generic": 2},
-    "unit": {"speed": 1, "armor": 3}
+    "cost": {
+      "generic": 2
+    },
+    "unit": {
+      "speed": 1,
+      "armor": 3
+    }
   },
   {
     "id": "pikeman",
-    "cost": {"generic": 2},
-    "unit": {"coverage": {"shape": "cross", "range": 1}, "speed": 2}
+    "cost": {
+      "generic": 2
+    },
+    "unit": {
+      "coverage": {
+        "shape": "cross",
+        "range": 1
+      },
+      "speed": 2
+    }
   },
   {
     "id": "escort",
-    "cost": {"generic": 3},
-    "unit": {"coverage": {"shape": "star", "range": 1}, "speed": 1, "followsHero": true, "letsHeroThrough": true}
+    "cost": {
+      "generic": 3
+    },
+    "unit": {
+      "coverage": {
+        "shape": "star",
+        "range": 1
+      },
+      "speed": 1,
+      "followsHero": true,
+      "letsHeroThrough": true
+    }
   },
   {
     "id": "halberdier",
-    "cost": {"generic": 3},
-    "unit": {"coverage": {"shape": "star", "range": 1}, "speed": 1}
+    "cost": {
+      "generic": 3
+    },
+    "unit": {
+      "coverage": {
+        "shape": "star",
+        "range": 1
+      },
+      "speed": 1
+    }
   },
   {
     "id": "jester",
-    "cost": {"generic": 2},
-    "unit": {"speed": 1, "gives": {"crystalsIfHeroStayed": 1}}
+    "cost": {
+      "generic": 2
+    },
+    "unit": {
+      "speed": 1,
+      "gives": {
+        "crystalsIfHeroStayed": 1
+      }
+    }
   },
   {
     "id": "chamberlain",
-    "cost": {"generic": 2},
+    "cost": {
+      "generic": 2
+    },
     "unit": {
       "speed": 1,
       "power": {
         "choices": [],
-        "effects": [{"does": "discard"}]
+        "effects": [
+          {
+            "does": "discard"
+          }
+        ]
       }
     }
   },
   {
     "id": "confessor",
-    "cost": {"generic": 3},
+    "cost": {
+      "generic": 3
+    },
     "unit": {
       "speed": 1,
       "power": {
-        "choices": [{"what": "square", "from": "self", "range": 1, "must": ["empty"]}],
-        "effects": [{"does": "hold", "change": {"does": "freed"}, "on": 0, "turns": 2}]
+        "choices": [
+          {
+            "what": "square",
+            "from": "self",
+            "range": 1,
+            "must": [
+              "empty"
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "does": "hold",
+            "change": {
+              "does": "freed"
+            },
+            "on": 0,
+            "turns": 2
+          }
+        ]
       }
     }
   },
   {
     "id": "banneret",
-    "cost": {"generic": 3},
-    "unit": {"speed": 1, "gives": {"speed": 1}}
+    "cost": {
+      "generic": 3
+    },
+    "unit": {
+      "speed": 1,
+      "gives": {
+        "speed": 1
+      }
+    }
   },
   {
     "id": "herald",
-    "cost": {"generic": 4},
+    "cost": {
+      "generic": 4
+    },
     "unit": {
       "speed": 1,
       "power": {
-        "choices": [{"what": "unit", "whose": "friend", "from": "self", "range": 1}],
-        "effects": [{"does": "giveActivation", "to": 0, "count": 1}]
+        "choices": [
+          {
+            "what": "unit",
+            "whose": "friend",
+            "from": "self",
+            "range": 1
+          }
+        ],
+        "effects": [
+          {
+            "does": "giveActivation",
+            "to": 0,
+            "count": 1
+          }
+        ]
       }
     }
   },
   {
     "id": "rider",
-    "cost": {"generic": 4},
-    "unit": {"coverage": {"shape": "star", "range": 1}, "speed": 3, "moves": "line"}
+    "cost": {
+      "generic": 4
+    },
+    "unit": {
+      "coverage": {
+        "shape": "star",
+        "range": 1
+      },
+      "speed": 3,
+      "moves": "line"
+    }
   },
   {
     "id": "watchtower",
-    "cost": {"generic": 2},
+    "cost": {
+      "generic": 2
+    },
     "spell": {
-      "choices": [{"what": "square", "must": ["homeZone"]}],
-      "effects": [{"does": "ground", "where": 0, "ground": {"rangeBonus": 2}}]
+      "choices": [
+        {
+          "what": "square",
+          "must": [
+            "homeZone"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "does": "ground",
+          "where": 0,
+          "ground": {
+            "rangeBonus": 2
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "ram",
+    "cost": {
+      "generic": 4
+    },
+    "spell": {
+      "choices": [
+        {
+          "what": "square",
+          "from": "hero",
+          "range": 4,
+          "must": [
+            "hasGround"
+          ],
+          "name": "fortress"
+        }
+      ],
+      "effects": [
+        {
+          "does": "raze",
+          "where": 0
+        }
+      ]
     }
   }
 ]

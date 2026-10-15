@@ -392,6 +392,27 @@ describe('the two sheltering squares (3.10)', () => {
       .filter(([, terrain]) => terrain.protects === true)
       .map(([square]) => square);
 
+  it('NAMES the two it lays with the word the rules give, and leaves them anonymous without it (3.16)', () => {
+    // **The one terrain the engine lays itself, so the one it has to name** —
+    // otherwise a Ram could never break one, and a hero shut in a shelter
+    // would have no answer. The word comes from the rules and never from a
+    // constant here: written in the code it would be the first terrain name
+    // the engine knows by heart, and ADR-05 would fall the first day.
+    const named = (rules: Rules) =>
+      setup(rules, CARDS, { lower: quiet('lower'), upper: quiet('upper') })
+        .match.board.terrain()
+        .filter(([, terrain]) => terrain.protects === true)
+        .map(([, terrain]) => terrain.name);
+
+    expect(named({ ...SHELTERED, shelterName: 'fortress' })).toEqual(['fortress', 'fortress']);
+    // *(That the repository's own rules carry the word `fortress` is pinned in
+    // `packages/rules/default.test.ts`: the engine imports nothing, ADR-02.)*
+    //
+    // And without it, both are anonymous — so no card that names a terrain
+    // can touch them.
+    expect(named(SHELTERED)).toEqual([undefined, undefined]);
+  });
+
   it('places none when the rules name no ranks', () => {
     // Which is every match whose board was handed in whole — and every other
     // test of this file.

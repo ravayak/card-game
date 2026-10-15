@@ -41,6 +41,7 @@ import {
   GIVE_ACTIVATION,
   ARMOR,
   GROUND,
+  RAISE,
   RAZE,
   LAY,
   type Ground,
@@ -89,6 +90,7 @@ import {
   NO_FACING_GIVEN,
   PUSHED,
   type Refusal,
+  NO_SQUARE_TO_TOUCH,
   SUMMONED,
   SWAPPED_PLACES,
   TELEPORTED,
@@ -327,6 +329,22 @@ export function apply(
           homeZoneDepth: match.rules.homeZoneDepth,
         }).squares();
 
+  /**
+   * **An effect that found nothing to touch says so** (3.16, settled by the
+   * user 2026-10-12). A zone can come back empty — the Awaken on a lone wood
+   * somebody stands in — and before this the engine answered with silence: the
+   * crystals were gone and the screen had no way to warn the player.
+   *
+   * Not a refusal: the card and the click were both allowed. It is the board
+   * that turned out empty. Same shape as `noSquareToPick`, for the same reason.
+   */
+  const nothingTouched = (which: number): Event => ({
+    type: NO_SQUARE_TO_TOUCH,
+    side,
+    does: effect.does,
+    square: at(which),
+  });
+
   switch (effect.does) {
     case SUMMON: {
       // Inert: it neither walks nor strikes this turn (PRD 7.1). It holds what
@@ -355,6 +373,7 @@ export function apply(
         });
         arrived.push({ type: SUMMONED, side, id: one.id, square });
       }
+      if (arrived.length === 0) return { match, events: [nothingTouched(effect.where)] };
       // A creature put down on an enemy object springs it like anybody else:
       // arriving is arriving, whatever brought it — said by the event, and heard
       // by whatever was listening (3.10).
@@ -368,6 +387,7 @@ export function apply(
         after = after.withTerrain(square, ground);
         laid.push({ type: GROUNDED, side, square });
       }
+      if (laid.length === 0) return { match, events: [nothingTouched(effect.where)] };
       return { match: { ...match, board: after }, events: laid };
     }
     case ARMOR: {
@@ -388,6 +408,7 @@ export function apply(
         after = after.withoutUnit(square).withUnit({ ...unit, armor: now });
         given.push({ type: ARMOR_GIVEN, side: unit.side, id: unit.id, square, now });
       }
+      if (given.length === 0) return { match, events: [nothingTouched(effect.to)] };
       return { match: { ...match, board: after }, events: given };
     }
     case RAZE: {
@@ -410,13 +431,37 @@ export function apply(
       let left = match.modifiers;
       const gone: Event[] = [];
       for (const square of razed) {
-        const covering = left.find((one) => one.change.does === UNGROUND && one.on.square === square);
-        after =
-          covering?.restores === undefined ? after.withoutTerrain(square) : after.withTerrain(square, covering.restores);
-        if (covering !== undefined) left = left.filter((one) => one !== covering);
+        ({ board: after, modifiers: left } = withoutGround(after, left, square));
         gone.push({ type: RAZED, side, square });
       }
+      if (gone.length === 0) return { match, events: [nothingTouched(effect.where)] };
       return { match: { ...match, board: after, modifiers: left }, events: gone };
+    }
+    case RAISE: {
+      // **The terrain goes and the creature lands, square by square** (3.16) —
+      // one gesture, never two. Two effects one after the other cannot do it:
+      // once the first has taken the woods away, nothing says where a tree
+      // stood any more. See `RAISE` in `cards/effect.ts` for the whole of why.
+      //
+      // The zone asks for a free square — the validator refuses a card that
+      // does not — so the creature always lands where the terrain went, and a
+      // wood somebody stands in is never in the zone at all: it keeps its
+      // terrain, and nothing rises from it.
+      let raised = match;
+      const events: Event[] = [];
+      for (const square of over(effect.where, effect.zone)) {
+        const { board: bare, modifiers } = withoutGround(raised.board, raised.modifiers, square);
+        const one = summoned(card, square, side, { ...raised, board: bare, modifiers }, facing);
+        const camp = raised.sides[side];
+        raised = withSide(
+          { ...raised, board: bare.withUnit(one), modifiers },
+          side,
+          { ...camp, inert: [...camp.inert, one.id] },
+        );
+        events.push({ type: RAZED, side, square }, { type: SUMMONED, side, id: one.id, square });
+      }
+      if (events.length === 0) return { match, events: [nothingTouched(effect.where)] };
+      return { match: raised, events };
     }
     case LAY: {
       const square = at(effect.where);
@@ -581,6 +626,34 @@ export function apply(
 }
 
 /**
+ * **One square loses its terrain** — what `raze` does, and the half of `raise`
+ * that comes before the creature (3.9, 3.16).
+ *
+ * **Razing a Force Wall reveals what it was covering, at once** (settled
+ * 2026-10-09). The wall hides a hill, it does not destroy it (settled
+ * 2026-09-27) — so razing the wall gives the hill back, and **now**, not at
+ * the sweep two hand-overs later. The modifier that was going to do it goes
+ * with the wall, or it would write the ground a second time over whatever is
+ * there by then.
+ *
+ * Whether or not it was covering something, the modifier goes: left behind on
+ * a bare square it would fire at the sweep and **delete any terrain laid there
+ * in between**.
+ */
+function withoutGround(
+  board: Board,
+  modifiers: readonly Modifier[],
+  square: Square,
+): { board: Board; modifiers: readonly Modifier[] } {
+  const covering = modifiers.find((one) => one.change.does === UNGROUND && one.on.square === square);
+
+  return {
+    board: covering?.restores === undefined ? board.withoutTerrain(square) : board.withTerrain(square, covering.restores),
+    modifiers: covering === undefined ? modifiers : modifiers.filter((one) => one !== covering),
+  };
+}
+
+/**
  * The unit a creature card puts down, numbered across the board as at setup.
  *
  * A shooter reads a direction, and the player gives it with the action — the
@@ -719,6 +792,7 @@ function terrainOf(ground: Ground, side: Side): Terrain {
     blocksSight: ground.blocksSight ?? false,
     moveCost: ground.moveCost ?? BARE_MOVE_COST,
     ...(ground.rangeBonus === undefined ? {} : { rangeBonus: ground.rangeBonus }),
+    ...(ground.name === undefined ? {} : { name: ground.name }),
   };
 
   if (ground.blocksMovement === BLOCKS_ENEMIES) {

@@ -11,7 +11,7 @@
  */
 import { type Direction, type Side, type Square } from '../board';
 import { type Action } from './action';
-import { type CardId, type Change, type When } from '../cards';
+import { type CardId, type Change, type Does, type When } from '../cards';
 import { type On } from './modifier';
 import { CHECKMATE, HERO_DIED, type Reason } from './match';
 import { type Color } from './rules';
@@ -224,6 +224,34 @@ export const TRIGGERED = 'triggered';
  */
 export const NO_SQUARE_TO_PICK = 'noSquareToPick';
 /**
+ * The effect's zone covered **no square it was allowed to touch** (3.16,
+ * settled by the user 2026-10-12) — so nothing was put down, and this says so.
+ *
+ * The Awaken on a lone wood somebody is standing in: the zone asks for a free
+ * square carrying a wood, and finds none. Six white crystals were spent, the
+ * card is gone, and **before this event the engine said nothing at all** — the
+ * screen had no way to warn the player. A crystal does not vanish in silence.
+ *
+ * Same shape as `noSquareToPick`, and for the same reason: **not a refusal**.
+ * The card was allowed, the player's click was allowed, and the cost is paid —
+ * it is the board that turned out empty of anything to touch.
+ *
+ * `does` is the effect that found nothing, so a spell carrying two of them says
+ * which one; `square` is the one the player clicked, around which the zone
+ * spread.
+ *
+ * **The five effects that carry a zone all say it** — `summon`, `ground`,
+ * `raze`, `raise` and `armor`.
+ *
+ * The first three came in on the 2026-10-12 and the last two on the
+ * 2026-10-15, once the question was put: a Bark in an empty corner and an
+ * Awaken on an occupied wood are the same case, and the engine answered them
+ * two different ways. `armor`'s silence had been decided on purpose at 3.11 —
+ * but at a time when there was no word for this, so the choice then was
+ * between saying nothing and inventing something. The word exists now.
+ */
+export const NO_SQUARE_TO_TOUCH = 'noSquareToTouch';
+/**
  * The chain of triggers was **stopped** at the bound the rules set (3.10,
  * decision 2) — `count` is how many rounds went off.
  *
@@ -277,6 +305,7 @@ export const EVENTS = Object.freeze([
   POWER_USED,
   TRIGGERED,
   NO_SQUARE_TO_PICK,
+  NO_SQUARE_TO_TOUCH,
   CASCADE_STOPPED,
   DISCARDED,
   KEPT,
@@ -399,6 +428,8 @@ export type Event =
       readonly square: Square;
       readonly at: Square;
     }
+  /** Which effect found nothing, and the square the player clicked (3.16). */
+  | { readonly type: typeof NO_SQUARE_TO_TOUCH; readonly side: Side; readonly does: Does; readonly square: Square }
   /** How many rounds of triggers went off before the bound stopped the chain. */
   | { readonly type: typeof CASCADE_STOPPED; readonly count: number }
   | { readonly type: typeof DISCARDED; readonly side: Side; readonly card: CardId }

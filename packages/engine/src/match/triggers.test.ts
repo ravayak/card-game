@@ -4,7 +4,7 @@
  *
  * **The cards are data, here and nowhere else.** If they go off, they go off
  * without a line of code of their own — the same bar story 3.2 set for the
- * cards that hold. Their names are the Druid's, from `Docs/classes.md`; their
+ * cards that hold. Their names are the Druid's, from `Docs/classes/druid.md`; their
  * numbers are made up.
  *
  * The snare is tested where it was written, in `spell.test.ts`: its trigger used

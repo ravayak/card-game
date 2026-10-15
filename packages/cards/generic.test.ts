@@ -141,16 +141,15 @@ describe('the common cards, as data', () => {
     // document made nothing turn red (review 3.6, m4).
     const written = idsInTheDocument();
 
-    // Seventeen in the document, and the four that cannot be written yet are
-    // named here with their reason: the Queen has no power since 2026-09-26, and
-    // the Chamberlain, the Confessor and the Herald need a power the player sets
-    // off himself, which the engine cannot do yet — story 3.7.
-    expect(written).toHaveLength(17);
+    // Eighteen in the document since the Ram came in (3.16), and the one that
+    // cannot be written yet is named here with its reason: the Queen has had no
+    // power since 2026-09-26.
+    expect(written).toHaveLength(18);
     expect(NOT_YET).toEqual(['queen']);
     expect([...written].sort()).toEqual([...generic.map((card) => card.id), ...NOT_YET].sort());
   });
 
-  it('are these sixteen, in this order', () => {
+  it('are these seventeen, in this order', () => {
     // The order too, because `check-cards` prints its problems in it.
     expect(generic.map((card) => card.id)).toEqual([
       'archer',
@@ -169,6 +168,7 @@ describe('the common cards, as data', () => {
       'herald',
       'rider',
       'watchtower',
+      'ram',
     ]);
   });
 
@@ -192,6 +192,7 @@ describe('the common cards, as data', () => {
       ['herald', 4],
       ['rider', 4],
       ['watchtower', 2],
+      ['ram', 4],
     ]);
 
     // "In practice one takes two shooters" (the document): two archers and FIVE
@@ -1112,5 +1113,38 @@ describe('a whole match, from the first turn to the mate, through the wait (3.7)
     const ended = play(closed.match, { type: 'endTurn', by: 'upper' } as Action);
     expect(ended.events.map((event) => event.type)).toContain('checkmate');
     expect(ended.match.over).toEqual({ winner: 'upper', because: 'checkmate' });
+  });
+});
+
+/**
+ * **The Ram, played from `generic.json`** (3.16) — the one common card that
+ * names a terrain.
+ */
+describe('the Ram breaks a fortress, and only a fortress', () => {
+  const GROUND = `c4:name-fortress+blocks-sight+protects d4:name-wood+blocks-sight e4:blocks-sight ${BARE}`;
+  const refusal = (events: readonly { type: string }[]) =>
+    (events.find((event) => event.type === 'refused') as { because: string } | undefined)?.because;
+
+  it('breaks the fortress it names', () => {
+    const { match, events } = playing('ram', 'c4', undefined, GROUND);
+
+    expect(events.map((event) => event.type)).toEqual(['cardPlayed', 'crystalsSpent', 'razed']);
+    expect(match.board.terrainAt(s('c4'))).toBeUndefined();
+  });
+
+  it('CANNOT be played on the wood right beside it, nor on a terrain with no name', () => {
+    expect(refusal(playing('ram', 'd4', undefined, GROUND).events)).toBe('badChoice');
+    expect(refusal(playing('ram', 'e4', undefined, GROUND).events)).toBe('badChoice');
+  });
+
+  it('names the very word the rules give the shelters the engine lays', () => {
+    // The title used to promise more than this proves — it said the Ram
+    // « answers the shelter the engine lays itself » while only reading a
+    // field of JSON (review 3.16, fourth major). What the engine **does** with
+    // that word is pinned where it does it: `match/setup.test.ts`. What is
+    // read here is the one thing this file can read — that the Ram and the
+    // rules of the repository say the same word, so the card has something to
+    // break in a real match.
+    expect(cardCalled('ram').spell?.choices[0]?.name).toBe(defaultRules.shelterName);
   });
 });

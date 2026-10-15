@@ -36,6 +36,7 @@ import {
   SPRUNG,
   TRIGGERED,
   NO_SQUARE_TO_PICK,
+  NO_SQUARE_TO_TOUCH,
   CASCADE_STOPPED,
   MATCH_IS_OVER,
   MATCH_OVER,
@@ -237,6 +238,8 @@ function renderEvent(event: Event): string {
       return `${event.side}'s piece on ${squareName(event.at)} hears ${event.when} on ${squareName(event.square)}`;
     case NO_SQUARE_TO_PICK:
       return `${event.side}'s piece on ${squareName(event.at)} heard ${event.when} on ${squareName(event.square)} — and there is no square to pick`;
+    case NO_SQUARE_TO_TOUCH:
+      return `${event.side}'s ${event.does} around ${squareName(event.square)} finds no square to touch`;
     case CASCADE_STOPPED:
       return `the chain stops after ${event.count} round${event.count === 1 ? '' : 's'} of triggers`;
     case DISCARDED:

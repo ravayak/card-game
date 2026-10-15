@@ -124,6 +124,20 @@ export type Target = {
   /** `true`: a clear line is needed. **Left out: obstacles are ignored.** */
   readonly sight?: boolean;
   readonly must?: readonly Must[];
+  /**
+   * **Which terrain** the square must carry — `wood` for a fire, `fortress`
+   * for a Ram (3.16). The engine compares this word to the one written on the
+   * terrain and does nothing else with it: no terrain name enters the code
+   * (ADR-05), exactly as no colour does.
+   *
+   * **Left out, any terrain will do.** And it only ever narrows: a terrain
+   * written with no name of its own is never matched by a card that names one.
+   *
+   * It goes with `hasGround`, and the validator refuses it without — a card
+   * that named a terrain without asking for one would read a name off a bare
+   * square and touch nothing, in silence.
+   */
+  readonly name?: string;
 };
 
 /**
@@ -224,6 +238,7 @@ export function squaresOfZone(zone: Zone, around: Square, aiming: Aiming): Squar
     ...(zone.whose === undefined ? {} : { whose: zone.whose }),
     ...(zone.role === undefined ? {} : { role: zone.role }),
     ...(zone.must === undefined ? {} : { must: zone.must }),
+    ...(zone.name === undefined ? {} : { name: zone.name }),
   };
 
   let touched = SquareSet.empty();
@@ -257,6 +272,19 @@ function allows(target: Target, aiming: Aiming, origin: Square, square: Square):
     if (target.role === HERO && unit.hero !== true) return false;
     if (target.role === MINION && unit.hero === true) return false;
   }
+
+  // **Which terrain, compared and nothing else** (3.16). A square with no
+  // named terrain never matches a card that names one — which is what keeps
+  // every terrain written before this story out of a Ram's reach.
+  //
+  // ⚠️ **The two words are compared letter for letter, case and all.** `Wood`
+  // is not `wood`, exactly as `White` would not be `white` in a cost: a name
+  // is data, and the engine compares it the way it compares every other word
+  // it knows nothing about. The validator refuses nothing here — a card may
+  // print any word — so a capital letter is an author's mistake, not a
+  // refusal, and `npm run check-cards` cannot tell it from a terrain the game
+  // simply does not have yet *(settled while answering review 3.16, minor 8)*.
+  if (target.name !== undefined && board.terrainAt(square)?.name !== target.name) return false;
 
   for (const must of target.must ?? []) {
     if (!meets(must, aiming, origin, square)) return false;

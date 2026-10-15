@@ -365,11 +365,22 @@ export function drawMatch(match: Match, cards: readonly Card[]): string {
   return [grid, '', ...legend, '', ...standing(match)].join('\n');
 }
 
-/** What a terrain does, in the words the notation writes it with. */
+/**
+ * What a terrain is called and what it does, in the words the notation writes
+ * it with.
+ *
+ * **The name comes first** (3.16): it is what a Ram or a fire has to match, so
+ * without it the legend gave six identical lines for four woods, a mountain
+ * and a fortress, and there was no way to aim a card but to re-read the
+ * position by hand. `protects` was missing too, and a fortress printed as
+ * « bare ground ».
+ */
 function groundWords(ground: Terrain): string {
   const words: string[] = [];
+  if (ground.name !== undefined) words.push(`a ${ground.name}`);
   if (ground.blocksMovement !== BLOCKS_NOBODY) words.push(`stops ${ground.blocksMovement}`);
   if (ground.blocksSight) words.push('stops shots, and shelters whoever stands here');
+  if (ground.protects === true) words.push('nobody is struck here, and nobody strikes from here');
   if (ground.moveCost !== BARE_MOVE_COST) words.push(`costs ${ground.moveCost} to leave`);
   if (ground.rangeBonus !== undefined) words.push(`gives ${ground.rangeBonus} of range`);
   return words.length === 0 ? 'bare ground' : words.join(', ');

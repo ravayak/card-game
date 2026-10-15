@@ -204,7 +204,12 @@ function sheltering(ground: Board, rules: Rules, draws: Draws): { readonly board
     const bare = allSquares().filter((square) => rankOf(square) === rank && board.terrainAt(square) === undefined);
     const drawn = pick(after, bare);
     after = drawn.draws;
-    if (drawn.chosen !== undefined) board = board.withTerrain(drawn.chosen, SHELTER);
+    if (drawn.chosen !== undefined) {
+      // The name comes from the rules, never from here (3.16): it is data, like
+      // the list of colours, and the engine only ever compares it.
+      const shelter = rules.shelterName === undefined ? SHELTER : { ...SHELTER, name: rules.shelterName };
+      board = board.withTerrain(drawn.chosen, shelter);
+    }
   }
 
   return { board, draws: after };

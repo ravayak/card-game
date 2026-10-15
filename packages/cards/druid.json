@@ -55,7 +55,8 @@
           "does": "ground",
           "where": 1,
           "ground": {
-            "blocksSight": true
+            "blocksSight": true,
+            "name": "wood"
           }
         }
       ]
@@ -81,7 +82,8 @@
           "does": "ground",
           "where": 0,
           "ground": {
-            "blocksSight": true
+            "blocksSight": true,
+            "name": "wood"
           },
           "zone": {
             "what": "square",
@@ -90,6 +92,48 @@
             ],
             "shape": "star",
             "range": 1
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "awaken",
+    "cost": {
+      "white": 6
+    },
+    "unit": {
+      "coverage": {
+        "shape": "cross",
+        "range": 1
+      },
+      "armor": 1
+    },
+    "spell": {
+      "choices": [
+        {
+          "what": "square",
+          "from": "hero",
+          "range": 4,
+          "must": [
+            "hasGround"
+          ],
+          "name": "wood"
+        }
+      ],
+      "effects": [
+        {
+          "does": "raise",
+          "where": 0,
+          "zone": {
+            "what": "square",
+            "shape": "star",
+            "range": 1,
+            "must": [
+              "empty",
+              "hasGround"
+            ],
+            "name": "wood"
           }
         }
       ]

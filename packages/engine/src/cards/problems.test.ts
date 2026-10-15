@@ -1003,3 +1003,117 @@ describe('what the validator refuses', () => {
     expect(zoned({ ...right, shape: 'blob' })).toEqual(['no such shape for a zone: blob']);
   });
 });
+
+/**
+ * **A terrain named, and an effect that lifts one** (3.16). What a card may say
+ * about *which* terrain it means, and what the validator refuses it.
+ */
+describe('a card that names a terrain', () => {
+  const judged = (card: unknown) => says(card, RULES);
+  const spell = (choices: unknown, effects: unknown, unit?: object) => ({
+    id: 'named',
+    cost: { generic: 1 },
+    ...(unit === undefined ? {} : { unit }),
+    spell: { choices, effects },
+  });
+
+  it('is accepted when it asks for a square carrying terrain', () => {
+    expect(
+      judged(spell([{ what: 'square', must: ['hasGround'], name: 'fortress' }], [{ does: 'raze', where: 0 }])),
+    ).toEqual([]);
+  });
+
+  it('is refused when it names one and does not ask for any', () => {
+    // The name only ever narrows, so a card that names `wood` with no
+    // `hasGround` beside it would light up nothing and spend its crystal in
+    // silence — the very hazard `hasGround` was made for.
+    expect(judged(spell([{ what: 'square', name: 'wood' }], [{ does: 'raze', where: 0 }]))).toEqual([
+      'a choice names the terrain wood, and does not ask for a square carrying any',
+      'its `where` needs a choice that asks for a square carrying terrain',
+    ]);
+  });
+
+  it('is refused when the ZONE names one and does not ask for any', () => {
+    const zone = { what: 'square', shape: 'star', range: 1, name: 'wood' };
+    expect(
+      judged(spell([{ what: 'square', must: ['hasGround'] }], [{ does: 'raze', where: 0, zone }])),
+    ).toEqual([
+      'its zone names the terrain wood, and does not ask for a square carrying any',
+      'its `where` needs a choice that asks for a square carrying terrain',
+    ]);
+  });
+
+  it('is refused when the name is not a word', () => {
+    expect(judged(spell([{ what: 'square', must: ['hasGround'], name: 7 }], [{ does: 'raze', where: 0 }]))).toEqual([
+      'a choice names a terrain, and it is not a word',
+    ]);
+    expect(judged(spell([{ what: 'square', must: ['hasGround'], name: '' }], [{ does: 'raze', where: 0 }]))).toEqual([
+      'a choice names a terrain, and it is not a word',
+    ]);
+  });
+
+  it('is refused when the terrain it LAYS is named with something that is not a word', () => {
+    expect(
+      judged(spell([{ what: 'square' }], [{ does: 'ground', where: 0, ground: { blocksSight: true, name: 3 } }])),
+    ).toEqual(['the terrain it lays is given a name that is not a word']);
+  });
+
+  it('is refused when the name is A WORD THE NOTATION COULD NOT WRITE BACK', () => {
+    // **The second major of the review.** The message said « not a word » and
+    // the check said « a non-empty string », so `"dark wood"` went through
+    // `check-cards` and produced `d4:name-dark wood+blocks-sight`, which
+    // `parsePosition` refuses. Validator and notation now ask the same
+    // question — `board/isTerrainName` — so neither can drift from the other.
+    for (const bad of ['dark wood', 'wood+marsh', '-wood', '']) {
+      expect(judged(spell([{ what: 'square', must: ['hasGround'], name: bad }], [{ does: 'raze', where: 0 }])), bad).toEqual([
+        'a choice names a terrain, and it is not a word',
+      ]);
+      expect(
+        judged(spell([{ what: 'square' }], [{ does: 'ground', where: 0, ground: { blocksSight: true, name: bad } }])),
+        bad,
+      ).toEqual(['the terrain it lays is given a name that is not a word']);
+    }
+  });
+
+  it('may name the terrain it lays with no `hasGround` anywhere — it is putting one down', () => {
+    expect(
+      judged(spell([{ what: 'square' }], [{ does: 'ground', where: 0, ground: { blocksSight: true, name: 'wood' } }])),
+    ).toEqual([]);
+  });
+});
+
+describe('a card that raises a terrain into a creature', () => {
+  const judged = (effect: unknown, choices: unknown, unit?: object) =>
+    says({ id: 'awaken', cost: { generic: 1 }, ...(unit === undefined ? {} : { unit }), spell: { choices, effects: [effect] } }, RULES);
+  const TREE = { coverage: { shape: 'cross', range: 1 }, armor: 1 };
+  const ASKS_BOTH = { what: 'square', must: ['hasGround', 'empty'], name: 'wood' };
+
+  it('is accepted when it asks for a square that carries terrain AND is free', () => {
+    expect(judged({ does: 'raise', where: 0 }, [ASKS_BOTH], TREE)).toEqual([]);
+  });
+
+  it('needs BOTH conditions, and says which one is missing', () => {
+    // It takes the terrain and puts a creature down, so it owes the two at once.
+    expect(judged({ does: 'raise', where: 0 }, [{ what: 'square', must: ['empty'] }], TREE)).toEqual([
+      'its `where` needs a choice that asks for a square carrying terrain',
+    ]);
+    expect(judged({ does: 'raise', where: 0 }, [{ what: 'square', must: ['hasGround'] }], TREE)).toEqual([
+      'its `where` needs a choice that asks for an empty square',
+    ]);
+  });
+
+  it('is refused when it prints no unit — there is nothing to stand up', () => {
+    expect(judged({ does: 'raise', where: 0 }, [ASKS_BOTH])).toEqual([
+      'it raises a terrain, and prints no unit',
+    ]);
+  });
+
+  it('takes a zone, and the zone carries the two conditions instead', () => {
+    const zone = { what: 'square', shape: 'star', range: 1, must: ['hasGround', 'empty'], name: 'wood' };
+    expect(judged({ does: 'raise', where: 0, zone }, [{ what: 'square' }], TREE)).toEqual([]);
+  });
+
+  it('carries no key of its own beyond those three', () => {
+    expect(judged({ does: 'raise', where: 0, ground: {} }, [ASKS_BOTH], TREE)).toEqual(['no such key: ground']);
+  });
+});

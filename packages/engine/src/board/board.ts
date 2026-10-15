@@ -214,6 +214,19 @@ type TerrainProperties = {
    * 2026-10-08).
    */
   readonly protects?: boolean;
+  /**
+   * **What this terrain is called** — `wood`, `fortress`, `marsh` (3.16).
+   *
+   * The engine never reads it: it only ever **compares it** to the word a card
+   * prints, exactly as it compares `white` to `black` without knowing what a
+   * colour is. That is what lets a Ram break a fortress and a fire burn a wood
+   * without one terrain name entering the code (ADR-05). The list is not
+   * closed and lives in the data.
+   *
+   * **Left out, the terrain is anonymous**, and no card that names a terrain
+   * can touch it. Every terrain written before 3.16 is anonymous and stays so.
+   */
+  readonly name?: string;
 };
 
 /**

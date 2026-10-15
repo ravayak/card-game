@@ -169,5 +169,30 @@
         }
       ]
     }
+  },
+  {
+    "id": "wildfire",
+    "cost": {
+      "red": 1
+    },
+    "spell": {
+      "choices": [
+        {
+          "what": "square",
+          "from": "hero",
+          "range": 4,
+          "must": [
+            "hasGround"
+          ],
+          "name": "wood"
+        }
+      ],
+      "effects": [
+        {
+          "does": "raze",
+          "where": 0
+        }
+      ]
+    }
   }
 ]

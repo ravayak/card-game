@@ -46,6 +46,7 @@ import {
   ITEM_KINDS,
   SHAPES,
   type Shape,
+  isTerrainName,
   needsFacing,
   type Unit,
 } from '../board';
@@ -64,6 +65,7 @@ import {
   FACE,
   GIVE_ACTIVATION,
   GROUND,
+  RAISE,
   RAZE,
   LAY,
   HOLD,
@@ -246,9 +248,16 @@ const TARGET_KEYS = keysListed<Target>({
   range: true,
   sight: true,
   must: true,
+  name: true,
 });
 const GIVES_KEYS = keysListed<NonNullable<Unit['gives']>>({ speed: true, crystalsIfHeroStayed: true });
-const GROUND_KEYS = keysListed<Ground>({ blocksMovement: true, blocksSight: true, moveCost: true, rangeBonus: true });
+const GROUND_KEYS = keysListed<Ground>({
+  blocksMovement: true,
+  blocksSight: true,
+  moveCost: true,
+  rangeBonus: true,
+  name: true,
+});
 
 /** One case of the effect union, named by the word it carries. */
 type Doing<W extends (typeof DOES)[number]> = Extract<Effect, { does: W }>;
@@ -256,8 +265,17 @@ const SUMMON_KEYS = keysListed<Doing<typeof SUMMON>>({ does: true, where: true, 
 const LAY_KEYS = keysListed<Doing<typeof LAY>>({ does: true, where: true, item: true });
 const GROUNDING_KEYS = keysListed<Doing<typeof GROUND>>({ does: true, where: true, ground: true, zone: true });
 const RAZE_KEYS = keysListed<Doing<typeof RAZE>>({ does: true, where: true, zone: true });
+const RAISE_KEYS = keysListed<Doing<typeof RAISE>>({ does: true, where: true, zone: true });
 const ARMOR_KEYS = keysListed<Doing<typeof ARMOR>>({ does: true, to: true, count: true, zone: true });
-const ZONE_KEYS = keysListed<Zone>({ what: true, shape: true, range: true, whose: true, role: true, must: true });
+const ZONE_KEYS = keysListed<Zone>({
+  what: true,
+  shape: true,
+  range: true,
+  whose: true,
+  role: true,
+  must: true,
+  name: true,
+});
 const KILL_KEYS = keysListed<Doing<typeof KILL>>({ does: true, what: true });
 const TELEPORT_KEYS = keysListed<Doing<typeof TELEPORT>>({ does: true, who: true, to: true });
 const PUSH_KEYS = keysListed<Doing<typeof PUSH>>({ does: true, who: true });
@@ -562,6 +580,7 @@ function zoneOf(id: CardId, zone: unknown, rules: CardRules): CardProblem[] {
   } else if (zone.must !== undefined) {
     found.push({ card: id, is: WRONG_TYPE, says: "a zone's `must` is a list" });
   }
+  found.push(...namedGroundOf(id, zone, 'its zone'));
 
   // A zone spreads from a square, so it needs a shape and a distance. And
   // **only the shapes that read no facing**: a card never prints a direction
@@ -597,6 +616,34 @@ const ONE_SQUARE_OUT = 1;
 
 /** The least a card may give: one token. */
 const ONE_TOKEN = 1;
+
+/**
+ * **A terrain is named, and the square is not even asked to carry one** (3.16).
+ *
+ * The name only ever narrows: a square with no terrain, or with one written
+ * without a name of its own, never matches. So a card that names `wood`
+ * without `hasGround` beside it would light up nothing and spend its crystal
+ * in silence — the same hazard `hasGround` was made for, hence the same name.
+ *
+ * `whose` is the word for *« a choice, or the zone of an effect »*, because
+ * both are read the same way and the sentence has to say which one is wrong.
+ */
+function namedGroundOf(id: CardId, what: Record<string, unknown>, whose: string): CardProblem[] {
+  if (what.name === undefined) return [];
+  if (!isTerrainName(what.name)) {
+    return [{ card: id, is: WRONG_TYPE, says: `${whose} names a terrain, and it is not a word` }];
+  }
+
+  const must = Array.isArray(what.must) ? what.must : [];
+  if (must.includes(HAS_GROUND)) return [];
+  return [
+    {
+      card: id,
+      is: MAY_CARRY_NOTHING,
+      says: `${whose} names the terrain ${what.name}, and does not ask for a square carrying any`,
+    },
+  ];
+}
 
 /** One choice the player makes: what it aims at, and the conditions it sets. */
 function choiceOf(id: CardId, choice: unknown, at: number, kind: SpellKind): CardProblem[] {
@@ -647,6 +694,7 @@ function choiceOf(id: CardId, choice: unknown, at: number, kind: SpellKind): Car
       }
     }
   }
+  found.push(...namedGroundOf(id, choice, 'a choice'));
 
   return found;
 }
@@ -834,6 +882,20 @@ function effectOf(
       mustCarryGround(effect.where, 'where');
       found.push(...keysOf(id, effect, RAZE_KEYS));
       return found;
+    case RAISE: {
+      // It takes the terrain **and** puts a creature down, so it owes both
+      // conditions at once (3.16): a square that carries terrain, and a free
+      // one. Without the second, a card would lift a wood from under a piece
+      // and find nowhere to put the tree.
+      aims(effect.where, SQUARE, 'where');
+      mustCarryGround(effect.where, 'where');
+      mustBeEmpty(effect.where, 'where');
+      found.push(...keysOf(id, effect, RAISE_KEYS));
+      if (card.unit === undefined) {
+        found.push({ card: id, is: NOTHING_TO_SUMMON, says: 'it raises a terrain, and prints no unit' });
+      }
+      return found;
+    }
     case ARMOR:
       aims(effect.to, UNIT, 'to');
       found.push(...keysOf(id, effect, ARMOR_KEYS));
@@ -942,6 +1004,17 @@ function groundOf(id: CardId, ground: Readonly<Record<string, unknown>>): CardPr
     if (ground[key] !== undefined && !Number.isInteger(ground[key])) {
       found.push({ card: id, is: WRONG_TYPE, says: `its ${key} is not a whole number` });
     }
+  }
+  // **The name of the terrain it lays** (3.16). No `hasGround` to ask for here:
+  // the card is putting the terrain down, so of course the square carries none
+  // yet — the hazard `namedGroundOf` guards against does not exist on this side.
+  // **The very same shape the notation reads** (3.16, `board/isTerrainName`),
+  // and not merely « a non-empty string »: a card printing `"dark wood"` passed
+  // `check-cards` and then produced `d4:name-dark wood+blocks-sight`, which
+  // `parsePosition` refuses — the card was valid and the position it made was
+  // not (review 3.16, second major).
+  if (ground.name !== undefined && !isTerrainName(ground.name)) {
+    found.push({ card: id, is: WRONG_TYPE, says: 'the terrain it lays is given a name that is not a word' });
   }
 
   return found;

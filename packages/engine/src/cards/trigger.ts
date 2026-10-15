@@ -116,7 +116,7 @@ export type Trigger = {
  * | it **dies** | `effects: [{ does: KILL, what: 0 }]` |
  *
  * *A card played from the hand may cost material, never the match*
- * (`Docs/classes.md`) — that is what `role: MINION` buys, and it is the card's
+ * (`Docs/classes/`) — that is what `role: MINION` buys, and it is the card's
  * own word now, not a line of engine saying "unless it is a hero".
  *
  * **The object goes with its work**: an object waits, acts once and leaves. That

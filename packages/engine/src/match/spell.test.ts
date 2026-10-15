@@ -36,7 +36,7 @@ const RULES: Rules = {
 /**
  * The six spells of the story, written here as data and nowhere else in the
  * engine: if they play, a card plays without a line of code of its own.
- * Their names are the ones of `Docs/classes.md`; their numbers are made up.
+ * Their names are the ones of `Docs/classes/`; their numbers are made up.
  */
 const CARDS: readonly Card[] = [
   // Chambellan — the engine stops the turn at the draw and asks him: throw the
@@ -95,7 +95,7 @@ const CARDS: readonly Card[] = [
     },
   },
   // Second souffle — it turns one of your shooters AND hands back an activation:
-  // one card, two effects, exactly as `Docs/classes.md` prints it.
+  // one card, two effects, exactly as `Docs/classes/` prints it.
   {
     id: 'second-wind',
     cost: { [GENERIC]: 1 },
@@ -201,6 +201,32 @@ const CARDS: readonly Card[] = [
     cost: { [GENERIC]: 1 },
     spell: {
       choices: [{ what: 'square', must: ['hasGround'] }],
+      effects: [{ does: 'raze', where: 0 }],
+    },
+  },
+  // Animation — each named wood of the zone stands up as a tree (3.16). One
+  // gesture: the terrain goes and the creature lands, or neither does.
+  {
+    id: 'awakening',
+    cost: { [GENERIC]: 2 },
+    unit: { coverage: { shape: 'cross', range: 1 }, armor: 1 },
+    spell: {
+      choices: [{ what: 'square', range: 4, must: ['hasGround'], name: 'wood' }],
+      effects: [
+        {
+          does: 'raise',
+          where: 0,
+          zone: { what: 'square', shape: 'star', range: 1, must: ['empty', 'hasGround'], name: 'wood' },
+        },
+      ],
+    },
+  },
+  // Bélier — breaks ONE named terrain, and only that one (3.16).
+  {
+    id: 'battering-ram',
+    cost: { [GENERIC]: 1 },
+    spell: {
+      choices: [{ what: 'square', must: ['hasGround'], name: 'fortress' }],
       effects: [{ does: 'raze', where: 0 }],
     },
   },
@@ -313,12 +339,13 @@ const holding = (id: string, position = BOARD, crystals: string[] = []) => {
 };
 
 describe('the words a card acts with', () => {
-  it('are these thirteen, and no others', () => {
+  it('are these fourteen, and no others', () => {
     // Written in clear: a word lost from the list turns this red.
     expect([...DOES]).toEqual([
       'summon',
       'ground',
       'raze',
+      'raise',
       'lay',
       'armor',
       'kill',
@@ -1141,7 +1168,7 @@ describe('the snare — a case object on the board', () => {
   });
 
   it('never touches a hero — he walks over it, and it stays', () => {
-    // `Docs/classes.md`, in as many words: a card played from the hand may cost
+    // `Docs/classes/`, in as many words: a card played from the hand may cost
     // material, never the match. This is the test that has to bite.
     const position = 'b2:killer@lower d4:king@lower/move-1/hero b3:queen@upper/move-1/hero';
     const { match, events } = play(held(UPPER, 'bolt', position), move(UPPER, 'b3', 'b2'));
@@ -1548,14 +1575,24 @@ describe('a token of armour, and the zone (3.11)', () => {
       expect(armorAt(match, 'd4')).toBe(1);
     });
 
-    it('touches nobody at all, and says nothing — the card is still played', () => {
+    it('touches nobody at all, AND SAYS SO — the card is still played', () => {
       // A Bark on an empty corner: the crystals are gone and nothing happened.
-      // Acceptable, because the player aimed; what matters is that it does not
-      // break the match.
+      //
+      // ⛔ **This test used to demand silence** — *« la carte est jouée, les
+      // cristaux partent, et rien n'est dit »*, decided at 3.11. It was decided
+      // at a time when there was no word for this: the choice was between
+      // saying nothing and inventing something.
+      //
+      // The word came in on the 2026-10-12 for `summon`, `ground` and `raise`,
+      // and the user extended it to the last two on the 2026-10-15: a Bark in
+      // an empty corner and an Awaken on an occupied wood are **the same
+      // case**, and the engine was answering them two different ways. The five
+      // effects that carry a zone now answer alike.
       const empty = 'd4:king@lower/move-1/hero h8:queen@upper/move-1/hero';
       const { events } = play(held(LOWER, 'bark', empty, ['red', 'red']), card(LOWER, 'bark', ['a1'], ['red', 'red']));
 
-      expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent']);
+      expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent', 'noSquareToTouch']);
+      expect(events[2]).toMatchObject({ does: 'armor', square: s('a1') });
     });
   });
 
@@ -1770,6 +1807,244 @@ describe('a token of armour, and the zone (3.11)', () => {
       // archer holds changed.
       const dispelled = play(ready, card(LOWER, 'dispel-like', ['f4'], ['red'])).match;
       expect(laid(dispelled)).toEqual(['c3', 'd3', 'e3', 'c4', 'd4', 'e4', 'c5', 'd5', 'e5']);
+    });
+  });
+
+  describe('a terrain lifted into a creature — `raise` (3.16)', () => {
+    const start = (hand: string, position: string, crystals = ['red', 'red']): Match => {
+      const sides: Record<'lower' | 'upper', SideStart> = {
+        lower: { deck: ['m1'], hand: [hand], crystals: { available: crystals, spent: [] } },
+        upper: { deck: ['o1'] },
+      };
+      const made = newMatch(parsePosition(position), RULES, sides, LOWER, CARDS);
+      return play(made.match, consecrate(LOWER, 'red')).match;
+    };
+    /** Four woods round c4, a fifth far off, and a mountain that is not a wood. */
+    const WOODS =
+      'c3:name-wood+blocks-sight c4:name-wood+blocks-sight c5:name-wood+blocks-sight d4:name-wood+blocks-sight ' +
+      'g7:name-wood+blocks-sight b4:name-mountain+blocks-sight+range-up-1';
+    const POSITION = `${WOODS} a1:king@lower/move-1/hero h8:queen@upper/move-1/hero`;
+    const woodsLeft = (match: Match) =>
+      match.board
+        .terrain()
+        .filter(([, ground]) => ground.name === 'wood')
+        .map(([square]) => squareName(square));
+
+    it('takes the wood away AND stands a tree up, square by square', () => {
+      const { match, events } = play(start('awakening', POSITION), card(LOWER, 'awakening', ['c4'], ['red', 'red']));
+
+      // The four woods round c4; g7 is out of the zone, b4 is a mountain.
+      expect(events.filter((one) => one.type === 'summoned')).toHaveLength(4);
+      expect(woodsLeft(match)).toEqual(['g7']);
+      // Each square says both things, in that order, and nothing says one alone.
+      expect(types(events)).toEqual([
+        'cardPlayed',
+        'crystalsSpent',
+        'razed',
+        'summoned',
+        'razed',
+        'summoned',
+        'razed',
+        'summoned',
+        'razed',
+        'summoned',
+      ]);
+    });
+
+    it('gives each tree its own number, and leaves them all inert', () => {
+      const { match, events } = play(start('awakening', POSITION), card(LOWER, 'awakening', ['c4'], ['red', 'red']));
+      const risen = events.filter((one) => one.type === 'summoned').map((one) => (one as { id: string }).id);
+
+      expect(new Set(risen).size).toBe(4);
+      expect(match.sides.lower.inert).toEqual(risen);
+      // And each one carries what the card prints.
+      expect(match.board.unitAt(s('c4'))?.armor).toBe(1);
+    });
+
+    it('LEAVES A WOOD SOMEBODY STANDS IN, and raises nothing there', () => {
+      // **The decision of the 2026-10-12.** The zone asks for a free square, so
+      // an occupied wood is not in it at all: the terrain stays, the shelter
+      // with it, and no tree rises. The other reading — destroying it anyway —
+      // would strip the shelter off whoever hid there, which nobody wanted.
+      const held = POSITION.replace('a1:king@lower/move-1/hero', 'a1:king@lower/move-1/hero c3:orc@upper');
+      const { match, events } = play(start('awakening', held), card(LOWER, 'awakening', ['c4'], ['red', 'red']));
+
+      expect(events.filter((one) => one.type === 'summoned')).toHaveLength(3);
+      expect(woodsLeft(match)).toEqual(['c3', 'g7']);
+      expect(match.board.unitAt(s('c3'))?.id).toBe('orc');
+    });
+
+    it('passes over a terrain that is NOT the one the card names', () => {
+      // b4 is next to c4 and carries terrain — but it is a mountain.
+      const { match } = play(start('awakening', POSITION), card(LOWER, 'awakening', ['c4'], ['red', 'red']));
+
+      expect(match.board.terrainAt(s('b4'))?.name).toBe('mountain');
+      expect(match.board.unitAt(s('b4'))).toBeUndefined();
+    });
+
+    it('passes over a terrain with NO name at all', () => {
+      // Every terrain written before 3.16 is anonymous, and stays out of reach.
+      const anonymous = POSITION.replace('c3:name-wood+blocks-sight', 'c3:blocks-sight');
+      const { match } = play(start('awakening', anonymous), card(LOWER, 'awakening', ['c4'], ['red', 'red']));
+
+      expect(match.board.terrainAt(s('c3'))?.blocksSight).toBe(true);
+      expect(match.board.unitAt(s('c3'))).toBeUndefined();
+    });
+  });
+
+  describe('an effect that finds no square to touch says so (3.16)', () => {
+    /**
+     * **Settled by the user on the 2026-10-12.** A zone can come back empty,
+     * and before this the engine answered with silence: the crystals were
+     * spent, the card was gone, and the screen had no way to warn the player.
+     *
+     * The three effects that say it are `summon`, `ground` and `raise`. The
+     * hole was **inherited from 3.11** — `summon` and `ground` were as silent
+     * as `raise` — and it is closed here for the three at once, so the engine
+     * does not answer the same question three different ways.
+     */
+    const start = (hand: string, cards: readonly Card[], position: string): Match => {
+      const sides: Record<'lower' | 'upper', SideStart> = {
+        lower: { deck: ['m1'], hand: [hand], crystals: { available: ['red'], spent: [] } },
+        upper: { deck: ['o1'] },
+      };
+      const made = newMatch(parsePosition(position), RULES, sides, LOWER, cards);
+      return play(made.match, consecrate(LOWER, 'red')).match;
+    };
+    const PRINTS_A_UNIT = { coverage: { shape: 'cross', range: 1 } };
+    /** A card whose zone asks for the one thing the board does not have. */
+    const asking = (id: string, effect: object, unit?: object): Card =>
+      ({
+        id,
+        cost: { [GENERIC]: 1 },
+        ...(unit === undefined ? {} : { unit }),
+        spell: { choices: [{ what: 'square', range: 4 }], effects: [effect] },
+      }) as Card;
+    const ZONE = { what: 'square', shape: 'star', range: 1, must: ['empty'] };
+    /** Nine squares round b2, every one of them taken. */
+    const PACKED = ['a1', 'b1', 'c1', 'a2', 'b2', 'c2', 'a3', 'b3', 'c3']
+      .map((where, n) => `${where}:body-${n}@lower`)
+      .join(' ')
+      .replace('a1:body-0@lower', 'a1:king@lower/move-1/hero')
+      .concat(' h8:queen@upper/move-1/hero');
+
+    it('summon says it, and nothing is put down', () => {
+      const written = asking('summon-nothing', { does: 'summon', where: 0, zone: ZONE }, PRINTS_A_UNIT);
+      const { match, events } = play(
+        start('summon-nothing', [...CARDS, written], PACKED),
+        card(LOWER, 'summon-nothing', ['b2'], ['red']),
+      );
+
+      expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent', 'noSquareToTouch']);
+      expect(events[2]).toMatchObject({ does: 'summon', square: s('b2') });
+      expect(match.sides.lower.inert).toEqual([]);
+    });
+
+    it('ground says it, and no terrain is laid', () => {
+      const written = asking('ground-nothing', { does: 'ground', where: 0, ground: { blocksSight: true }, zone: ZONE });
+      const { match, events } = play(
+        start('ground-nothing', [...CARDS, written], PACKED),
+        card(LOWER, 'ground-nothing', ['b2'], ['red']),
+      );
+
+      expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent', 'noSquareToTouch']);
+      expect(events[2]).toMatchObject({ does: 'ground', square: s('b2') });
+      expect(match.board.terrain()).toEqual([]);
+    });
+
+    it('raise says it, and the terrain stays where it was', () => {
+      const zone = { ...ZONE, must: ['empty', 'hasGround'] };
+      const written = asking('raise-nothing', { does: 'raise', where: 0, zone }, PRINTS_A_UNIT);
+      const held = `${PACKED} b2:blocks-sight`;
+      const { match, events } = play(
+        start('raise-nothing', [...CARDS, written], held),
+        card(LOWER, 'raise-nothing', ['b2'], ['red']),
+      );
+
+      expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent', 'noSquareToTouch']);
+      expect(events[2]).toMatchObject({ does: 'raise', square: s('b2') });
+      expect(match.board.terrainAt(s('b2'))?.blocksSight).toBe(true);
+    });
+
+    it('raze says it too, and no terrain is destroyed', () => {
+      // **No card of the repository has a zone on a `raze`**, so this hole
+      // sleeps — it wakes the day somebody writes a fire that burns several
+      // woods at once. Written now rather than then, because the engine must
+      // not answer the same question two ways while nobody is looking.
+      const written = asking('burn-nothing', {
+        does: 'raze',
+        where: 0,
+        zone: { ...ZONE, must: ['hasGround'] },
+      });
+      const bare = 'a1:king@lower/move-1/hero h8:queen@upper/move-1/hero';
+      const { match, events } = play(
+        start('burn-nothing', [...CARDS, written], bare),
+        card(LOWER, 'burn-nothing', ['d4'], ['red']),
+      );
+
+      expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent', 'noSquareToTouch']);
+      expect(events[2]).toMatchObject({ does: 'raze', square: s('d4') });
+      expect(match.board.terrain()).toEqual([]);
+    });
+
+    it('armor says it too — a Bark where nobody stands', () => {
+      // The one case a real card of the repository reaches: the Écorce. Its
+      // silence was decided at 3.11 and undone on the 2026-10-15 — see the
+      // test of that card, which says why.
+      const written = asking('arm-nothing', {
+        does: 'armor',
+        to: 0,
+        count: 1,
+        zone: { what: 'unit', shape: 'star', range: 1, whose: 'friend' },
+      });
+      const far = 'a1:king@lower/move-1/hero h8:queen@upper/move-1/hero';
+      const { events } = play(
+        start('arm-nothing', [...CARDS, written], far),
+        card(LOWER, 'arm-nothing', ['d4'], ['red']),
+      );
+
+      expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent', 'noSquareToTouch']);
+      expect(events[2]).toMatchObject({ does: 'armor', square: s('d4') });
+    });
+
+    it('says nothing of the sort when the zone DOES touch something', () => {
+      // The other side of the same coin: a zone that finds one square says the
+      // ordinary thing, and never this.
+      const written = asking('ground-nothing', { does: 'ground', where: 0, ground: { blocksSight: true }, zone: ZONE });
+      const roomy = 'a1:king@lower/move-1/hero h8:queen@upper/move-1/hero';
+      const { events } = play(
+        start('ground-nothing', [...CARDS, written], roomy),
+        card(LOWER, 'ground-nothing', ['d4'], ['red']),
+      );
+
+      expect(types(events).filter((one) => one === 'noSquareToTouch')).toEqual([]);
+      expect(types(events).filter((one) => one === 'grounded')).toHaveLength(9);
+    });
+  });
+
+  describe('a card that names ONE terrain — the Ram (3.16)', () => {
+    const start = (position: string): Match => {
+      const sides: Record<'lower' | 'upper', SideStart> = {
+        lower: { deck: ['m1'], hand: ['battering-ram'], crystals: { available: ['red'], spent: [] } },
+        upper: { deck: ['o1'] },
+      };
+      const made = newMatch(parsePosition(position), RULES, sides, LOWER, CARDS);
+      return play(made.match, consecrate(LOWER, 'red')).match;
+    };
+    const BOTH = 'c4:name-fortress+protects d4:name-wood+blocks-sight a1:king@lower/move-1/hero h8:queen@upper/move-1/hero';
+
+    it('breaks the fortress it names', () => {
+      const { match, events } = play(start(BOTH), card(LOWER, 'battering-ram', ['c4'], ['red']));
+
+      expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent', 'razed']);
+      expect(match.board.terrainAt(s('c4'))).toBeUndefined();
+    });
+
+    it('CANNOT be played on the wood right beside it — the test the whole story is for', () => {
+      const { events } = play(start(BOTH), card(LOWER, 'battering-ram', ['d4'], ['red']));
+
+      expect(types(events)).toEqual(['refused']);
+      expect(events[0]).toMatchObject({ type: 'refused', because: 'badChoice' });
     });
   });
 

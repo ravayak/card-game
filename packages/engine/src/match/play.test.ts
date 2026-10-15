@@ -327,7 +327,7 @@ describe('the names the engine hands out', () => {
     ]);
   });
 
-  it('can say exactly these forty-five things', () => {
+  it('can say exactly these forty-six things', () => {
     expect([...EVENTS]).toEqual([
       'turnEnded',
       'turnBegan',
@@ -367,6 +367,7 @@ describe('the names the engine hands out', () => {
       'powerUsed',
       'triggered',
       'noSquareToPick',
+      'noSquareToTouch',
       'cascadeStopped',
       'discarded',
       'kept',

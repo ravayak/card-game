@@ -112,10 +112,15 @@ Le terrain se dit par **ce qu'il fait**, jamais par le nom d'une carte. Plusieur
 | `cost-2` | **en sortir** coûte 2 points de déplacement *(voir ci-dessous)* |
 | `range-up-1` | qui s'y tient atteint **une case de plus** |
 | `range-down-1` | une case de moins |
+| `name-wood` | **comment ce terrain s'appelle** *(3.16)*. Le moteur ne le lit jamais : il le **compare** au mot qu'une carte imprime, comme il compare `white` et `black` sans savoir ce qu'est une couleur. Sans ce mot, le terrain est **anonyme**, et aucune carte qui nomme un terrain ne peut le toucher |
 
 **`cost-2` est ce qu'il coûte de QUITTER la case, pas d'y entrer.** On y entre pour le prix normal, et on y reste collé. Une pièce qui a **1** point de déplacement met donc **deux tours** à en sortir : elle met son point de côté le premier tour sans bouger, et part le second.
 
 > **Le moteur ne connaît que le nombre.** `cost-2` n'est pas « un marais » : c'est `moveCost: 2`. « Marais », « boue », « forêt » sont les noms que le [PRD](../PRD.md) donne à certaines combinaisons de ces mots — le moteur n'en sait rien et n'a pas à en savoir. Une « forêt », par exemple, c'est `blocks-sight+cost-2`.
+>
+> **Et `name-wood` ne change rien à ça** *(3.16)*. Le nom ne dit pas ce que le terrain fait : ce sont toujours les autres mots qui le disent. Il sert à **une seule chose** — qu'une carte puisse dire de quel terrain elle parle, pour qu'un Bélier casse une forteresse sans toucher un bois. Aucune règle du moteur ne lit ce mot ; il est comparé, et c'est tout.
+>
+> ⚠️ **Il s'écrit `name-wood` et pas `wood` tout court**, bien que le mot nu se lise mieux. Un mot nu ferait de **tout mot inconnu un nom de terrain**, et `block-sight` tapé avec une lettre en moins deviendrait en silence un terrain appelé « block-sight » au lieu de l'erreur qu'il est aujourd'hui.
 
 ### `protects` — la forteresse, et ce qu'elle échange
 
@@ -221,7 +226,7 @@ Un refus est **un nom**, jamais une phrase. La partie ne bouge pas.
 | `noPowerToUse` | cette pièce n'a pas de pouvoir |
 | `powerUsedThisTurn` | elle l'a déjà déclenché ce tour |
 
-## 5. Les quarante-cinq événements
+## 5. Les quarante-six événements
 
 Ce que le moteur **a fait**, une ligne par chose. Il n'abrège pas. Tous portent `side`, sauf `matchOver`, `refused` et `modifierExpired`.
 
@@ -285,8 +290,9 @@ Ce que le moteur **a fait**, une ligne par chose. Il n'abrège pas. Tous portent
 | `sprung` | `square` — un objet a servi et s'en va |
 | `activationGiven` | `id`, `left` |
 | `powerUsed` | `id` |
-| `triggered` | `when`, `square`, `at` — **une pièce a réagi** : `at` est là où **elle se tenait au début de la vague**, `square` là où la chose est arrivée. Ce qu'elle fait ensuite est dit juste après, événement par événement. *(Les deux ne diffèrent que si la même action l'a déplacée — une carte qui tue **et** échange deux pièces : elle agit alors depuis la case qu'elle a quittée, et `at` nomme celle-là. Aucune carte du dépôt ne le fait ; c'est épinglé par un test.)* |
+| `triggered` | `when`, `square`, `at` — **une pièce a réagi** : `at` est là où **elle se tenait au début de la vague**, `square` là où la chose est arrivée. Ce qu'elle fait ensuite est dit juste après, événement par événement. *(Les deux ne diffèrent que si la même action l'a déplacée — une carte qui tue **et** échange deux pièces : elle agit alors depuis la case qu'elle a quittée, et `at` nomme celle-là. Aucune carte du dépôt ne le fait ; un test échoue si ça change.)* |
 | `noSquareToPick` | `when`, `square`, `at` — elle a réagi, et **aucune case ne convenait**. Rien ne pousse. Ce n'est pas un refus : personne n'a rien tapé |
+| `noSquareToTouch` | `does`, `square` — **l'effet n'a trouvé aucune case à toucher** *(3.16)*. Sa zone est revenue vide : l'Animation sur un bois isolé où quelqu'un se tient, l'Écorce dans un coin désert. Les cristaux sont partis, la carte aussi, et avant cet événement le moteur ne disait **rien** — l'écran n'avait aucun moyen de prévenir le joueur. Ce n'est pas un refus : la carte et le clic étaient permis, c'est le plateau qui était vide. **Les cinq effets qui portent une zone le disent** : `summon`, `ground`, `raze`, `raise`, `armor` |
 | `cascadeStopped` | `count` — la chaîne de déclencheurs s'est arrêtée à la borne des réglages, après ce nombre de vagues de réactions. **Jamais en silence** |
 | `discarded` | `card` |
 | `kept` | `card` |
@@ -393,15 +399,17 @@ Quand ce premier choix n'autorise rien — un ami est entré, ou un héros —, 
 | `from?` | `hero`, `self` *(la pièce dont on déclenche le pouvoir, ou celle qui porte le déclencheur)*, `event` *(**la case où la chose est arrivée** — réservé à un déclencheur)*, ou **le numéro d'un choix déjà fait** |
 | `range?` | à combien de cases de ce point |
 | `sight?` | `false` : ça traverse ce qui est en chemin |
+| `name?` | **de quel terrain il s'agit** — `wood` pour un incendie, `fortress` pour un Bélier *(3.16)*. Va avec `hasGround`, et le validateur le refuse sans. Absent : n'importe quel terrain convient |
 | `must?` | les conditions que la case doit remplir (7) : `empty` *(personne dessus)* · `uncontrolled` *(l'ennemi ne la tient pas)* · `homeZone` *(dans son camp)* · `awayFromEnemies` *(plus loin de **chaque** ennemi qu'avant)* · `hidesNothing` *(aucun objet dessus)* · `hasGround` *(elle porte du terrain — ce que demande la carte qui détruit un terrain)* · `protectsNobody` *(elle n'abrite personne — **ce que toute carte qui pose un objet doit demander** : un piège dans une forteresse tuerait celui qui vient s'y abriter)* |
 
-**`effects`** — ce que la carte fait, dans l'ordre. Chacun nomme les choix **par leur numéro**, à partir de 0 (13) :
+**`effects`** — ce que la carte fait, dans l'ordre. Chacun nomme les choix **par leur numéro**, à partir de 0 (14) :
 
 | L'effet | Ce qu'il porte |
 |---|---|
 | `summon` | `where` — pose l'unité que la carte imprime |
 | `ground` | `where`, `ground` — pose du terrain |
 | `raze` | `where` — **retire le terrain**, tout de suite. Si un **Mur de force** était posé là, il **révèle ce que le mur cachait** *(acté le 2026-10-09)*, et le modificateur qui devait le faire s'en va avec. À ne pas confondre avec le changement `unground`, qui retire le terrain **à une date**, au balayage |
+| `raise` | `where` — **lève le terrain en créature** *(3.16)* : le terrain s'en va **et** l'unité que la carte imprime se pose, sur la même case, dans le même geste. Jamais l'un sans l'autre, et c'est sa seule raison d'exister. Il exige donc les deux conditions à la fois — une case qui **porte du terrain** et une case **libre** |
 | `lay` | `where`, `item` — pose un objet de case |
 | `armor` | `to`, `count` — **donne des jetons d'armure** (3.11). Le jeton s'écrit sur le plateau, là même où un coup vient le reprendre : rien n'expire, et il n'y a pas de modificateur |
 | `kill` | `what` |
@@ -413,11 +421,11 @@ Quand ce premier choix n'autorise rien — un ami est entré, ou un héros —, 
 | `hold` | `change`, `on`, `turns` — fait tenir un changement un moment |
 | `discard` | — · réservé à un **pouvoir** |
 
-**Le terrain qu'un `ground` pose** : `blocksMovement` *(`nobody`, `everybody`, `enemies`)* · `blocksSight` · `moveCost` · `rangeBonus`.
+**Le terrain qu'un `ground` pose** : `blocksMovement` *(`nobody`, `everybody`, `enemies`)* · `blocksSight` · `moveCost` · `rangeBonus` · `name` *(comment il s'appellera — une carte qui plante un bois **doit le dire**, sinon ni un incendie ni l'Animation ne le trouveront jamais)*.
 
 ### Un effet qui touche plus d'une case — `zone`
 
-Quatre effets peuvent en porter une : `summon`, `ground`, `raze` et `armor` *(3.11)*. **Les autres n'en prennent pas**, et le validateur refuse la clé.
+Cinq effets peuvent en porter une : `summon`, `ground`, `raze`, `raise` et `armor` *(3.11, 3.16)*. **Les autres n'en prennent pas**, et le validateur refuse la clé.
 
 ```json
 { "does": "armor", "to": 0, "count": 1, "zone": { "what": "unit", "whose": "friend", "shape": "star", "range": 1 } }
@@ -428,13 +436,17 @@ Quatre effets peuvent en porter une : `summon`, `ground`, `raze` et `armor` *(3.
 | `what` | `square` ou `unit` — **ce que l'effet touche**, et c'est la zone qui le dit, pas le choix |
 | `shape` | comment elle s'étend : **`cross` ou `star` seulement**. Les autres formes lisent une direction, et une carte n'en imprime jamais *(3.6)* |
 | `range` | à combien de cases, au moins 1 — et **au plus `rules.maxRange`** quand les réglages en posent un, exactement comme une portée imprimée sur une unité *(2026-10-12)* |
-| `whose?` · `role?` · `must?` | les mots d'un choix, et ils veulent dire la même chose ici |
+| `whose?` · `role?` · `must?` · `name?` | les mots d'un choix, et ils veulent dire la même chose ici |
 
 **La case du choix est toujours dans la zone**, et ce sont les mots de la zone qui font le tri. L'Écorce est cliquée sur **une case** et donne un jeton aux **unités** amies autour ; la Futaie est cliquée sur **un minion** et pose du terrain sur les cases **vides** autour. ⚠️ **Donc avec une zone, le choix n'est que le centre** : c'est la zone qui doit dire ce que l'effet touche, et le validateur lit la zone à sa place **pour ça, et pour ça seulement** — *ce que l'effet touche*. Le **numéro** du choix, lui, est vérifié dans tous les cas, avant que la zone ait la parole : un effet nomme son choix par son numéro, et le moteur lit ce numéro. Sans cette limite, une carte qui armait avec `to: 7` et n'imprimait qu'un seul choix passait le validateur et **cassait la partie en jeu** *(trouvé par la relecture de la 3.11)*.
 
 **Elle ne porte ni `from` ni `sight`** : d'où elle part est la case du choix que l'effet nomme, et un effet ne voyage pas jusqu'à sa case — il la touche. **Pure géométrie**, qui ne s'arrête sur aucun obstacle ; une carte qui veut une ligne dégagée le dit sur son **choix**.
 
 **L'ordre est écrit** : par le numéro de la case, la plus petite d'abord. Neuf cases, c'est neuf événements, et une partie rejouée ne doit pas en changer l'ordre.
+
+⚠️ **Une zone peut ne rien trouver, et alors le moteur le dit** *(3.16)*. L'Animation sur un bois isolé où quelqu'un se tient : le choix accepte la case *(elle porte un bois)*, la zone la refuse *(elle est occupée)*, et il ne reste rien à lever. L'effet rend alors **`noSquareToTouch`** et rien d'autre — les cristaux sont partis, la carte aussi, et c'est tout ce que l'écran a pour prévenir le joueur.
+
+**Les cinq effets qui portent une zone le disent** : `summon`, `ground`, `raze`, `raise` et `armor`. Les trois premiers le 2026-10-12, les deux derniers le 2026-10-15 — une Écorce dans un coin vide et une Animation sur un bois occupé sont **le même cas**, et le moteur y répondait de deux façons.
 
 **Ce qu'un `hold` peut faire tenir** (5) : `range` *(avec `by`)* · `controlsNothing` · `cannotAct` · `unground` *(le terrain s'en va)* · `freed` *(un camp ne tient plus cette case)*.
 
@@ -476,10 +488,10 @@ Pour que ce qu'il **ne** fait pas soit aussi clair que le reste :
 | objets de case | 1 | `killer` |
 | actions | 10 | §3 |
 | refus | 29 | §4 |
-| événements | 45 | §5 |
+| événements | 46 | §5 |
 | moments d'un tour | 3 | `consecrating` `discarding` `free` |
 | raisons d'une fin | 5 | `resignation` `heroDied` `checkmate` `timeout` `noAttack` |
-| effets d'une carte | 13 | §6 |
+| effets d'une carte | 14 | §6 |
 | changements qui durent | 5 | `range` `controlsNothing` `cannotAct` `unground` `freed` |
 | moments où une carte réagit | 4 | `killed` `entered` `summoned` `turnBegan` |
 | conditions d'une case | 7 | `empty` `uncontrolled` `homeZone` `awayFromEnemies` `hidesNothing` `hasGround` `protectsNobody` |

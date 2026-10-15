@@ -9,11 +9,13 @@ import defaultRules from './default.json';
 describe('the default rules', () => {
   it('are the numbers of the PRD, and nothing else', () => {
     expect(defaultRules).toEqual({
-      // The four a card is paid in today (PRD 9.1, `Docs/classes.md`). The list
-      // is not closed and the engine knows none of them by heart — `red` is
-      // named in the document and waits here until a red card exists, because a
-      // colour no card uses does nothing (settled 2026-10-04).
-      colors: ['white', 'blue', 'black', 'green'],
+      // The five the PRD names (9.1, `Docs/classes/`). The list is not closed
+      // and the engine knows none of them by heart.
+      //
+      // **`red` came in on 2026-10-12, with its first card** — the Mage's
+      // Wildfire, which burns a wood. It had been left out on 2026-10-04 with
+      // that very condition written down: a colour no card uses does nothing.
+      colors: ['white', 'blue', 'black', 'green', 'red'],
       crystalCap: 10, // PRD 8.1
       activationsPerTurn: 1, // PRD 8.2 — one action a turn since 2026-09-26
       drawPerTurn: 1, // PRD 7.3
@@ -37,6 +39,12 @@ describe('the default rules', () => {
       // 5. So a match has either a shelter one step out of each camp, almost
       // given, or two steps out, which have to be walked to.
       shelterRanks: [3, 4],
+      // **What the engine calls the two shelters it lays** (3.16). It is the
+      // one terrain the engine puts down itself, so it is the one it has to
+      // name — otherwise a Ram would find nothing to break, and a hero shut in
+      // a shelter would have no answer. The word is data, never a constant in
+      // the code: ADR-05 would fall on the first day.
+      shelterName: 'fortress',
       drawAfterTurnsWithoutAttack: 50, // PRD 4.4
     });
   });

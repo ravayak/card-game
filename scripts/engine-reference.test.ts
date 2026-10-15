@@ -82,7 +82,7 @@ const rowsOfSectionEight = (): Map<string, { count: number; values: string }> =>
 const SPELLED: ReadonlyArray<readonly [string, readonly string[]]> = [
   ['## 3. Les dix actions', ACTIONS],
   ['## 4. Les vingt-neuf refus', REFUSALS],
-  ['## 5. Les quarante-cinq événements', EVENTS],
+  ['## 5. Les quarante-six événements', EVENTS],
 ];
 
 /** The French words for the numbers these headings can carry. */

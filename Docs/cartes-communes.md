@@ -202,6 +202,7 @@ Des cartes qui ne sont pas des créatures. Un terrain peut **coûter** plus qu'u
 | Carte · `id` | Coût | Ce que c'est |
 |---|---|---|
 | **Tour de guet** `watchtower` | **2** | Une plateforme. L'unité qui s'y tient gagne **+2 de portée**. N'occupe rien, ne bloque rien |
+| **Bélier** `ram` | **4** | Détruit **une forteresse**, et elle seule. Ne touche ni un bois, ni une montagne, ni un marais |
 
 Trois traits communs à tout le terrain : **ça ne contrôle rien** (donc ça ne mate jamais), **ça ne meurt pas**, et **ça ne compte pas dans le plafond d'unités**. Posable uniquement dans son propre camp.
 
@@ -210,6 +211,7 @@ Trois traits communs à tout le terrain : **ça ne contrôle rien** (donc ça ne
 - La **Tour de guet** est statique : le tireur doit venir à elle, ce qui l'immobilise. Elle échange de la portée contre de la liberté.
 - **Elle se pose aussi sous une pièce déjà là** *(ACTÉ le 2026-09-29)* — glisser la plateforme sous son propre archer est permis. Elle ne barre personne et ne pèse rien : le refuser demanderait une exception qui ne se déduit pas de l'objet, et le principe de cette famille est l'inverse.
 - **À concevoir** : un terrain qui **protège** son occupant — une citadelle, une tour. Retenu sur le principe, forme ouverte : de quoi protège-t-il, et à quel prix ([PRD §12](PRD.md)).
+- **Le Bélier est la réponse à la forteresse, et il est cher pour ça** *(3.16, prix proposé le 2026-10-12)*. Un héros abrité dans une forteresse n'est ni frappé ni ciblé par un sort : la seule réponse est de **détruire le sol sous lui**, donc le Bélier ouvre un mat. À **4** il est au niveau du Héraut et du Cavalier, le haut de l'échelle des cartes communes. Il nomme `fortress` et rien d'autre : c'est ce qui l'empêche de servir de carte de dégagement contre les bois du Druide, qui ont leur propre réponse.
 
 > ### ⛔ La Barricade, la Herse et le Sapeur sont supprimés — 2026-09-11
 >

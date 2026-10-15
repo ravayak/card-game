@@ -618,6 +618,28 @@ describe('what a square gives its occupant', () => {
     }
   });
 
+  it('reads and writes back what a terrain is CALLED (3.16)', () => {
+    const named = parsePosition('a4:name-wood+blocks-sight c3:name-fortress+protects d4:cost-2');
+
+    expect(named.terrainAt(s('a4'))).toEqual({
+      blocksMovement: BLOCKS_NOBODY,
+      blocksSight: true,
+      moveCost: BARE_MOVE_COST,
+      name: 'wood',
+    });
+    // Anonymous terrain stays anonymous: every square written before 3.16 does.
+    expect(named.terrainAt(s('d4'))?.name).toBeUndefined();
+    // The name comes first, and the line reads back identical.
+    expect(renderPosition(named)).toBe('c3:name-fortress+protects a4:name-wood+blocks-sight d4:cost-2');
+  });
+
+  it('refuses a name that is not a word, and one said twice', () => {
+    for (const bad of ['name-', 'name', 'name-.a', 'name-+blocks-sight']) {
+      expect(() => parsePosition(`d2:${bad}`), bad).toThrow(/bad terrain name|unknown terrain word|empty word/);
+    }
+    expect(() => parsePosition('d2:name-wood+name-marsh')).toThrow(/says what it is called twice/);
+  });
+
   it('spells the sign out, because + already separates two words', () => {
     // `range+1` would be read as the two words `range` and `1`.
     expect(() => parsePosition('d2:range+1')).toThrow(/unknown terrain word "range"/);

@@ -23,6 +23,7 @@ import {
   sightMask,
   unitMasks,
 } from './board';
+import { parsePosition } from './notation';
 import { allSquares, squareFromName, squareName } from './square';
 import { SquareSet } from './square-set';
 
@@ -779,5 +780,41 @@ describe('a case object on the board', () => {
     expect(board.withoutUnit(squareFromName('c3')).itemAt(square)?.side).toBe(UPPER);
     expect(board.withoutTerrain(squareFromName('d4')).itemAt(square)?.side).toBe(UPPER);
     expect(board.withFreed(squareFromName('e5'), LOWER).itemAt(square)?.side).toBe(UPPER);
+  });
+});
+
+/**
+ * **A name changes nothing about what a terrain DOES** (3.16) — the trap the
+ * story named first.
+ *
+ * The engine decides what a terrain does on its **properties**, and the name is
+ * there for one reason only: so that a card can say which terrain it means. If
+ * a single rule here ever starts reading it, ADR-05 falls and we are back in
+ * six months — so this test asks the board everything it knows about a square,
+ * twice, with and without the word.
+ */
+describe('the name of a terrain, and what the board does with it', () => {
+  const WOOD = 'd4:name-wood+blocks-sight+cost-2+range-up-1 c4:pikeman@lower/cross:1 a1:king@lower/hero h8:queen@upper/hero';
+  const named = parsePosition(WOOD);
+  const anonymous = parsePosition(WOOD.replace('name-wood+', ''));
+
+  it('is nothing to the board: the same square answers the same, word or no word', () => {
+    for (const side of SIDES) {
+      expect(named.blocksMovement(side).squares()).toEqual(anonymous.blocksMovement(side).squares());
+    }
+    expect(named.blocksSight().squares()).toEqual(anonymous.blocksSight().squares());
+    expect(named.cover().squares()).toEqual(anonymous.cover().squares());
+    expect(named.sheltering().squares()).toEqual(anonymous.sheltering().squares());
+    expect(named.occupied().squares()).toEqual(anonymous.occupied().squares());
+    // What it costs to leave, and what it gives whoever stands there.
+    const one = named.terrainAt(squareFromName('d4')) as { moveCost: number; rangeBonus?: number };
+    const other = anonymous.terrainAt(squareFromName('d4')) as { moveCost: number; rangeBonus?: number };
+    expect(one.moveCost).toBe(other.moveCost);
+    expect(one.rangeBonus).toBe(other.rangeBonus);
+  });
+
+  it('is the ONE thing that differs between the two', () => {
+    expect(named.terrainAt(squareFromName('d4'))?.name).toBe('wood');
+    expect(anonymous.terrainAt(squareFromName('d4'))?.name).toBeUndefined();
   });
 });

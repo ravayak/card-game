@@ -42,6 +42,7 @@ export {
   ARMOR,
   GIVE_ACTIVATION,
   GROUND,
+  RAISE,
   RAZE,
   LAY,
   type Ground,

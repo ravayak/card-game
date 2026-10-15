@@ -37,7 +37,7 @@ import druid from './druid.json';
  * nothing: eleven of these twelve passed it for two whole stories while Second
  * Wind turned every shooter east, because the direction was printed on the card
  * instead of being asked of the player (3.8). So each of the twelve is played
- * for real here, and what `Docs/classes.md` promises of it is read on the board.
+ * for real here, and what `Docs/classes/` promises of it is read on the board.
  *
  * The data lives here and the engine is handed it (ADR-02), so this is also the
  * one place where the document and the data are confronted.
@@ -96,21 +96,23 @@ const refusal = (events: readonly { type: string }[]) =>
 const BARE = 'd1:king@lower/move-1/hero d8:queen@upper/move-1/hero';
 
 /**
- * Every card of the Hunter and the Mage as `Docs/classes.md` prints it — the
- * id and the price, read out of the document rather than copied here.
+ * Every card of a class as `Docs/classes/<class>.md` prints it — the id and the
+ * price, read out of the document rather than copied here.
  *
  * Its rows give one card a line: `| **Repousser** \`push-back\` | 2 blanc | … |`.
  * The backticked word and the two that follow are the data; the French name is a
  * translation (`language.md`).
+ *
+ * **One file per class since the 2026-10-15**, so there is nothing to scope by:
+ * every card row of the file belongs to that class. Before, a single 520-line
+ * `Docs/classes/` held the six, and the reader had to find the right `##`
+ * heading and stop at the next one.
  */
-const inTheDocument = (heading: string): { id: string; count: number; color: string }[] => {
-  const text = readFileSync('Docs/classes.md', 'utf8');
+const inTheDocument = (heroClass: string): { id: string; count: number; color: string }[] => {
+  const text = readFileSync(`Docs/classes/${heroClass}.md`, 'utf8');
   const COLORS: Record<string, string> = { blanc: 'white', bleu: 'blue', noir: 'black', vert: 'green', rouge: 'red' };
   const found: { id: string; count: number; color: string }[] = [];
-  let inside = false;
   for (const line of text.split('\n')) {
-    if (line.startsWith('## ')) inside = line.startsWith(heading);
-    if (!inside) continue;
     const row = /^\| \*\*[^*]+\*\* `([a-z-]+)` \| (\d+) (\w+) \|/.exec(line);
     if (row?.[1] !== undefined) {
       found.push({ id: row[1], count: Number(row[2]), color: COLORS[row[3] as string] as string });
@@ -120,16 +122,16 @@ const inTheDocument = (heading: string): { id: string; count: number; color: str
 };
 
 describe('the twelve, against the document', () => {
-  it('holds exactly the cards `Docs/classes.md` prints, with their prices', () => {
-    for (const [heading, file] of [
-      ['## Le Chasseur', hunter],
-      ['## Le Mage', mage],
+  it('holds exactly the cards `Docs/classes/` prints, with their prices', () => {
+    for (const [heroClass, file] of [
+      ['hunter', hunter],
+      ['mage', mage],
     ] as const) {
-      const written = inTheDocument(heading);
+      const written = inTheDocument(heroClass);
       // The document is the source: if it grows a card, this turns red until the
       // data grows one too.
-      expect(written.length, heading).toBeGreaterThan(0);
-      expect((file as readonly { id: string }[]).map((card) => card.id), heading).toEqual(written.map((one) => one.id));
+      expect(written.length, heroClass).toBeGreaterThan(0);
+      expect((file as readonly { id: string }[]).map((card) => card.id), heroClass).toEqual(written.map((one) => one.id));
       for (const one of written) {
         expect(cardCalled(one.id).cost, one.id).toEqual({ [one.color]: one.count });
       }
@@ -143,9 +145,10 @@ describe('the twelve, against the document', () => {
     expect(problemsWith(CARDS, RULES)).toEqual([]);
   });
 
-  it('is paid in three colours, and the rules know all three', () => {
+  it('is paid in four colours, and the rules know all four', () => {
+    // `red` joined on 2026-10-12 with the Wildfire, the first card to use it.
     const used = [...new Set(CARDS.map((card) => Object.keys(card.cost)[0] as string))].sort();
-    expect(used).toEqual(['blue', 'green', 'white']);
+    expect(used).toEqual(['blue', 'green', 'red', 'white']);
     for (const color of used) expect(RULES.colors).toContain(color);
   });
 });
@@ -160,14 +163,14 @@ describe('the twelve, against the document', () => {
  * données, dans `packages/cards/` »* — was held by nothing.
  *
  * ⚠️ These two kits are **partial** on purpose: only the cards that can be
- * written today are in them. So they are confronted to `Docs/classes.md` card by
+ * written today are in them. So they are confronted to `Docs/classes/` card by
  * card, not as whole lists — the other way would demand every card of both
  * classes, and most of them need mechanisms nobody has built.
  */
 describe('the Priest and the white Druid, from their own files (3.11)', () => {
   const PARTIAL = [
-    ['## Prêtre', priest],
-    ['## Druide', druid],
+    ['priest', priest],
+    ['druid', druid],
   ] as const;
 
   it('are judged clean by the validator, with the rules of the repository', () => {
@@ -175,12 +178,12 @@ describe('the Priest and the white Druid, from their own files (3.11)', () => {
     expect(problemsWith(druid, RULES)).toEqual([]);
   });
 
-  it('each carry the price `Docs/classes.md` prints for them', () => {
-    for (const [heading, file] of PARTIAL) {
-      const written = inTheDocument(heading);
+  it('each carry the price `Docs/classes/` prints for them', () => {
+    for (const [heroClass, file] of PARTIAL) {
+      const written = inTheDocument(heroClass);
       for (const one of file as readonly { id: string }[]) {
         const row = written.find((each) => each.id === one.id);
-        expect(row, `${one.id} is in ${heading} of Docs/classes.md`).toBeDefined();
+        expect(row, `${one.id} is in Docs/classes/${heroClass}.md`).toBeDefined();
         expect(cardCalled(one.id).cost, one.id).toEqual({ [(row as { color: string }).color]: (row as { count: number }).count });
       }
     }
@@ -216,9 +219,15 @@ describe('the Priest and the white Druid, from their own files (3.11)', () => {
     const { match, events } = played('hardwood', position, ['c1', 'b2']);
 
     expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent', 'grounded']);
-    // What `Docs/classes.md` promises of it: arrows do not cross it, units do,
-    // and it stays.
-    expect(match.board.terrainAt(s('b2'))).toEqual({ blocksMovement: 'nobody', blocksSight: true, moveCost: 1 });
+    // What `Docs/classes/` promises of it: arrows do not cross it, units do,
+    // and it stays. **And it says it is a wood** (3.16), which is what lets the
+    // Awaken lift it and a fire burn it.
+    expect(match.board.terrainAt(s('b2'))).toEqual({
+      blocksMovement: 'nobody',
+      blocksSight: true,
+      moveCost: 1,
+      name: 'wood',
+    });
     expect(match.board.terrain()).toHaveLength(1);
   });
 
@@ -461,5 +470,122 @@ describe('the Mage, played', () => {
     // A square an enemy holds is refused — the hero never walks into one.
     const watched = 'd1:king@lower/move-1/hero e5:orc@upper/cross:1 d8:queen@upper/move-1/hero';
     expect(refusal(played('blink', watched, ['e4']).events)).toBe('badChoice');
+  });
+});
+
+/**
+ * **The two cards of story 3.16 that belong to a class**, played from their own
+ * files — the Mage's Wildfire and the white Druid's Awaken.
+ *
+ * Read out of `mage.json` and `druid.json`, never recopied: that is the blocker
+ * the first review of 3.11 found, and the end criterion of this story is the
+ * same one — *« trois cartes se jouent pour de vrai, en données »*.
+ */
+describe('the Wildfire and the Awaken, from their own files (3.16)', () => {
+  /** Four woods round c2, a mountain beside them, and a fortress: three names, one card each. */
+  const GROUND = [
+    'c1:name-wood+blocks-sight',
+    'c2:name-wood+blocks-sight',
+    'c3:name-wood+blocks-sight',
+    'b2:name-wood+blocks-sight',
+    'd2:name-mountain+blocks-sight+range-up-1',
+    'a4:name-fortress+blocks-sight+protects',
+    'g6:name-wood+blocks-sight',
+  ].join(' ');
+  const named = (match: { board: { terrain(): readonly (readonly [number, { name?: string }])[] } }, name: string) =>
+    match.board
+      .terrain()
+      .filter(([, ground]) => ground.name === name)
+      .map(([square]) => squareName(square));
+
+  it('wildfire burns the wood it names, and ONE of them', () => {
+    const { match, events } = played('wildfire', `${GROUND} ${BARE}`, ['c2']);
+
+    expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent', 'razed']);
+    expect(named(match, 'wood')).toEqual(['c1', 'b2', 'c3', 'g6']);
+  });
+
+  it('wildfire touches NEITHER the mountain NOR the fortress — the test the whole story is for', () => {
+    expect(refusal(played('wildfire', `${GROUND} ${BARE}`, ['d2']).events)).toBe('badChoice');
+    expect(refusal(played('wildfire', `${GROUND} ${BARE}`, ['a4']).events)).toBe('badChoice');
+  });
+
+  it('wildfire touches no terrain written with NO name at all', () => {
+    // Every terrain of the game before 3.16 is anonymous, and stays out of reach.
+    const anonymous = `e4:blocks-sight ${BARE}`;
+    expect(refusal(played('wildfire', anonymous, ['e4']).events)).toBe('badChoice');
+  });
+
+  it('wildfire finds nothing on a bare square', () => {
+    expect(refusal(played('wildfire', BARE, ['e4']).events)).toBe('badChoice');
+  });
+
+  it('awaken lifts every free wood of its zone, and leaves the rest standing', () => {
+    const { match, events } = played('awaken', `${GROUND} ${BARE}`, ['c2']);
+
+    // Round c2: c1, c2, c3 and b2 are woods; d2 is a mountain; g6 is far off.
+    const risen = events.filter((event) => event.type === 'summoned');
+    expect(risen).toHaveLength(4);
+    expect(named(match, 'wood')).toEqual(['g6']);
+    expect(named(match, 'mountain')).toEqual(['d2']);
+    // Each square says both things, in that order.
+    expect(types(events)).toEqual([
+      'cardPlayed',
+      'crystalsSpent',
+      'razed',
+      'summoned',
+      'razed',
+      'summoned',
+      'razed',
+      'summoned',
+      'razed',
+      'summoned',
+    ]);
+  });
+
+  it('awaken stands up what the card prints: inert, one token of armour, holding its four neighbours', () => {
+    const { match, events } = played('awaken', `${GROUND} ${BARE}`, ['c2']);
+    const risen = events.filter((event) => event.type === 'summoned').map((event) => (event as { id: string }).id);
+
+    expect(new Set(risen).size).toBe(4);
+    expect(match.sides.lower.inert).toEqual(risen);
+    expect(match.board.unitAt(s('c2'))?.armor).toBe(1);
+    expect(match.board.unitAt(s('c2'))?.coverage).toEqual({ shape: 'cross', range: 1 });
+  });
+
+  it('AWAKEN LEAVES A WOOD SOMEBODY STANDS IN, and raises nothing there', () => {
+    // **The decision of the 2026-10-12.** The zone asks for a free square, so an
+    // occupied wood is never in it: the terrain stays, the shelter with it. The
+    // other reading would have stripped the shelter off whoever hid there.
+    const { match, events } = played('awaken', `${GROUND} c3:orc@upper ${BARE}`, ['c2']);
+
+    expect(events.filter((event) => event.type === 'summoned')).toHaveLength(3);
+    expect(named(match, 'wood')).toEqual(['c3', 'g6']);
+    expect(match.board.unitAt(s('c3'))?.id).toBe('orc');
+  });
+
+  it('AWAKEN FINDS NOTHING, AND SAYS SO — six crystals do not vanish in silence', () => {
+    // **The test the story promised and the first pass did not write** (line
+    // 198), and the decision that came with it on the 2026-10-12: an effect
+    // whose zone comes back empty **says so**. A lone wood with an enemy
+    // standing in it — the choice allows the square (it carries a wood), the
+    // zone refuses it (it is taken), and nothing is left to raise.
+    //
+    // Before `noSquareToTouch`, this played the most expensive card of the
+    // repository for six white crystals and answered with silence.
+    const { match, events } = played('awaken', `d4:name-wood+blocks-sight d4:orc@upper ${BARE}`, ['d4']);
+
+    expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent', 'noSquareToTouch']);
+    expect(events[2]).toMatchObject({ does: 'raise', square: s('d4') });
+    // Nothing moved: the wood is still there, and so is whoever stood in it.
+    expect(match.board.terrainAt(s('d4'))?.name).toBe('wood');
+    expect(match.board.unitAt(s('d4'))?.id).toBe('orc');
+  });
+
+  it('what the Druid plants is a wood, and the Awaken lifts it — the two cards meet', () => {
+    // Hardwood lays the terrain, and the terrain says it is a wood. Without
+    // that word the Awaken would never find what its own kit planted.
+    const planted = played('hardwood', `c1:pikeman@lower/cross:1 ${BARE}`, ['c1', 'b2']);
+    expect(planted.match.board.terrainAt(s('b2'))?.name).toBe('wood');
   });
 });

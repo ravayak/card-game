@@ -72,6 +72,17 @@ const COST = 'cost';
  */
 const RANGE_UP = 'range-up';
 const RANGE_DOWN = 'range-down';
+/**
+ * **What the terrain is called**, written `name-wood` (3.16) — so that a card
+ * can say which terrain it means.
+ *
+ * Keyed like `cost-2` and not written bare, although a bare `wood` would read
+ * better. A bare word would make **every unknown word a terrain name**, and
+ * `block-sight` typed with a letter missing would quietly become a terrain
+ * called « block-sight » instead of the error it is today. The key keeps that
+ * error, and the error is worth more than the two characters.
+ */
+const NAME = 'name';
 
 /** The word for "this camp does not pass", one per camp. Both directions read off it. */
 const BARRED_WORD: Readonly<Record<Side, string>> = Object.freeze({
@@ -146,6 +157,7 @@ const VOCABULARY =
     `${COST}${COST_SEPARATOR}<n>`,
     `${RANGE_UP}${COST_SEPARATOR}<n>`,
     `${RANGE_DOWN}${COST_SEPARATOR}<n>`,
+    `${NAME}${COST_SEPARATOR}<word>`,
   ].join(', ') +
   `, or an id and its camp, as in h5:hero${SIDE_SEPARATOR}${SIDES[0]}`;
 
@@ -155,6 +167,7 @@ const SIGHT_TRAIT = BLOCKS_SIGHT;
 const PROTECTS_TRAIT = PROTECTS;
 const COST_TRAIT = 'the cost';
 const RANGE_TRAIT = 'the range it gives';
+const NAME_TRAIT = 'what it is called';
 
 /**
  * The board a line of placements describes.
@@ -468,6 +481,7 @@ function terrainOf(what: string, placement: string): Terrain {
   let protects = false;
   let moveCost = BARE_MOVE_COST;
   let rangeBonus: number | undefined;
+  let name: string | undefined;
   const said = new Set<string>();
 
   const sayOnce = (trait: string): void => {
@@ -508,6 +522,12 @@ function terrainOf(what: string, placement: string): Terrain {
       continue;
     }
 
+    if (word.startsWith(`${NAME}${COST_SEPARATOR}`)) {
+      sayOnce(NAME_TRAIT);
+      name = nameOf(word, placement);
+      continue;
+    }
+
     const stopped = SIDES.find((side) => BARRED_WORD[side] === word);
     if (word !== BLOCKS_ALL && stopped === undefined) {
       throw new SyntaxError(`unknown terrain word "${word}" in "${placement}": expected ${VOCABULARY}`);
@@ -521,6 +541,7 @@ function terrainOf(what: string, placement: string): Terrain {
   const gives = {
     ...(rangeBonus === undefined ? {} : { rangeBonus }),
     ...(protects ? { protects } : {}),
+    ...(name === undefined ? {} : { name }),
   };
 
   if (stopsEverybody) return { blocksMovement: BLOCKS_EVERYBODY, blocksSight, moveCost, ...gives };
@@ -548,6 +569,33 @@ function rangeBonusOf(word: string, placement: string): number {
   return up ? Number(written) : -Number(written);
 }
 
+/**
+ * **A terrain's name is one word, and this is what one may be made of** (3.16).
+ *
+ * It lives here, with the grammar, because that is where the constraint comes
+ * from: a position is written in one line of words separated by spaces and
+ * `+`, so a name holding either could be written and never read back. Whoever
+ * else checks a terrain name — the card validator, the rules — asks **this**,
+ * so that the three cannot drift. A card printing `"dark wood"` went through
+ * `check-cards` and produced a position the engine refused to read (review
+ * 3.16, second major).
+ */
+export function isTerrainName(word: unknown): word is string {
+  return typeof word === 'string' && UNIT_ID.test(word);
+}
+
+/** `"name-wood"` is a wood. The word that follows is data, and the engine only compares it. */
+function nameOf(word: string, placement: string): string {
+  const written = word.slice(NAME.length + COST_SEPARATOR.length);
+
+  if (!isTerrainName(written)) {
+    throw new SyntaxError(
+      `bad terrain name "${word}" in "${placement}": expected ${NAME}${COST_SEPARATOR}<word>`,
+    );
+  }
+  return written;
+}
+
 function costOf(word: string, placement: string): number {
   const written = word.slice(COST.length + COST_SEPARATOR.length);
   const cost = Number(written);
@@ -562,6 +610,9 @@ function costOf(word: string, placement: string): number {
 
 function wordsOf(terrain: Terrain): string {
   const words: string[] = [];
+
+  // The name comes first: it reads as the title of what follows.
+  if (terrain.name !== undefined) words.push(`${NAME}${COST_SEPARATOR}${terrain.name}`);
 
   if (terrain.blocksMovement === BLOCKS_EVERYBODY) words.push(BLOCKS_ALL);
   else if (terrain.blocksMovement === BLOCKS_ENEMIES) words.push(BARRED_WORD[opposing(terrain.owner)]);

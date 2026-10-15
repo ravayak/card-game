@@ -35,7 +35,7 @@ function controlOf(unit: Unit, board: Board): SquareSet { … }
 { "id": "archer", "range": 4, "shape": "ray", "cost": { "generic": 3 } }
 ```
 
-**Chaque carte porte son `id` anglais, dès le document de conception.** [`Docs/cartes-communes.md`](../../Docs/cartes-communes.md) et [`Docs/classes.md`](../../Docs/classes.md) sont écrits en français, mais leur colonne `id` est la donnée : c'est elle qui partira en JSON à l'Epic 3. Une carte ajoutée à l'un de ces deux fichiers **sans son `id`** est une carte incomplète — sinon quelqu'un l'inventera plus tard à partir du nom français, et deux traductions du même mot donneront deux identifiants.
+**Chaque carte porte son `id` anglais, dès le document de conception.** [`Docs/cartes-communes.md`](../../Docs/cartes-communes.md) et [`Docs/classes/`](../../Docs/classes/README.md) sont écrits en français, mais leur colonne `id` est la donnée : c'est elle qui partira en JSON à l'Epic 3. Une carte ajoutée à l'un de ces deux fichiers **sans son `id`** est une carte incomplète — sinon quelqu'un l'inventera plus tard à partir du nom français, et deux traductions du même mot donneront deux identifiants.
 
 **Ce qu'un script affiche est en anglais.** `npm run show-board` est un outil de développement, pas un écran de jeu : ses messages d'erreur, ses légendes et ses en-têtes sont dans la langue du code. Mélanger les deux dans une même commande — un message d'erreur en anglais sous une légende en français — donne une sortie qui ne ressemble à rien. *(Tranché le 2026-09-10, après la relecture de la story 1.4.)*
 
@@ -90,12 +90,15 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | **conquérir un terrain** *(une forteresse vide est ouverte aux deux ; celui qui y met une unité la prend. **À qui elle est ne s'écrit nulle part** : c'est lu sur l'occupant par le plateau en vigueur, comme une aura est lue sur sa pièce)* | `boardInForce` — `in-force.ts` |
 | **raser un terrain** *(l'effet de carte : il retire le terrain d'une case, **tout de suite**. Sur un **Mur de force**, il **révèle ce que le mur cachait** — le mur recouvre, il ne détruit pas, acté le 2026-09-27. À ne pas confondre avec `unground`, le changement qui retire le terrain **à une date**, au balayage)* | l'effet : `raze` — `where` · l'événement : `razed` |
 | **le sol porte du terrain** *(la condition qu'exige une carte qui détruit un terrain : sans elle, raser une case nue coûterait un cristal pour rien, en silence)* | `hasGround` |
+| **la forme qu'un nom de terrain doit avoir** *(une seule question, posée par les trois qui la vérifient — la notation qui le lit, le validateur de cartes, et les réglages. Elle vient de la grammaire : une position s'écrit en mots séparés par des espaces et des `+`, donc un nom qui en porte un ne se relirait jamais. Une carte imprimant `"dark wood"` passait `check-cards` et produisait une position que le moteur refusait de lire — relecture 3.16)* | `isTerrainName(mot)` — `board/notation.ts` |
+| **le nom d'un terrain** *(3.16 — `wood`, `fortress`, `marsh`. **Le moteur ne le lit jamais** : il le compare au mot qu'une carte imprime, comme il compare `white` et `black` sans savoir ce qu'est une couleur. La liste n'est pas fermée et vit dans les données. Absent, le terrain est **anonyme**, et aucune carte qui nomme un terrain ne peut le toucher — c'est le cas de tous ceux écrits avant la 3.16)* | sur le terrain : `Terrain.name` · sur un choix et sur une zone : `name` · sur le terrain qu'une carte pose : `Ground.name` · dans la notation : `name-wood`, un mot clé comme `cost-2` et **pas un mot nu**, sinon toute faute de frappe deviendrait un nom de terrain |
+| **comment s'appellent les deux forteresses que le moteur pose** *(3.16 — le seul terrain qu'il pose lui-même, donc le seul qu'il doive nommer : sans nom, aucun Bélier ne pourrait la casser. **Le mot vient des réglages**, jamais d'une constante du code)* | `rules.shelterName?` |
 | **sol muré** *(ce que la carte Mur de force pose : barre tout le monde et arrête les flèches. **Ce n'est pas un terrain du plateau** — retiré de la liste le 2026-10-08)* | `WALLED` *(données d'essai)* |
 
 > ⚠️ **Ces deux-là ont déjà eu quatre noms chacun. Un seul survit.**
 > Pour le terrain qui barre tout le monde : **sol muré**, jamais « case pleine », « mur » ni « terrain infranchissable ».
 > Pour celui qui barre l'ennemi : **forteresse**, jamais « citadelle » ni « **tour** » — *« tour » est déjà pris par `turn`*, et `Docs/cartes-communes.md` a déjà une carte « Tour de guet ».
-> **« Mur de force » reste un nom de carte** (`force-wall`, `Docs/classes.md`), pas un mot du domaine : c'est une carte qui pose un sol muré.
+> **« Mur de force » reste un nom de carte** (`force-wall`, `Docs/classes/mage.md`), pas un mot du domaine : c'est une carte qui pose un sol muré.
 >
 > ⚠️ **Et « forteresse » ne veut plus dire « barre l'ennemi ».** Depuis le 2026-10-08 c'est `protects` qui la fait : elle barre l'ennemi **par conséquence**, une fois prise, et ça se lit sur son occupant. Un terrain qui barre un camp **sans** `protects` existe toujours — la notation l'écrit `blocks-lower` ou `blocks-upper` — mais ce n'est pas une forteresse, et aucune carte n'en pose.
 
@@ -165,8 +168,8 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 >
 > ⚠️ **« snare » est le mot FRANÇAIS de l'effet, et il ne sera pas son nom dans le code.** `snare` y désigne déjà **la carte du Chasseur** *(la note juste au-dessus)*, et `trap` l'objet de case qui paralyse. Le changement neuf prendra donc un troisième nom — quelque chose comme *« ne peut pas marcher »* —, et il le prendra à l'écriture de la story 3.13.
 >
-> **Les Chaînes de givre sont un mez, et elles le sont déjà.** La carte pose les **deux** changements — `cannotAct` **et** `controlsNothing` — depuis le 2026-10-03, et `Docs/classes.md` le dit : *« sur le héros adverse, c'est une carte de mat »*. C'est la ligne `cannotAct` de ce glossaire qui était restée en retard, et elle est corrigée.
-| blanc · bleu · noir · vert · rouge | `white` · `blue` · `black` · `green` · `red` — **le moteur n'en connaît aucune** : la liste vient des `rules`, et elle n'est pas fermée |
+> **Les Chaînes de givre sont un mez, et elles le sont déjà.** La carte pose les **deux** changements — `cannotAct` **et** `controlsNothing` — depuis le 2026-10-03, et `Docs/classes/mage.md` le dit : *« sur le héros adverse, c'est une carte de mat »*. C'est la ligne `cannotAct` de ce glossaire qui était restée en retard, et elle est corrigée.
+| blanc · bleu · noir · vert · rouge | `white` · `blue` · `black` · `green` · `red` — **le moteur n'en connaît aucune** : la liste vient des `rules`, et elle n'est pas fermée. *(Le **rouge** est entré dans les réglages par défaut le 2026-10-12, avec sa première carte, l'Incendie : une couleur dont aucune carte ne se sert ne fait rien — condition posée le 2026-10-04.)* |
 | inerte *(ne bouge ni n'attaque, mais contrôle toujours)* | `inert` |
 | armure *(des coups à encaisser, jamais des dégâts — `/armor-1` dans la notation, absent = aucune)* | `armor` |
 | garde | `guard` |
@@ -210,7 +213,7 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | les Escortes qu'on emmène *(dans l'action : où chacune se tient, où elle va)* | `move { from, to, bring }` · le type : `Follow` |
 | une Escorte a suivi *(l'événement — elle n'a rien coûté)* | `followed` |
 | elle ne peut pas suivre là *(le refus — case occupée, sol qui la barre, pas voisine du héros, ou ce n'est pas une Escorte)* | `cannotFollow` |
-| réglages *(ce qui se règle et que le moteur ne connaît pas par cœur — la liste complète est le type)* | `Rules` — `colors` · `crystalCap` · `activationsPerTurn` · `drawPerTurn` · `heroSpeed` · `maxRange` · `homeZoneDepth` · `genericCrystals` · `handSize` · `cascadeCap` · `shelterRanks?` · `unitCap?` · `drawAfterTurnsWithoutAttack?` |
+| réglages *(ce qui se règle et que le moteur ne connaît pas par cœur — la liste complète est le type)* | `Rules` — `colors` · `crystalCap` · `activationsPerTurn` · `drawPerTurn` · `heroSpeed` · `maxRange` · `homeZoneDepth` · `genericCrystals` · `handSize` · `cascadeCap` · `shelterRanks?` · `shelterName?` · `unitCap?` · `drawAfterTurnsWithoutAttack?` |
 | les réglages par défaut *(les chiffres du PRD, en données — le moteur ne lit pas ce fichier, on les lui donne)* | `packages/rules/default.json` |
 | changer les réglages en cours de partie *(le bouton du panneau de réglages — pas une action : personne ne la joue)* | `withRules(match, rules)` — `with-rules.ts` |
 | plafond de cristaux *(10 dans le PRD, `rules.crystalCap` dans le moteur — il borne le gain du début de tour, pas ce qu'on possède : une carte pourra faire monter au-dessus, Epic 3)* | `crystalCap` |
@@ -243,21 +246,23 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | effet | `effect` |
 | invoquer | `summon` |
 | jouer une carte *(l'action : la carte, les cases choisies, les cristaux donnés)* | `playCard { card, choices, pay }` |
-| ce qu'une carte vise *(un choix que le joueur fait ; un sort en porte une liste, et l'effet les nomme par leur numéro)* | `Target` — `what` *(`square` · `unit`)* · `whose` *(`friend` · `enemy`)* · `role` *(`hero` · `minion`)* · `from` · `range` · `sight` · `must` |
+| ce qu'une carte vise *(un choix que le joueur fait ; un sort en porte une liste, et l'effet les nomme par leur numéro)* | `Target` — `what` *(`square` · `unit`)* · `whose` *(`friend` · `enemy`)* · `role` *(`hero` · `minion`)* · `from` · `range` · `sight` · `must` · `name` *(de quel terrain — va avec `hasGround`, et le validateur le refuse sans)* |
 | les conditions qu'une case doit remplir | `Must` — `empty` *(personne dessus, et le sol laisse entrer ce camp — il ne dit **rien** de ce que la case cache)* · `uncontrolled` · `homeZone` · `awayFromEnemies` *(plus loin de **chaque** ennemi que la case quittée)* · `hidesNothing` *(aucun objet de case : ce qu'exige la carte qui en **pose** un, pour qu'un second ne remplace pas le premier en silence — relecture 3.8)* |
 | les cases où l'on a le droit de cliquer | `squaresFor(target, aiming)` — `target.ts` |
-| ce qu'une carte fait | `Effect` — `summon` · `ground` · `raze` · `lay` *(un objet de case)* · `armor` *(donne des jetons)* · `kill` · `teleport` · `push` · `swapPlaces` · `giveActivation` *(à une unité, `count` imprimé sur la carte)* · `face` *(**sans direction imprimée** : c'est l'action qui la porte)* · `hold` · `discard` |
+| ce qu'une carte fait | `Effect` — `summon` · `ground` · `raze` · `raise` *(lève un terrain en créature)* · `lay` *(un objet de case)* · `armor` *(donne des jetons)* · `kill` · `teleport` · `push` · `swapPlaces` · `giveActivation` *(à une unité, `count` imprimé sur la carte)* · `face` *(**sans direction imprimée** : c'est l'action qui la porte)* · `hold` · `discard` |
 | **donner un jeton d'armure** *(3.11 — l'Onction du Prêtre, l'Écorce du Druide. Le jeton s'**écrit sur le plateau**, là même où un coup vient le reprendre : rien n'expire, et il n'y a **pas de modificateur**. `count` est imprimé sur la carte)* | l'effet : `armor` — `to` · `count` · l'événement : `armorGiven` — `now`, ce que l'unité porte après |
-| **ce qu'un effet touche autour de la case qu'on lui a donnée** *(3.11 — l'Écorce arme un carré de trois sur trois, la Futaie pose du terrain sur toutes les voisines vides d'un minion. **Sur l'effet, pas sur le choix** : le joueur clique **une** case, et c'est ce que l'écran allume. Quatre effets en portent une : `summon`, `ground`, `raze`, `armor`)* | `Zone` — `what` · `shape` *(`cross` ou `star` seulement : les autres liraient une direction, qu'une carte n'imprime jamais)* · `range` · `whose?` · `role?` · `must?` · les cases : `squaresOfZone(zone, around, aiming)` |
+| **lever un terrain en créature** *(3.16 — l'Animation du Druide lève une futaie en arbres qui marchent. **Un seul geste, jamais deux** : le terrain s'en va **et** l'unité imprimée se pose, sur la même case, ou rien ne se passe là. Écrit en deux effets ça ne marche pas — une fois les bois retirés, plus rien ne dit où un arbre se tenait ; et dans l'autre sens, un bois où quelqu'un se tient serait détruit sans que rien ne s'en lève. Exige les deux conditions à la fois : une case qui **porte du terrain** et une case **libre**)* | l'effet : `raise` — `where` · `zone?` · les événements : `razed` puis `summoned`, par case |
+| **ce qu'un effet touche autour de la case qu'on lui a donnée** *(3.11 — l'Écorce arme un carré de trois sur trois, la Futaie pose du terrain sur toutes les voisines vides d'un minion. **Sur l'effet, pas sur le choix** : le joueur clique **une** case, et c'est ce que l'écran allume. Cinq effets en portent une : `summon`, `ground`, `raze`, `raise`, `armor`)* | `Zone` — `what` · `shape` *(`cross` ou `star` seulement : les autres liraient une direction, qu'une carte n'imprime jamais)* · `range` · `whose?` · `role?` · `must?` · `name?` *(de quel terrain)* · les cases : `squaresOfZone(zone, around, aiming)` |
 | **la zone dit ce qui est touché, le choix n'est que le centre** *(l'Écorce se clique sur une **case** et arme des **unités** ; la Futaie se clique sur un **minion** et pose du terrain sur des **cases**. Lire le choix refusait les deux — défaut trouvé par un test, 3.11)* | `Zone.what` — et le validateur lit la zone à la place du choix |
 | **une zone ne porte ni `from` ni `sight`** *(d'où elle part est la case du choix que l'effet nomme ; et un effet ne voyage pas jusqu'à sa case, il la touche — **pure géométrie**, qui ne s'arrête sur aucun obstacle. Une carte qui veut une ligne dégagée le dit sur son **choix**)* | — |
 | ce qu'un sort porte *(les choix, puis les effets — **une liste** : Second souffle pivote **et** offre une activation)* | `Spell` — `choices` · `effects` |
-| le terrain qu'une carte pose | `Ground` — `blocksMovement` *(les mots du plateau : `BLOCKS_NOBODY` · `BLOCKS_EVERYBODY` · `BLOCKS_ENEMIES`)* · `blocksSight` · `moveCost` · `rangeBonus` |
+| le terrain qu'une carte pose | `Ground` — `blocksMovement` *(les mots du plateau : `BLOCKS_NOBODY` · `BLOCKS_EVERYBODY` · `BLOCKS_ENEMIES`)* · `blocksSight` · `moveCost` · `rangeBonus` · `name` *(comment il s'appellera : une carte qui plante un bois **doit le dire**, sinon ni un incendie ni l'Animation ne le trouveront)* |
 | **inerte** *(une créature invoquée : elle ne marche ni ne frappe le tour où elle arrive, mais elle contrôle — PRD §7.1)* | `SideState.inert` — les identifiants, vidés au début du tour · le refus : `unitIsInert` |
 | la case qu'une unité s'apprête à quitter *(ce que `uncontrolled` lit en moins : le héros ne se cache pas derrière lui-même)* | `Aiming.leaving` |
 | résoudre une carte jouée | `spell.ts` |
 | un paiement que l'écran peut proposer *(le joueur reste libre de le changer)* | `crystalsFor(card, available)` |
-| les événements d'une carte | `cardPlayed` · `crystalsSpent` · `summoned` · `grounded` · `razed` · `laid` · `armorGiven` · `teleported` · `pushed` · `swappedPlaces` · `activationGiven` · `faced` · `held` |
+| **l'effet n'a trouvé aucune case à toucher** *(3.16 — sa zone est revenue vide : l'Animation sur un bois isolé où quelqu'un se tient. Avant, le moteur ne disait **rien** : les cristaux partaient, la carte aussi, et l'écran n'avait aucun moyen de prévenir le joueur. **Pas un refus** : la carte et le clic étaient permis, c'est le plateau qui était vide — même forme que `noSquareToPick`. **Les cinq effets qui portent une zone le disent** : `summon`, `ground`, `raze`, `raise`, `armor` — les trois premiers le 2026-10-12, les deux derniers le 2026-10-15)* | `noSquareToTouch` — `does` · `square` |
+| les événements d'une carte | `cardPlayed` · `crystalsSpent` · `summoned` · `grounded` · `razed` *(dit aussi par `raise`, juste avant son `summoned`)* · `noSquareToTouch` · `laid` · `armorGiven` · `teleported` · `pushed` · `swappedPlaces` · `activationGiven` · `faced` · `held` |
 | les événements d'un déclencheur *(3.10)* | `triggered` · `noSquareToPick` · `cascadeStopped` — l'objet de case, lui, garde le sien : `sprung` |
 
 ### Ce qui dure
@@ -391,7 +396,7 @@ export type Side = (typeof SIDES)[number];
 if (feature.blocksMovement === BLOCKS_EVERYBODY) { … }
 ```
 
-Ce que ça achète : renommer une valeur se fait en un endroit, la liste sert à boucler sur tous les cas dans les tests, et un `switch` sur la liste complète devient **exhaustif** — TypeScript refuse d'oublier un cas.
+Ce que ça rapporte : renommer une valeur se fait en un endroit, la liste sert à boucler sur tous les cas dans les tests, et un `switch` sur la liste complète devient **exhaustif** — TypeScript refuse d'oublier un cas.
 
 C'est déjà la forme de `DIRECTIONS` / `Direction` dans `geometry.ts`.
 
