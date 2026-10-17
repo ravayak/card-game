@@ -1,8 +1,8 @@
 # STORY 3.13 · Le pouvoir de base de chaque classe
 
-## Statut : ⏳ **À VALIDER**
+## Statut : ✅ **DONE** — le 2026-10-17, sa relecture close après deux passes
 
-*Écrite le 2026-10-08, pendant la discussion de la story 3.9. **Reprise le 2026-10-15**, quand l'utilisateur a séparé le **trait** du **pouvoir** et nommé les six pouvoirs. Rien n'est codé.*
+*Écrite le 2026-10-08, pendant la discussion de la story 3.9. **Reprise le 2026-10-15**, quand l'utilisateur a séparé le **trait** du **pouvoir** et nommé les six pouvoirs. **Codée le 2026-10-16, relue deux fois les 2026-10-17** — le chapeau disait encore « Rien n'est codé » sous un statut DONE, relevé à la seconde relecture.*
 
 > ## ⚠️ Le trait n'est pas le pouvoir
 >
@@ -100,6 +100,14 @@ Donc une classe dit **ce que son héros atteint** — une forme, une portée, et
 | **Voleur** | il **empoisonne** **une** créature : elle meurt **à son prochain tour**, et **le poison perce l'armure** | ⏳ portée à trancher |
 
 **Tous tranchés par l'utilisateur, les 2026-10-08 et 2026-10-15.** Ne reste que la portée du Voleur.
+
+> ### Le coup du Guerrier, dans les mots de l'utilisateur — 2026-10-15
+>
+> > « précision: le guerrier inflige des dégats à 2 créatures en meme temps (si elles ont de l'armure, leur armure va sauter d'un point de base. **il faudra prévoir que le guerrier ou une classe puisse faire plus d'impact**…) »
+>
+> **C'est pour ça que l'action porte une liste et pas une seconde case.** Deux aujourd'hui, et le nombre vient de la classe : une classe qui en toucherait trois ne demanderait aucune reprise du moteur.
+>
+> *(Cette phrase ne vivait que dans un commentaire de `match/action.ts`, où personne ne pouvait la retrouver. Déplacée ici le 2026-10-17, sur demande de l'utilisateur, à la relecture.)*
 
 > ⚠️ **L'ordre du Prêtre et du Druide est une règle.** Endormir est **plus fort** qu'immobiliser — l'un ferme les cases de la pièce, l'autre les lui laisse —, donc le Prêtre a la **plus courte** portée. Les deux chiffres ont bougé le 2026-10-15, le jour où la portée est devenue aussi ce que le héros tient : le Druide de 24 à 16, le Prêtre de 16 à 8.
 
@@ -206,7 +214,7 @@ En reprenant les six classes le 2026-10-15, l'utilisateur a aussi **réécrit de
 
 ## Les pièges de cette story
 
-- **Le mat se lit sur le contrôle, et le contrôle ne doit pas changer.** Si un héros se met à tenir des cases, l'échec, les cases de fuite, l'acculé et le mat changent tous en même temps, et aucune mesure du PRD §4 ne tient plus. **Un test doit épingler qu'un héros ne tient rien**, quelle que soit la forme qu'on lui écrit.
+- **Le mat se lit sur le contrôle, et le contrôle change.** Si un héros se met à tenir des cases, l'échec, les cases de fuite, l'acculé et le mat changent tous en même temps. ⛔ **Ce piège disait au départ « le contrôle ne doit pas changer » et demandait un test qui échoue si un héros se met à tenir quelque chose** — c'est la première version de la story. Depuis l'arbitrage du 2026-10-15, **un héros tient ce que son pouvoir atteint**, et le test à écrire est l'inverse : la grille de chaque classe, mesurée.
 - **`heroDied` doit rester atteignable.** Deux héros voisins, l'un frappe l'autre : c'est une des cinq fins de partie, et elle est testée. Elle doit le rester.
 - **Un héros ne peut toujours pas être frappé par un minion** — `heroIsNotATarget`. Donner une portée au héros ne doit rien changer à ça.
 - **La notation écrit déjà une forme sur un héros**, et elle continuera : `e1:archer@lower/ray:4:n/hero:hunter` se relit. Mais cette forme **ne doit plus rien tenir**, et c'est précisément le défaut à refermer. Un test de l'aller-retour ne suffira pas : il faut un test du **contrôle**.
@@ -216,13 +224,13 @@ En reprenant les six classes le 2026-10-15, l'utilisateur a aussi **réécrit de
 
 | Le test | Ce qu'il prouve |
 |---|---|
-| **un héros ne tient aucune case** | pour les six classes, et **même avec une forme écrite** dans la notation |
+| **ce que tient un héros de chaque classe** | les six grilles, écrites en clair — et **la forme écrite dans la notation ne change rien** |
 | chaque classe frappe ce qu'elle doit | six tests, un par classe, sur un vrai plateau |
-| un héros Chasseur tue à deux cases | et **pas à trois** |
+| un héros Chasseur tue à **quatre** cases | et **pas à cinq** |
 | un héros Chasseur tourne son arc | une activation, et il frappe dans la nouvelle direction |
-| un héros Mage ne tue pas en diagonale | ce que le Guerrier fait, lui |
-| un héros Prêtre **endort** à deux cases dans les huit directions | la pièce ne marche plus, ne frappe plus, **et ne tient plus rien** |
-| un héros Druide **immobilise** à trois cases | la pièce ne marche plus, **mais tient toujours ses cases** |
+| un héros Mage ne touche rien **hors de ses huit rayons** | une case plus proche mais en dehors lui échappe |
+| un héros Prêtre **endort** à **une** case dans les huit directions | la pièce ne marche plus, ne frappe plus, **et ne tient plus rien** |
+| un héros Druide **immobilise** à **deux** cases | la pièce ne marche plus, **mais tient toujours ses cases** |
 | **la différence entre les deux** | la même pièce, immobilisée puis endormie : elle ferme des cases dans un cas, pas dans l'autre |
 | **un héros Druide ne peut pas tuer le héros d'en face** | il gagne par le mat, jamais par un coup |
 | **deux héros voisins** | celui qui a le trait tue l'autre, et la partie finit sur `heroDied` |
@@ -230,11 +238,15 @@ En reprenant les six classes le 2026-10-15, l'utilisateur a aussi **réécrit de
 | **le mat ne change pas** | les positions de mat du PRD §4 et des stories 2.x donnent **exactement** le même résultat qu'avant |
 | une forteresse *(story 3.9)* | un héros Chasseur y tire par-dessus le mur, un héros Guerrier n'y frappe rien |
 
+⛔ **Quatre lignes de cette table portaient les chiffres du 2026-10-08** — « le Chasseur tue à deux cases », « le Mage ne tue pas en diagonale », « le Prêtre endort à deux cases », « le Druide immobilise à trois » — et contredisaient la table du §2 de cette même story. Corrigées le 2026-10-17, à la relecture.
+
 Et les mesures : `npm test`, les deux `typecheck`, `npm run coverage` à 100 %, `npm run check-cards` propre.
 
 ## Comment on sait que c'est fini
 
-Les six pouvoirs sont arbitrés et écrits dans [`Docs/classes/`](../Docs/classes/README.md), un fichier par classe, le §4.1 du PRD est réécrit, un test épingle qu'un héros ne tient aucune case, **aucun test de mat existant n'a changé de résultat**, et `npm run show-board control` sur un héros de chaque classe montre une grille vide.
+Les six pouvoirs sont arbitrés et écrits dans [`Docs/classes/`](../Docs/classes/README.md), un fichier par classe, le §4.1 du PRD est réécrit, un test écrit en clair **ce que tient un héros de chaque classe**, et échoue si un chiffre bouge — huit, seize, quatre, et rien pour le Voleur —, **aucun test de mat existant n'a changé de résultat**, et `npm run show-board control` sur un héros de chaque classe montre la grille que sa classe annonce.
+
+⛔ **Cette ligne disait l'inverse** — *« montre une grille vide »* — et c'était le reste de la première version de la story, celle où un héros ne tenait rien. Corrigée le 2026-10-16.
 
 Et le mot **`snare` n'apparaît nulle part** pour le Druide ni pour le Prêtre : il est pris par la carte du Chasseur.
 
