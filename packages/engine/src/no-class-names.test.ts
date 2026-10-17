@@ -6,7 +6,9 @@ import { describe, expect, it } from 'vitest';
 import { HERO_CLASSES } from './classes';
 
 /**
- * The engine never tests a hero's name. A class is a set of hooks (ADR-04):
+ * The engine never tests a hero's name. A class is a set of hooks (**ADR-05**:
+ * *« la règle est sur la carte, jamais cachée dans le moteur »* — a class is
+ * the hero's card):
  * outside `classes/`, the engine reads `hooksOf(hero)` and the list of names
  * — to read and write them — and nothing else. An `if (hero.heroClass ===
  * THIEF)`, or `HOOKS_OF.thief`, or `'thief'`, would pass every behaviour test
@@ -14,14 +16,44 @@ import { HERO_CLASSES } from './classes';
  * that explaining the Thief in one stays allowed.
  */
 const CLASSES_FOLDER = 'classes';
-/** What a source outside `classes/` may take from it. */
-const ALLOWED_FROM_CLASSES = ['hooksOf', 'HERO_CLASSES', 'HeroClassId'];
+/**
+ * What a source outside `classes/` may take from it.
+ *
+ * The first four **ask the class a question** without ever naming one — which
+ * is the whole point. `powerOf` joined on the 2026-10-13 with story 3.13: it
+ * answers *« what does this hero reach, and what does his blow do »*, exactly
+ * as `hooksOf` answers *« what may he do with his step »*.
+ *
+ * The last four are the **kinds of blow** — kill, put to sleep, root, and the
+ * name of the two that are not a kill. They are not class names and they name
+ * no class: two classes could kill the same way, and `activation.ts` must
+ * branch on what a blow does to do it. What ADR-05 forbids is reading the
+ * class itself, and the list below still catches that however it is spelt.
+ */
+const ALLOWED_FROM_CLASSES = [
+  'hooksOf',
+  'powerOf',
+  'HERO_CLASSES',
+  'HeroClassId',
+  'KILLS',
+  'SLEEPS',
+  'ROOTS',
+  'Lasting',
+];
 
-/** The names that betray a test on the class: written small, in capitals, or through the table. */
+/**
+ * The names that betray a test on the class: written small, in capitals, or
+ * through one of the two tables.
+ *
+ * **Both tables, since the review of 3.13**: `POWER_OF` was reachable through a
+ * deep import — `from '../classes/hero-class'` — which the other test does not
+ * read, where the same import of `HOOKS_OF` was caught. One word closed it.
+ */
 const FORBIDDEN = [
   ...HERO_CLASSES.map((name) => new RegExp(`\\b${name}\\b`)),
   ...HERO_CLASSES.map((name) => new RegExp(`\\b${name.toUpperCase()}\\b`)),
   /\bHOOKS_OF\b/,
+  /\bPOWER_OF\b/,
 ];
 
 function foldersButClasses(): string[] {

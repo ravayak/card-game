@@ -142,6 +142,10 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | minion | `minion` |
 | classe *(du héros — écrite sur lui : `/hero:thief`)* | `heroClass` · la liste : `HERO_CLASSES` · le dossier : `classes/` |
 | crochet *(une question que le moteur pose sur le pas du héros, et que sa classe répond — jamais un test sur son nom)* | `Hooks` — `endsOnControlled` *(le Guerrier charge)* · `swapsWithFriend` *(le Voleur échange)* · `hooksOf(hero)` · `NO_HOOKS` |
+| **le pouvoir d'une classe** *(3.13 — ce que le héros fait quand on le sélectionne et qu'on le fait frapper. Une activation, comme un pas. **Ce n'est pas le trait**, qui est gratuit et change une règle du jeu pour ce héros-là. ⚠️ **`reaches` est aussi ce que le héros TIENT** : il tient exactement ce que son pouvoir atteint, comme un roi aux échecs — tranché le 2026-10-15. Absent, le héros ne tient rien et ne frappe rien ; c'est le cas du Voleur jusqu'à la 3.17)* | `Power` — `reaches` · `does` · `pieces` *(combien de pièces un coup touche — **deux** pour le Guerrier)* · `holds` *(ce qu'il laisse derrière lui, **seulement sur un coup qui ne tue pas** : la pièce ne joue pas son prochain tour, ACTÉ le 2026-10-17, soit **2** prises de main)* · la table : `POWER_OF` · la question : `powerOf(hero)`. ⚠️ **À ne pas confondre avec `UnitTemplate.power`**, le pouvoir d'une **pièce posée** *(3.12, plus bas)* : celui-ci appartient à la **classe du héros** et se joue en le faisant frapper |
+| **ce que fait le coup d'un héros** *(trois mots, pas six : deux classes pourraient tuer de la même façon. Le moteur branche là-dessus, jamais sur la classe — ADR-05)* | `PowerKind` — `KILLS` · `SLEEPS` *(le Prêtre endort)* · `ROOTS` *(le Druide immobilise)* · la liste : `POWER_KINDS` |
+| **les autres cases que le même coup touche** *(le Guerrier en balaie deux ; une liste et pas une seconde case, parce que le nombre vient de la classe)* | `Attack.also` · le refus quand on en vise trop : `tooManyTargets` |
+| **la direction vers laquelle un camp regarde** *(vers l'autre : le bas regarde le nord, le haut le sud. C'est la direction de départ de l'arc d'un héros Chasseur, tant qu'il ne l'a pas tourné — **aucune classe n'imprime de direction**, celle-ci tombe du bout du plateau où le camp déploie, comme `homeZone`)* | `facingOfSide(side)` — `board/board.ts` · les deux mots : `NORTH` · `SOUTH` |
 | échanger sa place *(le Voleur et un ami voisin ; l'ami est déplacé, pas déplacé de son propre chef)* | `swapped` · `board.swapUnits(a, b)` |
 | guerrier · mage · chasseur · voleur | `warrior` · `mage` · `hunter` · `thief` |
 | prêtre · druide | `priest` · `druid` |
@@ -159,14 +163,14 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 >
 > **C'est le contrôle qui fait la différence de prix.** Une pièce immobilisée ferme toujours ses cases au héros d'en face : elle gêne encore. Une pièce endormie ne ferme plus rien — d'où son emploi pour mater.
 >
-> **Ce que le moteur a, et ce qui manque :**
+> **Ce que le moteur en a — les deux depuis la story 3.13 :**
 >
-> | Ce dont on a besoin | Ce que le moteur en dit |
+> | Ce dont on a besoin | Son mot dans le code |
 > |---|---|
-> | **mez** | `cannotAct` **et** `controlsNothing`, posés ensemble. Les deux existent et sont testés |
-> | **snare** | **rien** : `cannotAct` retire aussi le coup. Il faudra un changement qui ne retire que **le pas** |
+> | **mez** | `cannotAct` **et** `controlsNothing`, posés ensemble |
+> | **snare** | `cannotWalk` — le pas seul |
 >
-> ⚠️ **« snare » est le mot FRANÇAIS de l'effet, et il ne sera pas son nom dans le code.** `snare` y désigne déjà **la carte du Chasseur** *(la note juste au-dessus)*, et `trap` l'objet de case qui paralyse. Le changement neuf prendra donc un troisième nom — quelque chose comme *« ne peut pas marcher »* —, et il le prendra à l'écriture de la story 3.13.
+> ⚠️ **« snare » est le mot FRANÇAIS de l'effet, et ce n'est pas son nom dans le code.** `snare` y désigne déjà **la carte du Chasseur** *(la note juste au-dessus)*, et `trap` l'objet de case qui paralyse. Le changement a donc pris un troisième nom, le 2026-10-16 : **`cannotWalk`**, qui dit ce qu'il fait.
 >
 > **Les Chaînes de givre sont un mez, et elles le sont déjà.** La carte pose les **deux** changements — `cannotAct` **et** `controlsNothing` — depuis le 2026-10-03, et `Docs/classes/mage.md` le dit : *« sur le héros adverse, c'est une carte de mat »*. C'est la ligne `cannotAct` de ce glossaire qui était restée en retard, et elle est corrigée.
 | blanc · bleu · noir · vert · rouge | `white` · `blue` · `black` · `green` · `red` — **le moteur n'en connaît aucune** : la liste vient des `rules`, et elle n'est pas fermée. *(Le **rouge** est entré dans les réglages par défaut le 2026-10-12, avec sa première carte, l'Incendie : une couleur dont aucune carte ne se sert ne fait rien — condition posée le 2026-10-04.)* |
@@ -272,14 +276,16 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | **une date, jamais un décompte** *(le tour à la fin duquel le modificateur meurt)* | `Modifier.until` — un numéro de **prise de main** |
 | prise de main *(ce que compte `until` et ce que compte le `turns` d'une carte : un tour plein en vaut deux)* | `handOversTaken(match)` |
 | sur quoi un modificateur est écrit *(une unité, une case ou un camp)* | `On` — `{ unit }` · `{ square }` · `{ side }` |
-| ce qu'un modificateur change | `Change` — `range` · `controlsNothing` · `cannotAct` · `unground` · `freed` · la liste : `CHANGES` |
+| ce qu'un modificateur change | `Change` — `range` · `controlsNothing` · `cannotAct` · `cannotWalk` · `unground` · `freed` · la liste : `CHANGES` |
 | faire tenir un changement *(l'effet de carte : `turns` compte les prises de main, celle en cours comprise)* | `hold { change, on, turns }` |
 | **le plateau en vigueur** *(les unités avec leurs caractéristiques effectives : imprimé, puis terrain, puis auras, puis modificateurs — ADR-15. Calculé à la demande, **jamais rangé sur une partie**)* | `boardInForce(match)` — `in-force.ts` |
+| **cette pièce a déjà été pliée** *(3.13 — écrit par `boardInForce` et par personne d'autre, jamais par la notation. Il dit : *la portée écrite à côté de moi est la réponse*. Sans ce mot, `controlOf` redemandait sa portée à la classe du héros et jetait tout ce que le pli venait de composer — une Dissipation sur un héros ne lui retirait rien, et une carte qui allonge sa portée était payée pour rien. Les deux mesurés à la relecture)* | `Unit.inForce` · ce qui le lit : `reachOf(unit)` — `board/control.ts` |
 | **aura** *(ce qu'une pièce donne tant qu'elle est là — relu chaque fois, jamais écrit sur personne : le Banneret meurt, le bonus s'en va tout seul)* | `Unit.gives` — `speed` *(aux amis voisins)* · `crystalsIfHeroStayed` *(à son camp)* |
 | la vitesse d'une unité, auras comprises *(lue sur les valeurs **imprimées** des voisins, jamais sur leurs valeurs effectives — sinon deux auras se nourriraient)* | `effectiveSpeed(unit, board)` |
 | ce qu'un camp gagne au début de son tour *(un par tour, plus ce que ses pièces donnent, borné par le plafond — déduit, jamais rangé)* | `crystalsGained(match, side)` · un par tour : `ONE_A_TURN` |
 | la prise de main où le héros a marché pour la dernière fois *(0 = jamais, `NEVER_MOVED` — un fait daté, comme `lastAttackTurn` ; le Fou du Roi le lit)* | `SideState.heroMovedOn` |
 | ne peut pas agir *(ni marcher ni frapper — **mais contrôle toujours**, pris seul. C'est **la moitié** d'un mez : les Chaînes de givre posent `controlsNothing` avec, depuis le 2026-10-03, et c'est **bien** une carte de mat)* | le changement : `cannotAct` · la question : `frozen(match, id)` · le refus : `unitCannotAct` |
+| **ne peut pas marcher** *(3.13 — **le pas seul** : elle frappe toujours, et elle tient toujours ses cases. C'est l'« immobiliser » du glossaire — le pouvoir du Druide et sa carte *Racines*. ⚠️ **Pas `snare`**, qui est déjà la carte du Chasseur, ni `trap`, qui est l'objet de case : un troisième mot, qui dit ce qu'il fait)* | le changement : `cannotWalk` · la question : `rooted(match, id)` · le refus : `unitCannotWalk` |
 | ne contrôle plus rien *(Dissipation — le corps reste, il ne tient plus aucune case)* | `controlsNothing` |
 | le terrain s'en va *(le Mur de force : le seul changement qui laisse une trace, la case perd son terrain au balayage)* | `unground` |
 | le balayage *(ce qui a tenu assez longtemps s'en va — **après** la lecture du mat, jamais avant)* | `modifiersLetGo(match)` — `end-of-turn.ts` |
@@ -334,9 +340,9 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | le camp qui ouvre *(cette partie-ci)* | `Match.opening` · à égalité et par défaut : `OPENING_SIDE`, le bas |
 | finir son tour | `endTurn` |
 | déplacer une unité *(une case de départ, une d'arrivée)* | `move { from, to }` |
-| attaquer *(une case de départ, une cible ; personne ne bouge en tuant)* | `attack { from, target }` |
+| attaquer *(une case de départ, une cible, et **les autres cases que le même coup touche** ; personne ne bouge en tuant)* | `attack { from, target, also? }` |
 | ce qu'une activation achète *(le fichier)* | `activation.ts` — `move`, `attack`, `face` |
-| **le pouvoir d'une pièce posée** *(ce que le joueur déclenche sur une pièce qui est déjà sur le plateau — le Héraut, le Confesseur. Même forme qu'un sort : des choix, puis des effets. Ne coûte **ni cristal ni activation** ; ce qui le borne est **une fois par tour**)* | `UnitTemplate.power` · l'action : `usePower { from, choices }` · la liste : `SideState.usedPowerThisTurn`, vidée au début du tour · l'événement : `powerUsed` |
+| **le pouvoir d'une pièce posée** *(ce que le joueur déclenche sur une pièce qui est déjà sur le plateau — le Héraut, le Confesseur. Même forme qu'un sort : des choix, puis des effets. Ne coûte **ni cristal ni activation** ; ce qui le borne est **une fois par tour**. ⚠️ **À ne pas confondre avec `Power` / `powerOf`**, le pouvoir d'une **classe** de héros (3.13, plus haut), qui coûte une activation et se joue en frappant)* | `UnitTemplate.power` · l'action : `usePower { from, choices }` · la liste : `SideState.usedPowerThisTurn`, vidée au début du tour · l'événement : `powerUsed` |
 | **compté depuis la pièce elle-même** *(« une unité amie voisine » veut dire voisine de la pièce, pas du héros — et **jamais la pièce elle-même** : une case n'est pas sa propre voisine)* | `Target.from: 'self'` — `FROM_SELF` · la case, dans `Aiming.self` |
 | **jeter la carte qu'on vient de piocher** *(le Chambellan : elle est **retirée**, et on en pioche une autre. Le tour s'arrête à la pioche pour poser la question)* | l'effet : `discard` · les événements : `discarded` · `kept` |
 | **garder la carte piochée** *(l'autre réponse à la question du Chambellan — c'est elle qui remet le tour en marche quand on ne jette pas)* | l'action : `keep` |
@@ -359,7 +365,7 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | la nulle par inaction *(50 tours pleins sans attaque acceptée — la règle des 50 coups des échecs, d'office ; le tour de l'attaque ne compte pas)* | la raison : `noAttack` · le tour de la dernière attaque : `Match.lastAttackTurn` *(0 = jamais, `NO_ATTACK_YET`)* · le compte, lu dessus : `turnsWithoutAttack(match)` · le réglage : `rules.drawAfterTurnsWithoutAttack` |
 | tour plein *(les deux camps ont joué)* | `fullTurnCompleted` — dans `end-of-turn.ts` |
 | refus *(l'action n'est pas acceptée, et c'est un événement)* | `refused` |
-| raison d'un refus *(un nom, jamais une phrase)* | `Refusal` — `matchIsOver` · `notYourTurn` · `unknownAction` · `unknownSide` · `nothingToConsecrate` · `unknownColor` · `awaitingConsecration` · `notEnoughActivations` · `notYourUnit` · `alreadyMoved` · `outOfReach` · `squareIsControlled` · `nothingToAttack` · `heroIsNotATarget` · `unitIsInert` · `unitCannotAct` · `cannotFollow` · `cardNotInHand` · `notEnoughCrystals` · `badChoice` · `nothingToTurn` · `unknownFacing` · `noFacingGiven` *(dit aussi quand un **pouvoir** essaie de tourner un tireur : `usePower` ne porte aucune direction)* · `noPowerToUse` · `powerUsedThisTurn` · `awaitingDiscard` · `nothingToKeep` |
+| raison d'un refus *(un nom, jamais une phrase)* | `Refusal` — `matchIsOver` · `notYourTurn` · `unknownAction` · `unknownSide` · `nothingToConsecrate` · `unknownColor` · `awaitingConsecration` · `notEnoughActivations` · `notYourUnit` · `alreadyMoved` · `outOfReach` · `squareIsControlled` · `nothingToAttack` · `heroIsNotATarget` · `unitIsInert` · `unitCannotAct` · `cannotFollow` · `cardNotInHand` · `notEnoughCrystals` · `badChoice` · `nothingToTurn` · `unknownFacing` · `noFacingGiven` *(dit aussi quand un **pouvoir** essaie de tourner un tireur : `usePower` ne porte aucune direction)* · `noPowerToUse` · `powerUsedThisTurn` · `awaitingDiscard` · `nothingToKeep` · `unitCannotWalk` · `tooManyTargets` |
 | **un choix que la carte n'autorise pas** *(deux causes sous un seul nom : la case cliquée n'est pas dans celles que la carte propose, **ou** l'unité désignée ne peut pas recevoir l'effet — allonger la portée d'un corps qui n'atteint aucune case. Les deux sont des erreurs du joueur, corrigées en cliquant ailleurs, d'où un seul mot ; le jour où l'écran devra les distinguer, il faudra deux noms)* | `badChoice` |
 | **cette pièce ne lit aucune direction** *(un piquier tient ses quatre voisines quoi qu'il arrive, un pavois ne tient rien : ni l'un ni l'autre n'a de direction à tourner. **Refusé, pas ignoré** — écrire une direction sur une croix lui donnerait en silence ses quatre **diagonales**)* | `nothingToTurn` |
 | **ce n'est pas une des huit directions** | `unknownFacing` |

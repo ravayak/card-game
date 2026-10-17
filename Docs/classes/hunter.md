@@ -34,7 +34,7 @@ Il frappe **à distance**, là où les autres héros frappent au contact. C'est 
 | **Ce qu'il coûte** | **une activation**, comme un pas |
 | **Sa forme** | **un rayon droit de 4 cases**, dans la direction qu'il vise *(tranché le 2026-10-15)* |
 | **Ce qu'il tient** | **ces 4 cases, et rien d'autre** — un héros tient exactement ce que son pouvoir atteint |
-| **Codé ?** | **non** — aujourd'hui il frappe ses quatre voisines comme tout le monde |
+| **Codé ?** | **oui**, story 3.13 — un rayon de 4, **tourné vers l'ennemi** tant qu'il n'a pas tourné, et `face` le tourne pour une activation |
 
 ⚠️ **Orienter son arc coûte une activation**, comme pour un tireur ordinaire *(décidé le 2026-10-15)*. Viser ailleurs se paie.
 

@@ -55,7 +55,7 @@ Un sort de base, le coup ordinaire du Mage. Ce n'est pas lui qui porte sa force 
 | **Ce qu'il tient** | **ces 16 cases** — un héros tient exactement ce que son pouvoir atteint |
 
 ⚠️ **Il n'a rien à viser, et c'est ce qui le sépare du [Chasseur](hunter.md).** Le Chasseur tire **loin dans une seule direction** et paie une activation pour tourner ; le Mage touche **partout, moins loin**, et ne tourne jamais.
-| **Codé ?** | **non** — aujourd'hui il frappe ses quatre voisines comme tout le monde |
+| **Codé ?** | **oui**, story 3.13 — une étoile de 2, seize cases |
 
 ---
 

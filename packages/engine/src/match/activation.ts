@@ -39,7 +39,8 @@ import {
   neighbors,
   reachableFrom,
 } from '../board';
-import { hooksOf } from '../classes';
+import { KILLS, type Lasting, ROOTS, SLEEPS, hooksOf, powerOf } from '../classes';
+import { CANNOT_ACT, CANNOT_WALK, CONTROLS_NOTHING, type Change } from '../cards';
 import { type ATTACK, type Action, type FACE, type MOVE } from './action';
 import {
   ACTIVATIONS_SPENT,
@@ -47,7 +48,10 @@ import {
   FACED,
   CANNOT_FOLLOW,
   FOLLOWED,
+  HELD,
+  TOO_MANY_TARGETS,
   UNIT_CANNOT_ACT,
+  UNIT_CANNOT_WALK,
   UNIT_IS_INERT,
   ARMOR_LOST,
   type Event,
@@ -68,7 +72,8 @@ import {
   SWAPPED,
   UNKNOWN_FACING,
 } from './event';
-import { boardInForce, frozen } from './in-force';
+import { boardInForce, frozen, rooted } from './in-force';
+import { type Modifier } from './modifier';
 import { HERO_DIED, type Match, handOversTaken, paidTowards, walkedAlready } from './match';
 import { type Played, withSide } from './turn';
 
@@ -98,6 +103,9 @@ export function move(match: Match, action: Move): Played | Refusal {
   if (unit === undefined) return NOT_YOUR_UNIT;
   if (camp.inert.includes(unit.id)) return UNIT_IS_INERT;
   if (frozen(match, unit.id)) return UNIT_CANNOT_ACT;
+  // Rooted: the step alone is taken away (3.13). It still strikes, and it still
+  // holds its squares — which is the whole of what separates it from the Chains.
+  if (rooted(match, unit.id)) return UNIT_CANNOT_WALK;
   if (walkedAlready(camp, unit.id)) return ALREADY_MOVED;
 
   const speed = unit.speed ?? MOTIONLESS;
@@ -266,6 +274,7 @@ function following(
     if (walkedAlready(camp, escort.id)) return CANNOT_FOLLOW;
     if (camp.inert.includes(escort.id)) return CANNOT_FOLLOW;
     if (frozen(match, escort.id)) return CANNOT_FOLLOW;
+    if (rooted(match, escort.id)) return CANNOT_FOLLOW;
 
     after = after.moveUnit(one.from, one.to);
     ids.push(escort.id);
@@ -285,6 +294,43 @@ type Escorted = {
   readonly landed: readonly Square[];
 };
 
+/**
+ * What a blow that does **not** kill leaves on the piece it touched (3.13).
+ *
+ * Read by kind of blow, never by class — the engine has no idea which class is
+ * asking (ADR-05). Putting to sleep is the two changes together, and that pair
+ * **is** the *mez* of the glossary: the piece neither walks nor strikes, and it
+ * closes nothing any more. Rooting is the one change, and the piece stays in
+ * the way — which is exactly why it is the weaker of the two.
+ */
+const LEAVES_BEHIND: Readonly<Record<Lasting, readonly Change[]>> = Object.freeze({
+  [SLEEPS]: [{ does: CANNOT_ACT }, { does: CONTROLS_NOTHING }],
+  [ROOTS]: [{ does: CANNOT_WALK }],
+});
+
+/** One blow, one piece — what everybody but the Warrior touches. */
+const ONE_PIECE = 1;
+/** The hand-over under way counts as the first one a blow holds for (settled 2026-09-26). */
+const ONE_HAND_OVER = 1;
+
+/**
+ * A blow (PRD 4.1, 6.1).
+ *
+ * **A unit strikes where it controls** (PRD 6.2: the same reach, in the base
+ * rules), and since 3.13 that is true of the hero too — his class gives him a
+ * reach, and he holds exactly it. Before, he was a case apart: he carried no
+ * reach and struck his neighbours, so a hero with a shape written on him
+ * **held four squares he could not strike**. That is the defect this repairs.
+ *
+ * **And a blow does not always kill.** What it does comes from the class: three
+ * of the six kill, the Priest puts to sleep, the Druid roots. Neither of those
+ * two can ever finish off the hero facing him, and that is their identity — they
+ * win by the mate.
+ *
+ * **The Warrior sweeps two pieces with one blow**, and one activation. Each is
+ * checked on its own and in the order given; the first that may not be struck
+ * refuses the whole sweep, so a blow is never half played.
+ */
 export function attack(match: Match, action: Attack): Played | Refusal {
   const camp = match.sides[action.by];
   const board = boardInForce(match);
@@ -295,62 +341,87 @@ export function attack(match: Match, action: Attack): Played | Refusal {
   if (camp.inert.includes(unit.id)) return UNIT_IS_INERT;
   if (frozen(match, unit.id)) return UNIT_CANNOT_ACT;
 
-  // Taken from the PRINTED board, not the one in force: what a blow needs of it
-  // — its camp, whether it is the hero, its armour — no change ever touches, and
-  // what does get folded (reach, speed) is the attacker's business, not its own.
-  // Writing the folded unit back down would turn a range held for one turn into
-  // a range printed for good (3.2).
-  const target = match.board.unitAt(action.target);
-  if (target === undefined || target.side === unit.side) return NOTHING_TO_ATTACK;
+  // A minion has no power: it kills, one piece, as it always did. Only a hero
+  // reads his class, and a hero whose class has no power yet strikes nothing —
+  // `controlOf` already hands back an empty set for him.
+  const power = unit.hero === true ? powerOf(unit) : undefined;
+  const aimed = [action.target, ...(action.also ?? [])];
+  if (aimed.length > (power?.pieces ?? ONE_PIECE)) return TOO_MANY_TARGETS;
 
-  // A unit strikes where it controls (PRD 6.2: the same reach, in the base
-  // rules). The hero carries no reach: he strikes what stands next to him.
-  //
-  // **From a fortress, nothing it touches** (3.9). `controlOf` already takes
-  // the neighbours off, so a shooter needs nothing here; the hero does, since
-  // his reach IS his neighbours — he therefore strikes nothing from inside, and
-  // that is a consequence of the one rule, not a clause written for him.
-  const sheltered = board.terrainAt(action.from)?.protects === true;
-  const reach = unit.hero === true ? neighbors(action.from) : controlOf(unit, board);
-  if (!reach.has(action.target)) return OUT_OF_REACH;
-  if (sheltered && neighbors(action.from).has(action.target)) return OUT_OF_REACH;
-  if (target.hero === true && unit.hero !== true) return HERO_IS_NOT_A_TARGET;
-  // **Nothing strikes what stands in a fortress**, not even from beside it.
-  if (board.terrainAt(action.target)?.protects === true) return TARGET_IS_PROTECTED;
-
+  // **From a fortress, nothing it touches** (3.9) — and `controlOf` already
+  // takes the neighbours off, for everyone, so there is nothing to write here.
+  const reach = controlOf(unit, board);
   const count = 1;
   const left = camp.activations - count;
   const spent: Event = { type: ACTIVATIONS_SPENT, side: action.by, count, left };
-  const struck = { side: target.side, id: target.id, square: target.square, by: unit.id };
 
-  if (target.armor !== undefined) {
-    // A blow taken, not damage dealt: one token comes off (PRD 6.1). At zero
-    // the word is not written any more — none is the absence of armour.
-    const { armor, ...bare } = target;
-    const remaining = armor - 1;
-    const survivor: Unit = remaining === 0 ? bare : { ...bare, armor: remaining };
-    const after = withSide(
-      { ...match, board: match.board.withoutUnit(target.square).withUnit(survivor), lastAttackTurn: match.turn },
-      action.by,
-      { ...camp, activations: left },
-    );
-    return { match: after, events: [{ type: ARMOR_LOST, ...struck, left: remaining }, spent] };
+  // Written as we go, so that the same square named twice finds nobody the
+  // second time and is refused — the pattern the Escorts already use.
+  let written = match.board;
+  const held: Modifier[] = [];
+  const events: Event[] = [];
+  let heroFell = false;
+
+  for (const square of aimed) {
+    // Taken from the PRINTED board, not the one in force: what a blow needs of
+    // it — its camp, whether it is the hero, its armour — no change ever
+    // touches, and what does get folded (reach, speed) is the attacker's
+    // business, not its own. Writing the folded unit back down would turn a
+    // range held for one turn into a range printed for good (3.2).
+    const target = written.unitAt(square);
+    if (target === undefined || target.side === unit.side) return NOTHING_TO_ATTACK;
+    if (!reach.has(square)) return OUT_OF_REACH;
+    if (target.hero === true && unit.hero !== true) return HERO_IS_NOT_A_TARGET;
+    // **Nothing strikes what stands in a fortress**, not even from beside it.
+    if (board.terrainAt(square)?.protects === true) return TARGET_IS_PROTECTED;
+
+    const struck = { side: target.side, id: target.id, square: target.square, by: unit.id };
+
+    if (power !== undefined && power.does !== KILLS) {
+      // A date, never a countdown (ADR-15): the hand-over at the end of which
+      // what the blow leaves behind goes. Only a blow that leaves something
+      // carries one, and the type of `Power` is what says so.
+      const until = handOversTaken(match) + power.holds - ONE_HAND_OVER;
+      // Armour stops **blows**, and this is not one: nothing is struck off a
+      // sleeping piece, so a token saves nobody from it (PRD 6.1).
+      for (const change of LEAVES_BEHIND[power.does]) {
+        held.push({ change, on: { unit: target.id }, until });
+        events.push({ type: HELD, side: action.by, change, until });
+      }
+      continue;
+    }
+
+    if (target.armor !== undefined) {
+      // A blow taken, not damage dealt: one token comes off (PRD 6.1). At zero
+      // the word is not written any more — none is the absence of armour.
+      const { armor, ...bare } = target;
+      const remaining = armor - 1;
+      const survivor: Unit = remaining === 0 ? bare : { ...bare, armor: remaining };
+      written = written.withoutUnit(target.square).withUnit(survivor);
+      events.push({ type: ARMOR_LOST, ...struck, left: remaining });
+      continue;
+    }
+
+    written = written.withoutUnit(square);
+    events.push({ type: KILLED, ...struck });
+    // Only a hero gets past the check above, and a camp without a hero has lost.
+    if (target.hero === true) heroFell = true;
   }
 
   // An accepted strike, killing or not, is an attack: the draw counter of
   // PRD 4.4 — full turns without one — starts again after this turn (2.7).
-  const after = withSide({ ...match, board: match.board.withoutUnit(target.square), lastAttackTurn: match.turn }, action.by, {
-    ...camp,
-    activations: left,
-  });
-  const events: Event[] = [{ type: KILLED, ...struck }, spent];
+  const after = withSide(
+    { ...match, board: written, modifiers: [...match.modifiers, ...held], lastAttackTurn: match.turn },
+    action.by,
+    { ...camp, activations: left },
+  );
+  const all = [...events, spent];
 
-  if (target.hero !== true) return { match: after, events };
+  if (!heroFell) return { match: after, events: all };
 
-  // Only a hero gets here (checked above), and a camp without a hero has lost.
   return {
     match: { ...after, over: { winner: action.by, because: HERO_DIED } },
-    events: [...events, { type: MATCH_OVER, winner: action.by, because: HERO_DIED }],
+    events: [...all, { type: MATCH_OVER, winner: action.by, because: HERO_DIED }],
   };
 }
 
@@ -383,8 +454,14 @@ export function face(match: Match, action: Face): Played | Refusal {
   // is folded into the board in force; writing that back down would turn it into
   // a range printed for good (3.2, the same reason as `attack`). The shape, which
   // is what says whether there is anything to turn, no change ever touches.
+  //
+  // **A hero's shape comes from his class** (3.13), never from the notation: a
+  // Hunter turns his bow, and the five others read no direction at all. What is
+  // written down is the facing — the shape and the range beside it are the
+  // class's answer at this instant, and `board/control.ts` asks the class again
+  // every time rather than believing them.
   const printed = match.board.unitAt(action.from) as Unit;
-  const coverage = printed.coverage;
+  const coverage = printed.hero === true ? powerOf(printed)?.reaches : printed.coverage;
   if (coverage === undefined || !needsFacing(coverage.shape)) return NOTHING_TO_TURN;
 
   const count = 1;

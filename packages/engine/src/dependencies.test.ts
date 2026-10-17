@@ -51,14 +51,29 @@ describe('the engine package', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('keeps classes/ free of any import: the board and the match read it, never the other way round', () => {
+  /**
+   * What this guards is the **direction at runtime**: the board reads the
+   * classes, never the other way round. So no class file may load anything
+   * from outside its folder.
+   *
+   * ⚠️ **A type-only import is allowed, and only a type-only one** (3.13).
+   * `import type` is erased at build time — nothing is loaded, and no cycle
+   * can exist. `classes/hero-class.ts` takes `Coverage` that way, because a
+   * power is a reach and a reach is a board word; the table cannot move to
+   * `board/`, where naming a class is forbidden.
+   */
+  it('keeps classes/ free of any import that loads something: only a type may come from outside', () => {
     const offenders: string[] = [];
 
     for (const file of productionFiles(join(SRC, 'classes'))) {
       const source = readFileSync(file, 'utf8');
-      for (const match of source.matchAll(/(?:^|\n)\s*import\s[^'"]*['"]([^'"]+)['"]/g)) {
-        const specifier = match[1] as string;
-        if (!specifier.startsWith('./')) offenders.push(`${file.slice(SRC.length + 1)} imports "${specifier}"`);
+      for (const match of source.matchAll(/(?:^|\n)\s*import\s([^'"]*)['"]([^'"]+)['"]/g)) {
+        const what = match[1] as string;
+        const specifier = match[2] as string;
+        if (specifier.startsWith('./')) continue;
+        // `import type { … } from` — erased, so it loads nothing.
+        if (/^\s*type\s/.test(what)) continue;
+        offenders.push(`${file.slice(SRC.length + 1)} imports "${specifier}"`);
       }
     }
 

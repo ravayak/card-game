@@ -26,6 +26,7 @@ export {
 } from './problems';
 export {
   CANNOT_ACT,
+  CANNOT_WALK,
   CHANGES,
   CONTROLS_NOTHING,
   type Change,

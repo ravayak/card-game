@@ -341,7 +341,8 @@ Si l'échec persiste à la fin de son tour, le héros meurt. **Partie terminée.
 **Mais ces pouvoirs se jouent à son tour, donc ils ne servent que contre un échec qui n'est pas déjà un mat.** Un héros maté ne joue pas : il n'a pas de tour où sortir sa carte. C'est ce qui donnera leur place aux **sorts réactifs**, joués d'avance et déclenchés par l'attaque — les seuls qui puissent défaire un mat.
 
 - **ACTÉ** — Le héros ne peut jamais terminer son déplacement sur une case contrôlée par l'ennemi. L'interface doit le refuser, pas le punir.
-- **ACTÉ** — Le héros peut tuer une unité ennemie adjacente, **à son tour**, et **il reste où il est** : personne ne bouge en tuant *(§4.1 ; tranché le 2026-09-19 — cette ligne disait « et prendre sa place », c'était une contradiction avec le §4.1)*. Ce n'est pas un privilège : **toute unité fait ça**, chacune à la portée de sa carte. Ça coûte une activation, comme le reste.
+- **ACTÉ** — Le héros peut frapper une unité ennemie **à la portée de sa classe**, **à son tour**, et **il reste où il est** : personne ne bouge en tuant *(§4.1 ; tranché le 2026-09-19 — cette ligne disait « et prendre sa place », c'était une contradiction avec le §4.1)*. Ce n'est pas un privilège : **toute unité fait ça**, chacune à la portée de sa carte ; le héros n'a pas de carte, et c'est sa **classe** qui la lui donne *(ACTÉ le 2026-10-15, §5 — cette ligne disait « adjacente », ce qui n'était vrai que du Guerrier)*. Ça coûte une activation, comme le reste.
+- **ACTÉ le 2026-10-15 — tous les coups ne tuent pas.** Trois des six classes tuent ; le **Prêtre endort** et le **Druide immobilise**, donc **ces deux-là ne peuvent jamais achever le héros d'en face**. Ils gagnent par le mat, ou par la sanction de fin de tour qu'ils provoquent.
 - **ACTÉ — il n'existe pas de pièce « défendue ».** Aux échecs, un pion qui couvre une case en diagonale interdit au roi d'y prendre. Ici, rien de tel : la question ne se pose pas. **À prévoir** : une carte pourra un jour protéger une unité de cette façon, et le modèle doit pouvoir l'accueillir sans être repris.
 
 ### 4.4 Pas de pat — mais un état « acculé »
@@ -412,7 +413,7 @@ Cinq choses — la mort du héros ayant deux causes —, dont une seule sans vai
 | Ce qui arrive | Quand | Qui gagne |
 |---|---|---|
 | **Mat** | à la fin du tour de l'attaquant : le héros adverse est en échec et n'a aucune case de fuite | l'attaquant |
-| **Le héros meurt** | à la fin de son **propre** tour, s'il est encore en échec — **d'où que vienne l'échec** *(ACTÉ le 2026-09-20 : subi, ou provoqué en chargeant ou en écartant son propre bloqueur)* — ou **frappé par le héros adverse** qui se tient à côté de lui *(§5, le 2026-09-19)* | l'autre camp |
+| **Le héros meurt** | à la fin de son **propre** tour, s'il est encore en échec — **d'où que vienne l'échec** *(ACTÉ le 2026-09-20 : subi, ou provoqué en chargeant ou en écartant son propre bloqueur)* — ou **frappé par le héros adverse** qui l'atteint avec son pouvoir *(§5 ; « qui se tient à côté de lui » jusqu'au 2026-10-15, où chaque classe a reçu sa portée)* | l'autre camp |
 | **Abandon** | quand le joueur le décide | l'autre camp |
 | **La pendule à zéro** *(le 2026-09-21)* | quand l'horloge le dit — le moteur ne compte pas le temps | l'autre camp |
 | **La nulle par inaction** *(le 2026-09-21)* | à la fin du 50ᵉ tour plein sans qu'aucune unité n'en ait attaqué une autre (§4.4) | personne |

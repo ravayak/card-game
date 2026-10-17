@@ -24,6 +24,7 @@ import {
   DIRECTIONS,
   fileOf,
   needsFacing,
+  reachOf,
   rankOf,
   SIDES,
   opposing,
@@ -574,7 +575,11 @@ export function apply(
       // Giving range to a body that reaches nothing is a **choice** that cannot
       // be taken, not a card that cannot exist: the card is right, the player
       // picked the wrong unit, and he is told so (review 3.5).
-      if (effect.change.does === RANGE && unit?.coverage === undefined) return BAD_CHOICE;
+      // **Read on what the unit reaches, not on what is written on it**: a
+      // hero's reach is his class's, and reading `coverage` here refused the
+      // card on a Hunter hero who had never turned while accepting it — for
+      // nothing — on one who had (review 3.13, major 4).
+      if (effect.change.does === RANGE && (unit === undefined || reachOf(unit) === undefined)) return BAD_CHOICE;
 
       // What the ground covers comes back when the wall goes: read on the board
       // as the card found it, because the ground was laid by an earlier effect
@@ -610,13 +615,18 @@ export function apply(
       // went through: the board was written `cross:1:e`, which is a shape with a
       // direction it cannot read, and **every later reading of control broke the
       // match**. Measured by playing Second Wind on a pikeman.
-      if (unit.coverage === undefined || !needsFacing(unit.coverage.shape)) return NOTHING_TO_TURN;
+      //
+      // **A hero's shape comes from his class** (3.13) — the same reading as
+      // the `face` ACTION. Only the action had been repaired, so Second Wind
+      // answered `nothingToTurn` on a Hunter hero (review 3.13, major 5).
+      const shape = reachOf(unit);
+      if (shape === undefined || !needsFacing(shape.shape)) return NOTHING_TO_TURN;
       // The direction is the player's, carried by the action (3.8). `playCard`
       // has already refused when none came, and the validator keeps a power —
       // which carries none — from ever turning anybody; this answers rather than
       // breaking the match if both ever let one through.
       if (facing === undefined) return NO_FACING_GIVEN;
-      const turned = { ...unit, coverage: { ...unit.coverage, facing } };
+      const turned = { ...unit, coverage: { ...shape, facing } };
       return {
         match: { ...match, board: board.withoutUnit(square).withUnit(turned) },
         events: [{ type: FACED, side: unit.side, id: unit.id, facing }],

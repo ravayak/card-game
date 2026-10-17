@@ -60,12 +60,25 @@ Ce que ça entraîne, et qu'il faut avoir en tête :
 
 | Classe | Son **trait** | Son **pouvoir** | Cases tenues | Codé ? |
 |---|---|---|---|---|
-| [**Guerrier**](warrior.md) | il **charge** — **et sa charge emmène son coup**, pour une seule activation | il **balaie et frappe deux créatures** — deux de ses 8 voisines, qu'il choisit. Un coup, donc l'armure encaisse | **8** | trait **en partie** · pouvoir **non** |
-| [**Voleur**](thief.md) | il **échange sa case** avec une unité amie voisine | il **empoisonne** **une** de ses 8 voisines : elle meurt à son prochain tour, et **l'armure n'y peut rien** | **8** | trait **oui** · pouvoir **non** |
-| [**Chasseur**](hunter.md) | il **marche deux fois** dans le tour, gratuitement — mais le second pas doit l'**éloigner de tous** | il **tire à l'arc** — un rayon de **4**, qu'il oriente | **4** | **non** · **non** |
-| [**Mage**](mage.md) | il **se téléporte jusqu'à 2 cases** au lieu de marcher | il **lance un projectile magique** — étoile de **2** | **16** | **non** · **non** |
-| [**Prêtre**](priest.md) | **il convertit une créature qu'il a endormie** — elle passe dans son camp | il **endort** — un *mez*, à ses **8 voisines** | **8** | **non** · **non** |
-| [**Druide**](druid.md) | il **pose une créature à côté d'un de ses minions**, une fois par tour | il **immobilise** — un *root*, étoile de **2** | **16** | **non** · **non** |
+| [**Guerrier**](warrior.md) | il **charge** — **et sa charge emmène son coup**, pour une seule activation | il **balaie et frappe deux créatures** — deux de ses 8 voisines, qu'il choisit. Un coup, donc l'armure encaisse | **8** | trait **en partie** · pouvoir **oui** |
+| [**Voleur**](thief.md) | il **échange sa case** avec une unité amie voisine | il **empoisonne** **une** de ses 8 voisines : elle meurt à son prochain tour, et **l'armure n'y peut rien** | ⏳ **0 aujourd'hui** | trait **oui** · pouvoir **non** |
+| [**Chasseur**](hunter.md) | il **marche deux fois** dans le tour, gratuitement — mais le second pas doit l'**éloigner de tous** | il **tire à l'arc** — un rayon de **4**, qu'il oriente | **4** | trait **non** · pouvoir **oui** |
+| [**Mage**](mage.md) | il **se téléporte jusqu'à 2 cases** au lieu de marcher | il **lance un projectile magique** — étoile de **2** | **16** | trait **non** · pouvoir **oui** |
+| [**Prêtre**](priest.md) | **il convertit une créature qu'il a endormie** — elle passe dans son camp | il **endort** — un *mez*, à ses **8 voisines** | **8** | trait **non** · pouvoir **oui** |
+| [**Druide**](druid.md) | il **pose une créature à côté d'un de ses minions**, une fois par tour | il **immobilise** — un *root*, étoile de **2** | **16** | trait **non** · pouvoir **oui** |
+
+> ### Ce que la story 3.13 a livré, le 2026-10-16
+>
+> **Cinq pouvoirs sur six sont dans le moteur**, et un héros tient exactement ce que le sien atteint. Ce qui manque :
+>
+> - **le Voleur** : son poison tue **à une date**, et rien ne sait encore faire ça *(story 3.17)*. En attendant il **ne tient aucune case et ne frappe rien** — le moteur le dit plutôt que de lui inventer une portée.
+> - **les six traits** : ils sont partis en [story 3.17](../../implementation-artifacts/STORY-3.17-les-six-traits-de-classe.md), sauf les deux déjà codés *(la charge, l'échange)*.
+>
+> **Et un héros Chasseur qui n'a jamais tourné vise l'ennemi** : le camp bas regarde le nord, le camp haut le sud. `face` tourne l'arc pour une activation.
+>
+> **Combien de temps dure l'endormissement et l'immobilisation** — *ACTÉ le 2026-10-17* : **la pièce ne joue pas son prochain tour**. Le Prêtre l'endort pendant son tour à lui ; elle dort pendant tout le tour d'en face ; elle se réveille au tour suivant.
+>
+> ⛔ **Et la relecture du 2026-10-17 a trouvé deux règles cassées**, toutes deux parce que donner ses cases au héros n'avait pas rebranché les deux mécanismes qui les lui reprennent : un héros **endormi** gardait ses cases — le Prêtre qui jouait son pouvoir sur le héros d'en face **se tuait lui-même** —, et un héros **immobilisé** en échec n'était pas déclaré mat, donc le Druide ne matait jamais. Les deux sont réparées, chacune avec le test de la position qui l'a trouvée.
 
 ### ✅ Un pouvoir peut viser un héros — tous les six
 

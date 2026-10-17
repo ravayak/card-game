@@ -15,6 +15,7 @@
  */
 import { type HeroClassId } from '../classes';
 import type { Coverage } from './coverage';
+import { type Direction, NORTH, SOUTH } from './geometry';
 import { FILE_COUNT, RANK_COUNT, SQUARE_COUNT, type Square, isSquare, squareName, squareOf } from './square';
 import { SquareSet } from './square-set';
 
@@ -40,6 +41,20 @@ export type Side = (typeof SIDES)[number];
 
 export function opposing(side: Side): Side {
   return side === LOWER ? UPPER : LOWER;
+}
+
+/**
+ * **The way a camp looks**: towards the other one. `LOWER` holds ranks 1-2, so
+ * it looks north; `UPPER` holds ranks 7-8 and looks south.
+ *
+ * It is the starting direction of anything that reads one and was never
+ * turned — a Hunter hero's bow, which begins aimed at the enemy and costs an
+ * activation to turn (3.13). It is not a direction printed on a class: it
+ * falls out of which end of the board the camp deploys on, exactly like
+ * `homeZone`.
+ */
+export function facingOfSide(side: Side): Direction {
+  return side === LOWER ? NORTH : SOUTH;
 }
 
 /**
@@ -137,6 +152,18 @@ export type Unit = {
   readonly side: Side;
   readonly square: Square;
   readonly coverage?: Coverage;
+  /**
+   * ⚠️ **Written by `boardInForce` and by nobody else** — never by the
+   * notation, never by a card (3.13, defect found at review).
+   *
+   * It says: *the `coverage` beside me is the final answer.* A hero's reach
+   * comes from his **class**, not from what is written on him, so without this
+   * word `controlOf` would ask the class again on the folded board and throw
+   * away everything the fold had just composed — a Dispel that silences a hero
+   * would silence nothing, and a card that lengthens his reach would be paid
+   * for nothing. Both were measured.
+   */
+  readonly inForce?: boolean;
   readonly speed?: number;
   /**
    * What it gives, for as long as it stands there (3.2). An aura: nothing is

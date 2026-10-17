@@ -30,6 +30,8 @@ export {
   TELEPORTED,
   UNIT_IS_INERT,
   UNIT_CANNOT_ACT,
+  UNIT_CANNOT_WALK,
+  TOO_MANY_TARGETS,
   CANNOT_FOLLOW,
   FOLLOWED,
   HELD,
@@ -108,7 +110,7 @@ export {
 } from './match';
 export { type Modifier, type On, carries, modifiersOn } from './modifier';
 export { type Draws, NOTHING_DRAWN, UNSEEDED, drawsFrom, pick } from './random';
-export { ONE_A_TURN, boardInForce, crystalsGained, effectiveSpeed, frozen } from './in-force';
+export { ONE_A_TURN, boardInForce, crystalsGained, effectiveSpeed, frozen, rooted } from './in-force';
 export { play } from './play';
 export { crystalsFor } from './spell';
 export { type Color, type Rules, assertRules } from './rules';

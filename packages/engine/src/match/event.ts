@@ -58,6 +58,14 @@ export const TARGET_IS_PROTECTED = 'targetIsProtected';
 export const UNIT_IS_INERT = 'unitIsInert';
 /** Frost Chains: that unit may neither walk nor strike this turn (3.2). */
 export const UNIT_CANNOT_ACT = 'unitCannotAct';
+/**
+ * That unit is rooted: it may not walk (3.13). A word of its own, because it
+ * may still strike and still holds its squares — answering `unitCannotAct`
+ * would tell the screen the piece is asleep when it is only stuck.
+ */
+export const UNIT_CANNOT_WALK = 'unitCannotWalk';
+/** More pieces named than one blow touches: the Warrior sweeps two, everybody else one (3.13). */
+export const TOO_MANY_TARGETS = 'tooManyTargets';
 /** An Escort was brought where it may not go, or something that is no Escort was brought (3.3). */
 export const CANNOT_FOLLOW = 'cannotFollow';
 /** That card is not in the camp's hand — or the list handed in does not know it. */
@@ -109,6 +117,8 @@ export const REFUSALS = Object.freeze([
   TARGET_IS_PROTECTED,
   UNIT_IS_INERT,
   UNIT_CANNOT_ACT,
+  UNIT_CANNOT_WALK,
+  TOO_MANY_TARGETS,
   CANNOT_FOLLOW,
   CARD_NOT_IN_HAND,
   NOT_ENOUGH_CRYSTALS,

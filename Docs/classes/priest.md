@@ -37,10 +37,11 @@ Il ne tue pas : il **endort** — un *mez*. L'unité visée ne peut plus ni marc
 |---|---|
 | **Ce qu'il coûte** | **une activation**, comme un pas |
 | **Sa portée** | **une étoile de portée 1 — ses 8 voisines** *(tranché le 2026-10-15)* |
+| **Combien de temps** | **la pièce ne joue pas son prochain tour** *(ACTÉ le 2026-10-17)*. Il l'endort pendant **son** tour à lui ; elle dort pendant tout le tour d'en face ; elle se réveille au tour suivant du Prêtre |
 | **Ce qu'il tient** | **ces 8 cases** — un héros tient exactement ce que son pouvoir atteint |
 
 > ⚠️ **Il était à 16, il descend à 8** *(le 2026-10-15)*. Le 2026-10-08, l'utilisateur avait écrit pour le Prêtre *« de loin, 16 cases au lieu de 8 »*. Ce chiffre est revu, et pour une raison qui n'existait pas ce jour-là : depuis que **la portée du pouvoir est aussi ce que le héros tient**, 16 cases veut dire 16 cases fermées au héros adverse. Le [Druide](druid.md) descendant de 24 à 16, il fallait séparer les deux — et c'est le Prêtre qui bouge, pour garder la règle : *l'effet le plus fort a la portée la plus courte*.
-| **Codé ?** | **non** — aujourd'hui il frappe ses quatre voisines comme tout le monde |
+| **Codé ?** | **oui**, story 3.13 — une étoile de 1, et le *mez* est les deux changements posés ensemble : `cannotAct` et `controlsNothing`, **jusqu'à son prochain tour** |
 
 > ### Endormir n'est pas immobiliser
 >

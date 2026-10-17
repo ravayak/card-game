@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   LOWER,
   UPPER,
+  type Unit,
+  controlOf,
   controlOfSide,
   escapesOf,
   isCornered,
@@ -16,6 +18,7 @@ import { type Action } from './action';
 import { type Match, type SideStart } from './match';
 import { play } from './play';
 import { type Rules } from './rules';
+import { boardInForce } from './in-force';
 import { crystalsFor } from './spell';
 import { newMatch } from './turn';
 
@@ -369,6 +372,36 @@ describe('the words a card acts with', () => {
     expect(played.match.modifiers).toEqual([{ change: { does: 'range', by: 2 }, on: { unit: 'guard' }, until: 1 }]);
   });
 
+  /**
+   * **Range reaches a hero too** (review 3.13, major 4). Before the repair the
+   * card answered two opposite things about the same hero: `badChoice` to one
+   * who had never turned — he carried no `coverage` to read — and *accepted*,
+   * crystals spent, nothing changed, to one who had.
+   */
+  it('lengthens a HERO, whose reach comes from his class', () => {
+    const heroes = 'd4:king@lower/move-1/hero:hunter d8:queen@upper/move-1/hero';
+    const played = play(holding('hunters-eye', heroes, ['red']), card(LOWER, 'hunters-eye', ['d4'], ['red', 'red']));
+
+    expect(types(played.events)).toEqual(['cardPlayed', 'crystalsSpent', 'held']);
+    // His bow was four squares north; it is six, and the board shows it.
+    const hero = boardInForce(played.match).unitAt(squareFromName('d4')) as Unit;
+    expect(controlOf(hero, boardInForce(played.match)).squares()).toHaveLength(4);
+    const longer = 'd2:king@lower/move-1/hero:hunter d8:queen@upper/move-1/hero';
+    const far = play(holding('hunters-eye', longer, ['red']), card(LOWER, 'hunters-eye', ['d2'], ['red', 'red'])).match;
+    const archer = boardInForce(far).unitAt(squareFromName('d2')) as Unit;
+    expect(controlOf(archer, boardInForce(far)).squares().map(squareName)).toEqual(['d3', 'd4', 'd5', 'd6', 'd7', 'd8']);
+  });
+
+  it('refuses to lengthen a hero whose class gives him no reach at all', () => {
+    // The Thief has no power yet, so there is nothing to lengthen — and the
+    // card is refused before a crystal is spent, like for a body with no reach.
+    const none = 'd4:king@lower/move-1/hero:thief d8:queen@upper/move-1/hero';
+    const played = play(holding('hunters-eye', none, ['red']), card(LOWER, 'hunters-eye', ['d4'], ['red', 'red']));
+
+    expect(played.events[0]).toMatchObject({ because: 'badChoice' });
+    expect(played.match.sides.lower.hand).toContain('hunters-eye');
+  });
+
   it('are each employed by a card of the test — none is decoration', () => {
     // A power carries effects too — the Chamberlain's `discard` (3.7) — so both
     // are read: what a card does when it is played, and what a piece does when
@@ -644,6 +677,35 @@ describe('the six spells of the story, played as data', () => {
 
     expect(events[2]).toEqual({ type: 'activationGiven', side: 'lower', id: 'guard', left: 5 });
     expect(match.sides.lower.activations).toBe(before.sides.lower.activations + 2);
+  });
+
+  /**
+   * **A hero reads his class, through both doors** (review 3.13, major 5).
+   * Only the `face` ACTION had been repaired; the card effect still read the
+   * shape written on the unit, and a hero has none — so Second Wind answered
+   * `nothingToTurn` on a Hunter hero who had never turned.
+   */
+  it('turns a HERO Chasseur, whose shape comes from his class and not from the notation', () => {
+    const heroes = 'd4:king@lower/move-1/hero:hunter d8:queen@upper/move-1/hero';
+    const played = play(holding('second-wind', heroes), card(LOWER, 'second-wind', ['d4'], ['red'], 'e'));
+
+    expect(played.events.map((event) => event.type)).toEqual(['cardPlayed', 'crystalsSpent', 'faced', 'activationGiven']);
+    // His bow looked north, towards the enemy; it now looks east, with the
+    // range of 4 his class prints — never the range written on the board.
+    const turned = boardInForce(played.match).unitAt(squareFromName('d4')) as Unit;
+    expect(controlOf(turned, boardInForce(played.match)).squares().map(squareName).sort()).toEqual(['e4', 'f4', 'g4', 'h4']);
+  });
+
+  it('refuses to turn a hero whose class reads no direction, and one with no class at all', () => {
+    const star = 'd4:king@lower/move-1/hero:mage d8:queen@upper/move-1/hero';
+    expect(
+      play(holding('second-wind', star), card(LOWER, 'second-wind', ['d4'], ['red'], 'e')).events[0],
+    ).toMatchObject({ because: 'nothingToTurn' });
+
+    const none = 'd4:king@lower/move-1/hero d8:queen@upper/move-1/hero';
+    expect(
+      play(holding('second-wind', none), card(LOWER, 'second-wind', ['d4'], ['red'], 'e')).events[0],
+    ).toMatchObject({ because: 'nothingToTurn' });
   });
 
   it('refuses a body that reaches nothing — the card is right, the unit is wrong', () => {
@@ -1338,7 +1400,10 @@ describe('the snare — a case object on the board', () => {
     // square and takes his. It arrives on the hero's old square — and the
     // object is there.
     const position =
-      'd4:killer@upper d4:king@lower/move-1/hero d5:escort@lower/star:1/move-1/lets-hero-through h4:queen@upper/move-1/hero/ray:4:w';
+      // The check comes from a MINION, as it does in a real match: since 3.13 a
+      // hero holds what his class's power reaches, and this one has no class.
+      'd4:killer@upper d4:king@lower/move-1/hero d5:escort@lower/star:1/move-1/lets-hero-through ' +
+      'a4:archer@upper/ray:4:e h4:queen@upper/move-1/hero';
     const { match, events } = play(held(LOWER, 'bolt', position), move(LOWER, 'd4', 'd5'));
 
     expect(types(events)).toEqual(['swapped', 'activationsSpent', 'sprung', 'killed']);

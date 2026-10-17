@@ -16,6 +16,10 @@ import { SquareSet } from './square-set';
 export const DIRECTIONS = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'] as const;
 export type Direction = (typeof DIRECTIONS)[number];
 
+/** The two ends of the board, named: `LOWER` looks north, `UPPER` looks south. */
+export const NORTH: Direction = 'n';
+export const SOUTH: Direction = 's';
+
 /** The four directions a rook would take. */
 export const ORTHOGONAL: readonly Direction[] = ['n', 'e', 's', 'w'];
 /** The four directions a bishop would take. */

@@ -18,7 +18,23 @@ import { withRules } from './with-rules';
  * is not "three" by accident.
  */
 const RULES: Rules = { colors: ['red', 'blue'], crystalCap: 4, activationsPerTurn: 3, drawPerTurn: 1, maxRange: 5, cascadeCap: 4, homeZoneDepth: 3, genericCrystals: 7, handSize: 2, heroSpeed: 1 };
+/**
+ * Two heroes **without a class**, and that is deliberate since 3.13: a hero
+ * reaches what his class gives him, so a hero with no class **holds nothing
+ * and strikes nothing**. That is exactly what a hero did before this story,
+ * so every test about walking, about control and about the mate keeps saying
+ * what it said.
+ *
+ * The tests where a hero **strikes** give him a class — see `FIGHTERS` below.
+ */
 const HEROES = 'e1:king@lower/move-1/hero e8:queen@upper/move-1/hero';
+/**
+ * The same two, as **Warriors**: his power is his eight neighbours and it
+ * kills, which is the rule a hero had before 3.13. ⚠️ He also **charges** —
+ * the one hero who may end his step on a controlled square — so this pair is
+ * only for the blows, never for the walking.
+ */
+const FIGHTERS = 'e1:king@lower/move-1/hero:warrior e8:queen@upper/move-1/hero:warrior';
 const DECKS: Record<'lower' | 'upper', SideStart> = {
   lower: { deck: ['l1', 'l2', 'l3'] },
   upper: { deck: ['u1', 'u2'] },
@@ -576,21 +592,32 @@ describe('striking', () => {
 
     it('refuses the HERO any blow from inside, and that is a consequence', () => {
       /**
-       * The hero's reach **is** his neighbours, whatever is printed on him
-       * (`activation.ts`: "The hero carries no reach"). So from a fortress he
+       * A Warrior's reach is his eight neighbours, so from a fortress he
        * strikes nothing at all — not by a clause written for him, but because
        * the one rule takes the squares that touch him away (3.9).
        *
-       * The day a class gives him a range (story 3.13), the same sentence will
-       * let him shoot over the wall. Nothing here has to change.
+       * ✅ **And the sentence this comment promised holds.** It said: *« the
+       * day a class gives him a range, the same sentence will let him shoot
+       * over the wall »*. Story 3.13 gave him one, nothing here changed, and
+       * the last line below shows a Hunter doing exactly that.
        */
       // The lower hero stands on e1; the fortress is written under him.
-      const his = ready('e1:blocks-sight+protects d1:orc@upper');
+      const inside = (more: string): Match => {
+        const made = newMatch(parsePosition(`${FIGHTERS} e1:blocks-sight+protects ${more}`), RULES, DECKS);
+        return play(made.match, consecrate(LOWER, 'red')).match;
+      };
 
-      expect(refusal(play(his, attack(LOWER, 'e1', 'd1')).events)).toBe('outOfReach');
+      expect(refusal(play(inside('d1:orc@upper'), attack(LOWER, 'e1', 'd1')).events)).toBe('outOfReach');
 
       // Off the walls, the very same blow lands.
-      expect(types(play(ready('d1:orc@upper'), attack(LOWER, 'e1', 'd1')).events)).toContain('killed');
+      const bare = newMatch(parsePosition(`${FIGHTERS} d1:orc@upper`), RULES, DECKS).match;
+      expect(types(play(play(bare, consecrate(LOWER, 'red')).match, attack(LOWER, 'e1', 'd1')).events)).toContain('killed');
+
+      // **And a Hunter shoots OVER the wall**: his ray reaches past the squares
+      // that touch him, so the fortress takes nothing from him beyond its edge.
+      const archer = parsePosition('e1:king@lower/move-1/hero:hunter/ray:4:n e1:blocks-sight+protects e3:orc@upper e8:queen@upper/move-1/hero');
+      const shooting = play(newMatch(archer, RULES, DECKS).match, consecrate(LOWER, 'red')).match;
+      expect(types(play(shooting, attack(LOWER, 'e1', 'e3')).events)).toContain('killed');
     });
 
     /**
@@ -606,8 +633,9 @@ describe('striking', () => {
         const made = newMatch(parsePosition(position), RULES, DECKS, LOWER);
         return play(made.match, consecrate(LOWER, 'red')).match;
       };
-      const SHELTERED = 'd4:blocks-sight+protects d4:king@lower/move-1/hero d5:queen@upper/move-1/hero';
-      const BARE = 'd4:king@lower/move-1/hero d5:queen@upper/move-1/hero';
+      // Both are Warriors: a hero strikes what his class reaches (3.13).
+      const SHELTERED = 'd4:blocks-sight+protects d4:king@lower/move-1/hero:warrior d5:queen@upper/move-1/hero:warrior';
+      const BARE = 'd4:king@lower/move-1/hero:warrior d5:queen@upper/move-1/hero:warrior';
 
       // The lower hero is in the fortress: he strikes nothing beside him.
       expect(refusal(play(side(SHELTERED), attack(LOWER, 'd4', 'd5')).events)).toBe('outOfReach');
@@ -637,14 +665,24 @@ describe('striking', () => {
   });
 });
 
+/**
+ * **Every hero here is a Warrior** (3.13): a hero strikes what his class
+ * reaches, and the Warrior's power — his eight neighbours — is the rule a
+ * hero had before this story. A hero with no class strikes nothing at all.
+ */
 describe('the hero striking', () => {
+  const fighting = (more = '', rules = RULES): Match => {
+    const made = newMatch(parsePosition(`${FIGHTERS} ${more}`), rules, DECKS);
+    return play(made.match, consecrate(LOWER, 'red')).match;
+  };
+
   it('kills what stands next to him — a minion, or the other hero, and then the match is over', () => {
-    const minion = play(ready('d2:orc@upper'), attack(LOWER, 'e1', 'd2'));
+    const minion = play(fighting('d2:orc@upper'), attack(LOWER, 'e1', 'd2'));
     expect(types(minion.events)).toEqual(['killed', 'activationsSpent']);
     expect(minion.match.over).toBeUndefined();
 
     // The upper hero came down to e2, next to the lower one.
-    const position = 'e1:king@lower/move-1/hero e2:queen@upper/move-1/hero';
+    const position = 'e1:king@lower/move-1/hero:warrior e2:queen@upper/move-1/hero:warrior';
     const duel = play(newMatch(parsePosition(position), RULES, DECKS).match, consecrate(LOWER, 'red')).match;
     const { match, events } = play(duel, attack(LOWER, 'e1', 'e2'));
 
@@ -658,13 +696,25 @@ describe('the hero striking', () => {
   });
 
   it('reaches no further than his neighbours', () => {
-    expect(refusal(play(ready('e3:orc@upper'), attack(LOWER, 'e1', 'e3')).events)).toBe('outOfReach');
+    expect(refusal(play(fighting('e3:orc@upper'), attack(LOWER, 'e1', 'e3')).events)).toBe('outOfReach');
+  });
+
+  it('strikes NOTHING when his class gives him no power — the Thief, since 3.13', () => {
+    // His reach is settled — his eight neighbours — but what his blow does is
+    // to poison, and a death at a date does not exist yet (story 3.17). So he
+    // holds nothing and strikes nothing, and the engine says so rather than
+    // guessing.
+    const position = 'e1:king@lower/move-1/hero:thief d2:orc@upper e8:queen@upper/move-1/hero';
+    const thief = play(newMatch(parsePosition(position), RULES, DECKS).match, consecrate(LOWER, 'red')).match;
+
+    expect(refusal(play(thief, attack(LOWER, 'e1', 'd2')).events)).toBe('outOfReach');
   });
 
   it('walks up to the other hero and strikes him in the same turn — control is the only shield', () => {
-    // Queen on e3: the king steps to e2 (not controlled — the queen carries no
-    // reach), then strikes. Two activations, one dead hero.
-    const position = 'e1:king@lower/move-1/hero e3:queen@upper/move-1/hero';
+    // Queen on e3, a Warrior: she holds e2, so the king may not step there…
+    // except that he is a Warrior too, and a Warrior CHARGES. Two activations,
+    // one dead hero.
+    const position = 'e1:king@lower/move-1/hero:warrior e3:queen@upper/move-1/hero:warrior';
     const start = play(newMatch(parsePosition(position), RULES, DECKS).match, consecrate(LOWER, 'red')).match;
     const { match } = after(start, move(LOWER, 'e1', 'e2'), attack(LOWER, 'e2', 'e3'));
 
@@ -696,7 +746,8 @@ describe('armour', () => {
   });
 
   it('protects a hero from the other hero too', () => {
-    const position = 'e1:king@lower/move-1/hero e2:queen@upper/move-1/armor-1/hero';
+    // Both Warriors: a hero strikes what his class reaches (3.13).
+    const position = 'e1:king@lower/move-1/hero:warrior e2:queen@upper/move-1/armor-1/hero:warrior';
     const duel = play(newMatch(parsePosition(position), RULES, DECKS).match, consecrate(LOWER, 'red')).match;
     const { match, events } = play(duel, attack(LOWER, 'e1', 'e2'));
 
@@ -943,18 +994,18 @@ describe('the Escort (3.3)', () => {
     expect(refusal(play(walking(), twice).events)).toBe('cannotFollow');
   });
 
-  it('does not follow the turn it was summoned, nor while it is frozen', () => {
+  it('does not follow the turn it was summoned, nor frozen, nor rooted', () => {
     // Inert means it neither walks nor strikes (PRD 7.1), and following is
-    // walking. The same is true of the Frost Chains (review 3.3, findings 5, 6).
+    // walking. The same is true of the Frost Chains (review 3.3, findings 5, 6)
+    // — and of a root, which takes the step and nothing else (3.13).
     const one = walking();
     const inert = { ...one, sides: { ...one.sides, lower: { ...one.sides.lower, inert: ['escort'] } } };
     expect(refusal(play(inert, bring(LOWER, 'e1', 'e2', ['d1', 'd2'])).events)).toBe('cannotFollow');
 
-    const chained = {
-      ...one,
-      modifiers: [{ change: { does: 'cannotAct' as const }, on: { unit: 'escort' }, until: 9 }],
-    } as typeof one;
-    expect(refusal(play(chained, bring(LOWER, 'e1', 'e2', ['d1', 'd2'])).events)).toBe('cannotFollow');
+    for (const does of ['cannotAct', 'cannotWalk'] as const) {
+      const held = { ...one, modifiers: [{ change: { does }, on: { unit: 'escort' }, until: 9 }] } as typeof one;
+      expect(refusal(play(held, bring(LOWER, 'e1', 'e2', ['d1', 'd2'])).events), does).toBe('cannotFollow');
+    }
   });
 
   it('follows again when a step was offered to it — once, and once only', () => {

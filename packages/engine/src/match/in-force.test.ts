@@ -260,7 +260,8 @@ describe('the Banneret', () => {
 
   it('takes it back by dying, with nobody to take it back', () => {
     // The upper hero strikes the Banneret; the lower hero walks one square again.
-    const given = giving('d4:king@lower/move-1/hero e4:pike@lower/move-1 f4:queen@upper/move-1/hero', 'e4', { speed: 1 });
+    // The striking hero is a Warrior: a hero strikes what his class reaches (3.13).
+    const given = giving('d4:king@lower/move-1/hero e4:pike@lower/move-1 f4:queen@upper/move-1/hero:warrior', 'e4', { speed: 1 });
     const theirs = handOver(given);
     const struck = play(theirs, attack(UPPER, 'f4', 'e4'));
 

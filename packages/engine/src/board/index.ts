@@ -19,6 +19,7 @@ export {
   type Item,
   type ItemKind,
   homeZone,
+  facingOfSide,
   opposing,
   type MovementBlock,
   type Side,
@@ -26,7 +27,7 @@ export {
   type Unit,
 } from './board';
 export { controlOfSide, escapesOf, isCornered, isInCheck } from './check';
-export { controlOf, effectiveCoverage } from './control';
+export { controlOf, effectiveCoverage, reachOf } from './control';
 export {
   CONE,
   CROSS,

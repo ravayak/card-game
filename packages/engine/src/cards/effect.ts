@@ -203,6 +203,23 @@ export const RANGE = 'range';
 export const CONTROLS_NOTHING = 'controlsNothing';
 /** It may neither walk nor strike — Frost Chains. It still holds its squares. */
 export const CANNOT_ACT = 'cannotAct';
+/**
+ * **It may not walk, and nothing else**: it still strikes, and it still holds
+ * its squares — the Druid's power, and his *Racines* card (3.13).
+ *
+ * ⚠️ **Not `snare`, and the name was not free.** The French for this is
+ * *« snare »*, but `snare` is already the **Hunter's card** — the one that kills
+ * the first enemy minion to step on a square of his camp — and `trap` is the
+ * case object that paralyses. A third notion needs a third word, so it is said
+ * plainly: it cannot walk.
+ *
+ * **What separates it from `cannotAct`**, which is the whole point of having
+ * both: `cannotAct` takes the blow away as well, and paired with
+ * `controlsNothing` it is a *mez* — the piece closes nothing any more. This one
+ * leaves the piece in the way, and that is why it is the weaker of the two
+ * (`language.md`, settled 2026-10-08).
+ */
+export const CANNOT_WALK = 'cannotWalk';
 /** The ground goes: the Force Wall stops walling once its turns are up. */
 export const UNGROUND = 'unground';
 /**
@@ -217,13 +234,14 @@ export const UNGROUND = 'unground';
  */
 export const FREED = 'freed';
 
-export const CHANGES = Object.freeze([RANGE, CONTROLS_NOTHING, CANNOT_ACT, UNGROUND, FREED] as const);
+export const CHANGES = Object.freeze([RANGE, CONTROLS_NOTHING, CANNOT_ACT, CANNOT_WALK, UNGROUND, FREED] as const);
 export type ChangeType = (typeof CHANGES)[number];
 
 export type Change =
   | { readonly does: typeof RANGE; readonly by: number }
   | { readonly does: typeof CONTROLS_NOTHING }
   | { readonly does: typeof CANNOT_ACT }
+  | { readonly does: typeof CANNOT_WALK }
   | { readonly does: typeof UNGROUND }
   | { readonly does: typeof FREED };
 

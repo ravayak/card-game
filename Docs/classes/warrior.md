@@ -48,7 +48,7 @@ Il frappe au contact, **à très courte distance** — mais son coup ne touche p
 | **Ce qu'il fait** | **un coup sur chacune** — sans armure elles meurent, avec armure elles perdent **un** jeton |
 | **Et s'il n'y a qu'une cible ?** | **il en frappe une, et c'est tout.** « Deux créatures » se lit « jusqu'à deux » |
 | **Ce qu'il tient** | **ses 8 voisines** — un héros tient exactement ce que son pouvoir atteint |
-| **Codé ?** | **non** : le moteur ne sait frapper qu'**une** cible *(`attack { from, target }`)* |
+| **Codé ?** | **oui**, story 3.13 — l'action porte désormais `also`, les autres cases que le même coup touche, et le moteur refuse d'en viser plus que la classe n'en touche |
 
 > ### ⏳ À prévoir — un coup qui emporte plus d'un jeton d'armure
 >

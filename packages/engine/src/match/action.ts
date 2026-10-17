@@ -72,7 +72,25 @@ export type Action =
       readonly to: Square;
       readonly bring?: readonly Follow[];
     }
-  | { readonly type: typeof ATTACK; readonly by: Side; readonly from: Square; readonly target: Square }
+  /**
+   * A blow: who strikes, and what he strikes. **`also` is the rest of what the
+   * same blow touches** — the Warrior sweeps **two** of his eight neighbours
+   * and he chooses which (3.13), so he names one in `target` and the other in
+   * `also`. Everybody else leaves it out: one blow, one piece.
+   *
+   * A list and not a second square, because the number comes from the class
+   * and a class may one day touch three — the reason is the user's, quoted in
+   * `implementation-artifacts/STORY-3.13-le-pouvoir-de-base-de-chaque-classe.md`
+   * under *« Le coup du Guerrier, dans les mots de l'utilisateur »*. Naming
+   * more pieces than the striker's blow touches is refused, never trimmed.
+   */
+  | {
+      readonly type: typeof ATTACK;
+      readonly by: Side;
+      readonly from: Square;
+      readonly target: Square;
+      readonly also?: readonly Square[];
+    }
   /**
    * A card from the hand: what was picked, in the order the card asks, and the
    * crystals handed over. The payment is the player's — he may hold six ways

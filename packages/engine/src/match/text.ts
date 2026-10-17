@@ -4,7 +4,7 @@
  */
 import { type Board, SIDES, type Side, opposing, renderPosition, squareName } from '../board';
 import { ATTACK, type Action, CONSECRATE, FACE, MOVE, PLAY_CARD, USE_POWER } from './action';
-import { CANNOT_ACT, CONTROLS_NOTHING, type Change, FREED, RANGE, UNGROUND } from '../cards';
+import { CANNOT_ACT, CANNOT_WALK, CONTROLS_NOTHING, type Change, FREED, RANGE, UNGROUND } from '../cards';
 import { type On } from './modifier';
 import {
   ACTIVATIONS_SPENT,
@@ -72,6 +72,8 @@ import {
   MODIFIER_EXPIRED,
   SUMMONED,
   UNIT_CANNOT_ACT,
+  UNIT_CANNOT_WALK,
+  TOO_MANY_TARGETS,
   UNIT_IS_INERT,
   SWAPPED_PLACES,
   TELEPORTED,
@@ -266,6 +268,8 @@ function wordsFor(change: Change): string {
       return 'no control at all';
     case CANNOT_ACT:
       return 'no action at all';
+    case CANNOT_WALK:
+      return 'no step — it still strikes, and still holds its squares';
     case UNGROUND:
       return 'ground that goes';
     case FREED:
@@ -326,6 +330,10 @@ function reasonFor(refusal: Refusal, action: Action): string {
       return 'it stands in a fortress: raze the ground under it';
     case UNIT_CANNOT_ACT:
       return 'that unit cannot act — something holds it';
+    case UNIT_CANNOT_WALK:
+      return 'that unit is rooted: it may strike, not walk';
+    case TOO_MANY_TARGETS:
+      return 'more pieces named than one blow touches';
     case CANNOT_FOLLOW:
       return 'that unit cannot follow the hero there';
     case UNIT_IS_INERT:
@@ -364,7 +372,10 @@ function describe(action: Action): string {
     case MOVE:
       return `${action.type} ${squareName(action.from)} ${squareName(action.to)} by ${action.by}`;
     case ATTACK:
-      return `${action.type} ${squareName(action.from)} ${squareName(action.target)} by ${action.by}`;
+      // The swept squares are part of what was tried, so a refused sweep must
+      // show all of them — printing only the first would hide the very square
+      // the refusal is about (3.13).
+      return `${action.type} ${squareName(action.from)} ${squareName(action.target)}${(action.also ?? []).map((square) => ` ${squareName(square)}`).join('')} by ${action.by}`;
     case PLAY_CARD:
       return `${action.type} ${action.card}${action.choices.map((square) => ` ${squareName(square)}`).join('')}${action.facing === undefined ? '' : ` ${action.facing}`} by ${action.by}`;
     case FACE:

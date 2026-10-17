@@ -24,10 +24,11 @@ Il ne tue pas : il **immobilise** — un *root*. L'unité visée **ne peut plus 
 |---|---|
 | **Ce qu'il coûte** | **une activation**, comme un pas |
 | **Sa portée** | **une étoile de portée 2 — 16 cases** *(tranché le 2026-10-15)* |
+| **Combien de temps** | **la pièce ne joue pas son prochain tour** *(ACTÉ le 2026-10-17)* — la même durée que l'endormissement du [Prêtre](priest.md) : ce qui sépare les deux est leur force, pas leur durée |
 | **Ce qu'il tient** | **ces 16 cases** — un héros tient exactement ce que son pouvoir atteint |
 
 > ⚠️ **Il était à 24, il descend à 16** *(le 2026-10-15)*. Une étoile de portée 3 ferme **24 cases**, plus d'un tiers du plateau — mesuré le jour où la portée du pouvoir est devenue aussi ce que le héros tient. C'était trop pour un héros qui ne tue personne.
-| **Codé ?** | **non**, et deux fois : ni le pouvoir, ni l'effet. Le moteur sait retirer le pas **et** le coup *(`cannotAct`)*, il ne sait pas retirer **le pas seul** |
+| **Codé ?** | **oui**, story 3.13 — une étoile de 2, et le changement qui manquait existe : `cannotWalk` retire **le pas seul**, **jusqu'à son prochain tour**. *(Pas `snare` : ce mot est la carte du Chasseur.)* |
 
 > ### Immobiliser n'est pas endormir
 >

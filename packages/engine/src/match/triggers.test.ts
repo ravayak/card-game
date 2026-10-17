@@ -666,7 +666,8 @@ describe('a match that is over', () => {
     // other hero is `killed`, which is exactly what a stump listens for — so
     // without the guard, moss would grow after the match was over and be read
     // as part of the final position.
-    const ending = 'd4:stump@lower/cross:1 e1:king@lower/move-1/hero e2:queen@upper/move-1/hero';
+    // The striking hero is a Warrior: he strikes what his class reaches (3.13).
+    const ending = 'd4:stump@lower/cross:1 e1:king@lower/move-1/hero:warrior e2:queen@upper/move-1/hero';
     const { events, match } = play(holding('bolt', ending), {
       type: 'attack',
       by: LOWER,

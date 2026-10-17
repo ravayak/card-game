@@ -34,7 +34,7 @@ import { MOTIONLESS, type Side, escapesOf, isCornered, isInCheck, opposing } fro
 import { UNGROUND } from '../cards';
 import { CORNERED, type Event, MATCH_OVER, MODIFIER_EXPIRED } from './event';
 import { CHECKMATE, HERO_DIED, type Match, NO_ATTACK, handOversTaken, paidTowards, turnsWithoutAttack } from './match';
-import { boardInForce, frozen } from './in-force';
+import { boardInForce, frozen, rooted } from './in-force';
 import { type Played, heroOf } from './turn';
 
 export function endOfTurn(match: Match, side: Side): Played {
@@ -86,7 +86,12 @@ function canLeave(match: Match, side: Side): boolean {
   // several causes, and the price of his square was only the first (settled
   // 2026-09-27): a hero in check who cannot act is mate, exactly like a hero
   // bogged in mud too dear to leave (2.9).
-  if (frozen(match, hero.id)) return false;
+  //
+  // **Rooted counts too** (3.13): the Druid's power takes the step and leaves
+  // the blow, so a rooted hero strikes and holds as before — and cannot flee.
+  // Missing this, the Druid never mated anybody, where the same position with
+  // Frost Chains was mate (review 3.13, blocking 2).
+  if (frozen(match, hero.id) || rooted(match, hero.id)) return false;
 
   const speed = hero.speed ?? MOTIONLESS;
   if (speed === MOTIONLESS) return false;

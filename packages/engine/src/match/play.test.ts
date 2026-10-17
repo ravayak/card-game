@@ -24,7 +24,9 @@ import { newMatch } from './turn';
  * made with, in rules.test.ts.
  */
 const RULES: Rules = { colors: ['red', 'blue'], crystalCap: 4, activationsPerTurn: 3, drawPerTurn: 1, maxRange: 5, cascadeCap: 4, homeZoneDepth: 3, genericCrystals: 7, handSize: 2, heroSpeed: 1 };
-const BOARD = 'e1:king@lower/move-1/hero e8:queen@upper/move-1/hero d2:orc@upper';
+// The lower hero is a **Warrior**: since 3.13 a hero strikes what his class
+// reaches, and the Warrior's eight neighbours are the rule a hero had before.
+const BOARD = 'e1:king@lower/move-1/hero:warrior e8:queen@upper/move-1/hero d2:orc@upper';
 const DECKS: Record<'lower' | 'upper', SideStart> = {
   lower: { deck: ['l1', 'l2', 'l3'] },
   upper: { deck: ['u1', 'u2'] },
@@ -378,7 +380,7 @@ describe('the names the engine hands out', () => {
     ]);
   });
 
-  it('refuses for exactly these twenty-nine reasons', () => {
+  it('refuses for exactly these thirty-one reasons', () => {
     expect([...REFUSALS]).toEqual([
       'matchIsOver',
       'notYourTurn',
@@ -397,6 +399,8 @@ describe('the names the engine hands out', () => {
       'targetIsProtected',
       'unitIsInert',
       'unitCannotAct',
+      'unitCannotWalk',
+      'tooManyTargets',
       'cannotFollow',
       'cardNotInHand',
       'notEnoughCrystals',

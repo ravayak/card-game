@@ -78,6 +78,17 @@ const CARDS: readonly Card[] = [
       effects: [{ does: 'hold', change: { does: 'cannotAct' }, on: 0, turns: 2 }],
     },
   },
+  // Racines (`Docs/classes/druid.md`) — an enemy unit may not walk until your
+  // next turn: two hand-overs. It still strikes, and it still holds its squares,
+  // which is all that separates it from the Chains above (3.13).
+  {
+    id: 'roots',
+    cost: { [GENERIC]: 1 },
+    spell: {
+      choices: [{ what: 'unit', whose: 'enemy' }],
+      effects: [{ does: 'hold', change: { does: 'cannotWalk' }, on: 0, turns: 2 }],
+    },
+  },
   // Mur de force — an empty square next to one of your units is walled and
   // opaque for two hand-overs. Two effects: the ground, then its end.
   {
@@ -181,9 +192,9 @@ const handOver = (match: Match): Played => {
 const roundTrip = (match: Match): Match => handOver(handOver(match).match).match;
 
 describe('the words a change is made of', () => {
-  it('are these five, and no others', () => {
+  it('are these six, and no others', () => {
     // Written in clear: a word lost from the list turns this red.
-    expect([...CHANGES]).toEqual(['range', 'controlsNothing', 'cannotAct', 'unground', 'freed']);
+    expect([...CHANGES]).toEqual(['range', 'controlsNothing', 'cannotAct', 'cannotWalk', 'unground', 'freed']);
   });
 
   it('are each employed by a card of the story — none is decoration', () => {
@@ -554,7 +565,8 @@ describe('a modifier on a unit that dies', () => {
   it('holds a line nobody reads, until the sweep takes it', () => {
     // Dissipation on the orc, then the hero kills it. Nothing has to remember to
     // erase the line: there is no orc left to apply the change to.
-    const board = 'e4:king@lower/move-1/hero f4:orc@upper/star:1 a8:queen@upper/move-1/hero';
+    // The hero is a Warrior: he strikes what his class reaches (3.13).
+    const board = 'e4:king@lower/move-1/hero:warrior f4:orc@upper/star:1 a8:queen@upper/move-1/hero';
     const played = play(holding(board, ['dispel'], ['red']), card(LOWER, 'dispel', ['f4'], ['red', 'red'])).match;
     const killed = play(played, attack(LOWER, 'e4', 'f4')).match;
 
@@ -576,7 +588,10 @@ describe('a name a modifier still holds', () => {
      * would reach two squares further than its card prints — the modifier of a
      * dead unit falling on a live one (review 3.2, M5).
      */
-    const board = 'd4:king@lower/move-1/hero e3:queen@upper/move-1/hero';
+    // The upper hero is a Warrior: he strikes what his class reaches (3.13) —
+    // and holds those same eight squares, so the other hero stands well away
+    // from him, or he would be in check and die at the end of his turn.
+    const board = 'a1:king@lower/move-1/hero e3:queen@upper/move-1/hero:warrior';
     // Two archers in hand: one to die, one to arrive after it.
     const held = holding(board, ['archer', 'long-eye', 'archer'], ['red']);
     const summoned = play(held, card(LOWER, 'archer', ['d2'], ['red'])).match;

@@ -68,15 +68,23 @@ Les mots qu'une pièce peut porter, séparés par des `/` :
 | `move-2` | sa **vitesse** : deux points de déplacement par tour. Sans ce mot, elle ne bouge pas du tout |
 | `armor-3` | elle encaisse **trois coups** avant de mourir. Sans ce mot, aucun |
 | `hero` | c'est le héros de son camp. **Il en faut un par camp** |
-| `hero:hunter` | le héros, et sa **classe** — `warrior`, `mage`, `hunter`, `thief`, `priest`, `druid` |
+| `hero:hunter` | le héros, et sa **classe** — `warrior`, `mage`, `hunter`, `thief`, `priest`, `druid`. ⚠️ **Sur un héros, la classe l'emporte sur la forme écrite** — voir juste en dessous |
 | `line` | elle va **en ligne droite** et saute ce qui est en chemin — seule la case d'arrivée doit être libre |
 | `nothing-after-moving` | le tour où elle a marché, **elle ne tient aucune case** |
 | `follows` | elle peut **avancer avec son héros**, gratuitement |
 | `lets-hero-through` | **en échec seulement**, elle échange sa case avec son héros |
 
+> ### ⚠️ Sur un héros, la forme écrite ne tient rien — sa classe décide
+>
+> **Un héros n'a pas de carte : c'est sa classe qui lui donne sa portée** *(3.13)*. Donc écrire `star:4` sur un Prêtre ne lui donne pas 24 cases : il en tient **8**, celles de son pouvoir. Écrire `ray:7:e` sur un Mage ne lui en donne pas 7 : il en tient **16**.
+>
+> **Une seule chose est relue sur ce qui est écrit : la direction.** Un héros Chasseur écrit `ray:1:e` tire vers l'est — avec la portée **4** de sa classe, pas la portée 1 écrite. Et un héros Chasseur sans direction écrite **vise l'ennemi** : le camp bas regarde le nord, le haut le sud.
+>
+> Les six portées, classe par classe, sont dans [`Docs/classes/README.md`](../classes/README.md). Ce qu'un héros tient se relève avec `npm run show-board control`.
+
 ### `ray:4:n`, en clair : **forme : portée : direction**
 
-C'est le mot le plus important, et le moins évident. Il dit **quelles cases la pièce atteint** — donc lesquelles elle **tient**, donc où le héros d'en face ne peut pas aller.
+C'est le mot le plus important, et le moins évident. Il dit **quelles cases la pièce atteint** — donc lesquelles elle **tient**, donc où le héros d'en face ne peut pas aller. *(Sur un héros, voir l'avertissement ci-dessus.)*
 
 ```
 ray : 4 : n
@@ -137,7 +145,7 @@ Le terrain se dit par **ce qu'il fait**, jamais par le nom d'une carte. Plusieur
 
 - un **corps** — un piquier, qui n'atteint que ses voisines — n'y tient rien et n'y frappe rien : **il doit sortir pour se battre** ;
 - un **archer** y tire par-dessus le mur, mais pas sur le pied du mur ;
-- un **héros** n'y frappe rien, parce qu'il ne frappe que ses voisines — **conséquence, pas exception**.
+- un **héros** y frappe ce que sa classe atteint **au-delà de ses voisines**, comme n'importe quelle pièce : un Chasseur y tire par-dessus le mur, un Guerrier — qui ne frappe que ses voisines — n'y frappe rien. *(Jusqu'au 2026-10-16 cette ligne disait « un héros n'y frappe rien » : c'était vrai quand un héros frappait ses voisines et rien d'autre, et la story 3.13 l'a rendue fausse.)*
 
 **Deux choses que la protection ne fait PAS, et il faut les dire** *(précisé le 2026-10-09, après la seconde relecture : le document promettait plus que le code ne fait)* :
 
@@ -181,7 +189,7 @@ Toutes portent `by` : le camp qui joue. **Un camp ne joue qu'à son tour**, sino
 | `resign` | — | — |
 | `consecrate` | `color` | — · le moteur l'**attend** au début de chaque tour |
 | `move` | `from`, `to`, et `bring?` — les Escortes emmenées, chacune `{ from, to }` | **une activation** |
-| `attack` | `from`, `target` | une activation |
+| `attack` | `from`, `target`, et `also?` — **les autres cases que le même coup touche** : le Guerrier en balaie deux, tous les autres une. ⚠️ **Un coup de héros ne tue pas toujours** : le Prêtre **endort**, le Druide **immobilise** — ces deux-là répondent `held` au lieu de `killed`, et ne peuvent donc jamais achever le héros d'en face | une activation |
 | `face` | `from`, `facing` | une activation — tourner n'est pas marcher |
 | `playCard` | `card`, `choices` *(les cases cliquées, dans l'ordre que la carte demande)*, `pay` *(les cristaux donnés)*, `facing?` | des **cristaux** |
 | `usePower` | `from`, `choices` | **rien** — mais une fois par tour et par pièce |
@@ -190,7 +198,7 @@ Toutes portent `by` : le camp qui joue. **Un camp ne joue qu'à son tour**, sino
 
 **Une case s'écrit `a1` à `h8`** partout, et le moteur refuse tout le reste.
 
-## 4. Les vingt-neuf refus
+## 4. Les trente-et-un refus
 
 Un refus est **un nom**, jamais une phrase. La partie ne bouge pas.
 
@@ -215,7 +223,9 @@ Un refus est **un nom**, jamais une phrase. La partie ne bouge pas.
 | `heroIsNotATarget` | cette carte ne vise pas un héros |
 | `targetIsProtected` | **elle est dans une forteresse** : aucun coup n'y atteint personne, pas même d'une case voisine. La réponse est de **raser** le sol sous elle |
 | `unitIsInert` | elle vient d'arriver : elle ne marche ni ne frappe ce tour |
-| `unitCannotAct` | elle est empêchée par un effet en cours |
+| `unitCannotAct` | elle est empêchée par un effet en cours — elle ne marche ni ne frappe |
+| `unitCannotWalk` | **elle est immobilisée** : elle frappe toujours, et elle tient toujours ses cases ; seul le pas lui est retiré |
+| `tooManyTargets` | plus de cases visées que le coup n'en touche — le Guerrier en balaie deux, tous les autres une |
 | `cannotFollow` | cette Escorte ne peut pas suivre là |
 | `cardNotInHand` | cette carte n'est pas en main |
 | `notEnoughCrystals` | les cristaux donnés ne paient pas la carte |
@@ -448,7 +458,7 @@ Cinq effets peuvent en porter une : `summon`, `ground`, `raze`, `raise` et `armo
 
 **Les cinq effets qui portent une zone le disent** : `summon`, `ground`, `raze`, `raise` et `armor`. Les trois premiers le 2026-10-12, les deux derniers le 2026-10-15 — une Écorce dans un coin vide et une Animation sur un bois occupé sont **le même cas**, et le moteur y répondait de deux façons.
 
-**Ce qu'un `hold` peut faire tenir** (5) : `range` *(avec `by`)* · `controlsNothing` · `cannotAct` · `unground` *(le terrain s'en va)* · `freed` *(un camp ne tient plus cette case)*.
+**Ce qu'un `hold` peut faire tenir** (6) : `range` *(avec `by`)* · `controlsNothing` · `cannotAct` *(ni pas ni coup)* · `cannotWalk` *(le pas seul — elle frappe toujours et tient toujours ses cases)* · `unground` *(le terrain s'en va)* · `freed` *(un camp ne tient plus cette case)*.
 
 **`turns` compte les prises de main, celle en cours comprise** : `1` veut dire « jusqu'à la fin de ce tour », `2` « ce tour et celui d'en face ».
 
@@ -485,14 +495,15 @@ Pour que ce qu'il **ne** fait pas soit aussi clair que le reste :
 | formes | 6 | `ray` `forwardDiagonals` `cone` `cross` `star` `nothing` |
 | façons de se déplacer | 2 | `walk` `line` |
 | classes de héros | 6 | `warrior` `mage` `hunter` `thief` `priest` `druid` |
+| sortes de coup | 3 | `kills` `sleeps` `roots` |
 | objets de case | 1 | `killer` |
 | actions | 10 | §3 |
-| refus | 29 | §4 |
+| refus | 31 | §4 |
 | événements | 46 | §5 |
 | moments d'un tour | 3 | `consecrating` `discarding` `free` |
 | raisons d'une fin | 5 | `resignation` `heroDied` `checkmate` `timeout` `noAttack` |
 | effets d'une carte | 14 | §6 |
-| changements qui durent | 5 | `range` `controlsNothing` `cannotAct` `unground` `freed` |
+| changements qui durent | 6 | `range` `controlsNothing` `cannotAct` `cannotWalk` `unground` `freed` |
 | moments où une carte réagit | 4 | `killed` `entered` `summoned` `turnBegan` |
 | conditions d'une case | 7 | `empty` `uncontrolled` `homeZone` `awayFromEnemies` `hidesNothing` `hasGround` `protectsNobody` |
 | problèmes d'une carte | 20 | §6 |

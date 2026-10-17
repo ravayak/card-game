@@ -21,8 +21,9 @@
  * changes the unit, so a control set kept from an earlier board would be wrong
  * — and wrong in silence.
  */
-import type { Board, Unit } from './board';
-import { type Coverage, coveredFrom } from './coverage';
+import { powerOf } from '../classes';
+import { type Board, type Unit, facingOfSide } from './board';
+import { type Coverage, coveredFrom, needsFacing } from './coverage';
 import { neighbors } from './geometry';
 import { SquareSet } from './square-set';
 
@@ -37,14 +38,58 @@ const NO_RANGE = 0;
  * new coverage, the printed one stays as it is.
  */
 export function effectiveCoverage(unit: Unit, board: Board): Coverage | undefined {
-  if (unit.coverage === undefined) return undefined;
+  const printed = reachOf(unit);
+  if (printed === undefined) return undefined;
 
   // The terrain that counts is the one under the shooter, not the one under
   // what it is aiming at.
   const bonus = board.terrainAt(unit.square)?.rangeBonus ?? 0;
-  const range = Math.max(NO_RANGE, unit.coverage.range + bonus);
+  const range = Math.max(NO_RANGE, printed.range + bonus);
 
-  return { ...unit.coverage, range };
+  return { ...printed, range };
+}
+
+/**
+ * **What this unit reaches, before the ground has its say.**
+ *
+ * A minion reaches what its card prints. **A hero reaches what his class
+ * gives him** (3.13), and a shape written on a hero in a position is ignored:
+ * his class answers, always.
+ *
+ * ⚠️ **And what a hero reaches is also what he holds** — like a king in chess
+ * *(settled by the user 2026-10-15)*. That is the whole of the change: this
+ * one line gives the hero a coverage, and control, check, the escapes and the
+ * mate follow without a word written for him.
+ *
+ * Before this, a hero reached nothing and a shape written on him **did** hold
+ * squares he could not strike: an archer-hero closed four squares he was
+ * unable to reach. That was the defect story 3.13 was opened on.
+ */
+export function reachOf(unit: Unit): Coverage | undefined {
+  // **Already folded**: `boardInForce` has composed the class, the auras and
+  // the modifiers into this one answer. Asking the class again here would
+  // throw the modifiers away — which is exactly what it did until the review
+  // of 3.13 measured it: a hero silenced by a Dispel went on holding his
+  // squares, and a hero given range went on reaching his own.
+  if (unit.inForce === true) return unit.coverage;
+  if (unit.hero !== true) return unit.coverage;
+
+  const power = powerOf(unit);
+  if (power === undefined) return undefined;
+
+  // **The class gives the shape and the range; the hero carries the facing.**
+  // A ray needs a direction — the Hunter's bow — and a direction is not a
+  // property of the class: it is where this hero happens to be looking, and
+  // he pays an activation to turn (`face`). So the two come from two places,
+  // and the shape written beside the facing is ignored.
+  //
+  // **Never turned, his bow is aimed at the enemy**: a camp's own direction,
+  // which falls out of the end of the board it deploys on. Without this a
+  // Hunter hero put down with no direction written on him broke the match —
+  // `coveredFrom` throws on a ray with no facing, and nothing is a refusal
+  // there: the position itself could not be read.
+  if (!needsFacing(power.reaches.shape)) return power.reaches;
+  return { ...power.reaches, facing: unit.coverage?.facing ?? facingOfSide(unit.side) };
 }
 
 /**

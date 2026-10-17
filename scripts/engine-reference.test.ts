@@ -8,6 +8,7 @@ import {
   DOES,
   EVENTS,
   HERO_CLASSES,
+  POWER_KINDS,
   ITEM_KINDS,
   MOVE_KINDS,
   MUSTS,
@@ -42,6 +43,7 @@ const COUNTED: ReadonlyArray<readonly [string, readonly string[]]> = [
   ['formes', SHAPES],
   ['façons de se déplacer', MOVE_KINDS],
   ['classes de héros', HERO_CLASSES],
+  ['sortes de coup', POWER_KINDS],
   ['objets de case', ITEM_KINDS],
   ['actions', ACTIONS],
   ['refus', REFUSALS],
@@ -81,7 +83,7 @@ const rowsOfSectionEight = (): Map<string, { count: number; values: string }> =>
  */
 const SPELLED: ReadonlyArray<readonly [string, readonly string[]]> = [
   ['## 3. Les dix actions', ACTIONS],
-  ['## 4. Les vingt-neuf refus', REFUSALS],
+  ['## 4. Les trente-et-un refus', REFUSALS],
   ['## 5. Les quarante-six événements', EVENTS],
 ];
 
@@ -89,6 +91,7 @@ const SPELLED: ReadonlyArray<readonly [string, readonly string[]]> = [
 const IN_WORDS: Readonly<Record<number, string>> = {
   3: 'trois', 4: 'quatre', 5: 'cinq', 6: 'six', 7: 'sept', 8: 'huit', 9: 'neuf', 10: 'dix',
   11: 'onze', 12: 'douze', 20: 'vingt', 28: 'vingt-huit', 29: 'vingt-neuf', 30: 'trente',
+  31: 'trente-et-un',
   41: 'quarante-et-un', 42: 'quarante-deux', 43: 'quarante-trois', 44: 'quarante-quatre',
   45: 'quarante-cinq', 46: 'quarante-six',
 };

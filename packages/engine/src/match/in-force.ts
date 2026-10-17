@@ -17,9 +17,9 @@
  * never expire. The name says so — *in force* — and a test says so too.
  */
 import {
-  BLOCKS_ENEMIES, type Board, MOTIONLESS, type Side, type Unit, neighbors } from '../board';
+  BLOCKS_ENEMIES, type Board, MOTIONLESS, type Side, type Unit, neighbors, reachOf } from '../board';
 import { HAND_OVERS_IN_A_TURN, type Match, NEVER_MOVED, handOversTaken } from './match';
-import { CANNOT_ACT, CONTROLS_NOTHING, FREED, RANGE } from '../cards';
+import { CANNOT_ACT, CANNOT_WALK, CONTROLS_NOTHING, FREED, RANGE } from '../cards';
 import { type Modifier, carries, modifiersOn } from './modifier';
 
 /**
@@ -159,10 +159,12 @@ function inForce(unit: Unit, board: Board, modifiers: readonly Modifier[], walke
   const hushed = posted || mine.some((one) => one.change.does === CONTROLS_NOTHING);
   const reach = mine.reduce((by, one) => (one.change.does === RANGE ? by + one.change.by : by), 0);
 
+  // **Started from what the unit really reaches, not from what is written on
+  // it** — for a hero that is his class, and reading `unit.coverage` here left
+  // both changes doing nothing to him (review 3.13, blocking 1 and major 4).
+  const printed = reachOf(unit);
   const coverage =
-    hushed || unit.coverage === undefined
-      ? undefined
-      : { ...unit.coverage, range: Math.max(0, unit.coverage.range + reach) };
+    hushed || printed === undefined ? undefined : { ...printed, range: Math.max(0, printed.range + reach) };
 
   // Nothing in force on this unit: hand back the very unit that was handed in,
   // so a board with nothing in force is the printed board itself (`toBe`).
@@ -171,6 +173,9 @@ function inForce(unit: Unit, board: Board, modifiers: readonly Modifier[], walke
 
   const folded: Unit = {
     ...unit,
+    // The word that says the coverage beside it is the answer: a hero's class
+    // must not be asked a second time, or the fold above is lost.
+    inForce: true,
     ...(coverage === undefined ? {} : { coverage }),
     ...(speed === MOTIONLESS ? {} : { speed }),
   };
@@ -185,4 +190,15 @@ function inForce(unit: Unit, board: Board, modifiers: readonly Modifier[], walke
 /** Whether that unit may act at all this turn — Frost Chains says no. */
 export function frozen(match: Match, id: string): boolean {
   return carries(match.modifiers, id, CANNOT_ACT);
+}
+
+/**
+ * Whether that unit is **rooted**: it may not walk, and nothing else (3.13).
+ *
+ * It is read where a step is asked for, and nowhere else — a rooted piece
+ * strikes as before and holds its squares as before, so nothing of it is folded
+ * into the board in force.
+ */
+export function rooted(match: Match, id: string): boolean {
+  return carries(match.modifiers, id, CANNOT_WALK);
 }
