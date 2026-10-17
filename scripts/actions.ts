@@ -8,7 +8,7 @@
  *
  * An action is its name, then what it needs after colons:
  *
- *     consecrate:white     move:c2:c3     move:e1:e2:d2-d3     attack:c3:c4
+ *     consecrate:white     move:c2:c3     move:e1:e2:d2-d3     attack:c3:c4     attack:d4:d5:e5
  *     face:h1:w            usePower:c2:c1 playCard:bolt:d4     endTurn
  *
  * Everything here **throws** rather than answering: a line that is not an
@@ -57,11 +57,16 @@ export function actionOf(written: string, by: Side): Action {
       return { type, by, color };
     }
     case ATTACK: {
-      const [from, to] = parts;
-      if (from === undefined || to === undefined || parts.length > 2) {
-        throw new Error(`${type} needs two squares after colons, as in ${type}:c2:c3`);
+      // Two squares, and **then one more per piece the same blow touches**
+      // (3.13): `attack:d4:d5:e5` is the Warrior's sweep. The engine refuses
+      // more pieces than the striker's class touches — the command line only
+      // passes them on.
+      const [from, to, ...also] = parts;
+      if (from === undefined || to === undefined) {
+        throw new Error(`${type} needs at least two squares after colons, as in ${type}:c2:c3`);
       }
-      return { type, by, from: squareNamed(from), target: squareNamed(to) };
+      const others = also.map(squareNamed);
+      return { type, by, from: squareNamed(from), target: squareNamed(to), ...(others.length === 0 ? {} : { also: others }) };
     }
     case MOVE: {
       // Two squares, and then one pair per Escort brought along (3.3):
