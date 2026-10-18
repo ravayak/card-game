@@ -23,26 +23,32 @@
 
 | | **Le trait** | **Le pouvoir** |
 |---|---|---|
-| **Ce que c'est** | un **pouvoir spécial** — il change une règle du jeu pour ce héros-là | ce qu'on joue **quand on sélectionne le héros sur le plateau et qu'on le fait attaquer** une créature |
-| **Ce qu'il coûte** | **jamais une activation EN PLUS** *(voir juste en dessous — ce n'est pas « rien »)* | **une activation**, comme le pas d'une unité |
+| **Ce que c'est** | une règle du jeu **différente pour ce héros-là** — **passif**, il ne se joue pas | ce qu'on joue **quand on sélectionne le héros sur le plateau et qu'on le fait attaquer** une créature |
+| **Ce qu'il coûte** | **rien** — et il n'y a **rien à activer** *(voir juste en dessous)* | **une activation**, comme le pas d'une unité |
 | **Exemple** | le Guerrier **charge** : il est le seul à pouvoir finir son pas sur une case contrôlée | le Guerrier **balaie et frappe deux créatures** parmi ses voisines |
 
-### Actif ou passif, et ce que ça coûte — deux questions différentes
+### ⛔ Le trait est PASSIF. Le pouvoir est ce qu'on joue.
 
-*(Posées par l'utilisateur le 2026-10-15, parce que ce document disait « le trait ne coûte rien, jamais une activation » — vrai pour trois d'entre eux, faux pour les six.)*
+**ACTÉ le 2026-10-17**, et ça **remplace** ce que ce document disait depuis le 2026-10-15 — *« les six traits sont actifs »*. C'était faux et illisible, et c'est une question d'écran qui l'a montré : *« dans le cas du Prêtre, comment on sait en cliquant sur une unité si c'est le trait ou le pouvoir qu'on veut activer ? »*
 
-| Le trait | Actif ou passif ? | Il coûte |
+**Un trait ne s'active jamais. Il change ce qui est permis à ce héros-là, et ça se voit sur le plateau.**
+
+| Le trait | Ce que le joueur fait pour l'avoir | Ce qu'il voit |
 |---|---|---|
-| [**Guerrier**](warrior.md) — charger | **actif** | **son pas** — une activation, qu'il payait de toute façon pour avancer. Le trait n'ajoute rien : il élargit **où le pas peut finir**. Et ce pas **emmène son coup** *(2026-10-15)* |
-| [**Voleur**](thief.md) — échanger sa case | **actif** | **son pas** — pareil, c'est un déplacement, pas une action de plus |
-| [**Chasseur**](hunter.md) — marcher deux fois | **actif** | **rien.** C'est le seul pas gratuit du jeu |
-| [**Druide**](druid.md) — poser sa créature ailleurs | **actif** | **rien de plus** — la créature se paie en cristaux, comme toujours. Le trait ne change que **l'endroit** |
-| [**Mage**](mage.md) — se téléporter | **actif** | **son pas** — c'est sa façon de se déplacer, pas une action de plus |
-| [**Prêtre**](priest.md) — convertir | **actif** | **rien** — l'activation a été payée au tour d'avant, pour endormir |
+| [**Guerrier**](warrior.md) — charger | **rien** — il déplace son héros comme tout le monde | une case tenue par l'ennemi est allumée |
+| [**Voleur**](thief.md) — échanger sa case | **rien** | la case d'un ami est allumée |
+| [**Mage**](mage.md) — se téléporter | **rien** | les cases à deux pas sont allumées |
+| [**Chasseur**](hunter.md) — marcher deux fois | **rien** — il déplace une seconde fois, et c'est gratuit | les cases qui l'éloignent restent allumées après son pas |
+| [**Prêtre**](priest.md) — son aura | **rien** | ⚠️ **rien ne s'allume** : l'aura est sur ses **minions**, pas sur ses cases. Elle se montrera sur les pièces — *un liseré*, piste retenue le 2026-10-17 |
+| [**Druide**](druid.md) — traverser les forêts | **rien** | une forêt est allumée alors qu'elle ne le serait pas pour un autre |
 
-**Les six traits sont actifs**, et **aucun ne coûte d'activation en plus** : trois se greffent sur un pas que le héros payait déjà, deux sont gratuits, et celui du Prêtre se paie au tour d'avant, en endormant.
+**Aucun des six ne coûte d'activation.** Quatre se greffent sur un geste que le joueur faisait de toute façon, deux ne se jouent pas du tout.
 
-**Les deux sont par classe, et les deux font l'identité du héros.** Un Chasseur et un Mage se distinguent par leur trait *(marcher deux fois pour s'enfuir, se téléporter)* **et** par leur pouvoir *(l'arc, le projectile)*.
+> ### Le test, et il est simple
+>
+> **Si le joueur doit choisir entre deux choses sur la même case, ce n'est pas un trait.**
+>
+> C'est ce qui a tué la **conversion du Prêtre** — endormir et convertir se jouaient tous les deux en cliquant une unité ennemie. Elle devient une carte : une carte se clique **dans la main**, et il n'y a jamais d'ambiguïté. La règle complète est dans [`Docs/interface.md`](../interface.md).
 
 ### ⚠️ Un héros tient exactement ce que son pouvoir atteint
 
@@ -60,19 +66,19 @@ Ce que ça entraîne, et qu'il faut avoir en tête :
 
 | Classe | Son **trait** | Son **pouvoir** | Cases tenues | Codé ? |
 |---|---|---|---|---|
-| [**Guerrier**](warrior.md) | il **charge** — **et sa charge emmène son coup**, pour une seule activation | il **balaie et frappe deux créatures** — deux de ses 8 voisines, qu'il choisit. Un coup, donc l'armure encaisse | **8** | trait **en partie** · pouvoir **oui** |
-| [**Voleur**](thief.md) | il **échange sa case** avec une unité amie voisine | il **empoisonne** **une** de ses 8 voisines : elle meurt à son prochain tour, et **l'armure n'y peut rien** | ⏳ **0 aujourd'hui** | trait **oui** · pouvoir **non** |
-| [**Chasseur**](hunter.md) | il **marche deux fois** dans le tour, gratuitement — mais le second pas doit l'**éloigner de tous** | il **tire à l'arc** — un rayon de **4**, qu'il oriente | **4** | trait **non** · pouvoir **oui** |
-| [**Mage**](mage.md) | il **se téléporte jusqu'à 2 cases** au lieu de marcher | il **lance un projectile magique** — étoile de **2** | **16** | trait **non** · pouvoir **oui** |
-| [**Prêtre**](priest.md) | **il convertit une créature qu'il a endormie** — elle passe dans son camp | il **endort** — un *mez*, à ses **8 voisines** | **8** | trait **non** · pouvoir **oui** |
-| [**Druide**](druid.md) | il **pose une créature à côté d'un de ses minions**, une fois par tour | il **immobilise** — un *root*, étoile de **2** | **16** | trait **non** · pouvoir **oui** |
+| [**Guerrier**](warrior.md) | il **charge** — **et sa charge emmène son coup**, pour une seule activation | il **balaie et frappe deux créatures** parmi ses 8 voisines : le joueur en clique **une**, le moteur **tire la seconde au sort**, héros compris *(2026-10-17)*. Un coup, donc l'armure encaisse | **8** | ✅ les deux |
+| [**Voleur**](thief.md) | il **échange sa case** avec une unité amie voisine | il **empoisonne** **une** de ses 8 voisines : elle meurt à son prochain tour, et **l'armure n'y peut rien** | ⏳ **0 aujourd'hui** | trait ✅ · pouvoir ❌ *(3.18)* |
+| [**Chasseur**](hunter.md) | il **marche deux fois** dans le tour, gratuitement — mais le second pas doit l'**éloigner de tous** | il **tire à l'arc** — un rayon de **4**, qu'il oriente | **4** | ✅ les deux |
+| [**Mage**](mage.md) | il **se téléporte jusqu'à 2 cases** au lieu de marcher, par-dessus tout, et **aucun sol ne le retient** | il **lance un projectile magique** — étoile de **2** | **16** | ✅ les deux |
+| [**Prêtre**](priest.md) | **une aura de bénédiction** — ses minions voisins gagnent **+1 armure** et **+1 attaque** *(leur coup retire 2 jetons au lieu d'1)* | il **endort** — un *mez*, à ses **8 voisines** | **8** | trait ❌ *(3.18)* · pouvoir ✅ |
+| [**Druide**](druid.md) | il **traverse les forêts sans rien payer** — zéro activation | il **immobilise** — un *root*, étoile de **2** | **16** | trait ❌ *(3.18)* · pouvoir ✅ |
 
 > ### Ce que la story 3.13 a livré, le 2026-10-16
 >
 > **Cinq pouvoirs sur six sont dans le moteur**, et un héros tient exactement ce que le sien atteint. Ce qui manque :
 >
-> - **le Voleur** : son poison tue **à une date**, et rien ne sait encore faire ça *(story 3.17)*. En attendant il **ne tient aucune case et ne frappe rien** — le moteur le dit plutôt que de lui inventer une portée.
-> - **les six traits** : ils sont partis en [story 3.17](../../implementation-artifacts/STORY-3.17-les-six-traits-de-classe.md), sauf les deux déjà codés *(la charge, l'échange)*.
+> - **le Voleur** : son poison tue **à une date**, et rien ne sait encore faire ça *(story 3.18)*. En attendant il **ne tient aucune case et ne frappe rien** — le moteur le dit plutôt que de lui inventer une portée.
+> - **les six traits** : ils sont partis en [story 3.17](../../implementation-artifacts/STORY-3.17-le-pas-des-heros.md) *(le pas du Mage, du Chasseur et du Guerrier)* et [story 3.18](../../implementation-artifacts/STORY-3.18-le-poison-l-aura-et-la-foret.md) *(le poison, l'aura du Prêtre, la forêt du Druide)*, sauf les deux déjà codés — la charge, l'échange.
 >
 > **Et un héros Chasseur qui n'a jamais tourné vise l'ennemi** : le camp bas regarde le nord, le camp haut le sud. `face` tourne l'arc pour une activation.
 >

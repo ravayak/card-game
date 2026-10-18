@@ -2,19 +2,31 @@
 
 > Une classe a **un trait** et **un pouvoir**, et ce sont deux choses différentes — voir [README.md](README.md#️-un-héros-a-deux-choses-et-il-ne-faut-jamais-les-confondre).
 
-## Son trait — **il fait pousser ses créatures ailleurs que chez lui**
+## Son trait — **il traverse les forêts sans rien payer**
 
-**Normalement une créature se pose dans son camp** — les deux rangées du fond. Le Druide, lui, peut la poser **à côté d'un de ses minions**, n'importe où sur le plateau. **Une fois par tour.**
+*(Tranché par l'utilisateur le 2026-10-17. Il **remplace** « il pose une créature à côté d'un de ses minions », qui n'a jamais été codé.)*
 
-Autrement dit : **il fait apparaître un corps là où il est déjà, au lieu de là où il a commencé.** Ses pièces avancées deviennent des points d'où pousse la suivante.
+**Une forêt ne le retient pas.** Là où n'importe qui met plusieurs tours à sortir d'un sous-bois, lui en sort pour **rien** — zéro activation.
 
 | | |
 |---|---|
-| **Ce qu'il coûte** | **le prix de la créature**, et rien de plus — le trait lui-même est gratuit |
-| **Sa limite** | **une fois par tour** |
-| **Codé ?** | **non** — le moteur n'a pas ce crochet |
+| **Ce qu'il coûte** | **rien**, et il n'y a **rien à activer** : le sol sous ses pieds ne le retient pas, c'est tout |
+| **Où** | sur les cases de **forêt** — le terrain que ses propres cartes font pousser |
+| **Codé ?** | **non** — mais le moteur sait depuis la story 3.16 **nommer** un terrain, et c'est tout ce qui manquait : sans le nom, aucune règle ne peut dire « une forêt » |
 
-⚠️ **À côté d'un de ses MINIONS, jamais de son héros.** Sinon la condition serait toujours remplie quand c'est lui qui est menacé, et l'échappatoire deviendrait inconditionnelle — ce que l'invariant n°1 interdit.
+> **Rappel de la règle qu'il contourne** *(PRD §3.1, actée le 2026-09-26)* : certaines cases sont **dures à quitter**, et plus elles le sont, plus la pièce y reste longtemps. Mesuré sur une case difficile à 3, avec une activation par tour :
+>
+> ```
+> tour 1 : il essaie de partir → il ne bouge pas
+> tour 2 : il essaie encore    → il ne bouge pas
+> tour 3 : il part enfin
+> ```
+>
+> **Le Druide, lui, part au premier.**
+
+**C'est son kit qui fait sa carte.** Il fait pousser du bois — *Bois dur*, *Futaie* —, et il est le seul à y circuler. Il façonne le plateau et il en devient le propriétaire : ses forêts gênent l'autre et pas lui.
+
+**Et c'est un trait entièrement passif** : rien à cliquer, rien à déclencher. Le joueur le voit parce que des cases s'allument pour lui qui ne s'allumeraient pour personne d'autre.
 
 ## Son pouvoir — **il immobilise**
 

@@ -12,7 +12,7 @@ Il entre donc **volontairement en échec**, et il doit le résoudre dans le tour
 |---|---|
 | **Ce qu'il coûte** | **son pas**, comme tout le monde — **et ce pas emmène son coup** *(tranché le 2026-10-15, voir ci-dessous)* |
 | **Trait secondaire** | **immunisé au déplacement forcé** — on ne le pousse pas, on ne le téléporte pas, on ne l'échange pas |
-| **Codé ?** | **oui** pour le droit d'entrer — `endsOnControlled`. **Non** pour le coup qui vient avec |
+| **Codé ?** | **oui**, entièrement, depuis la story 3.17 — `endsOnControlled` pour le droit d'entrer, `chargeCarriesItsBlow` pour le coup qui vient avec. Avant elle, charger ne servait qu'à mourir : il entrait, son tour s'arrêtait, il était en échec, il mourait |
 
 > ### ✅ Charger et frapper ne coûtent qu'une seule activation
 >
@@ -48,7 +48,7 @@ Il frappe au contact, **à très courte distance** — mais son coup ne touche p
 | **Ce qu'il fait** | **un coup sur chacune** — sans armure elles meurent, avec armure elles perdent **un** jeton |
 | **Et s'il n'y a qu'une cible ?** | **il en frappe une, et c'est tout.** « Deux créatures » se lit « jusqu'à deux » |
 | **Ce qu'il tient** | **ses 8 voisines** — un héros tient exactement ce que son pouvoir atteint |
-| **Codé ?** | **oui**, story 3.13 — l'action porte désormais `also`, les autres cases que le même coup touche, et le moteur refuse d'en viser plus que la classe n'en touche |
+| **Codé ?** | **oui**, story 3.13 — et repris le 2026-10-17 : **le joueur ne clique qu'une cible**, le moteur tire la seconde parmi les ennemis à portée, **le héros compris**. `also` a disparu de l'action : un second clic voudrait dire une case allumée dont le coup n'est pas parti, donc un mode *(voir [`Docs/interface.md`](../interface.md))* |
 
 > ### ⏳ À prévoir — un coup qui emporte plus d'un jeton d'armure
 >

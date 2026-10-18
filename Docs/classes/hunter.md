@@ -19,7 +19,7 @@ son second  d5 -> d6     ✅  d6 est plus loin de a5 ET de f3
 |---|---|
 | **Ce qu'il coûte** | **rien** — c'est le seul pas gratuit du jeu |
 | **Sa condition** | plus loin de **chaque** ennemi, pas seulement du plus proche |
-| **Codé ?** | **non** — le moteur n'a pas ce crochet |
+| **Codé ?** | **oui**, story 3.17 — `walksAgainAway`. Le second pas ne dépense **aucune** activation, il est refusé s'il ne l'éloigne pas de **chaque** ennemi, et il n'y a jamais de troisième |
 
 C'est la **seule exception** à « une unité ne se déplace qu'une fois par tour ». Quand on vient le chercher, il recule d'un pas de plus que tout le monde, gratuitement.
 

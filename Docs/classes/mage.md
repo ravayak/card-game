@@ -13,7 +13,7 @@
 | **Ce qu'il coûte** | **son pas** — une activation, comme le déplacement de n'importe qui. Il ne marche pas en plus : **c'est sa façon de se déplacer** |
 | **Jusqu'où** | **2 cases** |
 | **Où il peut arriver** | une case **libre**, et **non tenue** par l'adversaire — la règle de tout le monde, un héros ne finit jamais son pas sur une case tenue |
-| **Codé ?** | **non** — le moteur n'a pas ce crochet |
+| **Codé ?** | **oui**, story 3.17 — `stepsUpTo: 2` et `groundNeverHolds`. *(Le saut n'a pas de crochet à lui : un pas de héros est de la pure géométrie, où rien n'est en chemin par construction.)* Mesuré : encerclé par ses huit propres corps, il a **16 sorties** là où tout autre héros en a zéro, et il sort d'un marais en **un** tour contre trois |
 
 > ### Pourquoi 2 et pas 3 — c'est le mat qui tranche
 >

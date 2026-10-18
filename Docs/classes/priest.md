@@ -2,32 +2,31 @@
 
 > Une classe a **un trait** et **un pouvoir**, et ce sont deux choses différentes — voir [README.md](README.md#️-un-héros-a-deux-choses-et-il-ne-faut-jamais-les-confondre).
 
-## Son trait — **il convertit une créature qu'il a endormie**
+## Son trait — **une aura de bénédiction**
 
-*(Tranché par l'utilisateur le 2026-10-15. Il **remplace** l'ancien trait — « ses morts reviennent là où ils sont tombés » —, qui n'en était pas un : il ne donnait rien, il décrivait une contrainte.)*
+*(Tranché par l'utilisateur le 2026-10-17. Il **remplace** la conversion — « une créature qu'il a endormie passe dans son camp » —, qui était le trait du 2026-10-15 et qui **ne pouvait pas se jouer** : voir l'encadré plus bas.)*
 
-**Une créature ennemie qu'il a endormie passe dans son camp.** Elle était à l'adversaire, elle est à lui.
-
-C'est l'effet le plus fort du jeu : il **retire un corps** à l'autre **et s'en donne un**, donc il retourne des cases contrôlées des deux côtés à la fois. Ce qui le borne n'est pas un prix, c'est **le temps et l'exposition** :
-
-```
-tour 4   il endort l'archer adverse       une activation — c'est son POUVOIR
-tour 5   il le convertit                  gratuit — c'est son TRAIT
-```
-
-**Son pouvoir et son trait s'enchaînent, et c'est ça, le Prêtre.** Endormir ne sert pas qu'à neutraliser : c'est la première moitié d'une prise.
+**Ses minions voisins sont bénis.** Tant qu'ils se tiennent à côté de lui, ils gagnent :
 
 | | |
 |---|---|
-| **Ce qu'il coûte** | **rien** — l'activation a déjà été payée pour endormir |
-| **Sa condition** | la créature doit être **endormie par lui** |
-| **Ce que ça laisse à l'adversaire** | **un tour entier.** La pièce endormie est sur le plateau, visible, et il sait ce qui l'attend : il peut la sortir de portée, ou la faire mourir utilement |
-| **Et sur un héros ?** | ⏳ **à trancher.** Convertir un héros n'a pas de sens — il n'y a qu'un héros par camp. Le plus simple est que le trait ne vise **que des minions** |
-| **Codé ?** | **non** — rien ne sait changer le camp d'une pièce |
+| **+1 armure** | un coup de plus à encaisser avant de mourir |
+| **+1 attaque** | leur coup retire **2 jetons d'armure** au lieu d'1. Contre une pièce sans armure, ça ne change rien : elle mourait déjà |
+| **Ce qu'il coûte** | **rien**, et il n'y a **rien à activer** : l'aura est là tant que le Prêtre est là |
+| **Sa portée** | ses **8 voisines** |
+| **Codé ?** | **non** — mais le moteur sait déjà lire une aura : `Unit.gives` le fait pour la vitesse du Banneret, relue à chaque fois et écrite sur personne |
 
-> **Pourquoi cette borne et pas une autre.** Les cinq autres traits sont bornés par quelque chose de **structurel** : un pas qu'on payait déjà, une condition de recul, une fois par tour. Celui-ci l'est par **l'enchaînement de deux tours** — et c'est l'invariant d'anticipation du PRD §7.4, dit en mécanique : *on doit pouvoir voir arriver ce qui nous tue.*
+**C'est un trait entièrement passif**, et c'est ce qui en fait un bon trait : rien à cliquer, rien à déclencher, et il se lit sur le plateau. Un Prêtre au milieu de ses hommes est un mur ; un Prêtre qui s'avance seul n'est rien.
 
-> ⚠️ **Et ça prolonge ses cartes noires.** *Charnier* et *Nécromancie* ramènent un minion ennemi **mort** sous son contrôle. Son trait fait la même chose sur un **vivant** — c'est la signature de la classe, et c'est pour ça qu'elle s'appelle *ramener*.
+> ⚠️ **L'aura est forte exactement quand l'adversaire a investi dans l'armure.** +1 attaque ne vaut rien contre une pièce nue, et vaut beaucoup contre un Pavois à deux jetons. C'est un trait qui se mérite contre un certain adversaire, pas contre tous.
+
+> ### ⛔ Pourquoi la conversion est partie — et c'est une leçon d'interface
+>
+> L'ancien trait disait : *« une créature ennemie qu'il a endormie passe dans son camp »*. Il était fort, et il est tombé pour une raison qui n'a rien à voir avec l'équilibrage.
+>
+> **Il demandait de cliquer une unité ennemie — exactement comme son pouvoir.** Le joueur clique un ennemi endormi : veut-il l'endormir encore, ou le convertir ? Rien à l'écran ne pouvait le dire, et il aurait fallu un bouton, donc un mode, donc la fin de la règle du clic unique *(voir [`Docs/interface.md`](../interface.md))*.
+>
+> **La conversion devient une carte** — et là elle ne pose plus de problème : on clique la carte dans sa main, puis la cible. Elle reste donc dans le jeu, et elle reste la signature de la classe *(« ramener »)* ; elle n'est simplement plus gratuite.
 
 ## Son pouvoir — **il endort**
 
