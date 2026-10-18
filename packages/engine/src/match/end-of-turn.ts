@@ -30,7 +30,8 @@
  * draw (PRD 4.4, chess's fifty-move rule, automatic; settled 2026-09-21). An
  * attack, killing or only denting armour, marks its turn (`activation.ts`).
  */
-import { MOTIONLESS, type Side, escapesOf, isCornered, isInCheck, opposing } from '../board';
+import { BARE_MOVE_COST, MOTIONLESS, type Side, escapesOf, isCornered, isInCheck, opposing } from '../board';
+import { hooksOf } from '../classes';
 import { UNGROUND } from '../cards';
 import { CORNERED, type Event, MATCH_OVER, MODIFIER_EXPIRED } from './event';
 import { CHECKMATE, HERO_DIED, type Match, NO_ATTACK, handOversTaken, paidTowards, turnsWithoutAttack } from './match';
@@ -96,7 +97,11 @@ function canLeave(match: Match, side: Side): boolean {
   const speed = hero.speed ?? MOTIONLESS;
   if (speed === MOTIONLESS) return false;
 
-  const needed = Math.ceil(board.moveCost(hero.square) / speed);
+  // **The ground never holds the Mage** (3.17) — the same reading as `move()`,
+  // and it has to be the same or he would be declared mate on a square he can
+  // leave in one turn.
+  const leaving = hooksOf(hero).groundNeverHolds ? BARE_MOVE_COST : board.moveCost(hero.square);
+  const needed = Math.ceil(leaving / speed);
   if (needed <= match.rules.activationsPerTurn) return true;
 
   // Too dear for one turn — unless he has already put something aside, and for

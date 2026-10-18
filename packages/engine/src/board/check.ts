@@ -19,7 +19,7 @@ import { hooksOf } from '../classes';
 import type { Board, Side, Unit } from './board';
 import { opposing } from './board';
 import { controlOf } from './control';
-import { neighbors } from './geometry';
+import { neighbors, within } from './geometry';
 import { squareName } from './square';
 import { SquareSet } from './square-set';
 
@@ -106,8 +106,8 @@ export function escapesOf(hero: Unit, board: Board): SquareSet {
 function escapesWith(hero: Unit, board: Board, threatened: boolean): SquareSet {
   assertStanding(hero, board);
 
-  // One board without the hero, for all eight neighbours at once: it does not
-  // depend on which square is being looked at.
+  // One board without the hero, for every square at once: it does not depend
+  // on which one is being looked at.
   const asIfGone = board.withoutUnit(hero.square);
   const held = controlOfSide(opposing(hero.side), asIfGone);
 
@@ -116,8 +116,16 @@ function escapesWith(hero: Unit, board: Board, threatened: boolean): SquareSet {
   // `movementMasks`). Subtracting `occupied()` as well would be a line that
   // removes nothing, so the two questions are asked with one call, and
   // `board.test.ts` holds that dependency in place with a test of its own.
+  // **Where his own step may land**, which is his class's business and not the
+  // board's: one square for five of the six, two for the Mage, who teleports
+  // (3.17). Nothing is on the way for him — only the square he lands on counts,
+  // and it has to be free and unbarred like for anybody.
+  const open = stepsOf(hero).minus(board.blocksMovement(hero.side));
+
+  // Two things stay at **one square**, whatever his class, because both rules
+  // say « voisine »: the friend a Thief trades places with (PRD 5.2), and the
+  // Escort who steps aside (3.4).
   const around = neighbors(hero.square);
-  const open = around.minus(board.blocksMovement(hero.side));
   const friends = hooksOf(hero).swapsWithFriend ? around.intersect(board.unitsOf(hero.side)) : SquareSet.empty();
 
   // An Escort steps aside for its hero — but only while he is in check (3.4).
@@ -127,6 +135,24 @@ function escapesWith(hero: Unit, board: Board, threatened: boolean): SquareSet {
   const aside = threatened ? stepAside(hero, board, around) : SquareSet.empty();
 
   return open.union(friends).union(aside).minus(held);
+}
+
+/**
+ * **Where this hero's own step may land** — pure geometry, nothing read of the
+ * board (3.17).
+ *
+ * His class says how far. Five of the six step one square, so this is their
+ * eight neighbours and nothing has changed for them; the Mage steps two, which
+ * is the whole five-by-five block — 24 squares in the middle, 14 on an edge, 8
+ * in a corner.
+ *
+ * ⚠️ **It is not `reachableFrom`**, which is a minion's walk: that one reads
+ * `moves`, `speed` and the ground, and it stops on what stands in the way. A
+ * hero has had his own path since the PRD §6, and it is geometry alone — what
+ * it costs him to leave is read elsewhere, in `canLeave`.
+ */
+export function stepsOf(hero: Unit): SquareSet {
+  return within(hero.square, hooksOf(hero).stepsUpTo);
 }
 
 /** The squares of the hero's own Escorts standing next to him. */

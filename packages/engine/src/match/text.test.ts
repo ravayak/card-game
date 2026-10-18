@@ -165,7 +165,6 @@ describe('events, written out', () => {
       event({ type: 'refused', action: walk, because: 'unitIsInert' }),
       event({ type: 'refused', action: walk, because: 'unitCannotAct' }),
       event({ type: 'refused', action: walk, because: 'unitCannotWalk' }),
-      event({ type: 'refused', action: { ...blow, also: [squareFromName('f3'), squareFromName('d3')] }, because: 'tooManyTargets' }),
       event({ type: 'refused', action: walk, because: 'cannotFollow' }),
       event({ type: 'refused', action: turning, because: 'nothingToTurn' }),
       event({ type: 'refused', action: turning, because: 'unknownFacing' }),
@@ -200,9 +199,6 @@ describe('events, written out', () => {
       'refused move e2 e4 by lower: that unit was summoned this turn: it neither walks nor strikes before the next one',
       'refused move e2 e4 by lower: that unit cannot act — something holds it',
       'refused move e2 e4 by lower: that unit is rooted: it may strike, not walk',
-      // **Every square tried is printed**, not just the first: the refusal is
-      // about the swept ones, and showing one would hide what it talks about.
-      'refused attack e2 e3 f3 d3 by lower: more pieces named than one blow touches',
       'refused move e2 e4 by lower: that unit cannot follow the hero there',
       'refused face c2 e by lower: that unit reads no direction: there is nothing to turn',
       'refused face c2 e by lower: not one of the eight directions',

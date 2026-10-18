@@ -103,6 +103,26 @@ export type SideState = {
    */
   readonly mayWalkAgain: readonly string[];
   /**
+   * The ids of the heroes that have taken their **free second step** this turn
+   * — the Hunter's trait, and his alone (3.17). Emptied when the turn begins.
+   *
+   * **A third list, and not a flag on `mayWalkAgain`**, because the two say
+   * different things: that one is a step somebody **gave** and it costs an
+   * activation, this one is a step the class **owes** him and it costs nothing.
+   * Folding them together would make the Herald's gift free.
+   */
+  readonly walkedAgain: readonly string[];
+  /**
+   * The ids of the heroes whose **next blow of this turn costs nothing** — the
+   * Warrior, who has just charged (3.17). His charge buys the step **and** the
+   * strike for one activation.
+   *
+   * Without it the charge served only to kill him: with one activation a turn
+   * he charged, his turn ended, he was in check, and he died. There was no path
+   * where entering a held square was worth anything.
+   */
+  readonly mayStrikeFree: readonly string[];
+  /**
    * The ids of the pieces that set their power off this turn — once a turn is
    * what bounds a power, and nothing else does: it costs no crystal and no
    * activation (3.7). Emptied when the turn begins, like `movedThisTurn`.
@@ -237,6 +257,8 @@ export function sideState(start: SideStart): SideState {
     activations: 0,
     movedThisTurn: [],
     mayWalkAgain: [],
+    walkedAgain: [],
+    mayStrikeFree: [],
     usedPowerThisTurn: [],
     inert: [],
     paying: [],

@@ -74,6 +74,20 @@ Les mots qu'une pièce peut porter, séparés par des `/` :
 | `follows` | elle peut **avancer avec son héros**, gratuitement |
 | `lets-hero-through` | **en échec seulement**, elle échange sa case avec son héros |
 
+> ### ⚠️ Et c'est aussi sa classe qui dit **où il peut aller**
+>
+> Cinq héros sur six marchent d'**une** case. Le **Mage** va jusqu'à **deux**, et **rien n'est en chemin** : il saute par-dessus les pièces et le terrain, seule la case d'arrivée compte — libre, et non tenue par l'ennemi *(3.17)*.
+>
+> ```
+>                      au centre      au bord      dans un coin
+> marche d'1 case          8             5             3
+> saute à 2 cases         24            14             8
+> ```
+>
+> **Et aucun sol ne retient le Mage** : une case chère à quitter garde les autres plusieurs tours, lui part au premier.
+>
+> Deux autres traits touchent le pas : le **Chasseur** marche **une seconde fois** dans le tour, **gratuitement**, à condition que la case d'arrivée soit strictement plus loin de **chaque** ennemi ; le **Guerrier** est le seul à finir son pas sur une case tenue, et **ce pas emmène son coup** — une activation pour les deux.
+
 > ### ⚠️ Sur un héros, la forme écrite ne tient rien — sa classe décide
 >
 > **Un héros n'a pas de carte : c'est sa classe qui lui donne sa portée** *(3.13)*. Donc écrire `star:4` sur un Prêtre ne lui donne pas 24 cases : il en tient **8**, celles de son pouvoir. Écrire `ray:7:e` sur un Mage ne lui en donne pas 7 : il en tient **16**.
@@ -188,8 +202,8 @@ Toutes portent `by` : le camp qui joue. **Un camp ne joue qu'à son tour**, sino
 | `endTurn` | — | — · **c'est là que le moteur regarde si quelqu'un est mat** |
 | `resign` | — | — |
 | `consecrate` | `color` | — · le moteur l'**attend** au début de chaque tour |
-| `move` | `from`, `to`, et `bring?` — les Escortes emmenées, chacune `{ from, to }` | **une activation** |
-| `attack` | `from`, `target`, et `also?` — **les autres cases que le même coup touche** : le Guerrier en balaie deux, tous les autres une. ⚠️ **Un coup de héros ne tue pas toujours** : le Prêtre **endort**, le Druide **immobilise** — ces deux-là répondent `held` au lieu de `killed`, et ne peuvent donc jamais achever le héros d'en face | une activation |
+| `move` | `from`, `to`, et `bring?` — les Escortes emmenées, chacune `{ from, to }` | **une activation** — sauf **le second pas du Chasseur**, qui ne coûte rien *(3.17)* |
+| `attack` | `from`, `target` — **une seule case, même quand le coup en touche deux** : le Guerrier en balaie deux, et le moteur **tire la seconde au sort** parmi les ennemis à sa portée *(3.17)*. ⚠️ **Un coup de héros ne tue pas toujours** : le Prêtre **endort**, le Druide **immobilise** — ces deux-là répondent `held` au lieu de `killed`, et ne peuvent donc jamais achever le héros d'en face | une activation |
 | `face` | `from`, `facing` | une activation — tourner n'est pas marcher |
 | `playCard` | `card`, `choices` *(les cases cliquées, dans l'ordre que la carte demande)*, `pay` *(les cristaux donnés)*, `facing?` | des **cristaux** |
 | `usePower` | `from`, `choices` | **rien** — mais une fois par tour et par pièce |
@@ -198,7 +212,7 @@ Toutes portent `by` : le camp qui joue. **Un camp ne joue qu'à son tour**, sino
 
 **Une case s'écrit `a1` à `h8`** partout, et le moteur refuse tout le reste.
 
-## 4. Les trente-et-un refus
+## 4. Les trente refus
 
 Un refus est **un nom**, jamais une phrase. La partie ne bouge pas.
 
@@ -225,7 +239,6 @@ Un refus est **un nom**, jamais une phrase. La partie ne bouge pas.
 | `unitIsInert` | elle vient d'arriver : elle ne marche ni ne frappe ce tour |
 | `unitCannotAct` | elle est empêchée par un effet en cours — elle ne marche ni ne frappe |
 | `unitCannotWalk` | **elle est immobilisée** : elle frappe toujours, et elle tient toujours ses cases ; seul le pas lui est retiré |
-| `tooManyTargets` | plus de cases visées que le coup n'en touche — le Guerrier en balaie deux, tous les autres une |
 | `cannotFollow` | cette Escorte ne peut pas suivre là |
 | `cardNotInHand` | cette carte n'est pas en main |
 | `notEnoughCrystals` | les cristaux donnés ne paient pas la carte |
@@ -498,7 +511,7 @@ Pour que ce qu'il **ne** fait pas soit aussi clair que le reste :
 | sortes de coup | 3 | `kills` `sleeps` `roots` |
 | objets de case | 1 | `killer` |
 | actions | 10 | §3 |
-| refus | 31 | §4 |
+| refus | 30 | §4 |
 | événements | 46 | §5 |
 | moments d'un tour | 3 | `consecrating` `discarding` `free` |
 | raisons d'une fin | 5 | `resignation` `heroDied` `checkmate` `timeout` `noAttack` |

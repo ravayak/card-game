@@ -73,24 +73,18 @@ export type Action =
       readonly bring?: readonly Follow[];
     }
   /**
-   * A blow: who strikes, and what he strikes. **`also` is the rest of what the
-   * same blow touches** — the Warrior sweeps **two** of his eight neighbours
-   * and he chooses which (3.13), so he names one in `target` and the other in
-   * `also`. Everybody else leaves it out: one blow, one piece.
+   * A blow: who strikes, and **one** square he strikes.
    *
-   * A list and not a second square, because the number comes from the class
-   * and a class may one day touch three — the reason is the user's, quoted in
-   * `implementation-artifacts/STORY-3.13-le-pouvoir-de-base-de-chaque-classe.md`
-   * under *« Le coup du Guerrier, dans les mots de l'utilisateur »*. Naming
-   * more pieces than the striker's blow touches is refused, never trimmed.
+   * ⚠️ **One square, even when the blow touches two.** The Warrior sweeps two
+   * pieces, and the second is **drawn by the engine** among the enemies in his
+   * reach — the player never names it (3.17). An action that carried the
+   * second square would mean a square lit with the blow not yet gone, which is
+   * a mode, which `Docs/interface.md` forbids: one click, and the blow goes.
+   *
+   * *(Story 3.13 did carry a list, `also`, filled by the screen. It was taken
+   * out on the 2026-10-17 when the one-click rule was settled.)*
    */
-  | {
-      readonly type: typeof ATTACK;
-      readonly by: Side;
-      readonly from: Square;
-      readonly target: Square;
-      readonly also?: readonly Square[];
-    }
+  | { readonly type: typeof ATTACK; readonly by: Side; readonly from: Square; readonly target: Square }
   /**
    * A card from the hand: what was picked, in the order the card asks, and the
    * crystals handed over. The payment is the player's — he may hold six ways

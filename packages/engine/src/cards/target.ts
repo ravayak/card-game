@@ -323,7 +323,7 @@ function meets(must: Must, aiming: Aiming, origin: Square, square: Square): bool
 }
 
 /** Strictly farther from EVERY enemy unit than the square left behind. */
-function farther(board: Board, side: Side, origin: Square, square: Square): boolean {
+export function farther(board: Board, side: Side, origin: Square, square: Square): boolean {
   return board
     .units()
     .filter((unit) => unit.side !== side)

@@ -86,13 +86,21 @@ describe('mate, read at the end of the attacker’s turn', () => {
   it('reads the hero’s class, because escapesOf does — PRD 5.2 at the end of the turn', () => {
     const net = 'e1:king@lower/move-1/hero g5:guard1@upper h6:guard2@upper h1:archer@lower/ray:4:n f6:m1@lower/star:1 f3:m2@lower/star:1';
 
-    for (const crown of ['hero', 'hero:warrior', 'hero:mage']) {
+    for (const crown of ['hero', 'hero:warrior', 'hero:priest']) {
       const { match } = play(lowerReady(`h5:hero@upper/move-1/${crown} ${net}`), endTurn(LOWER));
       expect(match.over, crown).toEqual({ winner: 'lower', because: 'checkmate' });
     }
+
+    // Two classes get out of this one, each by its own trait — and the mate
+    // reads both, because `escapesOf` does.
     const thief = play(lowerReady(`h5:hero@upper/move-1/hero:thief ${net}`), endTurn(LOWER)).match;
     expect(thief.over).toBeUndefined();
     expect(thief.toPlay).toBe('upper');
+
+    // The Mage jumps over his own guard on h6 and lands on h7 (3.17).
+    const mage = play(lowerReady(`h5:hero@upper/move-1/hero:mage ${net}`), endTurn(LOWER)).match;
+    expect(mage.over).toBeUndefined();
+    expect(mage.toPlay).toBe('upper');
   });
 
   it('is mate when the hero cannot pay his way out of the square he stands on', () => {

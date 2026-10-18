@@ -18,6 +18,7 @@ import {
 import { type Action } from './action';
 import { type Event } from './event';
 import { boardInForce } from './in-force';
+import { drawsFrom } from './random';
 import { type Match, type SideStart } from './match';
 import { play } from './play';
 import { type Rules } from './rules';
@@ -48,8 +49,8 @@ const DECKS: Record<'lower' | 'upper', SideStart> = {
 };
 
 const sq = squareFromName;
-const attack = (by: string, from: string, target: string, also?: string[]): Action =>
-  ({ type: 'attack', by, from: sq(from), target: sq(target), ...(also === undefined ? {} : { also: also.map(sq) }) }) as Action;
+const attack = (by: string, from: string, target: string): Action =>
+  ({ type: 'attack', by, from: sq(from), target: sq(target) }) as Action;
 const face = (by: string, from: string, facing: string): Action =>
   ({ type: 'face', by, from: sq(from), facing }) as Action;
 const move = (by: string, from: string, to: string): Action => ({ type: 'move', by, from: sq(from), to: sq(to) }) as Action;
@@ -64,8 +65,8 @@ const refusal = (events: readonly Event[]) => {
 const names = (set: { squares(): number[] }) => set.squares().map(squareName).sort();
 
 /** A match on that position, the opening camp having given its crystal a colour. */
-const ready = (position: string, opens = LOWER): Match => {
-  const made = newMatch(parsePosition(position), RULES, DECKS, opens as 'lower' | 'upper', []);
+const ready = (position: string, opens = LOWER, rules = RULES): Match => {
+  const made = newMatch(parsePosition(position), rules, DECKS, opens as 'lower' | 'upper', []);
   return play(made.match, consecrate(opens, 'red')).match;
 };
 /** Hand over to the other camp and let it choose its colour. */
@@ -92,7 +93,7 @@ describe('what a hero holds is exactly what his power reaches', () => {
     druid: ['b2', 'b4', 'b6', 'c3', 'c4', 'c5', 'd2', 'd3', 'd5', 'd6', 'e3', 'e4', 'e5', 'f2', 'f4', 'f6'],
     // His bow, never turned, is aimed at the enemy: the lower camp looks north.
     hunter: ['d5', 'd6', 'd7', 'd8'],
-    // Nothing at all: his blow is a poison, and a death at a date waits for 3.17.
+    // Nothing at all: his blow is a poison, and a death at a date waits for 3.18.
     thief: [],
   };
 
@@ -184,60 +185,128 @@ describe('a hero strikes where he holds', () => {
     }
   });
 
-  it('the Thief strikes nothing at all — his poison waits for story 3.17', () => {
+  it('the Thief strikes nothing at all — his poison waits for story 3.18', () => {
     expect(refusal(play(ready(heroOfClass('thief', 'd5:orc@upper')), attack(LOWER, 'd4', 'd5')).events)).toBe('outOfReach');
   });
 });
 
-describe('the Warrior sweeps two pieces with one blow', () => {
+/**
+ * **The Warrior sweeps two pieces, and the player names one** (3.17).
+ *
+ * The second is drawn by the engine among the enemies in his reach, from the
+ * match's seed — so a match replayed draws the same. The rule comes from the
+ * screen and not from the balance: a second click would mean a square lit with
+ * the blow not yet gone, which is a mode (`Docs/interface.md`).
+ */
+describe('the Warrior sweeps two pieces, and the engine draws the second', () => {
   const SWEPT = heroOfClass('warrior', 'd5:orc@upper e5:pike@upper c5:guard@upper');
 
-  it('kills both, for one activation', () => {
-    const { match, events } = play(ready(SWEPT), attack(LOWER, 'd4', 'd5', ['e5']));
+  it('kills two for one activation, naming one — and counts one draw', () => {
+    const { match, events } = play(ready(SWEPT), attack(LOWER, 'd4', 'd5'));
 
-    expect(events).toEqual([
-      { type: 'killed', side: 'upper', id: 'orc', square: sq('d5'), by: 'king' },
-      { type: 'killed', side: 'upper', id: 'pike', square: sq('e5'), by: 'king' },
-      { type: 'activationsSpent', side: 'lower', count: 1, left: 2 },
-    ]);
+    expect(types(events)).toEqual(['killed', 'killed', 'activationsSpent']);
+    // The one clicked dies for certain; the other is whichever was drawn.
     expect(renderPosition(match.board)).not.toContain('orc');
-    expect(renderPosition(match.board)).not.toContain('pike');
     expect(match.sides.lower.activations).toBe(2);
+    // One draw made, and the seed carries it: a replay draws the same.
+    expect(match.draws.made).toBe(1);
+  });
+
+  /**
+   * **Two seeds, two different pieces** — which is what says the blow really
+   * draws. The test that came before this one compared two fresh matches on
+   * the same seed: it proved a pure function is pure, and stayed green when
+   * `pick` was replaced by « always the first of the list » (review 3.17,
+   * major 6).
+   */
+  it('names a different piece for a different seed, and the same one twice for the same', () => {
+    const three = 'd4:king@lower/move-1/hero:warrior c5:alpha@upper d5:target@upper e5:omega@upper h8:queen@upper/move-1/hero';
+    const swept = (seed: number) => {
+      const made = newMatch(parsePosition(three), RULES, DECKS, LOWER, [], drawsFrom(seed));
+      const started = play(made.match, consecrate(LOWER, 'red')).match;
+      const board = renderPosition(play(started, attack(LOWER, 'd4', 'd5')).match.board);
+      return board.includes('alpha') ? 'omega' : 'alpha';
+    };
+
+    // Measured, seed by seed: these two draw opposite sides of the hero.
+    expect(swept(0)).toBe('alpha');
+    expect(swept(2)).toBe('omega');
+    // And the same seed draws the same, which is what a replay rests on.
+    expect(swept(0)).toBe(swept(0));
+  });
+
+  it('kills one when there is nobody else in reach, and draws nothing at all', () => {
+    const alone = heroOfClass('warrior', 'd5:orc@upper');
+    const { match, events } = play(ready(alone), attack(LOWER, 'd4', 'd5'));
+
+    expect(types(events)).toEqual(['killed', 'activationsSpent']);
+    // An empty list draws nothing, and the count does not move.
+    expect(match.draws.made).toBe(0);
+  });
+
+  it('never draws outside his reach, nor one of his own', () => {
+    // `d6` is two squares away, `c5` is a friend: neither may be swept.
+    const far = heroOfClass('warrior', 'd5:orc@upper d6:pike@upper c5:guard@lower/cross:1');
+    const { match, events } = play(ready(far), attack(LOWER, 'd4', 'd5'));
+
+    expect(types(events)).toEqual(['killed', 'activationsSpent']);
+    expect(renderPosition(match.board)).toContain('d6:pike@upper');
+    expect(renderPosition(match.board)).toContain('c5:guard@lower');
   });
 
   it('is a blow, so armour takes it — one token off each', () => {
     const armoured = heroOfClass('warrior', 'd5:orc@upper/armor-1 e5:pike@upper/armor-2');
-    const { match, events } = play(ready(armoured), attack(LOWER, 'd4', 'd5', ['e5']));
+    const { match, events } = play(ready(armoured), attack(LOWER, 'd4', 'd5'));
 
     expect(types(events)).toEqual(['armorLost', 'armorLost', 'activationsSpent']);
     expect(renderPosition(match.board)).toContain('d5:orc@upper');
     expect(renderPosition(match.board)).toContain('e5:pike@upper/armor-1');
   });
 
-  it('refuses three: nobody touches more than his class says', () => {
-    expect(refusal(play(ready(SWEPT), attack(LOWER, 'd4', 'd5', ['e5', 'c5'])).events)).toBe('tooManyTargets');
+  /**
+   * **The draw never offers a piece the blow would have to refuse.**
+   *
+   * The engine names these squares, not the player, so drawing a sheltered one
+   * would throw away a click that was legal — and with a single other enemy in
+   * reach the list has one element, so it happened **every time**: a fortress
+   * beside a Warrior took his attack away altogether.
+   *
+   * ⚠️ Nothing held this until the second review pass either (review 3.17,
+   * blocking 21).
+   */
+  it('never draws a piece standing in a fortress, even when it is the only one left', () => {
+    // `c5` shelters a shield, and `d5` holds the orc the player clicks. The
+    // shield is the only other enemy in reach, so without the filter the draw
+    // lands on it every time and the whole blow is refused.
+    const sheltered = heroOfClass('warrior', 'c5:name-fortress+blocks-sight+protects c5:shield@upper d5:orc@upper');
+    const { match, events } = play(ready(sheltered), attack(LOWER, 'd4', 'd5'));
+
+    expect(types(events)).toEqual(['killed', 'activationsSpent']);
+    expect(renderPosition(match.board)).not.toContain('orc');
+    // The sheltered piece is untouched — it was never in the draw.
+    expect(renderPosition(match.board)).toContain('c5:shield@upper');
+    // And nothing was drawn at all: the list was empty once it was filtered.
+    expect(match.draws.made).toBe(0);
   });
 
-  it('refuses a second square to anybody else — a minion, and the other five classes', () => {
-    const minion = 'd4:king@lower/move-1/hero:warrior c1:pike@lower/cross:1 h8:queen@upper/move-1/hero c2:orc@upper d5:guard@upper';
-    expect(refusal(play(ready(minion), attack(LOWER, 'c1', 'c2', ['d5'])).events)).toBe('tooManyTargets');
+  it('⚠️ can draw the enemy HERO, and the match ends on it', () => {
+    // Settled 2026-10-17: the draw does not look at who it touches. A Warrior
+    // beside the enemy hero AND a minion kills the hero one time in two, even
+    // when the player clicked the minion. That is what the Warrior is for —
+    // he holds the fewest squares of the six and must walk the board to exist.
+    const duel = 'd4:king@lower/move-1/hero:warrior d3:orc@upper d5:queen@upper/move-1/hero';
+    const { match, events } = play(ready(duel), attack(LOWER, 'd4', 'd3'));
+
+    expect(types(events)).toEqual(['killed', 'killed', 'activationsSpent', 'matchOver']);
+    expect(match.over).toEqual({ winner: LOWER, because: 'heroDied' });
+  });
+
+  it('touches one piece for everybody else — a minion, and the other five classes', () => {
+    const minion = 'd4:king@lower/move-1/hero:warrior c1:pike@lower/cross:1 h8:queen@upper/move-1/hero c2:orc@upper d2:guard@upper';
+    expect(types(play(ready(minion), attack(LOWER, 'c1', 'c2')).events)).toEqual(['killed', 'activationsSpent']);
 
     const mage = heroOfClass('mage', 'd5:orc@upper e5:pike@upper');
-    expect(refusal(play(ready(mage), attack(LOWER, 'd4', 'd5', ['e5'])).events)).toBe('tooManyTargets');
-  });
-
-  it('refuses the whole sweep when the second square may not be struck — never half a blow', () => {
-    // `c5` holds a friend, so the sweep is refused and the orc on d5 lives.
-    const friend = heroOfClass('warrior', 'd5:orc@upper c5:pike@lower/cross:1');
-    const { match, events } = play(ready(friend), attack(LOWER, 'd4', 'd5', ['c5']));
-
-    expect(refusal(events)).toBe('nothingToAttack');
-    expect(renderPosition(match.board)).toContain('d5:orc@upper');
-    expect(match.sides.lower.activations).toBe(3);
-  });
-
-  it('refuses the same square named twice: the second time nobody is there', () => {
-    expect(refusal(play(ready(SWEPT), attack(LOWER, 'd4', 'd5', ['d5'])).events)).toBe('nothingToAttack');
+    expect(types(play(ready(mage), attack(LOWER, 'd4', 'd5')).events)).toEqual(['killed', 'activationsSpent']);
   });
 });
 
@@ -375,6 +444,279 @@ describe('what takes a hero his squares away reads his class too', () => {
     const free = play(ready(cornered, UPPER), endTurn(UPPER));
     expect(types(free.events)).not.toContain('checkmate');
     expect(free.match.over).toBeUndefined();
+  });
+});
+
+/**
+ * **The three traits of story 3.17** — the ones that touch the step. Each is
+ * measured against the same hero without the class, so what the trait gives is
+ * the difference and nothing else.
+ */
+describe('the Mage teleports two squares, over everything', () => {
+  it('walks out of a ring of his own eight bodies, where every other hero is stuck', () => {
+    const ring = ['c3', 'c4', 'c5', 'd3', 'd5', 'e3', 'e4', 'e5'].map((square, at) => `${square}:body-${at}@lower`);
+    const caged = (heroClass: string) =>
+      parsePosition(`d4:king@lower/move-1/hero:${heroClass} ${ring.join(' ')} h8:queen@upper/move-1/hero`);
+
+    expect(names(escapesOf(caged('warrior').heroOf(LOWER) as Unit, caged('warrior')))).toEqual([]);
+    // Sixteen: the whole second ring. Nothing is on the way for him.
+    expect(names(escapesOf(caged('mage').heroOf(LOWER) as Unit, caged('mage')))).toHaveLength(16);
+  });
+
+  it('may not land on a square the enemy holds, nor on an occupied one — the rule of everybody', () => {
+    // The orc on f4 holds its eight neighbours, `e4` among them.
+    const guarded = 'd4:king@lower/move-1/hero:mage f4:orc@upper/star:1 h8:queen@upper/move-1/hero';
+    expect(refusal(play(ready(guarded), move(LOWER, 'd4', 'e4')).events)).toBe('squareIsControlled');
+    // And `f4` is the orc's own square: an occupied square is out of reach for
+    // everybody, the Mage included — he jumps over pieces, never onto them.
+    expect(refusal(play(ready(guarded), move(LOWER, 'd4', 'f4')).events)).toBe('outOfReach');
+    // And three squares is out of his reach, class or no class.
+    expect(refusal(play(ready(guarded), move(LOWER, 'd4', 'a4')).events)).toBe('outOfReach');
+  });
+
+  /**
+   * **And the mate reads it too** (review 3.17, major 5). `canLeave` decides a
+   * mate, and the line that lets the Mage off dear ground was covered by no
+   * test at all: taking it out left all 1760 green while turning this very
+   * position into a checkmate.
+   */
+  it('is not mate on dear ground, where any other hero would be', () => {
+    const one = { ...RULES, activationsPerTurn: 1 };
+    // The upper hero stands on a square that takes three activations to leave,
+    // and an archer from h1 holds his square: he is in check, and he has a
+    // turn to get out. Leaving costs three, a turn buys one.
+    const bogged = (heroClass: string) =>
+      `h5:hero@upper/move-1/hero:${heroClass} h5:cost-3 h1:archer@lower/ray:7:n e1:king@lower/move-1/hero`;
+
+    const stuck = play(ready(bogged('warrior'), LOWER, one), endTurn(LOWER));
+    expect(types(stuck.events)).toContain('checkmate');
+    expect(stuck.match.over).toEqual({ winner: LOWER, because: 'checkmate' });
+
+    // The Mage does not leave his square, he dematerialises: no mate.
+    const free = play(ready(bogged('mage'), LOWER, one), endTurn(LOWER));
+    expect(types(free.events)).not.toContain('checkmate');
+    expect(free.match.over).toBeUndefined();
+  });
+
+  it('is the one hero no ground holds back', () => {
+    // A square dear to leave keeps a hero there several turns (PRD 3.1): one
+    // activation a turn against a cost of three means two turns paying and a
+    // third leaving. The Mage leaves on the first.
+    const one = { ...RULES, activationsPerTurn: 1 };
+    const bog = (heroClass: string) => `d4:cost-3 d4:king@lower/move-1/hero:${heroClass} h8:queen@upper/move-1/hero`;
+
+    expect(types(play(ready(bog('warrior'), LOWER, one), move(LOWER, 'd4', 'd5')).events)).toEqual([
+      'paidTowards',
+      'activationsSpent',
+    ]);
+    expect(types(play(ready(bog('mage'), LOWER, one), move(LOWER, 'd4', 'd5')).events)).toEqual([
+      'moved',
+      'activationsSpent',
+    ]);
+  });
+});
+
+describe('the Mage, cornered and against the terrain', () => {
+  it('has eight ways out in a corner — the number that made two the answer and not three', () => {
+    // The story's own argument: at three he would have 15 ways out of a corner
+    // and 48 in the middle, so nobody could mate him. At two, a corner brings
+    // him back to what an ordinary hero has in open field.
+    const corner = 'a1:king@lower/move-1/hero:mage h8:queen@upper/move-1/hero';
+    const board = parsePosition(corner);
+    expect(names(escapesOf(board.heroOf(LOWER) as Unit, board))).toHaveLength(8);
+  });
+
+  it('is still matable: close those eight and he is mate', () => {
+    // Two archers and a melee shut the corner, and nothing stands next to him
+    // — so he cannot break the net by killing.
+    const shut =
+      'a1:king@lower/move-1/hero:mage h1:archer@upper/ray:7:w a8:archer-2@upper/ray:7:s c3:melee@upper/star:2 h8:queen@upper/move-1/hero';
+    const board = parsePosition(shut);
+    const hero = board.heroOf(LOWER) as Unit;
+
+    expect(isInCheck(hero, board)).toBe(true);
+    expect(names(escapesOf(hero, board))).toEqual([]);
+  });
+
+  it('jumps over a wood, over walled ground and over a ravine — and may not stop on the walled one', () => {
+    // Nothing is on the way: only the square he lands on counts.
+    const across =
+      'd4:king@lower/move-1/hero:mage d5:blocks-sight d3:blocks-all c4:blocks-all+blocks-sight h8:queen@upper/move-1/hero';
+    // `d6` is beyond a wood, `d2` beyond walled ground, `b4` beyond another.
+    for (const landing of ['d6', 'd2', 'b4']) {
+      expect(types(play(ready(across), move(LOWER, 'd4', landing)).events), landing).toEqual([
+        'moved',
+        'activationsSpent',
+      ]);
+    }
+    // But walled ground bars everybody, so he cannot come to rest on it.
+    expect(refusal(play(ready(across), move(LOWER, 'd4', 'd3')).events)).toBe('outOfReach');
+  });
+});
+
+describe('the Hunter walks a second time, free, and only away', () => {
+  // Both enemies to the north, so a step south goes away from each of them.
+  const field = (heroClass: string) => `d5:king@lower/move-1/hero:${heroClass} d8:orc@upper h8:queen@upper/move-1/hero`;
+  const one = { ...RULES, activationsPerTurn: 1 };
+
+  it('takes a second step that costs nothing — and no other hero may', () => {
+    const first = play(ready(field('hunter'), LOWER, one), move(LOWER, 'd5', 'd4'));
+    expect(types(first.events)).toEqual(['moved', 'activationsSpent']);
+    expect(first.match.sides.lower.activations).toBe(0);
+
+    // No activation left, and he walks anyway: **no `activationsSpent` at all**,
+    // because nothing was spent. Saying « 0 » would read as one gone.
+    const second = play(first.match, move(LOWER, 'd4', 'd3'));
+    expect(types(second.events)).toEqual(['moved']);
+    expect(second.match.sides.lower.activations).toBe(0);
+
+    const warrior = play(ready(field('warrior'), LOWER, one), move(LOWER, 'd5', 'd4'));
+    expect(refusal(play(warrior.match, move(LOWER, 'd4', 'd3')).events)).toBe('alreadyMoved');
+  });
+
+  /**
+   * **A dear square holds his second step like anybody's** — the decision of
+   * the 2026-10-17: *« c'est un pas ordinaire, terrain compris. Dans un marais
+   * il ne s'éloigne donc pas du tout »*.
+   *
+   * ⚠️ Nothing held this until the second review pass: taking the condition
+   * out left all 1768 green, because no test ever put a Hunter on a square
+   * that is hard to leave. Without it he had the Druid's trait in a stronger
+   * form — every terrain, not just woods.
+   */
+  it('is held by dear ground like everybody: his free step is free only off an ordinary square', () => {
+    const one = { ...RULES, activationsPerTurn: 1 };
+    // `d4` takes three activations to leave, and a turn buys one.
+    const bog = `d5:king@lower/move-1/hero:hunter d4:cost-3 d8:orc@upper h8:queen@upper/move-1/hero`;
+
+    const first = play(ready(bog, LOWER, one), move(LOWER, 'd5', 'd4'));
+    expect(types(first.events)).toEqual(['moved', 'activationsSpent']);
+    expect(first.match.sides.lower.activations).toBe(0);
+
+    // The retreat goes away from every enemy, and it is still refused: the
+    // ground asks for more than one activation, and he has none.
+    expect(refusal(play(first.match, move(LOWER, 'd4', 'd3')).events)).toBe('notEnoughActivations');
+
+    // And off an ordinary square, the very same retreat costs nothing.
+    const plain = play(ready(field('hunter'), LOWER, one), move(LOWER, 'd5', 'd4'));
+    expect(types(play(plain.match, move(LOWER, 'd4', 'd3')).events)).toEqual(['moved']);
+  });
+
+  it('refuses a second step that does not take him away from every enemy', () => {
+    const first = play(ready(field('hunter'), LOWER, one), move(LOWER, 'd5', 'd4'));
+    // Back north: nearer the orc. Refused, exactly like any second step.
+    expect(refusal(play(first.match, move(LOWER, 'd4', 'd5')).events)).toBe('alreadyMoved');
+    // Sideways: no nearer, but no further either — « strictly further from
+    // EVERY enemy » is the condition, and `c4` fails it against the orc.
+    expect(refusal(play(first.match, move(LOWER, 'd4', 'c4')).events)).toBe('alreadyMoved');
+  });
+
+  it('gets his second step back every turn — the list is emptied when the turn begins', () => {
+    const one = { ...RULES, activationsPerTurn: 1 };
+    const twice = (match: Match, from: string, middle: string, to: string) =>
+      play(play(match, move(LOWER, from, middle)).match, move(LOWER, middle, to));
+
+    const first = twice(ready(field('hunter'), LOWER, one), 'd5', 'd4', 'd3');
+    expect(types(first.events)).toEqual(['moved']);
+
+    // Round the table and back to him: the free step is his again.
+    const again = twice(handOver(handOver(first.match)), 'd3', 'd2', 'd1');
+    expect(types(again.events)).toEqual(['moved']);
+  });
+
+  it('breaks away alone: his free step carries no Escort', () => {
+    // Settled 2026-10-17. Before the rule, two Escorts moved in one turn for a
+    // single activation — the first with his paid step, the second with his
+    // free one.
+    const one = { ...RULES, activationsPerTurn: 1 };
+    const escorted = `d5:king@lower/move-1/hero:hunter c5:esc-1@lower/follows e5:esc-2@lower/follows d8:orc@upper h8:queen@upper/move-1/hero`;
+    const bring = (from: string, to: string, who: string, there: string): Action =>
+      ({ type: 'move', by: LOWER, from: sq(from), to: sq(to), bring: [{ from: sq(who), to: sq(there) }] }) as Action;
+
+    // The paid step brings one along, freely, as it always has.
+    const first = play(ready(escorted, LOWER, one), bring('d5', 'd4', 'c5', 'c4'));
+    expect(types(first.events)).toEqual(['moved', 'followed', 'activationsSpent']);
+
+    // The free step brings nobody.
+    expect(refusal(play(first.match, bring('d4', 'd3', 'e5', 'e4')).events)).toBe('cannotFollow');
+    // And on its own it still goes through.
+    expect(types(play(first.match, move(LOWER, 'd4', 'd3')).events)).toEqual(['moved']);
+  });
+
+  it('never walks a third time', () => {
+    const twice = play(
+      play(ready(field('hunter'), LOWER, one), move(LOWER, 'd5', 'd4')).match,
+      move(LOWER, 'd4', 'd3'),
+    );
+    expect(refusal(play(twice.match, move(LOWER, 'd3', 'd2')).events)).toBe('alreadyMoved');
+  });
+});
+
+describe('the Warrior charges, and his charge brings his blow', () => {
+  // The orc on d6 holds d5: no hero may end his step there — except him.
+  const held = (heroClass: string) =>
+    `d4:king@lower/move-1/hero:${heroClass} d6:orc@upper/star:1 h1:queen@upper/move-1/hero`;
+  const one = { ...RULES, activationsPerTurn: 1 };
+
+  it('charges and strikes for one activation — where before he charged and died', () => {
+    const charged = play(ready(held('warrior'), LOWER, one), move(LOWER, 'd4', 'd5'));
+    expect(types(charged.events)).toEqual(['moved', 'activationsSpent']);
+    expect(charged.match.sides.lower.activations).toBe(0);
+
+    // Nothing left, and he strikes anyway: the charge paid for it.
+    const struck = play(charged.match, attack(LOWER, 'd5', 'd6'));
+    expect(types(struck.events)).toEqual(['killed']);
+    expect(struck.match.sides.lower.activations).toBe(0);
+
+    // And having killed what held d5, he is not in check: he survives his turn.
+    expect(play(struck.match, endTurn(LOWER)).match.over).toBeUndefined();
+  });
+
+  it('gives him one free blow and no more', () => {
+    const charged = play(ready(`${held('warrior')} e5:pike@upper`, LOWER, one), move(LOWER, 'd4', 'd5'));
+    const struck = play(charged.match, attack(LOWER, 'd5', 'd6'));
+    // The second blow of the turn is an ordinary one, and there is nothing left.
+    expect(refusal(play(struck.match, attack(LOWER, 'd5', 'e5')).events)).toBe('notEnoughActivations');
+  });
+
+  /**
+   * **The gift does not cross a turn**, and this one is written on the state
+   * rather than played, for a reason worth knowing: a Warrior who charges and
+   * does **not** strike is in check at the end of his own turn and dies. So
+   * the only way the list could ever outlive a turn is if something else saved
+   * him — a card, or an ally clearing the threat — and none of those exist
+   * yet. The line in `turn.ts` is real all the same, and this holds it.
+   */
+  it('loses the free blow when the turn begins again, and the free step with it', () => {
+    const match = ready(held('warrior'));
+    const carrying = {
+      ...match,
+      sides: { ...match.sides, lower: { ...match.sides.lower, mayStrikeFree: ['king'], walkedAgain: ['king'] } },
+    };
+
+    const next = handOver(handOver(carrying));
+    expect(next.sides.lower.mayStrikeFree).toEqual([]);
+    expect(next.sides.lower.walkedAgain).toEqual([]);
+  });
+
+  it('charges without striking, which is allowed — and it kills him', () => {
+    // The charge stays a risk: he enters a square the enemy holds, and if he
+    // does not clear it he is in check at the end of his own turn and dies.
+    const one = { ...RULES, activationsPerTurn: 1 };
+    const charged = play(ready(held('warrior'), LOWER, one), move(LOWER, 'd4', 'd5'));
+    const ended = play(charged.match, endTurn(LOWER));
+
+    expect(ended.match.over).toEqual({ winner: UPPER, because: 'heroDied' });
+  });
+
+  it('gives nothing to a step that was not a charge', () => {
+    // `c4` is free and held by nobody: walking there is an ordinary step.
+    const walked = play(ready(held('warrior'), LOWER, one), move(LOWER, 'd4', 'c4'));
+    expect(refusal(play(walked.match, attack(LOWER, 'c4', 'd5')).events)).toBe('notEnoughActivations');
+  });
+
+  it('and no other hero may charge at all', () => {
+    expect(refusal(play(ready(held('mage'), LOWER, one), move(LOWER, 'd4', 'd5')).events)).toBe('squareIsControlled');
   });
 });
 

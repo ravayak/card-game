@@ -13,6 +13,7 @@ import {
   ray,
   rayFrom,
   step,
+  within,
 } from './geometry';
 import { allSquares, fileOf, rankOf, squareFromName, squareName } from './square';
 
@@ -381,5 +382,35 @@ describe('the direction lists', () => {
   it('walks somewhere different in each direction, from the middle', () => {
     const landed = DIRECTIONS.map((d) => step(s('d4'), d));
     expect(new Set(landed).size).toBe(DIRECTIONS.length);
+  });
+});
+
+describe('within — the squares a hero reaches in so many steps of his own (3.17)', () => {
+  const sorted = (set: { squares(): number[] }) => set.squares().map(squareName).sort();
+
+  it('is exactly `neighbors` at one step, and the two never drift apart', () => {
+    for (const name of ['d4', 'a1', 'h8', 'd1', 'a4']) {
+      const square = squareFromName(name);
+      expect(sorted(within(square, 1)), name).toEqual(sorted(neighbors(square)));
+    }
+  });
+
+  it('counts the way a hero walks, so two steps is a block and not a star', () => {
+    // Written in clear: these four numbers are what the mate was measured
+    // against when the Mage's range was settled at two and not three (3.17).
+    expect(within(squareFromName('d4'), 2).squares()).toHaveLength(24); // the middle
+    expect(within(squareFromName('d1'), 2).squares()).toHaveLength(14); // an edge
+    expect(within(squareFromName('a1'), 2).squares()).toHaveLength(8); // a corner
+    expect(within(squareFromName('d4'), 3).squares()).toHaveLength(48); // why three was refused
+  });
+
+  it('reaches nothing at all below one step', () => {
+    expect(within(squareFromName('d4'), 0).squares()).toEqual([]);
+    expect(within(squareFromName('d4'), -1).squares()).toEqual([]);
+  });
+
+  it('never holds the square it starts from', () => {
+    const d4 = squareFromName('d4');
+    expect(within(d4, 2).has(d4)).toBe(false);
   });
 });

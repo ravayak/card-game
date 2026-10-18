@@ -73,7 +73,6 @@ import {
   SUMMONED,
   UNIT_CANNOT_ACT,
   UNIT_CANNOT_WALK,
-  TOO_MANY_TARGETS,
   UNIT_IS_INERT,
   SWAPPED_PLACES,
   TELEPORTED,
@@ -332,8 +331,6 @@ function reasonFor(refusal: Refusal, action: Action): string {
       return 'that unit cannot act — something holds it';
     case UNIT_CANNOT_WALK:
       return 'that unit is rooted: it may strike, not walk';
-    case TOO_MANY_TARGETS:
-      return 'more pieces named than one blow touches';
     case CANNOT_FOLLOW:
       return 'that unit cannot follow the hero there';
     case UNIT_IS_INERT:
@@ -372,10 +369,7 @@ function describe(action: Action): string {
     case MOVE:
       return `${action.type} ${squareName(action.from)} ${squareName(action.to)} by ${action.by}`;
     case ATTACK:
-      // The swept squares are part of what was tried, so a refused sweep must
-      // show all of them — printing only the first would hide the very square
-      // the refusal is about (3.13).
-      return `${action.type} ${squareName(action.from)} ${squareName(action.target)}${(action.also ?? []).map((square) => ` ${squareName(square)}`).join('')} by ${action.by}`;
+      return `${action.type} ${squareName(action.from)} ${squareName(action.target)} by ${action.by}`;
     case PLAY_CARD:
       return `${action.type} ${action.card}${action.choices.map((square) => ` ${squareName(square)}`).join('')}${action.facing === undefined ? '' : ` ${action.facing}`} by ${action.by}`;
     case FACE:

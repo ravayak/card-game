@@ -25,6 +25,7 @@
  * caller (`play`) turns the name into the event.
  */
 import {
+  BARE_MOVE_COST,
   DIRECTIONS,
   type Direction,
   MOTIONLESS,
@@ -38,9 +39,11 @@ import {
   needsFacing,
   neighbors,
   reachableFrom,
+  SquareSet,
+  stepsOf,
 } from '../board';
 import { KILLS, type Lasting, ROOTS, SLEEPS, hooksOf, powerOf } from '../classes';
-import { CANNOT_ACT, CANNOT_WALK, CONTROLS_NOTHING, type Change } from '../cards';
+import { CANNOT_ACT, CANNOT_WALK, CONTROLS_NOTHING, type Change, farther } from '../cards';
 import { type ATTACK, type Action, type FACE, type MOVE } from './action';
 import {
   ACTIVATIONS_SPENT,
@@ -49,7 +52,6 @@ import {
   CANNOT_FOLLOW,
   FOLLOWED,
   HELD,
-  TOO_MANY_TARGETS,
   UNIT_CANNOT_ACT,
   UNIT_CANNOT_WALK,
   UNIT_IS_INERT,
@@ -73,6 +75,7 @@ import {
   UNKNOWN_FACING,
 } from './event';
 import { boardInForce, frozen, rooted } from './in-force';
+import { type Draws, pick } from './random';
 import { type Modifier } from './modifier';
 import { HERO_DIED, type Match, handOversTaken, paidTowards, walkedAlready } from './match';
 import { type Played, withSide } from './turn';
@@ -87,6 +90,11 @@ function own(board: Board, square: Square, by: Side): Unit | undefined {
   return unit !== undefined && unit.side === by ? unit : undefined;
 }
 
+/** What the Hunter's second step costs: nothing at all. */
+const NOTHING_TO_PAY = 0;
+/** What leaving an ordinary square costs: one. Above it, the ground holds. */
+const ONE_ACTIVATION = 1;
+
 /** How many activations a square costs a unit: one per `speed` points, rounded up. */
 function activationsFor(cost: number, speed: number): number {
   return Math.ceil(cost / speed);
@@ -97,7 +105,6 @@ export function move(match: Match, action: Move): Played | Refusal {
   // Questions are asked on the board in force — ground, auras, modifiers (3.2);
   // what is written goes on `match.board`, which holds the printed values.
   const board = boardInForce(match);
-  if (camp.activations === 0) return NOT_ENOUGH_ACTIVATIONS;
 
   const unit = own(board, action.from, action.by);
   if (unit === undefined) return NOT_YOUR_UNIT;
@@ -106,20 +113,33 @@ export function move(match: Match, action: Move): Played | Refusal {
   // Rooted: the step alone is taken away (3.13). It still strikes, and it still
   // holds its squares — which is the whole of what separates it from the Chains.
   if (rooted(match, unit.id)) return UNIT_CANNOT_WALK;
-  if (walkedAlready(camp, unit.id)) return ALREADY_MOVED;
+  const hooks = hooksOf(unit);
+  // **A second step, free, and only away** — the Hunter's trait (3.17). It is
+  // an ordinary step in every other way: the ground holds him like anybody, he
+  // may not walk a third time, and nothing is given back if he stays put.
+  const second = walkedAlready(camp, unit.id);
+  const retreats =
+    hooks.walksAgainAway &&
+    !camp.walkedAgain.includes(unit.id) &&
+    farther(board, unit.side, action.from, action.to);
+  if (second && !retreats) return ALREADY_MOVED;
 
   const speed = unit.speed ?? MOTIONLESS;
   if (speed === MOTIONLESS) return OUT_OF_REACH;
 
-  // One step away, free, and not barred for this camp — where a dear square
-  // may still be taken alone. `escapesOf` starts from the same set and takes
-  // away what the enemy controls, which is why the two are compared.
+  // Where the piece's own step may land, free and not barred for this camp —
+  // where a dear square may still be taken alone. `escapesOf` starts from the
+  // same set and takes away what the enemy controls, which is why the two are
+  // compared.
+  //
+  // **A hero asks his class** (3.17): five of the six step one square, the Mage
+  // steps two and jumps. A minion keeps its neighbours, and `reachableFrom`
+  // below is what really answers for it.
   const around = neighbors(action.from);
-  const steps = around.minus(board.blocksMovement(unit.side));
+  const steps = (unit.hero === true ? stepsOf(unit) : around).minus(board.blocksMovement(unit.side));
   // The friend the hero would trade places with — only a Thief has one, and
   // only next to him (PRD 5.2, "adjacente"): a friend further away, or his own
   // square, is out of reach like for anyone.
-  const hooks = hooksOf(unit);
   const beside = around.has(action.to) ? own(board, action.to, unit.side) : undefined;
   const friend = hooks.swapsWithFriend ? beside : undefined;
   // An Escort steps aside for her hero, but only while he is in check (3.4):
@@ -128,6 +148,7 @@ export function move(match: Match, action: Move): Played | Refusal {
     unit.hero === true && beside?.letsHeroThrough === true && isInCheck(unit, board) ? beside : undefined;
   const trading = friend ?? escort;
 
+  let charged = false;
   if (unit.hero === true) {
     // A hero walks one square, and `moves` is not read on him: his path is his
     // escape squares, never `reachableFrom` (PRD 6). So a hero whose card printed
@@ -140,6 +161,10 @@ export function move(match: Match, action: Move): Played | Refusal {
     if (!escapesOf(unit, board).has(action.to) && !charge) {
       return steps.has(action.to) || trading !== undefined ? SQUARE_IS_CONTROLLED : OUT_OF_REACH;
     }
+    // **He really charged**, and not merely walked somewhere he was allowed:
+    // the square he lands on is one the enemy holds. That, and only that, buys
+    // him his blow (3.17).
+    charged = charge && hooks.chargeCarriesItsBlow && !escapesOf(unit, board).has(action.to);
   } else if (!reachableFrom(unit, board).has(action.to) && !steps.has(action.to)) {
     return OUT_OF_REACH;
   }
@@ -147,7 +172,28 @@ export function move(match: Match, action: Move): Played | Refusal {
   // The price of a square is the price of LEAVING it (PRD 3.1, settled
   // 2026-09-26): within its speed that is one activation, and a dear square
   // holds the unit for as many as it takes — over several turns if need be.
-  const needed = activationsFor(board.moveCost(action.from), speed);
+  //
+  // **The ground never holds the Mage** (3.17): he does not leave his square,
+  // he dematerialises, so a marsh has nothing to hold on to.
+  const leaving = hooks.groundNeverHolds ? BARE_MOVE_COST : board.moveCost(action.from);
+  const needed = activationsFor(leaving, speed);
+
+  /**
+   * **The Hunter's retreat is the one step that costs nothing** — but only off
+   * an ordinary square (decision of the 2026-10-17): *« c'est un pas
+   * ordinaire, terrain compris. Dans un marais il ne s'éloigne donc pas du
+   * tout »*. A square that takes more than one activation to leave holds him
+   * exactly as it holds everybody, and he pays for it like everybody.
+   *
+   * Without that `needed` test he left a marsh for nothing, which handed him
+   * the Druid's trait in a stronger form — every terrain, not just woods
+   * (review 3.17, blocking 1).
+   */
+  const free = second && retreats && needed === ONE_ACTIVATION;
+  // Asked after the free step is known, and not before: the Hunter retreats on
+  // a turn he has already spent, so refusing him for an empty counter would
+  // take his trait away exactly when it is meant to serve.
+  if (!free && camp.activations === 0) return NOT_ENOUGH_ACTIVATIONS;
   // What was set aside counts only towards the same square, from the same
   // square: a unit pushed, swapped or teleported elsewhere has lost it.
   const towards = paidTowards(camp, board, unit.id, action.to);
@@ -155,7 +201,7 @@ export function move(match: Match, action: Move): Played | Refusal {
   const lost = aside !== undefined && towards === 0;
   // A price can never come out at nothing: the rules or the ground may have
   // changed under a payment, and a step always costs at least one activation.
-  const owed = Math.max(needed - towards, 1);
+  const owed = free ? NOTHING_TO_PAY : Math.max(needed - towards, 1);
   const elsewhere: Event[] = lost ? [{ type: PAYMENT_LOST, side: action.by, id: unit.id }] : [];
   const others = camp.paying.filter((one) => one.id !== unit.id);
 
@@ -185,7 +231,7 @@ export function move(match: Match, action: Move): Played | Refusal {
 
   // The Escorts the player brings along — checked before anything is written, so
   // that a single one he may not bring refuses the whole step (3.3).
-  const brought = following(action, unit, match, walked, trading !== undefined);
+  const brought = following(action, unit, match, walked, trading !== undefined || free);
   if (typeof brought === 'string') return brought;
 
   const after = withSide({ ...match, board: brought.board }, action.by, {
@@ -197,6 +243,10 @@ export function move(match: Match, action: Move): Played | Refusal {
     // A step offered is a step spent: what the Herald gave is taken back here,
     // or the unit would walk for ever.
     mayWalkAgain: camp.mayWalkAgain.filter((id) => id !== unit.id && !brought.walked.includes(id)),
+    // And the Hunter's free second step is taken: there is no third (3.17).
+    walkedAgain: free ? [...camp.walkedAgain, unit.id] : camp.walkedAgain,
+    // A Warrior who has just charged strikes once without paying (3.17).
+    mayStrikeFree: charged ? [...camp.mayStrikeFree, unit.id] : camp.mayStrikeFree,
     paying: others,
     // The Jester pays the camp whose hero stayed put: the fact is dated here,
     // nothing is counted (3.2).
@@ -207,15 +257,12 @@ export function move(match: Match, action: Move): Played | Refusal {
       ? { type: MOVED, side: action.by, id: unit.id, from: action.from, to: action.to }
       : { type: SWAPPED, side: action.by, id: unit.id, with: trading.id, from: action.from, to: action.to };
 
-  return {
-    match: after,
-    events: [
-      ...elsewhere,
-      step,
-      ...brought.events,
-      { type: ACTIVATIONS_SPENT, side: action.by, count, left },
-    ],
-  };
+  // A step that costs nothing says nothing: the Hunter's retreat spends no
+  // activation, so there is none to report. Saying « spends 0 » would read as
+  // an activation gone.
+  const spent: Event[] = count === NOTHING_TO_PAY ? [] : [{ type: ACTIVATIONS_SPENT, side: action.by, count, left }];
+
+  return { match: after, events: [...elsewhere, step, ...brought.events, ...spent] };
 }
 
 /**
@@ -240,6 +287,7 @@ function following(
   mover: Unit,
   match: Match,
   walked: Board,
+  /** A trade of places — or the Hunter's free step, which carries nobody either. */
   traded: boolean,
 ): Escorted | Refusal {
   const brought = action.bring ?? [];
@@ -249,6 +297,14 @@ function following(
   // a trade of places — the Thief's own step, which goes through this very
   // action — nor a teleport, which is a card and never comes here at all
   // (`Docs/cartes-communes.md`, review 3.3, finding 2).
+  //
+  // **Nor the Hunter's free second step** — his trait is to break away alone.
+  // Measured before the rule: he moved **two** Escorts in one turn for a
+  // single activation, the first with his paid step and the second with his
+  // free one. A free step that moves another piece for nothing doubles the
+  // gift, where the trait says only *« il marche une seconde fois pour
+  // s'éloigner »*. The rule and how it was decided are in
+  // `implementation-artifacts/STORY-3.17-le-pas-des-heros.md`.
   if (mover.hero !== true || traded) return CANNOT_FOLLOW;
 
   const camp = match.sides[mover.side];
@@ -310,6 +366,50 @@ const LEAVES_BEHIND: Readonly<Record<Lasting, readonly Change[]>> = Object.freez
 
 /** One blow, one piece — what everybody but the Warrior touches. */
 const ONE_PIECE = 1;
+
+/**
+ * **The other pieces the same blow touches**, drawn from the enemies in reach
+ * (3.17) — and the draws left behind, so the match carries them on.
+ *
+ * Only a hero whose power touches more than one piece draws anything: for
+ * everybody else this is one square and no draw at all.
+ */
+function sweptWith(
+  target: Square,
+  unit: Unit,
+  reach: SquareSet,
+  match: Match,
+): { readonly others: readonly Square[]; readonly draws: Draws } {
+  const pieces = unit.hero === true ? powerOf(unit)?.pieces ?? ONE_PIECE : ONE_PIECE;
+  // **Only pieces this blow could actually strike.** The engine names these,
+  // not the player, so drawing one that the blow must refuse would throw away
+  // a click that was legal — and deterministically so, when there is just one
+  // other enemy in reach (review 3.17, blocking 2). A fortress beside a
+  // Warrior used to take his attack away altogether.
+  let left = match.board
+    .units()
+    .filter(
+      (one) =>
+        one.side !== unit.side &&
+        one.square !== target &&
+        reach.has(one.square) &&
+        match.board.terrainAt(one.square)?.protects !== true,
+    )
+    .map((one) => one.square);
+
+  let draws = match.draws;
+  const others: Square[] = [];
+  for (let more = pieces - ONE_PIECE; more > 0; more -= 1) {
+    // An empty list draws nothing and counts no draw (`pick`), which is how
+    // the loop ends when there is nobody else in reach — one guard, not two.
+    const drawn = pick(draws, left);
+    draws = drawn.draws;
+    if (drawn.chosen === undefined) break;
+    others.push(drawn.chosen);
+    left = left.filter((square) => square !== drawn.chosen);
+  }
+  return { others, draws };
+}
 /** The hand-over under way counts as the first one a blow holds for (settled 2026-09-26). */
 const ONE_HAND_OVER = 1;
 
@@ -334,10 +434,15 @@ const ONE_HAND_OVER = 1;
 export function attack(match: Match, action: Attack): Played | Refusal {
   const camp = match.sides[action.by];
   const board = boardInForce(match);
-  if (camp.activations === 0) return NOT_ENOUGH_ACTIVATIONS;
 
   const unit = own(board, action.from, action.by);
   if (unit === undefined) return NOT_YOUR_UNIT;
+  // **The charge brought this blow along** (3.17): the Warrior paid one
+  // activation for the step, and the strike comes with it. Asked before the
+  // counter, like the Hunter's retreat, or a turn already spent would refuse
+  // the very thing the trait is for.
+  const free = camp.mayStrikeFree.includes(unit.id);
+  if (!free && camp.activations === 0) return NOT_ENOUGH_ACTIVATIONS;
   if (camp.inert.includes(unit.id)) return UNIT_IS_INERT;
   if (frozen(match, unit.id)) return UNIT_CANNOT_ACT;
 
@@ -345,15 +450,24 @@ export function attack(match: Match, action: Attack): Played | Refusal {
   // reads his class, and a hero whose class has no power yet strikes nothing —
   // `controlOf` already hands back an empty set for him.
   const power = unit.hero === true ? powerOf(unit) : undefined;
-  const aimed = [action.target, ...(action.also ?? [])];
-  if (aimed.length > (power?.pieces ?? ONE_PIECE)) return TOO_MANY_TARGETS;
 
   // **From a fortress, nothing it touches** (3.9) — and `controlOf` already
   // takes the neighbours off, for everyone, so there is nothing to write here.
   const reach = controlOf(unit, board);
-  const count = 1;
+
+  // **The player clicks ONE square; the engine draws the rest** (3.17). The
+  // Warrior sweeps two pieces, and asking for a second click would mean a
+  // square lit with the blow not yet gone — a mode, which the one-click rule
+  // of `Docs/interface.md` forbids.
+  //
+  // Drawn from a seed, so a match replayed draws the same (`pick`). The enemy
+  // **hero** is in the draw like anybody: a Warrior standing beside him and a
+  // minion kills him one time in two, and that is what the Warrior is for
+  // (settled 2026-10-17).
+  const swept = sweptWith(action.target, unit, reach, match);
+  const aimed = [action.target, ...swept.others];
+  const count = free ? NOTHING_TO_PAY : 1;
   const left = camp.activations - count;
-  const spent: Event = { type: ACTIVATIONS_SPENT, side: action.by, count, left };
 
   // Written as we go, so that the same square named twice finds nobody the
   // second time and is refused — the pattern the Escorts already use.
@@ -411,11 +525,16 @@ export function attack(match: Match, action: Attack): Played | Refusal {
   // An accepted strike, killing or not, is an attack: the draw counter of
   // PRD 4.4 — full turns without one — starts again after this turn (2.7).
   const after = withSide(
-    { ...match, board: written, modifiers: [...match.modifiers, ...held], lastAttackTurn: match.turn },
+    { ...match, board: written, modifiers: [...match.modifiers, ...held], lastAttackTurn: match.turn, draws: swept.draws },
     action.by,
-    { ...camp, activations: left },
+    // The charge's blow is spent: one charge, one free strike, and no more.
+    { ...camp, activations: left, mayStrikeFree: camp.mayStrikeFree.filter((id) => id !== unit.id) },
   );
-  const all = [...events, spent];
+  // A blow that costs nothing says nothing, exactly like the Hunter's retreat.
+  const all: Event[] = [
+    ...events,
+    ...(count === NOTHING_TO_PAY ? [] : [{ type: ACTIVATIONS_SPENT, side: action.by, count, left } as Event]),
+  ];
 
   if (!heroFell) return { match: after, events: all };
 

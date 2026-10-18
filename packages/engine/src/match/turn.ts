@@ -141,6 +141,8 @@ export function finishTurnStart(match: Match, side: Side): Played {
     activations: match.rules.activationsPerTurn,
     movedThisTurn: [],
     mayWalkAgain: [],
+    walkedAgain: [],
+    mayStrikeFree: [],
     usedPowerThisTurn: [],
     inert: [],
     paying: kept,

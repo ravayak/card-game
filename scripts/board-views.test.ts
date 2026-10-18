@@ -784,12 +784,16 @@ describe('the play view', () => {
     expect(() => draw('play', ['lower', 'move:e1', FRESH])).toThrow(
       'move needs two squares after colons, as in move:c2:c3',
     );
+    // Two squares, and two only — the Warrior sweeps two pieces, but the
+    // player names one and the engine draws the other (3.17). So both a
+    // missing square and an extra one are refused, and each is asked for:
+    // the two go through different terms of the same condition.
     expect(() => draw('play', ['lower', 'attack:e1', FRESH])).toThrow(
-      'attack needs at least two squares after colons, as in attack:c2:c3',
+      'attack needs two squares after colons, as in attack:c2:c3',
     );
-    // A third square is the Warrior's sweep, and it is now passed on (3.13):
-    // what the command line refuses is a missing square, never an extra one.
-    expect(() => draw('play', ['lower', 'attack:e1:e2:e3', FRESH])).not.toThrow();
+    expect(() => draw('play', ['lower', 'attack:e1:e2:e3', FRESH])).toThrow(
+      'attack needs two squares after colons, as in attack:c2:c3',
+    );
     expect(() => draw('play', ['lower', 'move:e1:z9', FRESH])).toThrow(/not a square name/);
     // An Escort brought along is two squares and a dash — three is not a pair.
     expect(() => draw('play', ['lower', 'move:e1:e2:d2-d3-d4', FRESH])).toThrow(

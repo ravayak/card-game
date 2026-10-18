@@ -53,6 +53,36 @@ export function neighbors(square: Square): SquareSet {
   return NEIGHBORS[square] as SquareSet;
 }
 
+/**
+ * **The squares a hero reaches in `steps` of his own** — counted the way a hero
+ * walks, one square in any of the eight directions, so `within(d4, 2)` is the
+ * whole five-by-five block around `d4` and not a star of 2 (3.17).
+ *
+ * `within(square, 1)` is exactly `neighbors(square)`, and a test holds the two
+ * together rather than letting them drift apart.
+ *
+ * Nothing is **on the way**: this is pure geometry, and what may be stood on is
+ * the caller's question.
+ */
+export function within(square: Square, steps: number): SquareSet {
+  assertSquare(square);
+  if (steps < ONE_STEP) return SquareSet.empty();
+
+  const file = fileOf(square);
+  const rank = rankOf(square);
+  let set = SquareSet.empty();
+  for (let f = Math.max(0, file - steps); f <= Math.min(FILE_COUNT - 1, file + steps); f += 1) {
+    for (let r = Math.max(0, rank - steps); r <= Math.min(RANK_COUNT - 1, rank + steps); r += 1) {
+      const other = r * FILE_COUNT + f;
+      if (other !== square) set = set.with(other as Square);
+    }
+  }
+  return set;
+}
+
+/** The shortest step there is: one square. Below it, a piece reaches nothing. */
+const ONE_STEP = 1;
+
 /** The squares touching this one sideways only — four in the middle, two in a corner. */
 export function orthogonalNeighbors(square: Square): SquareSet {
   assertSquare(square);

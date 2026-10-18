@@ -3,12 +3,16 @@
  * `if (class === …)` in the engine (ADR-05, the variants of scalachess).
  *
  * A hook is a question the engine asks about the hero's step; a class answers
- * it. Two hooks today, because two traits touch the step (PRD 5.1): the Thief
- * swaps places with a friend next to him, the Warrior may end his move on a
- * square the enemy controls. The other traits will come as hooks too, with
- * what they touch — the Mage's own walls (a card), the Hunter's push and the
- * Warrior's immunity to it (a card), the Priest's consecrated square (a
- * death), the Druid's sprout (a summon).
+ * it, and **a trait is never activated**: it only changes what is allowed to
+ * that hero, which is the rule of `Docs/interface.md`.
+ *
+ * **Six hooks, for the four traits that touch the step** (story 3.17): the
+ * Thief swaps places with a friend beside him, the Warrior ends his move on a
+ * square the enemy holds **and his charge brings his blow**, the Mage steps
+ * two squares and no ground holds him, the Hunter walks a second time for
+ * nothing. The two left — the Priest's blessing and the Druid's free walk
+ * through woods — touch neither the step nor the blow, and wait for story
+ * 3.18.
  *
  * ⚠️ **It imports one TYPE and nothing else** — `Coverage`, which says what a
  * shape and a range are (3.13). A power is a reach, and a reach is a board
@@ -46,20 +50,74 @@ export const DRUID = 'druid';
 export const HERO_CLASSES = Object.freeze([WARRIOR, MAGE, HUNTER, THIEF, PRIEST, DRUID] as const);
 export type HeroClassId = (typeof HERO_CLASSES)[number];
 
+/** One square, which is how far every hero but one steps. */
+const ONE_SQUARE = 1;
+/** Two, for the Mage — measured against the mate: at three he would be unmatable (3.17). */
+const TWO_SQUARES = 2;
+
 export type Hooks = {
   /** The hero may end his move on a square the enemy controls — the Warrior's charge. He is still in check there. */
   readonly endsOnControlled: boolean;
+  /**
+   * That charge **buys the blow with it** (3.17): one activation for the step
+   * and the strike. Without it the Warrior charges, his turn ends, he is in
+   * check, and he dies — so the charge served only to kill him.
+   */
+  readonly chargeCarriesItsBlow: boolean;
   /** The hero may step onto a friend's square: the two swap places — the Thief. Never onto a controlled one. */
   readonly swapsWithFriend: boolean;
+  /**
+   * **How far his own step reaches** — one square for everybody, **two** for
+   * the Mage, who teleports instead of walking (3.17).
+   *
+   * It is counted the way a hero walks, so two squares is the whole
+   * five-by-five block and not a star of 2: 24 squares in the middle of the
+   * board, 14 on an edge, 8 in a corner. Those are the numbers the mate is
+   * read against, which is why three was refused — at three he would have 48
+   * ways out in the middle, and nobody could ever mate him.
+   *
+   * ⚠️ **Nothing is ever on the way**, whatever the number: a hero's step is
+   * read as pure geometry (`within`), so only the square he lands on counts —
+   * free, and not held, like for anybody. A wall of bodies does not hold the
+   * Mage, and he walks out of a ring of his own men (settled 2026-10-17).
+   *
+   * *(A `jumps` flag stood here for a day. It was read by nobody — the jump
+   * falls out of the geometry — so a class could have said `jumps: false` and
+   * jumped anyway. A word that no rule reads is a word that lies; review
+   * 3.17, major 4.)*
+   */
+  readonly stepsUpTo: number;
+  /**
+   * **The ground never holds him back.** A square that is dear to leave — mud,
+   * a marsh — keeps an ordinary piece there for several turns (PRD 3.1). It
+   * keeps the Mage for none: he does not leave, he dematerialises.
+   */
+  readonly groundNeverHolds: boolean;
+  /**
+   * **A second step in the turn, free**, and only if it takes him strictly
+   * further from **every** enemy — the Hunter. It is an ordinary step in every
+   * other way, so dear ground holds him exactly as it holds the others.
+   */
+  readonly walksAgainAway: boolean;
 };
 
 /** The hero of no class, and every class whose trait is not a hook yet. */
-export const NO_HOOKS: Hooks = Object.freeze({ endsOnControlled: false, swapsWithFriend: false });
+export const NO_HOOKS: Hooks = Object.freeze({
+  endsOnControlled: false,
+  chargeCarriesItsBlow: false,
+  swapsWithFriend: false,
+  stepsUpTo: ONE_SQUARE,
+  groundNeverHolds: false,
+  walksAgainAway: false,
+});
 
 export const HOOKS_OF: Readonly<Record<HeroClassId, Hooks>> = Object.freeze({
-  [WARRIOR]: { ...NO_HOOKS, endsOnControlled: true },
-  [MAGE]: NO_HOOKS,
-  [HUNTER]: NO_HOOKS,
+  // He charges, and the charge brings his blow along.
+  [WARRIOR]: { ...NO_HOOKS, endsOnControlled: true, chargeCarriesItsBlow: true },
+  // He teleports: two squares, over everything, and no ground holds him.
+  [MAGE]: { ...NO_HOOKS, stepsUpTo: TWO_SQUARES, groundNeverHolds: true },
+  // A second step, free, as long as it takes him away from every enemy.
+  [HUNTER]: { ...NO_HOOKS, walksAgainAway: true },
   [THIEF]: { ...NO_HOOKS, swapsWithFriend: true },
   [PRIEST]: NO_HOOKS,
   [DRUID]: NO_HOOKS,
@@ -141,7 +199,7 @@ export type Power =
  * ⚠️ **The Thief has none yet.** His reach is settled — his eight neighbours —
  * but what his blow *does* is to **poison**: the piece dies on his next turn,
  * and armour does not save it. A change that kills at its date does not exist
- * in the engine, so it waits for story 3.17. Until then a Thief hero holds
+ * in the engine, so it waits for story 3.18. Until then a Thief hero holds
  * nothing and cannot strike, and he is out of the MVP anyway.
  */
 export const POWER_OF: Readonly<Record<HeroClassId, Power | undefined>> = Object.freeze({

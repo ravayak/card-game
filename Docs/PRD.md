@@ -440,6 +440,14 @@ C'est la seule action du jeu qui ne dépend pas de savoir à qui est le trait. T
 
 **Conséquence à assumer.** Un héros à 8 directions est difficile à enfermer. C'est ce qui **oblige** les unités à longue portée à exister et à être fortes : une seule d'entre elles doit pouvoir fermer plusieurs cases d'un coup. Sans elles, les cases ne se ferment jamais. C'est le rôle de la tour et du fou aux échecs.
 
+> ### ⛔ ACTÉ le 2026-10-17 — un trait est PASSIF, et ça vient de l'écran
+>
+> **Un trait ne s'active jamais** : il change ce qui est permis à ce héros-là, et ça se voit sur le plateau. **Seul le pouvoir se joue**, en cliquant une case où se tient un ennemi.
+>
+> La raison n'est pas une préférence d'affichage, c'est une **contrainte de conception** : le joueur clique une case, et ce qui se passe dépend de la case — vide, il y va ; un ennemi, il frappe. Un trait qui demanderait de choisir entre deux choses sur la même case obligerait à un bouton, donc à un mode, et la règle tomberait.
+>
+> **Le test, en une phrase** : *si le joueur doit choisir entre deux choses sur la même case, ce n'est pas un trait.* C'est ce qui a retiré la conversion du Prêtre, et tout est dans [`Docs/interface.md`](./interface.md).
+
 ### 5.1 Différencier les héros — par la forme, jamais par la distance
 
 **ACTÉ — Tous les héros se déplacent d'1 case.** La distance de déplacement du héros est **le curseur le plus sensible du jeu**, parce que la condition de victoire est purement géométrique : un héros à 1 case a **8** cases de fuite à fermer, un héros à 2 cases en a **24**. Ce n'est pas une nuance de saveur, c'est un facteur 3 sur la difficulté du mat — avec le petit nombre d'unités que ce jeu met sur le plateau, un héros à 2 cases est en pratique **immatable**. Donner 2 cases à une classe, c'est recréer l'échappatoire inconditionnelle que l'invariant n°1 interdit.
@@ -452,8 +460,8 @@ On différencie donc par la **forme**, les **immunités** et les **conditions** 
 - **Voleur** — il **échange sa case avec une unité amie adjacente**. Ses propres troupes ne le mettent donc **jamais** en cage : seules les cases **contrôlées** l'enferment.
 - **Mage** — **il se téléporte jusqu'à 2 cases au lieu de marcher** *(ACTÉ le 2026-10-15 ; il traversait ses propres murs jusque-là, et ce trait est retiré)*. Rien de ce qui est entre les deux ne le concerne. ⚠️ **Deux conséquences sont ouvertes** : sa carte *Clignotement* fait la même chose pour 4 cristaux et doit changer, et **les cases de fuite d'un héros ne peuvent plus être ses huit voisines** — sinon le moteur le déclare mat alors qu'il peut partir.
 - **Chasseur** — **il marche deux fois pour s'enfuir.** Son héros, et lui seul, a droit à **un second pas dans le tour, gratuit — c'est-à-dire sans activation —, à condition qu'il l'éloigne de tout ennemi**. C'est l'exception, assumée, à la règle « une unité ne se déplace qu'une fois par tour » ci-dessus. *(Rétabli le 2026-09-22 : ce trait avait été retiré le 19 faute de second déplacement ; l'utilisateur le remet tel quel, pour voir ce qu'il donne en jouant.)* **À préciser avant de le coder** : « l'éloigne de tout ennemi » se lit *la case d'arrivée est strictement plus loin de **chaque** unité ennemie que celle qu'il quitte*. L'intention reste : il recule mieux que les autres sans jamais avancer plus vite.
-- **Prêtre** — déplacement ordinaire. Son trait **convertit** : une créature ennemie qu'il a **endormie** passe dans son camp *(ACTÉ le 2026-10-15)*. Son pouvoir et son trait s'enchaînent donc sur deux tours — il endort, puis il prend —, et l'adversaire a un tour entier pour sortir la pièce de portée. ⚠️ **Ça remplace l'ancien trait**, qui disait *« quand une de ses unités meurt, la case reste consacrée jusqu'à son prochain tour »* : ce n'était pas un trait mais une contrainte sur ses propres cartes, et il ne donnait rien.
-- **Druide** — déplacement ordinaire. Son trait ne le déplace pas non plus : **une fois par tour, il pose une créature adjacente à l'un de ses minions** au lieu de son camp. Il fait pousser un bloqueur là où il a déjà quelqu'un.
+- **Prêtre** — déplacement ordinaire. Son trait est une **aura de bénédiction** : ses minions voisins gagnent **+1 armure** et **+1 attaque** — leur coup retire **2 jetons d'armure** au lieu d'1 *(ACTÉ le 2026-10-17)*. ⚠️ **Ça remplace la conversion**, actée le 2026-10-15, qui **ne pouvait pas se jouer** : endormir et convertir se cliquaient tous les deux sur une unité ennemie, et rien à l'écran ne disait laquelle le joueur voulait *(voir [`interface.md`](./interface.md))*. La conversion devient une **carte**.
+- **Druide** — son trait est dans son pas : **une forêt ne le retient pas**, il en sort pour **zéro activation** là où tout le monde y met plusieurs tours *(ACTÉ le 2026-10-17)*. C'est son propre kit qui fait sa carte — il plante les bois, et il est le seul à y circuler. ⚠️ **Ça remplace** « une fois par tour, il pose une créature adjacente à l'un de ses minions ».
 
 Chacun se déplace différemment, aucun ne casse la géométrie du mat.
 

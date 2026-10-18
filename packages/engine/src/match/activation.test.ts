@@ -701,7 +701,7 @@ describe('the hero striking', () => {
 
   it('strikes NOTHING when his class gives him no power — the Thief, since 3.13', () => {
     // His reach is settled — his eight neighbours — but what his blow does is
-    // to poison, and a death at a date does not exist yet (story 3.17). So he
+    // to poison, and a death at a date does not exist yet (story 3.18). So he
     // holds nothing and strikes nothing, and the engine says so rather than
     // guessing.
     const position = 'e1:king@lower/move-1/hero:thief d2:orc@upper e8:queen@upper/move-1/hero';
@@ -813,13 +813,18 @@ describe('what is refused before anything is looked at', () => {
     expect(refusal(play(hero, move(LOWER, 'e1', 'e2')).events)).toBe('squareIsControlled');
   });
 
-  it('answers, for a strike: activations, then the unit, then the target, then reach, then who may be struck', () => {
+  /**
+   * ⚠️ **The order changed with story 3.17**, for the same reason as the move
+   * below: the Warrior's charge brings his blow along, so that blow costs
+   * nothing — and knowing whether a blow is free means knowing whose it is.
+   */
+  it('answers, for a strike: the unit, then activations, then the target, then reach, then who may be struck', () => {
     const board = 'a2:a@lower/move-1 b2:b@lower/move-1 c2:c@lower/move-1 d2:pike@lower/cross:1 d3:orc@upper';
     const dry = after(ready(board), move(LOWER, 'a2', 'a3'), move(LOWER, 'b2', 'b3'), move(LOWER, 'c2', 'c3')).match;
 
-    // nothing left AND no unit of mine there: the activations
-    expect(refusal(play(dry, attack(LOWER, 'h1', 'd3')).events)).toBe('notEnoughActivations');
-    // nothing left AND nothing to attack: the activations
+    // nothing left AND no unit of mine there: the unit
+    expect(refusal(play(dry, attack(LOWER, 'h1', 'd3')).events)).toBe('notYourUnit');
+    // my own unit, nothing left AND nothing to attack: the activations
     expect(refusal(play(dry, attack(LOWER, 'd2', 'd4')).events)).toBe('notEnoughActivations');
     // no unit of mine AND nothing to attack: the unit
     expect(refusal(play(ready(board), attack(LOWER, 'h1', 'h2')).events)).toBe('notYourUnit');
@@ -831,14 +836,26 @@ describe('what is refused before anything is looked at', () => {
     expect(refusal(play(ready('e7:pike@lower/cross:1'), attack(LOWER, 'e7', 'e8')).events)).toBe('heroIsNotATarget');
   });
 
-  it('answers in a fixed order: camp, activations, unit, already moved, then the square', () => {
+  /**
+   * ⚠️ **The order changed with story 3.17**: it used to be camp, activations,
+   * unit, …, and the activations now come **after** the unit is known.
+   *
+   * The reason is the Hunter: his second step costs nothing, so refusing him
+   * for an empty counter would take his trait away exactly when it is meant to
+   * serve — and knowing whether a step is free means knowing whose it is. The
+   * new order reads better besides: one cannot be short of activations on a
+   * square where one has no unit at all.
+   */
+  it('answers in a fixed order: camp, unit, activations, already moved, then the square', () => {
     const board = 'a2:a@lower/move-1 b2:b@lower/move-1 c2:c@lower/move-1';
     const dry = after(ready(board), move(LOWER, 'a2', 'a3'), move(LOWER, 'b2', 'b3'), move(LOWER, 'c2', 'c3')).match;
 
     // wrong camp AND nothing left: the camp
     expect(refusal(play(dry, move(UPPER, 'e8', 'e7')).events)).toBe('notYourTurn');
-    // nothing left AND an empty square: the activations
-    expect(refusal(play(dry, move(LOWER, 'h8', 'h7')).events)).toBe('notEnoughActivations');
+    // no unit of his there AND nothing left: the unit
+    expect(refusal(play(dry, move(LOWER, 'h8', 'h7')).events)).toBe('notYourUnit');
+    // his own unit, which has NOT moved, and nothing left: the activations
+    expect(refusal(play(dry, move(LOWER, 'e1', 'e2')).events)).toBe('notEnoughActivations');
     // already moved AND out of reach: already moved
     const once = play(ready(board), move(LOWER, 'a2', 'a3')).match;
     expect(refusal(play(once, move(LOWER, 'a3', 'a8')).events)).toBe('alreadyMoved');

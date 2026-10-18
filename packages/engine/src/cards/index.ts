@@ -59,6 +59,7 @@ export {
 export {
   type Aiming,
   AWAY_FROM_ENEMIES,
+  farther,
   HIDES_NOTHING,
   HAS_GROUND,
   PROTECTS_NOBODY,

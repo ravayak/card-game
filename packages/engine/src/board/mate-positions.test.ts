@@ -286,18 +286,24 @@ describe('the same position, with the one thing that changes it', () => {
 });
 
 /**
- * The criterion of Epic 2, from PRD 5.2: this position is a mate for every
- * hero — and not for the Thief, who has h6 left because he swaps places with
- * his own guard. Written class by class, in clear, so that wiring a hook onto
- * the wrong question shows: the Warrior's charge is NOT an escape, and adding
- * the friends' squares BEFORE taking the held ones away would open g5.
+ * The criterion of Epic 2, from PRD 5.2: this position is a mate for four of
+ * the six heroes — and **not** for the Thief, who has h6 left because he swaps
+ * places with his own guard, nor for the **Mage**, who has h7: he teleports
+ * two squares and jumps clean over that same guard (3.17).
+ *
+ * Written class by class, in clear, so that wiring a hook onto the wrong
+ * question shows: the Warrior's charge is NOT an escape, and adding the
+ * friends' squares BEFORE taking the held ones away would open g5.
+ *
+ * **Each of the two traits costs the attacker exactly one more unit**, and the
+ * two tests below measure it rather than assert it.
  */
 describe('the criterion of Epic 2 — PRD 5.2, class by class', () => {
   const guards = 'g5:guard1@upper h6:guard2@upper';
   const attackers = 'h1:archer@lower/ray:4:n f6:m1@lower/star:1 f3:m2@lower/star:1';
   const position = (crown: string, more = '') => `h5:hero@upper/${crown} ${guards} ${attackers} ${more}`.trim();
 
-  it.each([['hero'], ['hero:warrior'], ['hero:mage'], ['hero:hunter'], ['hero:priest'], ['hero:druid']])(
+  it.each([['hero'], ['hero:warrior'], ['hero:hunter'], ['hero:priest'], ['hero:druid']])(
     'is a mate for %s',
     (crown) => {
       const { board, hero } = read(position(crown), 'h5');
@@ -306,6 +312,17 @@ describe('the criterion of Epic 2 — PRD 5.2, class by class', () => {
       expect(escapesFrom(position(crown), 'h5')).toEqual([]);
     },
   );
+
+  it('is not a mate for the mage: he jumps over his own guard on h6 and lands on h7', () => {
+    const { board, hero } = read(position('hero:mage'), 'h5');
+
+    expect(isInCheck(hero, board)).toBe(true);
+    expect(escapesFrom(position('hero:mage'), 'h5')).toEqual(['h7']);
+  });
+
+  it('mates the mage too, for one more unit — a melee on g8 holds h7', () => {
+    expect(escapesFrom(position('hero:mage', 'g8:m3@lower/star:1'), 'h5')).toEqual([]);
+  });
 
   it('is not a mate for the thief: h6 is his guard, and nobody holds it — g5 is his guard too, but f6 holds it', () => {
     const { board, hero } = read(position('hero:thief'), 'h5');

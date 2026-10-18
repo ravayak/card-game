@@ -26,7 +26,7 @@ export {
   type Terrain,
   type Unit,
 } from './board';
-export { controlOfSide, escapesOf, isCornered, isInCheck } from './check';
+export { controlOfSide, escapesOf, isCornered, isInCheck, stepsOf } from './check';
 export { controlOf, effectiveCoverage, reachOf } from './control';
 export {
   CONE,
@@ -53,6 +53,7 @@ export {
   ray,
   rayFrom,
   step,
+  within,
   type Direction,
 } from './geometry';
 export { reachableFrom } from './movement';

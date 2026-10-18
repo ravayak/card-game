@@ -7,21 +7,43 @@ describe('the classes of hero', () => {
     expect([...HERO_CLASSES]).toEqual(['warrior', 'mage', 'hunter', 'thief', 'priest', 'druid']);
   });
 
-  it('answer the two hooks — two of them yes to one, the rest no to both', () => {
+  /**
+   * **The six hooks, written out for the six classes.** Each value is in
+   * clear here: reading `NO_HOOKS` to build the expectation would compare the
+   * table to itself and prove nothing.
+   */
+  it('answer the six hooks — each class says yes to what its trait is, no to the rest', () => {
+    const nobody = {
+      endsOnControlled: false,
+      chargeCarriesItsBlow: false,
+      swapsWithFriend: false,
+      stepsUpTo: 1,
+      groundNeverHolds: false,
+      walksAgainAway: false,
+    };
+
     expect(HOOKS_OF).toEqual({
-      warrior: { endsOnControlled: true, swapsWithFriend: false },
-      mage: { endsOnControlled: false, swapsWithFriend: false },
-      hunter: { endsOnControlled: false, swapsWithFriend: false },
-      thief: { endsOnControlled: false, swapsWithFriend: true },
-      priest: { endsOnControlled: false, swapsWithFriend: false },
-      druid: { endsOnControlled: false, swapsWithFriend: false },
+      // He charges, and the charge brings his blow along.
+      warrior: { ...nobody, endsOnControlled: true, chargeCarriesItsBlow: true },
+      // He teleports two squares, over everything, and no ground holds him.
+      mage: { ...nobody, stepsUpTo: 2, groundNeverHolds: true },
+      // A second step, free, away from every enemy.
+      hunter: { ...nobody, walksAgainAway: true },
+      thief: { ...nobody, swapsWithFriend: true },
+      priest: nobody,
+      druid: nobody,
     });
-    expect(NO_HOOKS).toEqual({ endsOnControlled: false, swapsWithFriend: false });
+    expect(NO_HOOKS).toEqual(nobody);
   });
 
   it('gives a hero his class’s hooks, and none to a hero without a class', () => {
-    expect(hooksOf({ heroClass: 'thief' })).toEqual({ endsOnControlled: false, swapsWithFriend: true });
-    expect(hooksOf({ heroClass: 'warrior' })).toEqual({ endsOnControlled: true, swapsWithFriend: false });
-    expect(hooksOf({})).toEqual({ endsOnControlled: false, swapsWithFriend: false });
+    expect(hooksOf({ heroClass: 'thief' }).swapsWithFriend).toBe(true);
+    expect(hooksOf({ heroClass: 'warrior' }).endsOnControlled).toBe(true);
+    expect(hooksOf({ heroClass: 'mage' }).stepsUpTo).toBe(2);
+    expect(hooksOf({ heroClass: 'hunter' }).walksAgainAway).toBe(true);
+
+    // A hero of no class walks one square and does nothing special.
+    expect(hooksOf({})).toEqual(NO_HOOKS);
+    expect(hooksOf({}).stepsUpTo).toBe(1);
   });
 });

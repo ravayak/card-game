@@ -380,7 +380,7 @@ describe('the names the engine hands out', () => {
     ]);
   });
 
-  it('refuses for exactly these thirty-one reasons', () => {
+  it('refuses for exactly these thirty reasons', () => {
     expect([...REFUSALS]).toEqual([
       'matchIsOver',
       'notYourTurn',
@@ -400,7 +400,6 @@ describe('the names the engine hands out', () => {
       'unitIsInert',
       'unitCannotAct',
       'unitCannotWalk',
-      'tooManyTargets',
       'cannotFollow',
       'cardNotInHand',
       'notEnoughCrystals',
