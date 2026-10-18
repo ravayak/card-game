@@ -4,7 +4,7 @@
 
 ## En une phrase
 
-Un héros frappe désormais **ce que sa classe lui donne**, et il **tient exactement ce qu'il frappe** — cinq pouvoirs sur six sont dans le moteur, le sixième (le poison du Voleur) attend la story 3.17.
+Un héros frappe désormais **ce que sa classe lui donne**, et il **tient exactement ce qu'il frappe** — cinq pouvoirs sur six sont dans le moteur, le sixième (le poison du Voleur) attend la story 3.18.
 
 ## Les fichiers livrés
 
@@ -132,8 +132,8 @@ J'avais lancé `npm test` **au milieu d'une modification** : le moteur portait d
 
 ## Ce qui n'a pas été fait
 
-- **Le pouvoir du Voleur.** Son poison tue **à une date**, et aucun changement ne sait faire ça. `POWER_OF.thief` vaut `undefined` **exprès**, et un héros Voleur ne tient rien et ne frappe rien — le moteur le dit plutôt que de lui inventer une portée. Story 3.17.
-- **Les six traits**, dont la charge du Guerrier qui doit emmener son coup. Coupés vers la [story 3.17](./STORY-3.17-les-six-traits-de-classe.md) le 2026-10-15.
+- **Le pouvoir du Voleur.** Son poison tue **à une date**, et aucun changement ne sait faire ça. `POWER_OF.thief` vaut `undefined` **exprès**, et un héros Voleur ne tient rien et ne frappe rien — le moteur le dit plutôt que de lui inventer une portée. Story 3.18.
+- **Les six traits**, dont la charge du Guerrier qui doit emmener son coup. Coupés vers la [story 3.17](./STORY-3.17-le-pas-des-heros.md) le 2026-10-15, elle-même coupée en deux le 2026-10-17 — le reste en [3.18](./STORY-3.18-le-poison-l-aura-et-la-foret.md).
 - **La carte *Racines* dans `packages/cards/`** *(écart 7)*.
 
 ---
@@ -189,7 +189,7 @@ J'avais lancé `npm test` **au milieu d'une modification** : le moteur portait d
 
 ## Ce qui reste dehors, et c'était déjà le cas
 
-- **Le pouvoir du Voleur** — son poison tue à une date, et rien ne sait faire ça. Story 3.17.
+- **Le pouvoir du Voleur** — son poison tue à une date, et rien ne sait faire ça. Story 3.18.
 - **Les six traits**, dont la charge du Guerrier qui doit emmener son coup. Story 3.17.
 - **La carte *Racines* dans `packages/cards/druid.json`.** Elle n'existe que comme donnée d'essai dans `modifier.test.ts`. ⚠️ **Et le relecteur a corrigé une affirmation du compte rendu** : le `turns: 2` de cette carte a été écrit **par cette story**, il ne vient donc pas d'une carte qui existait avant. La durée est maintenant tranchée par l'utilisateur, pas déduite d'une carte.
 

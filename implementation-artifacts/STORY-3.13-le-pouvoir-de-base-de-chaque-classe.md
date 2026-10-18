@@ -206,7 +206,7 @@ En reprenant les six classes le 2026-10-15, l'utilisateur a aussi **réécrit de
 | un changement qui **tue** à sa date | le Voleur **empoisonne** |
 | **changer le camp** d'une pièce | le Prêtre **convertit** |
 
-✅ **La coupe a été validée le 2026-10-15** : tout ça part dans la story **[3.17 — les six traits de classe](./STORY-3.17-les-six-traits-de-classe.md)**, et **celle-ci ne garde que les pouvoirs**.
+✅ **La coupe a été validée le 2026-10-15** : tout ça part dans la story **[3.17 — le pas des héros](./STORY-3.17-le-pas-des-heros.md)**, et **celle-ci ne garde que les pouvoirs**. *(La 3.17 s'appelait « les six traits de classe » ; elle a été coupée en deux le 2026-10-17, le reste allant en [3.18](./STORY-3.18-le-poison-l-aura-et-la-foret.md).)*
 
 **Pourquoi la coupe tient** : la 3.13 répare un défaut mesuré, et **elle ne touche ni le mat ni le camp d'une pièce**. La 3.17, elle, ouvre `escapesOf`, qui est le code le plus sensible du projet. Les mélanger aurait fait dépendre une réparation sûre d'un chantier qui ne l'est pas.
 
@@ -252,7 +252,7 @@ Et le mot **`snare` n'apparaît nulle part** pour le Druide ni pour le Prêtre :
 
 ## Ce qui n'est pas dedans
 
-- **Les six traits de classe** — story [3.17](./STORY-3.17-les-six-traits-de-classe.md), coupée d'ici le 2026-10-15. Y compris la **charge** du Guerrier, qui doit emmener son coup.
+- **Les six traits de classe** — stories [3.17](./STORY-3.17-le-pas-des-heros.md) et [3.18](./STORY-3.18-le-poison-l-aura-et-la-foret.md), coupées d'ici le 2026-10-15. Y compris la **charge** du Guerrier, qui doit emmener son coup.
 - **Le poison du Voleur.** Son pouvoir est tranché — il empoisonne une voisine, elle meurt au tour d'après, l'armure n'y peut rien — mais **la mort à retardement est une mécanique neuve**, donc elle part en 3.17 avec les autres. ⚠️ **Tant qu'elle n'est pas là, le Voleur n'a pas de pouvoir jouable**, et il est hors MVP de toute façon.
 - **Les sorts des classes** : ils se jouent avec des cristaux, le pouvoir de base avec une activation. Deux choses séparées.
 - **Le Guerrier et le Voleur en entier** : leurs kits sont hors MVP *([`warrior.md`](../Docs/classes/warrior.md), [`thief.md`](../Docs/classes/thief.md))*. Seul leur pouvoir de base entre ici, parce qu'un héros sans pouvoir ne peut pas jouer.

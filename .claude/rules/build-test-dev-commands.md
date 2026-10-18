@@ -41,4 +41,18 @@
 
   et lire `assertionResults` par fichier. **Les mesures d'un compte rendu se prennent en dernier**, après la dernière modification.
 - **Ne jamais laisser une suite de tests rouge** derrière soi.
+- ### ⚠️ Une règle neuve se teste avant d'être vérifiée à la main
+
+  > Posée le 2026-10-18, après la story 3.17. Deux passes de relecture y ont trouvé **six** lignes qu'on pouvait casser sans qu'aucun test ne s'en aperçoive. Les six étaient aux **six endroits où cette story posait une règle neuve**, et nulle part ailleurs.
+
+  **Avoir vu une règle marcher est exactement ce qui fait sauter son test.** On joue la règle neuve à la main, on la voit marcher, on le note dans le compte rendu — et cette certitude remplace la preuve. Les règles **anciennes**, elles, sont couvertes : personne ne les a jamais vérifiées à la main.
+
+  À la seconde passe de la 3.17, les deux seules lignes qui restaient cassables étaient **les deux seules** dont le tableau du développeur disait *« mesuré »* au lieu de *« un test »*. Sa propre conclusion disait déjà : **une mesure faite une fois n'est pas un test.**
+
+  Donc, pour chaque règle qu'une story pose :
+
+  - **Le test d'abord**, la vérification à la main ensuite — et pas l'inverse.
+  - **Casser la ligne qui la tient**, et relever *combien* de tests échouent. Zéro veut dire que la règle n'est tenue par rien, même à 100 % de couverture : une branche **exécutée** n'est pas une branche **éprouvée**.
+  - **Dire qui s'en aperçoit** — un test, ou le compilateur. Ce n'est pas la même preuve *(cf. [`parler-clair.md`](./parler-clair.md))*.
+  - Dans un compte rendu, **« mesuré » n'est jamais une réponse** à *« qu'est-ce qui tient cette règle ? »*. La réponse est le nom d'un test.
 - **Toute nouvelle commande ajoutée au `package.json` est documentée dans [`Docs/commandes.md`](../../Docs/commandes.md) dans le même commit.** Sans ça la liste rouille en trois semaines.

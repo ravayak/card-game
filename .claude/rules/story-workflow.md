@@ -101,6 +101,25 @@ Trois obligations en clôturant une review :
 
 Si un défaut est **écarté** plutôt que corrigé, l'écrire dans le rapport avec la raison. Un défaut ne disparaît jamais en silence.
 
+## Une décision de l'utilisateur s'écrit là où on peut la retrouver
+
+> Posée le 2026-10-18, après **quatre** stories de suite où une décision citée a coûté une passe de relecture : 3.9, 3.10, 3.13, 3.17.
+
+**Toute phrase attribuée à l'utilisateur s'écrit dans la story ou dans [`Docs/PRD.md`](../../Docs/PRD.md), avec sa date et ses mots à lui. Un commentaire de code ne compte pas.**
+
+Le relecteur lit les fichiers du dépôt ; il ne voit pas la conversation. Une décision qui ne vit que dans un commentaire de `match/activation.ts` est, pour lui, **indistinguable d'une décision inventée** — et il a raison de la traiter comme telle.
+
+**Une attribution invérifiable vaut une attribution fausse.** C'est le développeur de la 3.17 qui l'a formulé, et c'est la bonne formule : le défaut n'est pas de mentir, c'est de rendre la vérification impossible.
+
+Donc :
+
+- **La décision va dans la story**, sous un titre qui la nomme, avec la date et la citation entière — jamais coupée *(cf. [`parler-clair.md`](./parler-clair.md))*.
+- **Le code y renvoie**, il ne la porte pas : `// see STORY-3.17 §…`, et non `// settled 2026-10-17`.
+- **La règle qui en découle est écrite aussi**, pas seulement la décision. *« Le pas gratuit n'emmène personne »* est la règle ; *« tranché le 2026-10-17 »* n'en est que la date.
+- **Si l'utilisateur ne reconnaît pas une phrase, elle sort** — de partout, et les règles de jeu qui s'appuyaient dessus repassent à ⏳ **À CONFIRMER**. C'est ce qu'a coûté la story 3.10 : cinq citations retirées de six endroits.
+
+**Ce qu'on n'écrit jamais** : une réponse que l'utilisateur n'a pas donnée, même quand on est sûr de ce qu'il répondrait. Et **une correction évidente n'a pas besoin d'être une décision** : à la 3.17, un pas gratuit qui déplaçait en plus une Escorte gratuitement était un **défaut**, réparable sans rien demander à personne.
+
 ## Relire une story
 
 ```
