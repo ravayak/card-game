@@ -77,6 +77,8 @@ export function newMatch(
     rules,
     cards,
     modifiers: [],
+    blessingSpent: [],
+    watching: [],
     draws,
   };
 

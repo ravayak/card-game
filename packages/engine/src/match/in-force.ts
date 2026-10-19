@@ -21,6 +21,7 @@ import {
 import { HAND_OVERS_IN_A_TURN, type Match, NEVER_MOVED, handOversTaken } from './match';
 import { CANNOT_ACT, CANNOT_WALK, CONTROLS_NOTHING, FREED, RANGE } from '../cards';
 import { type Modifier, carries, modifiersOn } from './modifier';
+import { hooksOf } from '../classes';
 
 /**
  * A unit's speed as it counts: what its card prints, plus what friendly
@@ -106,7 +107,7 @@ export function boardInForce(match: Match): Board {
 
   for (const unit of match.board.units()) {
     const walked = match.sides[unit.side].movedThisTurn.includes(unit.id);
-    const changed = inForce(unit, match.board, match.modifiers, walked);
+    const changed = inForce(match, unit, match.board, match.modifiers, walked);
     if (changed !== unit) board = board.withoutUnit(unit.square).withUnit(changed);
   }
 
@@ -148,7 +149,7 @@ function conquered(board: Board): Board {
 }
 
 /** One unit, folded: the aura first, then what modifiers change. */
-function inForce(unit: Unit, board: Board, modifiers: readonly Modifier[], walked: boolean): Unit {
+function inForce(match: Match, unit: Unit, board: Board, modifiers: readonly Modifier[], walked: boolean): Unit {
   const speed = effectiveSpeed(unit, board);
   const mine = modifiersOn(modifiers, unit.id);
 
@@ -166,9 +167,16 @@ function inForce(unit: Unit, board: Board, modifiers: readonly Modifier[], walke
   const coverage =
     hushed || printed === undefined ? undefined : { ...printed, range: Math.max(0, printed.range + reach) };
 
+  // **The Priest's blessing is an aura, so it is folded here like the rest**
+  // (3.18) — the file says this is the one place anything is folded, and the
+  // glossary says a board in force is printed, then ground, then auras, then
+  // modifiers. A blow reads the armour off this board.
+  const armor = effectiveArmor(match, unit, board);
+
   // Nothing in force on this unit: hand back the very unit that was handed in,
   // so a board with nothing in force is the printed board itself (`toBe`).
-  const untouched = !hushed && reach === 0 && speed === (unit.speed ?? MOTIONLESS);
+  const untouched =
+    !hushed && reach === 0 && speed === (unit.speed ?? MOTIONLESS) && armor === (unit.armor ?? NO_ARMOR);
   if (untouched) return unit;
 
   const folded: Unit = {
@@ -178,14 +186,73 @@ function inForce(unit: Unit, board: Board, modifiers: readonly Modifier[], walke
     inForce: true,
     ...(coverage === undefined ? {} : { coverage }),
     ...(speed === MOTIONLESS ? {} : { speed }),
+    ...(armor === NO_ARMOR ? {} : { armor }),
   };
   // A unit that holds nothing any more must lose its coverage, not carry an
   // empty one: the board reads `coverage === undefined` as "reaches nothing".
   if (hushed) delete (folded as { coverage?: unknown }).coverage;
   if (speed === MOTIONLESS) delete (folded as { speed?: unknown }).speed;
+  // None is the absence of armour, never a written zero.
+  if (armor === NO_ARMOR) delete (folded as { armor?: unknown }).armor;
 
   return folded;
 }
+
+/**
+ * **Whether a Priest of its own camp stands beside this minion** (3.18).
+ *
+ * Read again every time and written on nobody, exactly like `effectiveSpeed`:
+ * the Priest walks away and the blessing is gone, he dies and it is gone, and
+ * nothing had to be added or removed anywhere.
+ *
+ * **A hero is never blessed**, and no guard says so: a camp has one hero, so
+ * the only piece of his own side that could bless him is himself — and a
+ * square is never among its own neighbours. See the body.
+ */
+export function blessed(unit: Unit, board: Board): boolean {
+  // No guard on heroes here, and none is needed: a camp has one hero, so the
+  // only piece of his own side that could bless him is himself — and a square
+  // is never among its own neighbours. One stood here for a day and no test
+  // could reach it (review 3.18).
+  return board
+    .units()
+    .some((other) => other.side === unit.side && hooksOf(other).blesses && neighbors(unit.square).has(other.square));
+}
+
+/**
+ * **How many armour tokens this piece really carries** — what its card prints,
+ * plus the Priest's blessing if it stands beside him and has not spent it yet
+ * (3.18).
+ *
+ * ⚠️ **The blessing is spent for good**, which is why the match is asked: a
+ * token that came back would make the minion unkillable by blows, and *« on ne
+ * peut pas rendre un minion immortel »*.
+ */
+export function effectiveArmor(match: Match, unit: Unit, board: Board): number {
+  // **Already folded: the answer is on it.** Handed a piece taken off the
+  // board in force, adding the blessing a second time would answer two where
+  // it carries one. It is the same trap as the hero's reach — the blocking
+  // defect of the review of 3.13 — coming back by another door, and
+  // `Unit.inForce` is the word that exists for exactly this.
+  if (unit.inForce === true) return unit.armor ?? NO_ARMOR;
+
+  const printed = unit.armor ?? NO_ARMOR;
+  const spent = match.blessingSpent.includes(unit.id);
+  return printed + (!spent && blessed(unit, board) ? ONE_TOKEN : NO_ARMOR);
+}
+
+/**
+ * **How many armour tokens one blow of this piece takes** — one, and **two**
+ * beside a Priest of its own camp (3.18). That half of the blessing is a plain
+ * aura: nothing is written, and it is gone the moment either of them moves.
+ */
+export function blowTakes(unit: Unit, board: Board): number {
+  return ONE_TOKEN + (blessed(unit, board) ? ONE_TOKEN : NO_ARMOR);
+}
+
+/** No token at all, and one token: the two numbers the blessing is made of. */
+const NO_ARMOR = 0;
+const ONE_TOKEN = 1;
 
 /** Whether that unit may act at all this turn — Frost Chains says no. */
 export function frozen(match: Match, id: string): boolean {

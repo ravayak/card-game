@@ -408,15 +408,23 @@ Au centre du plateau, ces deux mêmes unités n'auraient fermé que 5 cases de f
 
 ### 4.6 Ce qui termine une partie
 
-Cinq choses — la mort du héros ayant deux causes —, dont une seule sans vainqueur.
+Cinq choses — la mort du héros ayant **trois** causes —, et **deux** d'entre elles peuvent finir sans vainqueur.
 
 | Ce qui arrive | Quand | Qui gagne |
 |---|---|---|
 | **Mat** | à la fin du tour de l'attaquant : le héros adverse est en échec et n'a aucune case de fuite | l'attaquant |
-| **Le héros meurt** | à la fin de son **propre** tour, s'il est encore en échec — **d'où que vienne l'échec** *(ACTÉ le 2026-09-20 : subi, ou provoqué en chargeant ou en écartant son propre bloqueur)* — ou **frappé par le héros adverse** qui l'atteint avec son pouvoir *(§5 ; « qui se tient à côté de lui » jusqu'au 2026-10-15, où chaque classe a reçu sa portée)* | l'autre camp |
+| **Le héros meurt** | à la fin de son **propre** tour, s'il est encore en échec — **d'où que vienne l'échec** *(ACTÉ le 2026-09-20 : subi, ou provoqué en chargeant ou en écartant son propre bloqueur)* · **frappé par le héros adverse** qui l'atteint avec son pouvoir *(§5 ; « qui se tient à côté de lui » jusqu'au 2026-10-15, où chaque classe a reçu sa portée)* · ou **empoisonné**, à la date où le poison s'épuise *(§5, le 2026-10-18)* | l'autre camp — **ou personne**, voir juste en dessous |
 | **Abandon** | quand le joueur le décide | l'autre camp |
 | **La pendule à zéro** *(le 2026-09-21)* | quand l'horloge le dit — le moteur ne compte pas le temps | l'autre camp |
 | **La nulle par inaction** *(le 2026-09-21)* | à la fin du 50ᵉ tour plein sans qu'aucune unité n'en ait attaqué une autre (§4.4) | personne |
+
+**ACTÉ le 2026-10-19 — si les deux héros meurent au même instant, personne ne gagne.** **La partie est nulle**, et ce n'est pas une sixième façon de finir : c'est la mort du héros, sans vainqueur.
+
+> **Dans les mots de l'utilisateur** *(2026-10-19)* : « **de toute façon dans tous les cas** », et sa raison : « **on sait jamais si on inclut des cartes poisons qu'on peut balancer sur des héros** ».
+
+**La règle ne dépend d'aucun chemin.** Peu importe par quoi les deux héros meurent ensemble, et peu importe que ce soit rare aujourd'hui : le jour où une carte le rendra courant, la règle sera déjà la bonne.
+
+*(Deux corrections de cette ligne. Le moteur désignait un gagnant **tiré de l'ordre des pièces sur le plateau** — un camp gagnait avec son propre héros mort —, défaut trouvé à la relecture de la story 3.18 et réparé le 2026-10-18 **par celui qui code, seul**. Le 19, l'utilisateur a tranché la règle elle-même, et sa portée est plus large que ce qui avait été écrit la veille : celle du 18 l'adossait au poison, la sienne vaut dans tous les cas.)*
 
 **ACTÉ le 2026-09-12 — un joueur peut abandonner.** C'est une décision, pas un coup : elle ne coûte ni activation ni cristal, elle ne se joue pas sur le plateau, et **elle ne demande pas d'être à son tour**. On abandonne quand on a compris qu'on a perdu, y compris pendant que l'adversaire réfléchit.
 

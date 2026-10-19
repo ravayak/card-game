@@ -12,7 +12,7 @@
 |---|---|
 | **Ce qu'il coûte** | **rien**, et il n'y a **rien à activer** : le sol sous ses pieds ne le retient pas, c'est tout |
 | **Où** | sur les cases de **forêt** — le terrain que ses propres cartes font pousser |
-| **Codé ?** | **non** — mais le moteur sait depuis la story 3.16 **nommer** un terrain, et c'est tout ce qui manquait : sans le nom, aucune règle ne peut dire « une forêt » |
+| **Codé ?** | **oui**, story 3.18 — le crochet dit *« ce héros sort gratuitement d'un terrain qui s'appelle `wood` »*, et le mot vit dans la table des classes, jamais dans une règle. ⚠️ **Un bois sans nom le retient comme tout le monde** : tous ceux écrits avant la story 3.16 sont anonymes |
 
 > **Rappel de la règle qu'il contourne** *(PRD §3.1, actée le 2026-09-26)* : certaines cases sont **dures à quitter**, et plus elles le sont, plus la pièce y reste longtemps. Mesuré sur une case difficile à 3, avec une activation par tour :
 >
@@ -68,12 +68,18 @@ Il fait pousser du **bois**, et le bois tient : il arrête les projectiles, il *
 | **Racines** `roots` | 1 blanc | Une unité **ennemie** ne peut plus avancer jusqu'à ton prochain tour. **Elle frappe toujours, et elle tient toujours ses cases** : on la cloue au sol, on ne l'endort pas |
 | **Bois dur** `hardwood` | 1 blanc | Une case vide voisine d'un de tes minions devient un **bois**. Les flèches ne le traversent pas, **les unités si** — on y marche comme sur une case normale —, et **il reste là** : seule une carte qui détruit du terrain l'enlève |
 | **Écorce** `bark` | 2 blanc | Chacune de tes unités sur une case que tu choisis **et sur ses voisines** gagne un jeton d'**armure** — **le héros compris**, s'il est dans le carré |
-| **Cycle** `cycle` | 3 blanc | Quand une de tes unités meurt, **une créature pousse sur sa case** au début de ton prochain tour — une petite, qui occupe la case et ne tire pas |
+| **Cycle** `cycle` | 3 blanc | **Pendant deux de tes tours** : quand une de tes unités meurt, **une créature pousse sur sa case** au début de ton tour suivant — une petite, qui occupe la case et ne tire pas |
 | **Futaie** `grove` | 4 blanc | **Toutes** les cases vides voisines d'un de tes minions deviennent des bois — le même bois que *Bois dur*, huit d'un coup |
 | **Gardien du bosquet** `grove-warden` | 4 blanc | **Une créature** : 1 d'armure, elle tient ses quatre voisines — et **une fois par tour, gratuitement, elle fait pousser un bois** sur une case vide voisine |
 | **Animation** `awaken` | 6 blanc | Choisis une case : **chaque bois sur cette case et sur ses voisines se lève**. Chacun devient une créature à toi, **inerte**, 1 d'armure, qui tient ses quatre voisines — et sa case **n'est plus un bois** |
 
 > **Ce que fait un bois, exactement** *(mesuré dans le moteur le 2026-10-03)*. Il fait **deux** choses, et la seconde est la plus forte : le rayon ne passe pas derrière, **et celui qui se tient dedans n'est pas atteignable de loin** — le rayon s'arrête *avant* la case. Seule une unité **voisine** l'atteint. C'est la différence avec un corps : un corps arrête aussi le rayon, mais **sa case est atteinte**, parce qu'on tire *sur* l'obstacle.
+
+> ✅ **Cycle veille deux de tes tours** *(tranché le 2026-10-19, avec la relecture de la story 3.15)*. Ce document ne lui donnait **aucune durée**, alors que ses deux voisines du même trio en ont une — et c'est ce document qui était incomplet, pas la donnée.
+>
+> *« Cycle veille deux de tes tours, et reste à 3 cristaux blancs. »* Le raisonnement : *Nécrose* vaut **2** pour **un** de tes tours ; un cristal de plus achète un tour de plus. *Vieille souche*, à **4**, troque la date contre la vie d'une pièce. L'échelle des trois reste lisible.
+>
+> **Sans date, la carte se nourrissait d'elle-même.** La créature qu'elle pose est une de tes unités : sa mort relance la carte, qui en repose une au tour suivant. Jouée telle quelle, elle a produit **une créature par tour pendant douze tours** pour trois cristaux payés une fois, et la seule réponse d'en face était de ne plus tuer ce qu'elle posait.
 
 > **Le kit est un seul plan, pas sept cartes** *(ACTÉ le 2026-10-03)*. *Bois dur* plante un bois, le *Gardien* en pousse un par tour gratuitement, *Futaie* en plante huit d'un coup pour 4 — et l'**Animation** les lève tous et les fait marcher. C'est le combo du blanc du Druide, et il se voit venir pendant des tours : les bois sont sur le plateau, visibles, avant que la carte qui les anime ne sorte.
 >
@@ -121,6 +127,10 @@ Ce qui meurt nourrit ce qui pousse.
 | **Terreau** `humus` | 3 noir | Tue une de tes unités : la prochaine créature que tu poses ce tour est **gratuite** |
 | **Ronces** `brambles` | 3 noir | Jusqu'à ton prochain tour, **toutes les cases voisines d'une de tes unités sont contrôlées** |
 | **Vieille souche** `old-stump` | 4 noir | Choisis une de tes créatures. **Chaque fois qu'une unité meurt** — **des deux camps** — un **spore** pousse sur une case vide voisine d'elle. **Tant que la créature vit** |
+
+> ✅ **Nécrose, Vieille souche et Cycle sont écrites en données** *(le 2026-10-19, [story 3.15](../../implementation-artifacts/STORY-3.15-les-trois-cartes-du-druide.md))*. Les trois sont dans `packages/cards/druid.json`, elles se jouent pour de vrai, et chacune a son test. Il leur manquait une seule chose : **une réaction que rien sur le plateau ne porte**. Elle vit maintenant sur la partie.
+>
+> ⚠️ **Une chose que ce document ne disait pas, et qu'il a fallu trancher pour écrire la carte.** La créature de *Cycle* : le texte dit *« une petite, qui occupe la case et ne tire pas »*, elle est donc écrite comme une créature de mêlée — elle tient ses quatre voisines et marche d'une case. Ce n'est **pas** un spore, qui est un corps immobile et que ce document nomme autrement. Les deux chiffres se changent en données, sans toucher au moteur.
 
 > **Un spore** *(nouveau mot, le 2026-10-03)* : un **corps qui ne peut pas bouger**. Il occupe sa case, il arrête les rayons, il ferme le passage, et il ne marchera jamais. Deux cartes en posent — *Nécrose* et *Vieille souche*.
 >

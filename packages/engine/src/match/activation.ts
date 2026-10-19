@@ -42,8 +42,8 @@ import {
   SquareSet,
   stepsOf,
 } from '../board';
-import { KILLS, type Lasting, ROOTS, SLEEPS, hooksOf, powerOf } from '../classes';
-import { CANNOT_ACT, CANNOT_WALK, CONTROLS_NOTHING, type Change, farther } from '../cards';
+import { KILLS, type Lasting, POISONS, ROOTS, SLEEPS, groundHolds, hooksOf, powerOf } from '../classes';
+import { CANNOT_ACT, CANNOT_WALK, CONTROLS_NOTHING, type Change, DIES, farther } from '../cards';
 import { type ATTACK, type Action, type FACE, type MOVE } from './action';
 import {
   ACTIVATIONS_SPENT,
@@ -74,7 +74,7 @@ import {
   SWAPPED,
   UNKNOWN_FACING,
 } from './event';
-import { boardInForce, frozen, rooted } from './in-force';
+import { blowTakes, boardInForce, effectiveArmor, frozen, rooted } from './in-force';
 import { type Draws, pick } from './random';
 import { type Modifier } from './modifier';
 import { HERO_DIED, type Match, handOversTaken, paidTowards, walkedAlready } from './match';
@@ -173,9 +173,14 @@ export function move(match: Match, action: Move): Played | Refusal {
   // 2026-09-26): within its speed that is one activation, and a dear square
   // holds the unit for as many as it takes — over several turns if need be.
   //
-  // **The ground never holds the Mage** (3.17): he does not leave his square,
-  // he dematerialises, so a marsh has nothing to hold on to.
-  const leaving = hooks.groundNeverHolds ? BARE_MOVE_COST : board.moveCost(action.from);
+  // **The ground does not hold everybody** (3.17, 3.18): the Mage does not
+  // leave his square, he dematerialises, so nothing has a hold on him; and no
+  // wood holds the Druid, who plants them. One question, asked in `classes/`,
+  // and `canLeave` asks the very same — or a hero would be declared mate on a
+  // square he can leave in one turn.
+  const leaving = groundHolds(unit, board.terrainAt(action.from)?.name)
+    ? board.moveCost(action.from)
+    : BARE_MOVE_COST;
   const needed = activationsFor(leaving, speed);
 
   /**
@@ -362,10 +367,15 @@ type Escorted = {
 const LEAVES_BEHIND: Readonly<Record<Lasting, readonly Change[]>> = Object.freeze({
   [SLEEPS]: [{ does: CANNOT_ACT }, { does: CONTROLS_NOTHING }],
   [ROOTS]: [{ does: CANNOT_WALK }],
+  // The poison: it does nothing at all while it holds, and kills at its date.
+  // Armour is no help — only a blow reads the tokens, and this is a death.
+  [POISONS]: [{ does: DIES }],
 });
 
 /** One blow, one piece — what everybody but the Warrior touches. */
 const ONE_PIECE = 1;
+/** No token at all: what a piece with no armour carries, and what kills it. */
+const NO_ARMOR = 0;
 
 /**
  * **The other pieces the same blow touches**, drawn from the enemies in reach
@@ -473,15 +483,20 @@ export function attack(match: Match, action: Attack): Played | Refusal {
   // second time and is refused — the pattern the Escorts already use.
   let written = match.board;
   const held: Modifier[] = [];
+  const blessingSpent: string[] = [];
   const events: Event[] = [];
   let heroFell = false;
 
   for (const square of aimed) {
-    // Taken from the PRINTED board, not the one in force: what a blow needs of
-    // it — its camp, whether it is the hero, its armour — no change ever
-    // touches, and what does get folded (reach, speed) is the attacker's
-    // business, not its own. Writing the folded unit back down would turn a
-    // range held for one turn into a range printed for good (3.2).
+    // Taken from the PRINTED board, not the one in force: what a blow writes
+    // back has to be what the card printed, or a range held for one turn
+    // would become a range printed for good (3.2).
+    //
+    // ⚠️ **Its armour is read on the folded board** since story 3.18, because
+    // the Priest's blessing adds a token to his neighbours. The sentence that
+    // stood here until then — *« what a blow needs of it, no change ever
+    // touches »*, written the 2026-09-27 — is no longer true of armour. What
+    // it is still true of: its camp, and whether it is the hero.
     const target = written.unitAt(square);
     if (target === undefined || target.side === unit.side) return NOTHING_TO_ATTACK;
     if (!reach.has(square)) return OUT_OF_REACH;
@@ -505,13 +520,27 @@ export function attack(match: Match, action: Attack): Played | Refusal {
       continue;
     }
 
-    if (target.armor !== undefined) {
-      // A blow taken, not damage dealt: one token comes off (PRD 6.1). At zero
-      // the word is not written any more — none is the absence of armour.
+    // **How much armour it really carries, and how much this blow takes.** Both
+    // read the Priest's blessing (3.18): one more token on his neighbours, and
+    // one more taken by theirs.
+    const carried = effectiveArmor(match, target, board);
+    const takes = blowTakes(unit, board);
+
+    // **More tokens than it carries is a death** (3.18): a blessed blow takes
+    // two, so a piece holding one falls. One for one leaves it standing at
+    // zero, which is the rule a blow has always had (PRD 6.1).
+    const remaining = carried - takes;
+
+    if (remaining >= NO_ARMOR && carried > NO_ARMOR) {
+      // A blow taken, not damage dealt: the tokens come off. At zero the word
+      // is not written any more — none is the absence of armour.
       const { armor, ...bare } = target;
-      const remaining = armor - 1;
-      const survivor: Unit = remaining === 0 ? bare : { ...bare, armor: remaining };
+      const survivor: Unit = remaining === NO_ARMOR ? bare : { ...bare, armor: remaining };
       written = written.withoutUnit(target.square).withUnit(survivor);
+      // **The blessing is spent, and it does not come back.** Whatever the
+      // blow took, a blessed piece that was struck has used it: letting it
+      // return would make it unkillable while the Priest stands there.
+      if (carried > (target.armor ?? NO_ARMOR)) blessingSpent.push(target.id);
       events.push({ type: ARMOR_LOST, ...struck, left: remaining });
       continue;
     }
@@ -525,7 +554,14 @@ export function attack(match: Match, action: Attack): Played | Refusal {
   // An accepted strike, killing or not, is an attack: the draw counter of
   // PRD 4.4 — full turns without one — starts again after this turn (2.7).
   const after = withSide(
-    { ...match, board: written, modifiers: [...match.modifiers, ...held], lastAttackTurn: match.turn, draws: swept.draws },
+    {
+      ...match,
+      board: written,
+      modifiers: [...match.modifiers, ...held],
+      blessingSpent: [...match.blessingSpent, ...blessingSpent],
+      lastAttackTurn: match.turn,
+      draws: swept.draws,
+    },
     action.by,
     // The charge's blow is spent: one charge, one free strike, and no more.
     { ...camp, activations: left, mayStrikeFree: camp.mayStrikeFree.filter((id) => id !== unit.id) },

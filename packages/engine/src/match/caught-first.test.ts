@@ -246,6 +246,11 @@ describe.each(REACHABLE)('$where', ({ card, is, says, reach }) => {
  * again: to see that coming, the validator would have to follow the effects in
  * order, carrying what each one changed. Nothing does, and it is written here
  * rather than left to be found.
+ *
+ * ⚠️ **Three doors open on this one sentence, not two.** `face` and `armor`
+ * read the piece a choice names; **`watch { on }` joined them at 3.15**, and
+ * the review of that story found it undeclared. The test below plays that
+ * third door, so adding a fourth without saying so is at least visible.
  */
 const NOT_CAUGHT: readonly string[] = [
   'nothing stands on',
@@ -366,6 +371,40 @@ const flattened = (file: string): string =>
     .replace(/\n\s*\*\s?/g, ' ')
     .replace(/\s+/g, ' ')
     .toLowerCase();
+
+/**
+ * **The third door on `nothing stands on`** (3.15, review minor 11). A card
+ * that lays a reaction on a piece an earlier effect of the same spell has
+ * killed: the validator says nothing, and the match stops.
+ */
+describe('a card that hangs a reaction on a piece it has just killed', () => {
+  const SUICIDE: Card = {
+    id: 'graft-on-a-corpse',
+    cost: { [GENERIC]: 1 },
+    spell: {
+      choices: [{ what: 'unit', whose: 'enemy', role: 'minion', range: 4 }],
+      effects: [
+        { does: 'kill', what: 0 },
+        {
+          does: 'watch',
+          on: 0,
+          trigger: {
+            when: 'killed',
+            does: {
+              choices: [{ what: 'square', from: 'event', range: 0 }],
+              effects: [{ does: 'ground', where: 0, ground: { blocksSight: true } }],
+            },
+          },
+        },
+      ],
+    },
+  };
+
+  it('breaks the match, and the validator does not see it coming', () => {
+    expect(problemsWith([SUICIDE], CARD_RULES)).toEqual([]);
+    expect(playing('f4')(SUICIDE)).toThrow('nothing stands on');
+  });
+});
 
 describe('the count of what a card can reach', () => {
   it('says the same thing in every file that says it, and the lists agree', () => {

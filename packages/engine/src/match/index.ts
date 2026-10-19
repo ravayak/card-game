@@ -35,6 +35,8 @@ export {
   FOLLOWED,
   HELD,
   MODIFIER_EXPIRED,
+  WATCH_LAID,
+  WATCH_OVER,
   PAID_TOWARDS,
   PAYMENT_LOST,
   AWAITING_CONSECRATION,
@@ -106,15 +108,16 @@ export {
   type Reason,
   type SideStart,
   type SideState,
+  type Watch,
 } from './match';
 export { type Modifier, type On, carries, modifiersOn } from './modifier';
 export { type Draws, NOTHING_DRAWN, UNSEEDED, drawsFrom, pick } from './random';
-export { ONE_A_TURN, boardInForce, crystalsGained, effectiveSpeed, frozen, rooted } from './in-force';
+export { ONE_A_TURN, blessed, blowTakes, boardInForce, crystalsGained, effectiveArmor, effectiveSpeed, frozen, rooted } from './in-force';
 export { play } from './play';
 export { crystalsFor } from './spell';
 export { type Color, type Rules, assertRules } from './rules';
 export { renderEvents, renderMatch, renderOutcome } from './text';
 export { type Deployment, type PlacedCard, setup } from './setup';
 export { type Played, newMatch } from './turn';
-export { modifiersLetGo } from './end-of-turn';
+export { modifiersLetGo, watchesLetGo } from './end-of-turn';
 export { withRules } from './with-rules';

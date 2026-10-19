@@ -329,7 +329,7 @@ describe('the names the engine hands out', () => {
     ]);
   });
 
-  it('can say exactly these forty-six things', () => {
+  it('can say exactly these forty-eight things', () => {
     expect([...EVENTS]).toEqual([
       'turnEnded',
       'turnBegan',
@@ -376,6 +376,8 @@ describe('the names the engine hands out', () => {
       'paidTowards',
       'paymentLost',
       'held',
+      'watchLaid',
+      'watchOver',
       'modifierExpired',
     ]);
   });

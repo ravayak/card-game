@@ -699,15 +699,13 @@ describe('the hero striking', () => {
     expect(refusal(play(fighting('e3:orc@upper'), attack(LOWER, 'e1', 'e3')).events)).toBe('outOfReach');
   });
 
-  it('strikes NOTHING when his class gives him no power — the Thief, since 3.13', () => {
-    // His reach is settled — his eight neighbours — but what his blow does is
-    // to poison, and a death at a date does not exist yet (story 3.18). So he
-    // holds nothing and strikes nothing, and the engine says so rather than
-    // guessing.
+  it('the Thief poisons instead of killing: his blow holds a line, and nothing falls yet (3.18)', () => {
     const position = 'e1:king@lower/move-1/hero:thief d2:orc@upper e8:queen@upper/move-1/hero';
     const thief = play(newMatch(parsePosition(position), RULES, DECKS).match, consecrate(LOWER, 'red')).match;
+    const { match, events } = play(thief, attack(LOWER, 'e1', 'd2'));
 
-    expect(refusal(play(thief, attack(LOWER, 'e1', 'd2')).events)).toBe('outOfReach');
+    expect(types(events)).toEqual(['held', 'activationsSpent']);
+    expect(renderPosition(match.board)).toContain('d2:orc@upper');
   });
 
   it('walks up to the other hero and strikes him in the same turn — control is the only shield', () => {

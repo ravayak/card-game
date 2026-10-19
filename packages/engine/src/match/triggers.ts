@@ -74,7 +74,7 @@ import {
   TURN_BEGAN,
 } from './event';
 import { boardInForce } from './in-force';
-import { type Match } from './match';
+import { type Match, type Watch } from './match';
 import { pick } from './random';
 import { apply } from './spell';
 import { type Played } from './turn';
@@ -183,9 +183,14 @@ type Firing = {
   readonly trigger: Trigger;
   /** Where the thing happened — what `from: 'event'` counts from. */
   readonly square: Square;
+  /** The board its **first** choice is read on — see `whereItHappened`. */
+  readonly asHeard: Board;
   /** The cards whose reactions led here — this one goes on the end of it. */
   readonly because: Because;
 };
+
+/** The choice a reaction filters the event with: the first one it prints. */
+const FIRST_CHOICE = 0;
 
 /** A piece or an object that listens. */
 type Carrier = {
@@ -225,7 +230,7 @@ type Carrier = {
 function firings(match: Match, listening: Board, caused: readonly Caused[]): readonly Firing[] {
   const going: Firing[] = [];
 
-  for (const { carrier, triggers } of watchers(listening, match.cards)) {
+  for (const { carrier, triggers } of watchers(match, listening, match.cards)) {
     for (const trigger of triggers) {
       for (const { event, because } of caused) {
         // **A card does not react, in one move, to what its own reaction led
@@ -240,8 +245,9 @@ function firings(match: Match, listening: Board, caused: readonly Caused[]): rea
           // When it allows nothing, this is not the watcher's business, and
           // nothing is said: a square walked on by a friend is not an event
           // anybody has to hear about.
-          if (!concerns(match, carrier, trigger, square)) continue;
-          going.push({ carrier, trigger, square, because });
+          const asHeard = whereItHappened(trigger, match.board, listening, square);
+          if (!concerns(match, asHeard, carrier, trigger, square)) continue;
+          going.push({ carrier, trigger, square, because, asHeard });
         }
       }
     }
@@ -259,6 +265,7 @@ function firings(match: Match, listening: Board, caused: readonly Caused[]): rea
  * listened for stops on its own.
  */
 function watchers(
+  match: Match,
   board: Board,
   cards: readonly Card[],
 ): readonly { readonly carrier: Carrier; readonly triggers: readonly Trigger[] }[] {
@@ -277,6 +284,21 @@ function watchers(
     found.push({ carrier: { at: unit.square, side: unit.side, card, piece: unit.id }, triggers });
   }
 
+  // **The second source: what a spell laid** (3.15). A reaction printed on a
+  // piece is read above, off its card; this one is read off the match, because
+  // no piece on the board carries it. Two sources, one reader.
+  for (const watch of match.watching) {
+    const card = cardCalled(watch.card, cards);
+    if (card === undefined) continue;
+    const at = whereItActs(watch, board);
+    // Hung from a piece that is no longer there: the reaction went with it.
+    if (at === undefined) continue;
+    // What ADR-19 knows it by. A reaction the camp carries has no piece, so it
+    // is signed with its card and its camp — two Necrosis of the same camp are
+    // one watcher for the guard, which is what the card means.
+    found.push({ carrier: { at, side: watch.side, card, piece: knownAs(watch) }, triggers: [watch.trigger] });
+  }
+
   // Lowest square first. **An object before the piece standing on it**, and
   // that costs nothing: `sort` is stable, and the objects went into the list
   // first. A tiebreak written out would be dead code — no object and no piece
@@ -284,6 +306,40 @@ function watchers(
   // hears an arrival on its own square, and a square with a piece on it is a
   // square nothing arrives on (measured by mutation, 2026-10-09).
   return found.sort((a, b) => a.carrier.at - b.carrier.at);
+}
+
+/**
+ * **Where a laid reaction acts from** — the square it is remembered at, the
+ * piece it hangs from, or, when it says neither, the camp's **hero** (3.15).
+ *
+ * It needs a square for three things: `within` is measured from it, `from:
+ * 'self'` counts from it, and the firing order is read off it. A camp has
+ * exactly one hero, so the last answer is always there and a replay finds the
+ * same.
+ *
+ * Nothing at all when the piece it hangs from has left the board: the reaction
+ * is over, and no line had to be cleaned up.
+ */
+function whereItActs(watch: Watch, board: Board): Square | undefined {
+  if (watch.at !== undefined) return watch.at;
+  if (watch.on === undefined) return board.heroOf(watch.side)?.square;
+  return board.units().find((unit) => unit.id === watch.on)?.square;
+}
+
+/**
+ * **What ADR-19 knows a laid reaction by.**
+ *
+ * The piece it hangs from, when there is one — then it is the same watcher as
+ * that piece, which is what *Vieille souche* means: two stumps are two cards.
+ *
+ * Otherwise its **card and its camp**, and nothing finer. Two Necrosis of one
+ * camp are one watcher, and so are two memories *Cycle* keeps on two corpses:
+ * ADR-19 is about a card not reacting to its own doing, and those are the one
+ * card. A reaction carried by a camp has no piece to be told apart by, and the
+ * square it is remembered at is deliberately left out of the name.
+ */
+function knownAs(watch: Watch): string {
+  return watch.on ?? `${watch.card}@${watch.side}`;
 }
 
 /**
@@ -348,10 +404,32 @@ function entered(event: Event): readonly Square[] {
  * effect a square that does not exist. This is the engine's answer for a card
  * nobody validated (ADR-02) — silence, rather than a broken match.
  */
-function concerns(match: Match, carrier: Carrier, trigger: Trigger, square: Square): boolean {
+function concerns(match: Match, asHeard: Board, carrier: Carrier, trigger: Trigger, square: Square): boolean {
   const first = trigger.does.choices[0];
   if (first === undefined) return false;
-  return allowed(match, carrier, first, [], square).length > 0;
+  return allowed({ ...match, board: asHeard }, carrier, first, [], square).length > 0;
+}
+
+/**
+ * **The board a reaction's first choice is read on** — the one the piece the
+ * event speaks of is standing on (3.15).
+ *
+ * For everything but a death that is the board as it is now: a piece that has
+ * just arrived is on it, which is what lets the Hunter's snare ask for *an
+ * enemy minion*. A **death** is the other way round — the victim has just been
+ * taken off, and *« chaque minion ennemi qui meurt »* would find nobody to
+ * look at. So the dead piece is put back, on its own square, **for the first
+ * choice and for nothing else**: the squares the reaction then picks are read
+ * on the real board, where that square is free again and a spore may grow on
+ * it.
+ */
+function whereItHappened(trigger: Trigger, board: Board, listening: Board, square: Square): Board {
+  if (trigger.when !== ON_KILLED) return board;
+  const dead = listening.unitAt(square);
+  // Somebody has taken the square since — then it is theirs, and the corpse
+  // has no business being read there.
+  if (dead === undefined || board.unitAt(square) !== undefined) return board;
+  return board.withUnit({ ...dead, square });
 }
 
 /** The squares a choice allows, as a list a draw can be made from. */
@@ -421,8 +499,12 @@ function one(match: Match, firing: Firing): Played {
   // covers all of them.
   const chosen: Square[] = [];
   let draws = match.draws;
-  for (const target of trigger.does.choices) {
-    const drawn = pick(draws, allowed({ ...match, draws }, carrier, target, chosen, square));
+  for (const [which, target] of trigger.does.choices.entries()) {
+    // The **first** choice is the filter, and it is read on the board the
+    // thing happened on — with the dead piece back on its square, when it was
+    // a death. Every other choice is read on the board as it is now.
+    const reading = which === FIRST_CHOICE ? firing.asHeard : match.board;
+    const drawn = pick(draws, allowed({ ...match, board: reading, draws }, carrier, target, chosen, square));
     draws = drawn.draws;
     // Nowhere to put it: *Nécrose* on a corpse walled in on every side. Nothing
     // grows, and that is **said** — never a refusal, because nobody has just

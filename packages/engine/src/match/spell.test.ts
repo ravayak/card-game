@@ -305,6 +305,32 @@ const CARDS: readonly Card[] = [
       effects: [{ does: 'hold', change: { does: 'range', by: 2 }, on: 0, turns: 1 }],
     },
   },
+  // Nécrose — it lays a reaction **on the match**, with a date: until then,
+  // every enemy minion that dies grows a body on its own square (3.15).
+  {
+    id: 'necrosis',
+    cost: { [GENERIC]: 1 },
+    unit: {},
+    spell: {
+      choices: [],
+      effects: [
+        {
+          does: 'watch',
+          turns: 2,
+          trigger: {
+            when: 'killed',
+            does: {
+              choices: [
+                { what: 'unit', from: 'event', range: 0, whose: 'enemy', role: 'minion' },
+                { what: 'square', from: 0, range: 0, must: ['empty'] },
+              ],
+              effects: [{ does: 'summon', where: 1 }],
+            },
+          },
+        },
+      ],
+    },
+  },
   // A coloured card, to show a colour being paid.
   {
     id: 'rite',
@@ -342,7 +368,7 @@ const holding = (id: string, position = BOARD, crystals: string[] = []) => {
 };
 
 describe('the words a card acts with', () => {
-  it('are these fourteen, and no others', () => {
+  it('are these fifteen, and no others', () => {
     // Written in clear: a word lost from the list turns this red.
     expect([...DOES]).toEqual([
       'summon',
@@ -359,6 +385,7 @@ describe('the words a card acts with', () => {
       'face',
       'hold',
       'discard',
+      'watch',
     ]);
   });
 
@@ -370,6 +397,18 @@ describe('the words a card acts with', () => {
 
     expect(types(played.events)).toEqual(['cardPlayed', 'crystalsSpent', 'held']);
     expect(played.match.modifiers).toEqual([{ change: { does: 'range', by: 2 }, on: { unit: 'guard' }, until: 1 }]);
+  });
+
+  it('plays the fifteenth, and the match remembers THAT too — in its own list', () => {
+    // `watch` is the second word whose mark is not on the board (3.15), and it
+    // goes in the other list: a modifier changes a value the board in force
+    // reads again, a reaction adds effects. Two trades, two lists.
+    const played = play(holding('necrosis', BOARD, ['red']), card(LOWER, 'necrosis', [], ['red']));
+
+    expect(types(played.events)).toEqual(['cardPlayed', 'crystalsSpent', 'watchLaid']);
+    expect(played.match.modifiers).toEqual([]);
+    expect(played.match.watching).toHaveLength(1);
+    expect(played.match.watching[0]).toMatchObject({ card: 'necrosis', side: 'lower', until: 2 });
   });
 
   /**
@@ -393,13 +432,35 @@ describe('the words a card acts with', () => {
   });
 
   it('refuses to lengthen a hero whose class gives him no reach at all', () => {
-    // The Thief has no power yet, so there is nothing to lengthen — and the
-    // card is refused before a crystal is spent, like for a body with no reach.
-    const none = 'd4:king@lower/move-1/hero:thief d8:queen@upper/move-1/hero';
+    // A hero of no class reaches nothing, so there is nothing to lengthen —
+    // and the card is refused before a crystal is spent, like for a body with
+    // no reach. *(It was the Thief until story 3.18 gave him his poison: the
+    // six classes all reach something now.)*
+    const none = 'd4:king@lower/move-1/hero d8:queen@upper/move-1/hero';
     const played = play(holding('hunters-eye', none, ['red']), card(LOWER, 'hunters-eye', ['d4'], ['red', 'red']));
 
     expect(played.events[0]).toMatchObject({ because: 'badChoice' });
     expect(played.match.sides.lower.hand).toContain('hunters-eye');
+  });
+
+  /**
+   * **`now` is what the piece really carries**, blessing included (3.18). The
+   * Priest's token is read and never written, so a card that writes one on a
+   * blessed minion used to report one where the piece held two.
+   */
+  it('counts the Priest’s blessing in what a card of armour says the piece now carries', () => {
+    // The guard on c4 stands beside his Priest hero on d4, so he already
+    // carries one token nobody wrote. The Anointing writes a second.
+    const blessed = 'd4:king@lower/move-1/hero:priest c4:guard@lower/cross:1/move-1 d8:queen@upper/move-1/hero';
+    const played = play(holding('anointing', blessed), card(LOWER, 'anointing', ['c4'], ['red']));
+    expect(types(played.events)).toEqual(['cardPlayed', 'crystalsSpent', 'armorGiven']);
+    expect(played.events.find((event) => event.type === 'armorGiven')).toMatchObject({ id: 'guard', now: 2 });
+
+    // The same card on the same guard, with the Priest four squares off —
+    // far enough not to bless him, near enough for the card to reach: one.
+    const alone = blessed.replace('d4:king@lower/move-1/hero:priest', 'g4:king@lower/move-1/hero:priest');
+    const far = play(holding('anointing', alone), card(LOWER, 'anointing', ['c4'], ['red']));
+    expect(far.events.find((event) => event.type === 'armorGiven')).toMatchObject({ id: 'guard', now: 1 });
   });
 
   it('are each employed by a card of the test — none is decoration', () => {

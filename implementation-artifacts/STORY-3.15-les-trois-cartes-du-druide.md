@@ -1,8 +1,10 @@
 # STORY 3.15 · Les trois cartes du Druide
 
-## Statut : ⏳ **À VALIDER**
+## Statut : ✅ **DONE** — le 2026-10-19, sa relecture close
 
-*Écrite le 2026-10-10, à la demande de l'utilisateur, après la relecture de la story 3.10. Rien n'est codé.*
+*Écrite le 2026-10-10, à la demande de l'utilisateur, après la relecture de la story 3.10. **Les trois questions qu'elle posait ont été tranchées le 2026-10-19**, et leurs réponses sont ci-dessous.*
+
+> **Les titres des trois décisions sont les mots de l'utilisateur**, tels qu'il les a choisis dans la question qui lui était posée ce jour-là : *« Une liste sur la partie »*, *« Non — deux sources, un seul lecteur »*, *« Rien ne pousse, et c'est dit »*. Le texte sous chaque titre est la rédaction du développeur. Une quatrième décision, sur la durée de *Cycle*, est venue le même jour avec la relecture : elle est [plus bas](#-cycle-veille-deux-de-tes-tours--tranché-le-2026-10-19).
 
 ## En une phrase
 
@@ -24,11 +26,19 @@ La relecture du 2026-10-10 a mesuré pourquoi les trois autres n'ont pas pu : **
 
 Et *« jusqu'à ton prochain tour »* veut une **date**, comme un modificateur en porte une *(`Modifier.until`, ADR-15)*.
 
-**À décider :**
+### ✅ Une liste sur la partie — tranché le 2026-10-19
 
-- où vit une réaction qui n'a pas de pièce. La réponse la plus courte serait **une liste sur la partie**, comme `Match.modifiers` — ce qui revient sur le choix de la 3.10, *« rien n'est rangé »*. Est-ce qu'on l'assume ?
-- est-ce que c'est **un modificateur de plus** *(un `Change` qui réagit)*, ou **une liste à côté** ? La 3.10 avait écarté la première lecture : un modificateur *change* une valeur que `boardInForce` relit, une réaction *ajoute des effets*. Deux métiers.
-- et si la réponse est une liste sur la partie, alors les réactions portées par une pièce doivent-elles y aller aussi, pour qu'il n'y ait **qu'un** chemin ? Deux chemins pour une même chose finissent toujours par divergerer.
+**Une réaction qu'un sort pose vit dans une liste sur la partie**, à côté de `Match.modifiers`. Elle y porte à qui elle est, ce à quoi elle réagit, ce qu'elle fait, et sa date.
+
+**Et ce n'est pas un modificateur de plus** : la lecture de la 3.10 tient — un modificateur **change une valeur** — ce qu'une pièce atteint, sa vitesse —, et cette valeur est relue à chaque question ; une réaction, elle, **ajoute des effets**. Deux métiers, deux listes.
+
+> ⚠️ **Oui, ça revient sur le « rien n'est rangé » de la story 3.10** — mais cette phrase n'était déjà plus vraie : la partie range les **modificateurs** depuis la 3.2 et les **bénédictions dépensées** depuis la 3.18. Ce qui reste vrai, et qui est le vrai principe, c'est que **rien de déductible n'est rangé** : une aura, un pouvoir, ce qu'une pièce atteint, à qui est une forteresse — tout ça se relit à chaque fois qu'on le demande. Ce qu'un sort a posé ne se déduit de rien.
+
+### ✅ Deux sources, un seul lecteur — tranché le 2026-10-19
+
+**Les réactions portées par une pièce n'entrent pas dans cette liste.** Elles restent lues sur la carte de la pièce, à chaque fois, et elles s'arrêtent d'elles-mêmes quand la pièce meurt : rien à inscrire, rien à nettoyer — c'est l'ADR-15.
+
+`watchers()` lit donc **deux sources** et rend **une seule liste** : le plateau *(objets de case et pièces)*, et la partie *(ce que les sorts ont posé)*. Deux sources qui disent deux choses différentes, et un seul chemin pour les lire.
 
 ### 2. Un sort qui donne une réaction à une pièce déjà posée — *Vieille souche*
 
@@ -38,7 +48,7 @@ Et *« jusqu'à ton prochain tour »* veut une **date**, comme un modificateur e
 
 *(Le « tant que la créature vit » serait gratuit : une réaction lue sur la pièce s'arrête avec elle, sans rien à nettoyer.)*
 
-**À décider :** une réaction accrochée à une pièce **est-elle écrite sur la partie** — *(« cette pièce-là réagit comme ceci »)* — ou est-ce que `boardInForce` la **déduit**, comme il déduit déjà le terrain et les auras ? La seconde lecture est celle de l'ADR-15 et ne range rien ; la première est plus simple à lire.
+**Ce que la décision du 2026-10-19 en fait.** La réaction de *Vieille souche* est posée par un **sort**, donc elle va dans la liste de la partie — mais elle y est accrochée à **une pièce** *(celle qu'on a choisie)* et non à un camp. *« Tant que la créature vit »* est alors gratuit : la liste nomme la pièce, et une réaction dont la pièce n'est plus sur le plateau ne part pas.
 
 ### 3. Une mort dont on se souvient jusqu'au tour suivant — *Cycle*
 
@@ -48,8 +58,57 @@ Et *« jusqu'à ton prochain tour »* veut une **date**, comme un modificateur e
 
 **À décider :**
 
-- **où.** Une liste sur la partie, encore — et c'est la même question que pour *Nécrose*, d'où l'intérêt de les décider ensemble ;
-- **et ce qui arrive si la case n'est plus libre.** Un cadavre dont la case a été reprise : rien ne pousse *(comme `noSquareToPick` aujourd'hui)*, ou ça pousse à côté ? La carte dit *« sur sa case »* ; je penche pour **rien ne pousse, et c'est dit**.
+**Où** : la même liste sur la partie, décidée ci-dessus.
+
+### ✅ La case reprise : rien ne pousse, et c'est dit — tranché le 2026-10-19
+
+La carte dit *« sur sa case »*. Si quelqu'un s'y tient au début du tour suivant, **rien ne pousse**, et le moteur le dit — comme il dit déjà `noSquareToPick` quand une réaction n'a nulle part où poser.
+
+**Ce que ça rapporte** : l'adversaire peut l'empêcher en occupant la case. Faire pousser à côté rendrait l'effet impossible à contrer — il faudrait tenir les neuf cases.
+
+### Comment *Cycle* retient une case, en fin de compte
+
+Une réaction qui en pose une autre, et rien de neuf à côté. *Cycle* est une réaction que le camp porte : *« quand une de tes unités meurt »*. Ce qu'elle fait, c'est **poser une seconde réaction, retenue sur la case du cadavre**, qui réagit *« au début de ton tour »* et fait pousser la créature. Quand celle-ci a servi, sa date est passée et elle s'en va.
+
+La seule chose qu'il a fallu ajouter est donc **une troisième façon de dire d'où une réaction agit** : une case, à côté de la pièce et du héros. Elle s'écrit `where` sur la carte, `at` sur la partie, et elle **exige une date** — une case ne quitte jamais le plateau, donc rien d'autre ne l'arrêterait.
+
+### ✅ *Cycle* veille deux de tes tours — tranché le 2026-10-19
+
+**La carte garde son prix de 3 cristaux blancs, et elle s'arrête au bout de deux de tes tours.**
+
+*(Décision prise le 2026-10-19 avec la relecture de cette story, et relayée mot pour mot : « **Cycle veille deux de tes tours, et reste à 3 cristaux blancs.** »)*
+
+**Le raisonnement**, tel qu'il a été donné : *Nécrose* vaut 2 cristaux pour **un** tour ; un cristal de plus achète un tour de plus. *Vieille souche*, à 4, troque la date contre la vie d'une pièce. L'échelle des trois reste lisible.
+
+**Pourquoi la question s'est posée.** `Docs/classes/druid.md` ne donnait **aucune durée** à *Cycle*, alors que ses deux voisines du même trio en ont une — c'est la fiche de la carte qui était incomplète, pas le code. Écrite sans date, la carte se nourrissait d'elle-même : la relecture l'a jouée douze tours de suite, une créature par tour, pour trois cristaux payés une fois, et la seule réponse d'en face était de ne plus tuer ce qu'elle posait.
+
+**Ce que ça change dans le moteur** : rien. *Cycle* cesse d'être la forme *« ni date ni pièce »* et devient la forme datée, que tout le reste savait déjà traiter. Et le validateur **refuse de nouveau** la forme sans date ni pièce — voir juste en dessous.
+
+### Ce que le validateur exige, et pourquoi il l'exige
+
+**Toute réaction qu'un sort pose doit finir** : elle est accrochée à une pièce, ou elle porte une date. Une carte qui n'imprime ni l'une ni l'autre est **refusée**.
+
+La règle a été assouplie une journée — le temps que *Cycle* soit écrite sans date — puis remise. Ce que cette journée a montré vaut d'être gardé : une réaction que le camp porte sans date ne s'arrête jamais, et si ce qu'elle produit peut mourir, elle se relance toute seule. Le validateur est ce qui empêche la prochaine carte de l'oublier.
+
+Les trois formes qu'il accepte, et ce qui met fin à chacune :
+
+| Ce que la carte imprime | D'où la réaction agit | Ce qui la fait lâcher |
+|---|---|---|
+| `on`, un choix qui nomme **une pièce** | la case de cette pièce | la pièce qui quitte le plateau |
+| `where`, un choix qui nomme **une case**, et `turns` | cette case | sa date |
+| `turns` seul | la case du **héros** du camp | sa date |
+
+Et deux refus de plus : jamais `on` et `where` ensemble *(une réaction agit depuis un seul endroit)*, jamais `on` et `turns` ensemble *(deux vies pour une réaction)*.
+
+### Ce que l'implémentation a trouvé en plus : à une mort, le filtre doit voir le mort
+
+**Aucune carte du jeu ne pouvait dire *« chaque minion ennemi qui meurt »***, et personne ne s'en était aperçu — les quatre cartes de la 3.10 réagissaient à *n'importe quelle* mort.
+
+Le premier choix d'une réaction est son **filtre** *(3.10, décision 2)*, et il est lu sur le plateau. À une mort, le cadavre a déjà été retiré : `whose: enemy` et `role: minion` n'ont plus personne à regarder, le filtre ne rend aucune case, et la réaction ne part pas. Pour une arrivée c'est l'inverse — la pièce est bien là, et c'est ce qui fait marcher le piège du Chasseur.
+
+**La règle posée** : le premier choix est lu sur le plateau où se trouve **la pièce dont l'événement parle**. À une mort, le moteur remet donc le mort sur sa case, **pour ce seul choix**. Les cases que la réaction choisit ensuite sont lues sur le vrai plateau, où la case est de nouveau libre — c'est exactement ce qu'il faut pour que le spore de *Nécrose* pousse **sur le cadavre**.
+
+Et un garde-fou avec : si quelqu'un a pris la case entre-temps, le mort n'y est pas remis. Le filtre lirait un fantôme à la place de la pièce qui s'y tient.
 
 ## Pourquoi les trois ensemble
 
@@ -77,6 +136,9 @@ C'est la raison pour laquelle l'utilisateur a demandé une seule story *(le 2026
 | *Cycle*, et la case a été reprise entre-temps | ce qui aura été décidé, et c'est dit |
 | le garde-fou tient | chacune des trois est reconnue dans une chaîne de causes et se range |
 | une partie se rejoue à l'identique | les spores tirés au sort tombent aux mêmes cases |
+| *Nécrose* jouée, **un minion ami** meurt | rien ne pousse — c'est la règle du filtre ci-dessus |
+| une réaction accrochée à une pièce, **à la mort de cette pièce** | elle réagit **une dernière fois**, comme un râle imprimé sur la pièce, puis la ligne est balayée |
+| le validateur | refuse `on` **et** `where` ensemble, `on` **et** `turns` ensemble, et `where` sans `turns` |
 
 Et les mesures : `npm test`, les deux `typecheck`, `npm run coverage` à 100 %, `npm run check-cards` propre.
 

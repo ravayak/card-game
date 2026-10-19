@@ -50,6 +50,14 @@ export const DRUID = 'druid';
 export const HERO_CLASSES = Object.freeze([WARRIOR, MAGE, HUNTER, THIEF, PRIEST, DRUID] as const);
 export type HeroClassId = (typeof HERO_CLASSES)[number];
 
+/**
+ * **What the Druid's woods are called.** A name, like a card's, and the engine
+ * never reads it — it only compares it to what a terrain says it is called
+ * (ADR-05, story 3.16). It is the same word the Druid's own cards print, in
+ * `packages/cards/druid.json`.
+ */
+const WOOD = 'wood';
+
 /** One square, which is how far every hero but one steps. */
 const ONE_SQUARE = 1;
 /** Two, for the Mage — measured against the mate: at three he would be unmatable (3.17). */
@@ -99,7 +107,49 @@ export type Hooks = {
    * other way, so dear ground holds him exactly as it holds the others.
    */
   readonly walksAgainAway: boolean;
+  /**
+   * **A terrain of this name never holds him back** — the Druid and his woods
+   * (3.18). He plants them with his own cards, and he is the only one who
+   * walks out of them for nothing.
+   *
+   * ⚠️ **The name comes from the data, never from the engine** (ADR-05): the
+   * engine compares this word to what a terrain is called without knowing what
+   * either means, exactly as it compares the colour of a crystal. Absent, every
+   * terrain holds him like anybody.
+   *
+   * It is not `groundNeverHolds`, which is the Mage's and says *no ground at
+   * all*: one is a consequence of teleporting, the other is one named terrain.
+   */
+  readonly walksFreelyIn?: string;
+  /**
+   * **His neighbours are blessed** — the Priest (3.18). Every friendly minion
+   * beside him gets:
+   *
+   * - **one more armour token**, and the first blow takes it. ⚠️ **It never
+   *   comes back**: *« on ne peut pas rendre un minion immortel »* — if it did,
+   *   stepping away from the Priest and back would buy it again. So the engine
+   *   remembers who has spent it, in `Match.blessingSpent`.
+   * - **one more token taken by its own blow** — two instead of one. That half
+   *   IS a plain aura: read again every time, written nowhere, gone the moment
+   *   it leaves his side or he dies.
+   *
+   * ⚠️ *« +1 attaque »* means nothing on its own in this game — there is no
+   * damage and no hit points. It means that one thing and no other.
+   */
+  readonly blesses: boolean;
 };
+
+/**
+ * **Whether the ground under him holds this hero back** — the one question
+ * both `move` and `canLeave` ask, so that they can never answer it differently
+ * (3.18). A hero the ground does not hold leaves a dear square for one
+ * activation, like an ordinary one.
+ */
+export function groundHolds(hero: { readonly heroClass?: HeroClassId }, terrain: string | undefined): boolean {
+  const hooks = hooksOf(hero);
+  if (hooks.groundNeverHolds) return false;
+  return terrain === undefined || terrain !== hooks.walksFreelyIn;
+}
 
 /** The hero of no class, and every class whose trait is not a hook yet. */
 export const NO_HOOKS: Hooks = Object.freeze({
@@ -109,6 +159,7 @@ export const NO_HOOKS: Hooks = Object.freeze({
   stepsUpTo: ONE_SQUARE,
   groundNeverHolds: false,
   walksAgainAway: false,
+  blesses: false,
 });
 
 export const HOOKS_OF: Readonly<Record<HeroClassId, Hooks>> = Object.freeze({
@@ -119,8 +170,10 @@ export const HOOKS_OF: Readonly<Record<HeroClassId, Hooks>> = Object.freeze({
   // A second step, free, as long as it takes him away from every enemy.
   [HUNTER]: { ...NO_HOOKS, walksAgainAway: true },
   [THIEF]: { ...NO_HOOKS, swapsWithFriend: true },
-  [PRIEST]: NO_HOOKS,
-  [DRUID]: NO_HOOKS,
+  // His neighbours carry one more token, and their blow takes one more.
+  [PRIEST]: { ...NO_HOOKS, blesses: true },
+  // No wood holds him: he plants them, and he is the only one to cross them free.
+  [DRUID]: { ...NO_HOOKS, walksFreelyIn: WOOD },
 });
 
 /** What this hero's class lets him do with his step — nothing special without a class. */
@@ -137,7 +190,14 @@ export const KILLS = 'kills';
 export const SLEEPS = 'sleeps';
 /** It roots the piece — it cannot walk, and **nothing else**: it still strikes, and still holds. The Druid. */
 export const ROOTS = 'roots';
-export const POWER_KINDS = Object.freeze([KILLS, SLEEPS, ROOTS] as const);
+/**
+ * **It poisons the piece**: it dies on its own next turn, and armour does not
+ * save it — the Thief (3.18). The one blow whose answer comes a turn late, and
+ * the one death nobody can prevent: killing the Thief changes nothing, because
+ * the poison is laid and dated and does not remember who laid it.
+ */
+export const POISONS = 'poisons';
+export const POWER_KINDS = Object.freeze([KILLS, SLEEPS, ROOTS, POISONS] as const);
 export type PowerKind = (typeof POWER_KINDS)[number];
 
 /** A hero's blow reaches one piece, the Warrior's two. */
@@ -196,11 +256,8 @@ export type Power =
  * The six, as the user settled them on the 2026-10-15. Every number here is
  * data: changing one changes the game and touches no rule.
  *
- * ⚠️ **The Thief has none yet.** His reach is settled — his eight neighbours —
- * but what his blow *does* is to **poison**: the piece dies on his next turn,
- * and armour does not save it. A change that kills at its date does not exist
- * in the engine, so it waits for story 3.18. Until then a Thief hero holds
- * nothing and cannot strike, and he is out of the MVP anyway.
+ * **All six are wired since story 3.18**, the Thief last: the change that
+ * kills at its date is what he was waiting for.
  */
 export const POWER_OF: Readonly<Record<HeroClassId, Power | undefined>> = Object.freeze({
   // He sweeps: one blow, two of his eight neighbours, and he chooses which.
@@ -210,7 +267,8 @@ export const POWER_OF: Readonly<Record<HeroClassId, Power | undefined>> = Object
   [MAGE]: { reaches: { shape: 'star', range: 2 }, does: KILLS, pieces: ONE_PIECE },
   // A bow: far, but down one line, and turning it costs an activation.
   [HUNTER]: { reaches: { shape: 'ray', range: 4 }, does: KILLS, pieces: ONE_PIECE },
-  [THIEF]: undefined,
+  // He poisons: one piece, dead on its own next turn, and armour is no help.
+  [THIEF]: { reaches: { shape: 'star', range: 1 }, does: POISONS, pieces: ONE_PIECE, holds: MISSES_ONE_TURN },
   // He does not kill: he puts to sleep. The strongest of the two, so the
   // shortest reach.
   [PRIEST]: { reaches: { shape: 'star', range: 1 }, does: SLEEPS, pieces: ONE_PIECE, holds: MISSES_ONE_TURN },

@@ -69,6 +69,7 @@ import {
   RAZE,
   LAY,
   HOLD,
+  WATCH,
   KILL,
   OWN_HERO,
   PUSH,
@@ -284,6 +285,7 @@ const GIVE_KEYS = keysListed<Doing<typeof GIVE_ACTIVATION>>({ does: true, to: tr
 const FACE_KEYS = keysListed<Doing<typeof FACE>>({ does: true, who: true });
 const HOLD_KEYS = keysListed<Doing<typeof HOLD>>({ does: true, change: true, on: true, turns: true });
 const DISCARD_KEYS = keysListed<Doing<typeof DISCARD>>({ does: true });
+const WATCH_KEYS = keysListed<Doing<typeof WATCH>>({ does: true, trigger: true, on: true, where: true, turns: true });
 const RANGE_CHANGE_KEYS = keysListed<Extract<Change, { does: typeof RANGE }>>({ does: true, by: true });
 /** Every other change says what it does, and nothing more. */
 const JUST_DOES = keysListed<Extract<Change, { does: typeof CONTROLS_NOTHING }>>({ does: true });
@@ -980,6 +982,57 @@ function effectOf(
       // act. Two touch a **square**: the one that takes ground away, and the one
       // that frees a square from the **other** camp's control (3.7).
       aims(effect.on, change === UNGROUND || change === FREED ? SQUARE : UNIT, 'on');
+      return found;
+    }
+    case WATCH: {
+      found.push(...keysOf(id, effect, WATCH_KEYS));
+
+      const hangs = effect.on !== undefined;
+      const remembered = effect.where !== undefined;
+      const dated = effect.turns !== undefined;
+
+      // **A reaction acts from one place.** `on` is the piece it hangs from,
+      // `where` the square it is remembered at, and a card that prints both
+      // would say two.
+      if (hangs && remembered) {
+        found.push({
+          card: id,
+          is: WRONG_TYPE,
+          says: 'a watch hangs from a piece **or** is remembered at a square, never both',
+        });
+      }
+      // **Hung from a piece, it lives as long as the piece**, and a date on
+      // top of that would be a second life for one reaction.
+      if (hangs && dated) {
+        found.push({ card: id, is: WRONG_TYPE, says: 'a watch hangs from a piece **or** lasts a number of turns, never both' });
+      }
+      // **Something always lets it go**: the piece it hangs from leaving the
+      // board, or its date. A card that prints neither lays a reaction nothing
+      // can ever end — and that is not a theory. *Cycle* was written that way
+      // for one day, and the review of 3.15 played it: it fed itself a creature
+      // a turn for twelve turns, for three crystals paid once, and the only
+      // answer in front of it was to stop killing what it grew. The card now
+      // prints its `turns`; the validator is what keeps the next one from
+      // forgetting to. See `STORY-3.15-les-trois-cartes-du-druide.md`.
+      if (!hangs && !dated) {
+        found.push({
+          card: id,
+          is: MISSING_KEY,
+          says: remembered
+            ? 'a watch remembered at a square says no `turns`: nothing would ever let it go'
+            : 'a watch hangs from a piece **or** lasts a number of turns: this one says neither',
+        });
+      }
+      if (dated && (!Number.isInteger(effect.turns) || (effect.turns as number) < ONE_HAND_OVER)) {
+        found.push({ card: id, is: HOLDS_NO_TURN, says: `it watches for ${String(effect.turns)} hand-overs` });
+      }
+      // The piece it hangs from is a **unit**: a reaction has nothing to hang
+      // from on an empty square. What it is remembered at is a **square** —
+      // the piece that stood there is dead, which is the whole point.
+      if (hangs) aims(effect.on, UNIT, 'on');
+      if (remembered) aims(effect.where, SQUARE, 'where');
+      // And what it listens for is read exactly as a piece's own trigger is.
+      found.push(...triggersOf(id, [effect.trigger], card, rules));
       return found;
     }
   }

@@ -8,11 +8,11 @@ describe('the classes of hero', () => {
   });
 
   /**
-   * **The six hooks, written out for the six classes.** Each value is in
+   * **The eight hooks, written out for the six classes.** Each value is in
    * clear here: reading `NO_HOOKS` to build the expectation would compare the
    * table to itself and prove nothing.
    */
-  it('answer the six hooks — each class says yes to what its trait is, no to the rest', () => {
+  it('answer the eight hooks — each class says yes to what its trait is, no to the rest', () => {
     const nobody = {
       endsOnControlled: false,
       chargeCarriesItsBlow: false,
@@ -20,6 +20,7 @@ describe('the classes of hero', () => {
       stepsUpTo: 1,
       groundNeverHolds: false,
       walksAgainAway: false,
+      blesses: false,
     };
 
     expect(HOOKS_OF).toEqual({
@@ -30,8 +31,10 @@ describe('the classes of hero', () => {
       // A second step, free, away from every enemy.
       hunter: { ...nobody, walksAgainAway: true },
       thief: { ...nobody, swapsWithFriend: true },
-      priest: nobody,
-      druid: nobody,
+      // His neighbours carry one more token, and their blow takes one more.
+      priest: { ...nobody, blesses: true },
+      // No wood holds him — the one terrain his own cards plant.
+      druid: { ...nobody, walksFreelyIn: 'wood' },
     });
     expect(NO_HOOKS).toEqual(nobody);
   });
@@ -41,6 +44,8 @@ describe('the classes of hero', () => {
     expect(hooksOf({ heroClass: 'warrior' }).endsOnControlled).toBe(true);
     expect(hooksOf({ heroClass: 'mage' }).stepsUpTo).toBe(2);
     expect(hooksOf({ heroClass: 'hunter' }).walksAgainAway).toBe(true);
+    expect(hooksOf({ heroClass: 'druid' }).walksFreelyIn).toBe('wood');
+    expect(hooksOf({ heroClass: 'priest' }).blesses).toBe(true);
 
     // A hero of no class walks one square and does nothing special.
     expect(hooksOf({})).toEqual(NO_HOOKS);

@@ -258,11 +258,22 @@ describe('events, written out', () => {
       event({ type: 'held', side: 'lower', change: { does: 'controlsNothing' }, until: 8 }),
       event({ type: 'held', side: 'lower', change: { does: 'cannotAct' }, until: 8 }),
       event({ type: 'held', side: 'lower', change: { does: 'cannotWalk' }, until: 8 }),
+      event({ type: 'held', side: 'lower', change: { does: 'dies' }, until: 8 }),
       event({ type: 'held', side: 'lower', change: { does: 'unground' }, until: 9 }),
       event({ type: 'held', side: 'lower', change: { does: 'freed' }, until: 9 }),
       event({ type: 'modifierExpired', change: { does: 'range', by: 2 }, on: { unit: 'archer' } }),
       event({ type: 'modifierExpired', change: { does: 'unground' }, on: { square: squareFromName('d5') } }),
       event({ type: 'modifierExpired', change: { does: 'cannotAct' }, on: { side: 'upper' } }),
+      // **The three shapes of a laid reaction, and the fourth line nobody can
+      // play** (3.15). The validator refuses a card that prints neither a
+      // piece nor a date, but the engine is handed anything (ADR-02) — and
+      // that very line printed `hand-over undefined` for a whole day, on a
+      // card this story shipped (review 3.15, blocking 1).
+      event({ type: 'watchLaid', side: 'lower', card: 'necrosis', when: 'killed', until: 4 }),
+      event({ type: 'watchLaid', side: 'lower', card: 'old-stump', when: 'killed', on: 'pikeman' }),
+      event({ type: 'watchLaid', side: 'lower', card: 'cycle', when: 'turnBegan', at: squareFromName('c4'), until: 7 }),
+      event({ type: 'watchLaid', side: 'lower', card: 'runaway', when: 'killed' }),
+      event({ type: 'watchOver', side: 'lower', card: 'necrosis' }),
     ]).split('\n');
 
     expect(lines).toEqual([
@@ -282,8 +293,8 @@ describe('events, written out', () => {
       'guard on c4 is given armor — 1 token now',
       'guard on c4 is given armor — 2 tokens now',
       'lower sets off the power of herald',
-      "lower's piece on b2 hears killed on b3",
-      "lower's piece on b2 heard killed on b3 — and there is no square to pick",
+      'lower reacts from b2 to killed on b3',
+      'lower reacted from b2 to killed on b3 — and there is no square to pick',
       "lower's raise around c4 finds no square to touch",
       "lower's ground around c4 finds no square to touch",
       'the chain stops after 1 round of triggers',
@@ -297,11 +308,17 @@ describe('events, written out', () => {
       'lower holds no control at all until the end of hand-over 8',
       'lower holds no action at all until the end of hand-over 8',
       'lower holds no step — it still strikes, and still holds its squares until the end of hand-over 8',
+      'lower holds a death at its date, which armour does not stop until the end of hand-over 8',
       'lower holds ground that goes until the end of hand-over 9',
       'lower holds a square freed — the other camp does not hold it any more until the end of hand-over 9',
       '+2 range is over on archer',
       'ground that goes is over on d5',
       'no action at all is over on upper',
+      'lower lays necrosis, which watches for killed until the end of hand-over 4',
+      'lower lays old-stump, which watches for killed as long as pikeman stands',
+      'lower lays cycle, which watches for turnBegan on c4 until the end of hand-over 7',
+      'lower lays runaway, which watches for killed for as long as the match lasts',
+      'necrosis listens no more for lower',
     ]);
   });
 

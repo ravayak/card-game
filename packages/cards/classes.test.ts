@@ -12,8 +12,10 @@ import {
   boardInForce,
   controlOf,
   frozen,
+  neighbors,
   newMatch,
   parsePosition,
+  renderPosition,
   play,
   problemsWith,
   squareFromName,
@@ -61,7 +63,7 @@ const priceOf = (id: string): { readonly color: string; readonly count: number }
  * A match where that camp holds the card and just enough crystals of its colour
  * — one of them being the crystal the turn begins with, consecrated right away.
  */
-const holding = (by: typeof LOWER | typeof UPPER, id: string, position: string) => {
+const holding = (by: typeof LOWER | typeof UPPER, id: string, position: string, seed?: number) => {
   const { color, count } = priceOf(id);
   const mine: SideStart = {
     deck: ['one', 'two', 'three'],
@@ -71,7 +73,7 @@ const holding = (by: typeof LOWER | typeof UPPER, id: string, position: string) 
   const other: SideStart = { deck: ['a', 'b'] };
   const start: Record<'lower' | 'upper', SideStart> =
     by === LOWER ? { lower: mine, upper: other } : { lower: other, upper: mine };
-  const made = newMatch(parsePosition(position), RULES, start, by, CARDS);
+  const made = newMatch(parsePosition(position), RULES, start, by, CARDS, seed === undefined ? undefined : { seed, made: 0 });
   return play(made.match, { type: 'consecrate', by, color } as Action).match;
 };
 
@@ -145,10 +147,11 @@ describe('the twelve, against the document', () => {
     expect(problemsWith(CARDS, RULES)).toEqual([]);
   });
 
-  it('is paid in four colours, and the rules know all four', () => {
-    // `red` joined on 2026-10-12 with the Wildfire, the first card to use it.
+  it('is paid in five colours, and the rules know all five', () => {
+    // `red` joined on 2026-10-12 with the Wildfire; **`black` on 2026-10-19**,
+    // with the first two cards of the black Druid — Necrosis and Old Stump.
     const used = [...new Set(CARDS.map((card) => Object.keys(card.cost)[0] as string))].sort();
-    expect(used).toEqual(['blue', 'green', 'red', 'white']);
+    expect(used).toEqual(['black', 'blue', 'green', 'red', 'white']);
     for (const color of used) expect(RULES.colors).toContain(color);
   });
 });
@@ -587,5 +590,285 @@ describe('the Wildfire and the Awaken, from their own files (3.16)', () => {
     // that word the Awaken would never find what its own kit planted.
     const planted = played('hardwood', `c1:pikeman@lower/cross:1 ${BARE}`, ['c1', 'b2']);
     expect(planted.match.board.terrainAt(s('b2'))?.name).toBe('wood');
+  });
+});
+
+/**
+ * **The three cards of story 3.15**, played from `druid.json` — *Nécrose*,
+ * *Vieille souche* and *Cycle*, the three the story 3.10 could not deliver.
+ *
+ * All three lay a **reaction no piece on the board carries**: it lives on the
+ * match, and `watchers()` reads it beside the ones printed on pieces. Read out
+ * of the file and never recopied, for the reason the first review of 3.11
+ * gave: a test playing a copy proves nothing about the data the game ships.
+ */
+describe('Necrosis, Old Stump and Cycle, from their own file (3.15)', () => {
+  const HEROES = 'd1:king@lower/move-1/hero d8:queen@upper/move-1/hero';
+
+  /**
+   * A turn begins owing a colour, and nothing else goes through until it is
+   * given: every move below starts by paying it.
+   */
+  const ready = (match: Match, by: typeof LOWER | typeof UPPER) =>
+    match.phase === 'consecrating' ? play(match, { type: 'consecrate', by, color: 'white' } as Action).match : match;
+  const handOver = (match: Match, by: typeof LOWER | typeof UPPER) =>
+    play(ready(match, by), { type: 'endTurn', by } as Action);
+  const strike = (match: Match, by: typeof LOWER | typeof UPPER, from: string, target: string) =>
+    play(ready(match, by), { type: 'attack', by, from: s(from), target: s(target) } as Action);
+  const walk = (match: Match, by: typeof LOWER | typeof UPPER, from: string, to: string) =>
+    play(ready(match, by), { type: 'move', by, from: s(from), to: s(to) } as Action);
+
+  describe('Necrosis — every enemy minion that dies feeds a spore on its own square', () => {
+    const FIGHT = `c3:pikeman@lower/cross:1 c4:orc@upper ${HEROES}`;
+
+    it('grows a spore of YOUR camp on the corpse’s square', () => {
+      const { match, events } = played('necrosis', FIGHT, []);
+      expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent', 'watchLaid']);
+      expect(events[2]).toEqual({ type: 'watchLaid', side: 'lower', card: 'necrosis', when: 'killed', until: 2 });
+
+      const dead = strike(match, LOWER, 'c3', 'c4');
+      expect(types(dead.events)).toEqual(['killed', 'activationsSpent', 'triggered', 'summoned']);
+      // The orc's own square, and the spore is the lower camp's.
+      const spore = dead.match.board.unitAt(s('c4'));
+      expect(spore?.side).toBe('lower');
+      expect(spore?.id).toBe('necrosis-1');
+      // A body and nothing else: it holds no square and it will never walk.
+      expect(spore?.coverage).toBeUndefined();
+      expect(spore?.speed).toBeUndefined();
+    });
+
+    it('grows NOTHING when the piece that dies is your own — the card says enemy minion', () => {
+      // The orc strikes the pikeman on its own turn: a friendly death, for the
+      // camp that played the card.
+      const laid = played('necrosis', `c3:pikeman@lower/cross:1 c4:orc@upper/cross:1 ${HEROES}`, []).match;
+      const theirs = handOver(laid, LOWER).match;
+      const dead = strike(theirs, UPPER, 'c4', 'c3');
+
+      expect(types(dead.events)).toEqual(['killed', 'activationsSpent']);
+      expect(dead.match.board.unitAt(s('c3'))).toBeUndefined();
+    });
+
+    it('lets go at its date: the same kill grows nothing once your next turn has come', () => {
+      // ⚠️ **This test used to claim it killed a HERO, and killed a minion**
+      // (review 3.15, major 2): its assertion was true because the date had
+      // come, not because of the victim. What holds *Nécrose*'s `role:
+      // "minion"` is an engine test — `triggers.test.ts`, *« does not hear a
+      // HERO die »* — because **no card of this repository can put a hero's
+      // death in front of a reaction**: a hero struck down ends the match
+      // before the reactions are read, and no shipped card may name a hero.
+      const laid = played('necrosis', FIGHT, []).match;
+      // Lower hands over, upper hands over: the watch is swept at the end of
+      // the enemy turn, which is *« jusqu'à ton prochain tour »*.
+      const theirs = handOver(laid, LOWER).match;
+      const back = handOver(theirs, UPPER);
+      expect(types(back.events)).toContain('watchOver');
+      expect(back.match.watching).toEqual([]);
+
+      // And now the same kill grows nothing at all.
+      const dead = strike(back.match, LOWER, 'c3', 'c4');
+      expect(types(dead.events)).toEqual(['killed', 'activationsSpent']);
+      expect(dead.match.board.unitAt(s('c4'))).toBeUndefined();
+    });
+  });
+
+  describe('Old Stump — a spore beside the creature you chose, at every death of either camp', () => {
+    // The stump itself is the pikeman on c3; the fight happens far away, at
+    // g6/g7, so that what grows is read beside the stump and not beside the
+    // corpse.
+    const FAR = `c3:pikeman@lower/cross:1 c2:orc@upper/cross:1 g6:guard@lower/cross:1 g7:orc-2@upper/cross:1 ${HEROES}`;
+
+    it('hangs from the chosen creature, and grows a spore beside IT — not beside the corpse', () => {
+      const { match, events } = played('old-stump', FAR, ['c3']);
+      expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent', 'watchLaid']);
+      expect(events[2]).toEqual({ type: 'watchLaid', side: 'lower', card: 'old-stump', when: 'killed', on: 'pikeman' });
+
+      const dead = strike(match, LOWER, 'g6', 'g7');
+      expect(types(dead.events)).toEqual(['killed', 'activationsSpent', 'triggered', 'summoned']);
+      const grown = dead.match.board.units().find((unit) => unit.id === 'old-stump-1');
+      // Beside the pikeman on c3, and nowhere near g7.
+      expect(grown?.side).toBe('lower');
+      expect(neighbors(s('c3')).has(grown?.square as number)).toBe(true);
+    });
+
+    it('hears a death of EITHER camp — a friendly one too', () => {
+      const laid = played('old-stump', FAR, ['c3']).match;
+      const theirs = handOver(laid, LOWER).match;
+      const dead = strike(theirs, UPPER, 'g7', 'g6');
+
+      expect(types(dead.events)).toEqual(['killed', 'activationsSpent', 'triggered', 'summoned']);
+      expect(dead.match.board.units().some((unit) => unit.id === 'old-stump-1')).toBe(true);
+    });
+
+    it('goes with the creature it hangs from — one last rattle, then the line is swept', () => {
+      const laid = played('old-stump', FAR, ['c3']).match;
+      const theirs = handOver(laid, LOWER).match;
+      // The orc beside it kills the chosen creature itself.
+      const killed = strike(theirs, UPPER, 'c2', 'c3');
+      expect(killed.match.board.unitAt(s('c3'))).toBeUndefined();
+
+      // **It rattles one last time**, exactly as a reaction printed on a piece
+      // does: who is listening is read on the board the round found, where the
+      // creature was still standing (3.10). A death rattle is first of all
+      // *« quand je meurs »*, and hanging it on the match changes nothing.
+      expect(types(killed.events)).toEqual(['killed', 'activationsSpent', 'triggered', 'summoned']);
+
+      // And then it is over: `whereItActs` answers nothing from here on, and
+      // the sweep at the end of the turn takes the line away and says so.
+      const swept = handOver(killed.match, UPPER);
+      expect(types(swept.events)).toContain('watchOver');
+      expect(swept.match.watching).toEqual([]);
+
+      // The next death grows nothing at all.
+      const after = strike(swept.match, LOWER, 'g6', 'g7');
+      expect(types(after.events)).toEqual(['killed', 'activationsSpent']);
+    });
+  });
+
+  describe('Cycle — a creature on the corpse’s square, at the start of your NEXT turn', () => {
+    // An enemy snare on c4, and a minion of yours walking into it: that is how
+    // a piece of the lower camp dies **on the lower camp's own turn**, which
+    // leaves the enemy a turn to take the square back.
+    const TRAP = `c4:killer@upper c3:pikeman@lower/cross:1/move-1 b5:orc@upper/move-1 ${HEROES}`;
+
+    it('says nothing at the death, and grows a creature on the corpse’s square one turn later', () => {
+      const { match, events } = played('cycle', TRAP, []);
+      expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent', 'watchLaid']);
+
+      // The pikeman walks onto the snare and dies there.
+      const dead = walk(match, LOWER, 'c3', 'c4');
+      expect(types(dead.events)).toEqual(['moved', 'activationsSpent', 'sprung', 'killed', 'triggered', 'watchLaid']);
+      // Nothing has grown yet: what the reaction laid is a second reaction.
+      expect(dead.match.board.unitAt(s('c4'))).toBeUndefined();
+      expect(dead.match.watching).toHaveLength(2);
+
+      // The enemy turn goes by, then the lower camp's turn begins — and that
+      // is when it grows.
+      const theirs = handOver(dead.match, LOWER).match;
+      const mine = handOver(theirs, UPPER);
+      expect(types(mine.events)).toContain('summoned');
+      const grown = mine.match.board.unitAt(s('c4'));
+      expect(grown?.side).toBe('lower');
+      expect(grown?.coverage).toEqual({ shape: 'cross', range: 1 });
+      expect(grown?.speed).toBe(1);
+    });
+
+    it('grows NOTHING when the square has been taken, AND SAYS SO', () => {
+      // The card says *on its square*, so the enemy can answer it by standing
+      // there — growing beside it would be impossible to answer at all. The
+      // decision and its words are in the story: see
+      // `implementation-artifacts/STORY-3.15-les-trois-cartes-du-druide.md`.
+      const dead = walk(played('cycle', TRAP, []).match, LOWER, 'c3', 'c4');
+      const theirs = handOver(dead.match, LOWER).match;
+      const taken = walk(theirs, UPPER, 'b5', 'c4');
+      expect(taken.match.board.unitAt(s('c4'))?.id).toBe('orc');
+
+      const mine = handOver(taken.match, UPPER);
+      expect(types(mine.events)).toContain('noSquareToPick');
+      expect(types(mine.events)).not.toContain('summoned');
+      expect(mine.match.board.unitAt(s('c4'))?.id).toBe('orc');
+    });
+
+    it('grows ONE creature and no more: the memory of that corpse has its date', () => {
+      const dead = walk(played('cycle', TRAP, []).match, LOWER, 'c3', 'c4');
+      const mine = handOver(handOver(dead.match, LOWER).match, UPPER).match;
+      // The memory of that one corpse is gone; the card itself is still there,
+      // because it watches for two of your turns and only one has gone by.
+      const after = handOver(mine, LOWER).match;
+      expect(after.watching.map((watch) => watch.card)).toEqual(['cycle']);
+      expect(after.watching[0]?.at).toBeUndefined();
+    });
+
+    it('HEARS NOTHING WHEN AN ENEMY DIES — the card says *one of your units*', () => {
+      // The control case `whose: "friend"` was missing: taking the word off
+      // the card failed **zero** tests of 1828 (review 3.15, major 3).
+      const fight = `c3:pikeman@lower/cross:1 c4:orc@upper ${HEROES}`;
+      const laid = played('cycle', fight, []).match;
+      const dead = strike(laid, LOWER, 'c3', 'c4');
+
+      expect(types(dead.events)).toEqual(['killed', 'activationsSpent']);
+      // Only the card is watching: no memory of that corpse was laid.
+      expect(dead.match.watching).toHaveLength(1);
+      expect(dead.match.watching[0]?.at).toBeUndefined();
+    });
+
+    it('WATCHES TWO OF YOUR TURNS, then lets go — the decision of the 2026-10-19', () => {
+      // *Nécrose* costs 2 for one of your turns; one crystal more buys one
+      // turn more. Written in the story and in `Docs/classes/druid.md`.
+      let match = played('cycle', TRAP, []).match;
+      expect(match.watching).toHaveLength(1);
+
+      // Your turn, theirs, your second turn: it is still watching on each.
+      for (const by of [LOWER, UPPER, LOWER] as const) {
+        const over = handOver(match, by);
+        expect(types(over.events), `hand-over of ${by}`).not.toContain('watchOver');
+        match = over.match;
+      }
+      // At the end of the hand-over facing your second turn, it lets go.
+      const last = handOver(match, UPPER);
+      expect(types(last.events)).toContain('watchOver');
+      expect(last.match.watching).toEqual([]);
+
+      // And from here a friendly death grows nothing at all.
+      const dead = walk(last.match, LOWER, 'c3', 'c4');
+      expect(types(dead.events)).toEqual(['moved', 'activationsSpent', 'sprung', 'killed']);
+    });
+  });
+
+  /**
+   * **The two things the story asked for and nothing held** — a real card in a
+   * chain of causes, and a match with the three of them replayed square for
+   * square (review 3.15, major 4 and major 5).
+   */
+  describe('the three of them, in a chain and in a replay', () => {
+    it('NÉCROSE STANDS DOWN in a chain of causes: its own spore springing a snare', () => {
+      // The spore grows on the corpse's square — and an enemy snare is lying
+      // there. Arriving is arriving, so the snare springs and the spore dies.
+      // That second death was caused by *Nécrose*, which therefore does not
+      // grow a second spore on it: ADR-19, read on a card of the game and not
+      // on a card of a test.
+      const trapped = `c4:killer@upper c4:orc@upper c3:pikeman@lower/cross:1 ${HEROES}`;
+      const laid = played('necrosis', trapped, []).match;
+      const { match, events } = strike(laid, LOWER, 'c3', 'c4');
+
+      expect(types(events)).toEqual([
+        'killed',
+        'activationsSpent',
+        // Nécrose hears the orc die and grows a spore on c4…
+        'triggered',
+        'summoned',
+        // …the snare springs on it and kills it…
+        'sprung',
+        'killed',
+        // …and nothing grows again: Nécrose is in the chain of causes.
+      ]);
+      expect(match.board.unitAt(s('c4'))).toBeUndefined();
+      expect(match.board.itemAt(s('c4'))).toBeUndefined();
+    });
+
+    it('replays square for square: the same seed gives the same match, another gives another', () => {
+      // The end criterion of the story — *« une partie avec les trois se
+      // rejoue à l'identique »* — which no test held (review 3.15, major 5).
+      // *Vieille souche* is the one of the three that draws: it grows its
+      // spore on an empty square beside the creature, picked among several.
+      const crowd = `c3:pikeman@lower/cross:1 g6:guard@lower/cross:1 g7:orc@upper/cross:1 ${HEROES}`;
+      const run = (seed: number) => {
+        const laid = play(holding(LOWER, 'old-stump', crowd, seed), {
+          type: 'playCard',
+          by: LOWER,
+          card: 'old-stump',
+          choices: [s('c3')],
+          pay: ['black', 'black', 'black', 'black'],
+        } as Action).match;
+        const dead = strike(laid, LOWER, 'g6', 'g7');
+        return {
+          board: renderPosition(dead.match.board),
+          said: types(dead.events),
+          draws: dead.match.draws,
+        };
+      };
+
+      expect(run(2026)).toEqual(run(2026));
+      expect(run(1).board).not.toEqual(run(7).board);
+    });
   });
 });

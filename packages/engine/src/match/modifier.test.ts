@@ -78,6 +78,17 @@ const CARDS: readonly Card[] = [
       effects: [{ does: 'hold', change: { does: 'cannotAct' }, on: 0, turns: 2 }],
     },
   },
+  // Poison (`Docs/classes/thief.md`) — the Thief's own blow written as a card,
+  // so that the change is not a word nobody prints. The piece dies when it runs
+  // out, two hand-overs later, and armour is no help (3.18).
+  {
+    id: 'poison',
+    cost: { [GENERIC]: 2 },
+    spell: {
+      choices: [{ what: 'unit', whose: 'enemy' }],
+      effects: [{ does: 'hold', change: { does: 'dies' }, on: 0, turns: 2 }],
+    },
+  },
   // Racines (`Docs/classes/druid.md`) — an enemy unit may not walk until your
   // next turn: two hand-overs. It still strikes, and it still holds its squares,
   // which is all that separates it from the Chains above (3.13).
@@ -192,9 +203,9 @@ const handOver = (match: Match): Played => {
 const roundTrip = (match: Match): Match => handOver(handOver(match).match).match;
 
 describe('the words a change is made of', () => {
-  it('are these six, and no others', () => {
+  it('are these seven, and no others', () => {
     // Written in clear: a word lost from the list turns this red.
-    expect([...CHANGES]).toEqual(['range', 'controlsNothing', 'cannotAct', 'cannotWalk', 'unground', 'freed']);
+    expect([...CHANGES]).toEqual(['range', 'controlsNothing', 'cannotAct', 'cannotWalk', 'dies', 'unground', 'freed']);
   });
 
   it('are each employed by a card of the story — none is decoration', () => {

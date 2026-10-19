@@ -182,6 +182,16 @@ export const CORNERED = 'cornered';
 export const TIMED_OUT = 'timedOut';
 /** A change now holds, until the turn it names (3.2). */
 export const HELD = 'held';
+/**
+ * **A spell has laid a reaction** (3.15) — the Druid's Necrosis and Old Stump.
+ * `when` is what it listens for; `on` names the piece it hangs from and `at`
+ * the square it is remembered at, and both are absent when the camp carries
+ * it; `until` dates it, and is absent when it lives as long as the piece, or
+ * as long as the match.
+ */
+export const WATCH_LAID = 'watchLaid';
+/** A laid reaction has let go: its date came, or the piece it hung from is gone (3.15). */
+export const WATCH_OVER = 'watchOver';
 /** A change has let go — read after the mate, so a range bonus can still mate. */
 export const MODIFIER_EXPIRED = 'modifierExpired';
 /** Activations set aside towards a square too dear to reach this turn (2.9). */
@@ -319,6 +329,8 @@ export const EVENTS = Object.freeze([
   PAID_TOWARDS,
   PAYMENT_LOST,
   HELD,
+  WATCH_LAID,
+  WATCH_OVER,
   MODIFIER_EXPIRED,
 ] as const);
 export type EventType = (typeof EVENTS)[number];
@@ -357,7 +369,16 @@ export type Event =
     }
   /** An Escort walked with its hero, and it cost nothing (3.3). */
   | { readonly type: typeof FOLLOWED; readonly side: Side; readonly id: string; readonly from: Square; readonly to: Square }
-  /** `side` and `square` are the victim's; `by` is the killer's id. */
+  /**
+   * `side` and `square` are the victim's.
+   *
+   * **`by` is what killed it, and it is not always a piece.** Three things can
+   * be written there: the **id** of the unit that struck, the name of a case
+   * object — `killer`, the Hunter's trap (3.8) — or the name of a change that
+   * ran out, which today means `dies`, the Thief's poison (3.18). A screen
+   * that wants to say *« poisoned »* rather than *« killed by dies »* reads
+   * this word.
+   */
   | { readonly type: typeof KILLED; readonly side: Side; readonly id: string; readonly square: Square; readonly by: string }
   | { readonly type: typeof SPRUNG; readonly side: Side; readonly square: Square }
   /** One token given; `now` is what the unit carries afterwards. */
@@ -452,4 +473,14 @@ export type Event =
     }
   | { readonly type: typeof PAYMENT_LOST; readonly side: Side; readonly id: string }
   | { readonly type: typeof HELD; readonly side: Side; readonly change: Change; readonly until: number }
-  | { readonly type: typeof MODIFIER_EXPIRED; readonly change: Change; readonly on: On };
+  | { readonly type: typeof MODIFIER_EXPIRED; readonly change: Change; readonly on: On }
+  | {
+      readonly type: typeof WATCH_LAID;
+      readonly side: Side;
+      readonly card: string;
+      readonly when: When;
+      readonly on?: string;
+      readonly at?: Square;
+      readonly until?: number;
+    }
+  | { readonly type: typeof WATCH_OVER; readonly side: Side; readonly card: string };

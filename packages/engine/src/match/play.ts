@@ -13,7 +13,7 @@
 import { SIDES, type Side, opposing } from '../board';
 import { type Action, ATTACK, CONSECRATE, END_TURN, FACE, KEEP, MOVE, PLAY_CARD, RESIGN, USE_POWER } from './action';
 import { attack, face, move } from './activation';
-import { endOfTurn, fullTurnCompleted, modifiersLetGo } from './end-of-turn';
+import { endOfTurn, fullTurnCompleted, modifiersLetGo, watchesLetGo } from './end-of-turn';
 import { crystalsGained } from './in-force';
 import {
   AWAITING_CONSECRATION,
@@ -84,13 +84,27 @@ function taken(match: Match, action: Action): Played {
       // What has held long enough lets go — AFTER the mate has been read, so a
       // range bonus played this turn can still mate (3.2).
       const released = modifiersLetGo(closed.match);
+      // **And the sweep can end the match**, since the Thief's poison kills at
+      // its date (3.18). Without this guard the draw by inaction was read on a
+      // match already won, and it overwrote the win: measured, `killed ·
+      // matchOver(heroDied) · matchOver(noAttack)`, and the outcome came out a
+      // draw. Nothing follows a match that is over — the same guard as above.
+      if (released.match.over !== undefined) {
+        return { match: released.match, events: [ended, ...closed.events, ...released.events] };
+      }
+
+      // And the reactions a spell laid let go the same way (3.15) — after the
+      // mate, and after the modifiers, whose sweep can still kill somebody the
+      // piece a reaction hung from was.
+      const unwatched = watchesLetGo(released.match);
 
       const next = opposing(match.toPlay);
       // One turn is both camps having played, so the number moves on when the
       // opening camp gets the move back — not at every hand-over. That is also
       // when the draw counter moves (end-of-turn.ts), and a draw hands nothing over.
-      const completed = next === match.opening ? fullTurnCompleted(released.match) : { match: released.match, events: [] };
-      const said = [ended, ...closed.events, ...released.events, ...completed.events];
+      const completed =
+        next === match.opening ? fullTurnCompleted(unwatched.match) : { match: unwatched.match, events: [] };
+      const said = [ended, ...closed.events, ...released.events, ...unwatched.events, ...completed.events];
       if (completed.match.over !== undefined) return { match: completed.match, events: said };
 
       const turn = next === match.opening ? match.turn + 1 : match.turn;

@@ -93,8 +93,8 @@ describe('what a hero holds is exactly what his power reaches', () => {
     druid: ['b2', 'b4', 'b6', 'c3', 'c4', 'c5', 'd2', 'd3', 'd5', 'd6', 'e3', 'e4', 'e5', 'f2', 'f4', 'f6'],
     // His bow, never turned, is aimed at the enemy: the lower camp looks north.
     hunter: ['d5', 'd6', 'd7', 'd8'],
-    // Nothing at all: his blow is a poison, and a death at a date waits for 3.18.
-    thief: [],
+    // His eight neighbours, like the Warrior and the Priest (3.18).
+    thief: ['c3', 'c4', 'c5', 'd3', 'd5', 'e3', 'e4', 'e5'],
   };
 
   it.each([...HERO_CLASSES])('%s', (heroClass) => {
@@ -185,8 +185,15 @@ describe('a hero strikes where he holds', () => {
     }
   });
 
-  it('the Thief strikes nothing at all — his poison waits for story 3.18', () => {
-    expect(refusal(play(ready(heroOfClass('thief', 'd5:orc@upper')), attack(LOWER, 'd4', 'd5')).events)).toBe('outOfReach');
+  it('the Thief poisons a neighbour: nothing dies now, and a line is held on it', () => {
+    const { match, events } = play(ready(heroOfClass('thief', 'd5:orc@upper')), attack(LOWER, 'd4', 'd5'));
+
+    expect(events).toEqual([
+      { type: 'held', side: LOWER, change: { does: 'dies' }, until: 2 },
+      { type: 'activationsSpent', side: LOWER, count: 1, left: 2 },
+    ]);
+    // Still standing: the poison answers a turn late.
+    expect(renderPosition(match.board)).toContain('d5:orc@upper');
   });
 });
 
@@ -299,6 +306,16 @@ describe('the Warrior sweeps two pieces, and the engine draws the second', () =>
 
     expect(types(events)).toEqual(['killed', 'killed', 'activationsSpent', 'matchOver']);
     expect(match.over).toEqual({ winner: LOWER, because: 'heroDied' });
+  });
+
+  it('draws nothing for a hero of no class — his blow is out of reach before it can touch anything', () => {
+    // He has no power, so nothing is drawn and nothing is struck: the blow is
+    // out of reach before it can touch a second piece.
+    const none = 'd4:king@lower/move-1/hero d5:orc@upper e5:pike@upper h8:queen@upper/move-1/hero';
+    const { match, events } = play(ready(none), attack(LOWER, 'd4', 'd5'));
+
+    expect(refusal(events)).toBe('outOfReach');
+    expect(match.draws.made).toBe(0);
   });
 
   it('touches one piece for everybody else — a minion, and the other five classes', () => {

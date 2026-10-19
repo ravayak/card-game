@@ -1117,3 +1117,102 @@ describe('a card that raises a terrain into a creature', () => {
     expect(judged({ does: 'raise', where: 0, ground: {} }, [ASKS_BOTH], TREE)).toEqual(['no such key: ground']);
   });
 });
+
+
+/**
+ * **A card that lays a reaction** — `watch`, story 3.15. The three shapes it
+ * may take, and the four ways of writing one that would never work.
+ */
+describe('a card that lays a reaction', () => {
+  /** What it listens for: every death, and a body grows beside the corpse. */
+  const GROWS = {
+    when: 'killed',
+    does: {
+      choices: [
+        { what: 'square', from: 'event', range: 0 },
+        { what: 'square', from: 0, range: 1, must: ['empty'] },
+      ],
+      effects: [{ does: 'summon', where: 1 }],
+    },
+  };
+  /** A card that lays one, with the keys given — the rest of it is right. */
+  const laying = (effect: Record<string, unknown>): unknown => ({
+    id: 'necrosis',
+    cost: { red: 2 },
+    unit: {},
+    spell: {
+      choices: [
+        { what: 'unit', whose: 'friend', role: 'minion' },
+        { what: 'square', must: ['empty'] },
+      ],
+      effects: [{ does: 'watch', trigger: GROWS, ...effect }],
+    },
+  });
+
+  it('takes the three shapes, and every one of them ends', () => {
+    // Hung from a piece: the piece leaving the board ends it.
+    expect(kinds(laying({ on: 0 }))).toEqual([]);
+    // Carried by the camp, with a date.
+    expect(kinds(laying({ turns: 2 }))).toEqual([]);
+    // Remembered at a square, with the date it must then print.
+    expect(kinds(laying({ where: 1, turns: 3 }))).toEqual([]);
+  });
+
+  it('REFUSES one that says neither a piece nor a date — nothing would end it', () => {
+    // Not a theory: *Cycle* was written this way for one day, and the review
+    // of 3.15 played it — a creature a turn, for ever, for three crystals paid
+    // once. See `STORY-3.15-les-trois-cartes-du-druide.md`.
+    expect(kinds(laying({}))).toEqual(['missingKey']);
+    expect(says(laying({}))).toEqual([
+      'a watch hangs from a piece **or** lasts a number of turns: this one says neither',
+    ]);
+  });
+
+  it('refuses one that hangs from a piece AND is remembered at a square', () => {
+    // Two places to act from, and a reaction acts from one. It says nothing
+    // else: `on` is one of the two things that end a reaction, so this card
+    // does end.
+    expect(kinds(laying({ on: 0, where: 1 }))).toEqual(['wrongType']);
+    expect(says(laying({ on: 0, where: 1 }))[0]).toBe(
+      'a watch hangs from a piece **or** is remembered at a square, never both',
+    );
+  });
+
+  it('refuses one that hangs from a piece AND lasts a number of turns', () => {
+    // It lives as long as the piece; a date on top would be a second life.
+    expect(kinds(laying({ on: 0, turns: 2 }))).toEqual(['wrongType']);
+  });
+
+  it('refuses one remembered at a square with NO turns — nothing would let it go', () => {
+    // A square never leaves the board, so there is nothing else to end it.
+    expect(kinds(laying({ where: 1 }))).toEqual(['missingKey']);
+    expect(says(laying({ where: 1 }))).toEqual([
+      'a watch remembered at a square says no `turns`: nothing would ever let it go',
+    ]);
+  });
+
+  it('refuses a number of turns that is not one or more', () => {
+    expect(kinds(laying({ turns: 0 }))).toEqual(['holdsNoTurn']);
+    expect(kinds(laying({ turns: 1.5 }))).toEqual(['holdsNoTurn']);
+  });
+
+  it('refuses a piece that is a square, and a remembered square that is a piece', () => {
+    // Choice 0 is a unit, choice 1 a square: each key wants its own kind.
+    expect(kinds(laying({ on: 1 }))).toEqual(['wrongKindOfChoice']);
+    expect(kinds(laying({ where: 0, turns: 2 }))).toEqual(['wrongKindOfChoice']);
+    expect(kinds(laying({ on: 7 }))).toEqual(['noSuchChoice']);
+  });
+
+  it('judges what it listens for exactly as a trigger printed on a piece', () => {
+    const deaf = { ...GROWS, when: 'sneezed' };
+    expect(kinds(laying({ turns: 2, trigger: deaf }))).toEqual(['unknownWord']);
+    // And a reaction with no choice at all hears nothing.
+    expect(kinds(laying({ turns: 2, trigger: { ...GROWS, does: { choices: [], effects: [] } } }))).toContain(
+      'noSuchChoice',
+    );
+  });
+
+  it('refuses a key it does not know', () => {
+    expect(kinds(laying({ turns: 2, forever: true }))).toEqual(['unknownKey']);
+  });
+});

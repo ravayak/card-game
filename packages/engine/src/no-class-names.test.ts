@@ -24,8 +24,15 @@ const CLASSES_FOLDER = 'classes';
  * answers *« what does this hero reach, and what does his blow do »*, exactly
  * as `hooksOf` answers *« what may he do with his step »*.
  *
- * The last four are the **kinds of blow** — kill, put to sleep, root, and the
- * name of the two that are not a kill. They are not class names and they name
+ * `groundHolds` joined on the 2026-10-18 with story 3.18. Like `hooksOf` and
+ * `powerOf` it **asks the class a question** — *« does the ground under him
+ * hold this hero back? »* — and the answer, including the name of the Druid's
+ * woods, stays inside `classes/`. Both readers of it, `move` and `canLeave`,
+ * must give the same answer or a hero is declared mate on a square he can
+ * leave.
+ *
+ * The last five are the **kinds of blow** — kill, put to sleep, root, poison,
+ * and the name of those that are not a kill. They are not class names and they name
  * no class: two classes could kill the same way, and `activation.ts` must
  * branch on what a blow does to do it. What ADR-05 forbids is reading the
  * class itself, and the list below still catches that however it is spelt.
@@ -33,11 +40,13 @@ const CLASSES_FOLDER = 'classes';
 const ALLOWED_FROM_CLASSES = [
   'hooksOf',
   'powerOf',
+  'groundHolds',
   'HERO_CLASSES',
   'HeroClassId',
   'KILLS',
   'SLEEPS',
   'ROOTS',
+  'POISONS',
   'Lasting',
 ];
 
@@ -89,7 +98,12 @@ describe('no class name in the engine outside classes/', () => {
 
   it.each(sources)('%s takes from classes/ only what reads a hook or a name', (file) => {
     const code = withoutComments(readFileSync(join(__dirname, file), 'utf8'));
-    for (const match of code.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"]\.\.\/classes['"]/g)) {
+    // **Any path into the folder**, not just its index: `from '../classes'`
+    // and `from '../classes/hero-class'` are the same import for this rule.
+    // Reading only the index left `NO_HOOKS`, `POWER_KINDS` and the duration
+    // constant reachable in silence — a hole that had stood since 3.13
+    // (review 3.18, minor 13).
+    for (const match of code.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"]\.\.\/classes(?:\/[a-z-]+)?['"]/g)) {
       const names = (match[1] as string)
         .split(',')
         .map((name) => name.replace(/\btype\b/, '').trim())

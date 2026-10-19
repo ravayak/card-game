@@ -28,7 +28,7 @@ Il empoisonne **une** créature. Elle **meurt au tour d'après** — à son proc
 | **L'armure** | **percée** — le poison l'ignore, la pièce meurt quel que soit son nombre de jetons |
 | **Sa portée** | **ses 8 voisines** *(tranché le 2026-10-15)* |
 | **Ce qu'il tient** | **ces 8 cases** — un héros tient exactement ce que son pouvoir atteint |
-| **Codé ?** | **non**, et c'est le pouvoir le plus cher des six — voir ci-dessous. ⚠️ Tant qu'il n'existe pas, **un héros Voleur ne tient aucune case et ne frappe rien** : le moteur le dit plutôt que de deviner une portée *(3.13)* |
+| **Codé ?** | **oui**, story 3.18 — le changement `dies` tue à sa date, et l'armure n'y peut rien. Le Voleur était le dernier des six à ne tenir aucune case ; il tient maintenant ses huit voisines. ⚠️ **Tuer le Voleur n'annule pas le poison** : la ligne est posée et datée, elle ne retient pas qui l'a posée |
 
 > **Pourquoi le délai est une bonne chose.** Tuer tout de suite serait plus simple, et moins intéressant. Le délai donne à l'adversaire **un tour** : il ne peut pas sauver la pièce, mais il peut s'en servir une dernière fois, ou la faire mourir utilement. C'est une mort qu'on **voit venir** — l'invariant d'anticipation du PRD §7.4, dit en une mécanique.
 >

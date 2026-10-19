@@ -27,6 +27,7 @@ export {
 export {
   CANNOT_ACT,
   CANNOT_WALK,
+  DIES,
   CHANGES,
   CONTROLS_NOTHING,
   type Change,
@@ -38,6 +39,7 @@ export {
   type Does,
   type Effect,
   DISCARD,
+  WATCH,
   FACE,
   FREED,
   ARMOR,

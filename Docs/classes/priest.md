@@ -14,7 +14,7 @@
 | **+1 attaque** | leur coup retire **2 jetons d'armure** au lieu d'1. Contre une pièce sans armure, ça ne change rien : elle mourait déjà |
 | **Ce qu'il coûte** | **rien**, et il n'y a **rien à activer** : l'aura est là tant que le Prêtre est là |
 | **Sa portée** | ses **8 voisines** |
-| **Codé ?** | **non** — mais le moteur sait déjà lire une aura : `Unit.gives` le fait pour la vitesse du Banneret, relue à chaque fois et écrite sur personne |
+| **Codé ?** | **oui**, story 3.18 — et les deux moitiés n'ont pas la même nature. **+1 attaque** est une vraie aura, relue à chaque fois et écrite nulle part. **+1 armure** est une aura **qui s'épuise** : le premier coup prend le jeton, et il ne revient jamais — sinon il suffirait de s'écarter du Prêtre et d'y revenir pour être intuable *(tranché le 2026-10-18)* |
 
 **C'est un trait entièrement passif**, et c'est ce qui en fait un bon trait : rien à cliquer, rien à déclencher, et il se lit sur le plateau. Un Prêtre au milieu de ses hommes est un mur ; un Prêtre qui s'avance seul n'est rien.
 

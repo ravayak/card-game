@@ -55,4 +55,26 @@
   - **Casser la ligne qui la tient**, et relever *combien* de tests échouent. Zéro veut dire que la règle n'est tenue par rien, même à 100 % de couverture : une branche **exécutée** n'est pas une branche **éprouvée**.
   - **Dire qui s'en aperçoit** — un test, ou le compilateur. Ce n'est pas la même preuve *(cf. [`parler-clair.md`](./parler-clair.md))*.
   - Dans un compte rendu, **« mesuré » n'est jamais une réponse** à *« qu'est-ce qui tient cette règle ? »*. La réponse est le nom d'un test.
+
+  #### Et un test peut mentir — c'est pire qu'un test qui manque
+
+  > Ajouté le 2026-10-19, après la story 3.18 : **deux** de ses tests passaient pour la mauvaise raison, et les deux avaient **exactement la même forme**.
+
+  | Le test | Ce qu'il annonçait | Ce qu'il vérifiait vraiment |
+  |---|---|---|
+  | le héros empoisonné | que le poison le tue | il était **en échec** et mourait de la sanction — poison ou pas |
+  | *« blesses nobody once he is dead »* | que le Prêtre mort ne bénit plus | que `killed` est dans les événements, que la partie est finie, et que le mot `priest` a quitté le plateau. **Rien sur la bénédiction** |
+
+  Les deux assertions étaient **vraies**. Elles portaient sur des faits **voisins** de la règle, et c'est pour ça qu'elles trompent : la couverture les compte, le compilateur les accepte, et une relecture sur deux les laisse passer.
+
+  **La question à se poser pour chaque test, et il n'y en a qu'une** :
+
+  > **Cette assertion serait-elle encore vraie si la règle que le titre annonce était cassée ?**
+
+  Si oui, le test ne prouve rien. La seule façon de le savoir est de **casser la règle et de regarder si ce test-là échoue** — pas la suite entière, **ce test nommément**.
+
+  Et deux formes à reconnaître, parce qu'elles reviennent :
+
+  - **une cause voisine qui suffit** — le héros meurt, mais d'autre chose que ce qu'on teste. Le remède est un **cas témoin** : la même position sans la règle, qui doit donner l'autre résultat.
+  - **une assertion qui regarde à côté** — on vérifie qu'une pièce a disparu du plateau au lieu de vérifier ce qu'elle donnait. Le remède est de **nommer la grandeur** que la règle change, et de la lire.
 - **Toute nouvelle commande ajoutée au `package.json` est documentée dans [`Docs/commandes.md`](../../Docs/commandes.md) dans le même commit.** Sans ça la liste rouille en trois semaines.

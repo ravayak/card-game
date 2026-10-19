@@ -10,6 +10,12 @@
  */
 import { type ItemKind, type MovementBlock, type Shape } from '../board';
 import { type Must, type Role, type Target, type What, type Whose } from './target';
+// ⚠️ **`import type`, and not `import { type … }`** — the repo compiles with
+// `verbatimModuleSyntax`, which keeps the second one as a real import at run
+// time. `trigger.ts` already imports `KILL` from here, so that form closed a
+// circle: `KILL` was `undefined` while `ITEM_TRIGGERS` was being built, the
+// snare's effect had no name, and three tests of 3.10 broke (3.15).
+import type { Trigger } from './trigger';
 
 /** Put down the unit the card prints, on the chosen square — inert this turn (PRD 7.1). */
 export const SUMMON = 'summon';
@@ -99,6 +105,30 @@ export const HOLD = 'hold';
  * arrived, and the only other answer is to keep it.
  */
 export const DISCARD = 'discard';
+/**
+ * **Lay a reaction that no piece carries** (3.15) — the Druid's Necrosis, Old
+ * Stump and Cycle. What it listens for and what it does is a `Trigger`, the
+ * same words a card prints on a unit; where it lives is the match, not the
+ * board.
+ *
+ * **Where it acts from**, because `within` is measured from there and `from:
+ * 'self'` counts from there — three answers, and the card gives one:
+ *
+ * | What the card prints | Where it acts from | What lets it go |
+ * |---|---|---|
+ * | `on`, a choice naming a **piece** | that piece's square | the piece leaving the board |
+ * | `where`, a choice naming a **square** | that square | its `turns`, which it must print |
+ * | neither | the camp's **hero** | its `turns`, or nothing at all |
+ *
+ * - *Nécrose* — `turns: 2`, nothing else: *« Jusqu'à ton prochain tour, chaque
+ *   minion ennemi qui meurt… »*
+ * - *Vieille souche* — `on`: *« Choisis une de tes créatures… tant que la
+ *   créature vit »*
+ * - *Cycle* — neither, and it lays a second one with `where`: *« une créature
+ *   pousse sur sa case au début de ton prochain tour »*. A reaction laying a
+ *   reaction is how a card remembers **a square** until later.
+ */
+export const WATCH = 'watch';
 
 export const DOES = [
   SUMMON,
@@ -115,6 +145,7 @@ export const DOES = [
   FACE,
   HOLD,
   DISCARD,
+  WATCH,
 ] as const;
 export type Does = (typeof DOES)[number];
 
@@ -189,6 +220,22 @@ export type Effect =
    * printed on the card, never in the engine (ADR-04).
    */
   | { readonly does: typeof HOLD; readonly change: Change; readonly on: number; readonly turns: number }
+  /**
+   * `on` and `where` are the numbers of choices, as everywhere else: `on`
+   * names the **piece** the reaction hangs from, `where` the **square** it is
+   * remembered at. **Never both** — a reaction acts from one place.
+   *
+   * `turns` counts hand-overs, this one included, exactly as `hold` reads it.
+   * A reaction remembered at a square **must** print one: a square never
+   * leaves the board, so nothing else would ever let it go.
+   */
+  | {
+      readonly does: typeof WATCH;
+      readonly trigger: Trigger;
+      readonly on?: number;
+      readonly where?: number;
+      readonly turns?: number;
+    }
   /** It asks for nothing: there is one card to throw, the one just drawn (3.7). */
   | { readonly does: typeof DISCARD };
 
@@ -220,6 +267,19 @@ export const CANNOT_ACT = 'cannotAct';
  * (`language.md`, settled 2026-10-08).
  */
 export const CANNOT_WALK = 'cannotWalk';
+/**
+ * **It dies when this runs out** — the Thief's poison (3.18). The only change
+ * that does something of its own at its date: every other one is merely read
+ * while it holds, and letting go of the line is all there is to do.
+ *
+ * **Armour does not save it.** Only a *blow* reads the tokens (PRD 6.1); this
+ * is a death, like the `kill` of a card, and it goes through them.
+ *
+ * ⚠️ **It is swept AFTER the mate has been read**, like everything else that
+ * holds — so a piece poisoned on a mate turn cannot open an escape square to a
+ * hero already declared mate, nor close one.
+ */
+export const DIES = 'dies';
 /** The ground goes: the Force Wall stops walling once its turns are up. */
 export const UNGROUND = 'unground';
 /**
@@ -234,7 +294,7 @@ export const UNGROUND = 'unground';
  */
 export const FREED = 'freed';
 
-export const CHANGES = Object.freeze([RANGE, CONTROLS_NOTHING, CANNOT_ACT, CANNOT_WALK, UNGROUND, FREED] as const);
+export const CHANGES = Object.freeze([RANGE, CONTROLS_NOTHING, CANNOT_ACT, CANNOT_WALK, DIES, UNGROUND, FREED] as const);
 export type ChangeType = (typeof CHANGES)[number];
 
 export type Change =
@@ -242,6 +302,7 @@ export type Change =
   | { readonly does: typeof CONTROLS_NOTHING }
   | { readonly does: typeof CANNOT_ACT }
   | { readonly does: typeof CANNOT_WALK }
+  | { readonly does: typeof DIES }
   | { readonly does: typeof UNGROUND }
   | { readonly does: typeof FREED };
 

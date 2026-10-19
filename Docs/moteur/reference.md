@@ -203,7 +203,7 @@ Toutes portent `by` : le camp qui joue. **Un camp ne joue qu'à son tour**, sino
 | `resign` | — | — |
 | `consecrate` | `color` | — · le moteur l'**attend** au début de chaque tour |
 | `move` | `from`, `to`, et `bring?` — les Escortes emmenées, chacune `{ from, to }` | **une activation** — sauf **le second pas du Chasseur**, qui ne coûte rien *(3.17)* |
-| `attack` | `from`, `target` — **une seule case, même quand le coup en touche deux** : le Guerrier en balaie deux, et le moteur **tire la seconde au sort** parmi les ennemis à sa portée *(3.17)*. ⚠️ **Un coup de héros ne tue pas toujours** : le Prêtre **endort**, le Druide **immobilise** — ces deux-là répondent `held` au lieu de `killed`, et ne peuvent donc jamais achever le héros d'en face | une activation |
+| `attack` | `from`, `target` — **une seule case, même quand le coup en touche deux** : le Guerrier en balaie deux, et le moteur **tire la seconde au sort** parmi les ennemis à sa portée *(3.17)*. ⚠️ **Un coup de héros ne tue pas toujours** : le Prêtre **endort**, le Druide **immobilise**, le Voleur **empoisonne** — ces trois-là répondent `held` au lieu de `killed`. Les deux premiers n'achèvent jamais le héros d'en face ; **le poison, si**, à sa date *(3.18)* | une activation |
 | `face` | `from`, `facing` | une activation — tourner n'est pas marcher |
 | `playCard` | `card`, `choices` *(les cases cliquées, dans l'ordre que la carte demande)*, `pay` *(les cristaux donnés)*, `facing?` | des **cristaux** |
 | `usePower` | `from`, `choices` | **rien** — mais une fois par tour et par pièce |
@@ -249,7 +249,7 @@ Un refus est **un nom**, jamais une phrase. La partie ne bouge pas.
 | `noPowerToUse` | cette pièce n'a pas de pouvoir |
 | `powerUsedThisTurn` | elle l'a déjà déclenché ce tour |
 
-## 5. Les quarante-six événements
+## 5. Les quarante-huit événements
 
 Ce que le moteur **a fait**, une ligne par chose. Il n'abrège pas. Tous portent `side`, sauf `matchOver`, `refused` et `modifierExpired`.
 
@@ -294,7 +294,7 @@ Ce que le moteur **a fait**, une ligne par chose. Il n'abrège pas. Tous portent
 | `pushed` | `id`, `from`, `to` |
 | `swappedPlaces` | `id`, `with`, `from`, `to` |
 | `faced` | `id`, `facing` |
-| `killed` | `id`, `square`, `by` — **qui l'a tuée** |
+| `killed` | `id`, `square`, `by` — **ce qui l'a tuée**, et ce n'est pas toujours une pièce : l'**identifiant** de l'unité qui a frappé · le nom d'un **objet de case** — `killer`, le piège du Chasseur *(3.8)* · ou le nom d'un **changement** qui s'épuise, aujourd'hui `dies`, le poison du Voleur *(3.18)* |
 | `armorGiven` | `id`, `square`, `now` — **un jeton d'armure donné** (3.11) ; `now` est ce que l'unité porte après. `side` est celui de **l'unité**, pas de qui a joué la carte |
 | `armorLost` | `id`, `square`, `left`, `by` |
 | `summoned` | `id`, `square` |
@@ -313,13 +313,15 @@ Ce que le moteur **a fait**, une ligne par chose. Il n'abrège pas. Tous portent
 | `sprung` | `square` — un objet a servi et s'en va |
 | `activationGiven` | `id`, `left` |
 | `powerUsed` | `id` |
-| `triggered` | `when`, `square`, `at` — **une pièce a réagi** : `at` est là où **elle se tenait au début de la vague**, `square` là où la chose est arrivée. Ce qu'elle fait ensuite est dit juste après, événement par événement. *(Les deux ne diffèrent que si la même action l'a déplacée — une carte qui tue **et** échange deux pièces : elle agit alors depuis la case qu'elle a quittée, et `at` nomme celle-là. Aucune carte du dépôt ne le fait ; un test échoue si ça change.)* |
+| `triggered` | `when`, `square`, `at` — **une carte a réagi** : `at` est **la case d'où elle agit**, `square` là où la chose est arrivée. Pour une réaction imprimée sur une pièce, `at` est là où **cette pièce se tenait au début de la vague** ; pour une réaction qu'un sort a posée, c'est la case du héros du camp, ou la case qu'elle retient — et **il peut n'y avoir personne dessus**. Ce qu'elle fait ensuite est dit juste après, événement par événement. *(Les deux ne diffèrent que si la même action l'a déplacée — une carte qui tue **et** échange deux pièces : elle agit alors depuis la case qu'elle a quittée, et `at` nomme celle-là. Aucune carte du dépôt ne le fait ; un test échoue si ça change.)* |
 | `noSquareToPick` | `when`, `square`, `at` — elle a réagi, et **aucune case ne convenait**. Rien ne pousse. Ce n'est pas un refus : personne n'a rien tapé |
 | `noSquareToTouch` | `does`, `square` — **l'effet n'a trouvé aucune case à toucher** *(3.16)*. Sa zone est revenue vide : l'Animation sur un bois isolé où quelqu'un se tient, l'Écorce dans un coin désert. Les cristaux sont partis, la carte aussi, et avant cet événement le moteur ne disait **rien** — l'écran n'avait aucun moyen de prévenir le joueur. Ce n'est pas un refus : la carte et le clic étaient permis, c'est le plateau qui était vide. **Les cinq effets qui portent une zone le disent** : `summon`, `ground`, `raze`, `raise`, `armor` |
 | `cascadeStopped` | `count` — la chaîne de déclencheurs s'est arrêtée à la borne des réglages, après ce nombre de vagues de réactions. **Jamais en silence** |
 | `discarded` | `card` |
 | `kept` | `card` |
 | `held` | `change`, `until` — un effet, et la **prise de main** à la fin de laquelle il s'en va. Une prise de main = un camp qui prend le trait ; un tour complet en vaut donc deux |
+| `watchLaid` | `card`, `when`, `on?`, `at?`, `until?` — **un sort a posé une réaction** *(3.15)*. `when` est ce à quoi elle réagit ; `on` nomme la pièce à laquelle elle est accrochée, `at` la case où elle est retenue, et les deux manquent quand c'est le camp qui la porte ; `until` la date, et il manque quand elle vit aussi longtemps que la pièce — ou que la partie |
+| `watchOver` | `card` — **la réaction a lâché** : sa date est venue, ou la pièce à laquelle elle était accrochée n'est plus là |
 | `modifierExpired` | `change`, `on` — il s'en va |
 
 ### La fin
@@ -335,6 +337,8 @@ Ce que le moteur **a fait**, une ligne par chose. Il n'abrège pas. Tous portent
 | `refused` | `action`, `because` |
 
 **Les cinq raisons d'une fin** (5) : `resignation` · `heroDied` · `checkmate` · `timeout` · `noAttack` *(50 tours sans une seule attaque)*.
+
+⚠️ **`winner` peut manquer sur deux d'entre elles.** `noAttack` n'en a jamais, et **`heroDied` non plus quand les deux héros meurent au même instant** — quelle qu'en soit la cause *(ACTÉ par l'utilisateur le 2026-10-19 : « de toute façon dans tous les cas »)*. La partie est alors nulle, et c'est une **issue sans vainqueur**, pas une sixième raison.
 
 **Les trois moments d'un tour** (3) : `consecrating` *(un cristal attend sa couleur)* · `discarding` *(le Chambellan attend)* · `free` *(le tour proprement dit)*.
 
@@ -425,7 +429,7 @@ Quand ce premier choix n'autorise rien — un ami est entré, ou un héros —, 
 | `name?` | **de quel terrain il s'agit** — `wood` pour un incendie, `fortress` pour un Bélier *(3.16)*. Va avec `hasGround`, et le validateur le refuse sans. Absent : n'importe quel terrain convient |
 | `must?` | les conditions que la case doit remplir (7) : `empty` *(personne dessus)* · `uncontrolled` *(l'ennemi ne la tient pas)* · `homeZone` *(dans son camp)* · `awayFromEnemies` *(plus loin de **chaque** ennemi qu'avant)* · `hidesNothing` *(aucun objet dessus)* · `hasGround` *(elle porte du terrain — ce que demande la carte qui détruit un terrain)* · `protectsNobody` *(elle n'abrite personne — **ce que toute carte qui pose un objet doit demander** : un piège dans une forteresse tuerait celui qui vient s'y abriter)* |
 
-**`effects`** — ce que la carte fait, dans l'ordre. Chacun nomme les choix **par leur numéro**, à partir de 0 (14) :
+**`effects`** — ce que la carte fait, dans l'ordre. Chacun nomme les choix **par leur numéro**, à partir de 0 (15) :
 
 | L'effet | Ce qu'il porte |
 |---|---|
@@ -442,7 +446,20 @@ Quand ce premier choix n'autorise rien — un ami est entré, ou un héros —, 
 | `giveActivation` | `to`, `count` |
 | `face` | `who` — **la direction vient de l'action, pas de la carte** |
 | `hold` | `change`, `on`, `turns` — fait tenir un changement un moment |
+| `watch` | `trigger`, et **l'un des trois** ci-dessous — **pose une réaction que rien sur le plateau ne porte** *(3.15)*. `trigger` s'écrit exactement comme celui qu'une carte imprime sur une pièce *(plus haut)*, et il est lu par le même mécanisme |
 | `discard` | — · réservé à un **pouvoir** |
+
+**Où vit une réaction qu'un sort a posée.** Elle n'est sur aucune pièce : elle est rangée **sur la partie**, et `watchers()` la lit à côté de celles qu'une carte imprime — *deux sources, un seul lecteur*. Elle doit agir **depuis une case** — c'est de là que `within` se compte et que `from: "self"` part —, et la carte dit laquelle des trois :
+
+| Ce que la carte imprime | D'où elle agit | Ce qui la fait lâcher |
+|---|---|---|
+| `on`, le numéro d'un choix qui nomme **une pièce** | la case de cette pièce | la pièce qui quitte le plateau — *Vieille souche* |
+| `where`, le numéro d'un choix qui nomme **une case**, et `turns` | cette case | sa date — ce que *Cycle* retient du cadavre |
+| `turns` seul | la case du **héros** du camp | sa date — *Nécrose*, *Cycle* |
+
+**Toute réaction posée doit finir** : accrochée à une pièce, **ou** datée. Une carte qui n'imprime ni l'une ni l'autre est refusée — sans quoi elle pose une réaction que rien n'arrête, et si ce qu'elle produit peut mourir, elle se relance toute seule *(mesuré sur *Cycle* le 2026-10-19)*. **Jamais `on` et `where` ensemble** non plus, et jamais `turns` avec `on`. Et une réaction accrochée à une pièce **réagit une dernière fois à la mort de cette pièce**, exactement comme une réaction imprimée sur elle : ce qui réagit est lu sur le plateau tel que la vague l'a trouvé.
+
+⚠️ **À une mort, le premier choix voit encore le mort.** Le premier choix d'une réaction est son **filtre**, et *« chaque minion ennemi qui meurt »* ne pourrait désigner personne si on le lisait sur un plateau d'où le cadavre a déjà été retiré. Le moteur remet donc la pièce morte sur sa case **pour ce seul choix** ; les cases que la réaction choisit ensuite sont lues sur le vrai plateau, où la case est de nouveau libre — c'est ce qui permet au spore de pousser **sur le cadavre**.
 
 **Le terrain qu'un `ground` pose** : `blocksMovement` *(`nobody`, `everybody`, `enemies`)* · `blocksSight` · `moveCost` · `rangeBonus` · `name` *(comment il s'appellera — une carte qui plante un bois **doit le dire**, sinon ni un incendie ni l'Animation ne le trouveront jamais)*.
 
@@ -471,7 +488,7 @@ Cinq effets peuvent en porter une : `summon`, `ground`, `raze`, `raise` et `armo
 
 **Les cinq effets qui portent une zone le disent** : `summon`, `ground`, `raze`, `raise` et `armor`. Les trois premiers le 2026-10-12, les deux derniers le 2026-10-15 — une Écorce dans un coin vide et une Animation sur un bois occupé sont **le même cas**, et le moteur y répondait de deux façons.
 
-**Ce qu'un `hold` peut faire tenir** (6) : `range` *(avec `by`)* · `controlsNothing` · `cannotAct` *(ni pas ni coup)* · `cannotWalk` *(le pas seul — elle frappe toujours et tient toujours ses cases)* · `unground` *(le terrain s'en va)* · `freed` *(un camp ne tient plus cette case)*.
+**Ce qu'un `hold` peut faire tenir** (7) : `range` *(avec `by`)* · `controlsNothing` · `cannotAct` *(ni pas ni coup)* · `cannotWalk` *(le pas seul — elle frappe toujours et tient toujours ses cases)* · **`dies`** *(la pièce **meurt** quand il s'épuise, et l'armure ne la sauve pas — le poison du Voleur ; c'est le seul changement qui fasse quelque chose de lui-même à sa date)* · `unground` *(le terrain s'en va)* · `freed` *(un camp ne tient plus cette case)*.
 
 **`turns` compte les prises de main, celle en cours comprise** : `1` veut dire « jusqu'à la fin de ce tour », `2` « ce tour et celui d'en face ».
 
@@ -508,15 +525,15 @@ Pour que ce qu'il **ne** fait pas soit aussi clair que le reste :
 | formes | 6 | `ray` `forwardDiagonals` `cone` `cross` `star` `nothing` |
 | façons de se déplacer | 2 | `walk` `line` |
 | classes de héros | 6 | `warrior` `mage` `hunter` `thief` `priest` `druid` |
-| sortes de coup | 3 | `kills` `sleeps` `roots` |
+| sortes de coup | 4 | `kills` `sleeps` `roots` `poisons` |
 | objets de case | 1 | `killer` |
 | actions | 10 | §3 |
 | refus | 30 | §4 |
-| événements | 46 | §5 |
+| événements | 48 | §5 |
 | moments d'un tour | 3 | `consecrating` `discarding` `free` |
 | raisons d'une fin | 5 | `resignation` `heroDied` `checkmate` `timeout` `noAttack` |
-| effets d'une carte | 14 | §6 |
-| changements qui durent | 6 | `range` `controlsNothing` `cannotAct` `cannotWalk` `unground` `freed` |
+| effets d'une carte | 15 | §6 |
+| changements qui durent | 7 | `range` `controlsNothing` `cannotAct` `cannotWalk` `dies` `unground` `freed` |
 | moments où une carte réagit | 4 | `killed` `entered` `summoned` `turnBegan` |
 | conditions d'une case | 7 | `empty` `uncontrolled` `homeZone` `awayFromEnemies` `hidesNothing` `hasGround` `protectsNobody` |
 | problèmes d'une carte | 20 | §6 |

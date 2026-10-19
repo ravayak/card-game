@@ -13,7 +13,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { LOWER, type Side, UPPER, neighbors, parsePosition, squareFromName, squareName } from '../board';
-import { type Card, GENERIC, WHENS, problemsWith } from '../cards';
+import { type Card, type Effect, GENERIC, WHENS, problemsWith } from '../cards';
 import { type Action } from './action';
 import { type SideStart } from './match';
 import { play } from './play';
@@ -92,10 +92,14 @@ const CARDS: readonly Card[] = [
       ],
     },
   },
-  // **Cycle** — at the start of its own camp's turn, moss grows beside it. A
+  // **Réveil** — at the start of its own camp's turn, moss grows beside it. A
   // turn names no square, so choice 0 is the piece's own.
+  //
+  // ⚠️ It was called `cycle` until the 2026-10-19, and so is a **real card**
+  // of `packages/cards/druid.json` that does something else entirely: whoever
+  // read both files believed they were the same card (review 3.15, minor 12).
   {
-    id: 'cycle',
+    id: 'waking',
     cost: { [GENERIC]: 2 },
     unit: {
       coverage: { shape: 'cross', range: 1 },
@@ -305,6 +309,151 @@ const CARDS: readonly Card[] = [
       ],
     },
   },
+  // **Peste** — a reaction NO PIECE CARRIES (3.15): the camp holds it, until a
+  // date. Every **enemy minion** that dies grows a body on its own square.
+  //
+  // Its first choice names the piece that died, which is only readable because
+  // the corpse is put back for that one reading (`whereItHappened`). Its second
+  // asks for an **empty** square, and gets the very same one — the corpse is
+  // not there on the real board.
+  {
+    id: 'plague',
+    cost: { [GENERIC]: 2 },
+    unit: {},
+    spell: {
+      choices: [],
+      effects: [
+        {
+          does: 'watch',
+          turns: 2,
+          trigger: {
+            when: 'killed',
+            does: {
+              choices: [
+                { what: 'unit', from: 'event', range: 0, whose: 'enemy', role: 'minion' },
+                { what: 'square', from: 0, range: 0, must: ['empty'] },
+              ],
+              effects: [{ does: 'summon', where: 1 }],
+            },
+          },
+        },
+      ],
+    },
+  },
+  // **Greffe** — the same kind of reaction, hung from the piece you choose: it
+  // acts from that piece, it hears only what happens **within one square of
+  // it**, and it goes when the piece does.
+  {
+    id: 'graft',
+    cost: { [GENERIC]: 2 },
+    unit: {},
+    spell: {
+      choices: [{ what: 'unit', whose: 'friend', role: 'minion' }],
+      effects: [
+        {
+          does: 'watch',
+          on: 0,
+          trigger: {
+            when: 'killed',
+            within: 1,
+            does: {
+              choices: [
+                { what: 'square', from: 'event', range: 0 },
+                { what: 'square', from: 'self', range: 1, must: ['empty'] },
+              ],
+              effects: [{ does: 'ground', where: 1, ground: MOSS }],
+            },
+          },
+        },
+      ],
+    },
+  },
+  // **Rouille** — a reaction the camp carries that grows a body **on the
+  // corpse's own square**, at ANY death. With `reaper` facing it, that body's
+  // arrival is killed at once, on that same square — so the only thing that
+  // can stop the pair is the guard of ADR-19 recognising the laid reaction.
+  {
+    id: 'blight',
+    cost: { [GENERIC]: 2 },
+    unit: {},
+    spell: {
+      choices: [],
+      effects: [
+        {
+          does: 'watch',
+          turns: 2,
+          trigger: {
+            when: 'killed',
+            does: {
+              choices: [
+                { what: 'square', from: 'event', range: 0 },
+                { what: 'square', from: 0, range: 0, must: ['empty'] },
+              ],
+              effects: [{ does: 'summon', where: 1 }],
+            },
+          },
+        },
+      ],
+    },
+  },
+  // **Pousse** — *Rouille* hung from a piece instead of carried by the camp.
+  // Two of them on two pieces are **two watchers** for the guard of ADR-19,
+  // and that is the half of `knownAs` nothing else reaches.
+  {
+    id: 'growth',
+    cost: { [GENERIC]: 2 },
+    unit: {},
+    spell: {
+      choices: [{ what: 'unit', whose: 'friend', role: 'minion' }],
+      effects: [
+        {
+          does: 'watch',
+          on: 0,
+          trigger: {
+            when: 'killed',
+            does: {
+              choices: [
+                { what: 'square', from: 'event', range: 0 },
+                { what: 'square', from: 0, range: 0, must: ['empty'] },
+              ],
+              effects: [{ does: 'summon', where: 1 }],
+            },
+          },
+        },
+      ],
+    },
+  },
+  // **Régicide** — it kills the enemy HERO, which no card of the game may do
+  // (`Docs/classes/`: a card costs material, never the match). It is here for
+  // one reason: a hero killed by a **card** does not end the match on the spot
+  // — only a blow and the sanction do — so this is the only way to put a
+  // hero's death in front of a reaction and watch its `role` filter work.
+  {
+    id: 'regicide',
+    cost: { [GENERIC]: 2 },
+    spell: { choices: [{ what: 'unit', whose: 'enemy', role: 'hero' }], effects: [{ does: 'kill', what: 0 }] },
+  },
+  // **A second card the validator refuses**, and for the same reason as `deaf`:
+  // the engine is handed anything (ADR-02). It kills a piece and puts a
+  // creature down **on the very square it has just emptied** — its second
+  // choice does not ask for an empty square, which is `mayBeTaken`. No honest
+  // card can do this: a choice is read before the card resolves, so a card
+  // that asked for an empty square there would be refused the click.
+  {
+    id: 'grave',
+    cost: { [GENERIC]: 2 },
+    unit: { coverage: { shape: 'cross', range: 1 } },
+    spell: {
+      choices: [
+        { what: 'unit', whose: 'enemy', role: 'minion', range: 4 },
+        { what: 'square', from: 0, range: 0 },
+      ],
+      effects: [
+        { does: 'kill', what: 0 },
+        { does: 'summon', where: 1 },
+      ],
+    },
+  },
 ];
 
 const s = squareFromName;
@@ -354,6 +503,7 @@ describe('what a trigger may listen for', () => {
         is: 'noSuchChoice',
         says: 'a trigger with no choice hears nothing: its first choice is what it listens for',
       },
+      { card: 'grave', is: 'mayBeTaken', says: 'its `where` needs a choice that asks for an empty square' },
     ]);
   });
 
@@ -582,12 +732,12 @@ describe('the order two triggers go off in', () => {
 });
 
 describe('a turn that begins', () => {
-  const WITH_CYCLE = `b2:cycle@lower/cross:1 ${HEROES}`;
+  const WITH_WAKING = `b2:waking@lower/cross:1 ${HEROES}`;
 
   it('is heard by its own camp', () => {
     // The lower camp ends its turn, the upper one plays, then the lower camp's
     // own turn begins again — and that is the one its piece hears.
-    const first = play(holding('bolt', WITH_CYCLE), endTurn(LOWER));
+    const first = play(holding('bolt', WITH_WAKING), endTurn(LOWER));
     const second = play(first.match, consecrate(UPPER, 'red'));
     const back = play(second.match, endTurn(UPPER));
 
@@ -598,14 +748,14 @@ describe('a turn that begins', () => {
   it('is not heard when it is the other camp’s', () => {
     // *« Au début de VOTRE tour »* — every card that has wanted this says so,
     // and a card that wanted both camps' would be a decision nobody has taken.
-    const ended = play(holding('bolt', WITH_CYCLE), endTurn(LOWER));
+    const ended = play(holding('bolt', WITH_WAKING), endTurn(LOWER));
 
     expect(types(ended.events)).not.toContain('triggered');
     expect(ended.match.board.terrain()).toHaveLength(0);
   });
 
   it('names the listener’s own square, since a turn names none', () => {
-    const first = play(holding('bolt', WITH_CYCLE), endTurn(LOWER));
+    const first = play(holding('bolt', WITH_WAKING), endTurn(LOWER));
     const second = play(first.match, consecrate(UPPER, 'red'));
     const heard = play(second.match, endTurn(UPPER)).events.find((event) => event.type === 'triggered');
 
@@ -681,7 +831,7 @@ describe('a match that is over', () => {
   });
 
   it('sets nothing off after a resignation either', () => {
-    const { events } = play(holding('bolt', `b2:cycle@lower/cross:1 ${HEROES}`), { type: 'resign', by: UPPER } as Action);
+    const { events } = play(holding('bolt', `b2:waking@lower/cross:1 ${HEROES}`), { type: 'resign', by: UPPER } as Action);
 
     expect(types(events)).toEqual(['resigned', 'matchOver']);
   });
@@ -952,5 +1102,290 @@ describe('two cards that would feed each other for ever', () => {
     const { events } = play(ready, card(LOWER, 'bolt', ['d4'], ['red']));
 
     expect(events[events.length - 1]).toEqual({ type: 'cascadeStopped', count: 6 });
+  });
+});
+
+/**
+ * **A reaction no piece on the board carries** — story 3.15. The match holds
+ * it, `watchers()` reads it beside the ones printed on pieces, and everything
+ * else about it is the machinery above, unchanged.
+ */
+describe('a reaction a spell laid', () => {
+  /** The lower camp holds the card and two reds; the position is given. */
+  const laying = (id: string, position: string) => holding(id, position, LOWER, 2026, ['red']);
+  /** The lower camp holds two cards and three reds — for the tests that need both. */
+  const holdingTwo = (hand: string[], position: string, cards: readonly Card[] = CARDS) => {
+    const start: Record<'lower' | 'upper', SideStart> = {
+      lower: { deck: ['l1'], hand, crystals: { available: ['red', 'red', 'red', 'red'], spent: [] } },
+      upper: { deck: ['u1'] },
+    };
+    const made = newMatch(parsePosition(position), RULES, start, LOWER, cards, { seed: 2026, made: 0 });
+    return play(made.match, consecrate(LOWER, 'red')).match;
+  };
+
+  describe('carried by the camp, until a date', () => {
+    // An enemy minion for the lower camp to kill, and one of its own to lose.
+    const FIGHT = `c4:orc@upper d4:guard@lower/cross:1/move-1 e4:orc-2@upper/cross:1/move-1 ${HEROES}`;
+
+    it('is laid on the match, and says so — nothing is put on the board', () => {
+      const { match, events } = play(laying('plague', FIGHT), card(LOWER, 'plague', [], ['red', 'red']));
+
+      expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent', 'watchLaid']);
+      expect(events[2]).toEqual({ type: 'watchLaid', side: 'lower', card: 'plague', when: 'killed', until: 2 });
+      expect(match.watching).toHaveLength(1);
+      // Nothing of it is on the board: that is the whole point of the list.
+      expect(match.board.units().map((unit) => unit.id).sort()).toEqual(['guard', 'king', 'orc', 'orc-2', 'queen']);
+    });
+
+    it('READS THE CORPSE: an enemy minion dying grows a body on its own square', () => {
+      // The one rule of this story the rest of the engine could not express.
+      // `whose: 'enemy'` and `role: 'minion'` are read on a piece that has just
+      // been taken off the board — so the corpse is put back, for that one
+      // reading, and for nothing else.
+      const laid = play(laying('plague', FIGHT), card(LOWER, 'plague', [], ['red', 'red'])).match;
+      const { match, events } = play(laid, { type: 'attack', by: LOWER, from: s('d4'), target: s('c4') } as Action);
+
+      expect(types(events)).toEqual(['killed', 'activationsSpent', 'triggered', 'summoned']);
+      // **On the corpse's own square**, which proves the second choice read the
+      // real board: it asks for an `empty` square, and that one is empty only
+      // because the corpse is NOT on the board the picking reads.
+      expect(match.board.unitAt(s('c4'))?.id).toBe('plague-1');
+      expect(match.board.unitAt(s('c4'))?.side).toBe('lower');
+    });
+
+    it('grows nothing when the piece that dies is of its OWN camp', () => {
+      const laid = play(laying('plague', FIGHT), card(LOWER, 'plague', [], ['red', 'red'])).match;
+      const theirs = play(laid, endTurn(LOWER)).match;
+      const ready = play(theirs, consecrate(UPPER, 'red')).match;
+      const { match, events } = play(ready, { type: 'attack', by: UPPER, from: s('e4'), target: s('d4') } as Action);
+
+      expect(types(events)).toEqual(['killed', 'activationsSpent']);
+      expect(match.board.unitAt(s('d4'))).toBeUndefined();
+    });
+
+    it('does not hear a HERO die, because its first choice says `minion`', () => {
+      // A hero killed by a **card** does not end the match on the spot, so the
+      // reaction does read his death — and its filter is what turns it away.
+      // Measured before this test existed: taking `role` off *Nécrose* failed
+      // **zero** tests of 1828 (review 3.15, major 2).
+      const court = `c4:orc@upper d4:guard@lower/cross:1/move-1 ${HEROES}`;
+      const laid = play(holdingTwo(['plague', 'regicide'], court), card(LOWER, 'plague', [], ['red', 'red'])).match;
+
+      const { match, events } = play(laid, card(LOWER, 'regicide', ['d8'], ['red', 'red']));
+      expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent', 'killed']);
+      // Nothing grew on the hero's square — and the reaction is still watching.
+      expect(match.board.unitAt(s('d8'))).toBeUndefined();
+      expect(match.watching).toHaveLength(1);
+    });
+
+    it('acts from its camp’s HERO: that is what `within` is measured from', () => {
+      // `plague` says no `within`, so this is read on `graft`, which says one —
+      // but carried by the camp instead of hung from a piece. The death is
+      // three squares from the lower hero, so the camp hears nothing.
+      const printed = (CARDS.find((one) => one.id === 'graft') as Card).spell?.effects[0];
+      const { trigger } = printed as Extract<Effect, { does: 'watch' }>;
+      const far: readonly Card[] = CARDS.map((one) =>
+        one.id !== 'graft' ? one : { ...one, spell: { choices: [], effects: [{ does: 'watch', turns: 2, trigger }] } },
+      );
+      const fight = `c4:orc@upper d4:guard@lower/cross:1/move-1 ${HEROES}`;
+      const laid = play(holdingTwo(['graft'], fight, far), card(LOWER, 'graft', [], ['red', 'red'])).match;
+
+      // d1 is the lower hero; c4 is three squares off, well outside `within: 1`.
+      const { events } = play(laid, { type: 'attack', by: LOWER, from: s('d4'), target: s('c4') } as Action);
+      expect(types(events)).toEqual(['killed', 'activationsSpent']);
+    });
+
+    it('lets go at its date, and says so — then the same death grows nothing', () => {
+      const laid = play(laying('plague', FIGHT), card(LOWER, 'plague', [], ['red', 'red'])).match;
+      const theirs = play(laid, endTurn(LOWER)).match;
+      // `turns: 2` is this hand-over and the one facing it: swept at the end of
+      // the enemy's turn, which is *« jusqu'à ton prochain tour »*.
+      const back = play(play(theirs, consecrate(UPPER, 'red')).match, endTurn(UPPER));
+
+      expect(types(back.events)).toContain('watchOver');
+      expect(back.events.find((event) => event.type === 'watchOver')).toEqual({
+        type: 'watchOver',
+        side: 'lower',
+        card: 'plague',
+      });
+      expect(back.match.watching).toEqual([]);
+
+      const mine = play(back.match, consecrate(LOWER, 'red')).match;
+      const after = play(mine, { type: 'attack', by: LOWER, from: s('d4'), target: s('c4') } as Action);
+      expect(types(after.events)).toEqual(['killed', 'activationsSpent']);
+    });
+
+    it('IS RECOGNISED BY THE GUARD — without that, it and the Reaper never stop', () => {
+      // The loop of the study (2026-10-10, §10.4), built out of a **laid**
+      // reaction instead of a printed one: *Rouille* grows a body on every
+      // corpse's square, the Reaper kills every creature that arrives, and
+      // each would feed the other on that one square.
+      //
+      // **The guard of ADR-19 ends it**, and it ends it because a laid
+      // reaction has a name — its card and its camp. Give it a name that
+      // changes between two readings and the chain runs one wave further
+      // (measured: the mutation survived every other test of the story).
+      const board = `c4:orc@upper d4:guard@lower/cross:1/move-1 a1:reaper@upper/cross:1 ${HEROES}`;
+      const laid = play(laying('blight', board), card(LOWER, 'blight', [], ['red', 'red'])).match;
+      const { events, match } = play(laid, { type: 'attack', by: LOWER, from: s('d4'), target: s('c4') } as Action);
+
+      expect(types(events)).toEqual([
+        'killed',
+        'activationsSpent',
+        // Rouille hears the orc die and grows a body on c4…
+        'triggered',
+        'summoned',
+        // …the Reaper hears it arrive and kills it there…
+        'triggered',
+        'killed',
+        // …and there it ends. That second death was caused by Rouille's own
+        // body, so Rouille finds itself in the chain and stands down.
+      ]);
+      expect(match.board.unitAt(s('c4'))).toBeUndefined();
+    });
+
+    it('is ONE watcher for the guard, whatever the camp laid it twice over', () => {
+      // Two Rouilles of one camp are the one card, so the second does not
+      // react to what the first caused either: the chain is the same length.
+      const board = `c4:orc@upper d4:guard@lower/cross:1/move-1 a1:reaper@upper/cross:1 ${HEROES}`;
+      const laid = play(laying('blight', board), card(LOWER, 'blight', [], ['red', 'red'])).match;
+      const twice = { ...laid, watching: [...laid.watching, ...laid.watching] };
+      const { events } = play(twice, { type: 'attack', by: LOWER, from: s('d4'), target: s('c4') } as Action);
+
+      // Both hear the orc die: the first grows a body on c4, the second finds
+      // that square taken and says so. Then the Reaper kills the body — and on
+      // THAT death neither grows again, because both carry the one name.
+      expect(types(events)).toEqual([
+        'killed',
+        'activationsSpent',
+        'triggered',
+        'summoned',
+        'noSquareToPick',
+        'triggered',
+        'killed',
+      ]);
+    });
+  });
+
+  describe('hung from the piece you chose', () => {
+    const STUMP = `c4:orc@upper d4:guard@lower/cross:1/move-1 b2:pikeman@lower/cross:1 ${HEROES}`;
+
+    it('acts from THAT piece, and hears only what happens around it', () => {
+      const laid = play(laying('graft', STUMP), card(LOWER, 'graft', ['b2'], ['red', 'red'])).match;
+      expect(laid.watching[0]?.on).toBe('pikeman');
+      expect(laid.watching[0]?.until).toBeUndefined();
+
+      // c4 is two squares from b2, and the graft says `within: 1`: nothing.
+      const far = play(laid, { type: 'attack', by: LOWER, from: s('d4'), target: s('c4') } as Action);
+      expect(types(far.events)).toEqual(['killed', 'activationsSpent']);
+    });
+
+    it('grows beside the piece it hangs from, not beside the corpse', () => {
+      const near = `b3:orc@upper c3:guard@lower/cross:1 b2:pikeman@lower/cross:1 ${HEROES}`;
+      const laid = play(laying('graft', near), card(LOWER, 'graft', ['b2'], ['red', 'red'])).match;
+      const { match, events } = play(laid, { type: 'attack', by: LOWER, from: s('c3'), target: s('b3') } as Action);
+
+      expect(types(events)).toEqual(['killed', 'activationsSpent', 'triggered', 'grounded']);
+      const [grown] = match.board.terrain().map(([square]) => square);
+      expect(neighbors(s('b2')).has(grown as number)).toBe(true);
+    });
+
+    it('IS TOLD APART FROM ANOTHER OF THE SAME CARD — two pieces, two watchers', () => {
+      // The other half of `knownAs`, and nothing else reaches it (review 3.15,
+      // major 4). Two *Pousses* hung on two different pieces are **two** cards
+      // for the guard of ADR-19 — *« deux souches sont deux cartes »* — so what
+      // the first one caused does not stop the second.
+      //
+      // Measured: make `knownAs` answer the card and the camp for every laid
+      // reaction, the way it does for one the camp carries, and the second
+      // *Pousse* stands down with the first. This test names it.
+      const board = `c4:orc@upper d4:guard@lower/cross:1/move-1 a1:pikeman@lower/cross:1 h8:melee@lower/star:1 e1:reaper@upper/cross:1 ${HEROES}`;
+      const first = play(holdingTwo(['growth', 'growth'], board), card(LOWER, 'growth', ['a1'], ['red', 'red'])).match;
+      const laid = play(first, card(LOWER, 'growth', ['h8'], ['red', 'red'])).match;
+      expect(laid.watching.map((watch) => watch.on)).toEqual(['pikeman', 'melee']);
+
+      const { events } = play(laid, { type: 'attack', by: LOWER, from: s('d4'), target: s('c4') } as Action);
+
+      expect(types(events)).toEqual([
+        'killed',
+        'activationsSpent',
+        // The first grows a body on the corpse's square; the second finds it taken.
+        'triggered',
+        'summoned',
+        'noSquareToPick',
+        // The Reaper kills what arrived…
+        'triggered',
+        'killed',
+        // …and the SECOND one grows again on the freed square, because that
+        // death was caused by the first and the two are not the same card.
+        'triggered',
+        'summoned',
+      ]);
+    });
+
+    it('draws the same square from the same seed, and another from another', () => {
+      // A laid reaction draws exactly as a printed one does — there is one
+      // `pick`, and it reads the match's own two numbers. So a recorded match
+      // replays square for square.
+      const near = `b3:orc@upper c3:guard@lower/cross:1 b2:pikeman@lower/cross:1 ${HEROES}`;
+      const grown = (seed: number) => {
+        const laid = play(
+          play(holding('graft', near, LOWER, seed, ['red']), card(LOWER, 'graft', ['b2'], ['red', 'red'])).match,
+          { type: 'attack', by: LOWER, from: s('c3'), target: s('b3') } as Action,
+        );
+        return grounds(laid.match.board);
+      };
+
+      expect(grown(2026)).toEqual(grown(2026));
+      expect(grown(1)).not.toEqual(grown(42));
+    });
+
+    it('goes with the piece — and the sweep takes the line away and says so', () => {
+      const near = `b3:orc@upper/cross:1 c3:guard@lower/cross:1 b2:pikeman@lower/cross:1 ${HEROES}`;
+      const laid = play(laying('graft', near), card(LOWER, 'graft', ['b2'], ['red', 'red'])).match;
+      // The orc kills the piece the reaction hangs from. It rattles one last
+      // time — who is listening was read on the board the round found, exactly
+      // as for a reaction printed on a piece.
+      const theirs = play(play(laid, endTurn(LOWER)).match, consecrate(UPPER, 'red')).match;
+      const killed = play(theirs, { type: 'attack', by: UPPER, from: s('b3'), target: s('b2') } as Action);
+      expect(types(killed.events)).toEqual(['killed', 'activationsSpent', 'triggered', 'grounded']);
+
+      // From here on it acts from nowhere, and the sweep takes it away.
+      const swept = play(killed.match, endTurn(UPPER));
+      expect(types(swept.events)).toContain('watchOver');
+      expect(swept.match.watching).toEqual([]);
+    });
+  });
+
+  describe('the two silences of a laid reaction', () => {
+    it('says nothing at all when its card is not in the list the match was handed', () => {
+      // The engine is handed its cards and owns none (ADR-02). A match read
+      // back with another list — or a card taken out of one — leaves a line
+      // nobody can resolve, and the answer is silence, never a broken match.
+      const board = `c4:orc@upper d4:guard@lower/cross:1/move-1 ${HEROES}`;
+      const laid = play(laying('plague', board), card(LOWER, 'plague', [], ['red', 'red'])).match;
+      const stranger = { ...laid, cards: laid.cards.filter((one) => one.id !== 'plague') };
+
+      const { events } = play(stranger, { type: 'attack', by: LOWER, from: s('d4'), target: s('c4') } as Action);
+      expect(types(events)).toEqual(['killed', 'activationsSpent']);
+    });
+
+    it('DOES NOT put the corpse back over whoever has taken its square', () => {
+      // `grave` kills a minion and puts a creature down on the very square it
+      // has just emptied. The corpse must not be read there afterwards: the
+      // filter would see a ghost instead of the piece that is standing on the
+      // board.
+      //
+      // The Plague asks for an **enemy minion**, and what stands on b2 is a
+      // creature of its own camp — so it says nothing at all. Put the corpse
+      // back over it and the Plague reads the orc again, finds its square
+      // taken, and answers `noSquareToPick`: two different lines.
+      const laid = play(holdingTwo(['plague', 'grave'], `b2:orc@upper ${HEROES}`), card(LOWER, 'plague', [], ['red', 'red'])).match;
+
+      const { match, events } = play(laid, card(LOWER, 'grave', ['b2', 'b2'], ['red', 'red']));
+      expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent', 'killed', 'summoned']);
+      expect(match.board.unitAt(s('b2'))?.id).toBe('grave-1');
+      expect(match.board.unitAt(s('b2'))?.side).toBe('lower');
+    });
   });
 });

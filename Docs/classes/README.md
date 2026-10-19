@@ -67,11 +67,11 @@ Ce que ça entraîne, et qu'il faut avoir en tête :
 | Classe | Son **trait** | Son **pouvoir** | Cases tenues | Codé ? |
 |---|---|---|---|---|
 | [**Guerrier**](warrior.md) | il **charge** — **et sa charge emmène son coup**, pour une seule activation | il **balaie et frappe deux créatures** parmi ses 8 voisines : le joueur en clique **une**, le moteur **tire la seconde au sort**, héros compris *(2026-10-17)*. Un coup, donc l'armure encaisse | **8** | ✅ les deux |
-| [**Voleur**](thief.md) | il **échange sa case** avec une unité amie voisine | il **empoisonne** **une** de ses 8 voisines : elle meurt à son prochain tour, et **l'armure n'y peut rien** | ⏳ **0 aujourd'hui** | trait ✅ · pouvoir ❌ *(3.18)* |
+| [**Voleur**](thief.md) | il **échange sa case** avec une unité amie voisine | il **empoisonne** **une** de ses 8 voisines : elle meurt à son prochain tour, et **l'armure n'y peut rien** | **8** | ✅ les deux |
 | [**Chasseur**](hunter.md) | il **marche deux fois** dans le tour, gratuitement — mais le second pas doit l'**éloigner de tous** | il **tire à l'arc** — un rayon de **4**, qu'il oriente | **4** | ✅ les deux |
 | [**Mage**](mage.md) | il **se téléporte jusqu'à 2 cases** au lieu de marcher, par-dessus tout, et **aucun sol ne le retient** | il **lance un projectile magique** — étoile de **2** | **16** | ✅ les deux |
-| [**Prêtre**](priest.md) | **une aura de bénédiction** — ses minions voisins gagnent **+1 armure** et **+1 attaque** *(leur coup retire 2 jetons au lieu d'1)* | il **endort** — un *mez*, à ses **8 voisines** | **8** | trait ❌ *(3.18)* · pouvoir ✅ |
-| [**Druide**](druid.md) | il **traverse les forêts sans rien payer** — zéro activation | il **immobilise** — un *root*, étoile de **2** | **16** | trait ❌ *(3.18)* · pouvoir ✅ |
+| [**Prêtre**](priest.md) | **une aura de bénédiction** — ses minions voisins gagnent **+1 armure** *(un seul jeton, qui ne revient pas)* et **+1 attaque** *(leur coup retire 2 jetons au lieu d'1)* | il **endort** — un *mez*, à ses **8 voisines** | **8** | ✅ les deux |
+| [**Druide**](druid.md) | il **traverse les forêts sans rien payer** — zéro activation | il **immobilise** — un *root*, étoile de **2** | **16** | ✅ les deux |
 
 > ### Ce que la story 3.13 a livré, le 2026-10-16
 >
@@ -82,6 +82,14 @@ Ce que ça entraîne, et qu'il faut avoir en tête :
 >
 > **Et un héros Chasseur qui n'a jamais tourné vise l'ennemi** : le camp bas regarde le nord, le camp haut le sud. `face` tourne l'arc pour une activation.
 >
+> ⚠️ **Les deux paragraphes ci-dessus datent du 2026-10-16 et sont dépassés** : ils disent que le Voleur ne tient aucune case et que rien ne sait tuer à une date. C'était vrai ce jour-là ; la story 3.18 l'a réglé le surlendemain. Ils restent comme trace, pas comme règle.
+
+### ✅ Les six classes sont entières depuis la story 3.18
+
+**Chacune a son trait et son pouvoir, et les six traits sont passifs** : aucun ne demande un clic, ce qui est la règle de [`interface.md`](../interface.md). Il n'y a plus un seul « non » dans la table ci-dessus.
+
+Les trois derniers, le 2026-10-18 : le **poison** du Voleur — qui le rend enfin jouable, il était le seul à ne tenir aucune case —, la **bénédiction** du Prêtre, et les **bois** du Druide.
+
 > **Combien de temps dure l'endormissement et l'immobilisation** — *ACTÉ le 2026-10-17* : **la pièce ne joue pas son prochain tour**. Le Prêtre l'endort pendant son tour à lui ; elle dort pendant tout le tour d'en face ; elle se réveille au tour suivant.
 >
 > ⛔ **Et la relecture du 2026-10-17 a trouvé deux règles cassées**, toutes deux parce que donner ses cases au héros n'avait pas rebranché les deux mécanismes qui les lui reprennent : un héros **endormi** gardait ses cases — le Prêtre qui jouait son pouvoir sur le héros d'en face **se tuait lui-même** —, et un héros **immobilisé** en échec n'était pas déclaré mat, donc le Druide ne matait jamais. Les deux sont réparées, chacune avec le test de la position qui l'a trouvée.

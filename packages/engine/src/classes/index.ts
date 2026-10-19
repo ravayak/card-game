@@ -13,11 +13,13 @@ export {
   POWER_OF,
   type Power,
   type PowerKind,
+  POISONS,
   PRIEST,
   ROOTS,
   SLEEPS,
   THIEF,
   WARRIOR,
+  groundHolds,
   hooksOf,
   powerOf,
 } from './hero-class';

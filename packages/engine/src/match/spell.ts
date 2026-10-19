@@ -47,6 +47,7 @@ import {
   LAY,
   type Ground,
   HOLD,
+  WATCH,
   HOME_ZONE,
   KILL,
   PUSH,
@@ -79,6 +80,7 @@ import {
   RAZED,
   LAID,
   HELD,
+  WATCH_LAID,
   KILLED,
   NOTHING_TO_DISCARD,
   NOTHING_TO_TURN,
@@ -97,8 +99,8 @@ import {
   TELEPORTED,
   UNKNOWN_FACING,
 } from './event';
-import { boardInForce, frozen } from './in-force';
-import { DISCARDING, type Match, handOversTaken } from './match';
+import { boardInForce, effectiveArmor, frozen } from './in-force';
+import { DISCARDING, type Match, type Watch, handOversTaken } from './match';
 import { type Modifier, type On } from './modifier';
 import { type Color } from './rules';
 import { type Played, heroOf, withSide } from './turn';
@@ -405,8 +407,12 @@ export function apply(
         // square is therefore passed over rather than refused — a zone that
         // covers nine squares is not wrong for covering an empty one.
         if (unit === undefined) continue;
-        const now = (unit.armor ?? NO_ARMOR) + effect.count;
-        after = after.withoutUnit(square).withUnit({ ...unit, armor: now });
+        const written = (unit.armor ?? NO_ARMOR) + effect.count;
+        after = after.withoutUnit(square).withUnit({ ...unit, armor: written });
+        // **`now` is what the piece really carries**, blessing included (3.18):
+        // the Priest's token is read, not written, so a card that writes one
+        // on a blessed minion used to under-report by exactly that one.
+        const now = effectiveArmor(match, { ...unit, armor: written }, after);
         given.push({ type: ARMOR_GIVEN, side: unit.side, id: unit.id, square, now });
       }
       if (given.length === 0) return { match, events: [nothingTouched(effect.to)] };
@@ -601,6 +607,36 @@ export function apply(
       return {
         match: { ...match, modifiers: [...match.modifiers, modifier] },
         events: [{ type: HELD, side, change: effect.change, until: modifier.until }],
+      };
+    }
+    case WATCH: {
+      // **A reaction no piece carries** (3.15). Where it will act from is the
+      // piece a choice names (`on`), the square a choice names (`where`), or,
+      // when it says neither, the camp's own hero. The validator refuses a
+      // card that prints both.
+      const hung = effect.on === undefined ? undefined : standing(board, at(effect.on));
+      const watch: Watch = {
+        card: card.id,
+        side,
+        trigger: effect.trigger,
+        ...(hung === undefined ? {} : { on: hung.id }),
+        ...(effect.where === undefined ? {} : { at: at(effect.where) }),
+        ...(effect.turns === undefined ? {} : { until: handOversTaken(match) + effect.turns - ONE_HAND_OVER }),
+      };
+
+      return {
+        match: { ...match, watching: [...match.watching, watch] },
+        events: [
+          {
+            type: WATCH_LAID,
+            side,
+            card: card.id,
+            when: effect.trigger.when,
+            ...(watch.on === undefined ? {} : { on: watch.on }),
+            ...(watch.at === undefined ? {} : { at: watch.at }),
+            ...(watch.until === undefined ? {} : { until: watch.until }),
+          },
+        ],
       };
     }
     case FACE: {

@@ -1,8 +1,8 @@
 # STORY 3.18 · Le poison, l'aura et la forêt
 
-## Statut : ⏳ **À VALIDER**
+## Statut : ✅ **DONE** — le 2026-10-20, sa relecture close en trois passes
 
-*Coupée de la story [3.17](./STORY-3.17-le-pas-des-heros.md) le 2026-10-17, sur décision de l'utilisateur : les six traits de classe faisaient une story trop grosse. **Réécrite le même jour**, quand les traits du Prêtre et du Druide ont changé — la conversion devient une carte, la pousse est remplacée par la forêt. Rien n'est codé.*
+*Coupée de la story [3.17](./STORY-3.17-le-pas-des-heros.md) le 2026-10-17, sur décision de l'utilisateur : les six traits de classe faisaient une story trop grosse. **Réécrite le même jour**, quand les traits du Prêtre et du Druide ont changé — la conversion devient une carte, la pousse est remplacée par la forêt. **Codée le 2026-10-18**, et relue le même jour.*
 
 ## En une phrase
 
@@ -38,7 +38,33 @@ Un septième mot dans `CHANGES`, qui s'appellerait quelque chose comme *« meurt
 >
 > C'est ce que le moteur fait déjà pour tous les modificateurs, et c'est écrit au glossaire : *« le balayage : ce qui a tenu assez longtemps s'en va — **après** la lecture du mat, jamais avant »*. **Rien à changer**, et un test l'écrira noir sur blanc pour que personne ne le déplace par mégarde.
 
-**À décider :** le poison tue-t-il **un héros** ? Les cinq autres pouvoirs le peuvent, à leur manière, et la 3.13 a posé que *« chaque héros peut tuer l'autre en prenant le risque de jouer sa pièce »*. Si oui, c'est une **sixième** façon de finir une partie dans le temps — elle tomberait sous `heroDied`, à la date.
+### ✅ Le poison tue un héros — tranché le 2026-10-18
+
+*(Question posée à l'utilisateur, et réponse choisie : **« Oui — comme les autres »**.)*
+
+Le poison achève le héros d'en face comme les cinq autres pouvoirs, et la phrase de la 3.13 tient pour les six : *« chaque héros peut tuer l'autre en prenant le risque de jouer sa pièce »*.
+
+⚠️ **C'est la seule mort du jeu qu'on voit venir un tour à l'avance et qu'on ne peut pas empêcher.** Tuer le Voleur n'annule rien : le poison est posé et daté, il ne connaît pas son auteur. *(L'option « tuer le Voleur annule le poison » a été proposée et écartée : elle demandait qu'un modificateur retienne qui l'a posé — un champ de plus sur **tous** les modificateurs, et c'est exactement le coût qui avait fait retirer la conversion du Prêtre.)*
+
+Elle tombe sous `heroDied`, à la date, et n'ajoute aucune raison de fin de partie.
+
+### ✅ Deux héros morts au même instant : personne ne gagne — tranché le 2026-10-19
+
+**Si les deux héros meurent au même instant, la partie est nulle.** Pas de raison neuve : c'est `heroDied`, sans vainqueur — `Outcome.winner` était déjà facultatif.
+
+> **Les mots de l'utilisateur** *(2026-10-19)* :
+>
+> « **de toute façon dans tous les cas** »
+>
+> et sa raison :
+>
+> « **on sait jamais si on inclut des cartes poisons qu'on peut balancer sur des héros** »
+
+**La règle ne dépend d'aucun chemin**, et c'est le cœur de sa décision : elle ne dit pas *« quand deux poisons tombent ensemble »*, elle dit *ce qui doit arriver*, quelle qu'en soit la cause et si rare que le cas soit aujourd'hui.
+
+⚠️ **Deux dates, et il faut les distinguer.** Le **2026-10-18**, celui qui code a réparé **seul** un défaut trouvé à la relecture : le moteur désignait un vainqueur **tiré de l'ordre des pièces sur le plateau**, donc un camp gagnait avec son propre héros mort. Il a écrit la règle en l'adossant au poison et en expliquant pourquoi le cas était presque hors d'atteinte. Le **2026-10-19**, l'utilisateur a tranché la règle elle-même, **plus large** : dans tous les cas. C'est la sienne qui tient.
+
+La règle est aussi dans [`Docs/PRD.md`](../Docs/PRD.md) §4.6 et dans [`Docs/moteur/reference.md`](../Docs/moteur/reference.md) §5.
 
 ## 2. L'aura du Prêtre — **+1 armure et +1 attaque aux voisins**
 
@@ -47,10 +73,25 @@ Un septième mot dans `CHANGES`, qui s'appellerait quelque chose comme *« meurt
 | Ce qu'il faut | Ce que le moteur en dit |
 |---|---|
 | une aura lue sur une pièce voisine, jamais écrite | **il sait** — `Unit.gives` le fait déjà pour la vitesse du Banneret, relu à chaque fois |
-| **+1 armure** | les jetons existent, et `armorGiven` aussi. ⚠️ **Mais une aura n'est pas un jeton** : un jeton se perd quand un coup le prend, une aura revient dès qu'on se remet à côté. **À trancher** : est-ce un jeton de plus **tant qu'il est là**, ou un jeton **donné une fois** ? |
+| **+1 armure** | les jetons existent, et `armorGiven` aussi. ⚠️ **Mais une aura n'est pas un jeton** : un jeton se perd quand un coup le prend, une aura revient dès qu'on se remet à côté |
 | **+1 attaque** | **rien.** Aujourd'hui un coup retire **un** jeton d'armure, toujours. Il faut que l'attaquant puisse en retirer deux |
 
-**Donc deux choses manquent** : une aura qui donne de l'armure, et un coup qui retire plus d'un jeton.
+**Donc deux choses manquent** : une armure qui s'épuise, et un coup qui retire plus d'un jeton.
+
+### ✅ L'aura s'épuise — tranché le 2026-10-18
+
+*(Deux questions posées à l'utilisateur. La première a d'abord reçu « une vraie aura, le jeton revient » ; en l'implémentant j'ai vu que mon avertissement était faux — une aura relue à chaque lecture rend le minion **intuable par un coup**, et pas seulement « il faut deux coups dans le même tour ». Reposée avec la correction, la réponse est celle-ci, dans ses mots : **« non on peut pas rendre un minion immortel, ça n'a pas de sens. Il bénéficie de +1 armure ; quand il est attaqué il perd son point et ensuite il peut être tué »**.)*
+
+> **Un minion voisin du Prêtre porte un jeton d'armure de plus. Le premier coup le lui prend, et ensuite il est tuable comme n'importe qui. Le jeton ne revient pas.**
+
+**Pourquoi il ne revient pas**, et ça découle de la phrase : s'il revenait, il suffirait de s'écarter du Prêtre et d'y revenir pour retrouver l'immortalité que l'utilisateur vient de refuser. Une aura qui se récolte n'est pas bornée.
+
+**Donc c'est une aura qui s'épuise** — elle suit le Prêtre tant qu'elle n'a pas servi, et une fois dépensée elle l'est pour le reste de la partie. **Deux moitiés, deux natures :**
+
+| | Comment ça marche |
+|---|---|
+| **+1 attaque** | une **vraie aura**, relue à chaque fois : à côté du Prêtre son coup retire deux jetons, loin de lui un seul. Rien n'est écrit nulle part |
+| **+1 armure** | une aura **épuisable** : le moteur retient quels minions ont déjà dépensé leur bénédiction, et ne la leur rend jamais |
 
 ⚠️ **« +1 attaque » ne veut rien dire tout seul dans ce jeu** — il n'y a ni dégâts ni points de vie. Il veut dire une chose et une seule : **son coup retire 2 jetons d'armure au lieu d'1**. Contre une pièce sans armure, il ne change rien : elle mourait déjà.
 

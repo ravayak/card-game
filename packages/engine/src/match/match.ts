@@ -7,7 +7,7 @@
  * can read.
  */
 import { type Board, LOWER, type Side, type Square } from '../board';
-import { type Card, type CardId } from '../cards';
+import { type Card, type CardId, type Trigger } from '../cards';
 import { type Modifier } from './modifier';
 import { type Draws } from './random';
 import { type Color, type Rules } from './rules';
@@ -196,6 +196,40 @@ export function standing(side: SideState, board: Board): readonly Paying[] {
   return side.paying.filter((one) => board.unitAt(one.from)?.id === one.id);
 }
 
+/**
+ * **A reaction a spell laid** — the Druid's Necrosis and Old Stump (3.15).
+ *
+ * **It has to act from somewhere** — `within` is measured from there, `from:
+ * 'self'` counts from there, and the firing order is read off it. Three
+ * answers, and the card gives one:
+ *
+ * | What it carries | Where it acts from | What lets it go |
+ * |---|---|---|
+ * | `on`, a piece's id | that piece's square | the piece leaving the board |
+ * | `at`, a square | that square | `until`, which it then always has |
+ * | neither | the camp's **hero** | `until`, or nothing at all |
+ *
+ * A camp has exactly one hero, always, so the third answer always has one and
+ * a replay finds the same.
+ */
+export type Watch = {
+  /** The card that laid it — what it is signed with, and what ADR-19 knows it by. */
+  readonly card: CardId;
+  /** Whose it is: what `whose: 'enemy'` is counted against, and who the effect is for. */
+  readonly side: Side;
+  /** What it listens for and what it does — the same words a card prints on a piece. */
+  readonly trigger: Trigger;
+  /** The piece it hangs from, if any: gone from the board, the reaction goes with it. */
+  readonly on?: string;
+  /**
+   * The square it is remembered at, if any — the corpse's square, for the
+   * creature *Cycle* grows there at the start of the next turn.
+   */
+  readonly at?: Square;
+  /** The hand-over at the end of which it lets go — a date, never a countdown (ADR-15). */
+  readonly until?: number;
+};
+
 export type Match = {
   readonly board: Board;
   /** Whose move it is. */
@@ -228,6 +262,35 @@ export type Match = {
    * lookups everywhere.
    */
   readonly modifiers: readonly Modifier[];
+  /**
+   * **The minions whose blessing has been spent** — the Priest's extra armour
+   * token, taken by a blow (3.18). By id, and **never cleared**: a blessing
+   * does not come back.
+   *
+   * It lives on the match and not on a camp, like `modifiers`, because it is
+   * not a fact about a turn: *« on ne peut pas rendre un minion immortel »*,
+   * and a list emptied when the turn begins would do exactly that.
+   */
+  readonly blessingSpent: readonly string[];
+  /**
+   * **The reactions a spell has laid** (3.15) — what a card listens for when
+   * no piece on the board carries it.
+   *
+   * A reaction printed on a **piece** is not here and never will be: it is
+   * read off its card every time, and it stops the moment the piece dies,
+   * with nothing to clean up (ADR-15). `watchers()` reads the two sources and
+   * hands back one list — *two sources, one reader*; the decision and the
+   * user's own words are in
+   * `implementation-artifacts/STORY-3.15-les-trois-cartes-du-druide.md`.
+   *
+   * ⚠️ **Yes, this is something the match stores**, which the story 3.10 said
+   * it would not. That sentence was already untrue — modifiers since 3.2,
+   * spent blessings since 3.18 — and the principle it was reaching for is the
+   * one that still holds: **nothing that can be worked out is stored**. An
+   * aura, a power, what a piece reaches, whose a fortress is: all read again.
+   * What a spell laid is worked out from nothing.
+   */
+  readonly watching: readonly Watch[];
   /**
    * What the match draws from when a card draws instead of asking (3.10,
    * ADR-18): the seed it was handed, and how many draws it has made.

@@ -30,11 +30,21 @@
  * draw (PRD 4.4, chess's fifty-move rule, automatic; settled 2026-09-21). An
  * attack, killing or only denting armour, marks its turn (`activation.ts`).
  */
-import { BARE_MOVE_COST, MOTIONLESS, type Side, escapesOf, isCornered, isInCheck, opposing } from '../board';
-import { hooksOf } from '../classes';
-import { UNGROUND } from '../cards';
-import { CORNERED, type Event, MATCH_OVER, MODIFIER_EXPIRED } from './event';
-import { CHECKMATE, HERO_DIED, type Match, NO_ATTACK, handOversTaken, paidTowards, turnsWithoutAttack } from './match';
+import { BARE_MOVE_COST, MOTIONLESS, SIDES, type Side, escapesOf, isCornered, isInCheck, opposing } from '../board';
+import { groundHolds } from '../classes';
+import { DIES, UNGROUND } from '../cards';
+import { CORNERED, type Event, KILLED, MATCH_OVER, MODIFIER_EXPIRED, WATCH_OVER } from './event';
+import {
+  CHECKMATE,
+  HERO_DIED,
+  type Match,
+  NO_ATTACK,
+  type Outcome,
+  type Watch,
+  handOversTaken,
+  paidTowards,
+  turnsWithoutAttack,
+} from './match';
 import { boardInForce, frozen, rooted } from './in-force';
 import { type Played, heroOf } from './turn';
 
@@ -97,10 +107,12 @@ function canLeave(match: Match, side: Side): boolean {
   const speed = hero.speed ?? MOTIONLESS;
   if (speed === MOTIONLESS) return false;
 
-  // **The ground never holds the Mage** (3.17) — the same reading as `move()`,
-  // and it has to be the same or he would be declared mate on a square he can
-  // leave in one turn.
-  const leaving = hooksOf(hero).groundNeverHolds ? BARE_MOVE_COST : board.moveCost(hero.square);
+  // **The ground does not hold everybody** (3.17, 3.18) — the same reading as
+  // `move()`, and it has to be the same or a hero would be declared mate on a
+  // square he can leave in one turn.
+  const leaving = groundHolds(hero, board.terrainAt(hero.square)?.name)
+    ? board.moveCost(hero.square)
+    : BARE_MOVE_COST;
   const needed = Math.ceil(leaving / speed);
   if (needed <= match.rules.activationsPerTurn) return true;
 
@@ -129,22 +141,94 @@ export function modifiersLetGo(match: Match): Played {
   const gone = match.modifiers.filter((one) => one.until <= today);
   if (gone.length === 0) return { match, events: [] };
 
-  // The Force Wall is the one change that leaves a mark: the ground it laid goes
-  // with it, and whatever the wall was covering comes back (settled 2026-09-27).
-  // Every other change was only ever read, so letting go of the line is all
-  // there is to do.
+  // **Two changes do something of their own when they run out.** Every other
+  // one was merely read while it held, so letting go of the line is all there
+  // is to do.
   let board = match.board;
+  const deaths: Event[] = [];
+  const fallen: Side[] = [];
+
   for (const one of gone) {
-    if (one.change.does !== UNGROUND || one.on.square === undefined) continue;
-    board =
-      one.restores === undefined
-        ? board.withoutTerrain(one.on.square)
-        : board.withTerrain(one.on.square, one.restores);
+    // The Force Wall: the ground it laid goes with it, and whatever the wall
+    // was covering comes back (settled 2026-09-27).
+    if (one.change.does === UNGROUND && one.on.square !== undefined) {
+      board =
+        one.restores === undefined
+          ? board.withoutTerrain(one.on.square)
+          : board.withTerrain(one.on.square, one.restores);
+    }
+
+    // The Thief's poison: the piece dies (3.18). **Armour does not save it** —
+    // only a blow reads the tokens, and this is a death. It may have been
+    // killed, pushed or swapped since the poison was laid, so the board is
+    // asked rather than believed.
+    if (one.change.does !== DIES || one.on.unit === undefined) continue;
+    const dying = board.units().find((unit) => unit.id === one.on.unit);
+    if (dying === undefined) continue;
+    board = board.withoutUnit(dying.square);
+    deaths.push({ type: KILLED, side: dying.side, id: dying.id, square: dying.square, by: DIES });
+    if (dying.hero === true) fallen.push(dying.side);
   }
 
-  return {
+  const swept: Played = {
     match: { ...match, board, modifiers: kept },
-    events: gone.map((one) => ({ type: MODIFIER_EXPIRED, change: one.change, on: one.on })),
+    events: [...gone.map((one) => ({ type: MODIFIER_EXPIRED, change: one.change, on: one.on }) as Event), ...deaths],
+  };
+  const [first] = fallen;
+  if (first === undefined) return swept;
+
+  // A camp without a hero has lost, and a poisoned hero dies on his date like
+  // anybody — it is the one death in the game nobody can prevent (3.18).
+  //
+  // **Both heroes at the same instant: nobody wins**, whatever killed them —
+  // the rule does not hang on any one path. It and the user's own words are in
+  // `implementation-artifacts/STORY-3.18-le-poison-l-aura-et-la-foret.md`, and
+  // in `Docs/PRD.md` §4.6.
+  //
+  // What stood here before was a winner read off the board's order: the match
+  // went to whichever hero `units()` happened to list last, so a camp won with
+  // its hero dead (review 3.18).
+  const outcome: Outcome =
+    fallen.length === SIDES.length ? { because: HERO_DIED } : { winner: opposing(first), because: HERO_DIED };
+  return {
+    match: { ...swept.match, over: outcome },
+    events: [...swept.events, { type: MATCH_OVER, ...outcome }],
+  };
+}
+
+/**
+ * **The reactions a spell laid, let go** (3.15) — the other list the match
+ * carries, swept where the modifiers are swept and for the same reason: after
+ * the mate has been read, never before.
+ *
+ * Two ways of being over, and both are read here rather than remembered:
+ *
+ * - its date has come — *Nécrose*, which holds until your next turn;
+ * - the piece it hung from is no longer on the board — *Vieille souche*, whose
+ *   creature has been killed. It had already stopped firing the instant that
+ *   piece left (`whereItActs` answers nothing); this is what takes the line
+ *   away and says so.
+ *
+ * A reaction with neither a date nor a piece — *Cycle* — is never swept: it is
+ * the card, and the card holds for the match.
+ */
+export function watchesLetGo(match: Match): Played {
+  // The sweep runs at the END of this hand-over, so one that was to hold until
+  // this hand-over has held it: `until` equal to today means gone today. The
+  // same reading as the modifiers, one line above.
+  const today = handOversTaken(match);
+  const standing = (watch: Watch): boolean =>
+    (watch.until === undefined || watch.until > today) &&
+    (watch.on === undefined || match.board.units().some((unit) => unit.id === watch.on));
+
+  const kept = match.watching.filter(standing);
+  if (kept.length === match.watching.length) return { match, events: [] };
+
+  return {
+    match: { ...match, watching: kept },
+    events: match.watching
+      .filter((watch) => !standing(watch))
+      .map((watch) => ({ type: WATCH_OVER, side: watch.side, card: watch.card }) as Event),
   };
 }
 

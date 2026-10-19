@@ -2,9 +2,9 @@
  * Reading a match, and what it said, by eye. Same purpose as `board/text.ts`:
  * text comes back, the caller prints it.
  */
-import { type Board, SIDES, type Side, opposing, renderPosition, squareName } from '../board';
+import { type Board, SIDES, type Side, type Square, opposing, renderPosition, squareName } from '../board';
 import { ATTACK, type Action, CONSECRATE, FACE, MOVE, PLAY_CARD, USE_POWER } from './action';
-import { CANNOT_ACT, CANNOT_WALK, CONTROLS_NOTHING, type Change, FREED, RANGE, UNGROUND } from '../cards';
+import { CANNOT_ACT, CANNOT_WALK, CONTROLS_NOTHING, type Change, DIES, FREED, RANGE, UNGROUND } from '../cards';
 import { type On } from './modifier';
 import {
   ACTIVATIONS_SPENT,
@@ -67,6 +67,8 @@ import {
   type Refusal,
   SQUARE_IS_CONTROLLED,
   HELD,
+  WATCH_LAID,
+  WATCH_OVER,
   CANNOT_FOLLOW,
   FOLLOWED,
   MODIFIER_EXPIRED,
@@ -235,10 +237,16 @@ function renderEvent(event: Event): string {
       return `${event.side} turns ${event.id} to face ${event.facing}`;
     case POWER_USED:
       return `${event.side} sets off the power of ${event.id}`;
+    // **Never "the piece on d4"** (review 3.15, minor 7). A reaction a spell
+    // laid has no piece where it acts from: the camp's one acts from its
+    // hero's square, and the one *Cycle* remembers acts from a square where
+    // nothing stands at all. Both printed a piece that had done nothing, or
+    // none that existed. The event says where it acts from and not what acts,
+    // so neither does the line.
     case TRIGGERED:
-      return `${event.side}'s piece on ${squareName(event.at)} hears ${event.when} on ${squareName(event.square)}`;
+      return `${event.side} reacts from ${squareName(event.at)} to ${event.when} on ${squareName(event.square)}`;
     case NO_SQUARE_TO_PICK:
-      return `${event.side}'s piece on ${squareName(event.at)} heard ${event.when} on ${squareName(event.square)} — and there is no square to pick`;
+      return `${event.side} reacted from ${squareName(event.at)} to ${event.when} on ${squareName(event.square)} — and there is no square to pick`;
     case NO_SQUARE_TO_TOUCH:
       return `${event.side}'s ${event.does} around ${squareName(event.square)} finds no square to touch`;
     case CASCADE_STOPPED:
@@ -255,7 +263,32 @@ function renderEvent(event: Event): string {
       return `${event.side} holds ${wordsFor(event.change)} until the end of hand-over ${event.until}`;
     case MODIFIER_EXPIRED:
       return `${wordsFor(event.change)} is over on ${whatItWasOn(event.on)}`;
+    case WATCH_LAID:
+      return `${event.side} lays ${event.card}, which watches for ${event.when}${whereItWaits(event.at)} ${howLongItWatches(event)}`;
+    case WATCH_OVER:
+      return `${event.card} listens no more for ${event.side}`;
   }
+}
+
+/** The square a laid reaction is remembered at, when it is remembered at one (3.15). */
+function whereItWaits(at: Square | undefined): string {
+  return at === undefined ? '' : ` on ${squareName(at)}`;
+}
+
+/**
+ * **What will let a laid reaction go** — and it reads what the event carries,
+ * never one shape by default (3.15).
+ *
+ * The validator refuses a card that prints neither a piece nor a date, so the
+ * last line is for a card nobody validated — the engine is handed anything
+ * (ADR-02). It used to be the FIRST line, with no test, and it printed `until
+ * the end of hand-over undefined` for a card this very story shipped (review
+ * 3.15, blocking 1).
+ */
+function howLongItWatches(event: { readonly on?: string; readonly until?: number }): string {
+  if (event.on !== undefined) return `as long as ${event.on} stands`;
+  if (event.until !== undefined) return `until the end of hand-over ${event.until}`;
+  return 'for as long as the match lasts';
 }
 
 /** What a change does, in words — the same words as the glossary. */
@@ -269,6 +302,8 @@ function wordsFor(change: Change): string {
       return 'no action at all';
     case CANNOT_WALK:
       return 'no step — it still strikes, and still holds its squares';
+    case DIES:
+      return 'a death at its date, which armour does not stop';
     case UNGROUND:
       return 'ground that goes';
     case FREED:
