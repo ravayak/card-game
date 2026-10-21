@@ -77,4 +77,25 @@
 
   - **une cause voisine qui suffit** — le héros meurt, mais d'autre chose que ce qu'on teste. Le remède est un **cas témoin** : la même position sans la règle, qui doit donner l'autre résultat.
   - **une assertion qui regarde à côté** — on vérifie qu'une pièce a disparu du plateau au lieu de vérifier ce qu'elle donnait. Le remède est de **nommer la grandeur** que la règle change, et de la lire.
+
+  #### Et une partie que le PRD raconte se joue pour de vrai
+
+  > Ajouté le 2026-10-21, après la story 3.20. Jouer la partie type du PRD a trouvé **trois** faux tests. Les trois étaient **verts**, dans un dépôt à **100 %** de couverture, sur un moteur dont chaque règle neuve avait été éprouvée en cassant sa ligne. **Aucun des trois n'était atteignable en cassant une ligne.**
+
+  | Le faux test | Ce qu'il annonçait | Pourquoi il passait |
+  |---|---|---|
+  | le mat du §11 | que cette position mate | son héros n'avait **pas de classe** ; le récit fait mater un **Mage**, qui marche de deux cases depuis la 3.17 et s'en échappe par cinq cases |
+  | *« joue toutes les positions »* | que les positions commitées sont jouables | il les jouait avec une **petite liste de cartes propre aux tests**, en ignorant **six** cartes de celle qu'il prétendait jouer |
+  | le camp qui ouvre | que le bas ouvre *« comme dans la partie type »* | l'assertion était juste, **le titre faux** : dans le récit c'est le camp **haut** qui ouvre |
+
+  **Pourquoi aucun garde-fou ne pouvait les voir.** Tous les nôtres vérifient que **le code fait ce que le code dit** — la couverture, les lignes cassées, les comptes du §8. Celui-ci vérifie que **le code fait ce que le PRD dit**, et c'est une question qu'aucune mesure du dépôt ne pose.
+
+  Donc, pour tout récit que [`Docs/PRD.md`](../../Docs/PRD.md) tient — une partie type, une position de mat, une suite de tours :
+
+  - **On le joue**, coup par coup, contre le moteur. Pas une position fabriquée qui ressemble au récit : **le récit**.
+  - **Chaque chiffre se mesure** — les tours, le budget, les cases de fuite, les prix, ce qui est tiré au sort. Un chiffre du PRD qu'on n'a pas mesuré est une promesse, pas une règle.
+  - ⚠️ **Et les pièces du test sont celles du document.** Un héros **sans classe** là où le document écrit « Mage » est **une autre position** : il marche d'une case au lieu de deux, donc il faut lui fermer huit cases au lieu d'onze. C'est ce qui a rendu le premier faux test invisible pendant trois jours.
+  - **Quand le moteur et le récit divergent, le récit est réécrit sur le moteur** — et on dit **ce qui a changé et pourquoi**. Mais on vérifie d'abord qu'on n'efface pas une règle **actée** en passant : le §11 réécrit avait perdu la main de 4 et le mulligan.
+
+  **Un test qui rejoue un récit du PRD porte son numéro de section dans son titre.** Sans ça, personne ne saura qu'il faut le rejouer le jour où le récit change.
 - **Toute nouvelle commande ajoutée au `package.json` est documentée dans [`Docs/commandes.md`](../../Docs/commandes.md) dans le même commit.** Sans ça la liste rouille en trois semaines.
