@@ -137,7 +137,27 @@ Trois précisions, parce que la règle est plus étroite qu'elle n'en a l'air :
 
 Conséquence immédiate : les **forteresses** posées à l'installation sont vues avant qu'on déploie — sinon on déploie à l'aveugle contre un terrain qui décide de la partie.
 
-#### Mais une carte pourra cacher ce qu'elle pose — **à concevoir** *(noté le 2026-10-09)*
+#### ✅ Mais une carte CACHE ce qu'elle pose — **ACTÉ le 2026-10-21**
+
+> *Noté « à concevoir » le 2026-10-09, et tranché le 2026-10-21 avec la [story 3.14](../implementation-artifacts/STORY-3.14-les-objets-caches.md), question par question.*
+
+**C'est la seule exception à la règle ci-dessus, et elle est étroite** : ce qu'une carte **pose délibérément en le cachant** n'est pas vu de l'adversaire. Tout le reste — les unités, le terrain, les orientations — reste vu des deux camps, tout le temps.
+
+| La question | La réponse |
+|---|---|
+| **Veut-on de l'information cachée ?** | **oui** — une position se lit **depuis un camp** |
+| **Un objet caché tient-il des cases ?** | **non**, aucune |
+| **Que voit l'adversaire avant qu'il serve ?** | **rien du tout** : la case est vide pour lui |
+| **Qu'est-ce qui le révèle ?** | **seulement le fait qu'il serve** — pas de carte de révélation |
+| **Qu'apprend l'adversaire quand il part ?** | **tout** : qu'il y en avait un, et lequel |
+
+**Ce qui protège le mat, c'est la deuxième réponse.** Un objet caché ne ferme aucune case, donc **on ne perd jamais la partie sur une case qu'on croyait ouverte** : on y perd une pièce. Le corollaire du §9.2 — *« un mat n'est juste que si on pouvait le voir venir »* — tient entier.
+
+> **Et aucun objet de case n'a jamais tenu de case**, caché ou non : le contrôle se lit sur les unités, jamais sur les objets *(mesuré le 2026-10-21 : `board/control.ts`, `board/check.ts` et `match/in-force.ts` ne lisent aucun objet)*. La décision ne change donc rien au moteur — elle **interdit de le changer**.
+
+**Ce que ça coûte au reste** : une position cesse d'être **une** chaîne de caractères. Elle se lit depuis un camp, la forme canonique devient unique *pour un camp donné*, et le journal d'une partie garde la vérité entière — sinon elle ne se rejoue plus.
+
+**Ce que ça ouvre** : le **Piège** du Chasseur devient un vrai piège, et le **Double** du Mage devient jouable — il ne fait rien d'autre que cacher **laquelle** de deux pièces identiques est le héros.
 
 **L'absence de brouillard de guerre n'interdirait pas qu'une carte cache délibérément ce qu'elle pose.** Un piège qu'on voit n'est pas un piège : l'adversaire fait le tour.
 
