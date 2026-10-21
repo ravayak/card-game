@@ -212,7 +212,7 @@ Elles ne se ressemblent pas, et voici pourquoi, en une ligne :
 |---|---|---|
 | **Le geste** | il **intervient** | il **laisse faire** |
 | **Le moment** | **après** la perte — il défait | **avant** — il rend la perte impossible |
-| **Sur le sol** | il n'y touche jamais | il en **fait pousser**, et ça reste *(Bois dur, Futaie)* |
+| **Sur le sol** | il n'y touche jamais | il en **fait pousser**, et ça reste *(Bois dur en blanc, Futaie en vert)* |
 | **Sur l'armure** | un jeton, sur **une** unité *(Onction, 1)* | un jeton sur **neuf cases** à la fois *(Écorce, 2)* — les deux peuvent protéger leur héros |
 | **Sur la mort** | il **ramène** l'unité *(Relève, Résurrection)* | il fait pousser **autre chose** à sa place *(Cycle)* |
 | **Contre la poussée** | il **remet** l'unité où elle était *(Rappel)* | l'unité **ne bouge pas** *(Racines)* |

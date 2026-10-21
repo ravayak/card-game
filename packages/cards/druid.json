@@ -138,7 +138,7 @@
   {
     "id": "grove",
     "cost": {
-      "white": 4
+      "green": 4
     },
     "spell": {
       "choices": [

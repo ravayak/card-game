@@ -24,7 +24,7 @@
 >
 > **Le Druide, lui, part au premier.**
 
-**C'est son kit qui fait sa carte.** Il fait pousser du bois — *Bois dur*, *Futaie* —, et il est le seul à y circuler. Il façonne le plateau et il en devient le propriétaire : ses forêts gênent l'autre et pas lui.
+**C'est son kit qui fait sa carte.** Il fait pousser du bois — *Bois dur* en blanc, *Futaie* en vert —, et il est le seul à y circuler. Il façonne le plateau et il en devient le propriétaire : ses forêts gênent l'autre et pas lui.
 
 **Et c'est un trait entièrement passif** : rien à cliquer, rien à déclencher. Le joueur le voit parce que des cases s'allument pour lui qui ne s'allumeraient pour personne d'autre.
 
@@ -69,7 +69,6 @@ Il fait pousser du **bois**, et le bois tient : il arrête les projectiles, il *
 | **Bois dur** `hardwood` | 1 blanc | Une case vide voisine d'un de tes minions devient un **bois**. Les flèches ne le traversent pas, **les unités si** — on y marche comme sur une case normale —, et **il reste là** : seule une carte qui détruit du terrain l'enlève |
 | **Écorce** `bark` | 2 blanc | Chacune de tes unités sur une case que tu choisis **et sur ses voisines** gagne un jeton d'**armure** — **le héros compris**, s'il est dans le carré |
 | **Cycle** `cycle` | 3 blanc | **Pendant deux de tes tours** : quand une de tes unités meurt, **une créature pousse sur sa case** au début de ton tour suivant — une petite, qui occupe la case et ne tire pas |
-| **Futaie** `grove` | 4 blanc | **Toutes** les cases vides voisines d'un de tes minions deviennent des bois — le même bois que *Bois dur*, huit d'un coup |
 | **Gardien du bosquet** `grove-warden` | 4 blanc | **Une créature** : 1 d'armure, elle tient ses quatre voisines — et **une fois par tour, gratuitement, elle fait pousser un bois** sur une case vide voisine |
 | **Animation** `awaken` | 6 blanc | Choisis une case : **chaque bois sur cette case et sur ses voisines se lève**. Chacun devient une créature à toi, **inerte**, 1 d'armure, qui tient ses quatre voisines — et sa case **n'est plus un bois** |
 
@@ -81,15 +80,15 @@ Il fait pousser du **bois**, et le bois tient : il arrête les projectiles, il *
 >
 > **Sans date, la carte se nourrissait d'elle-même.** La créature qu'elle pose est une de tes unités : sa mort relance la carte, qui en repose une au tour suivant. Jouée telle quelle, elle a produit **une créature par tour pendant douze tours** pour trois cristaux payés une fois, et la seule réponse d'en face était de ne plus tuer ce qu'elle posait.
 
-> **Le kit est un seul plan, pas sept cartes** *(ACTÉ le 2026-10-03)*. *Bois dur* plante un bois, le *Gardien* en pousse un par tour gratuitement, *Futaie* en plante huit d'un coup pour 4 — et l'**Animation** les lève tous et les fait marcher. C'est le combo du blanc du Druide, et il se voit venir pendant des tours : les bois sont sur le plateau, visibles, avant que la carte qui les anime ne sorte.
+> **Le kit est un seul plan, pas six cartes** *(ACTÉ le 2026-10-03, revu le 2026-10-20 quand la Futaie est passée au vert)*. *Bois dur* plante un bois et le *Gardien* en pousse un par tour gratuitement — et l'**Animation** les lève tous et les fait marcher. C'est le combo du blanc du Druide, et il se voit venir pendant des tours : les bois sont sur le plateau, visibles, avant que la carte qui les anime ne sorte.
 >
 > **Et l'Animation se borne elle-même** : tes bois t'aveuglaient l'adversaire ; en les levant, **tu perds ton écran**. Tu échanges une forêt qui coupe les lignes de tir contre des corps qui tiennent des cases. Ce n'est pas un gain gratuit, c'est un changement de nature.
 
 > **Trois boutons de réglage, nommés d'avance.**
 >
-> - ✅ **Bois dur reste à 1** *(confirmé par l'utilisateur le 2026-10-12, à l'essai)*. Le monter à 2 rendrait la *Futaie* cinq fois plus efficace par bois, et Bois dur ne se jouerait plus. Le levier de débit n'est pas là : c'est le prix de l'**Incendie**, qui détruit un bois — et il est à **1 rouge** depuis la 3.16.
-> - ✅ **Futaie passe de 3 à 4** *(tranché par l'utilisateur le 2026-10-11, confirmé à l'essai le 2026-10-12)*. À 3, huit bois d'un coup pour trois cristaux écrasait Bois dur et toutes les autres façons de planter.
-> - ✅ **La zone de l'Animation : la case et ses huit voisines** *(tranché par l'utilisateur le 2026-10-12)*. Donc neuf arbres debout au plus, et le prix de 6 reste **à l'essai** — la *Futaie* plante huit bois pour 4, donc les deux cartes ensemble font 10 cristaux sur deux tours. On le regarde en jouant, et c'est un chiffre de données qui se change sans toucher au moteur.
+> - ✅ **Bois dur reste à 1** *(confirmé par l'utilisateur le 2026-10-12, à l'essai)*. Le monter à 2 rendrait la *Futaie* — passée au vert depuis — cinq fois plus efficace par bois, et Bois dur ne se jouerait plus. Le levier de débit n'est pas là : c'est le prix de l'**Incendie**, qui détruit un bois — et il est à **1 rouge** depuis la 3.16.
+> - ✅ **Futaie passe de 3 à 4** *(tranché par l'utilisateur le 2026-10-11, confirmé à l'essai le 2026-10-12)*. À 3, huit bois d'un coup pour trois cristaux écrasait Bois dur et toutes les autres façons de planter. **Elle est passée au vert le 2026-10-20** — planter en nombre est une récolte, pas un abri — et son prix n'a pas bougé.
+> - ✅ **La zone de l'Animation : la case et ses huit voisines** *(tranché par l'utilisateur le 2026-10-12)*. Donc neuf arbres debout au plus, et le prix de 6 reste **à l'essai** — la *Futaie* plante huit bois pour 4, donc les deux cartes ensemble font 10 cristaux sur deux tours, **et il faut désormais jouer deux couleurs pour les avoir**. On le regarde en jouant, et c'est un chiffre de données qui se change sans toucher au moteur.
 > - **L'inertie des arbres animés** est acquise *(ACTÉ le 2026-10-03)* : ils ne frappent pas le tour où ils se lèvent. Sans ça, la carte gagne la partie d'un coup.
 
 > ~~**Ce kit n'est pas jouable tant que la story 3.9 n'est pas faite.**~~ ✅ **La dette est payée** *(le 2026-10-12)*. Elle disait : un plateau couvert de bois permanents est imbattable pour un adversaire à longue portée, et rien n'y répond. Il fallait **détruire un terrain** et **atteindre ce qui s'abrite** — la [`STORY-3.9`](../../implementation-artifacts/STORY-3.9-le-terrain.md) a livré les deux, et la [`STORY-3.16`](../../implementation-artifacts/STORY-3.16-un-terrain-porte-son-nom.md) a livré la carte qui s'en sert : l'**Incendie** du Mage rouge, qui brûle un bois pour 1.
@@ -121,16 +120,51 @@ Ce qui meurt nourrit ce qui pousse.
 
 | Sort · `id` | Coût | Effet |
 |---|---|---|
-| **Décomposition** `decay` | 2 noir | Tue une de tes unités : **fais pousser deux corps** adjacents à sa case |
+| **Décomposition** `decay` | 2 noir | **Détruit un bois** : deux corps poussent sur des cases vides voisines de lui |
 | **Nécrose** `necrosis` | 2 noir | Jusqu'à ton prochain tour, chaque **minion ennemi** qui meurt fait pousser un **spore** à toi **sur sa case** |
-| **Pourriture** `rot` | 2 noir | Une case voisine d'une de tes unités — **occupée ou non** — devient un bourbier : **en sortir coûte 3**. Le terrain reste après que l'occupant est parti |
-| **Terreau** `humus` | 3 noir | Tue une de tes unités : la prochaine créature que tu poses ce tour est **gratuite** |
+| **Pourriture** `rot` | 2 noir | **Un bois pourrit** et devient un bourbier : **en sortir coûte 3**. Le bois s'en va — on n'y est plus à l'abri —, et le bourbier, lui, reste |
+| **Terreau** `humus` | 2 noir | **Détruis un bois** : la prochaine créature que tu poses ce tour coûte **3 de moins** |
 | **Ronces** `brambles` | 3 noir | Jusqu'à ton prochain tour, **toutes les cases voisines d'une de tes unités sont contrôlées** |
 | **Vieille souche** `old-stump` | 4 noir | Choisis une de tes créatures. **Chaque fois qu'une unité meurt** — **des deux camps** — un **spore** pousse sur une case vide voisine d'elle. **Tant que la créature vit** |
 
 > ✅ **Nécrose, Vieille souche et Cycle sont écrites en données** *(le 2026-10-19, [story 3.15](../../implementation-artifacts/STORY-3.15-les-trois-cartes-du-druide.md))*. Les trois sont dans `packages/cards/druid.json`, elles se jouent pour de vrai, et chacune a son test. Il leur manquait une seule chose : **une réaction que rien sur le plateau ne porte**. Elle vit maintenant sur la partie.
 >
 > ⚠️ **Une chose que ce document ne disait pas, et qu'il a fallu trancher pour écrire la carte.** La créature de *Cycle* : le texte dit *« une petite, qui occupe la case et ne tire pas »*, elle est donc écrite comme une créature de mêlée — elle tient ses quatre voisines et marche d'une case. Ce n'est **pas** un spore, qui est un corps immobile et que ce document nomme autrement. Les deux chiffres se changent en données, sans toucher au moteur.
+
+> ### ✅ Le noir aussi tourne autour de la forêt *(tranché par l'utilisateur le 2026-10-20)*
+>
+> *« Je préfère l'idée générale d'axer la stratégie du Druide autour des forêts. »* Deux cartes changent de matière première : elles ne mangent plus tes unités, elles mangent **tes bois**.
+>
+> *(Les mots exacts des six décisions de ce jour-là sont dans [`STORY-3.19`](../../implementation-artifacts/STORY-3.19-l-evenement-nomme-sa-carte.md).)*
+>
+> | La carte | Avant | Maintenant |
+> |---|---|---|
+> | **Décomposition** | tue une de tes unités | **détruit un bois** |
+> | **Pourriture** | une case voisine d'une de tes unités | **un bois**, qui pourrit en bourbier |
+>
+> **Ce que ça fait du kit.** Le blanc plante *(Bois dur, Gardien du bosquet)*, le vert récolte *(Futaie, Sous-bois)*, et le noir **consomme** : chaque bois est un corps de plus ou un piège de plus. Les trois couleurs lisent la même ressource, et c'est elle qui tient la classe ensemble.
+>
+> ### ✅ Terreau mange un bois lui aussi, et il descend à 2 *(le 2026-10-20, [STORY-3.19](../../implementation-artifacts/STORY-3.19-l-evenement-nomme-sa-carte.md))*
+>
+> **Le prix s'est décidé en deux temps, et il faut les distinguer.** L'utilisateur a donné la **fourchette** : *« ok pour le bois par contre détruire un bois pour 3 pour qu'une créature coute 3 en moins ça n'a pas de sens. Il faudrait que ça coute 1 ou 2 »*. **C'est moi qui ai choisi 2** dans cette fourchette, sur le calcul ci-dessous — et **il l'a ratifié le 2026-10-20**. ⚠️ *Cette ratification est **relayée**, pas citée : ses mots à lui sur ce prix sont la fourchette ci-dessus, et rien d'autre. Si 1 valait mieux, le chiffre se change en données.*
+>
+> Il disait : *« tue une de tes unités : la prochaine créature que tu poses ce tour est **gratuite** »*. **Rien ne le bornait** — une créature à 10 posée pour rien, en échange du corps le moins cher du plateau.
+>
+> Il détruit maintenant **un bois**, comme ses deux voisines, et il rend **3 de moins** au lieu de tout.
+>
+> **Et son prix descend de 3 à 2**, parce qu'à 3 la carte ne voulait plus rien dire : *« détruire un bois pour 3 afin qu'une créature coûte 3 de moins »* ne rapporte rien. À 2 :
+>
+> | Ce qu'on donne | Ce qu'on reçoit |
+> |---|---|
+> | 2 cristaux **et** un bois *(qui en valait 1)* | 3 de rabais sur une créature, **ce tour-là** |
+>
+> Donc zéro cristal gagné, et **un bois perdu**. Ce que la carte vend n'est pas de la ressource, c'est du **tempo** : elle laisse poser au tour 5 une créature qui en demande 6. C'est pour ça qu'elle tient à 2 et pas à 3. *(L'autre bouton, si elle ne se joue jamais : **1**.)*
+
+> ⚠️ **Et le prix de Décomposition est à revoir à l'essai.** Elle coûtait 2 **et une de tes unités** ; elle coûte maintenant 2 **et un bois**, qui vaut 1 — donc 3 au total pour deux corps, le prix de *Prolifération*, en détruisant du terrain par-dessus. C'est à peu près juste sur le papier ; c'est le genre de chiffre qui se corrige en données.
+>
+> **Ce que Pourriture demande au moteur : rien.** Un choix qui exige une case portant un bois, puis `raze` et `ground` sur la même case — les deux effets existent depuis la 3.16. C'est la carte la plus proche d'être écrivable des quatre qui manquent.
+>
+> **Ce que Décomposition demande : deux corps, et le moteur n'en pose qu'un par case nommée.** Une zone touche **toutes** les cases qui conviennent, jamais deux d'entre elles. Il faudra donc deux choix cliqués — comme *Prolifération*, qui attend la même chose.
 
 > **Un spore** *(nouveau mot, le 2026-10-03)* : un **corps qui ne peut pas bouger**. Il occupe sa case, il arrête les rayons, il ferme le passage, et il ne marchera jamais. Deux cartes en posent — *Nécrose* et *Vieille souche*.
 >
@@ -147,7 +181,7 @@ Ce qui meurt nourrit ce qui pousse.
 >
 > **Le défaut de fond, lui, reste** : un sacrifice qu'on **choisit** n'est pas un sacrifice. On nourrit toujours la carte avec sa pièce la moins chère. Si 2 ne suffit pas, le remède est celui du *Cube* : **repousser le gain**. *(Piste, pas une décision.)*
 
-> **Ronces ne tue plus rien** *(ACTÉ le 2026-10-03)*. Elle coûtait 3 **et** une unité pour fermer les cases autour d'elle ; elle ferme désormais les cases voisines d'une unité **vivante**. Le prix se tient : c'est prêter une **étoile de portée 1** à une pièce pendant un tour, et *Ramure* coûte déjà 3 pour donner +1 de portée à tout un camp pendant un tour.
+> **Ronces ne tue plus rien** *(ACTÉ le 2026-10-03)*. Elle coûtait 3 **et** une unité pour fermer les cases autour d'elle ; elle ferme désormais les cases voisines d'une unité **vivante**. Le prix se tient : c'est prêter une **étoile de portée 1** à une pièce pendant un tour. *(La comparaison d'origine portait sur *Ramure*, retirée du vert le 2026-10-20 ; ce qui la remplace, c'est qu'aucune autre carte du Druide ne ferme huit cases, même pour un tour.)*
 
 > **Spores est devenue Nécrose** *(le 2026-10-03)*. *Spores* rendait une unité ennemie « inerte » pendant un tour — ce que font déjà les **Chaînes de givre** du Mage, au même prix. La nouvelle carte ne ressemble à rien d'autre : **le cadavre ennemi nourrit ton champignon**, et le mot « spore » désigne maintenant la pièce, pas la carte.
 
@@ -163,10 +197,10 @@ Il grossit : son revenu, son nombre, et l'emprise de ses pièces. **Il ne touche
 |---|---|---|
 | **Pousse** `sprout` | 1 vert | Fais pousser un corps sur une case vide **voisine d'un de tes minions** |
 | **Croissance** `growth` | 2 vert | **Ton maximum de cristaux monte de un, une fois pour toutes** : au tour 7 tu en as 8 au lieu de 7, et ça ne monte pas davantage les tours suivants |
-| **Ramure** `canopy` | 3 vert | Une de tes unités tient désormais ses **huit** voisines au lieu de ses quatre, **définitivement** |
 | **Prolifération** `proliferation` | 3 vert | Fais pousser un corps voisin de **chacune de deux** de tes unités |
+| **Futaie** `grove` | 4 vert | **Toutes** les cases vides voisines d'un de tes minions deviennent des bois — le même bois que *Bois dur*, huit d'un coup |
 | **Sous-bois** `undergrowth` | 4 vert | **Un corps pousse sur chaque bois libre du plateau** — les tiens, ceux d'en face, et ceux que la carte du plateau portait déjà |
-| **Ancien** `elder` | 4 vert | Une créature **immobile** : armure 3, elle tient ses **huit** voisines, et elle ne marchera jamais |
+| **Ancien** `elder` | 4 vert | Une créature : armure 3, elle tient ses **huit** voisines, et **elle ne marche que de bois en bois** — aucune autre case ne la reçoit |
 
 > **Le vert a perdu la portée, et il a gagné le revenu** *(ACTÉ le 2026-10-03)*. Trois cartes donnaient de la portée — *Croissance*, *Ramure*, *Saison* — sur le levier que l'invariant n°6 désigne comme le cadran d'équilibrage du jeu. Elles n'en donnent plus aucune : **grandir en portée est au Chasseur et au Mage**, grandir en nombre et en revenu est au Druide.
 
@@ -174,11 +208,27 @@ Il grossit : son revenu, son nombre, et l'emprise de ses pièces. **Il ne touche
 >
 > C'est aussi la seule carte du document qui **paie plus tard** : jouée au tour 2 elle rapporte huit tours, jouée au tour 8 elle ne rapporte presque rien. Une carte dont la valeur dépend du moment où on la joue est une bonne carte.
 
-> **Ramure ne touche plus la portée, elle épaissit** *(ACTÉ le 2026-10-03)*. Une pièce qui tenait ses quatre voisines en croix tient désormais ses huit. **Elle n'atteint pas plus loin, elle tient plus serré** — l'arbre ne grandit pas, il se ramifie.
+> ### ❌ Ramure est retirée *(par l'utilisateur, le 2026-10-20)*, et la raison est dans le moteur
 >
-> À comparer avec *Ronces* du Druide noir : huit cases fermées pour 3, mais **un seul tour**. Ici c'est pour toujours, sur une pièce qui peut mourir.
+> *(La décision et la question qui l'a provoquée sont dans [`STORY-3.19`](../../implementation-artifacts/STORY-3.19-l-evenement-nomme-sa-carte.md).)*
+>
+> Elle disait : *« une de tes unités tient désormais ses **huit** voisines au lieu de ses quatre, définitivement »*.
+>
+> **Le moteur ne compte jamais les cases qu'une pièce tient** : il lit une **forme**. `cross:1` tient ses quatre voisines, `star:1` ses huit, `ray:4` une ligne de quatre, un Pavois ne tient rien. Donc *« au lieu de ses quatre »* n'a de sens que sur une pièce de mêlée en croix — sur un archer la phrase ne veut rien dire, et écrite quand même elle **remplacerait** son rayon par une étoile de 1, ce qui est une perte.
+>
+> Elle n'est pas remplacée : la **Futaie** arrive du blanc et prend sa place. Le vert garde six cartes, et plus aucune ne parle de forme ni de portée — ce qui est exactement ce que la couleur promet depuis le 2026-10-03.
+>
+> *(L'intention d'origine, gardée au cas où quelqu'un veuille la reprendre : l'arbre ne grandit pas, il se ramifie. Et la comparaison qui la bornait : *Ronces* ferme huit cases pour 3 pendant **un** tour ; Ramure l'aurait fait pour toujours.)*
 
-> **L'Ancien, ce qu'il est.** Un **arbre**. Il ne bouge pas, il encaisse trois coups, et il tient tout ce qui l'entoure. C'est le bout de la croissance — la chose dans laquelle on grandit.
+> ### ✅ L'Ancien marche, mais seulement de bois en bois *(tranché par l'utilisateur le 2026-10-20, [STORY-3.19](../../implementation-artifacts/STORY-3.19-l-evenement-nomme-sa-carte.md))*
+>
+> Il était **immobile**. Il marche désormais, et **aucune case autre qu'un bois ne le reçoit** : il va d'arbre en arbre et nulle part ailleurs.
+>
+> **Ce que ça change pour lui** : il n'est plus un mur planté, il est une pièce que la forêt transporte. Sans forêt il ne bouge pas du tout, donc le kit qui plante est ce qui le rend mobile — et une *Incendie* d'en face peut le clouer sur place en brûlant la case où il allait.
+>
+> **Ce qu'il demande au moteur** : une restriction de déplacement par **nom de terrain** sur une pièce. Le héros Druide a déjà `walksFreelyIn`, mais ce n'est pas la même question — celui-là dit *« ce sol ne me retient pas »*, l'Ancien dit *« aucun autre sol ne me reçoit »*. C'est un mot neuf sur `UnitTemplate`.
+
+> **L'Ancien, ce qu'il est.** Un **arbre** qui marche. Il encaisse trois coups et il tient tout ce qui l'entoure. C'est le bout de la croissance — la chose dans laquelle on grandit.
 >
 > **Son prix se lit sur les cartes communes, et 6 était trop cher** *(corrigé le 2026-10-03)*. Le Hallebardier tient ses huit voisines **et marche**, pour **3** ; le Pavois encaisse trois coups et ne tient rien, pour **2**. L'Ancien fait les deux, donc 5 — moins l'immobilité, qui est un vrai défaut : il ne suit pas son héros, il ne va pas fermer une case, il ne tient que le sol où il est planté. **4.**
 
@@ -198,5 +248,5 @@ Il grossit : son revenu, son nombre, et l'emprise de ses pièces. **Il ne touche
 ## Notes de conception
 
 - **Le vert n'a pas de sortie de secours.** Un Druide mono-vert compte sur son trait et sur **Pousse** à 1 — c'est peu cher, et c'est voulu : la vraie condition, c'est **d'avoir un minion au bon endroit**, ce qui se prépare plusieurs tours à l'avance. Même logique que le [Voleur](thief.md).
-- **Deux cartes définitives, et ce sont les deux à surveiller** : *Croissance* et *Ramure*. Ce sont les seules du document qui changent quelque chose **pour toujours**, et rien ne les borne par le haut — deux *Croissance* montent le maximum de deux. Leur prix et les tours qu'il faut y consacrer sont tout ce qui les tient.
+- **Une carte définitive, et c'est celle à surveiller** : *Croissance*. C'est la seule du document qui change quelque chose **pour toujours**, et rien ne la borne par le haut — deux *Croissance* montent le maximum de deux. Son prix et le tour où on la joue sont tout ce qui la tient. *(Elles étaient deux jusqu'au 2026-10-20 : *Ramure* a été retirée.)*
 - **Sous-bois est la carte la plus variable.** Son rendement ne dépend ni de son prix ni de son tour, mais **du plateau** : rien sur une plaine, six corps dans une forêt. C'est intéressant et c'est risqué — à relire dès qu'on aura des cartes de plateau boisées.

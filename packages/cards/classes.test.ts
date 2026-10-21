@@ -250,10 +250,14 @@ describe('the Priest and the white Druid, from their own files (3.11)', () => {
     expect(match.board.terrainAt(s('c3'))).toBeUndefined();
   });
 
-  it('grove costs four, and hardwood one — the two prices settled on 2026-10-11', () => {
+  it('grove costs four GREEN, and hardwood one white — and that is two colours', () => {
     // The point of the two numbers: eight woods at once must not be cheaper per
-    // wood than planting them one by one would ever be worth.
-    expect(cardCalled('grove').cost).toEqual({ white: 4 });
+    // wood than planting them one by one would ever be worth (2026-10-11).
+    //
+    // **And the two are no longer the same colour** (2026-10-20): planting in
+    // numbers is a harvest, which belongs to the green Druid; the white one
+    // plants a shelter. Whoever wants both plays two colours.
+    expect(cardCalled('grove').cost).toEqual({ green: 4 });
     expect(cardCalled('hardwood').cost).toEqual({ white: 1 });
   });
 });
