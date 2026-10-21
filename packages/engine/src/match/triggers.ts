@@ -512,7 +512,9 @@ function one(match: Match, firing: Firing): Played {
     if (drawn.chosen === undefined) {
       return {
         match: { ...match, draws },
-        events: [{ type: NO_SQUARE_TO_PICK, side: carrier.side, when: trigger.when, square, at: carrier.at }],
+        events: [
+          { type: NO_SQUARE_TO_PICK, side: carrier.side, card: carrier.card.id, when: trigger.when, square, at: carrier.at },
+        ],
       };
     }
     chosen.push(drawn.chosen);
@@ -522,7 +524,7 @@ function one(match: Match, firing: Firing): Played {
   // and it is gone with it; a piece's is `triggered`, and it stays.
   const events: Event[] =
     carrier.object === undefined
-      ? [{ type: TRIGGERED, side: carrier.side, when: trigger.when, square, at: carrier.at }]
+      ? [{ type: TRIGGERED, side: carrier.side, card: carrier.card.id, when: trigger.when, square, at: carrier.at }]
       : [{ type: SPRUNG, side: carrier.side, square: carrier.at }];
   const board = carrier.object === undefined ? match.board : match.board.withoutItem(carrier.at);
 

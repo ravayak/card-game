@@ -237,16 +237,16 @@ function renderEvent(event: Event): string {
       return `${event.side} turns ${event.id} to face ${event.facing}`;
     case POWER_USED:
       return `${event.side} sets off the power of ${event.id}`;
-    // **Never "the piece on d4"** (review 3.15, minor 7). A reaction a spell
-    // laid has no piece where it acts from: the camp's one acts from its
-    // hero's square, and the one *Cycle* remembers acts from a square where
-    // nothing stands at all. Both printed a piece that had done nothing, or
-    // none that existed. The event says where it acts from and not what acts,
-    // so neither does the line.
+    // **The card, never "the piece on d4"** (review 3.15, minor 7; the event
+    // gained its `card` on the 2026-10-20). A reaction a spell laid has no
+    // piece where it acts from: the one a camp carries acts from its hero's
+    // square, and the one *Cycle* remembers acts from a square where nothing
+    // stands at all. Naming the square alone said *« the piece on d1 »* of a
+    // hero who had done nothing; naming the card says what really went off.
     case TRIGGERED:
-      return `${event.side} reacts from ${squareName(event.at)} to ${event.when} on ${squareName(event.square)}`;
+      return `${event.side}'s ${event.card} reacts from ${squareName(event.at)} to ${event.when} on ${squareName(event.square)}`;
     case NO_SQUARE_TO_PICK:
-      return `${event.side} reacted from ${squareName(event.at)} to ${event.when} on ${squareName(event.square)} — and there is no square to pick`;
+      return `${event.side}'s ${event.card} reacted from ${squareName(event.at)} to ${event.when} on ${squareName(event.square)} — and there is no square to pick`;
     case NO_SQUARE_TO_TOUCH:
       return `${event.side}'s ${event.does} around ${squareName(event.square)} finds no square to touch`;
     case CASCADE_STOPPED:

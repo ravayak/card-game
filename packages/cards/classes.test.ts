@@ -763,9 +763,20 @@ describe('Necrosis, Old Stump and Cycle, from their own file (3.15)', () => {
       expect(taken.match.board.unitAt(s('c4'))?.id).toBe('orc');
 
       const mine = handOver(taken.match, UPPER);
-      expect(types(mine.events)).toContain('noSquareToPick');
       expect(types(mine.events)).not.toContain('summoned');
       expect(mine.match.board.unitAt(s('c4'))?.id).toBe('orc');
+
+      // **And it says WHICH card found nothing** (3.19). The square it acts
+      // from is the corpse's, where the enemy now stands: without the name,
+      // the line would blame the orc for a reaction it has nothing to do with.
+      expect(mine.events.find((event) => event.type === 'noSquareToPick')).toEqual({
+        type: 'noSquareToPick',
+        side: 'lower',
+        card: 'cycle',
+        when: 'turnBegan',
+        square: s('c4'),
+        at: s('c4'),
+      });
     });
 
     it('grows ONE creature and no more: the memory of that corpse has its date', () => {

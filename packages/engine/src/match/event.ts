@@ -444,14 +444,32 @@ export type Event =
   | { readonly type: typeof FACED; readonly side: Side; readonly id: string; readonly facing: Direction }
   | { readonly type: typeof POWER_USED; readonly side: Side; readonly id: string }
   /**
-   * `side` is whose piece listened, `at` is **where it stands**, and `square` is
-   * where the thing happened. Two squares, because they are two facts: the stump
-   * on `b2` heard the death on `b3`, and the screen has to light up both.
+   * **`card` is what reacted**, `side` is whose it is, `at` is the square it
+   * acts from, and `square` is where the thing happened.
+   *
+   * Two squares, because they are two facts: the stump on `b2` reacted to the
+   * death on `b3`, and the screen has to light up both.
+   *
+   * **And `card`, because `at` does not say what acted** (3.15, settled
+   * 2026-10-20). A reaction a spell laid has no piece where it acts from: the
+   * one a camp carries acts from its hero's square, and the one *Cycle*
+   * remembers acts from a square where nothing stands at all. Without this
+   * word the only readable surface of the engine said *« the piece on d1 »* of
+   * a hero who had done nothing — and the screen of Epic 4 has no way to light
+   * up the card that went off.
    */
-  | { readonly type: typeof TRIGGERED; readonly side: Side; readonly when: When; readonly square: Square; readonly at: Square }
+  | {
+      readonly type: typeof TRIGGERED;
+      readonly side: Side;
+      readonly card: string;
+      readonly when: When;
+      readonly square: Square;
+      readonly at: Square;
+    }
   | {
       readonly type: typeof NO_SQUARE_TO_PICK;
       readonly side: Side;
+      readonly card: string;
       readonly when: When;
       readonly square: Square;
       readonly at: Square;

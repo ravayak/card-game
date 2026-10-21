@@ -539,7 +539,7 @@ describe('a death rattle', () => {
     const { events } = bolted(WITH_STUMP);
 
     expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent', 'killed', 'triggered', 'grounded']);
-    expect(events[3]).toEqual({ type: 'triggered', side: LOWER, when: 'killed', square: s('b3'), at: s('b2') });
+    expect(events[3]).toEqual({ type: 'triggered', side: LOWER, card: 'stump', when: 'killed', square: s('b3'), at: s('b2') });
   });
 
   it('goes off ONCE, not once per way of reading the event', () => {
@@ -588,7 +588,7 @@ describe('a death rattle', () => {
       card(LOWER, 'bolt', ['b2'], ['red']),
     );
 
-    expect(events[3]).toEqual({ type: 'triggered', side: UPPER, when: 'killed', square: s('b2'), at: s('b2') });
+    expect(events[3]).toEqual({ type: 'triggered', side: UPPER, card: 'stump', when: 'killed', square: s('b2'), at: s('b2') });
     // And its own square is free now, so the moss may grow right where it stood.
     expect(match.board.terrain()).toHaveLength(1);
   });
@@ -609,7 +609,7 @@ describe('a death rattle', () => {
     const { events, match } = play(holding('bolt', walled), card(LOWER, 'bolt', ['d4'], ['red']));
 
     expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent', 'killed', 'noSquareToPick']);
-    expect(events[3]).toEqual({ type: 'noSquareToPick', side: LOWER, when: 'killed', square: s('d4'), at: s('a1') });
+    expect(events[3]).toEqual({ type: 'noSquareToPick', side: LOWER, card: 'stump', when: 'killed', square: s('d4'), at: s('a1') });
     expect(match.board.terrain()).toHaveLength(0);
   });
 
@@ -759,7 +759,7 @@ describe('a turn that begins', () => {
     const second = play(first.match, consecrate(UPPER, 'red'));
     const heard = play(second.match, endTurn(UPPER)).events.find((event) => event.type === 'triggered');
 
-    expect(heard).toEqual({ type: 'triggered', side: LOWER, when: 'turnBegan', square: s('b2'), at: s('b2') });
+    expect(heard).toEqual({ type: 'triggered', side: LOWER, card: 'waking', when: 'turnBegan', square: s('b2'), at: s('b2') });
   });
 });
 
@@ -949,7 +949,7 @@ describe('a piece killed by ANOTHER trigger', () => {
       'grounded',
     ]);
     // It heard from b1, where it had walked to and where it died.
-    expect(events[4]).toEqual({ type: 'triggered', side: LOWER, when: 'killed', square: s('b1'), at: s('b1') });
+    expect(events[4]).toEqual({ type: 'triggered', side: LOWER, card: 'stump', when: 'killed', square: s('b1'), at: s('b1') });
     expect(match.board.terrain()).toHaveLength(1);
     expect(match.board.unitAt(s('b1'))).toBeUndefined();
   });
@@ -1025,7 +1025,7 @@ describe('a piece carried away by the very action it hears', () => {
     expect(match.board.unitAt(s('a1'))?.id).toBe('pavise');
     // And it heard from a1 — the square it had left.
     const heard = events.find((event) => event.type === 'triggered');
-    expect(heard).toEqual({ type: 'triggered', side: LOWER, when: 'killed', square: s('c3'), at: s('a1') });
+    expect(heard).toEqual({ type: 'triggered', side: LOWER, card: 'stump', when: 'killed', square: s('c3'), at: s('a1') });
     // So the moss grew beside a1, nowhere near where the stump now stands.
     const [[where]] = match.board.terrain() as [[number, unknown]];
     expect(neighbors(s('a1')).has(where)).toBe(true);
@@ -1135,6 +1135,29 @@ describe('a reaction a spell laid', () => {
       expect(match.watching).toHaveLength(1);
       // Nothing of it is on the board: that is the whole point of the list.
       expect(match.board.units().map((unit) => unit.id).sort()).toEqual(['guard', 'king', 'orc', 'orc-2', 'queen']);
+    });
+
+    it('NAMES ITS CARD, because the square it acts from names nobody', () => {
+      // The reason the event carries a `card` at all (3.19). A reaction the
+      // camp carries acts from its hero's square — and the hero has done
+      // nothing. Without the word, the only readable surface of the engine
+      // said *« the piece on d1 »* of a piece that was not the one reacting.
+      const laid = play(laying('plague', FIGHT), card(LOWER, 'plague', [], ['red', 'red'])).match;
+      const { events } = play(laid, { type: 'attack', by: LOWER, from: s('d4'), target: s('c4') } as Action);
+
+      const reacted = events.find((event) => event.type === 'triggered');
+      expect(reacted).toEqual({
+        type: 'triggered',
+        side: LOWER,
+        card: 'plague',
+        when: 'killed',
+        square: s('c4'),
+        at: s('d1'),
+      });
+      // d1 is the lower hero, and he is NOT what reacted: nothing of the
+      // Plague stands anywhere on the board.
+      expect(laid.board.unitAt(s('d1'))?.hero).toBe(true);
+      expect(laid.board.units().some((unit) => unit.id.startsWith('plague'))).toBe(false);
     });
 
     it('READS THE CORPSE: an enemy minion dying grows a body on its own square', () => {
