@@ -1,6 +1,6 @@
 # STORY 3.14 · Les objets cachés
 
-## Statut : ⏳ **À VALIDER**
+## Statut : ✅ **DONE** — le 2026-10-21, sa relecture close en deux passes
 
 *Écrite le 2026-10-09, à la demande de l'utilisateur, pendant la discussion de la story 3.10. **Une deuxième carte en dépend depuis le 2026-10-15** : le Double du Mage, qui ne marche que si l'adversaire ne peut pas distinguer les deux pièces. Rien n'est codé.*
 
@@ -63,6 +63,56 @@ il ne sait PAS         laquelle des deux est le vrai héros
 
 Donc la question *« veut-on de l'information cachée ? »* ne se pose plus sur un piège, mais sur **une famille de cartes** : tout ce qui joue sur ce que l'adversaire ignore.
 
+## ✅ Les cinq décisions de l'utilisateur — le 2026-10-21
+
+**Les intitulés sont les réponses qu'il a choisies**, mot pour mot, dans les questions qui lui étaient posées.
+
+### 1. « Oui — une position se lit depuis un camp »
+
+**L'exception au PRD §3.1 est accordée.** Le moteur doit savoir répondre *« voilà ce que ce camp voit »*, et la forme canonique d'une position devient unique **pour un camp donné**.
+
+Ce qui l'a emporté, mesuré avant de demander : répondre non n'aurait rien coûté au **Piège** du Chasseur, qui marche déjà visible — mais aurait **supprimé le Double du Mage**, qui ne fait rien d'autre que cacher une identité, et qui a remplacé le Clignotement dans son kit.
+
+### 2. « Non — il ne tient aucune case »
+
+Un objet caché ne participe pas à l'encerclement. On perd une **pièce** sur une surprise, jamais **la partie** : le mat reste lisible, et `Docs/PRD.md` §9.2 — *« un mat n'est juste que si on pouvait le voir venir »* — tient.
+
+> ⚠️ **Et cette décision ne coûte pas une ligne de code, parce qu'un objet de case n'a jamais contrôlé quoi que ce soit.** Mesuré : `board/control.ts`, `board/check.ts` et `match/in-force.ts` ne lisent **jamais** `itemAt` ni `items()`. Les quatre seuls lecteurs sont le plateau lui-même, la notation, les déclencheurs et les choix d'une carte.
+>
+> Ce que la décision apporte n'est donc pas du code : c'est **d'empêcher que quelqu'un le change plus tard** sans voir ce qu'il touche. Elle s'écrit dans le PRD, et c'est tout.
+
+### 3. « Rien du tout »
+
+La case est **vide** pour l'adversaire, exactement comme une case vide. Il ne peut rien en déduire. C'est la dissimulation complète — et le seul cas où le Double du Mage fonctionnerait.
+
+### 4. « Seulement le fait qu'il serve »
+
+Il reste caché jusqu'à ce qu'il se déclenche. **Aucune carte de révélation** dans cette story.
+
+### 5. « Tout — comme aujourd'hui »
+
+Quand l'objet part, l'adversaire apprend qu'il y en avait un **et lequel** : le moteur dit déjà `sprung` sur la case, puis `killed` avec `by: 'killer'`. Rien à changer.
+
+## ⚠️ Les deux dettes que cette story laisse
+
+### 1. Les événements ne sont pas filtrés par camp
+
+**Ce qui est caché l'est sur le plateau, pas dans les événements.** L'événement `laid` porte **la case**, et la case *est* le secret : un camp à qui l'on passerait le flux brut des événements apprendrait où l'objet se trouve.
+
+Mesuré : `seenBy` n'existe que dans `board/notation.ts` et dans la table de jeu. **Rien ne filtre les événements**, nulle part.
+
+**Ce n'est pas un oubli, c'est une frontière.** Les événements sont la réponse du moteur **à celui qui vient de jouer** ; décider quel camp reçoit lesquels est la question de l'écran et du serveur — **Epic 4**. Ce qu'on montre d'un plateau, cette story le livre ; à qui l'on envoie quoi, non.
+
+*(Relevé par la relecture : mon test s'appelait « l'événement ne dit aucun secret », et il prouvait seulement que l'événement ne porte pas le mot `hidden`. Le titre est corrigé, et un second test épingle que la case y est — pour que ça rougisse le jour où quelqu'un filtre.)*
+
+### 2. Ce que les décisions laissent ouvert, et qu'aucune carte n'atteint
+
+**Poser un objet sur une case où l'adversaire en cache déjà un.** Une carte qui pose un objet exige `hidesNothing`, et cette condition lit le **vrai** plateau. Donc, si l'écran refusait la case, le joueur apprendrait qu'il y a quelque chose — **une fuite d'information par le refus**.
+
+**Aucune carte livrée ne peut l'atteindre** : la seule qui pose un objet est le *Piège* du Chasseur, et elle exige `homeZone` — son propre camp. Un piège bas va en rangées 1-2, un piège haut en 7-8 : ils ne peuvent pas se rencontrer.
+
+C'est donc **déclaré, pas résolu**. Le jour où une carte pose un objet ailleurs que chez soi, il faudra trancher : accepter la fuite, ou tenir **un objet par camp et par case**.
+
 ## Ce qu'on construit
 
 ### 1. Le vrai coût : une position a un point de vue
@@ -86,22 +136,19 @@ b3:killer@lower e1:thief@lower/hero:thief e8:mage@upper/hero:mage
 
 ⚠️ **C'est là que la story coûte.** Le reste — un objet qui porte « caché », un effet qui le pose — est petit.
 
-### 2. Ce qu'un objet caché peut faire — ⏳ **rien n'est tranché**
+### 2. Ce qu'un objet caché fait — ✅ **tranché**
 
-Un objet caché pourrait faire tout ce qu'un objet de case fait, ou seulement tuer. **Les deux se défendent**, et j'avais écrit que le premier était décidé : il ne l'était pas.
+Il fait ce qu'un objet de case fait, et **il ne tient aucune case** *(décision 2)*. Comme tous les objets : rien à coder, tout à écrire dans le PRD pour que ça ne change pas par accident.
 
-**Et la question qui touche le mat : peut-il contrôler une case ?** Les deux lectures :
+### 3. Ce que l'adversaire voit — ✅ **tranché**
 
-| | Ce que ça donne |
-|---|---|
-| **il peut contrôler** | un piège ferme une case de fuite sans qu'on le sache, donc un mat peut tomber d'une case qu'on croyait ouverte. **C'est la surprise poussée au bout**, et c'est peut-être ce que tu veux |
-| **il ne contrôle pas** | il tue, il paralyse, il pousse — mais il ne participe pas à l'encerclement. Le mat reste lisible, la surprise reste réelle |
+**Rien du tout** avant *(décision 3)*, **rien ne le révèle que son propre déclenchement** *(décision 4)*, et **tout** après *(décision 5)*.
 
-### 3. Les trois autres décisions de la mécanique
+### 4. Ce que la table de jeu montre — ✅ décidé en l'écrivant
 
-1. **Qui voit quoi.** Le camp qui l'a posé le voit, évidemment. L'autre : rien du tout, ou « il y a quelque chose ici » sans savoir quoi ?
-2. **Ce qui le révèle.** Marcher dessus ? Une carte qui révèle ? Rien, et il reste caché jusqu'à ce qu'il serve ?
-3. **Ce que l'adversaire apprend quand il se déclenche.** Qu'il y avait un piège là — ou aussi **lequel**, donc quelle carte l'autre a jouée ?
+`show board` garde **la vérité entière** : la table de jeu est une personne qui joue les deux camps, et lui cacher la moitié du plateau la rendrait inutilisable. `show board <camp>` est **neuf** et montre ce que ce camp voit — c'est comme ça qu'on vérifie à la main qu'un objet caché l'est.
+
+⚠️ **Ça change un comportement que trois tests épinglaient** : `show board lower` était un **refus** depuis la 3.8.2 *(« show board takes nothing after it »)*. Il a désormais un sens. Le refus se déplace d'un cran : `show board lower extra`.
 
 ## Les pièges de cette story
 

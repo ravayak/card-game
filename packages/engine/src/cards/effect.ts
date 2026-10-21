@@ -196,7 +196,12 @@ export type Effect =
   | { readonly does: typeof GROUND; readonly where: number; readonly ground: Ground; readonly zone?: Zone }
   | { readonly does: typeof RAZE; readonly where: number; readonly zone?: Zone }
   | { readonly does: typeof RAISE; readonly where: number; readonly zone?: Zone }
-  | { readonly does: typeof LAY; readonly where: number; readonly item: ItemKind }
+  /**
+   * `hidden` — **the other camp does not see what this card lays** (3.14,
+   * settled 2026-10-21). Left out, the object is written on the board for
+   * everybody, which is what every card did before.
+   */
+  | { readonly does: typeof LAY; readonly where: number; readonly item: ItemKind; readonly hidden?: boolean }
   /** `to` is the number of a choice; `count` is printed on the card (3.11). */
   | { readonly does: typeof ARMOR; readonly to: number; readonly count: number; readonly zone?: Zone }
   | { readonly does: typeof KILL; readonly what: number }

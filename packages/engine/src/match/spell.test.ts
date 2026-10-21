@@ -178,6 +178,16 @@ const CARDS: readonly Card[] = [
       effects: [{ does: 'lay', where: 0, item: 'killer' }],
     },
   },
+  // **Piège caché** — the same, laid where the other camp does not see it
+  // (3.14). The word is on the card, and the board carries it afterwards.
+  {
+    id: 'hidden-snare',
+    cost: { [GENERIC]: 1 },
+    spell: {
+      choices: [{ what: 'square', must: ['empty', 'homeZone', 'hidesNothing', 'protectsNobody'] }],
+      effects: [{ does: 'lay', where: 0, item: 'killer', hidden: true }],
+    },
+  },
   // Mur de force — walled ground on an empty square next to one of your units.
   {
     id: 'force-wall',
@@ -1255,6 +1265,71 @@ describe('the snare — a case object on the board', () => {
     (play(match, action).events.find((event) => event.type === 'refused') as { because: string } | undefined)?.because;
   const bringing = (by: string, from: string, to: string, follows: [string, string][]): Action =>
     ({ type: 'move', by, from: s(from), to: s(to), bring: follows.map(([a, b]) => ({ from: s(a), to: s(b) })) } as Action);
+
+  /**
+   * **A snare the other camp does not see** — story 3.14, settled by the user
+   * on the 2026-10-21. The card prints `hidden`, the board carries it, and
+   * `renderPosition` leaves it out of what the other camp is shown.
+   */
+  describe('laid hidden', () => {
+    /** An enemy minion on b2, able to walk — and b1 free, in the lower camp. */
+    const NEAR = 'd4:king@lower/move-1/hero b2:orc@upper/move-1 d8:queen@upper/move-1/hero';
+    const laid = () => play(held(LOWER, 'hidden-snare', NEAR), card(LOWER, 'hidden-snare', ['b1'], ['red']));
+
+    it('says exactly what a visible one says — laying hidden changes no event', () => {
+      const { events } = laid();
+      expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent', 'laid']);
+      expect(events[2]).toEqual({ type: 'laid', side: 'lower', square: s('b1') });
+    });
+
+    /**
+     * ⚠️ **And that is a debt, not a proof** (review 3.14, major 3).
+     *
+     * The test above says the event does not carry the word `hidden`. It
+     * carries **the square**, and the square *is* the secret — so a camp handed
+     * the raw stream of events learns where the object is.
+     *
+     * **Nothing filters events by camp today**: `seenBy` lives in
+     * `board/notation.ts` and in the table of play, nowhere else. What is
+     * hidden is hidden **on the board**, which is what one is shown; the
+     * events are the engine's answer to whoever played, and deciding which
+     * camp receives which is the screen's and the server's question — Epic 4.
+     */
+    it('CARRIES THE SQUARE ALL THE SAME — nothing filters events by camp', () => {
+      const { events } = laid();
+      // Written down so that the day events are filtered, this turns red and
+      // somebody reads the note above.
+      expect(events[2]).toMatchObject({ square: s('b1') });
+    });
+
+    it('puts a HIDDEN object on the board, and the other camp is not shown it', () => {
+      const { match } = laid();
+      expect(match.board.itemAt(s('b1'))).toEqual({ does: 'killer', side: 'lower', hidden: true });
+      expect(renderPosition(match.board, LOWER)).toContain('b1:killer@lower/hidden');
+      expect(renderPosition(match.board, UPPER)).not.toContain('b1');
+      // And the whole truth still carries it: that is what the journal keeps.
+      expect(renderPosition(match.board)).toContain('b1:killer@lower/hidden');
+    });
+
+    it('SPRINGS ALL THE SAME: hidden is not asleep', () => {
+      // The enemy minion walks onto a square his own position says is empty.
+      const walked = play(
+        play(laid().match, endTurn(LOWER)).match,
+        { type: 'consecrate', by: UPPER, color: 'red' } as Action,
+      ).match;
+      const { match, events } = play(walked, { type: 'move', by: UPPER, from: s('b2'), to: s('b1') } as Action);
+
+      expect(types(events)).toEqual(['moved', 'activationsSpent', 'sprung', 'killed']);
+      expect(match.board.unitAt(s('b1'))).toBeUndefined();
+      expect(match.board.itemAt(s('b1'))).toBeUndefined();
+    });
+
+    it('and the visible snare is unchanged — nothing of 3.8 moved', () => {
+      const { match } = play(held(LOWER, 'snare', NEAR), card(LOWER, 'snare', ['b1'], ['red']));
+      expect(match.board.itemAt(s('b1'))).toEqual({ does: 'killer', side: 'lower' });
+      expect(renderPosition(match.board, UPPER)).toContain('b1:killer@lower');
+    });
+  });
 
   it('is laid on an empty square of its own camp, and the board carries it', () => {
     const { match, events } = play(held(LOWER, 'snare', BOARD), card(LOWER, 'snare', ['b1'], ['red']));

@@ -185,6 +185,25 @@ Un **objet de case** attend sur une case, agit une fois, et disparaît. C'est la
 
 `killer` est un mot **réservé** : aucune carte ne peut s'appeler comme ça, sinon on ne saurait plus si `b2:killer@lower` est un objet ou une pièce.
 
+#### `/hidden` — un objet que l'autre camp ne voit pas *(3.14)*
+
+```
+b2:killer@lower/hidden
+```
+
+**C'est la seule chose du plateau qui ne soit pas vue des deux camps** *(PRD §3.1, acté le 2026-10-21)*. Sa case est **vide** pour l'autre camp — pas « il y a quelque chose ici », rien du tout —, et seul le fait qu'il serve le révèle.
+
+**Donc une position se lit depuis un camp**, et c'est le second argument de `renderPosition` :
+
+| L'appel | Ce qu'il rend |
+|---|---|
+| `renderPosition(board)` | **la vérité entière**, `/hidden` compris — ce que le journal d'une partie garde, sinon elle ne se rejoue plus |
+| `renderPosition(board, 'upper')` | ce que le camp haut voit : les objets cachés du bas n'y sont **pas écrits du tout** |
+
+⚠️ **La forme canonique n'est donc plus unique** : elle l'est **pour un camp donné**. Écrire ce qu'un camp voit, le relire et le réécrire redonne la même ligne — mais les deux camps n'ont pas la même.
+
+⚠️ **Et un objet caché ne tient aucune case** — comme tous les objets : le contrôle se lit sur les unités, jamais sur les objets. C'est ce qui garde un mat lisible : on perd une **pièce** sur une surprise, jamais la partie.
+
 ### Une position complète, qui marche
 
 ```
@@ -437,7 +456,7 @@ Quand ce premier choix n'autorise rien — un ami est entré, ou un héros —, 
 | `ground` | `where`, `ground` — pose du terrain |
 | `raze` | `where` — **retire le terrain**, tout de suite. Si un **Mur de force** était posé là, il **révèle ce que le mur cachait** *(acté le 2026-10-09)*, et le modificateur qui devait le faire s'en va avec. À ne pas confondre avec le changement `unground`, qui retire le terrain **à une date**, au balayage |
 | `raise` | `where` — **lève le terrain en créature** *(3.16)* : le terrain s'en va **et** l'unité que la carte imprime se pose, sur la même case, dans le même geste. Jamais l'un sans l'autre, et c'est sa seule raison d'exister. Il exige donc les deux conditions à la fois — une case qui **porte du terrain** et une case **libre** |
-| `lay` | `where`, `item` — pose un objet de case |
+| `lay` | `where`, `item`, `hidden?` — pose un objet de case ; avec `hidden`, **l'autre camp ne le voit pas** *(3.14)* |
 | `armor` | `to`, `count` — **donne des jetons d'armure** (3.11). Le jeton s'écrit sur le plateau, là même où un coup vient le reprendre : rien n'expire, et il n'y a pas de modificateur |
 | `kill` | `what` |
 | `teleport` | `who` *(`hero` seulement, aujourd'hui)*, `to` |

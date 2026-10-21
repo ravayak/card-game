@@ -721,3 +721,53 @@ describe('a case object in the notation', () => {
     expect(() => parsePosition('b2:killer@middle d4:king@lower/hero')).toThrow(/no such camp "middle"/);
   });
 });
+
+/**
+ * **A position read from one camp** — story 3.14, settled by the user on the
+ * 2026-10-21. `renderPosition` takes a camp, and what the other camp hides is
+ * simply not written for him.
+ */
+describe('a case object the other camp does not see', () => {
+  const HIDDEN = 'b2:killer@lower/hidden g7:killer@upper d4:king@lower/hero';
+
+  it('is written `/hidden`, and read back whole', () => {
+    const board = parsePosition(HIDDEN);
+
+    expect(board.itemAt(squareFromName('b2'))).toEqual({ does: 'killer', side: 'lower', hidden: true });
+    // The other one carries no such word, and is not touched by it.
+    expect(board.itemAt(squareFromName('g7'))).toEqual({ does: 'killer', side: 'upper' });
+    expect(renderPosition(board)).toBe(HIDDEN);
+  });
+
+  it('IS NOT WRITTEN FOR THE OTHER CAMP — the square is simply absent', () => {
+    // The decision in as many words: *« rien du tout »*. Not a mark saying
+    // something is there — nothing, exactly like an empty square, so that he
+    // can deduce nothing from the line.
+    expect(renderPosition(parsePosition(HIDDEN), 'upper')).toBe('g7:killer@upper d4:king@lower/hero');
+  });
+
+  it('IS written for the camp that laid it', () => {
+    expect(renderPosition(parsePosition(HIDDEN), 'lower')).toBe(HIDDEN);
+  });
+
+  it('and a VISIBLE object is written for both, which is what it was before', () => {
+    const seen = 'b2:killer@lower g7:killer@upper d4:king@lower/hero';
+    expect(renderPosition(parsePosition(seen), 'lower')).toBe(seen);
+    expect(renderPosition(parsePosition(seen), 'upper')).toBe(seen);
+  });
+
+  it('writes and reads back the same line, for each camp on its own', () => {
+    // The canonical form is no longer unique, it is unique **for one camp**:
+    // what a camp is shown, read again and written again, gives that line.
+    for (const side of ['lower', 'upper'] as const) {
+      const shown = renderPosition(parsePosition(HIDDEN), side);
+      expect(renderPosition(parsePosition(shown), side)).toBe(shown);
+    }
+  });
+
+  it('refuses a word an object does not know', () => {
+    expect(() => parsePosition('b2:killer@lower/sneaky d4:king@lower/hero')).toThrow(
+      /an object knows no word "sneaky"/,
+    );
+  });
+});

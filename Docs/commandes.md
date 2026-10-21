@@ -198,6 +198,7 @@ npm run match -- start "<position>" [camp qui ouvre]   poser le plateau
 npm run match -- start-from checkmate-in-the-corner    poser une situation écrite d'avance
 npm run match -- lower deck snare,bolt,archer          donner sa pioche à un camp
 npm run match -- show board                            revoir le plateau, sans rien jouer
+npm run match -- show board lower                      le même, tel que le camp bas le voit
 npm run match -- show deck lower                       la main et la pioche d'un camp
 npm run match -- lower where snare                     où a-t-on le droit de cliquer ?
 npm run match -- lower consecrate:white                jouer, pour le camp nommé
@@ -534,6 +535,7 @@ npm run replay -- next                              un coup en avant
 npm run replay -- back                              un coup en arrière
 npm run replay -- end                               d'un coup à la fin
 npm run replay -- show board                        le plateau, là où on en est
+npm run replay -- show board lower                  le même, tel que le camp bas le voit
 npm run replay -- show deck lower                   la main et la pioche d'un camp
 npm run replay -- full 2026-10-04T12-01-16-806Z     toute la partie, dans deux fichiers
 ```
@@ -1815,7 +1817,7 @@ Chacun sort en **code 1**, sauf mention contraire.
 | `npm run replay -- full nowhere` | there is no match called nowhere: look in matches/ |
 | `npm run replay -- show` | show knows board and deck: say which, as in show board |
 | `npm run replay -- show deck` | show deck needs a camp, as in show deck lower |
-| `npm run replay -- show board lower` | show board takes nothing after it |
+| `npm run replay -- show board lower extra` | show board takes nothing after the camp |
 | `npm run replay -- show deck lower extra` | show deck takes nothing after the camp |
 | `npm run match -- show` | show knows board and deck: say which, as in show board |
 

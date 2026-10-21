@@ -658,6 +658,30 @@ describe('the case object a card lays', () => {
     expect(says(wrong)).toEqual(['no such case object: paralyses']);
   });
 
+  /**
+   * **`hidden` is yes or no, and nothing else** (3.14, review blocker).
+   *
+   * The engine compares it to `true`, so anything else lays a **visible**
+   * object: the card would say hidden and the game would show it, in silence.
+   * Every other boolean a card prints is checked; this one was not.
+   */
+  it('refuses a `hidden` that is not yes or no', () => {
+    const laying = (hidden: unknown) => ({
+      id: 'snare',
+      cost: { generic: 1 },
+      spell: {
+        choices: [{ what: 'square', must: ['empty', 'protectsNobody'] }],
+        effects: [{ does: 'lay', where: 0, item: 'killer', hidden }],
+      },
+    });
+
+    expect(kinds(laying(true))).toEqual([]);
+    expect(kinds(laying(false))).toEqual([]);
+    expect(says(laying('oui'))).toEqual(['its hidden is not yes or no']);
+    expect(kinds(laying(1))).toEqual(['wrongType']);
+    expect(kinds(laying(null))).toEqual(['wrongType']);
+  });
+
   it('refuses a `lay` whose `where` aims at a unit, and one with a key too many', () => {
     const atAUnit = {
       id: 'misaimed',

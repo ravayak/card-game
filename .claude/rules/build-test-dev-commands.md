@@ -16,8 +16,8 @@
 | `npm run typecheck` | Vérifie les types de tout le dépôt |
 | `npm run typecheck:engine` | Vérifie l'isolation du moteur (ni DOM, ni Node) |
 | `npm run check-cards` | Lit les cartes de `packages/cards/` et **dit tout ce qui ne va pas** — une ligne par problème, code de sortie 1 s'il y en a un |
-| `npm run replay` | **Rejoue une partie enregistrée**, coup par coup et dans les deux sens — six verbes : `--from <partie>`, `next`, `back`, `end`, `show` *(`board` ou `deck <camp>`)*, `full <partie>` *(toute la partie dans deux fichiers)* |
-| `npm run match` | **La table de jeu** : garde une partie entre deux appels, pour la jouer coup par coup **des deux camps** — six verbes : `start`, `start-from <nom>`, `show` *(`board` ou `deck <camp>`)*, `<camp> deck`, `<camp> where <carte>`, `<camp> <action>` |
+| `npm run replay` | **Rejoue une partie enregistrée**, coup par coup et dans les deux sens — six verbes : `--from <partie>`, `next`, `back`, `end`, `show` *(`board`, `board <camp>` ou `deck <camp>`)*, `full <partie>` *(toute la partie dans deux fichiers)* |
+| `npm run match` | **La table de jeu** : garde une partie entre deux appels, pour la jouer coup par coup **des deux camps** — six verbes : `start`, `start-from <nom>`, `show` *(`board`, `board <camp>` ou `deck <camp>`)*, `<camp> deck`, `<camp> where <carte>`, `<camp> <action>` |
 | `npm run show-board` | Affiche le plateau dans le terminal — seize affichages : `numbers`, `names`, `set <cases>`, `neighbors <case>`, `between <a> <b>`, `ray <a> <b>`, `occupied`, `movement <lower|upper>`, `homeZone <lower|upper>`, `sight`, `coverage <case> <forme:portée[:orientation]>`, `control <case>`, `reach <case>`, `escapes <case>`, `play <camp> <action[,action,…]>`, `setup <camp bas> <camp haut>` |
 
 *(`npm run dev`, `npm run build`, `npm run lint` arrivent à l'Epic 4 ; les commandes Supabase à l'Epic 5.)*

@@ -474,8 +474,14 @@ export function apply(
       const square = at(effect.where);
       // Nothing springs here: the object is **laid**, it does not arrive on
       // anybody. The card asks for an empty square of its own camp anyway.
+      //
+      // **`hidden` is carried from the card onto the board** (3.14): it is the
+      // board that knows what each camp sees, because it is the board that is
+      // written out. The event says nothing of it — `laid` is told to the camp
+      // that laid it, and the other camp is not shown the line at all.
+      const laid = { does: effect.item, side, ...(effect.hidden === true ? { hidden: true } : {}) };
       return {
-        match: { ...match, board: board.withItem(square, { does: effect.item, side }) },
+        match: { ...match, board: board.withItem(square, laid) },
         events: [{ type: LAID, side, square }],
       };
     }

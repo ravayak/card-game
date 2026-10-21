@@ -839,6 +839,56 @@ describe('show, which plays nothing', () => {
     expect(shown.match).toBeUndefined();
     expect(shown.text).toContain('turn 1 — lower to play');
   });
+
+  /**
+   * **`show board <camp>` draws it as that camp sees it** (3.14). Without a
+   * camp the whole truth is drawn, which is what the table of play wants: one
+   * person plays both sides, and hiding half the board from them would make
+   * the tool useless.
+   */
+  describe('from one camp', () => {
+    const HIDING = `b3:killer@lower/hidden g7:killer@upper ${BARE}`;
+    const drawn = (...rest: string[]) => {
+      const { saved } = session([['start', HIDING]]);
+      return answer(['show', 'board', ...rest], {
+        rules: RULES,
+        kits: KITS,
+        inPlay,
+        seed: 2026,
+        now: 'x',
+        readPosition: noPosition,
+        open: saved as SavedMatch,
+      }).text;
+    };
+
+    it('with no camp, draws the whole truth and says which object hides', () => {
+      const text = drawn();
+      expect(text).toContain("lower's killer");
+      expect(text).toContain('the other camp does not see it');
+      expect(text).toContain("upper's killer");
+      expect(text).toContain('b3:killer@lower/hidden');
+    });
+
+    it('FROM THE OTHER CAMP, the hidden object is nowhere — not drawn, not named', () => {
+      const text = drawn('upper');
+      expect(text).not.toContain("lower's killer");
+      expect(text).not.toContain('b3:killer@lower');
+      expect(text).not.toContain('the other camp does not see it');
+      // And what it does see is untouched: its own object is still there.
+      expect(text).toContain("upper's killer");
+    });
+
+    it('from the camp that laid it, it is there, and said to be hidden', () => {
+      const text = drawn('lower');
+      expect(text).toContain("lower's killer");
+      expect(text).toContain('the other camp does not see it');
+    });
+
+    it('refuses a camp that is not one, and a word too many', () => {
+      expect(() => drawn('middle')).toThrow(/not a side: middle/);
+      expect(() => drawn('lower', 'extra')).toThrow(/show board takes nothing after the camp/);
+    });
+  });
 });
 
 describe('one action reader, shared by both commands', () => {
@@ -1061,7 +1111,10 @@ describe('the command itself', () => {
       expect(nu.stderr).toContain('show knows board and deck: say which, as in show board');
 
       // And one word too many is refused on BOTH halves of the verb (minor 21).
-      expect(run(home, 'show', 'board', 'lower').status).toBe(1);
+      // ⚠️ `show board lower` is **not** one word too many since 3.14: it is
+      // the board as that camp sees it.
+      expect(run(home, 'show', 'board', 'lower').status).toBe(0);
+      expect(run(home, 'show', 'board', 'lower', 'extra').status).toBe(1);
       const extra = run(home, 'show', 'deck', 'lower', 'extra');
       expect(extra.status).toBe(1);
       expect(extra.stderr).toContain('show deck takes nothing after the camp');

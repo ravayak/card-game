@@ -271,7 +271,12 @@ describe('show, in both commands', () => {
     expect(() => replayAnswer(['show', 'deck'], here)).toThrow(/show deck needs a camp/);
     expect(() => replayAnswer(['show', 'deck', 'middle'], here)).toThrow(/not a side: middle/);
     expect(() => replayAnswer(['show', 'crystals'], here)).toThrow(/show knows board and deck/);
-    expect(() => replayAnswer(['show', 'board', 'lower'], here)).toThrow(/show board takes nothing after it/);
+    // ⚠️ **`show board lower` is no longer an error** (3.14): it draws the
+    // board as that camp sees it. One word too many still is, on both halves.
+    expect(() => replayAnswer(['show', 'board', 'lower', 'extra'], here)).toThrow(
+      /show board takes nothing after the camp/,
+    );
+    expect(() => replayAnswer(['show', 'board', 'middle'], here)).toThrow(/not a side: middle/);
   });
 
   it('answers the same two words in `match` as in `replay`', () => {
@@ -1021,5 +1026,51 @@ describe('the whole case, the way the story writes it', () => {
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
+  });
+});
+
+/**
+ * **A match with a hidden object, recorded and replayed** — story 3.14 asked
+ * for it and the first pass did not write it (review, major 2).
+ *
+ * What it has to prove is one thing: **the journal keeps the whole truth**.
+ * If what a camp cannot see were left out of the recording, the match would
+ * stop replaying — and everything story 3.8.2 built would fall with it.
+ */
+describe('a hidden object, through a recorded match', () => {
+  /** A hidden snare on b3, an enemy minion beside it, and the two heroes. */
+  const HIDING = 'b3:killer@lower/hidden d1:king@lower/move-1/hero b4:orc@upper/move-1 d8:queen@upper/move-1/hero';
+  // The lower camp opens: it passes, then the upper orc walks onto the trap.
+  const WALKED = [
+    ['lower', 'consecrate:white'],
+    ['lower', 'endTurn'],
+    ['upper', 'consecrate:white'],
+    ['upper', 'move:b4:b3'],
+  ];
+
+  it('writes the hidden object into the journal, whole', () => {
+    const saved = matchWith(HIDING, [], []);
+    // The journal is the truth: the word is in it, so the match can be replayed.
+    expect(saved.position).toContain('b3:killer@lower/hidden');
+  });
+
+  it('replays the moves, and the trap still springs on the fourth', () => {
+    const saved = matchWith(HIDING, WALKED);
+    // The fourth move is the step onto the hidden square.
+    const sprung = replayAnswer(['next'], on(saved, { id: saved.id, at: 3 }));
+
+    // The orc walked onto a square its own position said was empty.
+    expect(sprung.text).toContain('springs, and is gone');
+    expect(sprung.text).toContain('killer kills orc on b3');
+  });
+
+  it('and what the other camp is shown never carries that square', () => {
+    const saved = matchWith(HIDING, []);
+    const seen = replayAnswer(['show', 'board', 'upper'], on(saved, { id: saved.id, at: 0 })).text;
+    const truth = replayAnswer(['show', 'board'], on(saved, { id: saved.id, at: 0 })).text;
+
+    expect(truth).toContain("lower's killer");
+    expect(seen).not.toContain("lower's killer");
+    expect(seen).not.toContain('b3:killer');
   });
 });

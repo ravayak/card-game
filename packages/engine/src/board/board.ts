@@ -282,6 +282,17 @@ export type ItemKind = (typeof ITEM_KINDS)[number];
 export type Item = {
   readonly does: ItemKind;
   readonly side: Side;
+  /**
+   * **The other camp does not see it** (3.14, PRD 3.1, settled 2026-10-21).
+   * Its square is empty for him — not "something is here", nothing at all —
+   * and only the object going off reveals it.
+   *
+   * ⚠️ **It holds no square, and neither does any other object**: control is
+   * read off units and never off objects (`board/control.ts`). That is what
+   * keeps a mate readable — one loses a **piece** to a hidden object, never
+   * the match on a square believed open.
+   */
+  readonly hidden?: boolean;
 };
 
 /**

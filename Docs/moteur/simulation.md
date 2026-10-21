@@ -30,7 +30,8 @@
 | `start-from <nom>` | la même chose, depuis une situation écrite d'avance | **oui**, il le crée |
 | `<camp> deck a,b,c` | donne sa pioche à un camp | **oui** |
 | `<camp> <action>` | joue un coup | **oui** |
-| `show board` | montre le plateau | non |
+| `show board` | montre le plateau — **la vérité entière** | non |
+| `show board <camp>` | le même, **tel que ce camp le voit** : ce que l'autre cache n'y est pas *(3.14)* | non |
 | `show deck <camp>` | montre la main et la pioche d'un camp | non |
 | `<camp> where <carte>` | dit où l'on a le droit de cliquer | non |
 
@@ -171,6 +172,21 @@ npm run match -- show board
 ```
 
 C'est **le même affichage** que chaque coup imprime après lui.
+
+### Le plateau tel qu'un camp le voit — `show board <camp>` *(3.14)*
+
+```bash
+npm run match -- show board upper
+```
+
+**La table de jeu montre la vérité entière** : c'est une personne qui joue les deux camps, et lui cacher la moitié du plateau la rendrait inutilisable.
+
+Mais depuis qu'une carte peut poser **un objet que l'autre camp ne voit pas** *(PRD §3.1, acté le 2026-10-21)*, une position se lit **depuis un camp** — et c'est comme ça qu'on vérifie à la main qu'un objet caché l'est vraiment :
+
+```
+show board          ×  b3  lower's killer — …, and the other camp does not see it
+show board upper    b3 est vide, et rien n'en parle
+```
 
 ```
      a  b  c  d  e  f  g  h

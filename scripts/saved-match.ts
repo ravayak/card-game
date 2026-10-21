@@ -335,8 +335,13 @@ export function playOn(saved: SavedMatch, by: Side, written: string, rules: Rule
  *
  * The card matters: a board of eight pieces whose ids are `archer-1` and
  * `pike-2` is unreadable without being told what each one is.
+ *
+ * **`seenBy` draws it from one camp** (3.14): what the other camp hides is
+ * left out of the grid, of the legend and of the line one starts again from.
+ * Left out, the whole truth is drawn — which is what the table of play wants,
+ * since one person plays both camps, and what the journal needs.
  */
-export function drawMatch(match: Match, cards: readonly Card[]): string {
+export function drawMatch(match: Match, cards: readonly Card[], seenBy?: Side): string {
   const board = boardInForce(match);
   const letters = new Map<Square, string>();
   const legend: string[] = [];
@@ -348,8 +353,13 @@ export function drawMatch(match: Match, cards: readonly Card[]): string {
     legend.push(`  ${letter}  ${squareName(unit.square).padEnd(3)} ${describe(unit, cards)}`);
   }
   for (const [square, item] of board.items()) {
+    // Hidden from this camp: not drawn, not in the legend, not anywhere.
+    if (item.hidden === true && seenBy !== undefined && seenBy !== item.side) continue;
     if (!letters.has(square)) letters.set(square, AN_OBJECT);
-    legend.push(`  ${AN_OBJECT}  ${squareName(square).padEnd(3)} ${item.side}'s ${item.does} — an object, and it goes once it has served`);
+    const hides = item.hidden === true ? ', and the other camp does not see it' : '';
+    legend.push(
+      `  ${AN_OBJECT}  ${squareName(square).padEnd(3)} ${item.side}'s ${item.does} — an object, and it goes once it has served${hides}`,
+    );
   }
   // Terrain last: a piece or an object standing on a square wins its letter,
   // because what moves matters more than what it stands on. Without this the
@@ -362,7 +372,7 @@ export function drawMatch(match: Match, cards: readonly Card[]): string {
   }
 
   const grid = renderBoard((square) => letters.get(square) ?? NOTHING_THERE);
-  return [grid, '', ...legend, '', ...standing(match)].join('\n');
+  return [grid, '', ...legend, '', ...standing(match, seenBy)].join('\n');
 }
 
 /**
@@ -419,8 +429,8 @@ function activationsLeft(count: number): string {
   return count === 1 ? 'one activation left' : `${count} activations left`;
 }
 
-/** Where the match stands, and **what it is waiting for**. */
-function standing(match: Match): string[] {
+/** Where the match stands, and **what it is waiting for** — seen from `seenBy`, if given. */
+function standing(match: Match, seenBy?: Side): string[] {
   // The engine's own events already say the match ended, so the drawing does
   // not repeat it — it says what is left to do, and there is nothing.
   if (match.over !== undefined) return ['the match is over'];
@@ -442,7 +452,7 @@ function standing(match: Match): string[] {
     // The drawing above shows the board IN FORCE — what applies, modifiers and
     // auras folded in. This line is the board as the cards PRINT it, which is
     // what `start` takes back: two different things, so two labels (3.8.1).
-    `to start again from here: ${renderPosition(match.board)}`,
+    `to start again from here: ${renderPosition(match.board, seenBy)}`,
   ];
 }
 
@@ -729,8 +739,11 @@ function begun(written: SavedPosition, context: Context, from?: string): Answer 
 function shown(saved: SavedMatch, rules: Rules, upTo: number, rest: readonly string[]): string {
   const [what, whose, ...tooMany] = rest;
   if (what === BOARD) {
-    if (whose !== undefined) throw new Error(`${SHOW} ${BOARD} takes nothing after it`);
-    return drawMatch(matchOf(saved, rules, upTo), saved.cards);
+    // **With a camp, it is drawn as that camp sees it** (3.14) — which is how
+    // one checks by hand that a hidden object really is hidden. Without one,
+    // the whole truth: the table of play is one person playing both camps.
+    if (tooMany.length > 0) throw new Error(`${SHOW} ${BOARD} takes nothing after the camp`);
+    return drawMatch(matchOf(saved, rules, upTo), saved.cards, whose === undefined ? undefined : sideOf(whose));
   }
   if (what === DECK) {
     if (whose === undefined) throw new Error(`${SHOW} ${DECK} needs a camp, as in ${SHOW} ${DECK} lower`);

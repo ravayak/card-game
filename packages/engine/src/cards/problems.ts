@@ -263,7 +263,7 @@ const GROUND_KEYS = keysListed<Ground>({
 /** One case of the effect union, named by the word it carries. */
 type Doing<W extends (typeof DOES)[number]> = Extract<Effect, { does: W }>;
 const SUMMON_KEYS = keysListed<Doing<typeof SUMMON>>({ does: true, where: true, zone: true });
-const LAY_KEYS = keysListed<Doing<typeof LAY>>({ does: true, where: true, item: true });
+const LAY_KEYS = keysListed<Doing<typeof LAY>>({ does: true, where: true, item: true, hidden: true });
 const GROUNDING_KEYS = keysListed<Doing<typeof GROUND>>({ does: true, where: true, ground: true, zone: true });
 const RAZE_KEYS = keysListed<Doing<typeof RAZE>>({ does: true, where: true, zone: true });
 const RAISE_KEYS = keysListed<Doing<typeof RAISE>>({ does: true, where: true, zone: true });
@@ -863,6 +863,12 @@ function effectOf(
       found.push(...keysOf(id, effect, LAY_KEYS));
       if (!ITEM_KINDS.some((known) => known === effect.item)) {
         found.push({ card: id, is: UNKNOWN_WORD, says: `no such case object: ${String(effect.item)}` });
+      }
+      // **Yes or no, and nothing else** (3.14). The engine compares it to
+      // `true`, so `hidden: "oui"` lays a **visible** object: the card would
+      // say hidden and the game would show it, in silence.
+      if (effect.hidden !== undefined && typeof effect.hidden !== 'boolean') {
+        found.push({ card: id, is: WRONG_TYPE, says: 'its hidden is not yes or no' });
       }
       return found;
     case GROUND:

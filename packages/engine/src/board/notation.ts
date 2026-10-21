@@ -112,6 +112,16 @@ const MOVE = 'move';
 const HERO = 'hero';
 const CLASS_SEPARATOR = ':';
 /**
+ * **A case object the other camp does not see**, written `/hidden` after its
+ * camp: `b3:killer@lower/hidden` (3.14).
+ *
+ * It is written in **the whole truth** — the journal of a match, and what the
+ * table of play prints — and left out of what the other camp is shown. A
+ * position therefore has a point of view, and its canonical form is unique
+ * **for one camp** rather than for everybody.
+ */
+const HIDDEN = 'hidden';
+/**
  * The blows a unit can still take before dying, written `armor-1` after a `/`
  * (PRD 6.1: armour is counted in blows, never in damage). Zero is not written:
  * a unit without armour has none, and one that lost its last point is written
@@ -234,21 +244,28 @@ function itemKindOf(what: string): ItemKind | undefined {
   return ITEM_KINDS.find((known) => known === word);
 }
 
-/** The object a placement describes: its word, and whose it is. */
+/** The object a placement describes: its word, whose it is, and whether it hides. */
 function itemOn(does: ItemKind, what: string, placement: string): Item {
-  const written = what.slice(what.indexOf(SIDE_SEPARATOR) + 1);
+  const [written, ...rest] = what.slice(what.indexOf(SIDE_SEPARATOR) + 1).split(COVERAGE_SEPARATOR);
   const side = SIDES.find((known) => known === written);
   if (side === undefined) {
-    throw new SyntaxError(`malformed placement "${placement}": no such camp "${written}", expected ${SIDES.join(' or ')}`);
+    throw new SyntaxError(`malformed placement "${placement}": no such camp "${String(written)}", expected ${SIDES.join(' or ')}`);
   }
-  return { does, side };
+  // `/hidden` and nothing else: a word nobody knows on an object would
+  // otherwise be read as a visible object, in silence.
+  for (const word of rest) {
+    if (word !== HIDDEN) {
+      throw new SyntaxError(`malformed placement "${placement}": an object knows no word "${word}", only "${HIDDEN}"`);
+    }
+  }
+  return { does, side, ...(rest.includes(HIDDEN) ? { hidden: true } : {}) };
 }
 
 /**
  * The line a board is written as: the terrain first, then the units, each in
  * square order. Two equal boards therefore give the very same line.
  */
-export function renderPosition(board: Board): string {
+export function renderPosition(board: Board, seenBy?: Side): string {
   const placements: string[] = [];
 
   for (const square of allSquares()) {
@@ -259,7 +276,12 @@ export function renderPosition(board: Board): string {
   // Between the ground and what stands on it: an object is under a unit's feet,
   // and writing it in a fixed place keeps two equal boards giving one line.
   for (const [square, item] of board.items()) {
-    placements.push(`${squareName(square)}${SQUARE_SEPARATOR}${item.does}${SIDE_SEPARATOR}${item.side}`);
+    // **What the other camp does not see is not written for him** (3.14). Left
+    // out entirely, not replaced by a mark: his square is empty, exactly like
+    // an empty square, and he can deduce nothing from the line.
+    if (item.hidden === true && seenBy !== undefined && seenBy !== item.side) continue;
+    const hidden = item.hidden === true ? `${COVERAGE_SEPARATOR}${HIDDEN}` : '';
+    placements.push(`${squareName(square)}${SQUARE_SEPARATOR}${item.does}${SIDE_SEPARATOR}${item.side}${hidden}`);
   }
 
   for (const unit of board.units()) {
