@@ -41,13 +41,23 @@ const upperReady = (position: string): Match => {
   return play(handed, consecrate(UPPER, 'red')).match;
 };
 
-/** PRD 11, turn 12: the upper hero on h5, a melee on f5, an archer on h2 shooting north — mate. */
+/**
+ * The mate the PRD's narrative used to end on: the upper hero on h5, a melee
+ * on f5, an archer on h2 shooting north.
+ *
+ * ⚠️ **It is no longer that narrative's ending** (the 2026-10-21, story 3.20).
+ * It mates a hero **with no class**, as written here — and the hero of the
+ * sample game is a Mage, who walks two squares since story 3.17 and keeps five
+ * squares in this very position. The game as it is played now ends on g8, and
+ * `packages/cards/sample-game.test.ts` plays it. What this position still
+ * proves is right, and that is why it stays.
+ */
 const TURN_12 = 'e1:king@lower/move-1/hero h5:hero@upper/move-1/hero f5:melee@lower/star:1 h2:archer@lower/ray:4:n';
 /** The same, the archer one square further: h6 behind the hero is not held — one escape. */
 const ONE_ESCAPE = 'e1:king@lower/move-1/hero h5:hero@upper/move-1/hero f5:melee@lower/star:1 h1:archer@lower/ray:4:n';
 
 describe('mate, read at the end of the attacker’s turn', () => {
-  it('ends the match on the turn-12 position of PRD 11 — and the defender does not play', () => {
+  it('ends the match on that position — and the defender does not play', () => {
     const before = lowerReady(TURN_12);
     const { match, events } = play(before, endTurn(LOWER));
 
@@ -496,7 +506,7 @@ describe('the draw for want of an attack — chess’s fifty-move rule, made aut
 
   it('comes after the mate: a mate on the last turn is a mate', () => {
     // Setting 1: the very first full turn would be a draw. Upper opens and does
-    // nothing; lower walks its archer from g2 to h2 — turn 12 of PRD 11 — and
+    // nothing; lower walks its archer from g2 to h2 — the old PRD ending — and
     // ends the turn: a mate, said before the draw counter is even looked at.
     const almost = 'e1:king@lower/move-1/hero h5:hero@upper/move-1/hero f5:melee@lower/star:1 g2:archer@lower/ray:4:n/move-1';
     const upperFirst = play(newMatch(parsePosition(almost), { ...RULES, drawAfterTurnsWithoutAttack: 1 }, DECKS, UPPER).match, consecrate(UPPER, 'red')).match;

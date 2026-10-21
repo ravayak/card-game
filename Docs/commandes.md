@@ -1655,7 +1655,7 @@ La commande sort en **code 0** : le moteur a répondu, et sa réponse est *non*.
 
 #### La fin du tour : le mat, la mort du héros, l'acculé
 
-À chaque `endTurn`, **avant** de passer la main, le moteur lit la position *(`Docs/PRD.md` §4.3, « les deux moments »)* : le camp qui finit son tour **en échec perd son héros** ; sinon, le héros adverse **en échec sans aucune case de fuite est mat** ; sinon, s'il n'a aucune case de fuite sans être en échec, il est **acculé**, et on le dit. Le tour 12 de la partie type du `Docs/PRD.md` §11 — la mêlée en f5, l'archer en h2 qui tire vers le nord, le héros du haut en h5 :
+À chaque `endTurn`, **avant** de passer la main, le moteur lit la position *(`Docs/PRD.md` §4.3, « les deux moments »)* : le camp qui finit son tour **en échec perd son héros** ; sinon, le héros adverse **en échec sans aucune case de fuite est mat** ; sinon, s'il n'a aucune case de fuite sans être en échec, il est **acculé**, et on le dit. Un mat, celui sur lequel le récit du `Docs/PRD.md` §11 se terminait jusqu'au 2026-10-21 — la mêlée en f5, l'archer en h2 qui tire vers le nord, le héros du haut en h5. *(Le récit finit désormais en g8 : son héros est un Mage, et un Mage marche de deux cases. Cette position-ci reste un mat pour un héros sans classe.)*
 
 ```bash
 npm run show-board play lower consecrate:white,endTurn "e1:king@lower/move-1/hero h5:hero@upper/move-1/hero f5:melee@lower/star:1 h2:archer@lower/ray:4:n"

@@ -51,7 +51,9 @@ describe('a match, written out', () => {
     const over = play(fresh(), action({ type: 'resign', by: 'lower' })).match;
     expect(renderMatch(over).split('\n')[0]).toBe('over — upper wins by resignation');
 
-    // PRD 11, turn 12: the melee on f5, the archer on h2, the upper hero on h5.
+    // The mate the PRD's narrative used to end on: the melee on f5, the archer
+    // on h2, the upper hero on h5. It is no longer that ending (story 3.20),
+    // but it is still a mate, and the line it prints is what is pinned here.
     const turn12 = newMatch(parsePosition('e1:king@lower/move-1/hero h5:hero@upper/move-1/hero f5:melee@lower/star:1 h2:archer@lower/ray:4:n'), RULES, DECKS).match;
     const mated = play(play(turn12, action({ type: 'consecrate', by: 'lower', color: 'red' })).match, action({ type: 'endTurn', by: 'lower' })).match;
     expect(renderMatch(mated).split('\n')[0]).toBe('over — lower wins by checkmate');

@@ -53,7 +53,11 @@ describe('a new match', () => {
     expect(events).toEqual([{ type: 'crystalGained', side: 'lower', count: 1 }]);
   });
 
-  it('opens with the lower camp — what the sample game of PRD 11 does', () => {
+  // ⚠️ **Not because of the sample game**, which this title claimed until the
+  // 2026-10-21: in PRD 11 the upper camp keeps more grey crystals and opens
+  // (measured in `packages/cards/sample-game.test.ts`). The lower camp is the
+  // default **when the two keep the same**, and that is all this pins.
+  it('opens with the lower camp when neither kept more — the default of a tie', () => {
     expect(OPENING_SIDE).toBe('lower');
     expect(FIRST_TURN).toBe(1);
   });

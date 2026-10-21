@@ -61,6 +61,17 @@ Un camp sans pioche joue avec ses pièces et rien d'autre : c'est ce qu'il faut 
 **À donner avant le premier coup.** Après, c'est refusé.
 
 > Les cartes qui existent sont celles que liste `simulation/cards.json`. En retirer une de la simulation = retirer **sa ligne**.
+>
+> ⚠️ **Avec une exception, posée le 2026-10-21 : une carte dont une situation commitée a besoin.** `simulation/positions/` garde des situations qu'on rejoue ; si l'une d'elles nomme une carte et qu'on retire la ligne de cette carte, **la situation devient injouable** — et `npm test` rougit, parce qu'un test joue tous ces fichiers pour de vrai.
+>
+> Les deux règles ensemble, et elles ne se contredisent pas :
+>
+> | Ce qu'on retire | Ce qui se passe |
+> |---|---|
+> | une carte dont **aucune** situation n'a besoin | rien ne rougit — c'est un terrain d'essai, on y ajoute et on y retire librement |
+> | une carte dont une **situation commitée** dépend | les tests rougissent, **et ils ont raison** |
+>
+> *« Le test a raison : si une position commitée a besoin d'une carte, retirer cette carte rend la position injouable, donc les tests doivent rougir »* — tranché par l'utilisateur le 2026-10-21. Ce qui change depuis la relecture de la 3.8.2 n'est pas la liberté du fichier, c'est qu'**une situation commitée crée une dépendance réelle** : ce n'est plus du terrain d'essai, c'est de la donnée dont quelque chose a besoin.
 
 ## 2 bis. Écrire la situation une fois pour toutes
 

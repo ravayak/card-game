@@ -676,7 +676,7 @@ describe('the play view', () => {
     expect(lines).toContain('refused attack c3 c4 by lower: not enough activations left');
   });
 
-  it('pronounces the mate of turn 12 (PRD 11) at the end of the attacker’s turn — and nobody plays on', () => {
+  it('pronounces a mate at the end of the attacker’s turn — and nobody plays on', () => {
     const turn12 = 'e1:king@lower/move-1/hero h5:hero@upper/move-1/hero f5:melee@lower/star:1 h2:archer@lower/ray:4:n';
 
     expect(draw('play', ['lower', 'consecrate:white,endTurn', turn12])).toBe(

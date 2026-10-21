@@ -330,6 +330,9 @@ describe('the initiative', () => {
 });
 
 describe('the whole thing', () => {
+  // ⚠️ **With made-up cards, and that is the point of this one**: it pins what
+  // `setup` does, not what the game ships. The sample game is played with the
+  // real cards in `packages/cards/sample-game.test.ts` (story 3.20).
   it('replays the deployment of the sample game (PRD 11), with made-up cards', () => {
     // A, lower, spends everything; B, upper, keeps some and opens.
     const a: Deployment = {

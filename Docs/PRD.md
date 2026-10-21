@@ -923,51 +923,71 @@ Règles à ne jamais enfreindre en créant une carte. Chacune ferme un trou iden
 
 ## 11. Une partie type, de bout en bout
 
+> ✅ **Cette partie est jouée pour de vrai par le moteur** *(réécrite le 2026-10-21, [story 3.20](../implementation-artifacts/STORY-3.20-la-partie-type-jouee.md))*. Chaque coup ci-dessous est dans `packages/cards/sample-game.test.ts`, avec les cartes de `packages/cards/` et les réglages de `packages/rules/default.json` ; la position de départ est dans `simulation/positions/sample-game.json`, et `npm run match -- start-from sample-game` la repose sur la table pour qu'on la rejoue à la main. ⚠️ **Ce fichier porte le plateau et les deux pioches, pas les mains** : un fichier de situation n'a pas de clé pour ça, donc la commande distribue une main de quatre là où la partie en donne sept au joueur A — ses quatre piochées **plus les trois cartes qu'il a achetées sans les poser**.
+>
+> **Le récit précédent ne se jouait pas**, et il a fallu le réécrire : il nommait deux cartes qui n'existent pas *(le « Lancier » et la « Gargouille »)*, il donnait au joueur A un budget qui ne tombait pas juste, il comptait deux activations par tour alors qu'il n'y en a qu'une depuis le 2026-09-26 — et surtout **sa position de mat ne mate plus un Mage**, qui marche de deux cases depuis la story 3.17. Ce que le jeu fait vraiment est ci-dessous.
+
 **Joueur A — Chasseur** (camp bas, rangées 1-2). **Joueur B — Mage** (camp haut, rangées 7-8).
 
 ### Déploiement — avant le tour 1
-Chacun dépense ses cristaux gris dans les cartes communes et pose son armée dans son camp, sans voir l'autre.
 
-A joue solide : héros en **d1**, deux Lanciers en **c2** et **e2**, un Archer (tir en ligne) en **b1**, un Éclaireur en **b2**. Budget épuisé.
+Chacun dépense ses dix-huit cristaux gris dans les cartes communes et pose son armée dans son camp, sans voir l'autre. **Deux forteresses sont tirées au sort** avant que personne ne se place : ici **f3** et **d6**.
 
-B joue léger : héros en **e8**, un seul Lancier en **d7**, une Gargouille en **f7**. Il garde des cristaux — plus que A, qui a tout dépensé : **c'est lui qui ouvrira la partie**. Il parie sur ses sorts et sur le tempo plutôt que sur ses murs.
+**A joue solide, et il dépense tout** : héros en **d1**, deux Hallebardiers en **c2** et **e2**, un Archer en **b1** qui tire vers le nord, un Éclaireur en **b2**. Il achète en plus un second Archer, un Piquier et un Pavois qu'il garde en main — **dix-huit cristaux, il ne lui reste rien**.
 
-Les lignes de B sont moins bien bouchées. C'est un pari assumé, et il le paiera au tour 4. Chacun pioche ensuite sa main de 4, remet ce qui ne lui convient pas, et découvre l'armée adverse.
+**B joue léger** : héros en **e8**, un Hallebardier en **d7**, une Fronde en **f7**. **Six cristaux dépensés, douze gardés** — c'est lui qui ouvrira la partie. Il parie sur ses sorts et sur le tempo plutôt que sur ses murs.
+
+**Puis chacun pioche sa main de quatre** et remet sous son deck ce qui ne lui convient pas, pour en repiocher autant — le mulligan (§7.3). A tient donc **sept** cartes au premier tour : ses quatre piochées et les trois qu'il a achetées sans les poser. Les deux decks font **trente** cartes, et aucun des deux ne se vide de la partie.
+
+Les lignes de B sont moins bien bouchées. C'est un pari assumé, et il le paiera au tour 4.
 
 ### Tours 1 à 3 — le développement
-Les deux camps avancent leurs lanciers vers le centre et posent leurs premières créatures dans leur camp. Les cristaux montent jusqu'à 3. Personne ne menace personne : on prend du terrain et on lit les portées adverses. A pose un second archer ; B pose une Gargouille qui contrôle deux diagonales.
 
-Rien de spectaculaire — mais c'est ici que la partie se joue. A oriente ses tirs vers la **colonne h** et pousse ses lanciers sur le flanc droit. B ne le voit pas encore.
+Les deux camps avancent. B pousse son Hallebardier vers le centre — d7, d6, d5 — et descend sa Fronde en f6. A ne fait qu'une chose, mais toujours la même : **il remonte son Archer vers la colonne e**, b1, c1, d2, e3.
+
+Rien de spectaculaire — mais c'est ici que la partie se joue. **À une activation par tour, un plan est une suite de coups qu'on ne peut pas interrompre**, et A en a choisi un : amener un tireur à portée du héros adverse.
 
 ### Tour 4 — le premier échec
-A avance son Archer sur la colonne e : il tire vers le nord et contrôle **e8**. **Échec.**
 
-B a son tour entier — le suivant, puisque c'est lui qui ouvre chaque tour et A qui le ferme — pour répondre. Il a trois options : interposer un lancier en e7, fuir en d8 ou f8, ou détruire l'Archer. Il fuit en **f8** — c'est gratuit en apparence, mais ça lui coûte une activation et ça pousse son héros vers le flanc droit. **Exactement là où A l'attend.**
+A pose son Archer en **e4**. Il tire vers le nord : e5, e6, e7 — et **e8**, où se tient le héros de B. **Échec.**
 
-### Tours 5 à 7 — la traque
-A referme méthodiquement. Ses tirs couvrent les colonnes g et h ; ses lanciers montent verrouiller les cases de repli vers le centre. Chaque tour, B a encore une case de fuite — mais toujours une seule, et toujours vers la droite.
+B a son tour entier pour répondre — le suivant, puisque c'est lui qui ouvre chaque tour et A qui le ferme (§4.3).
 
-Au tour 6, B comprend et joue son **Clignotement** : son héros se téléporte de f6 vers **c5**, à 3 cases, loin des cases fermées. A perd trois tours de construction.
+### Tour 5 — la sortie du Mage
 
-Mais B a brûlé sa carte. Et A le sait.
+B joue son **Clignotement**, pour quatre cristaux bleus : son héros se téléporte de e8 en **g8**, hors de la colonne que l'Archer tient.
 
-### Tours 8 à 11 — la reconstruction
-A recommence, plus lentement, avec un objectif différent : il ne referme plus seulement autour du héros, il **couvre aussi les destinations possibles d'un second clignotement**. Ses unités s'écartent, quadrillent. C'est plus lent et plus coûteux, mais B ne pioche pas de seconde sortie.
+**Et ça marche.** L'échec est levé, le héros est en sûreté, et A n'a rien gagné d'autre qu'un Archer bien placé. **Mais B a brûlé sa carte, et A le sait.**
 
-B tente de contre-attaquer sur le flanc gauche et de menacer le héros de A — c'est sa seule vraie chance, obliger A à défendre. A recule son héros d'une case en d1, dépense une activation, et continue.
+### Tours 6 à 8 — la traque
 
-### Tour 12 — le mat
-Le héros de B est en **h5**. La mêlée de A est déjà en **f5** : elle contrôle g4, g5 et g6. **Avec l'action de son tour**, A monte son archer en **h2** ; il tire vers le nord : h3, h4, h5 — et **h6**, la case derrière le héros (§4.2). *(Réécrit le 2026-09-26 : le texte disait « A active sa mêlée … puis son archer monte », deux actions dans un tour, ce qui n'est plus possible. La mêlée n'avait rien à faire : elle contrôle du seul fait d'être là.)*
+A ne déplace plus son Archer : **il le laisse exactement où il est**. La colonne e restera fermée jusqu'à la fin, et c'est elle qui tuera. Son second Hallebardier monte par le centre droit — e2, e3, f4, g5, g6.
 
-**Échec** — et A finit son tour. Le moteur lit la position (§4.3, le premier moment) : le héros de B est en échec, et ses cinq cases de fuite sont fermées. **Mat, à la fin du tour de A. B ne joue pas.** Il n'aurait rien pu faire : plus de clignotement, aucune des deux unités de A à côté de lui, et ce n'est de toute façon pas son tour — le défenseur est passif.
+B contre-attaque au tour 7 : son Hallebardier descend et **tue celui de A resté en c2**. C'est sa seule vraie chance — obliger A à défendre. A ne défend pas et continue de monter.
 
-Partie terminée en 12 tours, environ 12 minutes. *(Corrigé le 2026-09-21 : ce paragraphe faisait jouer B son tour, chercher une interposition, et mourir « échec non résolu » — l'ancien modèle, contredit par le §4.3 depuis le 2026-09-12. La story 2.6 rejoue cette position : `endTurn` de A, mat.)*
+### Tour 9 — le mat
+
+Le Hallebardier de A arrive en **g7**. Il tient les huit cases qui l'entourent, dont **g8**, où se tient le héros de B. **Échec** — et A finit son tour.
+
+Le moteur lit la position (§4.3, le premier moment). **Le héros de B marche de deux cases**, c'est le trait du Mage : il peut donc sauter par-dessus tout et retomber n'importe où dans le carré de cinq sur cinq autour de lui. Onze cases de ce carré sont sur le plateau :
+
+| Les cases | Qui les ferme |
+|---|---|
+| f6, g6, h6, f7, h7, f8, h8 | le **Hallebardier** en g7 |
+| g7 | il y est |
+| e6, e7, e8 | l'**Archer**, toujours en e4 |
+
+**Aucune case de fuite. Mat, à la fin du tour de A. B ne joue pas** — il n'aurait rien pu faire : plus de Clignotement, et ce n'est de toute façon pas son tour, le défenseur est passif.
+
+Partie terminée en **neuf tours**.
 
 ### Ce que ce déroulé démontre
-- La menace est **lente et visible** : B a vu les cases se fermer dès le tour 5. Il a perdu parce qu'il a mal joué, pas parce qu'il a été surpris.
-- La **sortie du mage** a fonctionné, une fois, et a coûté à A trois tours réels. Elle n'était ni inutile ni infaillible.
+
+- **La menace est lente et visible.** À une activation par tour, A a mis quatre tours à amener un seul tireur. B l'a vu venir et a eu le temps de répondre.
+- **La sortie du Mage a fonctionné**, une fois, et elle a coûté quatre cristaux. Elle n'était ni inutile ni infaillible.
+- **Ce n'est pas la pièce qui donne l'échec qui tue.** Le Hallebardier arrive au dernier tour, mais le mat n'existe que parce que l'Archer n'a plus bougé depuis le tour 4. **Une pièce qui ne fait rien pendant cinq tours peut être celle qui gagne.**
+- **Un héros qui marche de deux cases ne se mate pas comme les autres** : il faut fermer onze cases, pas huit. C'est le bord du plateau qui rend la chose possible.
 - L'issue s'est jouée sur le **territoire**, pas sur des points de vie.
-- Le bord du plateau a tué.
 
 ---
 

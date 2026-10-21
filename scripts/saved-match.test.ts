@@ -29,6 +29,20 @@ import { POSITIONS, type SavedMatch, answer, checkedLog, freeName, lineFallsOn, 
  * redden `npm test`. It did — `snare` removed made 23 tests red (M4, review
  * 3.8.2) — because every test file read the real list and named its cards. The
  * definitions still come from `packages/cards/`, so nothing here is invented.
+ *
+ * ⚠️ **One test does read the real list, and it is right to** (settled by the
+ * user on the 2026-10-21): the one that plays every committed file of
+ * `simulation/positions/`. A position that names a card is a **real
+ * dependency** — take that card out of the simulation and the position cannot
+ * be started at all.
+ *
+ * The user settled it in his own words: *« Le test a raison : si une position
+ * commitée a besoin d'une carte, retirer cette carte rend la position
+ * injouable, donc les tests doivent rougir. »*
+ *
+ * So the rule of 3.8.2 is not reopened, it is made precise: a card **no
+ * position needs** comes out freely — the file is a playground; a card a
+ * **committed position depends on** does not, and the red is the point.
  */
 const inPlay = {
   cards: [
@@ -49,6 +63,9 @@ const inPlay = {
     'bolt',
   ],
 };
+
+/** The simulation's own list, for the one test that plays its committed files. */
+const realInPlay: unknown = JSON.parse(readFileSync('simulation/cards.json', 'utf8'));
 
 const RULES = defaultRules as Rules;
 const KITS = [...generic, ...hunter, ...mage, ...priest, ...druid] as readonly Card[];
@@ -71,6 +88,13 @@ const noPosition = (): string => {
 const session = (
   lines: readonly string[][],
   written: Readonly<Record<string, string>> = {},
+  /**
+   * The cards in play — these tests' own list by default (see the top of the
+   * file). **One test hands in the real one**: the one that plays the
+   * committed files of `simulation/positions/`, which may name any card the
+   * simulation holds, and playing them is the whole point (3.20).
+   */
+  playing: unknown = inPlay,
 ): { saved: SavedMatch | undefined; text: string } => {
   let saved: SavedMatch | undefined;
   let text = '';
@@ -78,7 +102,7 @@ const session = (
     const done = answer(args, {
       rules: RULES,
       kits: KITS,
-      inPlay,
+      inPlay: playing,
       seed: 2026,
       now: 'a-saved',
       readPosition: (name: string) => {
@@ -390,7 +414,10 @@ describe('a position written down once', () => {
     for (const file of names) {
       const name = file.replace(/\.json$/, '');
       const held = readFileSync(join(POSITIONS, file), 'utf8');
-      const { saved } = session([['start-from', name]], { [name]: held });
+      // **The real list**, read off the disk: a committed position may name
+      // any card the simulation holds, and if it names one `cards.json` does
+      // not, this test has to go red — which is exactly what it promises.
+      const { saved } = session([['start-from', name]], { [name]: held }, realInPlay);
 
       expect(saved?.position, file).toBeDefined();
       // Named after what it is, not after a counter: no `payload`, no digits.
