@@ -101,13 +101,14 @@ Une unité peut se tenir dans une forêt qui cache un piège. Les trois ne se d�
 
 **Le terrain modifie qui passe et ce que ça coûte. L'objet se déclenche quand quelqu'un arrive, puis s'efface.** C'est cette différence-là qui les sépare, pas leur thème.
 
-**Le terrain ne contrôle rien, donc il ne mate jamais.** Quatre choses qu'il peut faire, indépendantes les unes des autres :
+**Le terrain ne contrôle rien, donc il ne mate jamais.** Ce qu'il peut faire, et chaque ligne est indépendante des autres :
 
 | Ce qu'un terrain peut faire | Exemple |
 |---|---|
 | **coûter** plus qu'une case nue | un marais |
 | **arrêter les rayons**, donc le contrôle — **et cacher celui qui s'y tient** | une forêt |
 | **donner quelque chose à son occupant** | une colline : +1 de portée |
+| **donner quelque chose au CAMP qui le tient** | une **fontaine de mana** : +1 cristal par tour *(ci-dessous)* |
 | **barrer le passage** — et ce blocage peut être **asymétrique** | une **forteresse** : les siens passent, l'ennemi non |
 | **abriter son occupant des tirs** — **c'est désormais l'abri, ci-dessous** | une **montagne** : qui s'y tient n'est pas atteignable à distance, mais tire normalement ; une forteresse aussi |
 
@@ -126,6 +127,25 @@ Trois précisions, parce que la règle est plus étroite qu'elle n'en a l'air :
 *(Cette règle n'était écrite nulle part avant le 2026-09-22. Le moteur en avait donc choisi une tout seul, à l'Epic 1 — l'inverse de celle-ci : il couvrait la case de forêt, si bien qu'aucun héros ne pouvait s'y réfugier. Corrigé par la story 1.11. La « montagne » de la ligne ci-dessus reste à concevoir, mais son idée principale — abriter des tirs — est désormais celle de l'abri ; il lui restera à donner de la portée.)*
 
 **ACTÉ le 2026-09-11 — la Barricade et la Herse sont supprimées, la mécanique reste.** Sur un plateau de 8 × 8, une carte qui ferme une case était trop forte pour la place disponible. Mais **le blocage asymétrique reste au modèle** : c'est ce dont la **forteresse** avait besoin, et elle l'a pris.
+
+### Un terrain qui rapporte au camp qui le tient — **ACTÉ le 2026-10-21**
+
+**Une case peut donner un cristal de plus, chaque tour, au camp dont une pièce est dessus.** C'est la **fontaine de mana**.
+
+**À qui elle est ne s'écrit nulle part** — exactement comme pour une forteresse. Une pièce entre : le camp gagne. Elle meurt ou s'en va : il ne gagne plus. L'autre camp vient s'y poster : c'est lui qui gagne.
+
+Quatre points, pour que la règle soit entière :
+
+- **N'importe quelle pièce la tient**, pas seulement le héros : une seconde règle de possession serait un mot de plus pour la même idée.
+- **Une case vide ne donne rien à personne.**
+- **Deux fontaines tenues s'additionnent** — en tenir deux coûte deux pièces.
+- **Le plafond de cristaux la borne**, comme tout ce qu'un début de tour rapporte *(§8.1)*. Une **carte** peut passer au-dessus du plafond ; un terrain qui paie chaque tour, non.
+
+**D'où elle vient.** Du plateau, posée à l'installation comme les forteresses *(décision de l'utilisateur, le 2026-10-21 : « à priori déjà intégré au terrain mais on peut imaginer dans le futur qu'une carte pourrait créer un terrain qui donne un bonus, pourquoi pas. donc on ne l'exclut pas »)*. **Aucune carte livrée n'en pose**, et rien n'interdit qu'une le fasse un jour.
+
+**Si elle devient trop forte, le contre est une carte qui détruit le terrain** *(même décision : « on pourra introduire éventuellement une carte plus tard qui pourrait détruire un terrain et donc annuler cet effet, s'il devient trop fort »)*. Cette carte s'écrit sans rien changer au moteur : détruire un terrain est un effet qui existe depuis la 3.9.
+
+*(Et ce n'est pas le `+1 de portée` d'une colline, qui va à **la pièce** qui s'y tient. Deux questions, deux mots — voir [`Docs/moteur/reference.md`](./moteur/reference.md) §2.)*
 
 ### Il n'y a pas de brouillard de guerre — **ACTÉ le 2026-10-11**
 
@@ -766,6 +786,8 @@ Un exemple, tour par tour :
 
 - **Ce que tu as dépensé revient.** Sans ça, tu serais à sec au tour 5 et le jeu s'arrêterait.
 - **Ce que tu n'as pas dépensé ne s'accumule pas.** Au tour 7 tu as 7 cristaux, pas 11. Sinon ne rien faire serait récompensé, et un joueur pourrait garder ses cristaux trois tours pour lâcher un tour d'explosion que personne ne voit venir.
+
+**Le « 1 par tour » est un plancher, pas un plafond.** Une pièce peut en ajouter — le Fou du Roi, tant que le héros n'a pas bougé — et un terrain tenu aussi — la **fontaine de mana** *(§3.1)*. Tout ce qui s'ajoute ainsi **reste borné par le plafond de 10**.
 
 Le cristal gagné est **utilisable dans le tour même** : au tour 1, tu peux dépenser ton unique cristal.
 

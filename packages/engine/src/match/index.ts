@@ -112,7 +112,18 @@ export {
 } from './match';
 export { type Modifier, type On, carries, modifiersOn } from './modifier';
 export { type Draws, NOTHING_DRAWN, UNSEEDED, drawsFrom, pick } from './random';
-export { ONE_A_TURN, blessed, blowTakes, boardInForce, crystalsGained, effectiveArmor, effectiveSpeed, frozen, rooted } from './in-force';
+export {
+  ONE_A_TURN,
+  blessed,
+  blowTakes,
+  boardInForce,
+  crystalsGained,
+  effectiveArmor,
+  effectiveSpeed,
+  frozen,
+  groundGives,
+  rooted,
+} from './in-force';
 export { play } from './play';
 export { crystalsFor } from './spell';
 export { type Color, type Rules, assertRules } from './rules';

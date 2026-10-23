@@ -24,6 +24,7 @@ export {
   type MovementBlock,
   type Side,
   type Terrain,
+  type TerrainGives,
   type Unit,
 } from './board';
 export { controlOfSide, escapesOf, isCornered, isInCheck, stepsOf } from './check';

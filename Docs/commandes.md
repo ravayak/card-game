@@ -1036,6 +1036,9 @@ Un terrain ne porte pas de nom. **On écrit ce qu'il fait**, avec un ou plusieur
 | `cost-2` | **entrer coûte 2 points** de déplacement au lieu de 1 | un marais |
 | `range-up-1` | **celui qui s'y tient voit une case plus loin** | une colline |
 | `range-down-1` | **celui qui s'y tient voit une case moins loin** | un marais |
+| `protects` | **personne n'y est frappé, et celui qui s'y tient ne frappe rien à côté de lui** | une forteresse |
+| `name-wood` | **comment ce terrain s'appelle** — ce qu'une carte doit nommer pour le viser | un bois |
+| `gives-crystal-1` | **le CAMP dont une pièce est dessus gagne un cristal de plus par tour** | une fontaine de mana |
 
 > **Pourquoi `range-up-1` et pas `range+1`.** Le `+` sépare déjà deux mots : `range+1` serait lu comme les deux mots `range` et `1`. Le signe s'écrit donc en toutes lettres.
 
@@ -1102,7 +1105,8 @@ Chaque mot répond à **une** question, donc se voit avec **un** affichage :
 | `blocks-upper` | `movement upper` seulement |
 | `blocks-sight` | `sight` |
 | `range-up-1` · `range-down-1` | **`control`** — ils changent ce que l'unité posée dessus contrôle |
-| `cost-2` | *aucun pour l'instant* — le coût n'a pas encore d'affichage |
+| `protects` | *aucun pour l'instant* — mais `control` s'en ressent, puisque personne ne frappe depuis une forteresse |
+| `cost-2` · `name-wood` · `gives-crystal-1` | *aucun pour l'instant* — ni le coût, ni le nom, ni ce que le terrain rapporte au camp n'ont d'affichage ; `npm run match` les montre, lui, dans sa légende |
 
 Fabriquons un plateau qui ne contient **qu'un mur sur e4** — `"e4:blocks-all"` — et posons-lui **la mauvaise question** :
 
@@ -1724,7 +1728,7 @@ Chacun sort en **code 1**, sauf mention contraire.
 
 | Ce qu'on tape | Le message |
 |---|---|
-| `npm run show-board sight "e4:blocks-everything"` | unknown terrain word "blocks-everything" in "e4:blocks-everything": expected blocks-all, blocks-lower, blocks-upper, blocks-sight, protects, cost-<n>, range-up-<n>, range-down-<n>, name-<word>, or an id and its camp, as in h5:hero@lower |
+| `npm run show-board sight "e4:blocks-everything"` | unknown terrain word "blocks-everything" in "e4:blocks-everything": expected blocks-all, blocks-lower, blocks-upper, blocks-sight, protects, cost-<n>, range-up-<n>, range-down-<n>, name-<word>, gives-crystal-<n>, or an id and its camp, as in h5:hero@lower |
 | `npm run show-board occupied "h5:hero@red"` | unknown camp "red" in "h5:hero@red": expected lower or upper |
 | `npm run show-board movement red "h5:hero@upper"` | not a side: red (expected lower or upper) |
 | `npm run show-board sight "c3:cost-2+cost-3"` | "c3:cost-2+cost-3" says the cost twice: a position describes a square, it does not update it |

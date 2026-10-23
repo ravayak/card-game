@@ -8,10 +8,21 @@
  * empty, which each of these tests says out loud.
  */
 import { describe, expect, it } from 'vitest';
-import { LOWER, SIDES, UPPER, type Unit, controlOf, parsePosition, reachableFrom, squareFromName, squareName } from '../board';
+import {
+  LOWER,
+  SIDES,
+  type TerrainGives,
+  UPPER,
+  type Unit,
+  controlOf,
+  parsePosition,
+  reachableFrom,
+  squareFromName,
+  squareName,
+} from '../board';
 import { type Card, GENERIC } from '../cards';
 import { type Action } from './action';
-import { ONE_A_TURN, boardInForce, crystalsGained, effectiveSpeed } from './in-force';
+import { ONE_A_TURN, boardInForce, crystalsGained, effectiveSpeed, groundGives } from './in-force';
 import { type Match, type SideStart } from './match';
 import { play } from './play';
 import { type Rules } from './rules';
@@ -619,5 +630,85 @@ describe('a case object and the board in force', () => {
       modifiers: [{ change: { does: 'controlsNothing' }, on: { unit: 'orc' }, until: 9 }],
     };
     expect(boardInForce(held).itemAt(s('b2'))).toEqual({ does: 'killer', side: 'lower' });
+  });
+});
+
+/**
+ * **A terrain that pays the camp holding it** (3.12) — a mana fountain.
+ *
+ * The mirror of the Jester just above, and the tests say so: nothing is ever
+ * written on the camp, so walking in, walking out and dying on it all cost no
+ * bookkeeping at all. Every one of them ends on `modifiers` still empty.
+ */
+describe('a terrain that pays the camp holding it', () => {
+  /** The same board twice, once with the fountain on e4 and once without it. */
+  const DRY = 'd4:king@lower/move-1/hero e4:pike@lower/move-1 a8:queen@upper/move-1/hero';
+  const WET = `e4:gives-crystal-1 ${DRY}`;
+
+  it('pays the camp standing on it, and the same board without it does not', () => {
+    // The control case: one word apart, one crystal apart. Without it, « the
+    // camp gains 2 » would also be true of a camp that gains 2 for any reason.
+    expect(crystalsGained(match(DRY), LOWER)).toBe(1);
+    expect(crystalsGained(match(WET), LOWER)).toBe(2);
+  });
+
+  it('pays nobody while nobody stands on it', () => {
+    const empty = 'd4:king@lower/move-1/hero e4:gives-crystal-1 a8:queen@upper/move-1/hero';
+
+    for (const side of SIDES) expect(crystalsGained(match(empty), side), side).toBe(1);
+  });
+
+  it('pays the ENEMY when it is the enemy who stands on it', () => {
+    const theirs = 'd4:king@lower/move-1/hero e4:gives-crystal-1 e4:pike@upper/move-1 a8:queen@upper/move-1/hero';
+
+    expect(crystalsGained(match(theirs), LOWER)).toBe(1);
+    expect(crystalsGained(match(theirs), UPPER)).toBe(2);
+  });
+
+  it('adds two fountains up, like two Bannerets do', () => {
+    const both = `c4:gives-crystal-1 c4:guard@lower/move-1 ${WET}`;
+
+    expect(crystalsGained(match(both), LOWER)).toBe(3);
+  });
+
+  it('is bound by the crystal cap, like everything a turn brings', () => {
+    // Three crystals in hand, plus the two the start of this turn already
+    // brought — one a turn and the fountain — makes five. The cap of these
+    // rules is six, so there is room for one: the fountain's is the crystal
+    // that does not fit.
+    const full = match(WET, ['red', 'red', 'red']);
+
+    expect(full.sides.lower.crystals.available).toHaveLength(5);
+    expect(crystalsGained(full, LOWER)).toBe(1);
+  });
+
+  it('stops paying the turn after its holder dies, and nothing had to be cleaned up', () => {
+    const guarded = `e4:gives-crystal-1 d4:king@lower/move-1/hero e4:pike@lower/move-1 f4:orc@upper/move-1/cross:1 a8:queen@upper/move-1/hero`;
+    const paid = match(guarded);
+    expect(crystalsGained(paid, LOWER)).toBe(2);
+
+    const struck = play(handOver(paid), attack(UPPER, 'f4', 'e4'));
+    expect(types(struck.events)).toContain('killed');
+
+    const after = handOver(struck.match);
+    expect(crystalsGained(after, LOWER)).toBe(1);
+    // Read off the occupant, written on nobody — so there was nothing to undo.
+    expect(after.modifiers).toEqual([]);
+  });
+
+  it('answers for every key at once, so a second bonus costs this reader no line', () => {
+    // The genericity the story promised, pinned rather than asserted in prose:
+    // `groundGives` sums whatever keys the terrain carries. The second key here
+    // is not a bonus of the game — it stands for the one that comes next.
+    const paid = match(WET);
+    const square = s('e4');
+    const terrain = paid.board.terrainAt(square)!;
+    const twofold = {
+      ...paid,
+      board: paid.board.withTerrain(square, { ...terrain, gives: { crystals: 1, cards: 2 } as TerrainGives }),
+    };
+
+    expect(groundGives(twofold.board, LOWER)).toEqual({ crystals: 1, cards: 2 });
+    expect(groundGives(twofold.board, UPPER)).toEqual({});
   });
 });

@@ -134,6 +134,7 @@ Le terrain se dit par **ce qu'il fait**, jamais par le nom d'une carte. Plusieur
 | `cost-2` | **en sortir** coûte 2 points de déplacement *(voir ci-dessous)* |
 | `range-up-1` | qui s'y tient atteint **une case de plus** |
 | `range-down-1` | une case de moins |
+| `gives-crystal-1` | **ce que le terrain donne au CAMP qui le tient** *(3.12)* — un cristal de plus au début de son tour. À ne pas confondre avec `range-up-1`, qui va à la **pièce** qui s'y tient |
 | `name-wood` | **comment ce terrain s'appelle** *(3.16)*. Le moteur ne le lit jamais : il le **compare** au mot qu'une carte imprime, comme il compare `white` et `black` sans savoir ce qu'est une couleur. Sans ce mot, le terrain est **anonyme**, et aucune carte qui nomme un terrain ne peut le toucher |
 
 **`cost-2` est ce qu'il coûte de QUITTER la case, pas d'y entrer.** On y entre pour le prix normal, et on y reste collé. Une pièce qui a **1** point de déplacement met donc **deux tours** à en sortir : elle met son point de côté le premier tour sans bouger, et part le second.
@@ -141,6 +142,8 @@ Le terrain se dit par **ce qu'il fait**, jamais par le nom d'une carte. Plusieur
 > **Le moteur ne connaît que le nombre.** `cost-2` n'est pas « un marais » : c'est `moveCost: 2`. « Marais », « boue », « forêt » sont les noms que le [PRD](../PRD.md) donne à certaines combinaisons de ces mots — le moteur n'en sait rien et n'a pas à en savoir. Une « forêt », par exemple, c'est `blocks-sight+cost-2`.
 >
 > **Et `name-wood` ne change rien à ça** *(3.16)*. Le nom ne dit pas ce que le terrain fait : ce sont toujours les autres mots qui le disent. Il sert à **une seule chose** — qu'une carte puisse dire de quel terrain elle parle, pour qu'un Bélier casse une forteresse sans toucher un bois. Aucune règle du moteur ne lit ce mot ; il est comparé, et c'est tout.
+>
+> **Et `gives-crystal-1` est le seul mot qui parle du camp** *(3.12)*. Tous les autres parlent de la case ou de la pièce qui s'y tient. Celui-ci dit ce que **le camp** gagne tant qu'une de ses pièces est dessus — à qui la case appartient ne s'écrit nulle part, c'est lu sur l'occupant à chaque fois, exactement comme pour une forteresse. Une case vide ne donne rien à personne, et deux cases tenues s'additionnent.
 >
 > ⚠️ **Il s'écrit `name-wood` et pas `wood` tout court**, bien que le mot nu se lise mieux. Un mot nu ferait de **tout mot inconnu un nom de terrain**, et `block-sight` tapé avec une lettre en moins deviendrait en silence un terrain appelé « block-sight » au lieu de l'erreur qu'il est aujourd'hui.
 

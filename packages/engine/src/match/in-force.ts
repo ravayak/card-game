@@ -17,7 +17,7 @@
  * never expire. The name says so — *in force* — and a test says so too.
  */
 import {
-  BLOCKS_ENEMIES, type Board, MOTIONLESS, type Side, type Unit, neighbors, reachOf } from '../board';
+  BLOCKS_ENEMIES, type Board, MOTIONLESS, type Side, type Square, type TerrainGives, type Unit, neighbors, reachOf } from '../board';
 import { HAND_OVERS_IN_A_TURN, type Match, NEVER_MOVED, handOversTaken } from './match';
 import { CANNOT_ACT, CANNOT_WALK, CONTROLS_NOTHING, FREED, RANGE } from '../cards';
 import { type Modifier, carries, modifiersOn } from './modifier';
@@ -65,8 +65,42 @@ export const ONE_A_TURN = 1;
  */
 export function crystalsGained(match: Match, side: Side): number {
   const room = Math.max(0, match.rules.crystalCap - match.sides[side].crystals.available.length);
+  // The ground this camp holds gives too (3.12), and the cap binds it like the
+  // rest: the PRD lets a **card** go over the cap, never a terrain that pays
+  // every single turn.
+  const ground = groundGives(match.board, side).crystals ?? NOTHING_GIVEN;
 
-  return Math.min(ONE_A_TURN + crystalsGiven(match, side), room);
+  return Math.min(ONE_A_TURN + crystalsGiven(match, side) + ground, room);
+}
+
+/** What a terrain gives when nothing is written on it. */
+const NOTHING_GIVEN = 0;
+
+/**
+ * **What the terrain this camp holds gives it** (3.12) — the one place that
+ * answers « what does the ground this camp holds give? ».
+ *
+ * **Holding is standing on it**, read off the occupant every time and written
+ * nowhere, exactly as a fortress is conquered (`conquered`) and as an aura is
+ * read off its piece (ADR-15). A square nobody stands on gives nothing; the
+ * holder dies and the next turn gives nothing, with no line to clean up.
+ *
+ * **Two squares add up**, like two Bannerets do: holding two costs two pieces.
+ *
+ * ⚠️ **A bonus added to `TerrainGives` needs no line here.** Every key is
+ * summed; what has to be written is the **reader where it applies** — this
+ * function's caller — because only that place knows when the bonus counts.
+ */
+export function groundGives(board: Board, side: Side): TerrainGives {
+  const total: Record<string, number> = {};
+
+  for (const [square, terrain] of board.terrain()) {
+    if (heldBy(board, square) !== side) continue;
+    for (const [what, count] of Object.entries(terrain.gives ?? {})) {
+      total[what] = (total[what] ?? NOTHING_GIVEN) + count;
+    }
+  }
+  return total;
 }
 
 /**
@@ -135,15 +169,30 @@ export function boardInForce(match: Match): Board {
   return board;
 }
 
+/**
+ * **Who holds this square** — the camp of whoever stands on it, nobody if it is
+ * empty.
+ *
+ * **One question, one reader**, because two terrains ask it and they must never
+ * drift apart: a fortress closes on the other camp once taken (`conquered`),
+ * and a terrain that pays pays its holder (`groundGives`). The second was
+ * written beside the first rather than onto it, and the story's own trap had
+ * said not to (review 3.12, minor 2). The day « holding » gains a rule — a
+ * sleeping piece holds nothing, say — one line changes, not two.
+ */
+function heldBy(board: Board, square: Square): Side | undefined {
+  return board.unitAt(square)?.side;
+}
+
 /** Every fortress, closed on the camp that is not inside it. */
 function conquered(board: Board): Board {
   let after = board;
   for (const [square, terrain] of board.terrain()) {
     if (terrain.protects !== true) continue;
-    const holder = board.unitAt(square);
+    const owner = heldBy(board, square);
     // An empty fortress bars nobody: it has to be enterable to be taken.
-    if (holder === undefined) continue;
-    after = after.withTerrain(square, { ...terrain, blocksMovement: BLOCKS_ENEMIES, owner: holder.side });
+    if (owner === undefined) continue;
+    after = after.withTerrain(square, { ...terrain, blocksMovement: BLOCKS_ENEMIES, owner });
   }
   return after;
 }

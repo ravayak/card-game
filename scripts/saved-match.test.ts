@@ -556,6 +556,16 @@ describe('the grid itself', () => {
     expect(drawn).toContain('a fortress, nobody is struck here, and nobody strikes from here');
   });
 
+  it('says what a terrain pays THE CAMP that holds it (3.12)', () => {
+    // A mana fountain read as « bare ground » until this line: the legend
+    // described what the square does to whoever stands on it and said nothing
+    // of what the camp gains, which is the only thing this terrain does.
+    const drawn = drawnOf(`c4:gives-crystal-1 b4:name-well+cost-2+gives-crystal-2 ${BARE}`);
+
+    expect(drawn).toContain('crystals: +1 a turn to whoever holds it');
+    expect(drawn).toContain('a well, costs 2 to leave, crystals: +2 a turn to whoever holds it');
+  });
+
   it('lets a piece and an object keep the square they share with the ground', () => {
     const drawn = drawnOf(`d1:cost-2 b2:killer@lower b2:cost-2 ${BARE}`);
 

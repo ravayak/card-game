@@ -650,6 +650,66 @@ describe('what a square gives its occupant', () => {
   });
 });
 
+describe('what a square gives the CAMP that holds it (3.12)', () => {
+  it('reads a mana fountain, and puts it where what goes to the camp goes', () => {
+    const held = parsePosition('d2:gives-crystal-1');
+
+    expect(held.terrainAt(s('d2'))?.gives).toEqual({ crystals: 1 });
+    // Not on `rangeBonus`: that one goes to the PIECE standing there. Two
+    // questions, two words — and this test is what keeps them two.
+    expect(held.terrainAt(s('d2'))?.rangeBonus).toBeUndefined();
+  });
+
+  it('leaves it out when the square gives the camp nothing', () => {
+    expect(parsePosition('e4:range-up-1').terrainAt(s('e4'))?.gives).toBeUndefined();
+  });
+
+  it('survives the round trip, alone and among the other words', () => {
+    for (const written of ['d2:gives-crystal-1', 'c3:name-well+cost-2+gives-crystal-2', 'e4:blocks-all+range-up-1+gives-crystal-3']) {
+      expect(renderPosition(parsePosition(written)), written).toBe(written);
+    }
+  });
+
+  it('says it once, like everything else a placement says', () => {
+    expect(() => parsePosition('d2:gives-crystal-1+gives-crystal-2')).toThrow(/says what it gives in crystal twice/);
+  });
+
+  it('refuses a gift of zero — a square that gives nothing says nothing', () => {
+    expect(() => parsePosition('d2:gives-crystal-0')).toThrow(/useless bonus/);
+  });
+
+  it('leaves a zero gift out when writing, so that what comes out can go back in', () => {
+    const dry = Board.empty().withTerrain(s('d2'), {
+      blocksMovement: BLOCKS_NOBODY,
+      blocksSight: false,
+      moveCost: BARE_MOVE_COST,
+      gives: { crystals: 0 },
+    });
+
+    const written = renderPosition(dry);
+    expect(written).not.toContain('gives');
+    expect(() => parsePosition(written)).not.toThrow();
+  });
+
+  it('refuses a gift that is not a whole number', () => {
+    for (const bad of ['gives-crystal-', 'gives-crystal-x', 'gives-crystal-1.5']) {
+      expect(() => parsePosition(`d2:${bad}`), bad).toThrow(/bad bonus/);
+    }
+  });
+
+  it('refuses a gift it does not know, and names the ones it does', () => {
+    // `gives-crystal--1` lands here and not above: the word is cut at its LAST
+    // dash, so what is named is « crystal- », which is no bonus of this game.
+    for (const bad of ['gives-gold-1', 'gives-crystal', 'gives-1', 'gives-', 'gives-crystal--1']) {
+      expect(() => parsePosition(`d2:${bad}`), bad).toThrow(/unknown bonus .* expected gives-crystal-<n>/);
+    }
+  });
+
+  it('offers the word among the others when something else is misspelt', () => {
+    expect(() => parsePosition('d2:give-crystal-1')).toThrow(/unknown terrain word "give-crystal-1".*gives-crystal-<n>/);
+  });
+});
+
 describe('the four words a card prints (3.3, 3.4)', () => {
   it('reads them, each on its own', () => {
     expect(parsePosition('d4:rider@lower/move-3/line').unitAt(s('d4'))?.moves).toBe('line');

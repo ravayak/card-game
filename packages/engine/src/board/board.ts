@@ -214,6 +214,29 @@ export type Unit = {
   readonly heroClass?: HeroClassId;
 };
 
+/**
+ * **What a terrain gives the camp that holds it** (3.12) — the exact mirror of
+ * `Unit.gives`, and for the same reason: it is **read again every time, written
+ * on nobody**. A piece walks in and the camp gains; it dies and the camp stops
+ * gaining. Nothing has to be added or removed anywhere (ADR-15).
+ *
+ * ⚠️ **To the CAMP, and that is what tells it apart from `rangeBonus`**, which
+ * goes to the **piece** standing there. Two questions, two words.
+ *
+ * **Who holds it** is read off the occupant, exactly as a fortress is: a square
+ * nobody stands on gives nothing to anybody.
+ *
+ * **Adding a second bonus is a key here and a reader where it applies** — a
+ * card drawn would be read where the draw is counted, an activation where
+ * activations come back. Nothing else has to be decided again: to whom, when,
+ * and where it is found are settled once by this type and by `groundGives`.
+ * The notation needs no line either: it writes one word per key of this type.
+ */
+export type TerrainGives = {
+  /** Crystals its holder gains at the start of his turn — a mana fountain. */
+  readonly crystals?: number;
+};
+
 type TerrainProperties = {
   readonly blocksSight: boolean;
   /** What it costs to LEAVE — the mud holds. Bare ground is `BARE_MOVE_COST`. */
@@ -254,6 +277,11 @@ type TerrainProperties = {
    * can touch it. Every terrain written before 3.16 is anonymous and stays so.
    */
   readonly name?: string;
+  /**
+   * **What it gives the camp holding it** (3.12). Left out, it gives nothing —
+   * which is every terrain written before this story.
+   */
+  readonly gives?: TerrainGives;
 };
 
 /**

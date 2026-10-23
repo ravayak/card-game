@@ -393,6 +393,11 @@ function groundWords(ground: Terrain): string {
   if (ground.protects === true) words.push('nobody is struck here, and nobody strikes from here');
   if (ground.moveCost !== BARE_MOVE_COST) words.push(`costs ${ground.moveCost} to leave`);
   if (ground.rangeBonus !== undefined) words.push(`gives ${ground.rangeBonus} of range`);
+  // What goes to the CAMP holding it, not to the piece standing here (3.12).
+  // One line per key, so a second bonus is read out without touching this.
+  for (const [what, count] of Object.entries(ground.gives ?? {})) {
+    words.push(`${what}: +${count} a turn to whoever holds it`);
+  }
   return words.length === 0 ? 'bare ground' : words.join(', ');
 }
 

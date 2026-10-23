@@ -40,6 +40,7 @@ import {
   SIDES,
   type Side,
   type Terrain,
+  type TerrainGives,
   type Unit,
   UPPER,
   opposing,
@@ -83,6 +84,18 @@ const RANGE_DOWN = 'range-down';
  * error, and the error is worth more than the two characters.
  */
 const NAME = 'name';
+/**
+ * **What a terrain gives the camp that holds it**, written `gives-crystal-1`
+ * (3.12).
+ *
+ * ⚠️ **One word per key of `TerrainGives`, and the table below is the whole of
+ * it.** A second bonus is a line in that table and nothing else here: the
+ * reader and the writer both walk it. Keyed like `cost-2` for the same reason
+ * `name-wood` is — a bare word would turn every typo into a bonus.
+ */
+const GIVES = 'gives';
+const GIVEN_WORD: Readonly<Record<keyof TerrainGives, string>> = Object.freeze({ crystals: 'crystal' });
+const GIVEN_KEYS = Object.keys(GIVEN_WORD) as readonly (keyof TerrainGives)[];
 
 /** The word for "this camp does not pass", one per camp. Both directions read off it. */
 const BARRED_WORD: Readonly<Record<Side, string>> = Object.freeze({
@@ -168,6 +181,7 @@ const VOCABULARY =
     `${RANGE_UP}${COST_SEPARATOR}<n>`,
     `${RANGE_DOWN}${COST_SEPARATOR}<n>`,
     `${NAME}${COST_SEPARATOR}<word>`,
+    ...GIVEN_KEYS.map((key) => `${GIVES}${COST_SEPARATOR}${GIVEN_WORD[key]}${COST_SEPARATOR}<n>`),
   ].join(', ') +
   `, or an id and its camp, as in h5:hero${SIDE_SEPARATOR}${SIDES[0]}`;
 
@@ -178,6 +192,8 @@ const PROTECTS_TRAIT = PROTECTS;
 const COST_TRAIT = 'the cost';
 const RANGE_TRAIT = 'the range it gives';
 const NAME_TRAIT = 'what it is called';
+/** One trait per bonus, so `gives-crystal-1+gives-crystal-1` is a contradiction and two different bonuses are not. */
+const givesTrait = (key: keyof TerrainGives): string => `what it gives in ${GIVEN_WORD[key]}`;
 
 /**
  * The board a line of placements describes.
@@ -504,6 +520,7 @@ function terrainOf(what: string, placement: string): Terrain {
   let moveCost = BARE_MOVE_COST;
   let rangeBonus: number | undefined;
   let name: string | undefined;
+  const given = new Map<keyof TerrainGives, number>();
   const said = new Set<string>();
 
   const sayOnce = (trait: string): void => {
@@ -550,6 +567,13 @@ function terrainOf(what: string, placement: string): Terrain {
       continue;
     }
 
+    if (word.startsWith(`${GIVES}${COST_SEPARATOR}`)) {
+      const [key, count] = givenOf(word, placement);
+      sayOnce(givesTrait(key));
+      given.set(key, count);
+      continue;
+    }
+
     const stopped = SIDES.find((side) => BARRED_WORD[side] === word);
     if (word !== BLOCKS_ALL && stopped === undefined) {
       throw new SyntaxError(`unknown terrain word "${word}" in "${placement}": expected ${VOCABULARY}`);
@@ -564,6 +588,7 @@ function terrainOf(what: string, placement: string): Terrain {
     ...(rangeBonus === undefined ? {} : { rangeBonus }),
     ...(protects ? { protects } : {}),
     ...(name === undefined ? {} : { name }),
+    ...(given.size === 0 ? {} : { gives: Object.fromEntries(given) as TerrainGives }),
   };
 
   if (stopsEverybody) return { blocksMovement: BLOCKS_EVERYBODY, blocksSight, moveCost, ...gives };
@@ -606,6 +631,35 @@ export function isTerrainName(word: unknown): word is string {
   return typeof word === 'string' && UNIT_ID.test(word);
 }
 
+/**
+ * **`"gives-crystal-1"` — which bonus, and how much of it** (3.12).
+ *
+ * The middle word is looked up in `GIVEN_WORD`, so a bonus added to
+ * `TerrainGives` is read and written here without a line being touched.
+ */
+function givenOf(word: string, placement: string): readonly [keyof TerrainGives, number] {
+  const offered = GIVEN_KEYS.map((key) => `${GIVES}${COST_SEPARATOR}${GIVEN_WORD[key]}${COST_SEPARATOR}<n>`).join(', ');
+  const rest = word.slice(GIVES.length + COST_SEPARATOR.length);
+  const cut = rest.lastIndexOf(COST_SEPARATOR);
+  const key = GIVEN_KEYS.find((one) => GIVEN_WORD[one] === rest.slice(0, cut));
+
+  if (cut === -1 || key === undefined) {
+    throw new SyntaxError(`unknown bonus "${word}" in "${placement}": expected ${offered}`);
+  }
+
+  const written = rest.slice(cut + COST_SEPARATOR.length);
+  if (!WHOLE_NUMBER.test(written)) {
+    throw new SyntaxError(`bad bonus "${word}" in "${placement}": expected a whole number, as in ${offered}`);
+  }
+  // Zero is refused rather than read, exactly as a zero range bonus is: a
+  // square that gives nothing says nothing, and `gives-crystal-0` would never
+  // be written back out.
+  if (Number(written) === 0) {
+    throw new SyntaxError(`useless bonus "${word}" in "${placement}": a square that gives nothing says nothing`);
+  }
+  return [key, Number(written)];
+}
+
 /** `"name-wood"` is a wood. The word that follows is data, and the engine only compares it. */
 function nameOf(word: string, placement: string): string {
   const written = word.slice(NAME.length + COST_SEPARATOR.length);
@@ -646,6 +700,17 @@ function wordsOf(terrain: Terrain): string {
   if (terrain.rangeBonus !== undefined && terrain.rangeBonus !== 0) {
     const up = terrain.rangeBonus > 0;
     words.push(`${up ? RANGE_UP : RANGE_DOWN}${COST_SEPARATOR}${Math.abs(terrain.rangeBonus)}`);
+  }
+
+  // One word per key of `TerrainGives`: a bonus added there is written out here
+  // without a line being touched.
+  for (const key of GIVEN_KEYS) {
+    const count = terrain.gives?.[key];
+    // A zero is left out, like a zero range bonus, so that what comes back out
+    // can be read back in.
+    if (count !== undefined && count !== 0) {
+      words.push(`${GIVES}${COST_SEPARATOR}${GIVEN_WORD[key]}${COST_SEPARATOR}${count}`);
+    }
   }
 
   // Terrain that does none of those three is still terrain, and a placement
