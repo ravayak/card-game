@@ -60,7 +60,7 @@ Lis chaque fichier que la story dit avoir créé ou modifié. Cherche, dans cet 
 - organisation en dossiers par domaine, pas de fichier de code à la racine de `src/`,
 - `packages/engine` n'importe **rien** — ni dépendance npm, ni DOM, ni Node,
 - aucun nombre de règle de jeu en dur : tout ce qui se règle est injecté,
-- toute commande ajoutée au `package.json` est documentée dans `Docs/commandes.md`.
+- toute commande ajoutée au `package.json` est documentée dans `Docs/commandes/README.md`.
 
 **La cohérence documentaire.** La story reflète-t-elle ce qui a réellement été fait ? Les écarts sont-ils consignés ? Une décision prise pendant l'implémentation qui contredit un ADR doit être signalée.
 

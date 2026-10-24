@@ -47,6 +47,7 @@ import {
   newMatch,
   parsePosition,
   play,
+  REFUSED,
   renderBoard,
   renderEvents,
   renderOutcome,
@@ -314,19 +315,29 @@ function readAction(line: Typed, match: Match, cards: readonly Card[]): Action {
  * Several actions in one argument are read, as `show-board play` reads them —
  * `consecrate:white,endTurn` — and each is played in turn.
  */
-export function playOn(saved: SavedMatch, by: Side, written: string, rules: Rules): Answer & { match: SavedMatch } {
+export function playOn(
+  saved: SavedMatch,
+  by: Side,
+  written: string,
+  rules: Rules,
+): Answer & { match: SavedMatch; took: boolean } {
   const lines = written.split(ACTION_SEPARATOR).map((one) => ({ by, action: one }));
   let match = matchOf(saved, rules);
   const said: string[] = [];
+  // **Did the match take anything at all?** A refusal is an answer, and the log
+  // keeps it (3.8.2) — but `at` needs to know, so that a typo does not leave a
+  // whole new match behind (review 3.8.4, m8).
+  let took = false;
 
   for (const line of lines) {
     const played = play(match, readAction(line, match, saved.cards));
     said.push(renderEvents(played.events));
+    took = took || played.events.some((event) => event.type !== REFUSED);
     match = played.match;
   }
 
   const after: SavedMatch = { ...saved, played: [...saved.played, ...lines] };
-  return { match: after, text: [...said, '', drawMatch(match, saved.cards)].join('\n') };
+  return { match: after, took, text: [...said, '', drawMatch(match, saved.cards)].join('\n') };
 }
 
 /**
@@ -563,8 +574,12 @@ export type Context = {
    * entry point must stay free of that choice.
    */
   readonly readPosition: (name: string) => string;
-  /** The match the lines fall on — none before the first `start`. */
-  readonly open?: SavedMatch | undefined;
+  /**
+   * **Hands back the log of the match the line names**, or throws if there is
+   * none (3.8.4). The line always names it: nothing here guesses which match is
+   * meant — not the newest, not the one a replay is showing.
+   */
+  readonly read: (id: string) => string;
   /** What a new match is named after. The entry hands it the clock. */
   readonly now: string;
   /**
@@ -573,20 +588,12 @@ export type Context = {
    * position written down with its own seed uses that one instead.
    */
   readonly seed: number;
-  /**
-   * Where a replay stands, when one is in progress — which match, and how many
-   * of its lines are played. Absent, `match` plays at the end of the log, which
-   * is the ordinary case.
-   */
-  readonly cursor?: Cursor | undefined;
 };
 
 /** What a line produces: the saved to write, if it changed, and what to print. */
 export type Answer = {
   /** Absent when the line changed nothing — `show` and `where` play nothing. */
   readonly match?: SavedMatch | undefined;
-  /** The cursor to write, when a line moved it — or made a match derive. */
-  readonly cursor?: Cursor | undefined;
   readonly text: string;
 };
 
@@ -603,6 +610,8 @@ const SAVED = 'saved';
 const SHOW = 'show';
 const BOARD = 'board';
 const DECK = 'deck';
+/** `<match> at <n> …` — the line falls after move n, not at the end (3.8.4). */
+const AT = 'at';
 
 /**
  * **One line of the command, answered.**
@@ -610,52 +619,60 @@ const DECK = 'deck';
  * Everything here throws rather than returning a sentence: a line that is not a
  * line is a mistake of the person typing. What the **engine** refuses is not a
  * mistake — it is printed as an event and the saved keeps it.
+ *
+ * **Every line but `start` and `start-from` names its match first** (3.8.4, see
+ * STORY-3.8.4 §« La décision de l'utilisateur »). The command used to pick one
+ * itself — the newest, or the one a replay was showing — and showed the user a
+ * match he had never played, then played a move on the wrong one.
  */
 export function answer(args: readonly string[], context: Context): Answer {
-  const [first, ...rest] = args;
+  const [first, ...afterId] = args;
   if (first === undefined) {
     throw new Error(
-      `a verb is needed: ${START}, ${START_FROM}, ${SHOW}, <camp> ${DECK}, <camp> ${WHERE}, or <camp> <action>`,
+      `a verb is needed: ${START}, ${START_FROM}, or a match followed by ${SHOW}, <camp> ${DECK}, <camp> ${WHERE} or <camp> <action>`,
     );
   }
 
-  if (first === START) return started(rest, context);
-  if (first === START_FROM) return startedFrom(rest, context);
-
-  if (first === SHOW) {
-    const saved = open(context);
-    return { text: shown(saved, context.rules, at(saved, context), rest) };
+  if (first === START) return started(afterId, context);
+  if (first === START_FROM) return startedFrom(afterId, context);
+  if (first === SHOW || (SIDES as readonly string[]).includes(first)) {
+    // The line as it was written before 3.8.4. Answering "there is no match
+    // called lower" would be true and useless.
+    throw new Error(`name the match first, as in <match> ${first} … — ${START} prints its name`);
   }
 
-  const side = sideOf(first);
-  const [verb, ...parts] = rest;
+  const saved = logOf(first, context.read);
+  const { upTo, rest } = movesKept(saved, afterId);
+  const [word, ...more] = rest;
+  if (word === undefined) {
+    throw new Error(`${saved.id} what? ${SHOW}, or a camp followed by ${DECK}, ${WHERE} or an action`);
+  }
+
+  if (word === SHOW) return { text: shown(saved, context.rules, upTo, more) };
+
+  const side = sideOf(word);
+  const [verb, ...parts] = more;
   if (verb === undefined) throw new Error(`${side} what? a deck, a where, or an action`);
 
   if (verb === DECK) {
+    if (upTo < saved.played.length) throw new Error(`${DECK} takes no ${AT}: a deck is given before the first move`);
     const [list] = parts;
     if (list === undefined) throw new Error(`${DECK} needs its cards, as in ${side} ${DECK} snare,bolt,archer`);
-    const after = withDeck(open(context), side, list.split(ACTION_SEPARATOR).filter((id) => id.length > 0));
+    const after = withDeck(saved, side, list.split(ACTION_SEPARATOR).filter((id) => id.length > 0));
     return { match: after, text: drawMatch(matchOf(after, context.rules), after.cards) };
   }
 
   if (verb === WHERE) {
     const [id, ...clicked] = parts;
     if (id === undefined) throw new Error(`${WHERE} needs a card, as in ${side} ${WHERE} snare`);
-    const saved = open(context);
-    // At the cursor, like `show board` — not at the end of the log. Two verbs
-    // of one command answering about two different moments said nothing about
-    // it (M5, review 3.8.2).
-    const match = matchOf(saved, context.rules, at(saved, context));
-    return { text: whereFor(match, side, id, clicked.map(squareNamed)) };
+    return { text: whereFor(matchOf(saved, context.rules, upTo), side, id, clicked.map(squareNamed)) };
   }
 
-  const saved = open(context);
-  const upTo = at(saved, context);
-
-  // **Playing in the middle of a replay makes the match DERIVE** (settled
-  // 2026-10-04). The log it came from is never touched: a new one is written,
-  // carrying the lines up to the cursor plus the line just typed. Nothing is
-  // ever lost, and two ways of playing the same position can be compared.
+  // **Playing after an earlier move makes the match DERIVE** (settled
+  // 2026-10-04, asked for with `at` since 3.8.4). The log it came from is never
+  // touched: a new one is written, carrying the lines up to that move plus the
+  // line just typed. Nothing is ever lost, and two ways of playing the same
+  // position can be compared.
   if (upTo < saved.played.length) {
     const branch: SavedMatch = {
       ...saved,
@@ -664,22 +681,33 @@ export function answer(args: readonly string[], context: Context): Answer {
       derivedFrom: { id: saved.id, atMove: upTo },
     };
     const played = playOn(branch, side, verb, context.rules);
+    // **A refused move derives nothing** (review 3.8.4, m8). `at` is typed
+    // without seeing the board at that move, so it is got wrong often — and a
+    // match holding nothing but a refusal is litter in `matches/`. No `match`
+    // comes back, so the entry point writes no folder.
+    if (!played.took) {
+      return { text: [`${saved.id} derives nothing at move ${upTo}: the move was refused`, '', played.text].join('\n') };
+    }
     return {
       match: played.match,
-      cursor: { id: played.match.id, at: played.match.played.length },
       text: [`${saved.id} derives at move ${upTo} — the new match is ${played.match.id}`, '', played.text].join('\n'),
     };
   }
 
-  const played = playOn(saved, side, verb, context.rules);
+  return playOn(saved, side, verb, context.rules);
+}
 
-  // **A move added while a replay is open takes the bookmark with it** (B1,
-  // review 3.8.2). Leaving it behind made the log one line longer than the
-  // cursor, so the NEXT move derived — the match split in silence in the most
-  // ordinary sequence there is: look at a match, then go on playing it.
-  return context.cursor === undefined
-    ? played
-    : { ...played, cursor: { id: saved.id, at: played.match.played.length } };
+/**
+ * `at <n>` at the head of the rest, or nothing: how many moves of the log the
+ * line keeps, and what follows. Without it, all of them.
+ */
+function movesKept(saved: SavedMatch, words: readonly string[]): { upTo: number; rest: readonly string[] } {
+  const [word, count, ...rest] = words;
+  if (word !== AT) return { upTo: saved.played.length, rest: words };
+  const last = saved.played.length;
+  const upTo = count === undefined || !/^\d+$/.test(count) ? Number.NaN : Number(count);
+  if (!(upTo <= last)) throw new Error(`${AT} needs a move from 0 to ${last}, as in ${AT} ${Math.min(1, last)}`);
+  return { upTo, rest };
 }
 
 /** `start "<position>" [opening camp]` — a match nobody has played on. */
@@ -761,25 +789,6 @@ function shown(saved: SavedMatch, rules: Rules, upTo: number, rest: readonly str
 }
 
 /**
- * How many lines of that match to replay: the cursor's, or all of them.
- *
- * A cursor here always belongs to this match — `lineFallsOn` hands the two over
- * together. `Math.min` is belt and braces: `slice` bounds anyway.
- */
-function at(saved: SavedMatch, context: { readonly cursor?: Cursor | undefined }): number {
-  const cursor = context.cursor;
-  return cursor === undefined ? saved.played.length : Math.min(cursor.at, saved.played.length);
-}
-
-/** The saved match the line falls on, or the one sentence that says there is none. */
-function open(context: Context): SavedMatch {
-  if (context.open === undefined) {
-    throw new Error(`no match in progress: begin one with ${START} "<position>"`);
-  }
-  return context.open;
-}
-
-/**
  * **Where a match is kept: a folder of its own, named after it.**
  *
  *     matches/
@@ -794,23 +803,6 @@ function open(context: Context): SavedMatch {
 export const MATCHES = 'matches';
 export const LOG = 'match.json';
 export const CURSOR = 'replay.json';
-
-/**
- * **The match the lines fall on**: the most recently started one.
- *
- * A match's name is the moment it began, so the newest name is the newest match
- * and no clock is needed — reading the folders' dates was the logic the entry
- * point must not hold (review 3.8.1, second blocker).
- *
- * A log that is not readable JSON **stops everything, naming it**. Saying
- * nothing and falling back to an older match would play on a match the person
- * did not ask for, which is worse than a sentence.
- */
-export function newestOf(folders: readonly string[], read: (id: string) => string): SavedMatch | undefined {
-  const newest = [...folders].sort()[folders.length - 1];
-  if (newest === undefined) return undefined;
-  return logIn(newest, read);
-}
 
 /**
  * **Which match is being replayed, and where it stands.**
@@ -849,35 +841,6 @@ export function freeName(id: string, taken: (id: string) => boolean): string {
 /** How many matches may share one millisecond before we give up naming them. */
 const SAME_MILLISECOND = 99;
 
-/**
- * **Which match the line falls on.**
- *
- * A replay in progress decides: the line falls on the match being replayed —
- * that is what makes a move typed mid-replay derive the match it was replaying.
- * Otherwise it falls on the most recently started one.
- *
- * This lived in the entry point, where nothing could measure it: replacing it
- * there by "always the newest" killed no test at all (M6, review 3.8.2). It is
- * one decision, so it belongs here, next to the two functions it joins.
- *
- * **A folder with no log is not a match**, and the entry point does not list
- * one — so a cursor can never name one. Obeying such a cursor killed every
- * verb of the command, `start` included, while the sentence it printed advised
- * `start` (blocker B2, review 3.8.2).
- */
-export function lineFallsOn(
-  folders: readonly string[],
-  cursor: Cursor | undefined,
-  read: (id: string) => string,
-): { readonly open?: SavedMatch; readonly cursor?: Cursor } {
-  // The match and its cursor leave here **together**, so nothing downstream can
-  // hold a cursor belonging to another match — a branch that was unreachable
-  // from the command and that only a test could enter (minor 14, review 3.8.2).
-  if (cursor !== undefined) return { open: logIn(cursor.id, read), cursor };
-  const open = newestOf(folders, read);
-  return open === undefined ? {} : { open };
-}
-
 /** That match's log, read through the entry point, and said plainly if it is not one. */
 function logIn(id: string, read: (id: string) => string): SavedMatch {
   const where = `${MATCHES}/${id}/${LOG}`;
@@ -887,7 +850,11 @@ function logIn(id: string, read: (id: string) => string): SavedMatch {
   } catch {
     throw new Error(`${where} is not readable: delete it, or begin a new match with ${START}`);
   }
-  return checkedLog(where, held);
+  // **The folder's name is the match**, whatever the log says inside (review
+  // 3.8.4, M2). A log copied under another name kept its old `id`, and the move
+  // typed on the copy was written into the ORIGINAL — the very defect 3.8.4
+  // closes, by another door. The move goes where the person said.
+  return { ...checkedLog(where, held), id };
 }
 
 /**
@@ -1142,7 +1109,7 @@ export function replayAnswer(args: readonly string[], context: Replaying): Repla
   if (verb === FULL) {
     const [id] = rest;
     if (id === undefined) throw new Error(`${FULL} needs the name of a match, as in ${FULL} 2026-10-04T11-01-51-585Z`);
-    const saved = logOf(id, context);
+    const saved = logOf(id, context.read);
     const whole = fullReplay(saved, context.rules);
     const many = howMany(saved.played.length);
     return {
@@ -1157,7 +1124,7 @@ export function replayAnswer(args: readonly string[], context: Replaying): Repla
   if (verb === FROM) {
     const [id] = rest;
     if (id === undefined) throw new Error(`${FROM} needs the name of a match, as in ${FROM} 2026-10-04T11-01-51-585Z`);
-    const saved = logOf(id, context);
+    const saved = logOf(id, context.read);
     const many = howMany(saved.played.length);
     return {
       cursor: { id, at: 0 },
@@ -1167,7 +1134,7 @@ export function replayAnswer(args: readonly string[], context: Replaying): Repla
 
   const cursor = context.cursor;
   if (cursor === undefined) throw new Error(`no replay in progress: begin one with ${FROM} <match>`);
-  const saved = logOf(cursor.id, context);
+  const saved = logOf(cursor.id, context.read);
   const here = Math.min(cursor.at, saved.played.length);
   const board = (upTo: number) => drawMatch(matchOf(saved, context.rules, upTo), saved.cards);
 
@@ -1203,11 +1170,11 @@ export function replayAnswer(args: readonly string[], context: Replaying): Repla
   }
 }
 
-/** That match's log, read through the entry point — and said plainly if there is none. */
-function logOf(id: string, context: Replaying): SavedMatch {
+/** That match's log, read through the entry point — and said plainly if there is none. Both commands ask it. */
+function logOf(id: string, read: (id: string) => string): SavedMatch {
   let text: string;
   try {
-    text = context.read(id);
+    text = read(id);
   } catch {
     throw new Error(`there is no match called ${id}: look in ${MATCHES}/`);
   }

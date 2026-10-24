@@ -114,7 +114,7 @@ describe('the three masks of a position given on the command line', () => {
   });
 
   it('is the position the examples advertise, square by square', () => {
-    // Pinned on the literal text, then on what it holds. `Docs/commandes.md`
+    // Pinned on the literal text, then on what it holds. `Docs/commandes/show-board.md`
     // reproduces this line, and the three views offer it in their examples.
     expect(SAMPLE_POSITION).toBe(
       'd4:pikeman@lower e6:hero@upper e4:blocks-all+blocks-sight f4:blocks-upper c5:blocks-sight+cost-2',
@@ -310,7 +310,7 @@ describe('what show-board prints when a view throws', () => {
 /**
  * The entry point is out of the coverage measurement — a subprocess is not
  * measured — so its behaviour is proven here instead: running it for real.
- * `Docs/commandes.md` documents both exit codes as behaviour.
+ * `Docs/commandes/show-board.md` documents both exit codes as behaviour.
  */
 describe('the command itself', () => {
   const run = (...args: string[]) =>
@@ -347,7 +347,7 @@ describe('the coverage view', () => {
   const ARCHER = 'h5:hero@upper f5:melee@lower h2:archer@lower';
 
   it('stops short of cover — the documented example, line by line', () => {
-    // Docs/commandes.md, "Sauf le couvert : le rayon s'arrête avant".
+    // Docs/commandes/show-board.md, "Sauf le couvert : le rayon s'arrête avant".
     const lines = draw('coverage', ['d1', 'ray:5:n', 'd4:blocks-sight+cost-2']).split('\n');
 
     expect(lines).toContain(' 4   .  .  .  t  .  .  .  .');
@@ -469,7 +469,7 @@ describe('the control view', () => {
  *
  * Three reviews in a row — 1.6, 1.7 and now 1.10 — found the same defect: the
  * legend sentence could be replaced by anything at all and nothing turned red,
- * while `Docs/commandes.md` publishes it word for word. One more test per
+ * while `Docs/commandes/show-board.md` publishes it word for word. One more test per
  * display would only have covered the display of the day. This table covers
  * every display there is, and refuses to leave one out.
  */
@@ -640,7 +640,7 @@ describe('the play view', () => {
   it('draws the square an Escort opens for her hero, and the mate without her', () => {
     // The `U` says it: "he may flee here, and a unit is here" — his Escort's
     // square. Take the word off her card and the same position has no escape
-    // at all (3.4). The drawing in Docs/commandes.md is this one.
+    // at all (3.4). The drawing in Docs/commandes/show-board.md is this one.
     const escorted = 'h8:king@lower/move-1/hero h7:escort@lower/star:1/move-1/follows/lets-hero-through a8:archer@upper/ray:7:e f6:pike@upper/star:1 a1:queen@upper/move-1/hero';
     const opened = draw('escapes', ['h8', escorted]).split('\n');
 
@@ -652,7 +652,7 @@ describe('the play view', () => {
   });
 
   it('draws where a Rider can go, jumping over what is on the way', () => {
-    // The whole output, word for word: the drawing printed in Docs/commandes.md
+    // The whole output, word for word: the drawing printed in Docs/commandes/show-board.md
     // is this one, and a Rider that stopped at the pike would turn this red (3.3).
     expect(draw('reach', ['d4', RIDER_POSITION])).toBe(RIDER_REACH);
   });

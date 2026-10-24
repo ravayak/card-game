@@ -12,7 +12,7 @@ import mage from '@card/cards/mage.json';
 import priest from '@card/cards/priest.json';
 import druid from '@card/cards/druid.json';
 import { draw } from './board-views';
-import { POSITIONS, type SavedMatch, answer, checkedLog, freeName, lineFallsOn, newestOf, openCursor, cardsInPlay, drawMatch, freshMatch, matchOf, playOn, whereFor, withDeck } from './saved-match';
+import { POSITIONS, type SavedMatch, answer, checkedLog, freeName, openCursor, cardsInPlay, drawMatch, freshMatch, matchOf, playOn, whereFor, withDeck } from './saved-match';
 
 /**
  * The match saved, played on.
@@ -98,7 +98,15 @@ const session = (
 ): { saved: SavedMatch | undefined; text: string } => {
   let saved: SavedMatch | undefined;
   let text = '';
-  for (const args of lines) {
+  for (const typed of lines) {
+    // **The match is named for the line**, as the person types it since 3.8.4:
+    // every line but `start` and `start-from` begins with the match's name.
+    // The tests below write the rest of the line; naming the match they are
+    // playing is the helper's job. The tests of naming itself call `answer`.
+    const [first] = typed;
+    const names = saved !== undefined && first !== 'start' && first !== 'start-from';
+    const args = names ? [(saved as SavedMatch).id, ...typed] : typed;
+    const held = saved;
     const done = answer(args, {
       rules: RULES,
       kits: KITS,
@@ -110,7 +118,10 @@ const session = (
         if (held === undefined) throw new Error('no such file');
         return held;
       },
-      ...(saved === undefined ? {} : { open: saved }),
+      read: (id: string) => {
+        if (held === undefined || id !== held.id) throw new Error('no such file');
+        return JSON.stringify(held);
+      },
     });
     if (done.match !== undefined) saved = done.match;
     text = done.text;
@@ -244,7 +255,7 @@ describe('setting the match up', () => {
   });
 
   it('refuses every line before a saved exists, and a verb nobody knows', () => {
-    expect(() => session([['show']])).toThrow(/no match in progress/);
+    expect(() => session([['show']])).toThrow('name the match first, as in <match> show … — start prints its name');
     expect(() => session([[]])).toThrow(/a verb is needed/);
     expect(() => session([['start', BARE], ['lower', 'dance:twice']])).toThrow(/unknown action: dance/);
   });
@@ -844,7 +855,7 @@ describe('where a card may be played', () => {
 describe('show, which plays nothing', () => {
   it('draws the saved without touching it', () => {
     const { saved } = session([['start', BARE]]);
-    const shown = answer(['show', 'board'], { rules: RULES, kits: KITS, inPlay, seed: 2026, now: 'x', readPosition: noPosition, open: saved as SavedMatch });
+    const shown = answer([(saved as SavedMatch).id, 'show', 'board'], { rules: RULES, kits: KITS, inPlay, seed: 2026, now: 'x', readPosition: noPosition, read: () => JSON.stringify(saved) });
 
     expect(shown.match).toBeUndefined();
     expect(shown.text).toContain('turn 1 — lower to play');
@@ -860,14 +871,14 @@ describe('show, which plays nothing', () => {
     const HIDING = `b3:killer@lower/hidden g7:killer@upper ${BARE}`;
     const drawn = (...rest: string[]) => {
       const { saved } = session([['start', HIDING]]);
-      return answer(['show', 'board', ...rest], {
+      return answer([(saved as SavedMatch).id, 'show', 'board', ...rest], {
         rules: RULES,
         kits: KITS,
         inPlay,
         seed: 2026,
         now: 'x',
         readPosition: noPosition,
-        open: saved as SavedMatch,
+        read: () => JSON.stringify(saved),
       }).text;
     };
 
@@ -930,48 +941,97 @@ describe('one action reader, shared by both commands', () => {
   });
 });
 
-describe('which match the lines fall on', () => {
+describe('every line names its match', () => {
   /** A log of the shape a real one has — the shape check demands all of it. */
   const logNamed = (id: string): string => JSON.stringify(freshMatch(id, BARE, 'lower', CARDS, 2026));
 
+  // Named the way real matches are — by the moment they began — so that the
+  // OLDEST sorts first and the newest last. Named `older`, `newest`, `middle`,
+  // the oldest sorted last, and a command taking the newest passed this test
+  // (review 3.8.4, M1).
+  const OLDEST = '2026-10-01T08-00-00-000Z';
+  const NEWEST = '2026-10-04T09-00-00-000Z';
   const THREE: Record<string, string> = {
-    '2026-10-01T08-00-00-000Z': logNamed('older'),
-    '2026-10-04T09-00-00-000Z': logNamed('newest'),
-    '2026-10-02T12-00-00-000Z': logNamed('middle'),
+    [OLDEST]: logNamed(OLDEST),
+    [NEWEST]: logNamed(NEWEST),
+    '2026-10-02T12-00-00-000Z': logNamed('2026-10-02T12-00-00-000Z'),
   };
   const readThree = (id: string): string => {
     const held = THREE[id];
     if (held === undefined) throw new Error('no such file');
     return held;
   };
+  const context = { rules: RULES, kits: KITS, inPlay, seed: 2026, now: 'x', readPosition: noPosition, read: readThree };
 
-  it('is the most recently started: its name is the moment it began', () => {
-    expect(newestOf(Object.keys(THREE), readThree)?.id).toBe('newest');
+  /**
+   * **The decision of 2026-10-21** (STORY-3.8.4): the line falls on the match
+   * it names, never on the newest. Before, `show board` showed the user a
+   * match an agent had left behind.
+   */
+  it('plays on the match it names, even the oldest one', () => {
+    const done = answer([OLDEST, 'lower', 'consecrate:white'], context);
+
+    expect(done.match?.id).toBe(OLDEST);
+    expect(done.match?.played).toEqual([{ by: 'lower', action: 'consecrate:white' }]);
   });
 
   /**
-   * **The decision the story asked for a test of** — it used to live in the
-   * entry point, where replacing it by "always the newest" killed no test at
-   * all (M6, review 3.8.2).
+   * **A log copied under another name** (review 3.8.4, M2): its `id` still says
+   * the original, and the move used to be written there. The folder's name is
+   * what the person typed, so it wins — for a move and for a derivation.
    */
-  it('is the match a replay names, even when an older one, and the newest without one', () => {
-    const replayed = lineFallsOn(Object.keys(THREE), { id: '2026-10-01T08-00-00-000Z', at: 0 }, readThree);
-    const free = lineFallsOn(Object.keys(THREE), undefined, readThree);
+  it('writes the move under the name typed, not the id the log carries', () => {
+    const copied = { ...context, read: (id: string) => (id === 'copy' ? logNamed('original') : readThree(id)) };
 
-    expect(replayed.open?.id).toBe('older');
-    expect(free.open?.id).toBe('newest');
+    expect(answer(['copy', 'lower', 'consecrate:white'], copied).match?.id).toBe('copy');
+    const played = answer(['copy', 'lower', 'consecrate:white'], copied).match as SavedMatch;
+    const branch = answer(['copy', 'at', '0', 'lower', 'consecrate:white'], {
+      ...copied,
+      read: (id: string) => (id === 'copy' ? JSON.stringify({ ...played, id: 'original' }) : readThree(id)),
+    }).match;
+    expect(branch?.derivedFrom).toEqual({ id: 'copy', atMove: 0 });
   });
 
-  it('is no match at all when the folder holds none', () => {
-    expect(lineFallsOn([], undefined, readThree)).toEqual({});
+  /**
+   * **A refused move derives nothing** (review 3.8.4, m8). `at` is typed
+   * without seeing the board at that move, so it is got wrong often, and a
+   * match holding nothing but a refusal is litter in `matches/`.
+   */
+  it('derives no match at all when the move after `at` is refused', () => {
+    const played = answer([OLDEST, 'lower', 'consecrate:white'], context).match as SavedMatch;
+    const after = { ...context, read: (id: string) => (id === OLDEST ? JSON.stringify(played) : readThree(id)) };
+
+    // Refused — it is not the upper camp's turn at move 0 — so nothing is written.
+    const turned = answer([OLDEST, 'at', '0', 'upper', 'consecrate:white'], after);
+    expect(turned.match).toBeUndefined();
+    expect(turned.text).toContain(`${OLDEST} derives nothing at move 0: the move was refused`);
+    expect(turned.text).toContain('it is not upper to play');
+
+    // The control case: the very same line with a move the match takes DOES
+    // derive. Without it, "nothing is written" would also be true of a command
+    // that never derived anything.
+    const taken = answer([OLDEST, 'at', '0', 'lower', 'consecrate:white'], after);
+    expect(taken.match?.derivedFrom).toEqual({ id: OLDEST, atMove: 0 });
+    expect(taken.text).toContain('derives at move 0 — the new match is');
   });
 
-  it('names the log when the one a replay points at cannot be read', () => {
-    // A cursor can only ever name a folder that HOLDS a log: the entry point
-    // does not list a folder without one (blocker B2, review 3.8.2). So a
-    // broken log here is a broken log, and it is said rather than stepped over.
-    expect(() => lineFallsOn(['x'], { id: 'x', at: 0 }, () => '{ not json')).toThrow(
-      /matches\/x\/match\.json is not readable/,
+  it('refuses a line written the old way, with the camp or show first', () => {
+    // "there is no match called lower" would be true and useless.
+    expect(() => answer(['lower', 'consecrate:white'], context)).toThrow(
+      'name the match first, as in <match> lower … — start prints its name',
+    );
+    expect(() => answer(['upper', 'endTurn'], context)).toThrow(/name the match first, as in <match> upper/);
+    expect(() => answer(['show', 'board'], context)).toThrow(/name the match first, as in <match> show/);
+  });
+
+  it('refuses a match that does not exist, and a match followed by nothing', () => {
+    expect(() => answer(['nowhere', 'show', 'board'], context)).toThrow('there is no match called nowhere: look in matches/');
+    expect(() => answer([OLDEST], context)).toThrow(`${OLDEST} what? show, or a camp followed by deck, where or an action`);
+  });
+
+  it('names the log when the one it names cannot be read', () => {
+    expect(() => answer(['x', 'show', 'board'], { ...context, read: () => '{ not json' })).toThrow(
+      /matches\/x\/match\.json is not readable: delete it, or begin a new match with start/,
     );
   });
 
@@ -999,10 +1059,6 @@ describe('which match the lines fall on', () => {
     expect(checkedLog('matches/x/match.json', whole).id).toBe('x');
   });
 
-  it('is nothing at all when there is no match folder', () => {
-    expect(newestOf([], () => '')).toBeUndefined();
-  });
-
   /** Two derivations in one millisecond used to erase the first log — M7. */
   it('gives a derivation a name no match goes by yet', () => {
     const held = new Set(['noon', 'noon-2', 'noon-3']);
@@ -1011,14 +1067,6 @@ describe('which match the lines fall on', () => {
     expect(freeName('midnight', (id) => held.has(id))).toBe('midnight');
     // And it gives up rather than looping for ever.
     expect(() => freeName('noon', () => true)).toThrow(/already holds 99 matches named noon: move some away/);
-  });
-
-  it('stops and names the log when the newest one cannot be read', () => {
-    // Saying nothing and falling back to an older match would play on a match
-    // the person did not ask for (review 3.8.1, second blocker).
-    expect(() => newestOf(['a', 'b'], () => '{ not json')).toThrow(
-      /matches\/b\/match\.json is not readable: delete it, or begin a new match with start/,
-    );
   });
 
   it('is the newest match that carries a cursor, when one is being replayed', () => {
@@ -1066,6 +1114,9 @@ describe('the command itself', () => {
    * directory: the list of cards in play. `matches/` is created by the command
    * itself, which is half of what is being proven.
    */
+  /** The name `start` prints: every other line begins with it (3.8.4). */
+  const idOf = (said: { stdout: string }): string => (/saved (\S+)/.exec(said.stdout) as RegExpExecArray)[1] as string;
+
   const sandbox = (): string => {
     const home = mkdtempSync(join(tmpdir(), 'match-'));
     mkdirSync(join(home, POSITIONS), { recursive: true });
@@ -1088,15 +1139,16 @@ describe('the command itself', () => {
       expect(begun.status, begun.stderr).toBe(0);
       expect(begun.stdout).toContain('from simulation/positions/checkmate-in-the-corner.json');
       expect(begun.stdout).toContain('hand snare, bolt · deck 0');
+      const id = idOf(begun);
       for (const line of [
         ['lower', 'consecrate:white'],
         ['lower', 'endTurn'],
         ['upper', 'consecrate:white'],
         ['upper', 'face:h1:w'],
       ]) {
-        expect(run(home, ...line).status, line.join(' ')).toBe(0);
+        expect(run(home, id, ...line).status, line.join(' ')).toBe(0);
       }
-      const last = run(home, 'upper', 'endTurn');
+      const last = run(home, id, 'upper', 'endTurn');
 
       expect(last.status).toBe(0);
       expect(last.stdout).toContain('over — upper wins by checkmate');
@@ -1110,22 +1162,22 @@ describe('the command itself', () => {
     // "all of them do now" (minor 15, review 3.8.2).
     const home = sandbox();
     try {
-      expect(run(home, 'start-from', 'checkmate-in-the-corner').status).toBe(0);
+      const id = idOf(run(home, 'start-from', 'checkmate-in-the-corner'));
 
-      const deck = run(home, 'show', 'deck', 'lower');
+      const deck = run(home, id, 'show', 'deck', 'lower');
       expect(deck.status, deck.stderr).toBe(0);
       expect(deck.stdout).toContain('hand    snare, bolt');
 
-      const nu = run(home, 'show');
+      const nu = run(home, id, 'show');
       expect(nu.status).toBe(1);
       expect(nu.stderr).toContain('show knows board and deck: say which, as in show board');
 
       // And one word too many is refused on BOTH halves of the verb (minor 21).
       // ⚠️ `show board lower` is **not** one word too many since 3.14: it is
       // the board as that camp sees it.
-      expect(run(home, 'show', 'board', 'lower').status).toBe(0);
-      expect(run(home, 'show', 'board', 'lower', 'extra').status).toBe(1);
-      const extra = run(home, 'show', 'deck', 'lower', 'extra');
+      expect(run(home, id, 'show', 'board', 'lower').status).toBe(0);
+      expect(run(home, id, 'show', 'board', 'lower', 'extra').status).toBe(1);
+      const extra = run(home, id, 'show', 'deck', 'lower', 'extra');
       expect(extra.status).toBe(1);
       expect(extra.stderr).toContain('show deck takes nothing after the camp');
     } finally {
@@ -1150,16 +1202,16 @@ describe('the command itself', () => {
     try {
       const mate =
         'a1:king@lower/move-1/hero a3:bow@upper/ray:1:s c3:pike@upper/star:1 h1:rook@upper/ray:7:n e8:queen@upper/move-1/hero';
-      expect(run(home, 'start', mate).status).toBe(0);
+      const id = idOf(run(home, 'start', mate));
       for (const line of [
         ['lower', 'consecrate:white'],
         ['lower', 'endTurn'],
         ['upper', 'consecrate:white'],
         ['upper', 'face:h1:w'],
       ]) {
-        expect(run(home, ...line).status, line.join(' ')).toBe(0);
+        expect(run(home, id, ...line).status, line.join(' ')).toBe(0);
       }
-      const last = run(home, 'upper', 'endTurn');
+      const last = run(home, id, 'upper', 'endTurn');
 
       expect(last.status).toBe(0);
       expect(last.stdout).toContain('over — upper wins by checkmate');
@@ -1173,16 +1225,16 @@ describe('the command itself', () => {
     // and `deck` is the other one that writes a file.
     const home = sandbox();
     try {
-      expect(run(home, 'start', BARE).status).toBe(0);
-      expect(run(home, 'lower', 'deck', 'snare,bolt,archer,pikeman,escort').status).toBe(0);
+      const id = idOf(run(home, 'start', BARE));
+      expect(run(home, id, 'lower', 'deck', 'snare,bolt,archer,pikeman,escort').status).toBe(0);
 
       // The deck was written and read back: the hand holds its first four.
-      const shown = run(home, 'show', 'board');
+      const shown = run(home, id, 'show', 'board');
       expect(shown.status).toBe(0);
       expect(shown.stdout).toContain('hand snare, bolt, archer, pikeman');
       expect(shown.stdout).toContain('deck 1');
 
-      const asked = run(home, 'lower', 'where', 'snare');
+      const asked = run(home, id, 'lower', 'where', 'snare');
       expect(asked.status).toBe(0);
       expect(asked.stdout).toContain('snare — choice 1 of 1');
     } finally {
@@ -1195,7 +1247,7 @@ describe('the command itself', () => {
     try {
       mkdirSync(join(home, 'matches', 'broken'), { recursive: true });
       writeFileSync(join(home, 'matches', 'broken', 'match.json'), '{ not json\n');
-      const { status, stderr } = run(home, 'show', 'board');
+      const { status, stderr } = run(home, 'broken', 'show', 'board');
 
       expect(status).toBe(1);
       expect(stderr).toContain('matches/broken/match.json is not readable');
@@ -1204,13 +1256,63 @@ describe('the command itself', () => {
     }
   });
 
-  it('exits 1 and says so when there is no match yet', SLOW, () => {
+  /**
+   * **The rule the story is about, through the real command** (review 3.8.4,
+   * M1): two matches on the disk, a move on the OLDER one by its name. A
+   * command that went back to "the newest" turns this red.
+   */
+  it('plays on the match named, while a newer one exists — and leaves the newer one alone', SLOW, () => {
+    const home = sandbox();
+    try {
+      const older = idOf(run(home, 'start', BARE));
+      const newer = idOf(run(home, 'start', BARE));
+      expect(newer > older).toBe(true);
+      const newerLog = join(home, 'matches', newer, 'match.json');
+      const before = readFileSync(newerLog);
+
+      const moved = run(home, older, 'lower', 'consecrate:white');
+      expect(moved.status, moved.stderr).toBe(0);
+
+      const log = (id: string) => JSON.parse(readFileSync(join(home, 'matches', id, 'match.json'), 'utf8')) as SavedMatch;
+      expect(log(older).played).toEqual([{ by: 'lower', action: 'consecrate:white' }]);
+      expect(readFileSync(newerLog).equals(before)).toBe(true);
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+
+  /** A folder copied under another name (review 3.8.4, M2): the move lands in the copy. */
+  it('writes into the folder named, even when its log was copied from another', SLOW, () => {
+    const home = sandbox();
+    try {
+      const original = idOf(run(home, 'start', BARE));
+      const originalLog = join(home, 'matches', original, 'match.json');
+      mkdirSync(join(home, 'matches', 'copy'));
+      writeFileSync(join(home, 'matches', 'copy', 'match.json'), readFileSync(originalLog));
+      const before = readFileSync(originalLog);
+
+      expect(run(home, 'copy', 'lower', 'consecrate:white').status).toBe(0);
+
+      const copy = JSON.parse(readFileSync(join(home, 'matches', 'copy', 'match.json'), 'utf8')) as SavedMatch;
+      expect(copy.id).toBe('copy');
+      expect(copy.played).toHaveLength(1);
+      expect(readFileSync(originalLog).equals(before)).toBe(true);
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+
+  it('exits 1 and says so when the line names no match, or one that does not exist', SLOW, () => {
     const home = sandbox();
     try {
       const { status, stderr } = run(home, 'show', 'board');
 
       expect(status).toBe(1);
-      expect(stderr).toContain('no match in progress');
+      expect(stderr).toContain('name the match first');
+
+      const nowhere = run(home, 'nowhere', 'show', 'board');
+      expect(nowhere.status).toBe(1);
+      expect(nowhere.stderr).toContain('there is no match called nowhere: look in matches/');
     } finally {
       rmSync(home, { recursive: true, force: true });
     }

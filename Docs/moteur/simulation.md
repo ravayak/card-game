@@ -1,12 +1,12 @@
 # Jouer une partie dans le terminal
 
-> La commande est **`npm run match`**. Elle garde une partie **entre deux appels** : on pose un plateau, on donne ses cartes à chaque camp, puis on joue **un coup par ligne**.
+> La commande est **`npm run match`**. On pose un plateau, ce qui crée une partie et affiche son identifiant ; puis on donne ses cartes à chaque camp, et on joue **un coup par commande**, en commençant chaque commande par cet identifiant.
 >
-> Les mots d'une position, les actions, les refus, les événements : [`reference.md`](reference.md). Les options : [`commandes.md`](../commandes.md).
+> Les mots d'une position, les actions, les refus, les événements : [`reference.md`](reference.md). Les options : [`Docs/commandes/`](../commandes/README.md).
 
 ## Ce qu'il y a dedans
 
-- [Les six verbes de la table de jeu](#les-six-verbes-de-la-table-de-jeu)
+- [Les commandes](#les-commandes)
 - [1. Poser la partie](#1-poser-la-partie)
 - [2. Donner ses cartes](#2-donner-ses-cartes)
 - [2 bis. Écrire la situation une fois pour toutes](#2-bis-écrire-la-situation-une-fois-pour-toutes)
@@ -22,18 +22,21 @@
   - [Toute la partie d'un coup](#toute-la-partie-dun-coup)
 - [Ce qu'elle ne sait pas faire](#ce-quelle-ne-sait-pas-faire)
 
-## Les six verbes de la table de jeu
+## Les commandes
+
+`<partie>` est l'identifiant que `start` ou `start-from` affiche.
 
 | | Ce que ça fait | Écrit le fichier ? |
 |---|---|---|
-| `start "<position>" [camp]` | pose le plateau et commence | **oui**, il le crée |
+| `start "<position>" [camp]` | pose le plateau, commence, et affiche l'identifiant | **oui**, il le crée |
 | `start-from <nom>` | la même chose, depuis une situation écrite d'avance | **oui**, il le crée |
-| `<camp> deck a,b,c` | donne sa pioche à un camp | **oui** |
-| `<camp> <action>` | joue un coup | **oui** |
-| `show board` | montre le plateau — **la vérité entière** | non |
-| `show board <camp>` | le même, **tel que ce camp le voit** : ce que l'autre cache n'y est pas *(3.14)* | non |
-| `show deck <camp>` | montre la main et la pioche d'un camp | non |
-| `<camp> where <carte>` | dit où l'on a le droit de cliquer | non |
+| `<partie> <camp> deck a,b,c` | donne sa pioche à un camp | **oui** |
+| `<partie> <camp> <action>` | joue un coup | **oui** |
+| `<partie> at <coup> <camp> <action>` | repart de ce coup dans une nouvelle partie, et y joue | **oui**, il en crée un autre |
+| `<partie> show board` | montre le plateau — **tout ce qui s'y trouve** | non |
+| `<partie> show board <camp>` | le même, **tel que ce camp le voit** : ce que l'autre cache n'y est pas *(3.14)* | non |
+| `<partie> show deck <camp>` | montre la main et la pioche d'un camp | non |
+| `<partie> <camp> where <carte>` | dit où l'on a le droit de cliquer | non |
 
 *(`show` tout seul est refusé : il ne dit pas ce qu'on veut voir.)*
 
@@ -42,6 +45,8 @@
 ```bash
 npm run match -- start "e1:hunter@lower/move-1/hero:hunter c4:archer@lower/ray:4:n f6:pikeman@upper/cross:1 e8:mage@upper/move-1/hero:mage"
 ```
+
+La commande affiche `saved 2026-10-21T16-14-12-268Z` : **c'est l'identifiant de la partie.** Toutes les commandes suivantes commencent par lui *(depuis la story 3.8.4)*.
 
 Un héros Chasseur en `e1`, un archer en `c4` qui tire vers le nord sur quatre cases, un piquier adverse en `f6`, un héros Mage en `e8`.
 
@@ -52,7 +57,7 @@ Deux choses à retenir ici : **il faut un héros par camp**, et le camp **bas** 
 ## 2. Donner ses cartes
 
 ```bash
-npm run match -- lower deck snare,bolt,archer,pikeman,escort,herald
+npm run match -- 2026-10-21T16-14-12-268Z lower deck snare,bolt,archer,pikeman,escort,herald
 ```
 
 **Une seule liste par camp : la pioche, dans l'ordre.** La commande en distribue les **quatre premières en main**, le reste reste dessous. Rien n'est mélangé — donc **on choisit sa main en ordonnant sa pioche**.
@@ -109,16 +114,19 @@ Seule `position` est obligatoire. `opening` absent, c'est le bas ; `decks` absen
 
 ## 3. Jouer un coup
 
-**Un appel, un coup.** Le camp, puis l'action :
+**Une commande, un coup.** L'identifiant de la partie, le camp, puis l'action :
 
 ```bash
-npm run match -- lower consecrate:white
-npm run match -- lower move:c4:c5
-npm run match -- lower playCard:snare:b2
-npm run match -- lower endTurn
+npm run match -- 2026-10-21T16-14-12-268Z lower consecrate:white
+npm run match -- 2026-10-21T16-14-12-268Z lower move:e1:e2
+npm run match -- 2026-10-21T16-14-12-268Z lower endTurn
 ```
 
-Plusieurs d'un trait, avec des virgules : `lower consecrate:white,endTurn`.
+Le camp bas donne sa couleur au cristal du tour, son héros avance d'une case, puis il passe la main. Les trois coups sont acceptés.
+
+On peut jouer plusieurs actions en une commande, séparées par des virgules : `npm run match -- 2026-10-21T16-14-12-268Z lower consecrate:white,endTurn`.
+
+**Jouer une carte** s'écrit `playCard:snare:b2` : la carte, puis la case. Il faut assez de cristaux : le Piège en coûte deux blancs, donc pas avant le deuxième tour du camp bas.
 
 **Les dix actions et ce que chacune porte** sont dans [`reference.md`](reference.md#3-les-dix-actions).
 
@@ -135,7 +143,7 @@ Plusieurs d'un trait, avec des virgules : `lower consecrate:white,endTurn`.
 **Le moteur ne pose jamais de question.** Tout est dans la ligne — et pour savoir où l'on a le droit de cliquer, on le lui demande avant.
 
 ```bash
-npm run match -- lower where force-wall
+npm run match -- 2026-10-21T16-14-12-268Z lower where force-wall
 ```
 
 ```
@@ -148,7 +156,7 @@ force-wall — choice 2 of 2: a square — within 1 of choice 1, empty
 Le deuxième choix dépend du premier. On nomme le premier :
 
 ```bash
-npm run match -- lower where force-wall c4
+npm run match -- 2026-10-21T16-14-12-268Z lower where force-wall c4
 ```
 
 ```
@@ -168,7 +176,7 @@ Puis on joue, **les deux cases dans l'ordre** : `playCard:force-wall:c4:c5`.
 ## 5. Lire le plateau
 
 ```bash
-npm run match -- show board
+npm run match -- 2026-10-21T16-14-12-268Z show board
 ```
 
 C'est **le même affichage** que chaque coup imprime après lui.
@@ -176,7 +184,7 @@ C'est **le même affichage** que chaque coup imprime après lui.
 ### Le plateau tel qu'un camp le voit — `show board <camp>` *(3.14)*
 
 ```bash
-npm run match -- show board upper
+npm run match -- 2026-10-21T16-14-12-268Z show board upper
 ```
 
 **La table de jeu montre la vérité entière** : c'est une personne qui joue les deux camps, et lui cacher la moitié du plateau la rendrait inutilisable.
@@ -299,15 +307,14 @@ Trois choses en découlent :
 
 ### Reprendre une partie
 
-On met son fichier dans `matches/`, et on continue.
+On tape la commande suivante avec l'identifiant de la partie : elle reprend là où elle s'était arrêtée, même si d'autres parties ont été commencées depuis.
 
 ```bash
-cp -r quelque-part/2026-10-04T11-01-51-585Z matches/
-npm run match -- show board
-npm run match -- lower endTurn
+npm run match -- 2026-10-04T11-01-51-585Z show board
+npm run match -- 2026-10-04T11-01-51-585Z lower endTurn
 ```
 
-**Les coups tombent sur la partie commencée le plus récemment** — son nom est le moment où `start` a tourné, donc le nom le plus grand gagne. Pour en reprendre une plus ancienne, on sort les autres du dossier.
+Une partie copiée d'ailleurs se reprend de la même façon, une fois son dossier mis dans `matches/`.
 
 ## 8. Revoir la partie, et dévier
 
@@ -334,15 +341,16 @@ lower has nothing left to draw
 
 ### Dévier
 
-**Taper un coup avec `match` pendant un rejeu fait dériver la partie.** Le journal d'origine reste intact ; un **nouveau dossier** est écrit, avec les coups jusqu'au curseur plus le coup neuf, et son nom est imprimé :
+**Pour essayer une autre suite à partir d'un coup, on le dit à `match` avec `at`.** Le journal d'origine reste intact ; un **nouveau dossier** est écrit, avec les coups jusqu'à celui-là plus le coup neuf, et son identifiant est affiché :
 
 ```
+$ npm run match -- 2026-10-04T12-01-16-806Z at 3 upper consecrate:black
 2026-10-04T12-01-16-806Z derives at move 3 — the new match is 2026-10-04T12-02-44-019Z
 ```
 
-C'est à ça que sert le rejeu : revenir trois coups en arrière et essayer autre chose, **sans rien perdre**. Et la dérivation dit d'où elle vient, dans son journal : `derivedFrom: { "id": …, "atMove": 3 }`.
+On revoit la partie avec `replay` pour choisir le coup, puis on repart de là sans rien perdre. La nouvelle partie dit d'où elle vient, dans son journal : `derivedFrom: { "id": …, "atMove": 3 }`. Ce que `replay` montre ne change rien à l'endroit où `match` joue.
 
-Le détail de chaque verbe est dans [`commandes.md`](../commandes.md#npm-run-replay).
+Le détail de chaque verbe est dans [`Docs/commandes/replay.md`](../commandes/replay.md).
 
 ### Toute la partie d'un coup
 
@@ -358,7 +366,7 @@ Le `.log` porte **un bloc par coup** : ce que le moteur a répondu, puis le plat
 
 **Il ne déplace pas le curseur**, donc on peut le lancer au milieu d'un rejeu. Le relancer remplace les deux fichiers.
 
-**Le détail de chaque clé du `.json` est dans [`commandes.md`](../commandes.md#full-replayjson--pour-une-machine).**
+**Le détail de chaque clé du `.json` est dans [`Docs/commandes/replay.md`](../commandes/replay.md#full-replayjson--pour-un-programme).**
 
 ## Ce qu'elle ne sait pas faire
 
@@ -366,6 +374,6 @@ Le `.log` porte **un bloc par coup** : ce que le moteur a répondu, puis le plat
 - **rejouer deux parties à la fois.** Un curseur, un rejeu ;
 - **cacher quoi que ce soit.** Tout est visible des deux camps, pièges compris.
 
-> **L'autre commande, `npm run show-board`**, répond à **une question sur une position** sans rien garder — « quelles cases cet archer tient-il ? », « où ce héros peut-il fuir ? ». Seize affichages, dans [`commandes.md`](../commandes.md#npm-run-show-board).
+> **L'autre commande, `npm run show-board`**, répond à **une question sur une position** sans rien garder — « quelles cases cet archer tient-il ? », « où ce héros peut-il fuir ? ». Seize affichages, dans [`Docs/commandes/show-board.md`](../commandes/show-board.md).
 >
 > Une question sur une position : `show-board`. Une partie qu'on joue : `match`.

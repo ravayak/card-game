@@ -1,6 +1,6 @@
 # Commandes de build, de test et de développement
 
-> **La référence complète — chaque commande, chaque option, avec des exemples — est dans [`Docs/commandes.md`](../../Docs/commandes.md).** Ce fichier ne porte que les consignes : quand lancer quoi.
+> **La référence complète — chaque commande, chaque option, avec des exemples — est dans [`Docs/commandes/`](../../Docs/commandes/README.md).** Ce fichier ne porte que les consignes : quand lancer quoi.
 >
 > **Et tout ce que le moteur accepte et renvoie — actions, refus, événements, mots d'une position — est dans [`Docs/moteur/reference.md`](../../Docs/moteur/reference.md).**
 >
@@ -16,8 +16,8 @@
 | `npm run typecheck` | Vérifie les types de tout le dépôt |
 | `npm run typecheck:engine` | Vérifie l'isolation du moteur (ni DOM, ni Node) |
 | `npm run check-cards` | Lit les cartes de `packages/cards/` et **dit tout ce qui ne va pas** — une ligne par problème, code de sortie 1 s'il y en a un |
-| `npm run replay` | **Rejoue une partie enregistrée**, coup par coup et dans les deux sens — six verbes : `--from <partie>`, `next`, `back`, `end`, `show` *(`board`, `board <camp>` ou `deck <camp>`)*, `full <partie>` *(toute la partie dans deux fichiers)* |
-| `npm run match` | **La table de jeu** : garde une partie entre deux appels, pour la jouer coup par coup **des deux camps** — six verbes : `start`, `start-from <nom>`, `show` *(`board`, `board <camp>` ou `deck <camp>`)*, `<camp> deck`, `<camp> where <carte>`, `<camp> <action>` |
+| `npm run replay` | **Revoit une partie déjà jouée**, coup par coup, en avant et en arrière — sans jamais jouer. Verbes : `--from <partie>`, `next`, `back`, `end`, `show` *(`board`, `board <camp>` ou `deck <camp>`)*, `full <partie>` *(toute la partie dans deux fichiers)* |
+| `npm run match` | **Joue une partie** dans le terminal, un coup par commande, des deux camps. `start "<position>"` et `start-from <nom>` créent la partie et affichent son identifiant ; **toutes les autres commandes commencent par cet identifiant** *(3.8.4)* : `<partie> show …`, `<partie> <camp> deck …`, `<partie> <camp> where <carte>`, `<partie> <camp> <action>`, `<partie> at <coup> …` |
 | `npm run show-board` | Affiche le plateau dans le terminal — seize affichages : `numbers`, `names`, `set <cases>`, `neighbors <case>`, `between <a> <b>`, `ray <a> <b>`, `occupied`, `movement <lower|upper>`, `homeZone <lower|upper>`, `sight`, `coverage <case> <forme:portée[:orientation]>`, `control <case>`, `reach <case>`, `escapes <case>`, `play <camp> <action[,action,…]>`, `setup <camp bas> <camp haut>` |
 
 *(`npm run dev`, `npm run build`, `npm run lint` arrivent à l'Epic 4 ; les commandes Supabase à l'Epic 5.)*
@@ -98,4 +98,16 @@
   - **Quand le moteur et le récit divergent, le récit est réécrit sur le moteur** — et on dit **ce qui a changé et pourquoi**. Mais on vérifie d'abord qu'on n'efface pas une règle **actée** en passant : le §11 réécrit avait perdu la main de 4 et le mulligan.
 
   **Un test qui rejoue un récit du PRD porte son numéro de section dans son titre.** Sans ça, personne ne saura qu'il faut le rejouer le jour où le récit change.
-- **Toute nouvelle commande ajoutée au `package.json` est documentée dans [`Docs/commandes.md`](../../Docs/commandes.md) dans le même commit.** Sans ça la liste rouille en trois semaines.
+- ### ⚠️ Un agent ne laisse aucune partie dans `matches/`
+
+  > Posée le 2026-10-21 : l'utilisateur a trouvé 24 parties laissées par des agents, et `npm run match -- show board` lui a montré l'une d'elles au lieu de la sienne. Ses mots : *« C'est aux agents qui travaillent de nettoyer leur merde !!! »*
+
+  `matches/` appartient à l'utilisateur. Un agent qui joue avec `npm run match` ou `npm run replay` pour vérifier quelque chose le fait **dans un dossier temporaire**, jamais à la racine du dépôt :
+
+  ```bash
+  W=<dossier temporaire>; mkdir -p $W && cd $W && ln -sfn <dépôt>/simulation simulation
+  <dépôt>/node_modules/.bin/tsx --tsconfig <dépôt>/tsconfig.json <dépôt>/scripts/match.ts start "…"
+  ```
+
+  Les commandes lisent `simulation/` et écrivent `matches/` **dans le dossier où on les lance** : le lien suffit, et rien n'arrive dans le dépôt. Si une partie a quand même été créée dans `matches/`, l'agent la supprime avant de rendre la main.
+- **Toute nouvelle commande ajoutée au `package.json` reçoit son fichier dans [`Docs/commandes/`](../../Docs/commandes/README.md), et sa ligne dans le tableau de son `README.md`, dans le même commit.** Sans ça la liste rouille en trois semaines.

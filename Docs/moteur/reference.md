@@ -4,7 +4,7 @@
 >
 > ⚠️ **Ce document se met à jour dans le même commit que le moteur.** C'est une règle du dépôt : [`doc-du-moteur.md`](../../.claude/rules/doc-du-moteur.md).
 >
-> Pour **jouer** une partie dans le terminal : [`simulation.md`](simulation.md). Pour les **options** des commandes : [`commandes.md`](../commandes.md).
+> Pour **jouer** une partie dans le terminal : [`simulation.md`](simulation.md). Pour les **options** des commandes : [`Docs/commandes/`](../commandes/README.md).
 
 ## Ce qu'il y a dedans
 

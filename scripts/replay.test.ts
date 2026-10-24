@@ -18,7 +18,6 @@ import {
   type FullReplay,
   answer,
   atOf,
-  lineFallsOn,
   replayAnswer,
   whatLineDid,
 } from './saved-match';
@@ -78,12 +77,18 @@ const FIVE: readonly string[][] = [
   ['upper', 'endTurn'],
 ];
 
-/** A match with those lines played on it, built the way the command builds it. */
+/** What `match` is handed to read logs with, when the only log on the disk is this one. */
+const reading = (saved: SavedMatch) => (id: string) => {
+  if (id !== saved.id) throw new Error('no such file');
+  return JSON.stringify(saved);
+};
+
+/** A match with those lines played on it, built the way the command builds it — by its name. */
 const matchWith = (position: string, lines: readonly string[][], decks: readonly string[][] = []): SavedMatch => {
-  const base = { rules: RULES, kits: KITS, inPlay, readPosition: noPosition, seed: 2026, now: 'a-match' };
+  const base = { rules: RULES, kits: KITS, inPlay, readPosition: noPosition, seed: 2026, now: 'a-match', read: noPosition };
   let saved = answer(['start', position], base).match as SavedMatch;
-  for (const [side, list] of decks) saved = answer([side as string, 'deck', list as string], { ...base, open: saved }).match as SavedMatch;
-  for (const line of lines) saved = answer(line, { ...base, open: saved }).match as SavedMatch;
+  for (const [side, list] of decks) saved = answer([saved.id, side as string, 'deck', list as string], { ...base, read: reading(saved) }).match as SavedMatch;
+  for (const line of lines) saved = answer([saved.id, ...line], { ...base, read: reading(saved) }).match as SavedMatch;
   return saved;
 };
 
@@ -281,13 +286,13 @@ describe('show, in both commands', () => {
 
   it('answers the same two words in `match` as in `replay`', () => {
     const one = saved();
-    const base = { rules: RULES, kits: KITS, inPlay, readPosition: noPosition, seed: 2026, now: 'x', open: one };
+    const base = { rules: RULES, kits: KITS, inPlay, readPosition: noPosition, seed: 2026, now: 'x', read: reading(one) };
 
-    expect(answer(['show', 'board'], base).text).toBe(replayAnswer(['show', 'board'], on(one, { id: one.id, at: 5 })).text);
-    expect(answer(['show', 'deck', 'lower'], base).text).toBe(
+    expect(answer([one.id, 'show', 'board'], base).text).toBe(replayAnswer(['show', 'board'], on(one, { id: one.id, at: 5 })).text);
+    expect(answer([one.id, 'show', 'deck', 'lower'], base).text).toBe(
       replayAnswer(['show', 'deck', 'lower'], on(one, { id: one.id, at: 5 })).text,
     );
-    expect(() => answer(['show'], base)).toThrow(/show knows board and deck/);
+    expect(() => answer([one.id, 'show'], base)).toThrow(/show knows board and deck/);
   });
 });
 
@@ -306,29 +311,22 @@ describe('the move a cursor file names', () => {
   });
 });
 
-describe('deriving: a move typed in the middle of a replay', () => {
+describe('deriving: a move played after an earlier move, with `at`', () => {
   /**
-   * **The sequence that split a match in silence** — blocker B1, review 3.8.2.
-   *
-   * Look at a match, go to its end, then go on playing it. The first move was
-   * added to the log but **the cursor stayed behind**, so the log grew one line
-   * longer than the bookmark and the SECOND move derived — in the most ordinary
-   * sequence there is. No test went through here: they all played one move.
+   * **Going on playing a match by its name never derives** (3.8.4). Before,
+   * the match a move fell on was the one a replay showed, and a bookmark left
+   * behind made the second move split the match in silence (blocker B1, review
+   * 3.8.2). Now the line names its match, and nothing else is read.
    */
   it('goes on playing, two moves in a row, without ever deriving', () => {
     const base = { rules: RULES, kits: KITS, inPlay, readPosition: noPosition, seed: 2026, now: 'never-used' };
     let saved = matchWith(MATE, FIVE.slice(0, 2));
-    // A replay is open on it, at the end of its two lines.
-    let cursor: Cursor | undefined = { id: saved.id, at: 2 };
 
     for (const [side, verb] of [['upper', 'consecrate:white'], ['upper', 'face:h1:w']] as const) {
-      const done = answer([side, verb], { ...base, open: saved, ...(cursor === undefined ? {} : { cursor }) });
+      const done = answer([saved.id, side, verb], { ...base, read: reading(saved) });
 
       expect(done.text, `${side} ${verb}`).not.toContain('derives at move');
       saved = done.match as SavedMatch;
-      // The bookmark follows the move, which is what stops the next one deriving.
-      expect(done.cursor, `${side} ${verb}`).toEqual({ id: saved.id, at: saved.played.length });
-      cursor = done.cursor;
     }
 
     // One match, four lines, no branch.
@@ -342,11 +340,15 @@ describe('deriving: a move typed in the middle of a replay', () => {
     ]);
   });
 
-  it('leaves the log alone and writes a new one, up to the cursor plus the move', () => {
+  it('leaves the log alone and writes a new one, up to that move plus the move', () => {
     const origin = matchWith(MATE, FIVE);
     const before = JSON.stringify(origin);
 
-    const done = answer(['upper', 'consecrate:black'], {
+    // **A move the match TAKES** (review 3.8.4, m8). It used to be
+    // `upper consecrate:black`, which is refused — the colour is already
+    // consecrated at move 3 — and the test still passed, because it only read
+    // the shape of the log and never that the move had landed.
+    const done = answer([origin.id, 'at', '3', 'upper', 'endTurn'], {
       rules: RULES,
       kits: KITS,
       inPlay,
@@ -358,8 +360,7 @@ describe('deriving: a move typed in the middle of a replay', () => {
       // could tell which it took.
       seed: 7,
       now: 'the-branch',
-      open: origin,
-      cursor: { id: origin.id, at: 3 },
+      read: reading(origin),
     });
 
     // The origin is untouched, to the character.
@@ -373,98 +374,117 @@ describe('deriving: a move typed in the middle of a replay', () => {
       'lower consecrate:white',
       'lower endTurn',
       'upper consecrate:white',
-      'upper consecrate:black',
+      'upper endTurn',
     ]);
-    // Its cursor is at the end: a move was just played on it.
-    expect(done.cursor).toEqual({ id: 'the-branch', at: 4 });
     expect(branch.derivedFrom).toEqual({ id: origin.id, atMove: 3 });
     expect(done.text).toContain(`${origin.id} derives at move 3 — the new match is the-branch`);
     // And it holds its own cards, so it replays on its own.
     expect(branch.cards.map((card) => card.id)).toEqual(origin.cards.map((card) => card.id));
-    // **And its mother's seed** (3.10): the two branches have to draw the same
-    // squares up to the move they part on, or comparing two ways of playing the
-    // same position would compare two different pieces of luck.
+    // **And its mother's seed** (3.10).
     expect(origin.seed).toBe(2026);
     expect(branch.seed).toBe(2026);
   });
 
-  it('writes WHERE it diverged, and the number follows the cursor', () => {
+  it('writes WHERE it diverged, and the number follows `at`', () => {
     // `atMove: 3` alone could be satisfied by a constant. Derived from three
     // different moves of the same match, the number has to follow each one.
     const origin = matchWith(MATE, FIVE);
 
-    for (const upTo of [1, 3, 4]) {
-      const done = answer(['upper', 'consecrate:black'], {
+    // One move per place, and each is one the match TAKES there (review 3.8.4,
+    // m8): a refused move derives nothing at all now, and before this it
+    // derived four matches holding nothing but a refusal.
+    const EACH = [
+      [0, 'lower', 'consecrate:white'],
+      [1, 'lower', 'endTurn'],
+      [3, 'upper', 'endTurn'],
+      [4, 'upper', 'endTurn'],
+    ] as const;
+
+    for (const [upTo, side, action] of EACH) {
+      const done = answer([origin.id, 'at', String(upTo), side, action], {
         rules: RULES,
         kits: KITS,
         inPlay,
         readPosition: noPosition,
         seed: 2026,
         now: `branch-at-${upTo}`,
-        open: origin,
-        cursor: { id: origin.id, at: upTo },
+        read: reading(origin),
       });
       const branch = done.match as SavedMatch;
 
       expect(branch.derivedFrom, `derived at ${upTo}`).toEqual({ id: origin.id, atMove: upTo });
-      // And the log it wrote holds exactly that many of the origin's lines,
-      // plus the one just typed.
       expect(branch.played, `derived at ${upTo}`).toHaveLength(upTo + 1);
       expect(branch.played.slice(0, upTo)).toEqual(origin.played.slice(0, upTo));
       expect(done.text).toContain(`${origin.id} derives at move ${upTo}`);
     }
   });
 
-  it('plays at the end of the log when no replay is in progress', () => {
+  it('plays at the end of the log without `at`', () => {
     const origin = matchWith(MATE, FIVE.slice(0, 2));
-    const done = answer(['upper', 'consecrate:white'], {
+    const done = answer([origin.id, 'upper', 'consecrate:white'], {
       rules: RULES,
       kits: KITS,
       inPlay,
       readPosition: noPosition,
       seed: 2026,
       now: 'not-a-branch',
-      open: origin,
+      read: reading(origin),
     });
 
-    // The same match, one line longer — no derivation, no cursor.
+    // The same match, one line longer — no derivation.
     expect(done.match?.id).toBe(origin.id);
     expect(done.match?.played).toHaveLength(3);
-    expect(done.cursor).toBeUndefined();
+    expect(done.text).not.toContain('derives at move');
   });
 
-  it('plays at the end when the cursor is already there', () => {
+  it('plays at the end when `at` names the last move', () => {
     const origin = matchWith(MATE, FIVE.slice(0, 2));
-    const done = answer(['upper', 'consecrate:white'], {
+    const done = answer([origin.id, 'at', '2', 'upper', 'consecrate:white'], {
       rules: RULES,
       kits: KITS,
       inPlay,
       readPosition: noPosition,
       seed: 2026,
       now: 'not-a-branch',
-      open: origin,
-      cursor: { id: origin.id, at: 2 },
+      read: reading(origin),
     });
 
     expect(done.match?.id).toBe(origin.id);
     expect(done.match?.played).toHaveLength(3);
   });
 
-  it('never hands a match a cursor that belongs to another one', () => {
-    // This used to be a guard inside `at()`, reachable by no command and only
-    // by a test. The pairing is now made where the two are found, so there is
-    // nothing left to guard (minor 14, review 3.8.2).
+  it('shows and asks `where` at that move, and plays nothing', () => {
     const origin = matchWith(MATE, FIVE);
-    const read = (id: string) => {
-      if (id !== origin.id) throw new Error('no such file');
-      return JSON.stringify(origin);
-    };
+    const base = { rules: RULES, kits: KITS, inPlay, readPosition: noPosition, seed: 2026, now: 'x', read: reading(origin) };
 
-    const paired = lineFallsOn([origin.id], { id: origin.id, at: 2 }, read);
-    expect(paired.cursor?.id).toBe(paired.open?.id);
+    const early = answer([origin.id, 'at', '3', 'show', 'board'], base);
+    expect(early.match).toBeUndefined();
+    expect(early.text).toBe(replayAnswer(['show', 'board'], on(origin, { id: origin.id, at: 3 })).text);
+    expect(early.text).not.toBe(answer([origin.id, 'show', 'board'], base).text);
+  });
 
-    // And without a cursor, no cursor comes back — the line falls at the end.
-    expect(lineFallsOn([origin.id], undefined, read).cursor).toBeUndefined();
+  it('answers `where` at that move: a square a piece has since left is taken there', () => {
+    // The pikeman stands on c2 after move 1 and has left it after move 2, so
+    // the snare may be laid on c2 at the end and not at move 1.
+    const position =
+      'e1:thief@lower/move-1/hero:thief c2:pikeman@lower/cross:1/move-2 e8:mage@upper/move-1/hero:mage';
+    const origin = matchWith(position, [['lower', 'consecrate:white'], ['lower', 'move:c2:c3']], [['lower', 'snare']]);
+    const base = { rules: RULES, kits: KITS, inPlay, readPosition: noPosition, seed: 2026, now: 'x', read: reading(origin) };
+
+    expect(answer([origin.id, 'lower', 'where', 'snare'], base).text).toMatch(/ c2 /);
+    expect(answer([origin.id, 'at', '1', 'lower', 'where', 'snare'], base).text).not.toMatch(/ c2 /);
+  });
+
+  it('refuses a move it does not hold, and a deck given after the first move', () => {
+    const origin = matchWith(MATE, FIVE);
+    const base = { rules: RULES, kits: KITS, inPlay, readPosition: noPosition, seed: 2026, now: 'x', read: reading(origin) };
+
+    expect(() => answer([origin.id, 'at', '6', 'show', 'board'], base)).toThrow('at needs a move from 0 to 5, as in at 1');
+    expect(() => answer([origin.id, 'at', 'three', 'show', 'board'], base)).toThrow(/at needs a move from 0 to 5/);
+    expect(() => answer([origin.id, 'at'], base)).toThrow(/at needs a move from 0 to 5/);
+    expect(() => answer([origin.id, 'at', '2', 'lower', 'deck', 'snare'], base)).toThrow(
+      'deck takes no at: a deck is given before the first move',
+    );
   });
 });
 
@@ -665,6 +685,7 @@ describe('full, the file a machine reads', () => {
         readPosition: noPosition,
         seed: 2026,
         now: `move-${move.at}`,
+        read: noPosition,
       }).match as SavedMatch;
       expect(again.position, `move ${move.at}`).toBe(move.position);
     }
@@ -742,9 +763,9 @@ describe('the whole case, the way the story writes it', () => {
       const started = run(home, 'match', 'start', MATE);
       expect(started.status).toBe(0);
       const id = (/saved (\S+)/.exec(started.stdout) as RegExpExecArray)[1] as string;
-      expect(run(home, 'match', 'lower', 'deck', 'snare,bolt').status).toBe(0);
-      for (const line of FIVE) expect(run(home, 'match', ...line).status, line.join(' ')).toBe(0);
-      expect(run(home, 'match', 'show', 'board').stdout).toContain('the match is over');
+      expect(run(home, 'match', id, 'lower', 'deck', 'snare,bolt').status).toBe(0);
+      for (const line of FIVE) expect(run(home, 'match', id, ...line).status, line.join(' ')).toBe(0);
+      expect(run(home, 'match', id, 'show', 'board').stdout).toContain('the match is over');
 
       // 2. we replay it.
       expect(run(home, 'replay', '--from', id).stdout).toContain('5 moves');
@@ -755,10 +776,11 @@ describe('the whole case, the way the story writes it', () => {
       expect(run(home, 'replay', 'show', 'deck', 'lower').stdout).toContain('hand    snare, bolt');
       expect(run(home, 'replay', 'end').stdout).toContain('at the end — 5 moves played');
 
-      // 3. back to move three, and we play something else.
-      expect(run(home, 'replay', '--from', id).status).toBe(0);
-      for (let step = 0; step < 3; step++) expect(run(home, 'replay', 'next').status).toBe(0);
-      const derived = run(home, 'match', 'upper', 'consecrate:black');
+      // 3. back to move three, and we play something else — `at 3` says so.
+      // The move has to be one the match TAKES (review 3.8.4, m8): it used to
+      // be `consecrate:black`, which is refused at move 3, and a refused move
+      // derives nothing at all now.
+      const derived = run(home, 'match', id, 'at', '3', 'upper', 'endTurn');
       expect(derived.status).toBe(0);
       expect(derived.stdout).toContain(`${id} derives at move 3`);
 
@@ -779,7 +801,7 @@ describe('the whole case, the way the story writes it', () => {
         'consecrate:white',
         'endTurn',
         'consecrate:white',
-        'consecrate:black',
+        'endTurn',
       ]);
       expect(branch.cards.map((c) => c.id)).toEqual(origin.cards.map((c) => c.id));
       // The branch says where it broke off — the lineage is data, not a path.
@@ -788,10 +810,10 @@ describe('the whole case, the way the story writes it', () => {
 
       // Each match lives in a folder of its own, named after it.
       expect(readdirSync(join(home, 'matches')).sort()).toEqual([id, branchId].sort());
-      // **One replay at a time**: the branch now carries the cursor, and the
-      // origin's has been taken away.
-      expect(readFileSync(join(home, 'matches', branchId, 'replay.json'), 'utf8')).toContain('"at":4');
-      expect(existsSync(join(home, 'matches', id, 'replay.json'))).toBe(false);
+      // **`match` writes no bookmark** (3.8.4): the branch has none, and the
+      // one `replay` left on the origin is still where `replay` put it.
+      expect(existsSync(join(home, 'matches', branchId, 'replay.json'))).toBe(false);
+      expect(existsSync(join(home, 'matches', id, 'replay.json'))).toBe(true);
 
       // The two replay apart: the origin ends on the mate, the branch does not.
       expect(run(home, 'replay', '--from', id).status).toBe(0);
@@ -799,11 +821,11 @@ describe('the whole case, the way the story writes it', () => {
       expect(run(home, 'replay', '--from', branchId).status).toBe(0);
       expect(run(home, 'replay', 'end').stdout).not.toContain('the match is over');
 
-      // 4. **and we go on playing the branch, two moves in a row.** This is
-      // the sequence that used to split it in silence: the cursor stayed at 4
-      // while the log grew to 5, so the second move derived (blocker B1).
-      expect(run(home, 'match', 'upper', 'endTurn').stdout).not.toContain('derives at move');
-      const second = run(home, 'match', 'lower', 'consecrate:white');
+      // 4. **and we go on playing the branch, by its name, two moves in a
+      // row.** This is the sequence that used to split it in silence (blocker
+      // B1, review 3.8.2) — while a replay is open on another match.
+      expect(run(home, 'match', branchId, 'upper', 'endTurn').stdout).not.toContain('derives at move');
+      const second = run(home, 'match', branchId, 'lower', 'consecrate:white');
       expect(second.status).toBe(0);
       expect(second.stdout, 'the second move after a replay must not derive').not.toContain('derives at move');
 
@@ -813,7 +835,7 @@ describe('the whole case, the way the story writes it', () => {
         'consecrate:white',
         'endTurn',
         'consecrate:white',
-        'consecrate:black',
+        'endTurn',
         'endTurn',
         'consecrate:white',
       ]);
@@ -849,7 +871,7 @@ describe('the whole case, the way the story writes it', () => {
     try {
       expect(run(home, 'match', 'start', MATE).status).toBe(0);
       const id = readdirSync(join(home, 'matches'))[0] as string;
-      for (const line of FIVE) expect(run(home, 'match', ...line).status).toBe(0);
+      for (const line of FIVE) expect(run(home, 'match', id, ...line).status).toBe(0);
 
       const log = join(home, 'matches', id, 'match.json');
       const before = readFileSync(log);
@@ -878,7 +900,8 @@ describe('the whole case, the way the story writes it', () => {
       // `start` is what the person is told to do, so it has to work.
       const begun = run(home, 'match', 'start', MATE);
       expect(begun.status, begun.stderr).toBe(0);
-      const shown = run(home, 'match', 'show', 'board');
+      const id = (/saved (\S+)/.exec(begun.stdout) as RegExpExecArray)[1] as string;
+      const shown = run(home, 'match', id, 'show', 'board');
       expect(shown.status, shown.stderr).toBe(0);
       expect(shown.stdout).toContain('turn 1 — lower to play');
       // And the replay command is no more troubled by it than the other one.
@@ -899,8 +922,8 @@ describe('the whole case, the way the story writes it', () => {
     try {
       expect(run(home, 'match', 'start', MATE).status).toBe(0);
       const id = readdirSync(join(home, 'matches'))[0] as string;
-      expect(run(home, 'match', 'lower', 'deck', 'snare,bolt').status).toBe(0);
-      for (const line of FIVE) expect(run(home, 'match', ...line).status).toBe(0);
+      expect(run(home, 'match', id, 'lower', 'deck', 'snare,bolt').status).toBe(0);
+      for (const line of FIVE) expect(run(home, 'match', id, ...line).status).toBe(0);
 
       // A replay is open at move 2 — `full` must not disturb it.
       expect(run(home, 'replay', '--from', id).status).toBe(0);
@@ -1003,7 +1026,7 @@ describe('the whole case, the way the story writes it', () => {
       const only = readdirSync(join(home, 'matches'))[0] as string;
       writeFileSync(join(home, 'matches', only, 'match.json'), '{}\n');
 
-      const said = run(home, 'match', 'show', 'board');
+      const said = run(home, 'match', only, 'show', 'board');
       expect(said.status).toBe(1);
       expect(said.stderr).toContain(`matches/${only}/match.json is not a match: it has no position`);
       expect(said.stderr).not.toContain('Cannot read properties');
@@ -1012,17 +1035,32 @@ describe('the whole case, the way the story writes it', () => {
     }
   });
 
-  it('ignores a cursor file that is not one', SLOW, () => {
+  /**
+   * **A replay in progress never decides where `match` plays** (3.8.4). The
+   * second half is the defect found on 2026-10-21: after taking an old match
+   * up through `replay`, `start` made a new one, and the next move went into
+   * the OLD one — the replay was still open.
+   */
+  it('plays on the match it is told, whatever a replay is showing', SLOW, () => {
     const home = sandbox();
+    const idOf = (said: { stdout: string }) => (/saved (\S+)/.exec(said.stdout) as RegExpExecArray)[1] as string;
+    const linesOf = (id: string) =>
+      (JSON.parse(readFileSync(join(home, 'matches', id, 'match.json'), 'utf8')) as SavedMatch).played.length;
     try {
-      expect(run(home, 'match', 'start', MATE).status).toBe(0);
-      const only = readdirSync(join(home, 'matches'))[0] as string;
-      writeFileSync(join(home, 'matches', only, CURSOR), 'not a cursor\n');
+      const old = idOf(run(home, 'match', 'start', MATE));
+      expect(run(home, 'replay', '--from', old).status).toBe(0);
+      expect(run(home, 'replay', 'end').status).toBe(0);
+      // Taking the old match up again: the move goes into it.
+      expect(run(home, 'match', old, 'lower', 'consecrate:white').status).toBe(0);
+      expect(linesOf(old)).toBe(1);
 
-      // The line falls on the newest match, as if there were no replay at all.
-      const shown = run(home, 'match', 'show', 'board');
-      expect(shown.status).toBe(0);
-      expect(shown.stdout).toContain('turn 1 — lower to play');
+      // A new match, while the replay of the old one is still open.
+      const fresh = idOf(run(home, 'match', 'start', MATE));
+      const moved = run(home, 'match', fresh, 'lower', 'consecrate:white');
+      expect(moved.status, moved.stderr).toBe(0);
+      expect(moved.stdout).not.toContain('refused');
+      expect(linesOf(fresh)).toBe(1);
+      expect(linesOf(old)).toBe(1);
     } finally {
       rmSync(home, { recursive: true, force: true });
     }

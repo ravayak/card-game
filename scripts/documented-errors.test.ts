@@ -10,11 +10,12 @@ import priest from '@card/cards/priest.json';
 import druid from '@card/cards/druid.json';
 import { type Card, type Rules } from '@card/engine';
 import { DEFAULT_VIEW, draw, reportOf } from './board-views';
-import { answer, replayAnswer } from './saved-match';
+import { type SavedMatch, answer, replayAnswer } from './saved-match';
 
 /**
- * `Docs/commandes.md` lists every error message under the heading "Tous les
- * messages d'erreur", as a table of `| command | message |` rows. Nothing kept
+ * Each command has its own file in `Docs/commandes/`, and the four that refuse
+ * something list every error message under the heading "Tous les messages
+ * d'erreur", as tables of `| command | message |` rows. Nothing kept
  * those rows honest: a message added by story 1.7 had never been written down,
  * and the second review of story 1.8 caught this very checker skipping rows in
  * silence.
@@ -72,16 +73,24 @@ const inPlay = {
   ],
 };
 
-const DOC = 'Docs/commandes.md';
-const HEADING = "### Tous les messages d'erreur";
+/** The files that carry an error section — one per command that refuses something. */
+const DOCS = [
+  'Docs/commandes/show-board.md',
+  'Docs/commandes/match.md',
+  'Docs/commandes/replay.md',
+  'Docs/commandes/check-cards.md',
+];
+const DOC = 'Docs/commandes/';
+const HEADING = "## Tous les messages d'erreur";
 
-/** That section alone, from its heading to the next one. */
-const errorSection = (): string => {
-  const text = readFileSync(DOC, 'utf8');
-  const start = text.indexOf(HEADING);
-  if (start < 0) throw new Error(`${DOC} has no section titled "${HEADING}"`);
-  return text.slice(start).split('\n### ')[0] ?? '';
-};
+/** Those sections alone, each from its heading to the next one, joined. */
+const errorSection = (): string =>
+  DOCS.map((file) => {
+    const text = readFileSync(file, 'utf8');
+    const start = text.indexOf(HEADING);
+    if (start < 0) throw new Error(`${file} has no section titled "${HEADING}"`);
+    return text.slice(start).split('\n## ')[0] ?? '';
+  }).join('\n');
 
 /** The rows of that section: the command typed, and the message expected. */
 const documentedErrors = (): Array<[string, string]> => {
@@ -140,7 +149,7 @@ const REFUSING = [
  * Raise them when a file or a refusal is added — and say so, as this line asks.
  */
 const FILES_WATCHED = 4; // 4 since 3.8.2: card-report.ts joined the three
-const SENTENCES_WATCHED = 57; // 57 since 3.10: a position may carry its own seed
+const SENTENCES_WATCHED = 60; // 60 since 3.8.4: a line names its match — one sentence gone, four new
 
 /**
  * The fixed halves of every `new Error(...)` in those files: a template string
@@ -165,7 +174,7 @@ const messageFragmentsOfTheViews = (): string[] => {
 };
 
 /** How many rows the document carries. Written down so one cannot vanish. */
-const ROWS_WRITTEN_DOWN = 79; // 79 since 3.8.3: two rows for `full`
+const ROWS_WRITTEN_DOWN = 84; // 84 since 3.8.4: five rows for naming the match and for `at`
 
 describe(`every error message written in ${DOC}`, () => {
   const rows = documentedErrors();
@@ -229,22 +238,33 @@ function whatMatchSays(command: string): string[] {
     kits: [...generic, ...hunter, ...mage, ...priest, ...druid] as readonly Card[],
     inPlay,
     readPosition: noPosition,
+    read: noPosition,
     seed: 2026,
-    now: 'a-match',
+    // The name the rows of the document use: the match they speak of is this one.
+    now: DOCUMENTED_MATCH,
   };
   const bare = 'd1:king@lower/move-1/hero d8:queen@upper/move-1/hero';
-  const begun = answer(['start', bare], base).match;
-  const moved = answer(['lower', 'consecrate:white'], { ...base, open: begun }).match;
+  const begun = answer(['start', bare], base).match as SavedMatch;
+  const moved = answer([DOCUMENTED_MATCH, 'lower', 'consecrate:white'], { ...base, read: reading(begun) }).match as SavedMatch;
 
   return [undefined, begun, moved].map((open) => {
     try {
-      answer(words, { ...base, ...(open === undefined ? {} : { open }) });
+      answer(words, { ...base, read: open === undefined ? noPosition : reading(open) });
     } catch (error) {
       return reportOf(error);
     }
     return 'nothing was refused';
   });
 }
+
+/** The match the rows of `Docs/commandes/match.md` name — the one `whatMatchSays` makes. */
+const DOCUMENTED_MATCH = '2026-10-21T15-49-58-118Z';
+
+/** A reader that knows that one log and no other, the way the disk would. */
+const reading = (saved: SavedMatch) => (id: string) => {
+  if (id !== saved.id) throw new Error('no such file');
+  return JSON.stringify(saved);
+};
 
 /** The words of a `npm run match` or `npm run replay` line, as the shell splits them. */
 function wordsOf(command: string, which: string): string[] {
@@ -259,9 +279,10 @@ function wordsOf(command: string, which: string): string[] {
  */
 function whatReplaySays(command: string): string[] {
   const words = wordsOf(command, 'replay');
-  const base = { rules: defaultRules as Rules, kits: [...generic, ...hunter, ...mage, ...priest, ...druid] as readonly Card[], inPlay, readPosition: noPosition, seed: 2026, now: 'a-match' };
+  const base = { rules: defaultRules as Rules, kits: [...generic, ...hunter, ...mage, ...priest, ...druid] as readonly Card[], inPlay, readPosition: noPosition, read: noPosition, seed: 2026, now: 'a-match' };
   const bare = 'd1:king@lower/move-1/hero d8:queen@upper/move-1/hero';
-  const saved = answer(['lower', 'consecrate:white'], { ...base, open: answer(['start', bare], base).match }).match as never;
+  const begun = answer(['start', bare], base).match as SavedMatch;
+  const saved = answer([begun.id, 'lower', 'consecrate:white'], { ...base, read: reading(begun) }).match as never;
   const read = (id: string) => {
     if (id !== (saved as { id: string }).id) throw new Error('no such file');
     return JSON.stringify(saved);
