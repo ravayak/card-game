@@ -1,8 +1,14 @@
+import { resolve } from 'node:path';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+  // **`@/` is the application's own root**, the alias its `tsconfig.json`
+  // declares. This file lives at the repository root, so it has to be said
+  // again here — ENRProCalc says it in its own config, which sits inside the
+  // app and can write `.`.
+  resolve: { alias: { '@': resolve(import.meta.dirname, 'apps/web') } },
   test: {
-    include: ['packages/*/**/*.test.ts', 'scripts/**/*.test.ts'],
+    include: ['packages/*/**/*.test.ts', 'scripts/**/*.test.ts', 'apps/web/**/__tests__/**/*.test.{ts,tsx}'],
     coverage: {
       provider: 'v8',
       // `text` prints the total; its per-file table comes out empty when
@@ -19,7 +25,13 @@ export default defineConfig({
       // a production file posted there slip out of the measurement — found by
       // the review of story 2.8, with a dead file that kept the run at 100%.
       // This list and the one above must stay the same shape.
-      include: ['packages/**/*.ts', 'scripts/**/*.ts'],
+      // **And what we wrote in the application** (story 4.1). `apps/web/lib/**`
+      // and not `apps/web/**`: the rest of the folder is either the Supabase
+      // template's own code — which we did not write and do not make work — or
+      // a component, which a test cannot run today and which Babylon will make
+      // impossible to run tomorrow (story 4.3). It is the same line as for
+      // `scripts/`: the entry point is out, what it computes is in.
+      include: ['packages/**/*.ts', 'scripts/**/*.ts', 'apps/web/lib/**/*.ts'],
       exclude: [
         // Test files, of course.
         '**/*.test.ts',
@@ -38,6 +50,12 @@ export default defineConfig({
         'scripts/check-cards.ts',
         'scripts/match.ts',
         'scripts/replay.ts',
+        // The Supabase template's own files, shipped by `create-next-app` and
+        // untouched by us. We do not measure code we did not write and do not
+        // exercise — and the day we do touch one of them, it comes off this
+        // list in the same commit.
+        'apps/web/lib/utils.ts',
+        'apps/web/lib/supabase/**',
       ],
       thresholds: {
         lines: 100,

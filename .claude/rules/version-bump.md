@@ -2,7 +2,22 @@
 
 La version du projet est stockée dans le champ **`"version"`** du `package.json` **à la racine du dépôt**, au format **SemVer** `A.B.C`.
 
-*(À l'Epic 4, l'application Next.js lira cette valeur au build pour l'afficher — l'injection dans le bundle sera décrite ici à ce moment-là.)*
+### Comment la version arrive à l'écran — **fait le 2026-10-25, story 4.1**
+
+`apps/web/next.config.ts` **lit le `package.json` de la racine** au moment du build et pose sa valeur dans `NEXT_PUBLIC_GAME_VERSION` :
+
+```ts
+const version = (JSON.parse(readFileSync(join(import.meta.dirname, '../../package.json'), 'utf8')) as { version: string })
+  .version;
+
+const nextConfig: NextConfig = { /* … */ env: { NEXT_PUBLIC_GAME_VERSION: version } };
+```
+
+La page la lit, et **personne ne la retape nulle part** : bumper le champ du `package.json` suffit, et le site l'affiche au déploiement suivant.
+
+⚠️ **Pourquoi lire le fichier et non `process.env.npm_package_version`.** Cette variable n'existe que si c'est npm qui a lancé la commande — elle est vide sur un build déclenché autrement — et elle porterait la version d'`apps/web`, qui n'est pas celle dont on parle au joueur.
+
+**Un test l'épingle** *(`apps/web/lib/__tests__/game.test.ts`)* : il lit le `package.json` de la racine, et vérifie que `next.config.ts` **pointe sur ce fichier** et **ne contient pas le numéro** en clair. Le jour où quelqu'un recopie la version à la main, il rougit.
 
 `package.json` est commité, donc le bump traverse git → Vercel → prod automatiquement à chaque déploiement.
 

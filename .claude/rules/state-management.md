@@ -2,6 +2,21 @@
 
 **Legend State** (`@legendapp/state` v3) est le gestionnaire d'état — voir [ADR-16](../../Docs/architecture.md).
 
+> ### ⚠️ La version est épinglée **exactement** : `3.0.0-beta.43`
+>
+> Pas de `^`. La v3 n'est **pas sortie** — elle en est à la `3.0.0-beta.48` au 2026-10-25 — et **il n'existe aucun journal des changements pour la ligne bêta** : le `CHANGELOG.md` du dépôt s'arrête à `3.0.0-alpha.1`, soit quarante-huit versions sans une ligne de notes.
+>
+> Un `^` sur une préversion laisse passer les suivantes : `^3.0.0-beta.43` autorise `>=3.0.0-beta.43 <4.0.0`. Ce serait une mise à jour à l'aveugle.
+>
+> **C'est la même version qu'ENRProCalc**, pour que les deux dépôts cassent ensemble et jamais séparément.
+>
+> Le détail est dans [`planning-artifacts/etude-legend-state-v3-beta.md`](../../planning-artifacts/etude-legend-state-v3-beta.md).
+
+> ### Deux choses à ne jamais écrire dans un composant
+>
+> - **`observer`** — ce n'est plus la façon normale d'écrire un composant depuis la `beta.20`, seulement une optimisation facultative.
+> - **`.get()`** — déprécié dans un composant, parce que **le compilateur React peut mémoriser l'appel et tuer la réactivité en silence**. On écrit `use$`.
+
 ## La frontière
 
 ```

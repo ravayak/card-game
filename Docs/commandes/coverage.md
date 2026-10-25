@@ -50,7 +50,7 @@ Un tableau vide a un défaut : un fichier qui ne serait plus mesuré du tout n'y
 node -e "const s=require('./coverage/coverage-summary.json'); console.log(Object.keys(s).filter(k => k !== 'total').join('\n'))"
 ```
 
-Le 2026-10-21, il en sort **quarante et un** : trente-sept dans `packages/engine` (les cinq `index.ts` compris) et quatre dans `scripts/` — `actions.ts`, `board-views.ts`, `card-report.ts` et `saved-match.ts`. Si le nombre baisse sans qu'on ait supprimé de fichier, un fichier est sorti de la mesure.
+Le 2026-10-25, il en sort **quarante-deux** : trente-sept dans `packages/engine` (les cinq `index.ts` compris), quatre dans `scripts/` — `actions.ts`, `board-views.ts`, `card-report.ts`, `saved-match.ts` — et **un dans l'application**, `apps/web/lib/game.ts`. Si le nombre baisse sans qu'on ait supprimé de fichier, un fichier est sorti de la mesure.
 
 ## Ce qui est mesuré
 
@@ -59,11 +59,21 @@ Tout est réglé dans `vitest.config.ts`.
 | Réglage | Valeur |
 |---|---|
 | Seuil | **100 %** des instructions, des branches, des fonctions et des lignes |
-| Fichiers mesurés | `packages/**/*.ts` et `scripts/**/*.ts`. Pas `apps/` |
-| Fichiers exclus | les fichiers `*.test.ts`, et les **quatre points d'entrée des commandes** : `scripts/show-board.ts`, `scripts/check-cards.ts`, `scripts/match.ts` et `scripts/replay.ts` |
+| Fichiers mesurés | `packages/**/*.ts`, `scripts/**/*.ts` **et `apps/web/lib/**/*.ts`** |
+| Fichiers exclus | les fichiers `*.test.ts` · les **quatre points d'entrée des commandes** — `scripts/show-board.ts`, `scripts/check-cards.ts`, `scripts/match.ts`, `scripts/replay.ts` · et les **deux fichiers du modèle Supabase** que nous n'avons pas écrits, `apps/web/lib/utils.ts` et `apps/web/lib/supabase/**` |
 | Rapport détaillé | `coverage/index.html`, à ouvrir dans un navigateur : chaque ligne y est colorée. Ce dossier est ignoré par git |
 
-**Pourquoi 100 %.** Le moteur n'a ni interface ni réseau : chaque ligne peut être exécutée par un test. Avec ce seuil, la question « est-ce assez testé ? » ne se pose plus. L'application de l'Epic 4, elle, ne sera pas mesurée.
+**Pourquoi 100 %.** Le moteur n'a ni interface ni réseau : chaque ligne peut être exécutée par un test. Avec ce seuil, la question « est-ce assez testé ? » ne se pose plus.
+
+### L'application est mesurée elle aussi — **tranché par l'utilisateur le 2026-10-25**
+
+*(Ce document disait le contraire jusqu'à cette date : « L'application de l'Epic 4, elle, ne sera pas mesurée. » C'est faux depuis la story 4.1.)*
+
+**Ce qui est mesuré : `apps/web/lib/**`** — ce que l'application *calcule*. **Ce qui ne l'est pas : les composants et les pages**, parce qu'un test ne peut pas les exécuter dans une mesure de couverture, et que la scène Babylon de la story 4.3 le rendra impossible pour de bon.
+
+**C'est exactement la règle déjà écrite pour `scripts/`** : le point d'entrée est hors mesure, ce qu'il calcule ne l'est pas.
+
+⚠️ **Hors mesure ne veut pas dire sans test.** `apps/web/components/game-board.tsx` a ses propres tests — avec testing-library, dans `components/__tests__/` —, ils tournent avec les autres, ils ne comptent simplement pas dans le pourcentage.
 
 **Les fonctions non exportées comptent aussi.** Une fonction interne qu'aucun test n'exécute fait échouer la commande comme les autres.
 

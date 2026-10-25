@@ -24,6 +24,14 @@
 | **`npm run replay`** | **Revoir une partie déjà jouée** avec `match`, coup par coup, en avant et en arrière, comme on fait défiler une vidéo. On ne joue rien de nouveau | [`replay.md`](replay.md) |
 | `npm run show-board` | **Poser une question sur une position, sans jouer de partie.** On écrit les pièces sur la ligne de commande, et le terminal dessine la réponse : les cases qu'un archer tient, les cases où un héros peut fuir… | [`show-board.md`](show-board.md) |
 
+### Pour l'application web
+
+| Commande | À quoi elle sert | Son fichier |
+|---|---|---|
+| **`npm run dev`** | **lancer le site en local**, sur `http://localhost:3000`, et le recharger à chaque fichier enregistré | [`dev.md`](dev.md) |
+| `npm run build` | **fabriquer la version de production** du site. Elle vérifie aussi les types : un build qui passe est un site qui compile | [`build.md`](build.md) |
+| `npm run lint` | **relire le code de l'application** et signaler ce qui ne respecte pas les conventions React et Next | [`lint.md`](lint.md) |
+
 ### Pour vérifier le code et les cartes
 
 | Commande | À quoi elle sert | Son fichier |
@@ -31,7 +39,8 @@
 | `npm test` | lancer tous les tests une fois | [`test.md`](test.md) |
 | `npm run test:watch` | relancer les tests tout seul chaque fois qu'on enregistre un fichier | [`test-watch.md`](test-watch.md) |
 | `npm run coverage` | vérifier que les tests font tourner chaque ligne du code, sans exception | [`coverage.md`](coverage.md) |
-| `npm run typecheck` | vérifier que TypeScript ne trouve aucune erreur, dans tout le dépôt | [`typecheck.md`](typecheck.md) |
+| `npm run typecheck` | vérifier que TypeScript ne trouve aucune erreur, dans tout le dépôt — **l'application comprise** *(elle lance `typecheck:web` à la suite)* | [`typecheck.md`](typecheck.md) |
+| `npm run typecheck:web` | la même chose, mais **sur l'application seule** — elle a ses propres réglages, parce qu'elle voit le navigateur et le JSX, que le reste du dépôt ne voit pas | [`typecheck-web.md`](typecheck-web.md) |
 | `npm run typecheck:engine` | vérifier que le **moteur** — le code des règles du jeu, `packages/engine` — pourra tourner partout : dans le navigateur, sur un serveur, dans les tests. Elle refuse qu'il écrive dans le terminal, lise un fichier ou touche à une page web, parce que chacune de ces choses n'existe qu'à un seul de ces endroits | [`typecheck-engine.md`](typecheck-engine.md) |
 | `npm run check-cards` | **vérifier que les cartes sont bien écrites**, avant de jouer avec : une clé mal orthographiée, un coût impossible, un effet qui ne fait rien. Elle affiche chaque faute trouvée | [`check-cards.md`](check-cards.md) |
 
@@ -49,7 +58,4 @@ Aucune commande n'accepte d'autres paramètres que ceux décrits dans son fichie
 
 | Commande | Quand | Ce qu'elle fera |
 |---|---|---|
-| `npm run dev` | Epic 4 | lancer le serveur de développement Next.js |
-| `npm run build` | Epic 4 | compiler l'application |
-| `npm run lint` | Epic 4 | lancer eslint |
 | `supabase db reset`, `make gen-types` | Epic 5 | recréer la base de données, et générer ses types |
