@@ -30,7 +30,7 @@
 4. **Écrire le compte rendu** — obligatoire, voir ci-dessous.
 5. **S'arrêter et rendre compte.** Ni commit, ni statut DONE.
 6. L'utilisateur relit, éventuellement via `/review-story <n>`.
-7. **DONE quand la review est close** — ou, sans review, quand l'utilisateur le dit.
+7. **DONE quand la review est close par l'agent de relecture** — ou, sans review, quand l'utilisateur le dit. **Jamais par celui qui a écrit le code**, même après avoir tout corrigé *(voir plus bas, l'encadré ⛔)*.
 
 ## Le compte rendu de développement — obligatoire
 
@@ -63,13 +63,33 @@ Juste sous le titre de la story :
 ## Deux interdits
 
 - **Ne jamais stager ni commiter sans demande explicite et actuelle de l'utilisateur.** Valider un travail (« go pour la story », « ça me va ») autorise à écrire du code, rien d'autre. Un `/stage-commit` couvre son lot, jamais le suivant.
-- **Ne jamais marquer une story DONE sans review close ni accord explicite.**
+- **Ne jamais marquer une story DONE soi-même.** Ni sans review, ni après avoir corrigé tous ses défauts. C'est l'agent de relecture qui clôt, ou l'utilisateur. *(Posé le 2026-10-25 — voir l'encadré ⛔ plus bas.)*
 
 ## Traiter une review — et la clore
 
 Quand une relecture a trouvé des défauts, **on les corrige tous avant de passer à la story suivante**. Un défaut laissé de côté se propage dans toutes les stories qui s'appuient dessus.
 
-Une fois **tous** les défauts traités, **marquer le rapport `REVIEW-STORY-<n>.md` en ✅ DONE**, juste sous sa date :
+> # ⛔ LE DÉVELOPPEUR NE CLÔT JAMAIS RIEN LUI-MÊME
+>
+> *Posé par l'utilisateur le 2026-10-25, après la story 4.1 : « Pourquoi tu as fermé la story toi-même alors qu'il faut confirmer que c'était mérité. Tu n'es ABSOLUMENT JAMAIS autorisé à faire ça toi-même. Seul l'agent de review peut le faire !!! »*
+>
+> **Celui qui a écrit le code ne décide pas que son travail est bon.** Il corrige, il mesure, il rend compte — et **il s'arrête là**.
+>
+> | Qui | Ce qu'il a le droit de faire |
+> |---|---|
+> | **le développeur** | corriger les défauts · écrire ce qu'il a fait et ce qu'il a mesuré dans `HANDOVER-STORY-<n>.md` · **rendre la main** |
+> | **l'agent de relecture** | vérifier que les corrections sont **méritées**, et **lui seul** passer les trois fichiers en ✅ **DONE** |
+> | **l'utilisateur** | trancher quand il n'y a pas eu de relecture |
+>
+> **Pourquoi.** Une correction qui se déclare réussie n'est pas vérifiée. La story 4.1 l'a montré trois fois le même jour : un test qui ne tenait rien, une justification qui ne se reproduisait pas, quatre options assouplies pour rien — **trois choses que le développeur croyait bonnes, et que seule la relecture a vues.** Si ce développeur-là avait pu clore lui-même, les trois seraient passées.
+>
+> **Ce que « j'ai traité tous les défauts » veut dire** : une affirmation à vérifier, exactement comme le compte rendu. Pas un fait.
+>
+> ⚠️ **Et ce n'est pas automatique.** La version précédente de cette règle disait le contraire — *« cette clôture est automatique, pas une décision »* — et autorisait le développeur à passer les trois fichiers en DONE dès les défauts corrigés. **Cette phrase est retirée.** Elle décrivait une vérification qui n'avait jamais lieu.
+
+## Clore une review — **le travail de l'agent de relecture**
+
+Une fois tous les défauts traités, **le développeur rend la main.** La relecture repasse, vérifie chaque correction, et c'est **elle** qui écrit, dans `REVIEW-STORY-<n>.md`, juste sous sa date :
 
 ```markdown
 ## Statut : ✅ **DONE** — tous les défauts traités le <date>
@@ -77,19 +97,21 @@ Une fois **tous** les défauts traités, **marquer le rapport `REVIEW-STORY-<n>.
 <Ce qui a changé, en deux lignes, avec les mesures avant et après.>
 ```
 
-**Cette clôture est automatique, pas une décision.** Elle constate un fait vérifiable : plus aucun défaut ouvert. C'est la différence avec le statut d'une story, qui, lui, appartient à l'utilisateur.
-
 **Les trois fichiers d'une story portent un statut**, chacun juste sous son titre :
 
-| Fichier | Quand il passe ✅ DONE |
-|---|---|
-| `REVIEW-STORY-<n>.md` | dès que **tous les défauts sont traités** |
-| `HANDOVER-STORY-<n>.md` | en même temps que la review, avec l'état final mesuré |
-| `STORY-<n>.md` | **dès que sa review est DONE** |
+| Fichier | Quand il passe ✅ DONE | **Qui l'écrit** |
+|---|---|---|
+| `REVIEW-STORY-<n>.md` | quand la relecture a **vérifié** que tous les défauts sont traités | l'agent de relecture |
+| `HANDOVER-STORY-<n>.md` | en même temps | l'agent de relecture |
+| `STORY-<n>.md` | en même temps | l'agent de relecture |
 
-**Une story relue et dont tous les défauts sont traités est terminée.** C'est le critère, posé par l'utilisateur le 2026-09-09 : la review close *est* l'acceptation.
+**Une story relue, dont tous les défauts sont traités et dont la relecture l'a constaté, est terminée.** C'est le critère depuis le 2026-09-09 — **précisé le 2026-10-25** : la review close est l'acceptation, mais **c'est la relecture qui la clôt**, jamais celui qui a corrigé.
 
 ⚠️ **Une story qui n'a pas été relue ne passe jamais DONE toute seule.** Sans review, c'est l'utilisateur qui décide, et lui seul.
+
+### Ce que le développeur écrit à la place
+
+En rendant la main après avoir corrigé, il laisse les statuts **en l'état** et dit, dans sa réponse : *« les N défauts sont traités, voici les mesures, la relecture peut repasser »*. Il ne touche à aucun des trois statuts.
 
 **Aucun des trois ne doit rester sans statut.** Un compte rendu sans statut laisse croire que le travail est encore en cours.
 
