@@ -109,16 +109,25 @@ Babylon.js ne remet rien de tout ça en cause : il vit dans `apps/web`. Le moteu
 
 ---
 
-## ADR-06 · Le plateau : un composant sans règle · DOM en version 1 · **cible = plateau illustré** — **ACTÉ** pour le contrat et la cible, **OUVERT** sur l'outil 3D
+## ADR-06 · Le plateau : un composant sans règle · **rendu Babylon.js dès la première version** — **ACTÉ**, révisé le 2026-10-24
 
 **Décision — le contrat, acté.** Le composant Plateau **ne connaît aucune règle**. Il reçoit `{ unités, destinations légales, surlignages, échec, dernier coup }` et émet `{ origine, destination }`. Le moteur lui fournit une `Map<case, cases[]>` des destinations et une `Map<case, classe>` de surlignages ; le plateau colore et refuse le reste. C'est le contrat de chessground, et c'est ce qui rend le rendu **interchangeable** : DOM, PixiJS ou Babylon ne changent que l'intérieur du composant.
-**Décision — la cible, actée.** L'objectif du projet est un **vrai plateau illustré**, en volume, avec des figurines — l'ambition posée dès le récap §7. Le DOM n'est **pas** un candidat pour ce rendu final : c'est la **version 1**, celle qui permet de jouer et de régler le jeu avant d'investir dans l'art et la 3D. On la conservera peut-être comme **variante légère** (mode minimaliste, appareil modeste, test automatisé), mais elle n'est pas la destination.
+**Décision — la cible, actée.** L'objectif du projet est un **vrai plateau illustré**, en volume, avec des figurines — l'ambition posée dès le récap §7.
 
-**Décision — la version 1, actée.** Rendu en **DOM / grille CSS**. Cases grises, unités = éléments positionnés par `transform`, surlignage = classes CSS. Le surlignage des menaces (PRD §12) passe par la `Map` de surlignages : au survol d'une unité ennemie, ses rayons ; en permanence, le contrôle au voisinage du héros.
-**Pourquoi commencer par là.** Zéro apprentissage, zéro dépendance, et le jeu est jouable en quelques jours — donc réglable. Lichess rend d'ailleurs son échiquier en DOM, en production : c'est un choix sérieux, pas un brouillon. Notre jeu : 64 cases, ≤ 20 unités, tour par tour, **aucune pression de rendu**. Le style visé (illustration fixe + micro-animations codées, récap §7) est du CSS ; les planches Duelyst se jouent en `animation: steps()`. Et React possède déjà la page : un plateau DOM s'y intègre sans « deux mondes ».
+### ⛔ Révision du 2026-10-24 — **il n'y a pas d'étape en grille CSS**
+
+> *« Je n'ai pas envie de mettre ça en place, je veux directement travailler sur le vrai plateau qu'on souhaite mettre en place avec babylon.js. […] J'ai pas envie de passer par cette étape »*
+
+**Le premier plateau écrit est le bon : Babylon.js.** La « version 1 en DOM / grille CSS » que cet ADR actait est **supprimée** — pas repoussée, supprimée. Elle ne sera pas écrite.
+
+**Et le choix de l'outil n'est plus ouvert : c'est Babylon.js**, pas Three/R3F. Les raisons qui le faisaient préférer sont plus bas et n'ont pas changé.
+
+**Ce que cette révision retire volontairement**, parce qu'un ADR doit dire ce qu'il échange : la grille CSS était la façon d'avoir un jeu **jouable en quelques jours, donc réglable**, avant d'apprendre la caméra, la lumière et les matériaux. En la sautant, le moment où deux personnes peuvent jouer une vraie partie arrive **plus tard**, et les chiffres du jeu se calent d'autant plus tard. C'était l'argument de ce même ADR, et le « piège du récap §8 ». La décision est prise en connaissance de cause.
+
+**Ce qui amortit le risque, et ce n'était pas vrai quand cet ADR a été écrit** : le jeu est **déjà jouable et déjà réglable**, dans le terminal. `npm run match` joue une partie entière des deux camps, `npm run replay` la revoit coup par coup, et le panneau de réglages a son équivalent — `withRules(match, rules)` change les chiffres en cours de partie. Régler le jeu n'attend donc pas l'écran.
 **Le rendu final : un moteur 3D avec des figurines 2D.** Le plateau est un vrai volume — profondeur, ombres, caméra inclinée, effets volumétriques ; les unités sont des **images plates dressées dans la scène**, qui font face à la caméra (le *billboard* du récap §7). **Babylon.js** est le choix du récap. PixiJS sort des candidats : Babylon fait la 2D lui-même (voir ci-dessous), et un moteur 2D pur fermerait la porte au volume.
 
-**OUVERT — les détails de ce choix**, à trancher quand on y arrivera : Babylon ou Three/R3F · plateau franchement en volume ou vue de dessus légèrement inclinée · ampleur des effets.
+**OUVERT — deux détails seulement**, à trancher en écrivant la scène : plateau franchement en volume ou vue de dessus légèrement inclinée · ampleur des effets. **L'outil, lui, est tranché.**
 
 **Babylon fait la 2D lui-même : si on le prend, PixiJS n'a plus de raison d'être.** Vérifié dans sa documentation :
 - **`SpriteManager` / `Sprite`** — des images 2D à canal alpha qui **font toujours face à la caméra**, gérées par planche (cellules, animation par index de cellule), rendues **en un seul appel de dessin par manager**. C'est littéralement nos figurines : une illustration ou une planche animée, posée sur une case.
@@ -129,11 +138,11 @@ Babylon.js ne remet rien de tout ça en cause : il vit dans `apps/web`. Le moteu
 
 PixiJS ne garde d'intérêt que dans un cas étroit : **de la 2D pure avec des effets WebGL lourds, sans jamais vouloir de volume.** Avec Babylon il est couvert ; avec le DOM il n'est pas nécessaire. Il sort de la liste des candidats.
 
-**Babylon ou Three ?** Babylon : tout intégré (sprites, GUI, particules, inspecteur, animation), documentation excellente, écrit en TypeScript, une seule dépendance à apprendre — le bon profil pour un solo. Three : cœur plus petit, écosystème plus large, et **React Three Fiber** qui permet d'écrire la scène en composants React — séduisant puisque React possède la page. Babylon reste le choix du récap ; R3F est l'alternative à garder en tête si l'intégration React devient le critère dominant.
+**Babylon plutôt que Three — tranché le 2026-10-24.** Babylon : tout intégré (sprites, GUI, particules, inspecteur, animation), documentation excellente, écrit en TypeScript, **une seule dépendance à apprendre** — le bon profil pour un solo. Three a un cœur plus petit, un écosystème plus large, et **React Three Fiber** pour écrire la scène en composants React ; c'était l'alternative, elle n'est pas retenue.
 
-**Quand bascule-t-on ?** Après que le MVP a montré que le jeu est amusant et que les chiffres sont calés. Pas avant : apprendre la caméra, la lumière et les matériaux avant de savoir si le jeu tient debout, c'est le piège du récap §8. Le ticket d'entrée 3D est **fixe et bas**, non proportionnel à la taille du jeu — rien ne presse.
+**Il n'y a plus de bascule** — c'était le mot de la version précédente de cet ADR, quand on partait du DOM. On écrit la scène Babylon une fois.
 
-**Ce que la bascule coûte, et ce qu'elle ne coûte pas.** Jeté : le dessin des 64 cases en CSS, un ou deux jours. Conservés : le moteur (il ignore l'écran), **le contrat** (c'est le vrai travail de conception), et **Legend State en entier** — son cœur ne dépend ni de React ni du DOM (ADR-16), et son `onChange` livre la **liste précise de ce qui a changé**, ce qui est exactement la bonne façon de piloter une scène Babylon : on ne redessine pas tout, on déplace les sprites concernés.
+**Ce que le contrat sauve quand même.** Le moteur ignore l'écran, et **Legend State vaut toujours** : son cœur ne dépend ni de React ni du DOM (ADR-16), et son `onChange` livre la **liste précise de ce qui a changé** — exactement la bonne façon de piloter une scène Babylon, où l'on ne redessine pas tout mais où l'on déplace les sprites concernés. **Le contrat du plateau reste le vrai travail de conception**, et il ne change pas : sans écran DOM pour le valider d'abord, il devient même la seule chose qui garde le rendu remplaçable.
 **Écarté — Phaser.** Framework *tout-en-un* (rendu + physique + boucle + scènes + son) qui veut posséder la page : il se battrait avec React, et on n'a besoin ni de physique ni de sa boucle. Ce n'est pas un moteur de rendu, c'est un cadre complet — trop, et pas au bon endroit.
 
 ---

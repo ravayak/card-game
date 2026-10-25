@@ -1,5 +1,7 @@
 # EPIC-04 — L'application et le plateau
 
+> **Relue et mise à jour le 2026-10-24**, à la fermeture de l'epic 3. Elle avait été écrite avant les stories 3.7 à 3.20, et trois de ses affirmations étaient devenues fausses — elles sont corrigées plus bas, sous « Ce qui a changé depuis que cette epic a été écrite ».
+
 ## Objectif
 
 Rendre le jeu jouable : deux joueurs sur la même machine, chacun son tour, du déploiement au mat. Moche, mais complet.
@@ -8,24 +10,83 @@ Rendre le jeu jouable : deux joueurs sur la même machine, chacun son tour, du d
 
 - Le dépôt organisé en trois morceaux : l'application, le moteur, les cartes.
 - L'application Next.js, avec **Legend State** pour l'état de l'interface (ADR-16).
-- Le **contrat du plateau** : il reçoit les unités, les destinations permises et les cases à surligner ; il renvoie « telle unité vers telle case ». **Il ne connaît aucune règle.** C'est ce qui permettra de le remplacer plus tard par un rendu en volume sans toucher au reste.
-- Le plateau en grille CSS, cases grises.
+- Le **contrat du plateau** : il reçoit les unités, les destinations permises et les cases à surligner ; il renvoie « telle unité vers telle case ». **Il ne connaît aucune règle.** C'est ce qui garde le rendu remplaçable — et, sans écran simple pour l'éprouver d'abord, c'est désormais la **seule** chose qui le garde.
+- **Le plateau en Babylon.js** — le vrai, celui qu'on garde. Pas d'étape en grille CSS *(décision du 2026-10-24, voir ci-dessous)*.
+- **Une page qui refait la ligne de commande** — le plateau en texte, les mêmes verbes, dans le navigateur *(story 4.1.1)*. Elle **reste** quand le vrai plateau arrive.
 - L'affichage des menaces : les cases contrôlées autour du héros, les rayons d'une unité au survol, l'échec, l'acculé.
 - La main, le déploiement, le déclenchement des actions.
 - Le **panneau de réglages** : changer la vitesse du héros, la portée des tirs, le nombre d'activations — **en cours de partie**.
 - La partie locale à deux.
 
+## ⛔ Pas d'étape en grille CSS — tranché le 2026-10-24
+
+> *« Je n'ai pas envie de mettre ça en place, je veux directement travailler sur le vrai plateau qu'on souhaite mettre en place avec babylon.js. […] J'ai pas envie de passer par cette étape »*
+
+**Le premier plateau écrit est le bon.** L'ADR-06 actait une « version 1 en DOM / grille CSS » avant de basculer en volume : elle est **supprimée**, pas repoussée. L'ADR est révisé en conséquence, et **Babylon.js n'est plus un choix ouvert** — Three/R3F est écarté.
+
+**Ce que ça coûte, dit une fois.** La grille CSS était la façon d'avoir un jeu jouable en quelques jours. En la sautant, le moment où deux personnes jouent une vraie partie — le critère de fin de cet epic — arrive **plus tard**.
+
+**Ce qui amortit, et qui n'existait pas quand l'ADR a été écrit** : le jeu est **déjà jouable et déjà réglable** dans le terminal. `npm run match` joue une partie entière des deux camps, et `withRules()` change les chiffres en cours de partie. Régler le jeu n'attend pas l'écran.
+
+**Et la story 4.1.1 finit de l'amortir** : elle porte ce terminal dans le navigateur, avec le même plateau en texte. C'est elle qui rend le jeu jouable sans attendre Babylon — **demandée le 2026-10-25**, et c'est pour ça qu'elle vient juste après la 4.1 plutôt qu'à la fin.
+
+## ⛔ Le document qui gouverne tout cet epic
+
+**[`Docs/interface.md`](../Docs/interface.md)** — écrit pendant l'epic 3, et l'epic 4 n'en est que la réalisation. Sa règle fondatrice :
+
+> **Un clic, pas de mode.** Le joueur sélectionne une pièce, l'écran allume les cases permises, il clique une case. Jamais « appuyez sur A pour attaquer ».
+
+Deux conséquences que l'epic 4 ne peut pas contourner :
+
+- **Le trait d'une classe est passif** : rien à cliquer. Il change seulement ce qui est permis, donc ce que l'écran allume.
+- **Le coup du Guerrier touche deux pièces, et le joueur n'en nomme qu'une.** Le moteur tire la seconde au sort, depuis la graine. L'écran ne demande pas deux cibles.
+
+## Ce qui a changé depuis que cette epic a été écrite
+
+L'epic 3 a livré vingt-quatre stories. Quatre choses que l'écran devra faire **n'existaient pas** quand ce document a été écrit.
+
+| Ce que l'epic disait | Ce qui est vrai aujourd'hui |
+|---|---|
+| *« Le Chasseur… son trait n'est pas codé. Un préalable côté moteur »* | **Fait.** `walksAgainAway` est dans `packages/engine/src/classes/`. Il n'y a plus de préalable |
+| *« le Chasseur est l'une des deux classes du MVP »* | **Six classes** existent : Guerrier, Mage, Chasseur, Voleur, Prêtre, Druide. Chacune a ses crochets **et son pouvoir** |
+| *« le pouvoir de héros n'existe pas et n'est pas prévu »* | **Il existe depuis la 3.13.** Mais ce n'est pas un bouton à la Hearthstone : on **sélectionne le héros et on le fait frapper**, et ça coûte une activation comme un pas. Et une **pièce posée** peut avoir son propre pouvoir *(le Héraut, le Confesseur — 3.7)* : gratuit, une fois par tour, déclenché sur la pièce |
+| *(rien)* | **L'écran dessine le plateau en vigueur**, `boardInForce(match)`, jamais `match.board` — ADR-15. Les auras, le terrain et les effets qui durent y sont déjà pliés. Dessiner le plateau imprimé montrerait des portées fausses |
+
+### Et cinq choses de plus que l'écran doit savoir faire
+
+| Ce que c'est | Ce que l'écran doit en faire |
+|---|---|
+| **la consécration** *(phase `consecrating`)* | au début de chaque tour, le camp gagne des cristaux et doit leur **choisir une couleur**. Rien d'autre ne passe tant qu'il n'a pas répondu |
+| **le Chambellan** *(phase `discarding`, 3.7)* | le tour s'arrête **entre la pioche et les activations** et demande : garder la carte piochée, ou la jeter. Deux Chambellans demandent deux fois |
+| **l'Escorte qui suit** *(3.4)* | quand le héros marche, le joueur **place lui-même** les Escortes voisines sur une case libre à côté de lui. C'est un second clic, et il est gratuit |
+| **tourner un tireur** *(action `face`)* | un tireur tient quatre cases sur **une** des huit directions. La tourner coûte une activation : il faut pouvoir choisir la direction |
+| **la graine** *(ADR-18)* | le moteur n'importe rien, pas même `crypto` : c'est **l'écran** qui lui donne un nombre au départ de la partie, et ce nombre va dans le journal |
+
+## ✅ Le plateau reçoit la position vue depuis un camp — tranché le 2026-10-24
+
+Depuis la 3.14, une carte peut poser un objet que l'autre camp **ne voit pas** : le Piège, et plus tard le Double du Mage.
+
+**Décision de l'utilisateur, le 2026-10-24 :**
+
+> *« Oui un camp ne doit pas avoir les objets posés par un autre camp parfois comme les pièges. »*
+
+**Donc le plateau ne reçoit jamais la vérité entière** : il reçoit la position **telle que la voit le camp au trait**. Le moteur sait déjà la donner — `renderPosition(board, seenBy)` —, et `npm run match -- <partie> show board <camp>` fait déjà exactement ça dans le terminal. C'est une contrainte du **contrat** de la story 4.2, pas une option.
+
+⚠️ **Et une limite qu'aucun code ne lève, écrite ici pour qu'elle ne passe pas pour un oubli.** L'epic 4 fait jouer deux personnes **devant le même écran** : celle qui regarde pendant que l'autre pose son piège l'a vu se poser. Le secret ne tient vraiment que le jour où chacun a son écran, c'est-à-dire avec le réseau. Ce que l'epic 4 garantit est plus étroit : **le plateau n'affiche jamais ce que le camp au trait ne doit pas voir.**
+
+Reste ouvert, et ce n'est pas urgent : faut-il un écran d'attente entre les deux tours — *« passe la machine, ne regarde pas »* ? C'est une story d'interface, pas le contrat du plateau.
+
 ## Ce qui n'y est pas
 
-Le réseau · les comptes et la sauvegarde · l'art · le son (l'ADR-14 est prêt, l'implémentation vient après) · le rendu en volume · **l'horloge** — la règle est actée (PRD §4.4), le moteur reçoit déjà `timeout` (story 2.7), mais **l'algorithme de la pendule est à reprendre de lichess** (`lila`, `Clock` : délai réseau, incrément, déconnexion), pas à réinventer ; il viendra avec le serveur, qui doit faire autorité sur le temps.
+Le réseau · les comptes et la sauvegarde · **l'art** *(les figurines restent des images d'essai : c'est le rendu qu'on construit, pas les dessins)* · le son (l'ADR-14 est prêt, l'implémentation vient après) · **l'horloge** — la règle est actée (PRD §4.4), le moteur reçoit déjà `timeout` (story 2.7), mais **l'algorithme de la pendule est à reprendre de lichess** (`lila`, `Clock` : délai réseau, incrément, déconnexion), pas à réinventer ; il viendra avec le serveur, qui doit faire autorité sur le temps.
 
-**Un préalable côté moteur.** Le **Chasseur** est l'une des deux classes du MVP, et son trait — *un second pas gratuit dans le tour s'il l'éloigne de tout ennemi* (PRD §5.1, rétabli le 2026-09-22) — **n'est pas codé**. C'est un crochet de classe de plus, comme ceux du Guerrier et du Voleur (story 2.5) : une story courte, à faire avant de jouer.
-
-**Ce qui n'y est pas non plus : le pouvoir de héros.** Le bouton réutilisable à la Hearthstone n'existe pas et n'est pas prévu. Si les traits de classe se révèlent trop maigres en jouant, le PRD §12 dit sous quelles formes on le rouvrira — notamment **une carte qui revient en main à chaque tour**.
+**Un bouton de pouvoir à la Hearthstone n'est toujours pas prévu**, et c'est désormais une décision, plus un manque : le pouvoir d'un héros **est** son coup, et [`Docs/interface.md`](../Docs/interface.md) interdit un second geste pour la même chose. Si ça se révèle trop maigre en jouant, le PRD §12 dit sous quelles formes on le rouvrira — notamment **une carte qui revient en main à chaque tour**.
 
 ## Ce dont elle dépend
 
-Les Epics 1, 2 et 3. Décisions : ADR-04, 06, 07, 13, 16.
+Les Epics 1, 2 et 3 — **toutes terminées le 2026-10-24**.
+
+Décisions : **ADR-04** (aucun nombre en dur), **ADR-06** (le plateau ne connaît aucune règle), **ADR-07**, **ADR-13**, **ADR-15** (le plateau en vigueur), **ADR-16** (Legend State), **ADR-17** (les couleurs et les cristaux), **ADR-18** (la graine vient du dehors).
 
 ## Comment on sait que c'est fini
 
@@ -36,9 +97,36 @@ Et, parce qu'on a sauté les parties sur papier : on peut changer un chiffre pen
 ## Stories
 
 - **4.1** — Le dépôt en trois morceaux et l'application Next.js
-- **4.2** — Le contrat du plateau
-- **4.3** — Le plateau en grille CSS
+- **4.1.1** — **La table de jeu sur une page** — tout ce que `npm run match` et `npm run replay` font, dans le navigateur, avec le même plateau en texte *(⏳ à valider)*
+- **4.2** — Le contrat du plateau — ⚠️ **deux dettes de la 4.1 à reprendre, voir ci-dessous**
+- **4.3** — Le plateau en Babylon.js : la scène, la caméra, les 64 cases, les figurines
 - **4.4** — L'affichage des menaces
 - **4.5** — La main, le déploiement, les actions
 - **4.6** — Le panneau de réglages
 - **4.7** — La partie locale à deux
+
+### ⚠️ Ce que la story 4.2 doit reprendre de la 4.1
+
+**1. Rien ne tient le fait que l'écran lise le plateau en vigueur.**
+
+`apps/web/lib/game.ts` lit bien `boardInForce(match)` et non `match.board`, comme cet epic l'exige. Mais **le casser ne fait échouer aucun test** — mesuré à la relecture de la 4.1 — et **aucun test ne pourrait le voir aujourd'hui** : l'écran ne montre qu'une lettre par pièce, et ce que le plateau en vigueur change, ce sont les **caractéristiques** d'une pièce, pas sa présence.
+
+**Donc : le jour où l'écran affiche une portée — c'est la story 4.4 — il faut un test qui tombe si l'on repasse au plateau imprimé.** Une position où une pièce se tient sur une colline suffit : sa portée vaut `+1` sur le plateau en vigueur, et la portée imprimée sur l'autre.
+
+Cette dette ne vit aujourd'hui que dans un commentaire et dans un compte rendu. Elle est ici pour survivre.
+
+**2. La graine de la première partie est fixe.**
+
+`FIRST_SEED = 2026` dans `lib/game.ts`, parce que la page est pré-fabriquée : avec un nombre tiré au hasard au chargement du module, le serveur en tirerait un au build et le navigateur un autre. **Une vraie partie doit prendre `seedNow()`**, au moment où on la commence — ce qui arrive avec le déploiement, story 4.5.
+
+**Trois stories manquent à cette liste**, pour ce que l'epic 3 a ajouté. À écrire quand on y sera :
+
+- **les deux moments où le tour s'arrête et pose une question** — la couleur à consacrer, et le Chambellan ;
+- **les gestes qui ne sont pas « une pièce vers une case »** — tourner un tireur, placer les Escortes qui suivent, déclencher le pouvoir d'une pièce posée ;
+- **le choix des cibles d'une carte** — un sort porte une liste de choix, et l'écran les demande un par un, en allumant `squaresFor` à chaque fois.
+
+## Ce qui est déjà là, et qu'il ne faut pas réécrire
+
+- **`packages/engine`, `packages/rules`, `packages/cards`** existent et sont à 100 % de couverture. L'epic 4 n'ajoute que `apps/web`.
+- **`scripts/`** sait déjà jouer une partie entière dans le terminal — `npm run match`, `npm run replay`. **Ce sont la meilleure référence de ce que l'écran doit faire** : `scripts/saved-match.ts` appelle exactement les mêmes fonctions du moteur que l'écran appellera.
+- **[`Docs/moteur/reference.md`](../Docs/moteur/reference.md)** liste tout ce que le moteur accepte et renvoie — dix actions, trente refus, quarante-huit événements. L'écran n'a rien à deviner.
