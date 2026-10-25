@@ -97,7 +97,7 @@ Et, parce qu'on a sauté les parties sur papier : on peut changer un chiffre pen
 ## Stories
 
 - **4.1** — Le dépôt en trois morceaux et l'application Next.js
-- **4.1.1** — **La table de jeu sur une page** — tout ce que `npm run match` et `npm run replay` font, dans le navigateur, avec le même plateau en texte *(⏳ à valider)*
+- **4.1.1** — **La table de jeu sur une page** — tout ce que `npm run match` et `npm run replay` font, dans le navigateur, avec le même plateau en texte. Commence par réunir la simulation — code, cartes, positions, parties — dans `packages/simulation/`, **une seule source** pour la ligne de commande et pour le web *(⏳ à valider)*
 - **4.2** — Le contrat du plateau — ⚠️ **deux dettes de la 4.1 à reprendre, voir ci-dessous**
 - **4.3** — Le plateau en Babylon.js : la scène, la caméra, les 64 cases, les figurines
 - **4.4** — L'affichage des menaces
