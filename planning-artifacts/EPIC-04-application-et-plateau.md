@@ -99,6 +99,7 @@ Et, parce qu'on a sauté les parties sur papier : on peut changer un chiffre pen
 - **4.1** — Le dépôt en trois morceaux et l'application Next.js
 - **4.1.1** — **La table de jeu sur une page** — tout ce que `npm run match` et `npm run replay` font, dans le navigateur, avec le même plateau en texte. Commence par réunir la simulation — code, cartes, positions, parties — dans `packages/simulation/`, **une seule source** pour la ligne de commande et pour le web *(⏳ à valider)*
 - **4.1.2** — **Le plateau que l'écran dessine** — un test qui échoue si l'écran repasse aux pièces telles que les cartes les impriment. Ferme la première dette de la 4.1 **sans attendre la 4.4** *(⏳ à valider)*
+- **4.1.3** — **La table de jeu qu'on peut utiliser sans la connaître** — la page refaite après la recette à la main de la 4.1.1, et **trois verbes qui manquaient aux deux bouts** : supprimer une partie, la nommer, garder sa position comme situation de départ. Plus un mémo des commandes et un index des 178 mots du moteur, tous deux **lus des mêmes listes que les messages d'erreur**, donc impossibles à périmer *(⏳ à valider)*
 - **4.2** — Le contrat du plateau
 - **4.3** — Le plateau en Babylon.js : la scène, la caméra, les 64 cases, les figurines
 - **4.4** — L'affichage des menaces
