@@ -8,30 +8,37 @@ packages/
   engine/                 le moteur de règles — TypeScript pur, ZÉRO dépendance
   rules/                  les réglages — default.json, les chiffres du PRD (ADR-04)
   cards/                  les cartes — JSON
+  simulation/             LA TABLE DE JEU — une seule source, lue par la ligne de commande ET par le web (4.1.1)
+    cards.json            les cartes qu'on veut dans la simulation — COMMITÉ
+    positions/            une situation de départ par fichier — COMMITÉ
+    src/
+      index.ts            ce que le paquet expose
+      home.ts             OÙ sont les fichiers, et le nom qu'on en imprime — CARD_SIMULATION les détourne
+      on-disk.ts          le disque lu et écrit, UNE seule fois pour les trois appelants
+      saved-match.ts      la partie gardée, son rejeu, son dessin
+      board-views.ts      ce que show-board dessine
+      actions.ts          comment une action s'écrit sur une ligne de commande
+    matches/<id>/         le détail d'une partie :
+      match.json            le journal : la mise en place et les lignes tapées — LA SOURCE
+      replay.json           le curseur d'un rejeu
+      full-replay.log       toute la partie à lire, un bloc par coup (3.8.3)
+      full-replay.json      les mêmes coups pour une machine, événements en objets (3.8.3)
 
 apps/
   web/                    l'application Next.js            (Epic 4)
+    app/table/            LA TABLE DE JEU dans le navigateur — les verbes de match et replay (4.1.1)
+    app/api/table/        la route qui lit le disque pour elle — le navigateur ne le lit pas
+    lib/table.ts          ce qu'elle calcule : répondre à une ligne, garder — MESURÉ
+    lib/game.ts           la frontière moteur → écran (4.1)
   server/                 le serveur Colyseus              (phase 3)
 
 supabase/
   migrations/             le schéma de la base             (Epic 5)
 
-simulation/               ce que la table de jeu lit — COMMITÉ
-  cards.json              les cartes qu'on veut dans la simulation (3.8.1)
-  positions/              une situation de départ par fichier : plateau, camp qui ouvre, pioches (3.8.2)
-matches/<id>/             une partie — IGNORÉ par git
-  match.json              le journal : la mise en place et les lignes tapées — LA SOURCE
-  replay.json             le curseur d'un rejeu
-  full-replay.log         toute la partie à lire, un bloc par coup (3.8.3)
-  full-replay.json        les mêmes coups pour une machine, événements en objets (3.8.3)
-
-scripts/                  les outils en ligne de commande
-  show-board.ts           l'entrée : lit les arguments, imprime — RIEN d'autre
-  board-views.ts          ce qu'elle dessine, en fonctions qui renvoient du texte
-  actions.ts              comment une action s'écrit sur une ligne de commande — les DEUX commandes la partagent
-  match.ts                l'entrée de la table de jeu — RIEN d'autre
-  replay.ts               l'entrée du rejeu — RIEN d'autre
-  saved-match.ts          ce que les DEUX calculent : la partie gardée, son rejeu, son dessin
+scripts/                  les ENTRÉES en ligne de commande — chacune lit process.argv, imprime, rend un code
+  show-board.ts           · match.ts · replay.ts · check-cards.ts
+  card-report.ts          ce que check-cards imprime
+  *.test.ts               les tests qui lancent une commande POUR DE VRAI, en sous-processus
 
 Docs/                     PRD, architecture, audits — en français
   moteur/reference.md     TOUT ce qu'on passe au moteur et tout ce qu'il renvoie — tenu à jour avec lui
@@ -76,6 +83,7 @@ C'est ce qui a manqué à la story 1.3 : tout `show-board.ts` était hors mesure
 ## Les frontières, à ne jamais franchir
 
 - **`packages/engine` n'importe rien.** Ni React, ni Legend State, ni Supabase, ni Babylon, ni le DOM. Aucune dépendance npm non plus. Un test le vérifie et échoue sinon.
+- **`packages/simulation` a le droit de lire le disque et l'environnement**, et c'est le seul paquet qui l'ait : ce n'est pas le moteur. Mais il ne porte **aucune règle de jeu** — il donne des lignes au moteur et met en forme ce qu'il répond.
 - **`packages/rules` et `packages/cards` ne contiennent que des données.** Pas de logique. Le moteur ne les lit pas : la commande et l'écran les lui donnent. Leur **test**, lui, a le droit d'appeler le moteur pour vérifier que la donnée est jouable — c'est alors une `devDependencies` déclarée, comme dans `packages/rules/package.json`.
 - **Le sens des dépendances est unique** : `apps/*` → `packages/*`. Jamais l'inverse.
 - **Le composant Plateau ne connaît aucune règle** (ADR-06) : il reçoit ce qu'il doit afficher, il renvoie un clic.
@@ -88,5 +96,6 @@ C'est ce qui a manqué à la story 1.3 : tout `show-board.ts` était hors mesure
 | Une carte | `packages/cards` |
 | Un chiffre qui règle le jeu | `Rules` dans le moteur, sa valeur dans `packages/rules/default.json` |
 | Un écran, un composant | `apps/web` |
+| Un verbe de la table de jeu | `packages/simulation` — **jamais** dans `scripts/` ni dans `apps/web` |
 | Une décision technique | `Docs/architecture.md` |
 | Une règle de jeu **décidée** | `Docs/PRD.md` |

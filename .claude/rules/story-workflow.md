@@ -123,6 +123,25 @@ Trois obligations en clôturant une review :
 
 Si un défaut est **écarté** plutôt que corrigé, l'écrire dans le rapport avec la raison. Un défaut ne disparaît jamais en silence.
 
+### ⚠️ Et la raison d'écarter un défaut se vérifie, comme une mesure
+
+> Posée le 2026-10-25, après la story 4.1.1 : **deux** défauts y ont été écartés sur une raison fausse, et la seconde l'a été **après** qu'une relecture avait déjà relevé la première.
+
+| Ce que le développeur a écrit | Ce qu'il en était |
+|---|---|
+| *« je n'ai pas trouvé comment tenir ça par un test »* | un test de la même forme existait **dans le dépôt**, employé la veille dans le fichier d'à côté |
+| *« il faudrait changer le dossier courant, ce que vitest ne permet pas »* | `process.chdir()` marche ici — un test de dix lignes le dit |
+
+**Les deux raisons ont marché.** Elles avaient l'air solides, le défaut est resté, et personne ne les avait essayées — pas même celui qui les écrivait.
+
+Donc : **une raison d'écartement est une affirmation comme une autre, et le rapport n'en porte aucune qui n'ait été essayée.**
+
+- On n'écrit jamais *« intestable »*, *« impossible »*, *« aucun test ne pourrait »*. On écrit **ce qu'on a essayé et ce que ça a donné** — la commande, et sa sortie.
+- **L'essai passe avant le motif.** Si l'essai prend moins de temps que la phrase qui l'évite, la phrase n'a aucune raison d'exister.
+- Un défaut peut parfaitement rester écarté : *« c'est de l'affichage, ça ne vaut pas une branche de plus »* est une raison honnête, et elle se discute. *« C'est intenable »* n'en est pas une, c'est une mesure — et une mesure non prise est fausse *(cf. [`build-test-dev-commands.md`](./build-test-dev-commands.md), « une mesure faite une fois n'est pas un test »)*.
+
+**Pourquoi ça compte plus qu'il n'y paraît.** Un défaut écarté avec sa raison a l'air traité : il est écrit, daté, assumé. C'est ce qui le rend durable — le relecteur suivant lira la raison, pas le défaut. À la 4.1.1 il a fallu qu'un relecteur **pose la question à vitest** pour que la ligne s'écrive enfin.
+
 ## Une décision de l'utilisateur s'écrit là où on peut la retrouver
 
 > Posée le 2026-10-18, après **quatre** stories de suite où une décision citée a coûté une passe de relecture : 3.9, 3.10, 3.13, 3.17.

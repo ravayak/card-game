@@ -18,6 +18,7 @@
 | `npm run check-cards` | Lit les cartes de `packages/cards/` et **dit tout ce qui ne va pas** — une ligne par problème, code de sortie 1 s'il y en a un |
 | `npm run replay` | **Revoit une partie déjà jouée**, coup par coup, en avant et en arrière — sans jamais jouer. Verbes : `--from <partie>`, `next`, `back`, `end`, `show` *(`board`, `board <camp>` ou `deck <camp>`)*, `full <partie>` *(toute la partie dans deux fichiers)* |
 | `npm run match` | **Joue une partie** dans le terminal, un coup par commande, des deux camps. `start "<position>"` et `start-from <nom>` créent la partie et affichent son identifiant ; **toutes les autres commandes commencent par cet identifiant** *(3.8.4)* : `<partie> show …`, `<partie> <camp> deck …`, `<partie> <camp> where <carte>`, `<partie> <camp> <action>`, `<partie> at <coup> …` |
+| `npm run dev` puis **`/table`** | **La table de jeu dans le navigateur** (4.1.1) — les mêmes verbes que `match` et `replay`, sur **les mêmes fichiers**. Une partie commencée au terminal s'y ouvre, et l'inverse |
 | `npm run show-board` | Affiche le plateau dans le terminal — seize affichages : `numbers`, `names`, `set <cases>`, `neighbors <case>`, `between <a> <b>`, `ray <a> <b>`, `occupied`, `movement <lower|upper>`, `homeZone <lower|upper>`, `sight`, `coverage <case> <forme:portée[:orientation]>`, `control <case>`, `reach <case>`, `escapes <case>`, `play <camp> <action[,action,…]>`, `setup <camp bas> <camp haut>` |
 
 *(`npm run dev`, `npm run build`, `npm run lint` arrivent à l'Epic 4 ; les commandes Supabase à l'Epic 5.)*
@@ -26,11 +27,11 @@
 
 - **Après toute modification de `packages/engine`** : `npm test` **et** `npm run typecheck:engine`. Les tests sont la seule protection de cette logique et **aucune intégration continue ne les exécute** — ils doivent passer en local avant tout commit.
 - **Après toute modification de types** : `npm run typecheck`. Zéro erreur est obligatoire.
-- **Avant de proposer qu'une story soit terminée** : `npm run coverage`. Le seuil est à **100 %** sur `packages/` **et `scripts/`** — une fonction non exécutée par un test fait échouer la commande, et c'est la seule mesure qui vaut. **Seuls les points d'entrée des commandes sont exclus** — `scripts/show-board.ts`, `scripts/check-cards.ts` *(ajouté le 2026-09-29)*, `scripts/match.ts` et `scripts/replay.ts` *(ajoutés le 2026-10-04)* —, parce qu'une commande lancée dans un sous-processus n'est pas mesurable ; leur comportement est prouvé autrement, en les lançant pour de vrai (`scripts/board-views.test.ts`, `scripts/card-report.test.ts`, `scripts/saved-match.test.ts`, `scripts/replay.test.ts`).
+- **Avant de proposer qu'une story soit terminée** : `npm run coverage`. Le seuil est à **100 %** sur `packages/`, `scripts/` **et `apps/web/lib/`** — une fonction non exécutée par un test fait échouer la commande, et c'est la seule mesure qui vaut. **Seuls les points d'entrée des commandes sont exclus** — `scripts/show-board.ts`, `scripts/check-cards.ts` *(ajouté le 2026-09-29)*, `scripts/match.ts` et `scripts/replay.ts` *(ajoutés le 2026-10-04)* —, parce qu'une commande lancée dans un sous-processus n'est pas mesurable ; leur comportement est prouvé autrement, en les lançant pour de vrai (`scripts/show-board-command.test.ts`, `scripts/match-command.test.ts`, `scripts/replay.test.ts`, `scripts/card-report.test.ts`). *(Les deux premiers s'appelaient `board-views.test.ts` et `saved-match.test.ts` ; ils ont été séparés de ce qu'ils testaient à la story 4.1.1, quand les fichiers mesurés ont déménagé dans `packages/simulation/`.)*
 
   **Un point d'entrée de commande n'a pas à être couvert, et il n'y a plus à le demander** *(tranché le 2026-10-02 : « c'est du script, on ne couvre pas les scripts par du test »)*. Toute commande neuve y a droit du moment qu'elle remplit les trois conditions ci-dessous. La règle a d'abord dit *« un seul fichier exclu »*, puis *« deux, et une troisième demande un arbitrage »* : elle ne dit plus ni l'un ni l'autre.
 
-  ⚠️ **Mais ce qu'une commande calcule reste mesuré.** `scripts/board-views.ts` et `scripts/card-report.ts` sont du code comme un autre et sont à 100 %. C'est le défaut de la story 1.3 qui l'impose : une constante utilisée avant sa déclaration était passée à travers **parce que `scripts/` était hors mesure**. L'exclusion porte sur le fichier qui lit `process.argv` et imprime, et sur lui seul.
+  ⚠️ **Mais ce qu'une commande calcule reste mesuré.** `packages/simulation/src/` tout entier et `scripts/card-report.ts` sont du code comme un autre et sont à 100 %. C'est le défaut de la story 1.3 qui l'impose : une constante utilisée avant sa déclaration était passée à travers **parce que `scripts/` était hors mesure**. L'exclusion porte sur le fichier qui lit `process.argv` et imprime, et sur lui seul.
 
   **Pour rejoindre cette liste, trois conditions, et rien d'autre** : être le fichier qu'un script du `package.json` appelle, ne porter **aucune logique** — lire des arguments ou un fichier de données, imprimer, rendre un code de sortie —, et être lancé pour de vrai par un test. Ce qu'une commande calcule vit à côté, dans un fichier mesuré. Un `grep` qui trouve un nom dans un fichier de test ne prouve rien.
 - **Compter les tests avec vitest, jamais avec `grep`.** `grep -c "^\s*it("` rate les tests engendrés dans une boucle — deux, à la story 1.7, d'où une ventilation fausse dans un compte rendu. La vraie :
@@ -98,16 +99,23 @@
   - **Quand le moteur et le récit divergent, le récit est réécrit sur le moteur** — et on dit **ce qui a changé et pourquoi**. Mais on vérifie d'abord qu'on n'efface pas une règle **actée** en passant : le §11 réécrit avait perdu la main de 4 et le mulligan.
 
   **Un test qui rejoue un récit du PRD porte son numéro de section dans son titre.** Sans ça, personne ne saura qu'il faut le rejouer le jour où le récit change.
-- ### ⚠️ Un agent ne laisse aucune partie dans `matches/`
+- ### ⚠️ Un agent ne laisse aucune partie dans `packages/simulation/matches/`
 
   > Posée le 2026-10-21 : l'utilisateur a trouvé 24 parties laissées par des agents, et `npm run match -- show board` lui a montré l'une d'elles au lieu de la sienne. Ses mots : *« C'est aux agents qui travaillent de nettoyer leur merde !!! »*
+  >
+  > ⚠️ **Récrite le 2026-10-25, story 4.1.1.** Le lien symbolique qu'elle décrivait ne marche plus : les chemins ne sont plus relatifs au dossier où l'on tape, ils sont ancrés sur `packages/simulation/`. **C'est `CARD_SIMULATION` qui les détourne.**
 
-  `matches/` appartient à l'utilisateur. Un agent qui joue avec `npm run match` ou `npm run replay` pour vérifier quelque chose le fait **dans un dossier temporaire**, jamais à la racine du dépôt :
+  `packages/simulation/matches/` appartient à l'utilisateur. Un agent qui joue avec `npm run match` ou `npm run replay` pour vérifier quelque chose le fait **dans un dossier temporaire** :
 
   ```bash
-  W=<dossier temporaire>; mkdir -p $W && cd $W && ln -sfn <dépôt>/simulation simulation
-  <dépôt>/node_modules/.bin/tsx --tsconfig <dépôt>/tsconfig.json <dépôt>/scripts/match.ts start "…"
+  W=$(mktemp -d)
+  CARD_SIMULATION=$W npm run match -- start "d1:king@lower/move-1/hero d8:queen@upper/move-1/hero"
+  CARD_SIMULATION=$W npm run match -- <partie> lower consecrate:white
   ```
 
-  Les commandes lisent `simulation/` et écrivent `matches/` **dans le dossier où on les lance** : le lien suffit, et rien n'arrive dans le dépôt. Si une partie a quand même été créée dans `matches/`, l'agent la supprime avant de rendre la main.
+  **Un dossier vide suffit.** Ce que la variable ne contient pas est lu dans le paquet : les vraies cartes et les vraies positions sont là, et seules les **parties écrites** sont détournées. Pour jouer avec une autre liste de cartes, on pose un `cards.json` dans ce dossier — il passe devant.
+
+  La page `/table` suit la même variable : `CARD_SIMULATION=$W npm run dev`.
+
+  Si une partie a quand même été créée dans `packages/simulation/matches/`, l'agent la supprime avant de rendre la main.
 - **Toute nouvelle commande ajoutée au `package.json` reçoit son fichier dans [`Docs/commandes/`](../../Docs/commandes/README.md), et sa ligne dans le tableau de son `README.md`, dans le même commit.** Sans ça la liste rouille en trois semaines.
