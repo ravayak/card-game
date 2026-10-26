@@ -1,0 +1,76 @@
+/**
+ * **Quelles lignes portent l'identifiant de la partie ouverte** — et lesquelles
+ * ne le portent pas.
+ *
+ * La table de jeu dans le navigateur garde une partie ouverte, donc elle met
+ * son identifiant **devant** ce qu'on tape : `lower endTurn` part comme
+ * `<partie> lower endTurn`, et on n'a pas à recopier une date à chaque ligne.
+ * C'est tout l'agrément de la page par rapport au terminal.
+ *
+ * **Mais trois verbes n'en veulent pas**, et pour deux raisons différentes :
+ *
+ * | La ligne | Pourquoi aucun identifiant |
+ * |---|---|
+ * | `start <position>` | elle **crée** la partie ; il n'y en a pas encore |
+ * | `start-from <nom>` | la même chose, depuis une situation commitée |
+ * | `replay …` | le rejeu **n'est pas une partie** : il porte son propre curseur, et `--from` dit lui-même de quelle partie il part |
+ *
+ * ⚠️ **Trouvé par une recette à la main, le 2026-10-25, et par rien d'autre.**
+ * Tapé dans le navigateur avec une partie ouverte, `replay --from <partie>`
+ * partait comme `<partie> replay --from <partie>` et répondait *« not a side:
+ * replay (expected lower or upper) »* : **les verbes du rejeu étaient
+ * inatteignables depuis la page**, alors que la story les promet. Aucun test ne
+ * pouvait le voir — tous appellent `play()` avec les mots **déjà construits**,
+ * jamais la ligne telle qu'un joueur la tape. Les boutons, eux, marchaient :
+ * ils disaient déjà *« pas d'identifiant »* à la main.
+ *
+ * ⚠️ **Ce fichier n'importe rien**, et c'est la condition de son existence : le
+ * composant tourne dans le navigateur, donc il ne peut pas lire `lib/table.ts`,
+ * qui touche au disque. Même coupe que `lib/table-path.ts` pour le proxy. Et
+ * `lib/table.ts` lit **ces** constantes plutôt que les siennes, pour que les
+ * deux moitiés ne puissent pas se contredire.
+ */
+
+/** Le premier mot qui envoie la ligne au rejeu plutôt qu'à la partie. */
+export const REPLAY = 'replay';
+
+/** Commencer une partie sur une position écrite à la main. */
+export const START = 'start';
+
+/** Commencer une partie sur une situation commitée. */
+export const START_FROM = 'start-from';
+
+/** Les deux verbes qui créent une partie. */
+export const beginsAMatch = (words: readonly string[]): boolean => words[0] === START || words[0] === START_FROM;
+
+/**
+ * **Vrai quand la ligne ne doit PAS recevoir l'identifiant de la partie
+ * ouverte** : elle en crée une, ou elle parle au rejeu.
+ */
+export const takesNoMatchId = (words: readonly string[]): boolean => beginsAMatch(words) || words[0] === REPLAY;
+
+/**
+ * **Les guillemets qui entourent un mot, retirés** — ceux que le shell aurait
+ * mangés. Un guillemet au milieu reste : `a"b` est un mot comme un autre.
+ */
+export const unquoted = (word: string): string => {
+  const first = word[0];
+  const quoted = (first === '"' || first === "'") && word.length > 1 && word.endsWith(first);
+  return quoted ? word.slice(1, -1) : word;
+};
+
+/** Un mot entre guillemets, ou une suite de caractères sans blanc. */
+const WORD = /"[^"]*"|'[^']*'|\S+/g;
+
+/**
+ * **Les mots d'une ligne tapée, coupés comme un shell les coupe** : sur les
+ * blancs, mais **les guillemets tiennent leurs espaces ensemble**.
+ *
+ * ⚠️ **Sans ça, aucune position ne pouvait être tapée.** Une position porte
+ * plusieurs pièces séparées par des espaces, donc
+ * `start "a1:thief@lower/hero:thief e8:mage@upper/hero:mage"` arrivait en
+ * **trois** mots : `start`, la première pièce, puis la seconde — que la
+ * commande lit comme le camp qui ouvre. Elle répondait *« not a side:
+ * e8:mage@upper/hero:mage »*. Recette à la main du 2026-10-25.
+ */
+export const wordsOf = (line: string): readonly string[] => (line.match(WORD) ?? []).map(unquoted);
