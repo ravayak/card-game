@@ -1,6 +1,6 @@
 # STORY 4.1.1 · La table de jeu sur une page
 
-## Statut : ⏳ **À VALIDER** — écrite le 2026-10-25, réécrite le même jour
+## Statut : ✅ **DONE** — le 2026-10-25, relecture close *(validée par l'utilisateur le 2026-10-25 : « on passe à la story 4.1.1 go », écrite et réécrite le même jour)*
 
 *Demandée par l'utilisateur le 2026-10-25 : « une story qui permet de reproduire ce qu'on fait en ligne de commandes sur une page web dédiée qui conservera l'affichage de ce board minimaliste (en plus du vrai board qu'on affichera dans le jeu) afin de pouvoir rejouer rapidement en ligne de commandes mais adaptée à une interface web plus agréable ».*
 
@@ -258,7 +258,7 @@ Ce qui en découle, et qui est voulu :
 | **`CARD_SIMULATION` détourne les parties** | la commande lancée avec la variable n'écrit **rien** dans le dossier du paquet |
 | **ce que la variable ne contient pas vient du paquet** | un dossier temporaire **vide** joue quand même avec les vraies cartes et les vraies positions |
 | **un `cards.json` posé dans la variable passe devant** | la liste du test est jouée, pas celle du dépôt |
-| **le déménagement n'a rien sorti de la mesure** | `coverage-summary.json` nomme les trois fichiers **à leur nouveau chemin** |
+| **le déménagement n'a rien sorti de la mesure** | ~~`coverage-summary.json` nomme les trois fichiers à leur nouveau chemin~~ → **remplacé à l'implémentation** : `scripts/measured.test.ts` lit `vitest.config.ts` en texte et exige que les trois fichiers y soient pris. `coverage-summary.json` n'existe qu'après `npm run coverage`, donc un test qui en dépend passerait trivialement le reste du temps. La vérification par le résumé a été faite **à la main**, deux fois *(voir le compte rendu, écart 6 bis)* |
 | la page répond **exactement comme la ligne de commande** | la même suite de lignes, jouée par `answer()` dans les deux contextes, donne le **même texte** |
 | l'identifiant est ajouté tout seul | taper `lower endTurn` sur la partie ouverte joue bien sur **elle**, et une autre partie ne bouge pas |
 | une ligne refusée s'affiche sans rien casser | le refus est au journal, le plateau est inchangé |
