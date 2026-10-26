@@ -38,7 +38,7 @@ Le journal de la partie, `match.json`, n'est jamais modifié. La commande retien
 
 ## Chaque commande, avec un exemple
 
-Les sorties de cette partie sont copiées du terminal, sur une partie de cinq coups qui finit par un mat. Le nom d'une partie est celui de son dossier dans `matches/`.
+Les sorties de cette partie sont copiées du terminal, sur une partie de cinq coups qui finit par un mat. Le nom d'une partie est celui de son dossier dans `packages/simulation/matches/`.
 
 ### Ouvrir une partie — `--from <partie>`
 
@@ -134,8 +134,8 @@ Les autres verbes montrent la partie un coup à la fois. `full` l'écrit **en en
 
 ```bash
 npm run replay -- full 2026-10-21T15-30-42-803Z
-→ matches/2026-10-21T15-30-42-803Z/full-replay.log — 5 moves, 163 lines
-→ matches/2026-10-21T15-30-42-803Z/full-replay.json — 6 moves, events as objects
+→ packages/simulation/matches/2026-10-21T15-30-42-803Z/full-replay.log — 5 moves, 163 lines
+→ packages/simulation/matches/2026-10-21T15-30-42-803Z/full-replay.json — 6 moves, events as objects
 ```
 
 Le `.json` compte un coup de plus que le `.log` annonce : il commence par le coup 0, la position de départ.
@@ -256,8 +256,8 @@ $ npm run match -- 2026-10-04T12-01-16-806Z at 3 upper consecrate:black
 ```
 
 ```
-matches/2026-10-04T12-01-16-806Z/match.json   5 coups   inchangée
-matches/2026-10-04T12-02-44-019Z/match.json   4 coups   la partie dérivée
+packages/simulation/matches/2026-10-04T12-01-16-806Z/match.json   5 coups   inchangée
+packages/simulation/matches/2026-10-04T12-02-44-019Z/match.json   4 coups   la partie dérivée
 ```
 
 **Rien n'est perdu**, et on peut comparer deux façons de jouer la même position. On revoit chacune avec `replay`, par son identifiant.
@@ -267,7 +267,7 @@ matches/2026-10-04T12-02-44-019Z/match.json   4 coups   la partie dérivée
 Chaque partie a son dossier, avec ses deux fichiers :
 
 ```
-matches/
+packages/simulation/matches/
   2026-10-04T12-23-47-218Z/
     match.json      le journal : la position, les pioches, les cartes, et toutes les lignes tapées
     replay.json     le coup où l'on en est dans CETTE partie — { "at": 3 }
@@ -291,11 +291,11 @@ Les sept premières lignes ne demandent aucun rejeu en cours ; les quatre `show`
 |---|---|
 | `npm run replay` | a verb is needed: --from <match>, next, back, end, show, or full <match> |
 | `npm run replay -- --from` | --from needs the name of a match, as in --from 2026-10-04T11-01-51-585Z |
-| `npm run replay -- --from nowhere` | there is no match called nowhere: look in matches/ |
+| `npm run replay -- --from nowhere` | there is no match called nowhere: look in packages/simulation/matches/ |
 | `npm run replay -- next` | no replay in progress: begin one with --from <match> |
 | `npm run replay -- dance` | no such verb: dance (expected --from, next, back, end, show, or full) |
 | `npm run replay -- full` | full needs the name of a match, as in full 2026-10-04T11-01-51-585Z |
-| `npm run replay -- full nowhere` | there is no match called nowhere: look in matches/ |
+| `npm run replay -- full nowhere` | there is no match called nowhere: look in packages/simulation/matches/ |
 | `npm run replay -- show` | show knows board and deck: say which, as in show board |
 | `npm run replay -- show deck` | show deck needs a camp, as in show deck lower |
 | `npm run replay -- show board lower extra` | show board takes nothing after the camp |

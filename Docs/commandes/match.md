@@ -38,7 +38,7 @@ Pour revoir ensuite une partie jouée, coup par coup, sans rien y changer, c'est
 | Ce qu'on tape | Ce que ça fait |
 |---|---|
 | `npm run match -- start "<position>" [camp qui commence]` | [commence une partie](#commencer-une-partie--start) sur ce plateau, et affiche son identifiant |
-| `npm run match -- start-from checkmate-in-the-corner` | [commence une partie](#partir-dune-situation-écrite-dans-un-fichier--start-from) à partir d'une situation écrite dans `simulation/positions/`, et affiche son identifiant |
+| `npm run match -- start-from checkmate-in-the-corner` | [commence une partie](#partir-dune-situation-écrite-dans-un-fichier--start-from) à partir d'une situation écrite dans `packages/simulation/positions/`, et affiche son identifiant |
 | `npm run match -- <partie> lower deck snare,bolt,archer` | [donne sa pioche](#donner-sa-pioche-à-un-camp--camp-deck) au camp bas, avant le premier coup |
 | `npm run match -- <partie> show board` | [réaffiche le plateau](#revoir-le-plateau--show-board), sans rien jouer |
 | `npm run match -- <partie> show board lower` | [réaffiche le plateau tel que le camp bas le voit](#revoir-le-plateau-tel-quun-camp-le-voit--show-board-camp) |
@@ -85,7 +85,7 @@ upper  crystals none · hand none · deck 0
 to start again from here: b3:killer@upper/hidden e1:thief@lower/move-1/hero:thief e8:mage@upper/move-1/hero:mage
 ```
 
-`2026-10-21T15-49-58-118Z` est l'identifiant de la nouvelle partie. C'est aussi le nom de son dossier dans `matches/`. Toutes les commandes suivantes de cet exemple commencent par lui.
+`2026-10-21T15-49-58-118Z` est l'identifiant de la nouvelle partie. C'est aussi le nom de son dossier dans `packages/simulation/matches/`. Toutes les commandes suivantes de cet exemple commencent par lui.
 
 ### Partir d'une situation écrite dans un fichier — `start-from`
 
@@ -177,7 +177,7 @@ Il suffit de taper la commande suivante avec l'identifiant de la partie. Elle re
 npm run match -- 2026-10-21T15-49-58-118Z lower endTurn
 ```
 
-Pour retrouver l'identifiant d'une ancienne partie, on regarde les noms des dossiers de `matches/`. Ils commencent par la date et l'heure où la partie a été créée.
+Pour retrouver l'identifiant d'une ancienne partie, on regarde les noms des dossiers de `packages/simulation/matches/`. Ils commencent par la date et l'heure où la partie a été créée.
 
 ## Repartir d'un coup plus ancien — `at`
 
@@ -195,7 +195,7 @@ Ici, la partie d'origine compte trois coups. La nouvelle, `2026-10-21T16-12-59-9
 
 `at 0` veut dire : avant le premier coup. Le dernier numéro possible est le nombre de coups joués ; avec lui, la commande joue normalement, à la fin de la partie.
 
-**Si le coup est refusé, aucune partie n'est créée.** On tape `at` sans voir le plateau à ce coup-là, donc on se trompe souvent — et une partie qui ne contiendrait qu'un refus ne servirait à rien. La commande affiche le refus, et `matches/` ne bouge pas :
+**Si le coup est refusé, aucune partie n'est créée.** On tape `at` sans voir le plateau à ce coup-là, donc on se trompe souvent — et une partie qui ne contiendrait qu'un refus ne servirait à rien. La commande affiche le refus, et `packages/simulation/matches/` ne bouge pas :
 
 ```
 $ npm run match -- 2026-10-24T13-35-23-918Z at 1 lower move:a1:a2
@@ -209,10 +209,10 @@ refused move a1 a2 by lower: it is not lower to play
 
 ## Les situations de départ écrites dans un fichier
 
-Une position de cinq pièces fait déjà quarante caractères, et il faut encore donner les deux pioches. Pour ne pas tout retaper, on l'écrit une fois dans un fichier de `simulation/positions/` :
+Une position de cinq pièces fait déjà quarante caractères, et il faut encore donner les deux pioches. Pour ne pas tout retaper, on l'écrit une fois dans un fichier de `packages/simulation/positions/` :
 
 ```json
-// simulation/positions/checkmate-in-the-corner.json
+// packages/simulation/positions/checkmate-in-the-corner.json
 {
   "position": "a1:thief@lower/move-1/hero:thief a3:archer@upper/ray:1:s c3:pikeman@upper/star:1 h1:archer-2@upper/ray:7:n e8:mage@upper/move-1/hero:mage",
   "opening": "lower",
@@ -226,7 +226,7 @@ Une position de cinq pièces fait déjà quarante caractères, et il faut encore
 
 ```bash
 npm run match -- start-from checkmate-in-the-corner
-→ saved 2026-10-21T15-30-42-803Z — from simulation/positions/checkmate-in-the-corner.json
+→ saved 2026-10-21T15-30-42-803Z — from packages/simulation/positions/checkmate-in-the-corner.json
 ```
 
 La partie obtenue est exactement celle qu'on aurait obtenue en tapant la position et les deux pioches à la main.
@@ -244,7 +244,7 @@ La partie obtenue est exactement celle qu'on aurait obtenue en tapant la positio
 
 **Le nom du fichier dit ce qu'il contient** : `checkmate-in-the-corner.json`, pas `payload-1.json`. Un test refuse un nom qui contient un chiffre.
 
-**`simulation/positions/` est commité**, contrairement à `matches/`. Une partie, on la rejoue ou on la jette ; une situation de départ, on veut la garder.
+**`packages/simulation/positions/` est commité**, contrairement à `packages/simulation/matches/`. Une partie, on la rejoue ou on la jette ; une situation de départ, on veut la garder.
 
 ## La pioche, et la main qui en vient
 
@@ -257,7 +257,7 @@ Un camp sans pioche joue seulement avec les pièces du plateau. C'est ce qu'il f
 ## Les cartes de la simulation
 
 ```json
-// simulation/cards.json
+// packages/simulation/cards.json
 { "cards": ["archer", "pikeman", "snare", "second-wind", "blink", "bolt"] }
 ```
 
@@ -267,10 +267,10 @@ Un identifiant qu'on ne trouve dans aucun fichier de `packages/cards/` arrête l
 
 ## Ce qu'une partie garde sur le disque
 
-Chaque partie a son dossier, `matches/<identifiant>/`. Le dossier `matches/` est ignoré par git.
+Chaque partie a son dossier, `packages/simulation/matches/<identifiant>/`. Le dossier `packages/simulation/matches/` est ignoré par git.
 
 ```
-matches/
+packages/simulation/matches/
   2026-10-04T12-23-47-218Z/
     match.json      le journal : la position, les pioches, les cartes, et toutes les lignes tapées
     replay.json     la position du rejeu dans CETTE partie — { "at": 3 }
@@ -299,7 +299,7 @@ On y trouve la mise en place, les lignes tapées, et la **définition complète*
 
 **`seed` est le nombre dont partent les tirages au sort.** Le moteur tire certaines cases au sort ; rejouer les mêmes lignes ne suffit donc pas, il faut aussi retirer les mêmes cases. `start` choisit ce nombre au hasard et l'écrit ici, une fois pour toutes. Une partie dérivée garde celui de la partie dont elle vient.
 
-**Une partie se rejoue donc des mois plus tard**, même si `simulation/cards.json` a changé, même si une carte a été supprimée ou si son prix a changé. L'état du moteur n'est jamais écrit dans ce fichier : à chaque commande tapée, elle rejoue la partie depuis ses lignes.
+**Une partie se rejoue donc des mois plus tard**, même si `packages/simulation/cards.json` a changé, même si une carte a été supprimée ou si son prix a changé. L'état du moteur n'est jamais écrit dans ce fichier : à chaque commande tapée, elle rejoue la partie depuis ses lignes.
 
 ## Ce que chaque commande affiche
 
@@ -424,7 +424,7 @@ over — upper wins by checkmate
 
 Chacun de ces messages fait sortir la commande en **code 1**.
 
-> **Ces tableaux sont vérifiés par `scripts/documented-errors.test.ts`.** Le test lance chaque ligne et compare le message mot pour mot. Dans l'autre sens, il relit `scripts/saved-match.ts` et `scripts/actions.ts`, et vérifie que chacun de leurs messages figure dans un tableau. Il vérifie de la même façon les messages de [`show-board.md`](show-board.md#tous-les-messages-derreur), de [`replay.md`](replay.md#tous-les-messages-derreur) et de [`check-cards.md`](check-cards.md#tous-les-messages-derreur).
+> **Ces tableaux sont vérifiés par `scripts/documented-errors.test.ts`.** Le test lance chaque ligne et compare le message mot pour mot. Dans l'autre sens, il relit `packages/simulation/src/saved-match.ts` et `packages/simulation/src/actions.ts`, et vérifie que chacun de leurs messages figure dans un tableau. Il vérifie de la même façon les messages de [`show-board.md`](show-board.md#tous-les-messages-derreur), de [`replay.md`](replay.md#tous-les-messages-derreur) et de [`check-cards.md`](check-cards.md#tous-les-messages-derreur).
 
 **Ceux d'une ligne de commande.** Dans ces exemples, `2026-10-21T15-49-58-118Z` est une partie qui existe.
 
@@ -434,10 +434,10 @@ Chacun de ces messages fait sortir la commande en **code 1**.
 | `npm run match -- start` | start needs a position, as in start "a1:thief@lower/hero:thief e8:mage@upper/hero:mage" |
 | `npm run match -- start "…" middle` | not a side: middle (expected lower or upper) |
 | `npm run match -- start-from` | start-from needs a name, as in start-from checkmate-in-the-corner |
-| `npm run match -- start-from nope` | there is no position called nope: look in simulation/positions/ |
+| `npm run match -- start-from nope` | there is no position called nope: look in packages/simulation/positions/ |
 | `npm run match -- show board` | name the match first, as in <match> show … — start prints its name |
 | `npm run match -- lower endTurn` | name the match first, as in <match> lower … — start prints its name |
-| `npm run match -- nowhere show board` | there is no match called nowhere: look in matches/ |
+| `npm run match -- nowhere show board` | there is no match called nowhere: look in packages/simulation/matches/ |
 | `npm run match -- 2026-10-21T15-49-58-118Z` | 2026-10-21T15-49-58-118Z what? show, or a camp followed by deck, where or an action |
 | `npm run match -- 2026-10-21T15-49-58-118Z show` | show knows board and deck: say which, as in show board |
 | `npm run match -- 2026-10-21T15-49-58-118Z at 9 show board` | at needs a move from 0 to 1, as in at 1 |
@@ -456,15 +456,15 @@ Une action mal écrite — `move:e1`, `consecrate` sans couleur — donne les m�
 
 | Quand | Ce qu'elle dit |
 |---|---|
-| `simulation/cards.json` n'a pas la forme attendue | simulation/cards.json must hold { "cards": [ "archer", … ] } |
-| il nomme une carte qu'aucun fichier de `packages/cards/` ne contient | simulation/cards.json names cards no kit holds: wyvern |
-| le journal d'une partie est abîmé | matches/x/match.json is not readable: delete it, or begin a new match with start |
-| **c'est du JSON, mais pas une partie** — six cas : ce n'est pas un objet, il manque la position, il manque le camp qui ouvre, les pioches sont mal écrites, il manque les cartes, les lignes jouées sont mal écrites | matches/x/match.json is not a match: it has no position. Delete it, or begin a new one with start |
-| cent parties dérivées portent le même nom, créées dans la même milliseconde | matches/ already holds 99 matches named 2026-10-04T12-01-16-806Z: move some away |
-| une situation de départ n'est pas du JSON | simulation/positions/x.json is not readable JSON |
-| elle n'est pas un objet — une liste, `null`, une chaîne | simulation/positions/x.json must hold { "position": "…" } |
-| elle porte une clé inconnue — `deck` au lieu de `decks` | simulation/positions/x.json has keys that mean nothing: deck (expected position, opening, decks, seed) |
-| elle n'a pas de position, ou une position vide | simulation/positions/x.json needs a "position": the board, written as one line |
-| son `seed` n'est pas un nombre entier | simulation/positions/x.json has a "seed" that is not a whole number: soon |
-| son `decks` n'est pas une liste par camp | simulation/positions/x.json: decks holds a list per camp, as in { "lower": ["snare"], "upper": [] } |
-| la pioche d'un camp ne contient pas des noms de cartes | simulation/positions/x.json: the deck of lower holds card names, as in ["snare", "bolt"] |
+| `packages/simulation/cards.json` n'a pas la forme attendue | packages/simulation/cards.json must hold { "cards": [ "archer", … ] } |
+| il nomme une carte qu'aucun fichier de `packages/cards/` ne contient | packages/simulation/cards.json names cards no kit holds: wyvern |
+| le journal d'une partie est abîmé | packages/simulation/matches/x/match.json is not readable: delete it, or begin a new match with start |
+| **c'est du JSON, mais pas une partie** — six cas : ce n'est pas un objet, il manque la position, il manque le camp qui ouvre, les pioches sont mal écrites, il manque les cartes, les lignes jouées sont mal écrites | packages/simulation/matches/x/match.json is not a match: it has no position. Delete it, or begin a new one with start |
+| cent parties dérivées portent le même nom, créées dans la même milliseconde | packages/simulation/matches/ already holds 99 matches named 2026-10-04T12-01-16-806Z: move some away |
+| une situation de départ n'est pas du JSON | packages/simulation/positions/x.json is not readable JSON |
+| elle n'est pas un objet — une liste, `null`, une chaîne | packages/simulation/positions/x.json must hold { "position": "…" } |
+| elle porte une clé inconnue — `deck` au lieu de `decks` | packages/simulation/positions/x.json has keys that mean nothing: deck (expected position, opening, decks, seed) |
+| elle n'a pas de position, ou une position vide | packages/simulation/positions/x.json needs a "position": the board, written as one line |
+| son `seed` n'est pas un nombre entier | packages/simulation/positions/x.json has a "seed" that is not a whole number: soon |
+| son `decks` n'est pas une liste par camp | packages/simulation/positions/x.json: decks holds a list per camp, as in { "lower": ["snare"], "upper": [] } |
+| la pioche d'un camp ne contient pas des noms de cartes | packages/simulation/positions/x.json: the deck of lower holds card names, as in ["snare", "bolt"] |

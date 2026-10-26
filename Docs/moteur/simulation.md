@@ -3,6 +3,14 @@
 > La commande est **`npm run match`**. On pose un plateau, ce qui crée une partie et affiche son identifiant ; puis on donne ses cartes à chaque camp, et on joue **un coup par commande**, en commençant chaque commande par cet identifiant.
 >
 > Les mots d'une position, les actions, les refus, les événements : [`reference.md`](reference.md). Les options : [`Docs/commandes/`](../commandes/README.md).
+>
+> ### 🖱 Les mêmes verbes, à la souris
+>
+> Depuis le 2026-10-25, tout ce qui est écrit ici se fait aussi dans une page : `npm run dev`, puis **<http://localhost:3000/table>**. **Les mêmes fichiers, les mêmes mots** — une partie commencée ici s'y ouvre, et l'inverse. Ce qu'elle ajoute, et ce n'est que ça : l'identifiant se donne une fois, le plateau ne défile pas, et la flèche haut rappelle les lignes tapées. Voir [`Docs/commandes/table.md`](../commandes/table.md).
+>
+> ### 📁 Où vivent les fichiers
+>
+> Tout est dans **`packages/simulation/`** : les cartes en jeu, les situations de départ, les parties. Les chemins sont **ancrés sur ce dossier**, donc une commande rend la même chose d'où qu'on la lance. Pour jouer ailleurs — un essai, un agent —, `CARD_SIMULATION=<dossier> npm run match …` : un dossier vide suffit, ce qu'il ne contient pas est lu dans le paquet.
 
 ## Ce qu'il y a dedans
 
@@ -66,9 +74,9 @@ Un camp sans pioche joue avec ses pièces et rien d'autre : c'est ce qu'il faut 
 
 **À donner avant le premier coup.** Après, c'est refusé.
 
-> Les cartes qui existent sont celles que liste `simulation/cards.json`. En retirer une de la simulation = retirer **sa ligne**.
+> Les cartes qui existent sont celles que liste `packages/simulation/cards.json`. En retirer une de la simulation = retirer **sa ligne**.
 >
-> ⚠️ **Avec une exception, posée le 2026-10-21 : une carte dont une situation commitée a besoin.** `simulation/positions/` garde des situations qu'on rejoue ; si l'une d'elles nomme une carte et qu'on retire la ligne de cette carte, **la situation devient injouable** — et `npm test` rougit, parce qu'un test joue tous ces fichiers pour de vrai.
+> ⚠️ **Avec une exception, posée le 2026-10-21 : une carte dont une situation commitée a besoin.** `packages/simulation/positions/` garde des situations qu'on rejoue ; si l'une d'elles nomme une carte et qu'on retire la ligne de cette carte, **la situation devient injouable** — et `npm test` rougit, parce qu'un test joue tous ces fichiers pour de vrai.
 >
 > Les deux règles ensemble, et elles ne se contredisent pas :
 >
@@ -84,7 +92,7 @@ Un camp sans pioche joue avec ses pièces et rien d'autre : c'est ce qu'il faut 
 Les étapes 1 et 2 font trois lignes à retaper chaque fois qu'on veut revoir la même situation. On les écrit donc **une fois**, dans un fichier :
 
 ```json
-// simulation/positions/checkmate-in-the-corner.json
+// packages/simulation/positions/checkmate-in-the-corner.json
 {
   "position": "a1:thief@lower/move-1/hero:thief a3:archer@upper/ray:1:s c3:pikeman@upper/star:1 h1:archer-2@upper/ray:7:n e8:mage@upper/move-1/hero:mage",
   "opening": "lower",
@@ -99,7 +107,7 @@ Et on ouvre la partie en une ligne :
 
 ```bash
 npm run match -- start-from checkmate-in-the-corner
-→ saved 2026-10-04T12-58-54-356Z — from simulation/positions/checkmate-in-the-corner.json
+→ saved 2026-10-04T12-58-54-356Z — from packages/simulation/positions/checkmate-in-the-corner.json
 ```
 
 Seule `position` est obligatoire. `opening` absent, c'est le bas ; `decks` absent, les deux camps jouent sans pioche.
@@ -108,7 +116,7 @@ Seule `position` est obligatoire. `opening` absent, c'est le bas ; `decks` absen
 
 **Il n'y a pas de clé pour la main.** La main, ce sont les quatre premières cartes de la pioche — relire l'étape 2. Pour commencer avec une carte en main, on l'écrit **en tête** de sa liste.
 
-**Ce dossier est commité**, contrairement à `matches/`. Une partie se jette ; une situation de départ, non.
+**Ce dossier est commité**, contrairement à `packages/simulation/matches/`. Une partie se jette ; une situation de départ, non.
 
 **Un nom qui dit ce qu'il y a dedans** : `checkmate-in-the-corner.json`. Pas `payload-1.json` — un test le refuse.
 
@@ -267,10 +275,10 @@ over — upper wins by checkmate
 
 ## 7. Le fichier de la partie
 
-**Un dossier par partie, dans `matches/`** — ignoré par git. `start` le crée et imprime son nom ; **chaque coup réécrit le journal en entier**, la ligne tapée ajoutée à la fin.
+**Un dossier par partie, dans `packages/simulation/matches/`** — ignoré par git. `start` le crée et imprime son nom ; **chaque coup réécrit le journal en entier**, la ligne tapée ajoutée à la fin.
 
 ```
-matches/
+packages/simulation/matches/
   2026-10-04T12-23-47-218Z/
     match.json      le journal : position, graine, pioches, cartes, et toutes les lignes tapées
     replay.json     le curseur de CETTE partie — { "at": 3 }
@@ -301,7 +309,7 @@ Le chemin dit de quelle partie il s'agit, donc aucun des deux fichiers ne répè
 
 Trois choses en découlent :
 
-- **une partie se reprend des mois plus tard**, même si on a retiré sa carte de `simulation/cards.json` ou changé son prix : le fichier porte ses propres cartes ;
+- **une partie se reprend des mois plus tard**, même si on a retiré sa carte de `packages/simulation/cards.json` ou changé son prix : le fichier porte ses propres cartes ;
 - **`played` est le journal.** On y lit la partie coup par coup ;
 - **un coup refusé y est gardé.** Le journal est ce qu'on a tapé, pas ce qui a marché.
 
@@ -314,7 +322,7 @@ npm run match -- 2026-10-04T11-01-51-585Z show board
 npm run match -- 2026-10-04T11-01-51-585Z lower endTurn
 ```
 
-Une partie copiée d'ailleurs se reprend de la même façon, une fois son dossier mis dans `matches/`.
+Une partie copiée d'ailleurs se reprend de la même façon, une fois son dossier mis dans `packages/simulation/matches/`.
 
 ## 8. Revoir la partie, et dévier
 
@@ -358,8 +366,8 @@ Faire défiler coup par coup est bien pour regarder ; pour **relire une partie e
 
 ```bash
 npm run replay -- full 2026-10-05T10-43-24-239Z
-→ matches/2026-10-05T10-43-24-239Z/full-replay.log — 5 moves, 163 lines
-→ matches/2026-10-05T10-43-24-239Z/full-replay.json — 6 moves, events as objects
+→ packages/simulation/matches/2026-10-05T10-43-24-239Z/full-replay.log — 5 moves, 163 lines
+→ packages/simulation/matches/2026-10-05T10-43-24-239Z/full-replay.json — 6 moves, events as objects
 ```
 
 Le `.log` porte **un bloc par coup** : ce que le moteur a répondu, puis le plateau, exactement comme `next` l'imprime. Le `.json` porte les mêmes coups avec les événements **en objets**, pour l'écran de jeu de l'Epic 4.

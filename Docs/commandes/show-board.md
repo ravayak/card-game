@@ -1375,7 +1375,7 @@ Chacun de ces messages fait sortir la commande en **code 1**.
 >
 > - **Chaque ligne est lancée**, et son message comparé mot pour mot.
 > - **Le nombre total de lignes est écrit dans le test** : en supprimer une le fait échouer.
-> - **Dans l'autre sens**, le test relit `scripts/board-views.ts` et `scripts/actions.ts`, et vérifie que chacun de leurs messages figure dans un tableau. *(La liste des fichiers relus a été élargie le 2026-10-04 : la lecture des actions venait de déménager dans `actions.ts`, et onze messages avaient échappé au test sans que rien ne le signale.)*
+> - **Dans l'autre sens**, le test relit `packages/simulation/src/board-views.ts` et `packages/simulation/src/actions.ts`, et vérifie que chacun de leurs messages figure dans un tableau. *(La liste des fichiers relus a été élargie le 2026-10-04 : la lecture des actions venait de déménager dans `actions.ts`, et onze messages avaient échappé au test sans que rien ne le signale.)*
 >
 > Deux limites. Les messages qui viennent du moteur ou de `scripts/show-board.ts` ne sont vérifiés que dans le premier sens. Les grilles de ce fichier ne sont pas vérifiées : plusieurs sont coupées, ou montrent deux commandes côte à côte.
 
