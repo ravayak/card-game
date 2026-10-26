@@ -35,7 +35,7 @@
  * the exit code. `board-views.test.ts` runs this very file as a command and
  * checks both exit codes.
  */
-import { DEFAULT_VIEW, draw, reportOf } from './board-views';
+import { DEFAULT_VIEW, draw, reportOf } from '@card/simulation';
 
 const [name = DEFAULT_VIEW, ...args] = process.argv.slice(2);
 

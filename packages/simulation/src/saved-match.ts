@@ -55,6 +55,7 @@ import {
   squareName,
   squaresFor,
 } from '@card/engine';
+import { matchesNamed, positionsNamed } from './home';
 import { ACTION_SEPARATOR, actionOf, paid, sideOf, squareNamed } from './actions';
 import { reportOf } from './board-views';
 
@@ -89,11 +90,17 @@ export type SavedMatch = {
   readonly derivedFrom?: { readonly id: string; readonly atMove: number };
 };
 
-/** What `simulation/cards.json` holds: the ids in play, and nothing else. */
+/** What `cards.json` holds: the ids in play, and nothing else. */
 export type InPlay = { readonly cards: readonly CardId[] };
 
-/** Where the positions written down once and reused live — committed, unlike `matches/`. */
-export const POSITIONS = 'simulation/positions';
+/**
+ * ⚠️ **`POSITIONS` et `MATCHES` ne sont plus des chaînes d'ici.**
+ *
+ * C'étaient des chemins relatifs au dossier où la commande était lancée, et
+ * ils servaient à **deux** choses à la fois : ouvrir un fichier, et se faire
+ * imprimer dans un message. Les deux sont séparés depuis la story 4.1.1, et
+ * les deux vivent dans `home.ts` : `matchesAt()` ouvre, `matchesNamed()`
+ * s'imprime.
 
 /**
  * **A starting situation, written down once.**
@@ -129,7 +136,7 @@ const POSITION_KEYS: readonly string[] = ['position', 'opening', 'decks', 'seed'
  * person would hunt for the missing cards in the engine.
  */
 export function positionIn(name: string, text: string): SavedPosition {
-  const where = `${POSITIONS}/${name}.json`;
+  const where = `${positionsNamed()}/${name}.json`;
   let read: unknown;
   try {
     read = JSON.parse(text);
@@ -736,9 +743,9 @@ function startedFrom(args: readonly string[], context: Context): Answer {
   try {
     text = context.readPosition(name);
   } catch {
-    throw new Error(`there is no position called ${name}: look in ${POSITIONS}/`);
+    throw new Error(`there is no position called ${name}: look in ${positionsNamed()}/`);
   }
-  return begun(positionIn(name, text), context, `${POSITIONS}/${name}.json`);
+  return begun(positionIn(name, text), context, `${positionsNamed()}/${name}.json`);
 }
 
 /** The fresh match both of them make: the position, who opens, and the decks. */
@@ -800,7 +807,6 @@ function shown(saved: SavedMatch, rules: Rules, upTo: number, rest: readonly str
  * called `.replay`, alone beside the logs, said nothing about which match it
  * followed (settled 2026-10-04).
  */
-export const MATCHES = 'matches';
 export const LOG = 'match.json';
 export const CURSOR = 'replay.json';
 
@@ -835,7 +841,7 @@ export function freeName(id: string, taken: (id: string) => boolean): string {
   for (let next = 2; next <= SAME_MILLISECOND; next += 1) {
     if (!taken(`${id}-${next}`)) return `${id}-${next}`;
   }
-  throw new Error(`${MATCHES}/ already holds ${SAME_MILLISECOND} matches named ${id}: move some away`);
+  throw new Error(`${matchesNamed()}/ already holds ${SAME_MILLISECOND} matches named ${id}: move some away`);
 }
 
 /** How many matches may share one millisecond before we give up naming them. */
@@ -843,7 +849,7 @@ const SAME_MILLISECOND = 99;
 
 /** That match's log, read through the entry point, and said plainly if it is not one. */
 function logIn(id: string, read: (id: string) => string): SavedMatch {
-  const where = `${MATCHES}/${id}/${LOG}`;
+  const where = `${matchesNamed()}/${id}/${LOG}`;
   let held: unknown;
   try {
     held = JSON.parse(read(id));
@@ -1115,8 +1121,8 @@ export function replayAnswer(args: readonly string[], context: Replaying): Repla
     return {
       wrote: { id, log: whole.log, data: whole.data },
       text: [
-        `${MATCHES}/${id}/${FULL_LOG} — ${many}, ${linesIn(whole.log)} lines`,
-        `${MATCHES}/${id}/${FULL_DATA} — ${howMany(whole.data.moves.length)}, events as objects`,
+        `${matchesNamed()}/${id}/${FULL_LOG} — ${many}, ${linesIn(whole.log)} lines`,
+        `${matchesNamed()}/${id}/${FULL_DATA} — ${howMany(whole.data.moves.length)}, events as objects`,
       ].join('\n'),
     };
   }
@@ -1176,7 +1182,7 @@ function logOf(id: string, read: (id: string) => string): SavedMatch {
   try {
     text = read(id);
   } catch {
-    throw new Error(`there is no match called ${id}: look in ${MATCHES}/`);
+    throw new Error(`there is no match called ${id}: look in ${matchesNamed()}/`);
   }
   // Read once, not twice: `logIn` used to read it again (minor 10, review 3.8.2).
   return logIn(id, () => text);

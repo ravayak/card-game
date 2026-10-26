@@ -12,7 +12,9 @@ import mage from '@card/cards/mage.json';
 import priest from '@card/cards/priest.json';
 import druid from '@card/cards/druid.json';
 import {
+  CARDS_IN_PLAY,
   CURSOR,
+  HOME_VARIABLE,
   type Cursor,
   type SavedMatch,
   type FullReplay,
@@ -20,7 +22,7 @@ import {
   atOf,
   replayAnswer,
   whatLineDid,
-} from './saved-match';
+} from '@card/simulation';
 
 /**
  * **Replaying a match, and deriving from it.**
@@ -503,8 +505,10 @@ describe('full, which writes the whole match out', () => {
 
     expect(done.text).toBe(
       [
-        `matches/${saved.id}/full-replay.log — 5 moves, 163 lines`,
-        `matches/${saved.id}/full-replay.json — 6 moves, events as objects`,
+        // ⚠️ Appelée **ici**, pas dans un sous-processus : le dossier courant
+        // est la racine du dépôt, donc le nom imprimé est celui du paquet.
+        `packages/simulation/matches/${saved.id}/full-replay.log — 5 moves, 163 lines`,
+        `packages/simulation/matches/${saved.id}/full-replay.json — 6 moves, events as objects`,
       ].join('\n'),
     );
     // A reading moves nothing.
@@ -744,14 +748,19 @@ const SLOW = { timeout: 120_000 };
 
 describe('the whole case, the way the story writes it', () => {
   const run = (home: string, which: 'match' | 'replay', ...args: string[]) =>
-    spawnSync('npx', ['tsx', join(process.cwd(), `scripts/${which}.ts`), ...args], { encoding: 'utf8', cwd: home });
+    spawnSync('npx', ['tsx', join(process.cwd(), `scripts/${which}.ts`), ...args], {
+      encoding: 'utf8',
+      // `cwd` ne sert plus qu'au nom court imprimé dans les messages : depuis
+      // la story 4.1.1, c'est `CARD_SIMULATION` qui dit où sont les fichiers.
+      cwd: home,
+      env: { ...process.env, [HOME_VARIABLE]: home },
+    });
 
   const sandbox = (): string => {
     const home = mkdtempSync(join(tmpdir(), 'replay-'));
-    mkdirSync(join(home, 'simulation'));
     // **The list these tests play with, not the repository's.** Copying the
     // real one made every subprocess test depend on it (M4, review 3.8.2).
-    writeFileSync(join(home, 'simulation', 'cards.json'), `${JSON.stringify(inPlay)}\n`);
+    writeFileSync(join(home, CARDS_IN_PLAY), `${JSON.stringify(inPlay)}\n`);
     return home;
   };
 

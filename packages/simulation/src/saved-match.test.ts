@@ -1,6 +1,4 @@
-import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -12,7 +10,8 @@ import mage from '@card/cards/mage.json';
 import priest from '@card/cards/priest.json';
 import druid from '@card/cards/druid.json';
 import { draw } from './board-views';
-import { POSITIONS, type SavedMatch, answer, checkedLog, freeName, openCursor, cardsInPlay, drawMatch, freshMatch, matchOf, playOn, whereFor, withDeck } from './saved-match';
+import { POSITIONS, cardsInPlayAt, dataAt } from './home';
+import { type SavedMatch, answer, checkedLog, freeName, openCursor, cardsInPlay, drawMatch, freshMatch, matchOf, playOn, whereFor, withDeck } from './saved-match';
 
 /**
  * The match saved, played on.
@@ -65,7 +64,7 @@ const inPlay = {
 };
 
 /** The simulation's own list, for the one test that plays its committed files. */
-const realInPlay: unknown = JSON.parse(readFileSync('simulation/cards.json', 'utf8'));
+const realInPlay: unknown = JSON.parse(readFileSync(cardsInPlayAt(), 'utf8'));
 
 const RULES = defaultRules as Rules;
 const KITS = [...generic, ...hunter, ...mage, ...priest, ...druid] as readonly Card[];
@@ -148,18 +147,30 @@ describe('the cards a simulation is played with', () => {
    * by reading the sources of the others.
    */
   it('are a free choice: no test but this one reads the simulation list', () => {
-    const WHERE = 'simulation/cards.json';
-    const held = JSON.parse(readFileSync(WHERE, 'utf8')) as { cards: readonly string[] };
+    const where = cardsInPlayAt();
+    const held = JSON.parse(readFileSync(where, 'utf8')) as { cards: readonly string[] };
 
-    expect(held.cards.length, `${WHERE} names no card`).toBeGreaterThan(0);
+    expect(held.cards.length, `${where} names no card`).toBeGreaterThan(0);
     // Every id names a real card, so the file as written is playable.
     expect(cardsInPlay(held, KITS)).toHaveLength(held.cards.length);
 
-    const reading = readdirSync('scripts')
-      .filter((file) => file.endsWith('.test.ts'))
-      .filter((file) => readFileSync(join('scripts', file), 'utf8').includes(WHERE));
-    expect(reading, `these test files read ${WHERE}: a line removed from it will redden them`).toEqual([
-      'saved-match.test.ts',
+    // ⚠️ **Les DEUX dossiers de tests**, depuis la story 4.1.1 : ce qui calcule
+    // est dans le paquet, ce qui lance une commande est resté dans `scripts/`.
+    // N'en balayer qu'un laisserait l'autre lire la vraie liste en silence.
+    // ⚠️ **Lire le fichier, pas seulement nommer son chemin.** `home.test.ts`
+    // demande `cardsInPlayAt()` pour vérifier que le fichier est là, et une
+    // ligne retirée de la liste ne le rougirait pas : le repère doit être la
+    // lecture du contenu.
+    const READER = 'readFileSync(cardsInPlayAt(';
+    const reading = ['packages/simulation/src', 'scripts']
+      .flatMap((folder) =>
+        readdirSync(folder)
+          .filter((file) => file.endsWith('.test.ts'))
+          .filter((file) => readFileSync(join(folder, file), 'utf8').includes(READER))
+          .map((file) => `${folder}/${file}`),
+      );
+    expect(reading, `these test files read ${where}: a line removed from it will redden them`).toEqual([
+      'packages/simulation/src/saved-match.test.ts',
     ]);
   });
 
@@ -265,7 +276,7 @@ describe('setting the match up', () => {
  * **A position written down once, and reused** — story 3.8.2, second part.
  *
  * `start-from <name>` spares retyping a position line and the decks with it.
- * The file lives in `simulation/positions/`, which is committed: a match is
+ * The file lives in `packages/simulation/positions/`, which is committed: a match is
  * throwaway, a starting situation is not.
  */
 describe('a position written down once', () => {
@@ -283,7 +294,7 @@ describe('a position written down once', () => {
     expect(saved?.decks).toEqual({ lower: ['snare', 'bolt'], upper: ['archer'] });
     expect(saved?.played).toEqual([]);
     // And it says which file it came from, so a wrong one is noticed at once.
-    expect(text).toContain('from simulation/positions/the-mate.json');
+    expect(text).toContain('from packages/simulation/positions/the-mate.json');
     expect(text).toContain('upper to play');
   });
 
@@ -328,7 +339,10 @@ describe('a position written down once', () => {
     expect(() => session([['start-from']])).toThrow(/start-from needs a name, as in start-from checkmate-in-the-corner/);
     expect(() => session([['start-from', '']])).toThrow(/start-from needs a name/);
     expect(() => session([['start-from', 'nope']])).toThrow(
-      /there is no position called nope: look in simulation\/positions\//,
+      // ⚠️ **En clair, pas `positionsNamed()`.** Comparer au retour de la
+      // fonction que le code emploie ferait passer le test quoi qu'elle rende.
+      // Vitest tourne depuis la racine du dépôt, donc c'est ce nom-là.
+      'there is no position called nope: look in packages/simulation/positions/',
     );
   });
 
@@ -418,13 +432,14 @@ describe('a position written down once', () => {
    * **The committed files themselves.** A position nobody can start is worse
    * than no position: it is found months later, by the person who trusted it.
    */
-  it('plays every file of simulation/positions/, for real', () => {
-    const names = readdirSync(POSITIONS).filter((file) => file.endsWith('.json'));
+  it('plays every committed position, for real', () => {
+    const where = dataAt(POSITIONS);
+    const names = readdirSync(where).filter((file) => file.endsWith('.json'));
 
-    expect(names.length, `${POSITIONS}/ holds no position`).toBeGreaterThan(0);
+    expect(names.length, `${where}/ holds no position`).toBeGreaterThan(0);
     for (const file of names) {
       const name = file.replace(/\.json$/, '');
-      const held = readFileSync(join(POSITIONS, file), 'utf8');
+      const held = readFileSync(join(where, file), 'utf8');
       // **The real list**, read off the disk: a committed position may name
       // any card the simulation holds, and if it names one `cards.json` does
       // not, this test has to go red — which is exactly what it promises.
@@ -439,7 +454,7 @@ describe('a position written down once', () => {
   it('holds the mate of the complete case, and it is the very position the story writes', () => {
     const { saved, text } = session(
       [['start-from', 'checkmate-in-the-corner']],
-      { 'checkmate-in-the-corner': readFileSync(join(POSITIONS, 'checkmate-in-the-corner.json'), 'utf8') },
+      { 'checkmate-in-the-corner': readFileSync(dataAt(POSITIONS, 'checkmate-in-the-corner.json'), 'utf8') },
     );
 
     expect(saved?.position).toBe(MATE);
@@ -1025,7 +1040,9 @@ describe('every line names its match', () => {
   });
 
   it('refuses a match that does not exist, and a match followed by nothing', () => {
-    expect(() => answer(['nowhere', 'show', 'board'], context)).toThrow('there is no match called nowhere: look in matches/');
+    expect(() => answer(['nowhere', 'show', 'board'], context)).toThrow(
+      'there is no match called nowhere: look in packages/simulation/matches/',
+    );
     expect(() => answer([OLDEST], context)).toThrow(`${OLDEST} what? show, or a camp followed by deck, where or an action`);
   });
 
@@ -1088,233 +1105,5 @@ describe('every line names its match', () => {
     expect(openCursor([{ id: 'a', text: '{"at":-1}' }])).toBeUndefined();
     // A folder whose cursor is unreadable falls back to one that is not.
     expect(openCursor([{ id: 'a', text: '{"at":1}' }, { id: 'b', text: 'broken' }])).toEqual({ id: 'a', at: 1 });
-  });
-});
-
-/**
- * **Every test here spawns `npx tsx`, and that is slow.**
- *
- * They had no explicit timeout, so vitest's default of 5 000 ms applied — and
- * the slowest of them spends about 3 658 ms on a quiet machine. Under load it
- * went over, and a whole suite run came back with one red where the truth was
- * zero. Seen once in ten passes by the review of 3.9; the delay is written down
- * here so a measurement never has to be doubted again.
- */
-const SLOW = { timeout: 120_000 };
-
-describe('the command itself', () => {
-  const run = (home: string, ...args: string[]) =>
-    spawnSync('npx', ['tsx', join(process.cwd(), 'scripts/match.ts'), ...args], {
-      encoding: 'utf8',
-      cwd: home,
-    });
-
-  /**
-   * A directory of its own, holding what the command reads from the working
-   * directory: the list of cards in play. `matches/` is created by the command
-   * itself, which is half of what is being proven.
-   */
-  /** The name `start` prints: every other line begins with it (3.8.4). */
-  const idOf = (said: { stdout: string }): string => (/saved (\S+)/.exec(said.stdout) as RegExpExecArray)[1] as string;
-
-  const sandbox = (): string => {
-    const home = mkdtempSync(join(tmpdir(), 'match-'));
-    mkdirSync(join(home, POSITIONS), { recursive: true });
-    // **The list these tests play with, not the repository's.** Copying the
-    // real one made every subprocess test depend on it (M4, review 3.8.2).
-    writeFileSync(join(home, 'simulation', 'cards.json'), `${JSON.stringify(inPlay)}\n`);
-    for (const file of readdirSync(POSITIONS)) {
-      writeFileSync(join(home, POSITIONS, file), readFileSync(join(POSITIONS, file), 'utf8'));
-    }
-    return home;
-  };
-
-  it('starts from a position written down, in one call, and plays the mate out', SLOW, () => {
-    // The whole point of `start-from`: one line where three were typed, and
-    // the match that comes out of it is the one the complete case plays.
-    const home = sandbox();
-    try {
-      const begun = run(home, 'start-from', 'checkmate-in-the-corner');
-
-      expect(begun.status, begun.stderr).toBe(0);
-      expect(begun.stdout).toContain('from simulation/positions/checkmate-in-the-corner.json');
-      expect(begun.stdout).toContain('hand snare, bolt · deck 0');
-      const id = idOf(begun);
-      for (const line of [
-        ['lower', 'consecrate:white'],
-        ['lower', 'endTurn'],
-        ['upper', 'consecrate:white'],
-        ['upper', 'face:h1:w'],
-      ]) {
-        expect(run(home, id, ...line).status, line.join(' ')).toBe(0);
-      }
-      const last = run(home, id, 'upper', 'endTurn');
-
-      expect(last.status).toBe(0);
-      expect(last.stdout).toContain('over — upper wins by checkmate');
-    } finally {
-      rmSync(home, { recursive: true, force: true });
-    }
-  });
-
-  it('shows a deck and refuses `show` nu, through the real command', SLOW, () => {
-    // Two verbs went through no real command at all, though the story says
-    // "all of them do now" (minor 15, review 3.8.2).
-    const home = sandbox();
-    try {
-      const id = idOf(run(home, 'start-from', 'checkmate-in-the-corner'));
-
-      const deck = run(home, id, 'show', 'deck', 'lower');
-      expect(deck.status, deck.stderr).toBe(0);
-      expect(deck.stdout).toContain('hand    snare, bolt');
-
-      const nu = run(home, id, 'show');
-      expect(nu.status).toBe(1);
-      expect(nu.stderr).toContain('show knows board and deck: say which, as in show board');
-
-      // And one word too many is refused on BOTH halves of the verb (minor 21).
-      // ⚠️ `show board lower` is **not** one word too many since 3.14: it is
-      // the board as that camp sees it.
-      expect(run(home, id, 'show', 'board', 'lower').status).toBe(0);
-      expect(run(home, id, 'show', 'board', 'lower', 'extra').status).toBe(1);
-      const extra = run(home, id, 'show', 'deck', 'lower', 'extra');
-      expect(extra.status).toBe(1);
-      expect(extra.stderr).toContain('show deck takes nothing after the camp');
-    } finally {
-      rmSync(home, { recursive: true, force: true });
-    }
-  });
-
-  it('says there is no such position, and sets the exit code to 1', SLOW, () => {
-    const home = sandbox();
-    try {
-      const said = run(home, 'start-from', 'nope');
-
-      expect(said.status).toBe(1);
-      expect(said.stderr).toContain('there is no position called nope: look in simulation/positions/');
-    } finally {
-      rmSync(home, { recursive: true, force: true });
-    }
-  });
-
-  it('starts a saved, keeps it, and replays the mate across six calls', SLOW, () => {
-    const home = sandbox();
-    try {
-      const mate =
-        'a1:king@lower/move-1/hero a3:bow@upper/ray:1:s c3:pike@upper/star:1 h1:rook@upper/ray:7:n e8:queen@upper/move-1/hero';
-      const id = idOf(run(home, 'start', mate));
-      for (const line of [
-        ['lower', 'consecrate:white'],
-        ['lower', 'endTurn'],
-        ['upper', 'consecrate:white'],
-        ['upper', 'face:h1:w'],
-      ]) {
-        expect(run(home, id, ...line).status, line.join(' ')).toBe(0);
-      }
-      const last = run(home, id, 'upper', 'endTurn');
-
-      expect(last.status).toBe(0);
-      expect(last.stdout).toContain('over — upper wins by checkmate');
-    } finally {
-      rmSync(home, { recursive: true, force: true });
-    }
-  });
-
-  it('writes the file for `deck` too, and answers `show` and `where` on a real match', SLOW, () => {
-    // Two verbs out of five went through the entry point before (review 3.8.1),
-    // and `deck` is the other one that writes a file.
-    const home = sandbox();
-    try {
-      const id = idOf(run(home, 'start', BARE));
-      expect(run(home, id, 'lower', 'deck', 'snare,bolt,archer,pikeman,escort').status).toBe(0);
-
-      // The deck was written and read back: the hand holds its first four.
-      const shown = run(home, id, 'show', 'board');
-      expect(shown.status).toBe(0);
-      expect(shown.stdout).toContain('hand snare, bolt, archer, pikeman');
-      expect(shown.stdout).toContain('deck 1');
-
-      const asked = run(home, id, 'lower', 'where', 'snare');
-      expect(asked.status).toBe(0);
-      expect(asked.stdout).toContain('snare — choice 1 of 1');
-    } finally {
-      rmSync(home, { recursive: true, force: true });
-    }
-  });
-
-  it('exits 1 on a file it cannot read, naming it', SLOW, () => {
-    const home = sandbox();
-    try {
-      mkdirSync(join(home, 'matches', 'broken'), { recursive: true });
-      writeFileSync(join(home, 'matches', 'broken', 'match.json'), '{ not json\n');
-      const { status, stderr } = run(home, 'broken', 'show', 'board');
-
-      expect(status).toBe(1);
-      expect(stderr).toContain('matches/broken/match.json is not readable');
-    } finally {
-      rmSync(home, { recursive: true, force: true });
-    }
-  });
-
-  /**
-   * **The rule the story is about, through the real command** (review 3.8.4,
-   * M1): two matches on the disk, a move on the OLDER one by its name. A
-   * command that went back to "the newest" turns this red.
-   */
-  it('plays on the match named, while a newer one exists — and leaves the newer one alone', SLOW, () => {
-    const home = sandbox();
-    try {
-      const older = idOf(run(home, 'start', BARE));
-      const newer = idOf(run(home, 'start', BARE));
-      expect(newer > older).toBe(true);
-      const newerLog = join(home, 'matches', newer, 'match.json');
-      const before = readFileSync(newerLog);
-
-      const moved = run(home, older, 'lower', 'consecrate:white');
-      expect(moved.status, moved.stderr).toBe(0);
-
-      const log = (id: string) => JSON.parse(readFileSync(join(home, 'matches', id, 'match.json'), 'utf8')) as SavedMatch;
-      expect(log(older).played).toEqual([{ by: 'lower', action: 'consecrate:white' }]);
-      expect(readFileSync(newerLog).equals(before)).toBe(true);
-    } finally {
-      rmSync(home, { recursive: true, force: true });
-    }
-  });
-
-  /** A folder copied under another name (review 3.8.4, M2): the move lands in the copy. */
-  it('writes into the folder named, even when its log was copied from another', SLOW, () => {
-    const home = sandbox();
-    try {
-      const original = idOf(run(home, 'start', BARE));
-      const originalLog = join(home, 'matches', original, 'match.json');
-      mkdirSync(join(home, 'matches', 'copy'));
-      writeFileSync(join(home, 'matches', 'copy', 'match.json'), readFileSync(originalLog));
-      const before = readFileSync(originalLog);
-
-      expect(run(home, 'copy', 'lower', 'consecrate:white').status).toBe(0);
-
-      const copy = JSON.parse(readFileSync(join(home, 'matches', 'copy', 'match.json'), 'utf8')) as SavedMatch;
-      expect(copy.id).toBe('copy');
-      expect(copy.played).toHaveLength(1);
-      expect(readFileSync(originalLog).equals(before)).toBe(true);
-    } finally {
-      rmSync(home, { recursive: true, force: true });
-    }
-  });
-
-  it('exits 1 and says so when the line names no match, or one that does not exist', SLOW, () => {
-    const home = sandbox();
-    try {
-      const { status, stderr } = run(home, 'show', 'board');
-
-      expect(status).toBe(1);
-      expect(stderr).toContain('name the match first');
-
-      const nowhere = run(home, 'nowhere', 'show', 'board');
-      expect(nowhere.status).toBe(1);
-      expect(nowhere.stderr).toContain('there is no match called nowhere: look in matches/');
-    } finally {
-      rmSync(home, { recursive: true, force: true });
-    }
   });
 });

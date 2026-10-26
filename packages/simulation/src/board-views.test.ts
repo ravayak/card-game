@@ -1,4 +1,3 @@
-import { spawnSync } from 'node:child_process';
 
 import { describe, expect, it } from 'vitest';
 
@@ -312,37 +311,6 @@ describe('what show-board prints when a view throws', () => {
  * measured — so its behaviour is proven here instead: running it for real.
  * `Docs/commandes/show-board.md` documents both exit codes as behaviour.
  */
-describe('the command itself', () => {
-  const run = (...args: string[]) =>
-    spawnSync('npx', ['tsx', 'scripts/show-board.ts', ...args], { encoding: 'utf8' });
-
-  it('draws on standard output and exits 0', () => {
-    const { status, stdout, stderr } = run('occupied', 'h5:hero@upper');
-    expect(status).toBe(0);
-    expect(stdout).toContain('a  b  c  d');
-    expect(stderr).toBe('');
-  });
-
-  it('draws the default view when asked for nothing', () => {
-    const { status, stdout } = run();
-    expect(status).toBe(0);
-    expect(stdout).toContain('63');
-  });
-
-  it('prints the message on standard error and exits 1', () => {
-    const { status, stdout, stderr } = run('movement', 'red', 'h5:hero@upper');
-    expect(status).toBe(1);
-    expect(stderr.trim()).toBe('not a side: red (expected lower or upper)');
-    expect(stdout).toBe('');
-  });
-
-  it('exits 1 on an unknown view too', () => {
-    const { status, stderr } = run('zzz');
-    expect(status).toBe(1);
-    expect(stderr).toContain('unknown view: zzz');
-  });
-}, 30_000);
-
 describe('the coverage view', () => {
   const ARCHER = 'h5:hero@upper f5:melee@lower h2:archer@lower';
 

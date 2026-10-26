@@ -9,8 +9,7 @@ import mage from '@card/cards/mage.json';
 import priest from '@card/cards/priest.json';
 import druid from '@card/cards/druid.json';
 import { type Card, type Rules } from '@card/engine';
-import { DEFAULT_VIEW, draw, reportOf } from './board-views';
-import { type SavedMatch, answer, replayAnswer } from './saved-match';
+import { DEFAULT_VIEW, type SavedMatch, answer, draw, replayAnswer, reportOf } from '@card/simulation';
 
 /**
  * Each command has its own file in `Docs/commandes/`, and the four that refuse
@@ -131,10 +130,12 @@ const asShowBoardWould = (command: string): [string, string[]] => {
  * file forgotten here is eleven sentences nobody checks (review 3.8.1).
  */
 const REFUSING = [
-  'scripts/board-views.ts',
-  'scripts/actions.ts',
+  // Trois ont déménagé dans `packages/simulation/src/` à la story 4.1.1 ;
+  // `card-report.ts` est resté, il parle des cartes et non de la table de jeu.
+  'packages/simulation/src/board-views.ts',
+  'packages/simulation/src/actions.ts',
+  'packages/simulation/src/saved-match.ts',
   'scripts/card-report.ts',
-  'scripts/saved-match.ts',
 ];
 
 /**
