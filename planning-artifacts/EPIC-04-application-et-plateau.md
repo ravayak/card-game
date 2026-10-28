@@ -100,6 +100,10 @@ Et, parce qu'on a sauté les parties sur papier : on peut changer un chiffre pen
 - **4.1.1** — **La simulation sur une page** — tout ce que `npm run match` et `npm run replay` font, dans le navigateur, avec le même plateau en texte. Commence par réunir la simulation — code, cartes, positions, parties — dans `packages/simulation/`, **une seule source** pour la ligne de commande et pour le web *(⏳ à valider)*
 - **4.1.2** — **Le plateau que l'écran dessine** — un test qui échoue si l'écran repasse aux pièces telles que les cartes les impriment. Ferme la première dette de la 4.1 **sans attendre la 4.5** *(⏳ à valider)*
 - **4.1.3** — **La simulation qu'on peut utiliser sans la connaître** — la page refaite après la recette à la main de la 4.1.1, et **trois verbes qui manquaient aux deux bouts** : supprimer une partie, la nommer, garder sa position comme situation de départ. Plus un mémo des commandes et un index des 178 mots du moteur, tous deux **lus des mêmes listes que les messages d'erreur**, donc impossibles à périmer *(⏳ à valider)*
+- **4.1.4** — **Les cartes versionnées, et d'où elles viennent** — une partie n'emporte plus les 38 cartes du jeu dans son `match.json`, mais la liste de celles dont elle se sert avec leur numéro de version ; et les cartes sont lues par une couche qui lit un dossier aujourd'hui, une base demain *(⏳ à valider)*
+- **4.1.5** — **L'index des cartes, et la carte qu'on ouvre** — une page `/cards` qui liste les 38 cartes par classe, chacune dans un dépliant qui montre son JSON tel quel ; et, sur la simulation, la main et la pioche en pastilles qu'on clique *(⏳ à valider)*
+- **4.1.6** — **Une carte écrite en français** — un lecteur qui prend une carte, d'où qu'elle vienne, et rend ce qu'elle fait en phrases lisibles ; avec le test qui interdit qu'un mot du moteur n'ait pas sa phrase *(⏳ à valider)*
+- **4.1.7** — **Les parties de référence, commitées** — un dossier `packages/simulation/replays/` que le dépôt livre, lu en plus du bac à sable `matches/` ; le verbe `keep-as` pour en fabriquer une ; deux cartes distinctes dans l'interface ; et **la partie du §11 du PRD dedans**, qui se termine par un mat *(⏳ à valider)*
 - **4.2.0** — **Le journal de chaque partie, en local** — chaque coup d'une partie jouée avec `npm run match` ou sur `/simulation`, son heure et tout ce que le moteur a répondu, dans `matches/<id>/match-log.jsonl` ; et un journal technique (pino) dont chaque message porte l'identifiant de la partie *(⏳ à valider)*
 - **4.2.1** — **Le journal de partie dans la base de données** — une ligne par partie, écrite par le serveur Colyseus à chaque fin de tour. Attend le serveur *(⏳ à valider)*
 - **4.3** — Le contrat du plateau
@@ -108,6 +112,7 @@ Et, parce qu'on a sauté les parties sur papier : on peut changer un chiffre pen
 - **4.6** — La main, le déploiement, les actions
 - **4.7** — Le panneau de réglages
 - **4.8** — La partie locale à deux
+- **4.9** — **L'internationalisation de l'application** — *à écrire.* Tout le texte que le joueur lit, pas seulement les cartes : les boutons, les écrans, les messages. **Demandée le 2026-10-28** — *« dans tout le jeu il faut de l'internationalisation »*. Elle chargera les langues des cartes *(story 4.1.6)* telles quelles, d'où le choix d'ICU là-bas
 
 ### ⚠️ Les deux dettes de la 4.1
 
