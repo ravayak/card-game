@@ -7,6 +7,11 @@
  * engine → a new state → game$.set(state) → the components read
  * ```
  *
+ * ⚠️ **No page renders this today.** The index showed its board until
+ * 2026-10-28, when the user asked for a door to `/simulation` instead. What is
+ * here is the boundary itself, and its tests still run it — it is what stories
+ * 4.2 to 4.5 build the real board on.
+ *
  * ⚠️ **Nothing here decides a rule.** Whose turn it is, what a piece may do,
  * whether a move is allowed — the engine answers all of it. This file hands an
  * action over and stores what comes back. The day a condition about the game

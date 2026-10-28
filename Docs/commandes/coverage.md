@@ -73,7 +73,7 @@ Tout est réglé dans `vitest.config.ts`.
 
 **C'est exactement la règle déjà écrite pour `scripts/`** : le point d'entrée est hors mesure, ce qu'il calcule ne l'est pas.
 
-⚠️ **Hors mesure ne veut pas dire sans test.** `apps/web/components/game-board.tsx` a ses propres tests — avec testing-library, dans `components/__tests__/` —, ils tournent avec les autres, ils ne comptent simplement pas dans le pourcentage.
+⚠️ **Hors mesure ne veut pas dire sans test.** `apps/web/components/simulation/screen.tsx` a ses propres tests — avec testing-library, dans `components/simulation/__tests__/` —, ils tournent avec les autres, ils ne comptent simplement pas dans le pourcentage. *(L'exemple était `game-board.tsx` jusqu'au 2026-10-28, jour où la page d'accueil a perdu son plateau en texte.)*
 
 **Les fonctions non exportées comptent aussi.** Une fonction interne qu'aucun test n'exécute fait échouer la commande comme les autres.
 
