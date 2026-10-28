@@ -1,7 +1,7 @@
 # L'utilisation du `BigInt`
 
 > **À quoi il sert dans ce projet, et le seul piège qu'il apporte.**
-> Le code concerné : [`packages/engine/src/board/square-set.ts`](../packages/engine/src/board/square-set.ts).
+> Le code concerné : [`packages/engine/src/board/square-set.ts`](../../packages/engine/src/board/square-set.ts).
 
 ---
 
@@ -274,4 +274,4 @@ Un seul garde, prouvé, vaut mieux que deux dont un seul est vérifiable.
 
 > `~x = -x - 1` partout, sur tous les entiers — ça, ce n'est pas le problème. Le problème est qu'un `BigInt` **n'a aucune largeur** : plus personne ne tronque à ta place. Une boucle qui se serait arrêtée d'elle-même sur n'importe quel autre type ne s'arrête plus. Le masque de 64 bits, posé dans le constructeur, est la largeur qu'on choisit de lui donner.
 
-*Le code : [`packages/engine/src/board/square-set.ts`](../packages/engine/src/board/square-set.ts) · les tests correspondants sont dans la section « the 64-bit invariant ».*
+*Le code : [`packages/engine/src/board/square-set.ts`](../../packages/engine/src/board/square-set.ts) · les tests correspondants sont dans la section « the 64-bit invariant ».*
