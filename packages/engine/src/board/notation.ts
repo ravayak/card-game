@@ -129,7 +129,7 @@ const CLASS_SEPARATOR = ':';
  * camp: `b3:killer@lower/hidden` (3.14).
  *
  * It is written in **the whole truth** — the journal of a match, and what the
- * table of play prints — and left out of what the other camp is shown. A
+ * simulation prints — and left out of what the other camp is shown. A
  * position therefore has a point of view, and its canonical form is unique
  * **for one camp** rather than for everybody.
  */

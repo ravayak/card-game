@@ -1290,7 +1290,7 @@ describe('the snare — a case object on the board', () => {
      * the raw stream of events learns where the object is.
      *
      * **Nothing filters events by camp today**: `seenBy` lives in
-     * `board/notation.ts` and in the table of play, nowhere else. What is
+     * `board/notation.ts` and in the simulation, nowhere else. What is
      * hidden is hidden **on the board**, which is what one is shown; the
      * events are the engine's answer to whoever played, and deciding which
      * camp receives which is the screen's and the server's question — Epic 4.

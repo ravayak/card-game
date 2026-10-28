@@ -6,7 +6,7 @@
 >
 > ### 🖱 Les mêmes verbes, à la souris
 >
-> Depuis le 2026-10-25, tout ce qui est écrit ici se fait aussi dans une page : `npm run dev`, puis **<http://localhost:3000/table>**. **Les mêmes fichiers, les mêmes mots** — une partie commencée ici s'y ouvre, et l'inverse. Ce qu'elle ajoute, et ce n'est que ça : l'identifiant se donne une fois, le plateau ne défile pas, et la flèche haut rappelle les lignes tapées. Voir [`Docs/commandes/table.md`](../commandes/table.md).
+> Depuis le 2026-10-25, tout ce qui est écrit ici se fait aussi dans une page : `npm run dev`, puis **<http://localhost:3000/simulation>**. **Les mêmes fichiers, les mêmes mots** — une partie commencée ici s'y ouvre, et l'inverse. Ce qu'elle ajoute, et ce n'est que ça : l'identifiant se donne une fois, le plateau ne défile pas, et la flèche haut rappelle les lignes tapées. Voir [`Docs/commandes/simulation.md`](../commandes/simulation.md).
 >
 > ### 📁 Où vivent les fichiers
 >
@@ -195,7 +195,7 @@ C'est **le même affichage** que chaque coup imprime après lui.
 npm run match -- 2026-10-21T16-14-12-268Z show board upper
 ```
 
-**La table de jeu montre la vérité entière** : c'est une personne qui joue les deux camps, et lui cacher la moitié du plateau la rendrait inutilisable.
+**La simulation montre la vérité entière** : c'est une personne qui joue les deux camps, et lui cacher la moitié du plateau la rendrait inutilisable.
 
 Mais depuis qu'une carte peut poser **un objet que l'autre camp ne voit pas** *(PRD §3.1, acté le 2026-10-21)*, une position se lit **depuis un camp** — et c'est comme ça qu'on vérifie à la main qu'un objet caché l'est vraiment :
 

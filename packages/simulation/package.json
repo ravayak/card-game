@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "La table de jeu : ce qu'une partie gardée est, son rejeu, son dessin — et où ses fichiers vivent. La ligne de commande et le web y lisent tous les deux.",
+  "description": "La simulation : ce qu'une partie gardée est, son rejeu, son dessin — et où ses fichiers vivent. La ligne de commande et le web y lisent tous les deux.",
   "main": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts"
