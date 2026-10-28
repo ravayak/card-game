@@ -529,9 +529,9 @@ Chacun de ces messages fait sortir la commande en **code 1**.
 | `npm run match -- 2026-10-21T15-49-58-118Z save-as` | save-as needs a name, as in save-as a-start-of-mine |
 | `npm run match -- 2026-10-21T15-49-58-118Z save-as a b` | save-as takes one name |
 | `npm run match -- 2026-10-21T15-49-58-118Z save-as Mon_Essai` | a position name holds lowercase letters, digits and hyphens, as in a-start-of-mine |
-| `npm run match -- 2026-10-21T15-49-58-118Z save-as sample-game` | there is already a position called sample-game: pick another name, or move packages/simulation/positions/sample-game.json away |
+| `npm run match -- 2026-10-21T15-49-58-118Z save-as armies-deployed` | there is already a position called armies-deployed: pick another name, or move packages/simulation/positions/armies-deployed.json away |
 | `npm run match -- delete-position` | delete-position needs a name, as in delete-position checkmate-in-the-corner |
-| `npm run match -- delete-position sample-game et-encore` | delete-position takes nothing after a name |
+| `npm run match -- delete-position armies-deployed et-encore` | delete-position takes nothing after a name |
 | `npm run match -- delete-position nowhere` | there is no position to delete called nowhere: look in packages/simulation/positions/ |
 
 Une action mal écrite — `move:e1`, `consecrate` sans couleur — donne les mêmes messages qu'avec `show-board`, parce que les deux commandes lisent les actions avec le même code. Ils sont dans le [tableau de `show-board`](show-board.md#tous-les-messages-derreur).
@@ -543,7 +543,7 @@ Une action mal écrite — `move:e1`, `consecrate` sans couleur — donne les m�
 | `packages/simulation/cards.json` n'a pas la forme attendue | packages/simulation/cards.json must hold { "cards": [ "archer", … ] } |
 | il nomme une carte qu'aucun fichier de `packages/cards/` ne contient | packages/simulation/cards.json names cards no kit holds: wyvern |
 | le dossier d'une partie disparaît entre la lecture de son journal et son effacement — la ceinture de `forgetMatch`, qu'aucune ligne n'atteint | there is nothing to delete called nowhere: look in packages/simulation/matches/ |
-| **`CARD_SIMULATION` détourne ailleurs, et la situation visée est celle du paquet** *(2026-10-27)*. C'est ce qui empêche un agent d'effacer une situation **commitée** depuis son bac à sable. Sans détour, le paquet est le dossier d'écriture, et rien ne se met en travers | sample-game is not in /tmp/x/positions/: it belongs to the package, and this run writes elsewhere |
+| **`CARD_SIMULATION` détourne ailleurs, et la situation visée est celle du paquet** *(2026-10-27)*. C'est ce qui empêche un agent d'effacer une situation **commitée** depuis son bac à sable. Sans détour, le paquet est le dossier d'écriture, et rien ne se met en travers | armies-deployed is not in /tmp/x/positions/: it belongs to the package, and this run writes elsewhere |
 | le journal d'une partie est abîmé | packages/simulation/matches/x/match.json is not readable: delete it, or begin a new match with start |
 | **c'est du JSON, mais pas une partie** — sept cas : ce n'est pas un objet, il manque la position, il manque le camp qui ouvre, les pioches sont mal écrites, **son nom n'est pas du texte** *(4.1.3)*, il manque les cartes, les lignes jouées sont mal écrites | packages/simulation/matches/x/match.json is not a match: it has no position. Delete it, or begin a new one with start |
 | cent parties dérivées portent le même nom, créées dans la même milliseconde | packages/simulation/matches/ already holds 99 matches named 2026-10-04T12-01-16-806Z: move some away |

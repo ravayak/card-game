@@ -22,7 +22,7 @@ describe('the three words a line may begin with', () => {
 describe('a line that begins a match', () => {
   it('is start and start-from, and nothing else', () => {
     expect(beginsAMatch(['start', 'a1:king@lower/hero'])).toBe(true);
-    expect(beginsAMatch(['start-from', 'sample-game'])).toBe(true);
+    expect(beginsAMatch(['start-from', 'armies-deployed'])).toBe(true);
 
     expect(beginsAMatch(['lower', 'endTurn'])).toBe(false);
     expect(beginsAMatch(['replay', 'next'])).toBe(false);
@@ -35,7 +35,7 @@ describe('a line that begins a match', () => {
 describe('a line that takes no match id', () => {
   it('is the two that create a match, and every replay line', () => {
     expect(takesNoMatchId(['start', 'a1:king@lower/hero'])).toBe(true);
-    expect(takesNoMatchId(['start-from', 'sample-game'])).toBe(true);
+    expect(takesNoMatchId(['start-from', 'armies-deployed'])).toBe(true);
     expect(takesNoMatchId(['replay', '--from', '2026-10-25T10-00-00-000Z'])).toBe(true);
     expect(takesNoMatchId(['replay', 'next'])).toBe(true);
     expect(takesNoMatchId(['replay', 'show', 'board'])).toBe(true);

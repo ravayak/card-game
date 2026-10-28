@@ -241,7 +241,7 @@ function whatMatchSays(command: string): string[] {
     readPosition: noPosition,
     // The situations actually committed: `save-as` refuses a name taken among
     // these, and one row of the document leans on that.
-    positions: ['checkmate-in-the-corner', 'sample-game'],
+    positions: ['checkmate-in-the-corner', 'armies-deployed'],
     read: noPosition,
     seed: 2026,
     // The name the rows of the document use: the match they speak of is this one.

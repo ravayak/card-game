@@ -376,7 +376,7 @@ Trois règles, et deux sont déjà vraies dans le code :
 | Fichier | Ce qui change |
 |---|---|
 | `packages/cards/package.json` | ce que le paquet expose — ce ne sont plus cinq fichiers |
-| `packages/cards/classes.test.ts` · `generic.test.ts` · `sample-game.test.ts` | lisent les dossiers, et la clé `heroClass` au lieu du nom du fichier |
+| `packages/cards/classes.test.ts` · `generic.test.ts` · `armies-deployed.test.ts` | lisent les dossiers, et la clé `heroClass` au lieu du nom du fichier |
 | `packages/simulation/src/saved-match.ts` | `SavedMatch.cards` devient `readonly CardRef[]` · `withDeck` demande au store · `begun` n'appelle plus `cardsInPlay` · `Context` reçoit le store au lieu de `kits` et `inPlay` |
 | `packages/simulation/src/on-disk.ts` | `contextOnDisk` construit `cardsOnDisk()` |
 | `packages/simulation/src/home.ts` | où les cartes se lisent — et le détour `CARD_SIMULATION` s'y applique comme au reste |

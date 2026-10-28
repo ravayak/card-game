@@ -8,7 +8,7 @@
  *
  * This file plays it: the real cards of `packages/cards/`, the real settings of
  * `packages/rules/default.json`, from the first crystal to the mate. And it
- * reads `packages/simulation/positions/sample-game.json`, so the committed file and the
+ * reads `packages/simulation/positions/armies-deployed.json`, so the committed file and the
  * game played here cannot drift apart.
  *
  * ⚠️ **The narrative was rewritten so that this file could exist**, and the
@@ -195,12 +195,12 @@ describe('the deployment of PRD 11, with the cards the game ships', () => {
  * and the end criterion of the story — *« une partie qui se rejoue depuis une
  * situation commitée »* — was only half held (review 3.20, major 3).
  */
-describe('packages/simulation/positions/sample-game.json', () => {
+describe('packages/simulation/positions/armies-deployed.json', () => {
   // ⚠️ **Un chemin, pas un import** (story 4.1.1). `@card/cards` ne porte que
   // des données ; lui donner `@card/simulation` en dépendance ferait un cycle,
   // puisque la simulation lit les cartes. Un test qui lit le fichier commité
   // d'un paquet voisin est un couplage plus faible, et il suffit ici.
-  const WHERE = join(import.meta.dirname, '..', 'simulation', 'positions', 'sample-game.json');
+  const WHERE = join(import.meta.dirname, '..', 'simulation', 'positions', 'armies-deployed.json');
   const held = JSON.parse(readFileSync(WHERE, 'utf8')) as {
     position: string;
     opening: string;

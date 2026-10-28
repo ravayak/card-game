@@ -212,7 +212,7 @@ describe('every example of the memo', () => {
       // nom ferait échouer l'un des deux exemples quoi qu'on fasse. Et aucun
       // des deux n'est un fichier réel : un exemple cliquable qui efface une
       // situation commitée serait un piège.
-      const done = ran(() => answer(words, context(['sample-game', 'an-old-start'], saved)));
+      const done = ran(() => answer(words, context(['armies-deployed', 'an-old-start'], saved)));
       expect(done.threw, `« ${line} » does not work`).toBe('');
       expect(done.text, `« ${line} » is refused by the engine`).not.toMatch(REFUSED);
     },

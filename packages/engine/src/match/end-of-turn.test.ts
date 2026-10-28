@@ -49,7 +49,7 @@ const upperReady = (position: string): Match => {
  * It mates a hero **with no class**, as written here — and the hero of the
  * sample game is a Mage, who walks two squares since story 3.17 and keeps five
  * squares in this very position. The game as it is played now ends on g8, and
- * `packages/cards/sample-game.test.ts` plays it. What this position still
+ * `packages/cards/armies-deployed.test.ts` plays it. What this position still
  * proves is right, and that is why it stays.
  */
 const TURN_12 = 'e1:king@lower/move-1/hero h5:hero@upper/move-1/hero f5:melee@lower/star:1 h2:archer@lower/ray:4:n';

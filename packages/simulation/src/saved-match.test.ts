@@ -1346,11 +1346,11 @@ describe('keeping a position as a starting situation', () => {
   it('refuses a name a committed situation already holds', () => {
     const begun = freshOne();
 
-    expect(() => answer([begun.id, 'save-as', 'sample-game'], on(begun, ['sample-game']))).toThrow(
-      'there is already a position called sample-game: pick another name, or move packages/simulation/positions/sample-game.json away',
+    expect(() => answer([begun.id, 'save-as', 'armies-deployed'], on(begun, ['armies-deployed']))).toThrow(
+      'there is already a position called armies-deployed: pick another name, or move packages/simulation/positions/armies-deployed.json away',
     );
     // Et un nom libre passe, dans le même état du disque.
-    expect(answer([begun.id, 'save-as', 'free-name'], on(begun, ['sample-game'])).wrote?.name).toBe('free-name');
+    expect(answer([begun.id, 'save-as', 'free-name'], on(begun, ['armies-deployed'])).wrote?.name).toBe('free-name');
   });
 });
 

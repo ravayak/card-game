@@ -172,7 +172,7 @@ describe('the positions on the disk', () => {
   it('are the committed ones when the diverted folder holds none', () => {
     // Le dossier temporaire n'a pas de `positions/` : ce sont celles du paquet.
     expect(positionsOnDisk()).toContain('checkmate-in-the-corner');
-    expect(positionsOnDisk()).toContain('sample-game');
+    expect(positionsOnDisk()).toContain('armies-deployed');
     // Nommées sans leur extension, et triées.
     expect(positionsOnDisk()).toEqual([...positionsOnDisk()].sort());
   });
@@ -204,7 +204,7 @@ describe('the positions on the disk', () => {
     process.env[HOME_VARIABLE] = join(home, 'nowhere');
 
     expect(positionsOnDisk()).toContain('checkmate-in-the-corner');
-    expect(positionsOnDisk()).toContain('sample-game');
+    expect(positionsOnDisk()).toContain('armies-deployed');
   });
 });
 
@@ -315,10 +315,10 @@ describe('erasing a starting situation', () => {
    */
   it('refuses one that belongs to the package while this run writes elsewhere', () => {
     // Pas de `positions/` dans le détour : la liste est celle du paquet.
-    expect(positionsOnDisk()).toContain('sample-game');
+    expect(positionsOnDisk()).toContain('armies-deployed');
 
-    expect(() => forgetPosition('sample-game')).toThrow('it belongs to the package, and this run writes elsewhere');
-    expect(existsSync(join(import.meta.dirname, '..', POSITIONS, 'sample-game.json'))).toBe(true);
+    expect(() => forgetPosition('armies-deployed')).toThrow('it belongs to the package, and this run writes elsewhere');
+    expect(existsSync(join(import.meta.dirname, '..', POSITIONS, 'armies-deployed.json'))).toBe(true);
   });
 });
 
