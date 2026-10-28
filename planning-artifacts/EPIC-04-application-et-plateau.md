@@ -70,7 +70,7 @@ Depuis la 3.14, une carte peut poser un objet que l'autre camp **ne voit pas** :
 
 > *« Oui un camp ne doit pas avoir les objets posés par un autre camp parfois comme les pièges. »*
 
-**Donc le plateau ne reçoit jamais la vérité entière** : il reçoit la position **telle que la voit le camp au trait**. Le moteur sait déjà la donner — `renderPosition(board, seenBy)` —, et `npm run match -- <partie> show board <camp>` fait déjà exactement ça dans le terminal. C'est une contrainte du **contrat** de la story 4.2, pas une option.
+**Donc le plateau ne reçoit jamais la vérité entière** : il reçoit la position **telle que la voit le camp au trait**. Le moteur sait déjà la donner — `renderPosition(board, seenBy)` —, et `npm run match -- <partie> show board <camp>` fait déjà exactement ça dans le terminal. C'est une contrainte du **contrat** de la story 4.3, pas une option.
 
 ⚠️ **Et une limite qu'aucun code ne lève, écrite ici pour qu'elle ne passe pas pour un oubli.** L'epic 4 fait jouer deux personnes **devant le même écran** : celle qui regarde pendant que l'autre pose son piège l'a vu se poser. Le secret ne tient vraiment que le jour où chacun a son écran, c'est-à-dire avec le réseau. Ce que l'epic 4 garantit est plus étroit : **le plateau n'affiche jamais ce que le camp au trait ne doit pas voir.**
 
@@ -97,15 +97,17 @@ Et, parce qu'on a sauté les parties sur papier : on peut changer un chiffre pen
 ## Stories
 
 - **4.1** — Le dépôt en trois morceaux et l'application Next.js
-- **4.1.1** — **La table de jeu sur une page** — tout ce que `npm run match` et `npm run replay` font, dans le navigateur, avec le même plateau en texte. Commence par réunir la simulation — code, cartes, positions, parties — dans `packages/simulation/`, **une seule source** pour la ligne de commande et pour le web *(⏳ à valider)*
-- **4.1.2** — **Le plateau que l'écran dessine** — un test qui échoue si l'écran repasse aux pièces telles que les cartes les impriment. Ferme la première dette de la 4.1 **sans attendre la 4.4** *(⏳ à valider)*
-- **4.1.3** — **La table de jeu qu'on peut utiliser sans la connaître** — la page refaite après la recette à la main de la 4.1.1, et **trois verbes qui manquaient aux deux bouts** : supprimer une partie, la nommer, garder sa position comme situation de départ. Plus un mémo des commandes et un index des 178 mots du moteur, tous deux **lus des mêmes listes que les messages d'erreur**, donc impossibles à périmer *(⏳ à valider)*
-- **4.2** — Le contrat du plateau
-- **4.3** — Le plateau en Babylon.js : la scène, la caméra, les 64 cases, les figurines
-- **4.4** — L'affichage des menaces
-- **4.5** — La main, le déploiement, les actions
-- **4.6** — Le panneau de réglages
-- **4.7** — La partie locale à deux
+- **4.1.1** — **La simulation sur une page** — tout ce que `npm run match` et `npm run replay` font, dans le navigateur, avec le même plateau en texte. Commence par réunir la simulation — code, cartes, positions, parties — dans `packages/simulation/`, **une seule source** pour la ligne de commande et pour le web *(⏳ à valider)*
+- **4.1.2** — **Le plateau que l'écran dessine** — un test qui échoue si l'écran repasse aux pièces telles que les cartes les impriment. Ferme la première dette de la 4.1 **sans attendre la 4.5** *(⏳ à valider)*
+- **4.1.3** — **La simulation qu'on peut utiliser sans la connaître** — la page refaite après la recette à la main de la 4.1.1, et **trois verbes qui manquaient aux deux bouts** : supprimer une partie, la nommer, garder sa position comme situation de départ. Plus un mémo des commandes et un index des 178 mots du moteur, tous deux **lus des mêmes listes que les messages d'erreur**, donc impossibles à périmer *(⏳ à valider)*
+- **4.2.0** — **Le journal de chaque partie, en local** — chaque coup d'une partie jouée avec `npm run match` ou sur `/simulation`, son heure et tout ce que le moteur a répondu, dans `matches/<id>/match-log.jsonl` ; et un journal technique (pino) dont chaque message porte l'identifiant de la partie *(⏳ à valider)*
+- **4.2.1** — **Le journal de partie dans la base de données** — une ligne par partie, écrite par le serveur Colyseus à chaque fin de tour. Attend le serveur *(⏳ à valider)*
+- **4.3** — Le contrat du plateau
+- **4.4** — Le plateau en Babylon.js : la scène, la caméra, les 64 cases, les figurines
+- **4.5** — L'affichage des menaces
+- **4.6** — La main, le déploiement, les actions
+- **4.7** — Le panneau de réglages
+- **4.8** — La partie locale à deux
 
 ### ⚠️ Les deux dettes de la 4.1
 
@@ -113,13 +115,13 @@ Et, parce qu'on a sauté les parties sur papier : on peut changer un chiffre pen
 
 `apps/web/lib/game.ts` lit bien `boardInForce(match)` et non `match.board`, comme cet epic l'exige. Mais **le casser ne fait échouer aucun test** — mesuré à la relecture de la 4.1 — et **aucun test ne pourrait le voir aujourd'hui** : l'écran ne montre qu'une lettre par pièce, et ce que le plateau en vigueur change, ce sont les **caractéristiques** d'une pièce, pas sa présence.
 
-**On n'attend pas la story 4.4 pour autant.** Il suffit de sortir le choix du plateau dans une fonction exportée et de lire dessus une valeur qui diffère : c'est tout ce que fait la [story 4.1.2](../implementation-artifacts/STORY-4.1.2-le-plateau-que-l-ecran-dessine.md).
+**On n'attend pas la story 4.5 pour autant.** Il suffit de sortir le choix du plateau dans une fonction exportée et de lire dessus une valeur qui diffère : c'est tout ce que fait la [story 4.1.2](../implementation-artifacts/STORY-4.1.2-le-plateau-que-l-ecran-dessine.md).
 
 > ⚠️ **Et la recette que cette section donnait était fausse.** Elle disait qu'une pièce sur une **colline** suffisait, sa portée valant `+1` sur le plateau en vigueur. **Mesuré le 2026-10-25 : les deux plateaux donnent `range: 4`.** Le bonus de portée d'un terrain n'est pas plié par `boardInForce` ; il est lu au moment où on s'en sert, par `effectiveCoverage`. Ce qui diffère vraiment sans qu'aucune carte soit jouée, c'est **la bénédiction du Prêtre** (`armor: undefined` imprimé, `1` en vigueur) et **la forteresse occupée** (`blocksMovement: nobody` imprimé, `enemies` en vigueur). Les deux mesures sont dans la story 4.1.2.
 
 **2. La graine de la première partie est fixe.**
 
-`FIRST_SEED = 2026` dans `lib/game.ts`, parce que la page est pré-fabriquée : avec un nombre tiré au hasard au chargement du module, le serveur en tirerait un au build et le navigateur un autre. **Une vraie partie doit prendre `seedNow()`**, au moment où on la commence — ce qui arrive avec le déploiement, story 4.5.
+`FIRST_SEED = 2026` dans `lib/game.ts`, parce que la page est pré-fabriquée : avec un nombre tiré au hasard au chargement du module, le serveur en tirerait un au build et le navigateur un autre. **Une vraie partie doit prendre `seedNow()`**, au moment où on la commence — ce qui arrive avec le déploiement, story 4.6.
 
 **Trois stories manquent à cette liste**, pour ce que l'epic 3 a ajouté. À écrire quand on y sera :
 
