@@ -8,7 +8,7 @@ packages/
   engine/                 le moteur de règles — TypeScript pur, ZÉRO dépendance
   rules/                  les réglages — default.json, les chiffres du PRD (ADR-04)
   cards/                  les cartes — JSON
-  simulation/             LA TABLE DE JEU — une seule source, lue par la ligne de commande ET par le web (4.1.1)
+  simulation/             LA SIMULATION — une seule source, lue par la ligne de commande ET par le web (4.1.1)
     cards.json            les cartes qu'on veut dans la simulation — COMMITÉ
     positions/            une situation de départ par fichier — COMMITÉ
     src/
@@ -26,9 +26,10 @@ packages/
 
 apps/
   web/                    l'application Next.js            (Epic 4)
-    app/table/            LA TABLE DE JEU dans le navigateur — les verbes de match et replay (4.1.1)
-    app/api/table/        la route qui lit le disque pour elle — le navigateur ne le lit pas
-    lib/table.ts          ce qu'elle calcule : répondre à une ligne, garder — MESURÉ
+    app/simulation/       LA SIMULATION dans le navigateur — les verbes de match et replay (4.1.1)
+    app/api/simulation/   la route qui lit le disque pour elle — le navigateur ne le lit pas
+    lib/simulation.ts     ce qu'elle calcule : répondre à une ligne, garder — MESURÉ
+    components/simulation/  l'écran et ses cinq morceaux — screen.tsx assemble
     lib/game.ts           la frontière moteur → écran (4.1)
   server/                 le serveur Colyseus              (phase 3)
 
@@ -96,6 +97,6 @@ C'est ce qui a manqué à la story 1.3 : tout `show-board.ts` était hors mesure
 | Une carte | `packages/cards` |
 | Un chiffre qui règle le jeu | `Rules` dans le moteur, sa valeur dans `packages/rules/default.json` |
 | Un écran, un composant | `apps/web` |
-| Un verbe de la table de jeu | `packages/simulation` — **jamais** dans `scripts/` ni dans `apps/web` |
+| Un verbe de la simulation | `packages/simulation` — **jamais** dans `scripts/` ni dans `apps/web` |
 | Une décision technique | `Docs/architecture.md` |
 | Une règle de jeu **décidée** | `Docs/PRD.md` |

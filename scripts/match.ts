@@ -5,12 +5,16 @@
  *
  *     npm run match -- start "<position>" [opening camp]
  *     npm run match -- start-from checkmate-in-the-corner
+ *     npm run match -- delete-position an-old-start
  *     npm run match -- <match> lower deck snare,bolt,archer
  *     npm run match -- <match> show board
  *     npm run match -- <match> show deck lower
  *     npm run match -- <match> lower where snare
  *     npm run match -- <match> lower consecrate:white
  *     npm run match -- <match> at 3 lower move:c2:c3
+ *     npm run match -- <match> rename "the mate of the PRD"
+ *     npm run match -- <match> save-as a-start-of-mine
+ *     npm run match -- <match> delete
  *
  * ⚠️ **Where the files are is NOT a question for this file** (story 4.1.1).
  * The package answers it, and `CARD_SIMULATION` moves the whole simulation
@@ -18,7 +22,15 @@
  * repository.
  */
 import { randomInt } from 'node:crypto';
-import { answer, contextOnDisk, keepMatch, nameForNow } from '@card/simulation';
+import {
+  answer,
+  contextOnDisk,
+  forgetMatch,
+  forgetPosition,
+  keepMatch,
+  keepPosition,
+  nameForNow,
+} from '@card/simulation';
 
 try {
   // **Where a new match's luck starts** (3.10, ADR-18). Made here, from a
@@ -27,7 +39,12 @@ try {
   // is what makes a replay draw the same squares.
   const done = answer(process.argv.slice(2), contextOnDisk(nameForNow(), randomInt(0, 2 ** 32)));
 
+  // **Everything that touches the disk is here**, never in `answer()`, which
+  // only says what should be done there (4.1.3).
   if (done.match !== undefined) keepMatch(done.match);
+  if (done.removed !== undefined) forgetMatch(done.removed);
+  if (done.wrote !== undefined) keepPosition(done.wrote.name, done.wrote.written);
+  if (done.erased !== undefined) forgetPosition(done.erased);
   console.log(done.text);
   process.exit(0);
 } catch (error) {

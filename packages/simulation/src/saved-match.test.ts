@@ -11,7 +11,7 @@ import priest from '@card/cards/priest.json';
 import druid from '@card/cards/druid.json';
 import { draw } from './board-views';
 import { POSITIONS, cardsInPlayAt, dataAt } from './home';
-import { type SavedMatch, answer, checkedLog, freeName, openCursor, cardsInPlay, drawMatch, freshMatch, matchOf, playOn, whereFor, withDeck } from './saved-match';
+import { type SavedMatch, answer, checkedLog, checkedToForget, freeName, listedMatch, openCursor, cardsInPlay, drawMatch, freshMatch, matchOf, playOn, seenPosition, standingIn, standingOf, whereFor, withDeck } from './saved-match';
 
 /**
  * The match saved, played on.
@@ -112,6 +112,7 @@ const session = (
       inPlay: playing,
       seed: 2026,
       now: 'a-saved',
+      positions: Object.keys(written),
       readPosition: (name: string) => {
         const held = written[name];
         if (held === undefined) throw new Error('no such file');
@@ -870,7 +871,7 @@ describe('where a card may be played', () => {
 describe('show, which plays nothing', () => {
   it('draws the saved without touching it', () => {
     const { saved } = session([['start', BARE]]);
-    const shown = answer([(saved as SavedMatch).id, 'show', 'board'], { rules: RULES, kits: KITS, inPlay, seed: 2026, now: 'x', readPosition: noPosition, read: () => JSON.stringify(saved) });
+    const shown = answer([(saved as SavedMatch).id, 'show', 'board'], { rules: RULES, kits: KITS, inPlay, seed: 2026, now: 'x', readPosition: noPosition, positions: [], read: () => JSON.stringify(saved) });
 
     expect(shown.match).toBeUndefined();
     expect(shown.text).toContain('turn 1 — lower to play');
@@ -878,7 +879,7 @@ describe('show, which plays nothing', () => {
 
   /**
    * **`show board <camp>` draws it as that camp sees it** (3.14). Without a
-   * camp the whole truth is drawn, which is what the table of play wants: one
+   * camp the whole truth is drawn, which is what the simulation wants: one
    * person plays both sides, and hiding half the board from them would make
    * the tool useless.
    */
@@ -892,7 +893,7 @@ describe('show, which plays nothing', () => {
         inPlay,
         seed: 2026,
         now: 'x',
-        readPosition: noPosition,
+        readPosition: noPosition, positions: [],
         read: () => JSON.stringify(saved),
       }).text;
     };
@@ -976,7 +977,7 @@ describe('every line names its match', () => {
     if (held === undefined) throw new Error('no such file');
     return held;
   };
-  const context = { rules: RULES, kits: KITS, inPlay, seed: 2026, now: 'x', readPosition: noPosition, read: readThree };
+  const context = { rules: RULES, kits: KITS, inPlay, seed: 2026, now: 'x', readPosition: noPosition, positions: [], read: readThree };
 
   /**
    * **The decision of 2026-10-21** (STORY-3.8.4): the line falls on the match
@@ -1043,7 +1044,7 @@ describe('every line names its match', () => {
     expect(() => answer(['nowhere', 'show', 'board'], context)).toThrow(
       'there is no match called nowhere: look in packages/simulation/matches/',
     );
-    expect(() => answer([OLDEST], context)).toThrow(`${OLDEST} what? show, or a camp followed by deck, where or an action`);
+    expect(() => answer([OLDEST], context)).toThrow(`${OLDEST} what? show, delete, rename, save-as, or a camp followed by deck, where or an action`);
   });
 
   it('names the log when the one it names cannot be read', () => {
@@ -1105,5 +1106,360 @@ describe('every line names its match', () => {
     expect(openCursor([{ id: 'a', text: '{"at":-1}' }])).toBeUndefined();
     // A folder whose cursor is unreadable falls back to one that is not.
     expect(openCursor([{ id: 'a', text: '{"at":1}' }, { id: 'b', text: 'broken' }])).toEqual({ id: 'a', at: 1 });
+  });
+});
+
+// --------------------------------------------------------------- story 4.1.3
+
+/** Le contexte de ces tests-là : une partie, et les situations qu'on dit exister. */
+const on = (saved?: SavedMatch, held: readonly string[] = []) => ({
+  rules: RULES,
+  kits: KITS,
+  inPlay,
+  seed: 7,
+  now: 'a-new-match',
+  positions: held,
+  readPosition: noPosition,
+  read: (id: string) => {
+    if (saved === undefined || id !== saved.id) throw new Error('no such file');
+    return JSON.stringify(saved);
+  },
+});
+
+/** Une partie neuve, et une partie sur laquelle un coup a été joué. */
+const freshOne = (): SavedMatch =>
+  answer(['start', 'a1:thief@lower/hero:thief e8:mage@upper/hero:mage'], on()).match as SavedMatch;
+
+const playedOn = (begun: SavedMatch): SavedMatch =>
+  answer([begun.id, 'lower', 'consecrate:white'], on(begun)).match as SavedMatch;
+
+describe('deleting a match', () => {
+  it('says which match goes, and how far it had been played', () => {
+    const begun = freshOne();
+    const moved = playedOn(begun);
+
+    const done = answer([moved.id, 'delete'], on(moved));
+
+    expect(done.removed).toBe(moved.id);
+    expect(done.match).toBeUndefined();
+    expect(done.text).toBe(`deleted ${moved.id} — 1 move, and its whole folder in packages/simulation/matches/`);
+  });
+
+  /**
+   * **Un journal illisible s'efface quand même**, et c'est la raison d'être du
+   * découpage de `logOf` : jusqu'ici le message disait *« is not readable:
+   * delete it »* et aucun verbe ne le pouvait.
+   */
+  it('deletes a match whose log cannot be read at all', () => {
+    const done = answer(['a-broken-one', 'delete'], { ...on(), read: () => 'not json at all' });
+
+    expect(done.removed).toBe('a-broken-one');
+    expect(done.text).toBe('deleted a-broken-one — its whole folder in packages/simulation/matches/');
+  });
+
+  it('refuses a word after it, and refuses at', () => {
+    const begun = freshOne();
+
+    expect(() => answer([begun.id, 'delete', 'now'], on(begun))).toThrow('delete takes nothing after it');
+    expect(() => answer([begun.id, 'at', '0', 'delete'], on(begun))).toThrow(
+      'delete takes no at: a match is deleted whole',
+    );
+  });
+
+  it('refuses a match that is not there', () => {
+    expect(() => answer(['nowhere', 'delete'], on())).toThrow(
+      'there is no match called nowhere: look in packages/simulation/matches/',
+    );
+  });
+});
+
+describe('the gate that stands between a name and rmSync', () => {
+  /**
+   * **La porte étroite.** Les mots qui arrivent à `answer` viennent d'un corps
+   * de requête : ils sont arbitraires. Seul un nom que le dossier **liste
+   * lui-même** passe — donc aucune traversée de chemin n'efface quoi que ce
+   * soit.
+   */
+  it('lets through only a name the folder itself lists', () => {
+    expect(() => checkedToForget('a-match', ['a-match', 'another'])).not.toThrow();
+  });
+
+  it.each(['..', '.', 'a/b', '../a-match', '/etc', 'a-match/..', ''])(
+    'refuses « %s », whatever it looks like',
+    (hostile) => {
+      expect(() => checkedToForget(hostile, ['a-match', 'another'])).toThrow(
+        `there is nothing to delete called ${hostile}: look in packages/simulation/matches/`,
+      );
+    },
+  );
+});
+
+describe('naming a match', () => {
+  it('keeps the name in the log, and leaves the id alone', () => {
+    const begun = freshOne();
+
+    const done = answer([begun.id, 'rename', 'the mate of the PRD'], on(begun));
+
+    expect((done.match as SavedMatch).name).toBe('the mate of the PRD');
+    expect((done.match as SavedMatch).id).toBe(begun.id);
+    expect(done.text).toBe(`renamed ${begun.id} — the mate of the PRD`);
+  });
+
+  /** Tapé sans guillemets, le nom est recollé — au lieu de répondre une absurdité. */
+  it('joins a name typed without quotes', () => {
+    const begun = freshOne();
+
+    const done = answer([begun.id, 'rename', 'the', 'mate', 'of', 'the', 'PRD'], on(begun));
+
+    expect((done.match as SavedMatch).name).toBe('the mate of the PRD');
+  });
+
+  it('refuses an empty name, and refuses at', () => {
+    const begun = freshOne();
+    const moved = playedOn(begun);
+
+    expect(() => answer([begun.id, 'rename'], on(begun))).toThrow(
+      'rename needs a name, as in rename "the mate of the PRD"',
+    );
+    expect(() => answer([begun.id, 'rename', '   '], on(begun))).toThrow('rename needs a name');
+    expect(() => answer([moved.id, 'at', '0', 'rename', 'x'], on(moved))).toThrow(
+      "rename takes no at: a name is the match's own",
+    );
+  });
+
+  /** Le nom suit la partie **dérivée** : le spread le porte, et l'id dessous les distingue. */
+  it('is inherited by a match derived from it', () => {
+    const moved = playedOn(freshOne());
+    const named = answer([moved.id, 'rename', 'mine'], on(moved)).match as SavedMatch;
+
+    const derived = answer([named.id, 'at', '0', 'lower', 'consecrate:black'], {
+      ...on(named),
+      now: 'the-branch',
+    }).match as SavedMatch;
+
+    expect(derived.name).toBe('mine');
+    expect(derived.id).not.toBe(named.id);
+  });
+
+  /** **Aucune migration** : un journal écrit avant la 4.1.3 n'en porte pas, et se lit. */
+  it('is absent from a log written before it existed, which reads exactly as before', () => {
+    const begun = freshOne();
+    const { name, ...before } = { ...begun, name: undefined };
+
+    expect(name).toBeUndefined();
+    expect(checkedLog('somewhere', JSON.parse(JSON.stringify(before))).id).toBe(begun.id);
+  });
+
+  it('is refused when a hand-edited log holds something that is not text', () => {
+    expect(() => checkedLog('somewhere', { ...freshOne(), name: 3 })).toThrow(
+      'somewhere is not a match: its name is not a line of text',
+    );
+  });
+});
+
+describe('keeping a position as a starting situation', () => {
+  it('writes the board, the camp to play, and the seed', () => {
+    const begun = freshOne();
+
+    const done = answer([begun.id, 'save-as', 'a-start-of-mine'], on(begun));
+
+    expect(done.wrote).toEqual({
+      name: 'a-start-of-mine',
+      // Écrit en clair : c'est la ligne qu'on relira, et la recalculer avec la
+      // fonction qu'on teste ne prouverait rien.
+      written: {
+        position: 'a1:thief@lower/hero:thief e8:mage@upper/hero:mage',
+        opening: 'lower',
+        seed: 7,
+      },
+    });
+    expect(done.text.split('\n')).toEqual([
+      'saved packages/simulation/positions/a-start-of-mine.json — 2 pieces, lower opens, seed 7',
+      'start again with: start-from a-start-of-mine',
+      'crystals and the turn are not kept: a situation is a start',
+    ]);
+  });
+
+  /** **La même ligne que celle que la commande imprime**, et c'est la promesse. */
+  it('writes the very line `show board` prints under « to start again from here »', () => {
+    const begun = freshOne();
+    const shown = answer([begun.id, 'show', 'board'], on(begun)).text;
+    const printed = shown.split('to start again from here: ')[1]?.split('\n')[0];
+
+    const done = answer([begun.id, 'save-as', 'a-start-of-mine'], on(begun));
+
+    expect(done.wrote?.written.position).toBe(printed);
+  });
+
+  /** Le camp au trait, pour que la situation **continue** au lieu de recommencer. */
+  it('takes the camp to play, not the camp that opened', () => {
+    const begun = freshOne();
+    const after = answer([playedOn(begun).id, 'lower', 'endTurn'], on(playedOn(begun))).match as SavedMatch;
+
+    const done = answer([after.id, 'save-as', 'a-start-of-mine'], on(after));
+
+    expect(begun.opening).toBe('lower');
+    expect(done.wrote?.written.opening).toBe('upper');
+  });
+
+  /** Ce qu'un camp **possède** est sa main puis sa pioche : il n'y a pas de clé `hand`. */
+  it('writes what each camp owns, hand first then deck', () => {
+    const begun = freshOne();
+    const dealt = answer([begun.id, 'lower', 'deck', 'snare,bolt,archer'], on(begun)).match as SavedMatch;
+
+    const done = answer([dealt.id, 'save-as', 'a-start-of-mine'], on(dealt));
+
+    expect(done.wrote?.written.decks).toEqual({ lower: ['snare', 'bolt', 'archer'], upper: [] });
+  });
+
+  /** Lue au coup demandé, pas à la fin — `at` est accepté parce que c'est une lecture. */
+  it('keeps the board as it stood at the move `at` names', () => {
+    const begun = freshOne();
+    const moved = playedOn(begun);
+
+    const now = answer([moved.id, 'save-as', 'now-please'], on(moved));
+    const before = answer([moved.id, 'at', '0', 'save-as', 'back-then'], on(moved));
+
+    expect(before.wrote?.written.opening).toBe('lower');
+    expect(now.wrote?.name).toBe('now-please');
+    expect(before.wrote?.name).toBe('back-then');
+  });
+
+  it('refuses an empty name, two names, and a name that is not a file name', () => {
+    const begun = freshOne();
+
+    expect(() => answer([begun.id, 'save-as'], on(begun))).toThrow(
+      'save-as needs a name, as in save-as a-start-of-mine',
+    );
+    expect(() => answer([begun.id, 'save-as', 'a', 'b'], on(begun))).toThrow('save-as takes one name');
+    for (const wrong of ['Mon_Essai', '../escape', 'a b', '-leading', 'UPPER']) {
+      expect(() => answer([begun.id, 'save-as', wrong], on(begun))).toThrow(
+        'a position name holds lowercase letters, digits and hyphens, as in a-start-of-mine',
+      );
+    }
+  });
+
+  /**
+   * **Un nom déjà pris est refusé, jamais écrasé** : ces fichiers sont commités
+   * dans git, et la phrase dit « move … away » plutôt que « delete it ».
+   */
+  it('refuses a name a committed situation already holds', () => {
+    const begun = freshOne();
+
+    expect(() => answer([begun.id, 'save-as', 'sample-game'], on(begun, ['sample-game']))).toThrow(
+      'there is already a position called sample-game: pick another name, or move packages/simulation/positions/sample-game.json away',
+    );
+    // Et un nom libre passe, dans le même état du disque.
+    expect(answer([begun.id, 'save-as', 'free-name'], on(begun, ['sample-game'])).wrote?.name).toBe('free-name');
+  });
+});
+
+describe('where a replay stands', () => {
+  it('is the cursor, held against the log it points at', () => {
+    const moved = playedOn(freshOne());
+
+    expect(standingIn({ id: moved.id, at: 1 }, moved)).toEqual({ id: moved.id, at: 1, played: 1 });
+  });
+
+  /** **Serré**, et serré ici seulement : la page et la commande lisent le même nombre. */
+  it('never runs past the last move played', () => {
+    const moved = playedOn(freshOne());
+
+    expect(standingIn({ id: moved.id, at: 9 }, moved).at).toBe(1);
+  });
+
+  it('is nothing at all when no replay is open', () => {
+    expect(standingOf({ rules: RULES, read: noPosition })).toBeUndefined();
+  });
+
+  /** Un curseur qui pointe sur une partie disparue n'est pas un rejeu en cours. */
+  it('is nothing at all when the match it names cannot be read', () => {
+    expect(standingOf({ rules: RULES, cursor: { id: 'gone', at: 2 }, read: noPosition })).toBeUndefined();
+  });
+
+  it('is the standing of the match it names', () => {
+    const moved = playedOn(freshOne());
+
+    expect(
+      standingOf({ rules: RULES, cursor: { id: moved.id, at: 1 }, read: () => JSON.stringify(moved) }),
+    ).toEqual({ id: moved.id, at: 1, played: 1 });
+  });
+});
+
+describe('a match as a list shows it', () => {
+  it('carries its name and how far it was played', () => {
+    const named = answer([freshOne().id, 'rename', 'mine'], on(freshOne())).match as SavedMatch;
+
+    expect(listedMatch(named.id, JSON.stringify(named))).toEqual({ id: named.id, played: 0, name: 'mine' });
+  });
+
+  it('shows no name when the log holds none', () => {
+    const begun = freshOne();
+
+    expect(listedMatch(begun.id, JSON.stringify(begun))).toEqual({ id: begun.id, played: 0 });
+  });
+
+  /** Un journal abîmé garde sa ligne : c'est en l'ouvrant qu'on veut la phrase du moteur. */
+  it.each([['not json at all'], [undefined], ['{}'], ['{"played":3}'], ['{"played":[],"name":4}']])(
+    'counts nothing rather than falling over: %s',
+    (text) => {
+      expect(listedMatch('an-id', text as string | undefined)).toEqual({ id: 'an-id', played: 0 });
+    },
+  );
+});
+
+describe('what a committed situation says of itself', () => {
+  it('counts the pieces, the terrain, the objects and the decks', () => {
+    const seen = seenPosition(
+      'a-start',
+      JSON.stringify({
+        position: 'a1:thief@lower/hero:thief b2:pikeman@lower c3:name-wood e8:mage@upper/hero:mage',
+        opening: 'upper',
+        decks: { lower: ['snare', 'bolt'], upper: ['archer'] },
+        seed: 2026,
+      }),
+    );
+
+    expect(seen).toEqual({
+      name: 'a-start',
+      facts: {
+        position: 'a1:thief@lower/hero:thief b2:pikeman@lower c3:name-wood e8:mage@upper/hero:mage',
+        opening: 'upper',
+        pieces: { lower: 2, upper: 1 },
+        terrain: 1,
+        items: 0,
+        decks: { lower: 2, upper: 1 },
+        seed: 2026,
+      },
+    });
+  });
+
+  /** Sans `opening` ni `seed` écrits, c'est le camp qui ouvre par défaut, et pas de graine. */
+  it('falls back to the opening camp when the file names none', () => {
+    const seen = seenPosition('bare', JSON.stringify({ position: 'a1:thief@lower/hero:thief' }));
+
+    expect(seen.facts?.opening).toBe('lower');
+    expect(seen.facts?.seed).toBeUndefined();
+    expect(seen.facts?.decks).toEqual({ lower: 0, upper: 0 });
+  });
+
+  /**
+   * **Elle ne casse jamais.** La page dessine toute la liste à chaque
+   * chargement : un fichier illisible ne doit pas l'emmener avec lui — il rend
+   * la phrase même que la commande aurait imprimée.
+   */
+  it.each([
+    ['not json', 'packages/simulation/positions/wrong.json is not readable JSON'],
+    ['[]', 'packages/simulation/positions/wrong.json must hold { "position": "…" }'],
+    ['{}', 'packages/simulation/positions/wrong.json needs a "position": the board, written as one line'],
+    [
+      '{"position":"a1:thief@lower/hero:thief","deck":[]}',
+      'packages/simulation/positions/wrong.json has keys that mean nothing: deck (expected position, opening, decks, seed)',
+    ],
+  ])('hands back the command’s own sentence instead: %s', (text, said) => {
+    const seen = seenPosition('wrong', text);
+
+    expect(seen.facts).toBeUndefined();
+    expect(seen.wrong).toBe(said);
   });
 });

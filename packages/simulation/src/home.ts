@@ -38,7 +38,7 @@ export const HOME_VARIABLE = 'CARD_SIMULATION';
  *
  * ⚠️ **`import.meta.dirname` vaut `undefined` dans un paquet compilé par
  * Next** — mesuré le 2026-10-25, sur le serveur de développement : la page
- * `/table` rendait une 500, *« The "path" argument must be of type string.
+ * `/simulation` rendait une 500, *« The "path" argument must be of type string.
  * Received undefined »*. Le code est empaqueté, et le chemin de son fichier
  * source n'existe plus à l'exécution.
  *
@@ -107,6 +107,20 @@ export const positionsAt = (): string => dataAt(POSITIONS);
 /** Où une position se lit, en entier. */
 export const positionAt = (name: string): string => dataAt(POSITIONS, `${name}.json`);
 
+/**
+ * **Où ÉCRIRE une situation de départ neuve** (4.1.3).
+ *
+ * ⚠️ **Ce n'est pas `positionAt()`, et ça ne peut pas l'être.** `dataAt()`
+ * retombe sur le **paquet** quand le fichier n'existe pas encore — ce qui est
+ * exactement le cas d'un fichier qu'on s'apprête à créer. Écrire par là ferait
+ * tomber un test, ou un agent, dans `packages/simulation/positions/`, qui est
+ * **commité**. Le détour, lui, est toujours respecté ici.
+ */
+export const positionsToWriteAt = (): string => join(simulationHome(), POSITIONS);
+
+/** Le fichier d'une situation **qu'on s'apprête à créer** — voir l'avertissement ci-dessus. */
+export const positionToWriteAt = (name: string): string => join(positionsToWriteAt(), `${name}.json`);
+
 /** Où la liste des cartes en jeu se lit. */
 export const cardsInPlayAt = (): string => dataAt(CARDS_IN_PLAY);
 
@@ -149,6 +163,18 @@ export const matchesNamed = (): string => named(matchesAt());
 
 /** Le dossier des positions, nommé pour être imprimé. */
 export const positionsNamed = (): string => named(positionsAt());
+
+/**
+ * **Le dossier où une situation NEUVE est écrite, tel qu'on l'imprime** (4.1.3).
+ *
+ * ⚠️ **Ce n'est pas `positionsNamed()`**, et c'est le même piège qu'entre
+ * `positionAt` et `positionToWriteAt` : celui-là est bâti sur le chemin de
+ * **lecture**, qui retombe sur le paquet tant que le dossier détourné n'existe
+ * pas. `save-as` imprimait donc `packages/simulation/positions/mon-essai.json`
+ * pendant que le fichier partait ailleurs — et le dossier qu'il nommait à tort
+ * est celui qui est **commité dans git**. Relevé à la relecture de la 4.1.3.
+ */
+export const positionsToWriteNamed = (): string => named(positionsToWriteAt());
 
 /** Le dossier d'une partie, dans les deux fichiers qu'une erreur cite. */
 export const MATCHES = 'matches';

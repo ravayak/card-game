@@ -17,8 +17,8 @@
 | `npm run typecheck:engine` | Vérifie l'isolation du moteur (ni DOM, ni Node) |
 | `npm run check-cards` | Lit les cartes de `packages/cards/` et **dit tout ce qui ne va pas** — une ligne par problème, code de sortie 1 s'il y en a un |
 | `npm run replay` | **Revoit une partie déjà jouée**, coup par coup, en avant et en arrière — sans jamais jouer. Verbes : `--from <partie>`, `next`, `back`, `end`, `show` *(`board`, `board <camp>` ou `deck <camp>`)*, `full <partie>` *(toute la partie dans deux fichiers)* |
-| `npm run match` | **Joue une partie** dans le terminal, un coup par commande, des deux camps. `start "<position>"` et `start-from <nom>` créent la partie et affichent son identifiant ; **toutes les autres commandes commencent par cet identifiant** *(3.8.4)* : `<partie> show …`, `<partie> <camp> deck …`, `<partie> <camp> where <carte>`, `<partie> <camp> <action>`, `<partie> at <coup> …` |
-| `npm run dev` puis **`/table`** | **La table de jeu dans le navigateur** (4.1.1) — les mêmes verbes que `match` et `replay`, sur **les mêmes fichiers**. Une partie commencée au terminal s'y ouvre, et l'inverse |
+| `npm run match` | **Joue une partie** dans le terminal, un coup par commande, des deux camps. `start "<position>"` et `start-from <nom>` créent la partie et affichent son identifiant ; **toutes les autres commandes commencent par cet identifiant** *(3.8.4)* : `<partie> show …`, `<partie> <camp> deck …`, `<partie> <camp> where <carte>`, `<partie> <camp> <action>`, `<partie> at <coup> …`, et depuis la 4.1.3 `<partie> rename "<nom>"`, `<partie> save-as <nom>`, `<partie> delete`. `delete-position <nom>` efface une situation de départ et ne nomme aucune partie *(2026-10-27)* |
+| `npm run dev` puis **`/simulation`** | **La simulation dans le navigateur** (4.1.1) — les mêmes verbes que `match` et `replay`, sur **les mêmes fichiers**. Une partie commencée au terminal s'y ouvre, et l'inverse |
 | `npm run show-board` | Affiche le plateau dans le terminal — seize affichages : `numbers`, `names`, `set <cases>`, `neighbors <case>`, `between <a> <b>`, `ray <a> <b>`, `occupied`, `movement <lower|upper>`, `homeZone <lower|upper>`, `sight`, `coverage <case> <forme:portée[:orientation]>`, `control <case>`, `reach <case>`, `escapes <case>`, `play <camp> <action[,action,…]>`, `setup <camp bas> <camp haut>` |
 
 *(`npm run dev`, `npm run build`, `npm run lint` arrivent à l'Epic 4 ; les commandes Supabase à l'Epic 5.)*
@@ -115,7 +115,7 @@
 
   **Un dossier vide suffit.** Ce que la variable ne contient pas est lu dans le paquet : les vraies cartes et les vraies positions sont là, et seules les **parties écrites** sont détournées. Pour jouer avec une autre liste de cartes, on pose un `cards.json` dans ce dossier — il passe devant.
 
-  La page `/table` suit la même variable : `CARD_SIMULATION=$W npm run dev`.
+  La page `/simulation` suit la même variable : `CARD_SIMULATION=$W npm run dev`.
 
   Si une partie a quand même été créée dans `packages/simulation/matches/`, l'agent la supprime avant de rendre la main.
 - **Toute nouvelle commande ajoutée au `package.json` reçoit son fichier dans [`Docs/commandes/`](../../Docs/commandes/README.md), et sa ligne dans le tableau de son `README.md`, dans le même commit.** Sans ça la liste rouille en trois semaines.

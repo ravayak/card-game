@@ -1,5 +1,5 @@
 /**
- * **La table de jeu, côté serveur** — story 4.1.1.
+ * **La simulation, côté serveur** — story 4.1.1.
  *
  * Le navigateur ne lit pas le disque, et les parties sont des fichiers. Donc
  * la page envoie la ligne qu'on a tapée, et ce fichier-ci fait pour elle ce
@@ -15,30 +15,30 @@
  */
 import { randomInt } from 'node:crypto';
 import {
+  type MatchListed,
+  type PositionSeen,
+  type SavedMatch,
+  type Standing,
   answer,
   contextOnDisk,
+  forgetMatch,
+  forgetPosition,
   keepCursor,
   keepFullReplay,
   keepMatch,
+  keepPosition,
+  matchesListedOnDisk,
   matchesNamed,
-  matchesOnDisk,
   nameForNow,
-  positionsOnDisk,
+  positionsSeenOnDisk,
   replayAnswer,
   replayingOnDisk,
-  type SavedMatch,
+  standingOnDisk,
 } from '@card/simulation';
-import { REPLAY, beginsAMatch } from './table-line';
-
-/** Une partie, telle que la liste de la page la montre. */
-export type MatchOnTable = {
-  readonly id: string;
-  /** Combien de lignes y ont été jouées — ce que la liste affiche à droite. */
-  readonly played: number;
-};
+import { REPLAY, beginsAMatch } from './simulation-line';
 
 /** Ce que la page reçoit à chaque échange : le texte, et de quoi se redessiner. */
-export type Table = {
+export type Simulation = {
   /** Ce que la commande aurait imprimé — refus compris. */
   readonly text: string;
   /**
@@ -54,34 +54,44 @@ export type Table = {
    */
   readonly failed: boolean;
   /** Les parties sur le disque, la plus récente en premier. */
-  readonly matches: readonly MatchOnTable[];
-  /** Les situations de départ commitées, pour le menu du bouton. */
-  readonly positions: readonly string[];
+  readonly matches: readonly MatchListed[];
+  /**
+   * Les situations de départ commitées, **résumées** — ce que la page montre au
+   * survol. Tout y est calculé du fichier, rien n'y est écrit, et une situation
+   * illisible porte la phrase de la commande au lieu de faire tomber la page.
+   */
+  readonly positions: readonly PositionSeen[];
+  /**
+   * **Où le rejeu en est** — absent quand aucun n'est ouvert, ce qui est l'état
+   * normal. `at === 0` grise *back*, `at === played` grise *next* et *end*.
+   */
+  readonly replay?: Standing;
   /** La partie que la ligne a créée, s'il y en a une — la page l'ouvre. */
   readonly began?: string;
+  /** La partie que la ligne a effacée, s'il y en a une — la page la referme. */
+  readonly removed?: string;
   /** Le dossier des parties, pour que la page dise où elles vivent. */
   readonly where: string;
 };
 
-/** Combien de lignes une partie gardée porte, sans faire confiance à son contenu. */
-function playedIn(id: string): number {
-  try {
-    const held = JSON.parse(readLog(id)) as { played?: readonly unknown[] };
-    return Array.isArray(held.played) ? held.played.length : 0;
-  } catch {
-    // Un journal abîmé reste dans la liste : c'est en l'ouvrant qu'on veut le
-    // message du moteur, pas en affichant la liste.
-    return 0;
-  }
-}
-
-/** Le journal d'une partie, par le même chemin que la commande. */
-const readLog = (id: string): string => contextOnDisk('', 0).read(id);
-
-/** L'état de la table, sans rien jouer — ce que la page demande en s'ouvrant. */
-export function tableNow(): Table {
-  const matches = [...matchesOnDisk()].reverse().map((id) => ({ id, played: playedIn(id) }));
-  return { text: '', failed: false, matches, positions: [...positionsOnDisk()], where: matchesNamed() };
+/**
+ * L'état de la simulation, sans rien jouer — ce que la page demande en s'ouvrant.
+ *
+ * ⚠️ **Il ne compte et ne résume plus rien lui-même** (4.1.3). Lire un journal
+ * sans lui faire confiance et compter les pièces d'une position sont le métier
+ * du paquet, pas celui de l'application : la ligne de commande veut les mêmes
+ * réponses.
+ */
+export function simulationNow(): Simulation {
+  const replay = standingOnDisk();
+  return {
+    text: '',
+    failed: false,
+    matches: [...matchesListedOnDisk()].reverse(),
+    positions: [...positionsSeenOnDisk()],
+    ...(replay === undefined ? {} : { replay }),
+    where: matchesNamed(),
+  };
 }
 
 /**
@@ -91,14 +101,14 @@ export function tableNow(): Table {
  * la commande casse par une exception, et on rend son message comme la commande
  * l'imprime sur sa sortie d'erreur.
  */
-export function play(words: readonly string[]): Table {
-  const now = tableNow();
+export function play(words: readonly string[]): Simulation {
+  const now = simulationNow();
   if (words.length === 0) return { ...now, text: 'type a line, as in lower endTurn', failed: true };
 
   try {
     const done =
       words[0] === REPLAY ? onReplay(words.slice(1)) : onMatch(words);
-    return { ...tableNow(), ...done };
+    return { ...simulationNow(), ...done };
   } catch (error) {
     // ⚠️ **Pas de second cas, et c'est voulu.** Tout ce qui est jeté ici est
     // une `Error` : le paquet n'en jette pas d'autre, et `JSON.parse` jette une
@@ -112,22 +122,35 @@ export function play(words: readonly string[]): Table {
 }
 
 /**
- * **Les mots qui décident sont dans `lib/table-line.ts`**, que le composant lit
+ * **Les mots qui décident sont dans `lib/simulation-line.ts`**, que le composant lit
  * aussi — ce fichier-ci touche au disque, donc le navigateur ne peut pas
  * l'importer. Une liste, deux lecteurs.
  */
-export { REPLAY } from './table-line';
+export { REPLAY } from './simulation-line';
 
-/** Une ligne de `npm run match`, jouée et gardée. */
-function onMatch(words: readonly string[]): { text: string; began?: string } {
+/**
+ * Une ligne de `npm run match`, jouée et gardée.
+ *
+ * ⚠️ **C'est ici qu'on touche au disque, et nulle part ailleurs.** `answer()`
+ * est pure : elle dit ce qu'il faudrait écrire ou effacer, et ces trois lignes
+ * le font — exactement comme `scripts/match.ts` les fait de son côté.
+ */
+function onMatch(words: readonly string[]): { text: string; began?: string; removed?: string } {
   const done = answer(words, contextOnDisk(nameForNow(), randomInt(0, 2 ** 32)));
-  if (done.match === undefined) return { text: done.text };
 
-  keepMatch(done.match);
+  if (done.match !== undefined) keepMatch(done.match);
+  if (done.removed !== undefined) forgetMatch(done.removed);
+  if (done.wrote !== undefined) keepPosition(done.wrote.name, done.wrote.written);
+  if (done.erased !== undefined) forgetPosition(done.erased);
+
   // Une partie neuve est celle que la ligne a nommée elle-même : `start` et
   // `start-from` sont les deux seuls verbes qui en créent une.
-  const began = beginsAMatch(words) ? done.match.id : undefined;
-  return began === undefined ? { text: done.text } : { text: done.text, began };
+  const began = done.match !== undefined && beginsAMatch(words) ? done.match.id : undefined;
+  return {
+    text: done.text,
+    ...(began === undefined ? {} : { began }),
+    ...(done.removed === undefined ? {} : { removed: done.removed }),
+  };
 }
 
 /** Une ligne de `npm run replay`, jouée et gardée. */
@@ -138,5 +161,13 @@ function onReplay(words: readonly string[]): { text: string } {
   return { text: done.text };
 }
 
-/** Ce que le type `SavedMatch` nomme, réexporté pour la route. */
-export type { SavedMatch };
+/**
+ * Ce que les types du paquet nomment, réexportés pour la route et pour la page.
+ *
+ * ⚠️ **Aucun n'est redéfini ici.** `MatchListed` portait un second nom —
+ * `MatchOnTable` — jusqu'au renommage du 2026-10-27 : deux noms pour une
+ * partie telle que la liste la montre, alors que `listedMatch` est le seul
+ * lecteur et qu'il sert trois appelants, la liste, le compte que `delete`
+ * imprime, et la page.
+ */
+export type { MatchListed, PositionSeen, SavedMatch, Standing };

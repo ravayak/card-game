@@ -193,7 +193,7 @@ describe('the name a path is printed under', () => {
  * `inThisPackage()` lit `process.env.CARD_SIMULATION_PACKAGE` **écrit en
  * entier**, parce que Next remplace ce texte-là au moment du build. Transformé
  * en `process.env[UNE_CONSTANTE]`, il n'est plus remplacé, vaut `undefined`
- * dans le bundle, et la page `/table` rend une **500** — ce qui est arrivé une
+ * dans le bundle, et la page `/simulation` rend une **500** — ce qui est arrivé une
  * fois, le 2026-10-25.
  *
  * ⚠️ **Et aucune commande du dépôt ne le voit** : sous vitest et sous `tsx`,

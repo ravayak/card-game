@@ -20,6 +20,7 @@ Pour revoir ensuite une partie jouée, coup par coup, sans rien y changer, c'est
   - [Voir la main et la pioche d'un camp — `show deck <camp>`](#voir-la-main-et-la-pioche-dun-camp--show-deck-camp)
   - [Voir où une carte peut être jouée — `<camp> where <carte>`](#voir-où-une-carte-peut-être-jouée--camp-where-carte)
   - [Jouer — `<camp> <action>`](#jouer--camp-action)
+  - [Effacer une situation de départ — `delete-position`](#effacer-une-situation-de-départ--delete-position)
 - [Reprendre une partie inachevée](#reprendre-une-partie-inachevée)
 - [Repartir d'un coup plus ancien — `at`](#repartir-dun-coup-plus-ancien--at)
 - [Les situations de départ écrites dans un fichier](#les-situations-de-départ-écrites-dans-un-fichier)
@@ -46,6 +47,10 @@ Pour revoir ensuite une partie jouée, coup par coup, sans rien y changer, c'est
 | `npm run match -- <partie> lower where snare` | [affiche les cases où le camp bas peut jouer cette carte](#voir-où-une-carte-peut-être-jouée--camp-where-carte), sans la jouer |
 | `npm run match -- <partie> lower consecrate:white` | [joue une action](#jouer--camp-action) pour le camp bas |
 | `npm run match -- <partie> at 3 lower move:c2:c3` | [repart du coup 3](#repartir-dun-coup-plus-ancien--at) dans une nouvelle partie, et y joue cette action |
+| `npm run match -- <partie> rename "le mat du PRD"` | [pose un nom libre](#nommer-une-partie--rename) sur la partie — son identifiant ne bouge pas |
+| `npm run match -- <partie> save-as mon-essai` | [garde sa position](#garder-une-position-comme-situation-de-départ--save-as) comme situation de départ, réutilisable par `start-from` |
+| `npm run match -- <partie> delete` | [efface la partie](#effacer-une-partie--delete) — son dossier entier, et sans retour |
+| `npm run match -- delete-position a-start-of-mine` | [efface une situation de départ](#effacer-une-situation-de-départ--delete-position) — son fichier, et sans retour |
 
 ## Chaque commande, avec un exemple
 
@@ -168,6 +173,74 @@ turn 1 — upper to play, free · one activation left
 Le camp haut donne la couleur blanche au cristal qu'il vient de gagner. La liste des actions est dans [`show-board.md`](show-board.md#les-dix-actions).
 
 On peut jouer plusieurs actions en une commande, séparées par une virgule : `npm run match -- 2026-10-21T15-49-58-118Z upper move:e8:e7,endTurn`.
+
+### Nommer une partie — `rename`
+
+Une partie s'appelle par l'heure de sa création, et c'est illisible. On lui pose un nom :
+
+```bash
+npm run match -- 2026-10-21T15-49-58-118Z rename "le mat du PRD"
+# → renamed 2026-10-21T15-49-58-118Z — le mat du PRD
+```
+
+**L'identifiant ne bouge jamais** : c'est toujours lui qu'on tape, et c'est toujours lui qui nomme le dossier. Le nom est là pour s'y retrouver — la page `/simulation` l'affiche en gros, et l'identifiant en petit dessous.
+
+Les guillemets sont ceux du shell : sans eux, `rename le mat du PRD` marche aussi, les mots sont recollés.
+
+### Sauvegarder une position comme situation de départ — `save-as`
+
+L'inverse exact de `start-from` : l'un lit `packages/simulation/positions/<nom>.json`, l'autre l'écrit.
+
+```bash
+npm run match -- 2026-10-21T15-49-58-118Z save-as mon-essai
+# → saved packages/simulation/positions/mon-essai.json — 5 pieces, lower opens, seed 2149610151
+#   start again with: start-from mon-essai
+#   crystals and the turn are not kept: a situation is a start
+```
+
+Ce qu'il écrit : **le plateau**, le **camp au trait** (pour que la partie continue au lieu de recommencer), ce que chaque camp **possède** — sa main puis sa pioche —, et la **graine**, pour que la situation se rejoue pareil.
+
+**Ce qu'il ne garde pas**, et la commande le dit : les cristaux, le numéro du tour et la phase. Une situation est un **départ**.
+
+`at <n>` est accepté, et garde la position **telle qu'elle était à ce coup-là** :
+
+```bash
+npm run match -- 2026-10-21T15-49-58-118Z at 3 save-as avant-la-bourde
+```
+
+**Un nom déjà pris est refusé, jamais écrasé.** Ces fichiers sont commités dans git : on en choisit un autre, ou on déplace l'ancien soi-même.
+
+Le nom devient un nom de fichier **et** un argument de `start-from`, donc il ne porte que des minuscules, des chiffres et des tirets.
+
+### Effacer une partie — `delete`
+
+```bash
+npm run match -- 2026-10-21T15-49-58-118Z delete
+# → deleted 2026-10-21T15-49-58-118Z — 2 moves, and its whole folder in packages/simulation/matches/
+```
+
+**Le dossier entier** s'en va : le journal, le curseur de rejeu, et les deux fichiers que `full` écrit. Un rejeu ouvert sur elle s'arrête avec elle.
+
+Ça marche aussi sur une partie dont le journal est **illisible** — c'est même le premier cas qui le demande : jusqu'ici le message disait *« delete it »* et aucune commande ne le pouvait.
+
+> ⚠️ **`delete` ne vaut que pour une partie.** Une situation de départ s'efface avec `delete-position`, juste en dessous — et c'est un verbe à part exprès : les deux choses ne vivent pas au même endroit, et l'une est commitée.
+
+### Effacer une situation de départ — `delete-position`
+
+```bash
+npm run match -- delete-position a-start-of-mine
+# → erased packages/simulation/positions/a-start-of-mine.json — git brings it back if it was committed
+```
+
+**Son fichier s'en va, et rien d'autre.** Trois choses à savoir :
+
+- **Aucune partie n'en souffre.** Une partie copie la position dans son propre `match.json` au moment où elle commence — c'est d'ailleurs pourquoi ce fichier est si gros. Effacer la situation dont elle vient ne la rend pas injouable.
+- **`positions/` est commité**, donc `git checkout` la ramène. C'est ce que dit la dernière moitié du message.
+- **Le verbe ne nomme aucune partie**, comme `start` et `start-from` : il ne parle pas d'une partie, il parle d'un fichier du dépôt.
+
+> ⚠️ **Deux portes, et la seconde protège le dépôt.** Le nom doit être un de ceux que le dossier liste **lui-même** — donc ni `..`, ni `.`, ni un chemin. Et le fichier doit être là où **cette exécution écrit** : sous `CARD_SIMULATION`, un agent ne peut pas effacer une situation commitée du paquet, il reçoit *« it belongs to the package, and this run writes elsewhere »*.
+
+> ⚠️ **Décidé deux fois, et dans les deux sens.** Le 2026-10-25 l'utilisateur répondait *« non — git s'en occupe »* ; le 2026-10-27, après avoir utilisé la page, il a demandé *« une liste déroulante qu'on doit également pouvoir supprimer »*. Les deux phrases sont dans l'annexe 3 de `implementation-artifacts/STORY-4.1.3-la-simulation-qu-on-peut-utiliser.md`.
 
 ## Reprendre une partie inachevée
 
@@ -430,7 +503,7 @@ Chacun de ces messages fait sortir la commande en **code 1**.
 
 | Ce qu'on tape | Ce qu'elle dit |
 |---|---|
-| `npm run match` | a verb is needed: start, start-from, or a match followed by show, <camp> deck, <camp> where or <camp> <action> |
+| `npm run match` | a verb is needed: start, start-from, delete-position, or a match followed by show, delete, rename, save-as, <camp> deck, <camp> where or <camp> <action> |
 | `npm run match -- start` | start needs a position, as in start "a1:thief@lower/hero:thief e8:mage@upper/hero:mage" |
 | `npm run match -- start "…" middle` | not a side: middle (expected lower or upper) |
 | `npm run match -- start-from` | start-from needs a name, as in start-from checkmate-in-the-corner |
@@ -438,7 +511,7 @@ Chacun de ces messages fait sortir la commande en **code 1**.
 | `npm run match -- show board` | name the match first, as in <match> show … — start prints its name |
 | `npm run match -- lower endTurn` | name the match first, as in <match> lower … — start prints its name |
 | `npm run match -- nowhere show board` | there is no match called nowhere: look in packages/simulation/matches/ |
-| `npm run match -- 2026-10-21T15-49-58-118Z` | 2026-10-21T15-49-58-118Z what? show, or a camp followed by deck, where or an action |
+| `npm run match -- 2026-10-21T15-49-58-118Z` | 2026-10-21T15-49-58-118Z what? show, delete, rename, save-as, or a camp followed by deck, where or an action |
 | `npm run match -- 2026-10-21T15-49-58-118Z show` | show knows board and deck: say which, as in show board |
 | `npm run match -- 2026-10-21T15-49-58-118Z at 9 show board` | at needs a move from 0 to 1, as in at 1 |
 | `npm run match -- 2026-10-21T15-49-58-118Z lower` | lower what? a deck, a where, or an action |
@@ -449,6 +522,17 @@ Chacun de ces messages fait sortir la commande en **code 1**.
 | `npm run match -- 2026-10-21T15-49-58-118Z lower where` | where needs a card, as in lower where snare |
 | `npm run match -- 2026-10-21T15-49-58-118Z lower where wyvern` | not a card of this match: wyvern |
 | `npm run match -- 2026-10-21T15-49-58-118Z lower where archer` | archer asks for nothing: it carries no spell |
+| `npm run match -- 2026-10-21T15-49-58-118Z delete now` | delete takes nothing after it |
+| `npm run match -- 2026-10-21T15-49-58-118Z at 0 delete` | delete takes no at: a match is deleted whole |
+| `npm run match -- 2026-10-21T15-49-58-118Z rename` | rename needs a name, as in rename "the mate of the PRD" |
+| `npm run match -- 2026-10-21T15-49-58-118Z at 0 rename x` | rename takes no at: a name is the match's own |
+| `npm run match -- 2026-10-21T15-49-58-118Z save-as` | save-as needs a name, as in save-as a-start-of-mine |
+| `npm run match -- 2026-10-21T15-49-58-118Z save-as a b` | save-as takes one name |
+| `npm run match -- 2026-10-21T15-49-58-118Z save-as Mon_Essai` | a position name holds lowercase letters, digits and hyphens, as in a-start-of-mine |
+| `npm run match -- 2026-10-21T15-49-58-118Z save-as sample-game` | there is already a position called sample-game: pick another name, or move packages/simulation/positions/sample-game.json away |
+| `npm run match -- delete-position` | delete-position needs a name, as in delete-position checkmate-in-the-corner |
+| `npm run match -- delete-position sample-game et-encore` | delete-position takes nothing after a name |
+| `npm run match -- delete-position nowhere` | there is no position to delete called nowhere: look in packages/simulation/positions/ |
 
 Une action mal écrite — `move:e1`, `consecrate` sans couleur — donne les mêmes messages qu'avec `show-board`, parce que les deux commandes lisent les actions avec le même code. Ils sont dans le [tableau de `show-board`](show-board.md#tous-les-messages-derreur).
 
@@ -458,8 +542,10 @@ Une action mal écrite — `move:e1`, `consecrate` sans couleur — donne les m�
 |---|---|
 | `packages/simulation/cards.json` n'a pas la forme attendue | packages/simulation/cards.json must hold { "cards": [ "archer", … ] } |
 | il nomme une carte qu'aucun fichier de `packages/cards/` ne contient | packages/simulation/cards.json names cards no kit holds: wyvern |
+| le dossier d'une partie disparaît entre la lecture de son journal et son effacement — la ceinture de `forgetMatch`, qu'aucune ligne n'atteint | there is nothing to delete called nowhere: look in packages/simulation/matches/ |
+| **`CARD_SIMULATION` détourne ailleurs, et la situation visée est celle du paquet** *(2026-10-27)*. C'est ce qui empêche un agent d'effacer une situation **commitée** depuis son bac à sable. Sans détour, le paquet est le dossier d'écriture, et rien ne se met en travers | sample-game is not in /tmp/x/positions/: it belongs to the package, and this run writes elsewhere |
 | le journal d'une partie est abîmé | packages/simulation/matches/x/match.json is not readable: delete it, or begin a new match with start |
-| **c'est du JSON, mais pas une partie** — six cas : ce n'est pas un objet, il manque la position, il manque le camp qui ouvre, les pioches sont mal écrites, il manque les cartes, les lignes jouées sont mal écrites | packages/simulation/matches/x/match.json is not a match: it has no position. Delete it, or begin a new one with start |
+| **c'est du JSON, mais pas une partie** — sept cas : ce n'est pas un objet, il manque la position, il manque le camp qui ouvre, les pioches sont mal écrites, **son nom n'est pas du texte** *(4.1.3)*, il manque les cartes, les lignes jouées sont mal écrites | packages/simulation/matches/x/match.json is not a match: it has no position. Delete it, or begin a new one with start |
 | cent parties dérivées portent le même nom, créées dans la même milliseconde | packages/simulation/matches/ already holds 99 matches named 2026-10-04T12-01-16-806Z: move some away |
 | une situation de départ n'est pas du JSON | packages/simulation/positions/x.json is not readable JSON |
 | elle n'est pas un objet — une liste, `null`, une chaîne | packages/simulation/positions/x.json must hold { "position": "…" } |

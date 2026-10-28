@@ -2,7 +2,7 @@
  * **Quelles lignes portent l'identifiant de la partie ouverte** — et lesquelles
  * ne le portent pas.
  *
- * La table de jeu dans le navigateur garde une partie ouverte, donc elle met
+ * La simulation dans le navigateur garde une partie ouverte, donc elle met
  * son identifiant **devant** ce qu'on tape : `lower endTurn` part comme
  * `<partie> lower endTurn`, et on n'a pas à recopier une date à chaque ligne.
  * C'est tout l'agrément de la page par rapport au terminal.
@@ -25,9 +25,9 @@
  * ils disaient déjà *« pas d'identifiant »* à la main.
  *
  * ⚠️ **Ce fichier n'importe rien**, et c'est la condition de son existence : le
- * composant tourne dans le navigateur, donc il ne peut pas lire `lib/table.ts`,
- * qui touche au disque. Même coupe que `lib/table-path.ts` pour le proxy. Et
- * `lib/table.ts` lit **ces** constantes plutôt que les siennes, pour que les
+ * composant tourne dans le navigateur, donc il ne peut pas lire `lib/simulation.ts`,
+ * qui touche au disque. Même coupe que `lib/simulation-path.ts` pour le proxy. Et
+ * `lib/simulation.ts` lit **ces** constantes plutôt que les siennes, pour que les
  * deux moitiés ne puissent pas se contredire.
  */
 
@@ -42,6 +42,24 @@ export const START_FROM = 'start-from';
 
 /** Les deux verbes qui créent une partie. */
 export const beginsAMatch = (words: readonly string[]): boolean => words[0] === START || words[0] === START_FROM;
+
+/** Le mot que le mémo écrit là où la commande attend l'identifiant d'une partie. */
+export const A_MATCH = '<match>';
+
+/**
+ * **Un exemple du mémo, tel qu'on le pose dans la ligne du bas.**
+ *
+ * ⚠️ **Son `<match>` de tête s'en va.** La page met l'identifiant de la partie
+ * ouverte devant chaque ligne tapée : un exemple qui le réécrit repart comme
+ * `<partie> <match> show board`, et rien ne marche. Neuf des quinze exemples
+ * étaient dans ce cas — trouvé en écrivant le test du clic, le 2026-10-26.
+ *
+ * ⚠️ **De tête seulement.** `--from <match>` et `full <match>` portent le mot
+ * comme **argument**, et le rejeu ne reçoit aucun identifiant devant lui : on
+ * y touche pas.
+ */
+export const asTyped = (example: string): string =>
+  example.startsWith(`${A_MATCH} `) ? example.slice(A_MATCH.length + 1) : example;
 
 /**
  * **Vrai quand la ligne ne doit PAS recevoir l'identifiant de la partie

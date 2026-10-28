@@ -1,12 +1,12 @@
 import { updateSession } from '@/lib/supabase/proxy';
-import { isTheTable } from '@/lib/table-path';
+import { isTheSimulation } from '@/lib/simulation-path';
 import { NextResponse, type NextRequest } from 'next/server';
 
 export async function proxy(request: NextRequest) {
-  // **La table de jeu passe sans session** (story 4.1.1) : c'est un outil de
+  // **La simulation passe sans session** (story 4.1.1) : c'est un outil de
   // développement local sur les fichiers du disque, il n'a pas d'utilisateur.
-  // Pourquoi elle ne passerait pas sans ça est écrit dans `lib/table-path.ts`.
-  if (isTheTable(request.nextUrl.pathname)) return NextResponse.next({ request });
+  // Pourquoi elle ne passerait pas sans ça est écrit dans `lib/simulation-path.ts`.
+  if (isTheSimulation(request.nextUrl.pathname)) return NextResponse.next({ request });
 
   return await updateSession(request);
 }

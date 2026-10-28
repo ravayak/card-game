@@ -1,0 +1,738 @@
+// @vitest-environment happy-dom
+/**
+ * **Ce que la page fait de son côté, et que rien d'autre ne tient** — 4.1.1,
+ * refait à la 4.1.3.
+ *
+ * `lib/simulation.ts` est éprouvé sur le serveur, verbe par verbe, et le paquet
+ * l'est aussi. Ce fichier-ci ne refait pas ce travail : il tient ce que la
+ * **page** ajoute, et qui n'existe pas au terminal.
+ *
+ * | Ce qu'elle ajoute | Pourquoi ce n'est pas au terminal |
+ * |---|---|
+ * | l'identifiant est mis **devant chaque ligne tapée** | un `npm run match` est un processus neuf, il ne retient rien |
+ * | tout tient dans **une seule fenêtre**, qui suit le bas | un terminal fait déjà ça, et c'est tout ce qu'il fait |
+ * | les lignes tapées **se rappellent** — flèche haut | c'est le shell qui le fait, pas la commande |
+ * | des **boutons** qui écrivent la ligne à votre place | il n'y a pas de bouton dans un terminal |
+ *
+ * ⚠️ **Le serveur est remplacé ici**, par un `fetch` qui note ce qu'on lui
+ * envoie. Ce qu'on vérifie est donc **ce que la page demande**, mot pour mot —
+ * et c'est précisément ce qu'aucun test du serveur ne peut voir.
+ */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import '@testing-library/jest-dom/vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+import { DELETE_POSITION, ENGINE_WORDS, MATCH_VERBS, REPLAY_VERBS, START_FROM } from '@card/simulation';
+import type { Simulation } from '@/lib/simulation';
+import { SimulationScreen } from '../screen';
+
+const NEWEST = '2026-10-25T10-00-00-000Z';
+const OLDER = '2026-10-24T09-00-00-000Z';
+
+const OPENING: Simulation = {
+  text: '',
+  failed: false,
+  matches: [
+    { id: NEWEST, played: 3 },
+    { id: OLDER, played: 1, name: 'le mat du PRD' },
+  ],
+  positions: [
+    {
+      name: 'checkmate-in-the-corner',
+      facts: {
+        position: 'a1:thief@lower/hero:thief e8:mage@upper/hero:mage',
+        opening: 'lower',
+        pieces: { lower: 1, upper: 1 },
+        terrain: 0,
+        items: 0,
+        decks: { lower: 2, upper: 0 },
+      },
+    },
+  ],
+  where: 'packages/simulation/matches',
+};
+
+/** Tout ce que la page a envoyé, dans l'ordre. */
+let asked: (readonly string[])[] = [];
+/** Ce que le faux serveur répond : rempli par chaque test qui en a besoin. */
+let answers: Partial<Simulation>[] = [];
+
+beforeEach(() => {
+  asked = [];
+  answers = [];
+  vi.stubGlobal('fetch', (_url: string, init: { body: string }) => {
+    const { words } = JSON.parse(init.body) as { words: readonly string[] };
+    asked.push(words);
+    const next = answers.shift() ?? {};
+    return Promise.resolve({ json: () => Promise.resolve({ ...OPENING, text: 'said', ...next }) });
+  });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const draw = (simulation: Simulation = OPENING) =>
+  render(
+    <SimulationScreen
+      opening={simulation}
+      memo={{ match: MATCH_VERBS, replay: REPLAY_VERBS }}
+      words={ENGINE_WORDS}
+      startFrom={START_FROM}
+      deletePosition={DELETE_POSITION}
+    />,
+  );
+
+const type = async (user: ReturnType<typeof userEvent.setup>, line: string): Promise<void> => {
+  await user.type(screen.getByLabelText('a line to play'), `${line}{Enter}`);
+};
+
+describe('the line typed on the simulation', () => {
+  /**
+   * **La règle de la story 3.8.4 tient mot pour mot** — *« `match` ne devine
+   * jamais de quelle partie on parle. On le lui dit, à chaque commande. »*
+   * C'est la page qui le dit.
+   */
+  it('goes out with the open match in front of it', async () => {
+    const user = userEvent.setup();
+    draw();
+
+    await type(user, 'lower consecrate:white');
+
+    await waitFor(() => expect(asked.length).toBeGreaterThan(0));
+    expect(asked[0]).toEqual([NEWEST, 'lower', 'consecrate:white']);
+  });
+
+  /**
+   * ### ⚠️ Les verbes du rejeu **tapés**, et pas cliqués — recette du 2026-10-25
+   *
+   * Le défaut que seule une recette à la main a trouvé : la ligne tapée mettait
+   * l'identifiant devant, donc `replay --from <partie>` partait comme
+   * `<partie> replay --from <partie>` et répondait *« not a side: replay »*.
+   */
+  it('sends a replay line with no id in front, though a match is open', async () => {
+    const user = userEvent.setup();
+    draw();
+
+    await type(user, 'replay --from 2026-10-25T10-00-00-000Z');
+
+    await waitFor(() => expect(asked.length).toBeGreaterThan(0));
+    expect(asked[0]).toEqual(['replay', '--from', NEWEST]);
+    expect(asked[0]?.[0]).not.toBe(NEWEST);
+  });
+
+  it.each(['replay next', 'replay back', 'replay end', 'replay show board'])(
+    'sends “%s” with no id in front either',
+    async (line) => {
+      const user = userEvent.setup();
+      draw();
+
+      await type(user, line);
+
+      await waitFor(() => expect(asked.length).toBeGreaterThan(0));
+      expect(asked[0]).toEqual(line.split(' '));
+    },
+  );
+
+  /**
+   * ### ⚠️ **La ligne du bas commence les parties** — recette du 2026-10-27
+   *
+   * Elle ne les commençait plus depuis la veille : un champ à part les
+   * prenait. L'utilisateur a fait retirer ce champ — *« vire cet input …
+   * quand on démarre une partie on la démarre en tapant toute la commande et
+   * non pas seulement "a1:thief@lower/hero:thief e8:mage@upper/hero:mage"
+   * dans l'input en faisant "sauter" le start !!!! On garde qu'un seul
+   * input »*. Il reste un champ, et il prend tout.
+   *
+   * ⚠️ **Et les guillemets tiennent leurs espaces** — recette du 2026-10-25.
+   * Coupée sur les blancs, la seconde pièce d'une position arriverait là où la
+   * commande attend le camp qui ouvre.
+   */
+  it.each([
+    ['start "a1:x@lower/hero:thief e8:y@upper/hero:mage"', ['start', 'a1:x@lower/hero:thief e8:y@upper/hero:mage']],
+    ['start-from checkmate-in-the-corner', ['start-from', 'checkmate-in-the-corner']],
+  ])('begins a match with no id in front: %s', async (line, words) => {
+    const user = userEvent.setup();
+    draw();
+
+    await type(user, line as string);
+
+    await waitFor(() => expect(asked.length).toBeGreaterThan(0));
+    expect(asked[0]).toEqual(words);
+  });
+
+  it('sends nothing at all when no match is open', async () => {
+    const user = userEvent.setup();
+    draw({ ...OPENING, matches: [] });
+
+    await type(user, 'lower endTurn');
+
+    await waitFor(() => expect(screen.getByText(/choose a match first/)).toBeInTheDocument());
+    expect(asked).toEqual([]);
+  });
+
+  it('sends nothing for a line of blanks', async () => {
+    const user = userEvent.setup();
+    draw();
+
+    await type(user, '   ');
+
+    expect(asked).toEqual([]);
+  });
+});
+
+/**
+ * **Les situations sauvegardées** — la carte « Commencer une partie » a disparu le
+ * 2026-10-27, celle-ci la remplace. Elle **ne commence rien** : elle dit ce
+ * qu'on a sous la main, écrit la ligne dans le champ du bas, et laisse
+ * l'utilisateur l'envoyer.
+ */
+describe('the situations kept in the repository', () => {
+  it('writes the line into the field instead of playing it', async () => {
+    const user = userEvent.setup();
+    draw();
+
+    await user.click(screen.getByRole('button', { name: /^écrire start-from/ }));
+
+    expect(screen.getByLabelText('a line to play')).toHaveValue('start-from checkmate-in-the-corner');
+    // **Rien n'est parti** : c'est le doigt de l'utilisateur qui envoie.
+    expect(asked).toEqual([]);
+  });
+
+  /** Ce qu'une situation tient est **compté dans son fichier**, jamais écrit dedans. */
+  it('says what a kept situation holds, counted from the file', () => {
+    draw();
+
+    expect(screen.getByText(/1 lower · 1 upper/)).toBeInTheDocument();
+    expect(screen.getByText(/2 cartes lower/)).toBeInTheDocument();
+  });
+
+  /** Une situation illisible **ne fait pas tomber la page** : elle dit pourquoi. */
+  it('shows why an unreadable one cannot be read', () => {
+    draw({ ...OPENING, positions: [{ name: 'broken', wrong: 'broken.json is not a position' }] });
+
+    expect(screen.getByText('broken.json is not a position')).toBeInTheDocument();
+  });
+
+  it('says there is none when none is kept', () => {
+    draw({ ...OPENING, positions: [] });
+
+    expect(screen.getByText(/sauvegardez la position d’une partie/)).toBeInTheDocument();
+  });
+
+  /**
+   * ### ⚠️ **On peut en effacer une** — et l'utilisateur est revenu sur sa
+   * propre décision
+   *
+   * Le 2026-10-25 il répondait *« non — git s'en occupe »*. Le 2026-10-27,
+   * après usage : *« une liste déroulante qu'on doit également pouvoir
+   * supprimer »*. Les deux phrases sont dans la story, annexe 3.
+   */
+  it('asks before erasing one, and sends nothing until it is confirmed', async () => {
+    const user = userEvent.setup();
+    draw();
+
+    await user.click(screen.getByRole('button', { name: 'supprimer la situation' }));
+
+    await waitFor(() => expect(screen.getByText(/Supprimer « checkmate-in-the-corner »/)).toBeInTheDocument());
+    expect(asked).toEqual([]);
+  });
+
+  it('erases it once confirmed, with no id in front', async () => {
+    const user = userEvent.setup();
+    draw();
+
+    await user.click(screen.getByRole('button', { name: 'supprimer la situation' }));
+    await user.click(await screen.findByRole('button', { name: 'supprimer pour de bon', hidden: true }));
+
+    await waitFor(() => expect(asked.length).toBeGreaterThan(0));
+    expect(asked[0]).toEqual(['delete-position', 'checkmate-in-the-corner']);
+  });
+});
+
+describe('the list of matches', () => {
+  /** *« c'est quoi les dates ? »* — le nom d'abord, l'identifiant lisible dessous. */
+  it('shows the free name, and the id underneath', async () => {
+    const user = userEvent.setup();
+    draw();
+
+    expect(screen.getByText(NEWEST)).toBeInTheDocument();
+
+    await user.click(screen.getByLabelText('a match to open'));
+    await user.click(await screen.findByText(/le mat du PRD/));
+
+    await waitFor(() => expect(screen.getByText(OLDER)).toBeInTheDocument());
+  });
+
+  /** Une partie à zéro coup **ne se rejoue pas**, et le bouton le dit. */
+  it('greys the replay button when nothing was ever played', async () => {
+    draw({ ...OPENING, matches: [{ id: NEWEST, played: 0 }] });
+
+    expect(screen.getByRole('button', { name: 'rejouer' })).toBeDisabled();
+  });
+
+  it('lets a match with moves be replayed, with no id in front', async () => {
+    const user = userEvent.setup();
+    draw();
+
+    await user.click(screen.getByRole('button', { name: 'rejouer' }));
+
+    await waitFor(() => expect(asked.length).toBeGreaterThan(0));
+    expect(asked[0]).toEqual(['replay', '--from', NEWEST]);
+  });
+
+  it('renames the open match, the name in one word', async () => {
+    const user = userEvent.setup();
+    draw();
+
+    await user.click(screen.getByRole('button', { name: 'renommer' }));
+    await user.type(screen.getByLabelText('a name for this match'), 'le mat du PRD');
+    await user.click(screen.getAllByRole('button', { name: 'renommer' })[1] as HTMLElement);
+
+    await waitFor(() => expect(asked.length).toBeGreaterThan(0));
+    expect(asked[0]).toEqual([NEWEST, 'rename', 'le mat du PRD']);
+  });
+
+  /** **On ne supprime rien sans le dire** : la confirmation nomme la partie et ses coups. */
+  it('asks before deleting, naming the match and how far it was played', async () => {
+    const user = userEvent.setup();
+    draw();
+
+    await user.click(screen.getByRole('button', { name: 'supprimer' }));
+
+    await waitFor(() => expect(screen.getByText(/Supprimer/)).toBeInTheDocument());
+    expect(screen.getByText(new RegExp(`3 coups · ${NEWEST}`))).toBeInTheDocument();
+    // Rien n'est parti tant qu'on n'a pas confirmé.
+    expect(asked).toEqual([]);
+  });
+
+  it('deletes once confirmed, and closes the match it just erased', async () => {
+    const user = userEvent.setup();
+    answers = [{ removed: NEWEST, matches: [{ id: OLDER, played: 1 }] }];
+    draw();
+
+    await user.click(screen.getByRole('button', { name: 'supprimer' }));
+    await user.click(await screen.findByRole('button', { name: 'supprimer pour de bon', hidden: true }));
+
+    await waitFor(() => expect(asked.length).toBeGreaterThan(1));
+    expect(asked[0]).toEqual([NEWEST, 'delete']);
+    // La page se rouvre sur ce qui reste, au lieu de dessiner une partie effacée.
+    expect(asked[1]).toEqual([OLDER, 'show', 'board']);
+  });
+
+  it('says there is none when the disk is empty', () => {
+    draw({ ...OPENING, matches: [] });
+
+    // ⚠️ **La phrase entière, pas son préfixe** — relecture du 2026-10-27.
+    // Elle disait « commencez-en une ci-dessus » et renvoyait à une carte
+    // supprimée la veille ; corrigée, rien ne la tenait : la relecture a remis
+    // l'ancienne mot pour mot, et les 2 186 tests sont restés verts. Lire
+    // `/aucune pour l’instant/` ne voit que ce que les deux phrases ont en
+    // commun. On lit donc **où l'on tape**, qui est tout l'enjeu de la 4.1.3.
+    expect(screen.getByText(/tapez start dans le champ du bas/)).toBeInTheDocument();
+    expect(screen.queryByText(/ci-dessus/)).toBeNull();
+  });
+});
+
+describe('the replay bar', () => {
+  const replaying: Simulation = { ...OPENING, replay: { id: NEWEST, at: 2, played: 5 } };
+
+  it('says where the replay stands', () => {
+    draw(replaying);
+
+    expect(screen.getByText(/coup 2 sur 5/)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['← back', ['replay', 'back']],
+    ['next →', ['replay', 'next']],
+    ['⇥ end', ['replay', 'end']],
+    ['show board', ['replay', 'show', 'board']],
+  ])('sends “%s” with no id in front', async (name, words) => {
+    const user = userEvent.setup();
+    draw(replaying);
+
+    await user.click(screen.getByRole('button', { name }));
+
+    await waitFor(() => expect(asked.length).toBeGreaterThan(0));
+    expect(asked[0]).toEqual(words);
+  });
+
+  it('names the match for full, which cannot guess it', async () => {
+    const user = userEvent.setup();
+    draw(replaying);
+
+    await user.click(screen.getByRole('button', { name: 'full' }));
+
+    await waitFor(() => expect(asked.length).toBeGreaterThan(0));
+    expect(asked[0]).toEqual(['replay', 'full', NEWEST]);
+  });
+
+  it('greys back at the start, and next at the end', () => {
+    const { unmount } = draw({ ...OPENING, replay: { id: NEWEST, at: 0, played: 5 } });
+    expect(screen.getByRole('button', { name: '← back' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'next →' })).toBeEnabled();
+    unmount();
+
+    draw({ ...OPENING, replay: { id: NEWEST, at: 5, played: 5 } });
+    expect(screen.getByRole('button', { name: 'next →' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '⇥ end' })).toBeDisabled();
+  });
+
+  it('is not there at all when no replay is open', () => {
+    draw();
+
+    expect(screen.queryByText(/coup 2 sur/)).not.toBeInTheDocument();
+  });
+
+  /** **Les flèches du clavier**, et seulement hors des champs de saisie. */
+  it('walks the replay with the arrow keys', async () => {
+    const user = userEvent.setup();
+    draw(replaying);
+
+    await user.keyboard('{ArrowRight}');
+
+    await waitFor(() => expect(asked.length).toBeGreaterThan(0));
+    expect(asked[0]).toEqual(['replay', 'next']);
+  });
+
+  it('leaves the arrows alone while a line is being typed', async () => {
+    const user = userEvent.setup();
+    draw(replaying);
+
+    await user.click(screen.getByLabelText('a line to play'));
+    await user.keyboard('{ArrowRight}{ArrowLeft}');
+
+    expect(asked).toEqual([]);
+  });
+});
+
+/**
+ * **Une seule fenêtre** — *« tout se répète, c'est complètement stupide ????
+ * pourquoi tu n'affiches pas tout dans la même fenêtre ??? »*, l'utilisateur,
+ * le 2026-10-27.
+ *
+ * Il y en avait deux : un plateau redessiné en place, et le journal sous lui.
+ * Mais **toute réponse de la commande porte déjà le plateau** — un `start`
+ * comme un `endTurn` —, donc la page le redemandait et l'affichait une seconde
+ * fois, à l'identique.
+ */
+describe('the one window of the simulation', () => {
+  it('shows what came back once, and asks for no second board', async () => {
+    const user = userEvent.setup();
+    answers = [{ text: 'A BOARD' }];
+    draw();
+
+    await type(user, 'lower endTurn');
+
+    await waitFor(() => expect(screen.getByText('A BOARD')).toBeInTheDocument());
+    // **Un seul appel** : c'est la ligne qui tenait la duplication.
+    expect(asked).toEqual([[NEWEST, 'lower', 'endTurn']]);
+    expect(screen.getAllByText('A BOARD')).toHaveLength(1);
+  });
+
+  it('piles the lines up, the newest last', async () => {
+    const user = userEvent.setup();
+    answers = [{ text: 'FIRST BOARD' }, { text: 'SECOND BOARD' }];
+    draw();
+
+    await type(user, 'lower endTurn');
+    await waitFor(() => expect(screen.getByText('FIRST BOARD')).toBeInTheDocument());
+    await type(user, 'upper endTurn');
+
+    await waitFor(() => expect(screen.getByText('SECOND BOARD')).toBeInTheDocument());
+    // La précédente **reste**, on remonte pour la relire — c'est un terminal.
+    expect(screen.getByText('FIRST BOARD')).toBeInTheDocument();
+  });
+
+  it('is not asked for again when the command could not take the line', async () => {
+    const user = userEvent.setup();
+    answers = [{ text: 'unknown view: zzz', failed: true }];
+    draw();
+
+    await type(user, 'zzz');
+
+    await waitFor(() => expect(screen.getByText('unknown view: zzz')).toBeInTheDocument());
+    expect(asked).toHaveLength(1);
+  });
+
+  it('asks for nothing more when the match it erased was the last one', async () => {
+    const user = userEvent.setup();
+    answers = [{ removed: NEWEST, matches: [], text: `deleted ${NEWEST}` }];
+    draw({ ...OPENING, matches: [{ id: NEWEST, played: 3 }] });
+
+    await user.click(screen.getByRole('button', { name: 'supprimer' }));
+    await user.click(await screen.findByRole('button', { name: 'supprimer pour de bon', hidden: true }));
+
+    await waitFor(() => expect(screen.getByText(`deleted ${NEWEST}`)).toBeInTheDocument());
+    expect(asked).toHaveLength(1);
+  });
+});
+
+describe('the journal on the simulation', () => {
+  it('keeps what was typed beside what came back', async () => {
+    const user = userEvent.setup();
+    answers = [{ text: 'first said' }, { text: 'a board' }];
+    draw();
+
+    await type(user, 'lower endTurn');
+
+    await waitFor(() => expect(screen.getByText('first said')).toBeInTheDocument());
+    expect(screen.getByText('> lower endTurn')).toBeInTheDocument();
+  });
+
+  /** Choisir une autre partie vide la fenêtre, puis **y dessine la sienne**. */
+  it('is emptied when another match is chosen, and the new board drawn', async () => {
+    const user = userEvent.setup();
+    answers = [{ text: 'the first said' }, { text: 'THE OTHER BOARD' }];
+    draw();
+    await type(user, 'lower endTurn');
+    await waitFor(() => expect(screen.getByText('> lower endTurn')).toBeInTheDocument());
+
+    await user.click(screen.getByLabelText('a match to open'));
+    await user.click(await screen.findByText(/le mat du PRD/));
+
+    await waitFor(() => expect(screen.getByText('THE OTHER BOARD')).toBeInTheDocument());
+    expect(screen.queryByText('> lower endTurn')).not.toBeInTheDocument();
+    expect(asked[1]).toEqual([OLDER, 'show', 'board']);
+  });
+});
+
+/**
+ * **Vider ce qu'on voit** — *« crée une fonction qui clear le card principal où
+ * toutes les infos du jeu apparaissent »*, le 2026-10-26. Tranché le même
+ * jour : **« Le journal ET le plateau »**.
+ */
+describe('emptying what is on screen', () => {
+  it('clears the one window', async () => {
+    const user = userEvent.setup();
+    answers = [{ text: 'A BOARD' }];
+    draw();
+    await type(user, 'lower endTurn');
+    await waitFor(() => expect(screen.getByText('A BOARD')).toBeInTheDocument());
+
+    await user.click(screen.getByRole('button', { name: 'vider' }));
+
+    expect(screen.queryByText('A BOARD')).not.toBeInTheDocument();
+    expect(screen.getByText(/choisissez une partie/)).toBeInTheDocument();
+  });
+
+  it('erases nothing: it asks the server for no line at all', async () => {
+    const user = userEvent.setup();
+    answers = [{ text: 'A BOARD' }];
+    draw();
+    await type(user, 'lower endTurn');
+    await waitFor(() => expect(screen.getByText('A BOARD')).toBeInTheDocument());
+    const before = asked.length;
+
+    await user.click(screen.getByRole('button', { name: 'vider' }));
+
+    expect(asked).toHaveLength(before);
+    // Et la partie reste ouverte : son identifiant est toujours écrit sous la liste.
+    expect(screen.getByText(NEWEST)).toBeInTheDocument();
+  });
+});
+
+/**
+ * **Sauvegarder la position d'une partie** — *« où sauvegarde-t-on une nouvelle
+ * position qu'on voudrait rajouter … comme checkmate-in-the-corner ? »*, le
+ * 2026-10-26. Le verbe existait ; il fallait le taper.
+ */
+describe('keeping the position of a match', () => {
+  it('sends the verb with the open match in front of it', async () => {
+    const user = userEvent.setup();
+    draw();
+
+    await user.click(screen.getByRole('button', { name: 'sauvegarder la position' }));
+    await user.type(await screen.findByLabelText('a name to keep this position under'), 'mon-essai');
+    await user.click(screen.getByRole('button', { name: 'sauvegarder' }));
+
+    await waitFor(() => expect(asked.length).toBeGreaterThan(0));
+    expect(asked[0]).toEqual([NEWEST, 'save-as', 'mon-essai']);
+  });
+
+  it('is not offered at all when no match is open', () => {
+    draw({ ...OPENING, matches: [] });
+
+    expect(screen.queryByRole('button', { name: 'sauvegarder la position' })).toBeNull();
+  });
+
+  /** Ce que le serveur répond revient dans la carte du haut, sans recharger. */
+  it('shows the kept situation among the ones of the repository', async () => {
+    const user = userEvent.setup();
+    answers = [
+      { positions: [...OPENING.positions, { name: 'mon-essai', wrong: 'not read here' }] },
+      { text: 'A BOARD' },
+    ];
+    draw();
+
+    await user.click(screen.getByRole('button', { name: 'sauvegarder la position' }));
+    await user.type(await screen.findByLabelText('a name to keep this position under'), 'mon-essai');
+    await user.click(screen.getByRole('button', { name: 'sauvegarder' }));
+
+    // Elle remonte dans la liste des situations, sans recharger : chaque
+    // réponse du serveur porte la liste entière.
+    await user.click(await screen.findByLabelText('a situation to look at'));
+    expect(await screen.findByText('mon-essai')).toBeInTheDocument();
+  });
+});
+
+describe('the lines already typed', () => {
+  it('come back with the up arrow, and go away with the down one', async () => {
+    const user = userEvent.setup();
+    draw();
+    const input = screen.getByLabelText('a line to play');
+    await type(user, 'lower endTurn');
+    await type(user, 'show board');
+
+    await user.type(input, '{ArrowUp}');
+    expect(input).toHaveValue('show board');
+
+    await user.type(input, '{ArrowUp}');
+    expect(input).toHaveValue('lower endTurn');
+
+    await user.type(input, '{ArrowDown}{ArrowDown}');
+    expect(input).toHaveValue('');
+  });
+
+  it('stop at the first one', async () => {
+    const user = userEvent.setup();
+    draw();
+    const input = screen.getByLabelText('a line to play');
+    await type(user, 'lower endTurn');
+
+    await user.type(input, '{ArrowUp}{ArrowUp}{ArrowUp}');
+
+    expect(input).toHaveValue('lower endTurn');
+  });
+
+  it('do nothing before anything has been typed', async () => {
+    const user = userEvent.setup();
+    draw();
+    const input = screen.getByLabelText('a line to play');
+
+    await user.type(input, '{ArrowUp}');
+
+    expect(input).toHaveValue('');
+  });
+});
+
+describe('the memo of the commands', () => {
+  /** *« j'ai pas envie de me rappeler exactement ce qu'il faut taper »* */
+  it('unfolds a verb, and clicking its example fills the line', async () => {
+    const user = userEvent.setup();
+    draw();
+
+    await user.click(screen.getByRole('button', { name: 'show' }));
+    await user.click(await screen.findByRole('button', { name: '<match> show board' }));
+
+    // ⚠️ **Sans son `<match>` de tête** : la page met l'identifiant devant
+    // elle-même, et l'exemple posé tel quel repartait en double. Neuf des
+    // quinze exemples étaient dans ce cas — trouvé le 2026-10-26.
+    expect(screen.getByLabelText('a line to play')).toHaveValue('show board');
+  });
+
+  /** Et la ligne ainsi posée part **vraiment** avec un seul identifiant devant. */
+  it('poses an example that the line then sends whole', async () => {
+    const user = userEvent.setup();
+    draw();
+
+    await user.click(screen.getByRole('button', { name: 'show' }));
+    await user.click(await screen.findByRole('button', { name: '<match> show board' }));
+    await user.type(screen.getByLabelText('a line to play'), '{Enter}');
+
+    await waitFor(() => expect(asked.length).toBeGreaterThan(0));
+    expect(asked[0]).toEqual([NEWEST, 'show', 'board']);
+  });
+
+  /**
+   * **Et les deux verbes qui commencent une partie se cliquent comme les
+   * autres**, depuis le 2026-10-27 : il n'y a plus qu'un champ, donc plus de
+   * verbe qui se tape ailleurs. C'est même la façon de commencer une partie
+   * sans retaper une position à la main.
+   */
+  it('lets the beginning verbs be clicked too', async () => {
+    const user = userEvent.setup();
+    draw();
+
+    await user.click(screen.getByRole('button', { name: /^start-from/ }));
+    await user.click(await screen.findByRole('button', { name: 'start-from checkmate-in-the-corner' }));
+
+    expect(screen.getByLabelText('a line to play')).toHaveValue('start-from checkmate-in-the-corner');
+  });
+
+  /** Un verbe du rejeu se recopie **avec son `replay` devant** : c'est la syntaxe de la page. */
+  it('puts replay in front of a replay example', async () => {
+    const user = userEvent.setup();
+    draw();
+
+    // Le dépliant et son exemple portent le même texte : le second est l'exemple.
+    await user.click(screen.getAllByRole('button', { name: 'replay next' })[0] as HTMLElement);
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'replay next' })).toHaveLength(2));
+    await user.click(screen.getAllByRole('button', { name: 'replay next' })[1] as HTMLElement);
+
+    expect(screen.getByLabelText('a line to play')).toHaveValue('replay next');
+  });
+
+  it('lists the seventeen lists of the engine, and says how many words they hold', () => {
+    draw();
+
+    expect(screen.getByText(/17 listes · 178 mots/)).toBeInTheDocument();
+  });
+});
+
+/**
+ * **La page ne nomme aucun mot du jeu** — critère de la story 4.1.1, et il
+ * n'était tenu par rien (relecture, constat 10).
+ *
+ * ⚠️ **Les six fichiers, pas un seul.** La page a été découpée à la 4.1.3 : si
+ * ce test ne lisait que `screen.tsx`, la garantie se serait évaporée en
+ * silence au premier découpage.
+ *
+ * ⚠️ **Et c'est le mémo qui AFFICHE ces mots** — c'est précisément pour ça
+ * qu'il les reçoit en données et n'en écrit aucun dans sa source.
+ */
+describe('the words the page is not allowed to know', () => {
+  const FILES = [
+    'apps/web/components/simulation/screen.tsx',
+    'apps/web/components/simulation/positions.tsx',
+    'apps/web/components/simulation/matches.tsx',
+    'apps/web/components/simulation/memo.tsx',
+    'apps/web/components/simulation/replay-bar.tsx',
+    'apps/web/app/simulation/page.tsx',
+  ];
+
+  const code = (path: string): string =>
+    readFileSync(join(process.cwd(), path), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/\/\/[^\n]*/g, '');
+
+  it.each(FILES)('names no camp, no phase and no action of the engine: %s', (path) => {
+    const source = code(path);
+    for (const word of [
+      'lower',
+      'upper',
+      'hero',
+      'endTurn',
+      'consecrate',
+      'checkmate',
+      'crystal',
+      'minion',
+      'consecrating',
+      'discarding',
+    ]) {
+      expect(source, `${path} names « ${word} »`).not.toContain(word);
+    }
+  });
+
+  it('still carries its prompts', () => {
+    const all = FILES.map(code).join('\n');
+    // Elles existent — le test ci-dessus passerait aussi si on les supprimait.
+    expect(all.match(/placeholder=/g)).toHaveLength(5);
+  });
+});

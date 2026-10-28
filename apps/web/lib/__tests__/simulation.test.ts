@@ -1,5 +1,5 @@
 /**
- * **La table de jeu, côté serveur** — story 4.1.1.
+ * **La simulation, côté serveur** — story 4.1.1.
  *
  * Ce que ce fichier prouve : chaque verbe, joué par `play()`, fait ce qu'il
  * fait au terminal — et **la dernière section compare les deux textes**, suite
@@ -13,7 +13,7 @@
  * Tout se passe dans un dossier temporaire, par `CARD_SIMULATION` : rien
  * n'atterrit dans le dépôt.
  */
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -31,14 +31,14 @@ import {
   nameForNow,
   type SavedMatch,
 } from '@card/simulation';
-import { REPLAY, play, tableNow } from '../table';
+import { REPLAY, play, simulationNow } from '../simulation';
 
 const BARE = 'd1:king@lower/move-1/hero d8:queen@upper/move-1/hero';
 const was = process.env[HOME_VARIABLE];
 let home = '';
 
 beforeEach(() => {
-  home = mkdtempSync(join(tmpdir(), 'table-'));
+  home = mkdtempSync(join(tmpdir(), 'simulation-'));
   process.env[HOME_VARIABLE] = home;
   writeFileSync(join(home, CARDS_IN_PLAY), `${JSON.stringify({ cards: ['snare', 'bolt'] })}\n`);
 });
@@ -56,15 +56,20 @@ const begin = (): string => {
   return begun.began as string;
 };
 
-describe('the table before anything is typed', () => {
+describe('the simulation before anything is typed', () => {
   it('holds no match, the committed positions, and where the matches live', () => {
-    const now = tableNow();
+    const now = simulationNow();
 
     expect(now.matches).toEqual([]);
     expect(now.text).toBe('');
     expect(now.failed).toBe(false);
     // Le dossier temporaire n'a pas de positions : ce sont celles du paquet.
-    expect(now.positions).toContain('checkmate-in-the-corner');
+    // Depuis la 4.1.3 une situation n'est plus un nom mais ce qu'on en a lu :
+    // le nom, et les faits comptés dans le fichier.
+    expect(now.positions.map((one) => one.name)).toContain('checkmate-in-the-corner');
+    const seen = now.positions.find((one) => one.name === 'checkmate-in-the-corner');
+    expect(seen?.facts?.opening).toBe('lower');
+    expect(seen?.facts?.pieces.lower).toBeGreaterThan(0);
     expect(now.where).toContain(MATCHES);
   });
 
@@ -72,17 +77,17 @@ describe('the table before anything is typed', () => {
     mkdirSync(join(home, POSITIONS), { recursive: true });
     writeFileSync(join(home, POSITIONS, 'only-this.json'), `${JSON.stringify({ position: BARE })}\n`);
 
-    expect(tableNow().positions).toEqual(['only-this']);
+    expect(simulationNow().positions.map((one) => one.name)).toEqual(['only-this']);
   });
 });
 
-describe('a line played on the table', () => {
+describe('a line played on the simulation', () => {
   it('begins a match, keeps it on the disk, and says which one it is', () => {
     const id = begin();
 
     expect(id).toMatch(/^\d{4}-/);
     expect(JSON.parse(readFileSync(join(home, MATCHES, id, LOG), 'utf8')).position).toBe(BARE);
-    expect(tableNow().matches).toEqual([{ id, played: 0 }]);
+    expect(simulationNow().matches).toEqual([{ id, played: 0 }]);
   });
 
   it('begins one from a committed position too, which the folder does not hold', () => {
@@ -102,9 +107,9 @@ describe('a line played on the table', () => {
     // Et c'est une suite, pas un coup isolé : la partie se reprend d'un appel
     // à l'autre, puisqu'elle vit sur le disque entre les deux.
     expect(played.began).toBeUndefined();
-    expect(tableNow().matches).toEqual([{ id, played: 1 }]);
+    expect(simulationNow().matches).toEqual([{ id, played: 1 }]);
     expect(play([id, 'lower', 'endTurn']).failed).toBe(false);
-    expect(tableNow().matches).toEqual([{ id, played: 2 }]);
+    expect(simulationNow().matches).toEqual([{ id, played: 2 }]);
   });
 
   it('shows the board without playing anything', () => {
@@ -115,7 +120,7 @@ describe('a line played on the table', () => {
     expect(shown.failed, shown.text).toBe(false);
     expect(shown.text).toContain('a  b  c  d  e  f  g  h');
     // `show` ne joue rien : le compte des lignes n'a pas bougé.
-    expect(tableNow().matches).toEqual([{ id, played: 0 }]);
+    expect(simulationNow().matches).toEqual([{ id, played: 0 }]);
   });
 
   /**
@@ -137,7 +142,7 @@ describe('a line played on the table', () => {
     // Le plateau est là, sous le refus — comme au terminal.
     expect(said.text).toContain('a  b  c  d  e  f  g  h');
     // Et la ligne est au journal : c'est ce que fait la commande.
-    expect(tableNow().matches).toEqual([{ id, played: 1 }]);
+    expect(simulationNow().matches).toEqual([{ id, played: 1 }]);
   });
 
   /**
@@ -152,7 +157,7 @@ describe('a line played on the table', () => {
 
     expect(said.failed).toBe(true);
     expect(readFileSync(join(home, MATCHES, id, LOG)).equals(before)).toBe(true);
-    expect(tableNow().matches).toEqual([{ id, played: 0 }]);
+    expect(simulationNow().matches).toEqual([{ id, played: 0 }]);
   });
 
   it('refuses a match that does not exist, naming the folder', () => {
@@ -174,7 +179,7 @@ describe('a line played on the table', () => {
     const newer = begin();
 
     expect(newer).not.toBe(older);
-    expect(tableNow().matches.map((one) => one.id)).toEqual([newer, older]);
+    expect(simulationNow().matches.map((one) => one.id)).toEqual([newer, older]);
   });
 
   /** Un journal abîmé reste dans la liste : c'est en l'ouvrant qu'on veut le message. */
@@ -182,10 +187,10 @@ describe('a line played on the table', () => {
     mkdirSync(join(home, MATCHES, 'broken'), { recursive: true });
     writeFileSync(join(home, MATCHES, 'broken', LOG), '{ not json\n');
 
-    expect(tableNow().matches).toEqual([{ id: 'broken', played: 0 }]);
+    expect(simulationNow().matches).toEqual([{ id: 'broken', played: 0 }]);
     // Et pour un journal qui est du JSON sans liste de coups.
     writeFileSync(join(home, MATCHES, 'broken', LOG), '{"played":"nope"}\n');
-    expect(tableNow().matches).toEqual([{ id: 'broken', played: 0 }]);
+    expect(simulationNow().matches).toEqual([{ id: 'broken', played: 0 }]);
   });
 });
 
@@ -290,7 +295,7 @@ describe('a match begun at the terminal', () => {
     const id = (/saved (\S+)/.exec(begun.stdout) as RegExpExecArray)[1] as string;
 
     // La page la voit, sans rien avoir fait.
-    expect(tableNow().matches.map((one) => one.id)).toContain(id);
+    expect(simulationNow().matches.map((one) => one.id)).toContain(id);
 
     // Et elle la mène jusqu'au mat.
     for (const words of [
@@ -305,5 +310,137 @@ describe('a match begun at the terminal', () => {
 
     expect(last.failed, last.text).toBe(false);
     expect(last.text).toContain('over — upper wins by checkmate');
+  });
+});
+
+// --------------------------------------------------------------- story 4.1.3
+
+describe('a match deleted from the page', () => {
+  it('goes from the list and from the disk, in one line', () => {
+    const id = begin();
+    expect(existsSync(join(home, MATCHES, id))).toBe(true);
+
+    const done = play([id, 'delete']);
+
+    expect(done.failed, done.text).toBe(false);
+    expect(done.removed).toBe(id);
+    expect(done.matches).toEqual([]);
+    expect(existsSync(join(home, MATCHES, id))).toBe(false);
+  });
+
+  it('leaves the others alone', () => {
+    const first = begin();
+    const second = begin();
+
+    play([first, 'delete']);
+
+    expect(simulationNow().matches.map((one) => one.id)).toEqual([second]);
+  });
+
+  /** Et un rejeu ouvert sur elle ne laisse **aucun** état périmé derrière lui. */
+  it('takes the replay that was open on it with it', () => {
+    const id = begin();
+    play([id, 'lower', 'consecrate:white']);
+    play([REPLAY, '--from', id]);
+    expect(simulationNow().replay).toEqual({ id, at: 0, played: 1 });
+
+    play([id, 'delete']);
+
+    expect(simulationNow().replay).toBeUndefined();
+  });
+
+  it('says plainly when there is no such match', () => {
+    const done = play(['nowhere', 'delete']);
+
+    expect(done.failed).toBe(true);
+    // Le dossier détourné est nommé tel quel : c'est là qu'il faut aller voir.
+    expect(done.text).toBe(`there is no match called nowhere: look in ${join(home, MATCHES)}/`);
+  });
+});
+
+describe('a match named from the page', () => {
+  it('keeps its name, which the list then shows', () => {
+    const id = begin();
+
+    const done = play([id, 'rename', 'le mat du PRD']);
+
+    expect(done.failed, done.text).toBe(false);
+    expect(done.matches).toEqual([{ id, played: 0, name: 'le mat du PRD' }]);
+    // Et le nom est sur le disque, pas seulement dans la réponse.
+    expect(JSON.parse(readFileSync(join(home, MATCHES, id, LOG), 'utf8')).name).toBe('le mat du PRD');
+  });
+
+  it('keeps its id, which is still the folder', () => {
+    const id = begin();
+
+    play([id, 'rename', 'mine']);
+
+    expect(existsSync(join(home, MATCHES, id, LOG))).toBe(true);
+  });
+});
+
+describe('a starting situation written from the page', () => {
+  it('appears among the situations in the very same answer', () => {
+    const id = begin();
+
+    const done = play([id, 'save-as', 'a-start-of-mine']);
+
+    expect(done.failed, done.text).toBe(false);
+    expect(done.positions.map((one) => one.name)).toContain('a-start-of-mine');
+    expect(existsSync(join(home, POSITIONS, 'a-start-of-mine.json'))).toBe(true);
+  });
+
+  /** Et elle se rejoue : c'est l'inverse exact de `start-from`. */
+  it('can be begun from, without a reload', () => {
+    const id = begin();
+    play([id, 'save-as', 'a-start-of-mine']);
+
+    const again = play(['start-from', 'a-start-of-mine']);
+
+    expect(again.failed, again.text).toBe(false);
+    expect(again.began).toBeDefined();
+  });
+
+  /** Et elle s'efface — demandé le 2026-10-27, voir l'annexe 3 de la story. */
+  it('is erased from the page, and leaves the list in the same answer', () => {
+    const id = begin();
+    play([id, 'save-as', 'a-start-of-mine']);
+
+    const done = play(['delete-position', 'a-start-of-mine']);
+
+    expect(done.failed, done.text).toBe(false);
+    expect(done.positions.map((one) => one.name)).not.toContain('a-start-of-mine');
+    expect(existsSync(join(home, POSITIONS, 'a-start-of-mine.json'))).toBe(false);
+  });
+
+  it('refuses a name already taken, and writes nothing', () => {
+    const id = begin();
+    play([id, 'save-as', 'a-start-of-mine']);
+    const before = readFileSync(join(home, POSITIONS, 'a-start-of-mine.json'), 'utf8');
+
+    const done = play([id, 'save-as', 'a-start-of-mine']);
+
+    expect(done.failed).toBe(true);
+    expect(done.text).toContain('there is already a position called a-start-of-mine');
+    expect(readFileSync(join(home, POSITIONS, 'a-start-of-mine.json'), 'utf8')).toBe(before);
+  });
+});
+
+describe('where the replay stands, as the page reads it', () => {
+  it('is nothing at all until a replay is opened', () => {
+    begin();
+
+    expect(simulationNow().replay).toBeUndefined();
+  });
+
+  it('moves with next, back and end, in the same answer', () => {
+    const id = begin();
+    play([id, 'lower', 'consecrate:white']);
+    play([id, 'lower', 'endTurn']);
+
+    expect(play([REPLAY, '--from', id]).replay).toEqual({ id, at: 0, played: 2 });
+    expect(play([REPLAY, 'next']).replay).toEqual({ id, at: 1, played: 2 });
+    expect(play([REPLAY, 'end']).replay).toEqual({ id, at: 2, played: 2 });
+    expect(play([REPLAY, 'back']).replay).toEqual({ id, at: 1, played: 2 });
   });
 });

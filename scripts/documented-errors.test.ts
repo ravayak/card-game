@@ -131,7 +131,7 @@ const asShowBoardWould = (command: string): [string, string[]] => {
  */
 const REFUSING = [
   // Trois ont déménagé dans `packages/simulation/src/` à la story 4.1.1 ;
-  // `card-report.ts` est resté, il parle des cartes et non de la table de jeu.
+  // `card-report.ts` est resté, il parle des cartes et non de la simulation.
   'packages/simulation/src/board-views.ts',
   'packages/simulation/src/actions.ts',
   'packages/simulation/src/saved-match.ts',
@@ -150,7 +150,7 @@ const REFUSING = [
  * Raise them when a file or a refusal is added — and say so, as this line asks.
  */
 const FILES_WATCHED = 4; // 4 since 3.8.2: card-report.ts joined the three
-const SENTENCES_WATCHED = 60; // 60 since 3.8.4: a line names its match — one sentence gone, four new
+const SENTENCES_WATCHED = 73; // 73 since 2026-10-27: delete-position adds four sentences, measured
 
 /**
  * The fixed halves of every `new Error(...)` in those files: a template string
@@ -175,7 +175,7 @@ const messageFragmentsOfTheViews = (): string[] => {
 };
 
 /** How many rows the document carries. Written down so one cannot vanish. */
-const ROWS_WRITTEN_DOWN = 84; // 84 since 3.8.4: five rows for naming the match and for `at`
+const ROWS_WRITTEN_DOWN = 95; // 95 since 2026-10-27: three more rows for delete-position, measured
 
 describe(`every error message written in ${DOC}`, () => {
   const rows = documentedErrors();
@@ -239,6 +239,9 @@ function whatMatchSays(command: string): string[] {
     kits: [...generic, ...hunter, ...mage, ...priest, ...druid] as readonly Card[],
     inPlay,
     readPosition: noPosition,
+    // The situations actually committed: `save-as` refuses a name taken among
+    // these, and one row of the document leans on that.
+    positions: ['checkmate-in-the-corner', 'sample-game'],
     read: noPosition,
     seed: 2026,
     // The name the rows of the document use: the match they speak of is this one.
@@ -280,7 +283,7 @@ function wordsOf(command: string, which: string): string[] {
  */
 function whatReplaySays(command: string): string[] {
   const words = wordsOf(command, 'replay');
-  const base = { rules: defaultRules as Rules, kits: [...generic, ...hunter, ...mage, ...priest, ...druid] as readonly Card[], inPlay, readPosition: noPosition, read: noPosition, seed: 2026, now: 'a-match' };
+  const base = { rules: defaultRules as Rules, kits: [...generic, ...hunter, ...mage, ...priest, ...druid] as readonly Card[], inPlay, readPosition: noPosition, positions: [], read: noPosition, seed: 2026, now: 'a-match' };
   const bare = 'd1:king@lower/move-1/hero d8:queen@upper/move-1/hero';
   const begun = answer(['start', bare], base).match as SavedMatch;
   const saved = answer([begun.id, 'lower', 'consecrate:white'], { ...base, read: reading(begun) }).match as never;

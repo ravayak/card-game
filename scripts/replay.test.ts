@@ -87,7 +87,7 @@ const reading = (saved: SavedMatch) => (id: string) => {
 
 /** A match with those lines played on it, built the way the command builds it — by its name. */
 const matchWith = (position: string, lines: readonly string[][], decks: readonly string[][] = []): SavedMatch => {
-  const base = { rules: RULES, kits: KITS, inPlay, readPosition: noPosition, seed: 2026, now: 'a-match', read: noPosition };
+  const base = { rules: RULES, kits: KITS, inPlay, readPosition: noPosition, positions: [], seed: 2026, now: 'a-match', read: noPosition };
   let saved = answer(['start', position], base).match as SavedMatch;
   for (const [side, list] of decks) saved = answer([saved.id, side as string, 'deck', list as string], { ...base, read: reading(saved) }).match as SavedMatch;
   for (const line of lines) saved = answer([saved.id, ...line], { ...base, read: reading(saved) }).match as SavedMatch;
@@ -288,7 +288,7 @@ describe('show, in both commands', () => {
 
   it('answers the same two words in `match` as in `replay`', () => {
     const one = saved();
-    const base = { rules: RULES, kits: KITS, inPlay, readPosition: noPosition, seed: 2026, now: 'x', read: reading(one) };
+    const base = { rules: RULES, kits: KITS, inPlay, readPosition: noPosition, positions: [], seed: 2026, now: 'x', read: reading(one) };
 
     expect(answer([one.id, 'show', 'board'], base).text).toBe(replayAnswer(['show', 'board'], on(one, { id: one.id, at: 5 })).text);
     expect(answer([one.id, 'show', 'deck', 'lower'], base).text).toBe(
@@ -321,7 +321,7 @@ describe('deriving: a move played after an earlier move, with `at`', () => {
    * 3.8.2). Now the line names its match, and nothing else is read.
    */
   it('goes on playing, two moves in a row, without ever deriving', () => {
-    const base = { rules: RULES, kits: KITS, inPlay, readPosition: noPosition, seed: 2026, now: 'never-used' };
+    const base = { rules: RULES, kits: KITS, inPlay, readPosition: noPosition, positions: [], seed: 2026, now: 'never-used' };
     let saved = matchWith(MATE, FIVE.slice(0, 2));
 
     for (const [side, verb] of [['upper', 'consecrate:white'], ['upper', 'face:h1:w']] as const) {
@@ -354,7 +354,7 @@ describe('deriving: a move played after an earlier move, with `at`', () => {
       rules: RULES,
       kits: KITS,
       inPlay,
-      readPosition: noPosition,
+      readPosition: noPosition, positions: [],
       // **A seed the mother does not have** (3.10): hers is 2026. If the branch
       // took the one it was handed instead of hers, the two would draw
       // differently and comparing two ways of playing one position would
@@ -407,7 +407,7 @@ describe('deriving: a move played after an earlier move, with `at`', () => {
         rules: RULES,
         kits: KITS,
         inPlay,
-        readPosition: noPosition,
+        readPosition: noPosition, positions: [],
         seed: 2026,
         now: `branch-at-${upTo}`,
         read: reading(origin),
@@ -427,7 +427,7 @@ describe('deriving: a move played after an earlier move, with `at`', () => {
       rules: RULES,
       kits: KITS,
       inPlay,
-      readPosition: noPosition,
+      readPosition: noPosition, positions: [],
       seed: 2026,
       now: 'not-a-branch',
       read: reading(origin),
@@ -445,7 +445,7 @@ describe('deriving: a move played after an earlier move, with `at`', () => {
       rules: RULES,
       kits: KITS,
       inPlay,
-      readPosition: noPosition,
+      readPosition: noPosition, positions: [],
       seed: 2026,
       now: 'not-a-branch',
       read: reading(origin),
@@ -457,7 +457,7 @@ describe('deriving: a move played after an earlier move, with `at`', () => {
 
   it('shows and asks `where` at that move, and plays nothing', () => {
     const origin = matchWith(MATE, FIVE);
-    const base = { rules: RULES, kits: KITS, inPlay, readPosition: noPosition, seed: 2026, now: 'x', read: reading(origin) };
+    const base = { rules: RULES, kits: KITS, inPlay, readPosition: noPosition, positions: [], seed: 2026, now: 'x', read: reading(origin) };
 
     const early = answer([origin.id, 'at', '3', 'show', 'board'], base);
     expect(early.match).toBeUndefined();
@@ -471,7 +471,7 @@ describe('deriving: a move played after an earlier move, with `at`', () => {
     const position =
       'e1:thief@lower/move-1/hero:thief c2:pikeman@lower/cross:1/move-2 e8:mage@upper/move-1/hero:mage';
     const origin = matchWith(position, [['lower', 'consecrate:white'], ['lower', 'move:c2:c3']], [['lower', 'snare']]);
-    const base = { rules: RULES, kits: KITS, inPlay, readPosition: noPosition, seed: 2026, now: 'x', read: reading(origin) };
+    const base = { rules: RULES, kits: KITS, inPlay, readPosition: noPosition, positions: [], seed: 2026, now: 'x', read: reading(origin) };
 
     expect(answer([origin.id, 'lower', 'where', 'snare'], base).text).toMatch(/ c2 /);
     expect(answer([origin.id, 'at', '1', 'lower', 'where', 'snare'], base).text).not.toMatch(/ c2 /);
@@ -479,7 +479,7 @@ describe('deriving: a move played after an earlier move, with `at`', () => {
 
   it('refuses a move it does not hold, and a deck given after the first move', () => {
     const origin = matchWith(MATE, FIVE);
-    const base = { rules: RULES, kits: KITS, inPlay, readPosition: noPosition, seed: 2026, now: 'x', read: reading(origin) };
+    const base = { rules: RULES, kits: KITS, inPlay, readPosition: noPosition, positions: [], seed: 2026, now: 'x', read: reading(origin) };
 
     expect(() => answer([origin.id, 'at', '6', 'show', 'board'], base)).toThrow('at needs a move from 0 to 5, as in at 1');
     expect(() => answer([origin.id, 'at', 'three', 'show', 'board'], base)).toThrow(/at needs a move from 0 to 5/);
@@ -686,7 +686,7 @@ describe('full, the file a machine reads', () => {
         rules: RULES,
         kits: KITS,
         inPlay,
-        readPosition: noPosition,
+        readPosition: noPosition, positions: [],
         seed: 2026,
         now: `move-${move.at}`,
         read: noPosition,

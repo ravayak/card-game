@@ -29,8 +29,10 @@ import {
   type Phase,
   type SideState,
   type Rules,
+  LOWER,
   OPENING_SIDE,
   SIDES,
+  UPPER,
   type Side,
   type Square,
   type SideStart,
@@ -55,9 +57,35 @@ import {
   squareName,
   squaresFor,
 } from '@card/engine';
-import { matchesNamed, positionsNamed } from './home';
+import { matchesNamed, positionsNamed, positionsToWriteNamed } from './home';
 import { ACTION_SEPARATOR, actionOf, paid, sideOf, squareNamed } from './actions';
 import { reportOf } from './board-views';
+import {
+  AFTER_A_MATCH,
+  AFTER_A_MATCH_OR_SIDE,
+  AFTER_A_SIDE,
+  AT,
+  BACK,
+  BOARD,
+  DECK,
+  DELETE,
+  END,
+  FROM,
+  FULL,
+  NEXT,
+  RENAME,
+  REPLAY_BARE_WORDS,
+  REPLAY_WORDS,
+  SAVE_AS,
+  SHOW,
+  START,
+  START_FROM,
+  DELETE_POSITION,
+  WITHOUT_A_MATCH,
+  WHERE,
+  orLast,
+  orLastWithComma,
+} from './verbs';
 
 /** One line as it was typed: which camp, and the action. */
 export type Typed = {
@@ -68,6 +96,19 @@ export type Typed = {
 /** A saved match, as its file holds it. */
 export type SavedMatch = {
   readonly id: string;
+  /**
+   * **A free name, typed by hand** (4.1.3) — « le mat du PRD ». Absent means
+   * unnamed, which is how every match written before 4.1.3 reads.
+   *
+   * It lives here and nowhere else: one file is the whole truth of a match. A
+   * `name.txt` beside it would be a second place to keep in step, invisible to
+   * `fullReplay`, lost when a folder is copied, and a third thing `delete`
+   * would have to remember.
+   *
+   * ⚠️ **The id stays the folder's name, and never moves.** Renaming a folder
+   * is what 3.8.4 forbids by another door: a line names its match by its id.
+   */
+  readonly name?: string;
   readonly position: string;
   readonly opening: Side;
   readonly decks: Readonly<Record<Side, readonly CardId[]>>;
@@ -94,13 +135,16 @@ export type SavedMatch = {
 export type InPlay = { readonly cards: readonly CardId[] };
 
 /**
- * ⚠️ **`POSITIONS` et `MATCHES` ne sont plus des chaînes d'ici.**
+ * ⚠️ **`POSITIONS` and `MATCHES` are no longer strings from here** (4.1.1).
  *
- * C'étaient des chemins relatifs au dossier où la commande était lancée, et
- * ils servaient à **deux** choses à la fois : ouvrir un fichier, et se faire
- * imprimer dans un message. Les deux sont séparés depuis la story 4.1.1, et
- * les deux vivent dans `home.ts` : `matchesAt()` ouvre, `matchesNamed()`
- * s'imprime.
+ * They used to be paths relative to the folder the command was run from, and
+ * they did **two** jobs at once: opening a file, and getting printed in a
+ * message. The two have been apart since story 4.1.1, and both live in
+ * `home.ts`: `matchesAt()` opens, `matchesNamed()` prints.
+ *
+ * ⚠️ This block was written in French **and never closed** — it swallowed the
+ * doc comment below it. Found and fixed at the review of 4.1.3.
+ */
 
 /**
  * **A starting situation, written down once.**
@@ -184,7 +228,6 @@ function decksIn(where: string, held: unknown): SavedPosition['decks'] {
   return decks;
 }
 
-const WHERE = 'where';
 const NOTHING_THERE = '.';
 const AN_OBJECT = '×';
 const SOME_GROUND = '#';
@@ -356,7 +399,7 @@ export function playOn(
  *
  * **`seenBy` draws it from one camp** (3.14): what the other camp hides is
  * left out of the grid, of the legend and of the line one starts again from.
- * Left out, the whole truth is drawn — which is what the table of play wants,
+ * Left out, the whole truth is drawn — which is what the simulation wants,
  * since one person plays both camps, and what the journal needs.
  */
 export function drawMatch(match: Match, cards: readonly Card[], seenBy?: Side): string {
@@ -582,6 +625,11 @@ export type Context = {
    */
   readonly readPosition: (name: string) => string;
   /**
+   * **The situations already written down, by name** (4.1.3) — so `save-as`
+   * can refuse a name that is taken **purely**, without reading the disk.
+   */
+  readonly positions: readonly string[];
+  /**
    * **Hands back the log of the match the line names**, or throws if there is
    * none (3.8.4). The line always names it: nothing here guesses which match is
    * meant — not the newest, not the one a replay is showing.
@@ -597,10 +645,23 @@ export type Context = {
   readonly seed: number;
 };
 
-/** What a line produces: the saved to write, if it changed, and what to print. */
+/**
+ * What a line produces: the saved to write, if it changed, and what to print.
+ *
+ * ⚠️ **`answer()` never touches the disk.** It says what should be done there,
+ * and the two entry points — `scripts/match.ts` and `apps/web/lib/simulation.ts` —
+ * do it. The day `answer` erases a folder itself, every test of a refusal
+ * becomes a test that can erase a folder.
+ */
 export type Answer = {
   /** Absent when the line changed nothing — `show` and `where` play nothing. */
   readonly match?: SavedMatch | undefined;
+  /** The match whose folder goes away — `delete`, and nothing else (4.1.3). */
+  readonly removed?: string | undefined;
+  /** A starting situation to write down — `save-as`, and nothing else (4.1.3). */
+  readonly wrote?: { readonly name: string; readonly written: SavedPosition } | undefined;
+  /** A starting situation whose file goes away — `delete-position`, and nothing else. */
+  readonly erased?: string | undefined;
   readonly text: string;
 };
 
@@ -610,15 +671,8 @@ export type Cursor = {
   readonly at: number;
 };
 
-const START = 'start';
-const START_FROM = 'start-from';
 /** What a fresh match's first line says before its name. */
 const SAVED = 'saved';
-const SHOW = 'show';
-const BOARD = 'board';
-const DECK = 'deck';
-/** `<match> at <n> …` — the line falls after move n, not at the end (3.8.4). */
-const AT = 'at';
 
 /**
  * **One line of the command, answered.**
@@ -635,27 +689,48 @@ const AT = 'at';
 export function answer(args: readonly string[], context: Context): Answer {
   const [first, ...afterId] = args;
   if (first === undefined) {
+    // ⚠️ **Composed from `verbs.ts`**, never written out by hand: the page's memo
+    // reads that same list, so the sentence and the memo can no longer
+    // contradict each other. The prefix stays literal —
+    // `documented-errors.test.ts` keeps the longest literal piece of every
+    // throw, and a comment written INSIDE the call becomes that piece. Measured
+    // right here, eleven tests red.
     throw new Error(
-      `a verb is needed: ${START}, ${START_FROM}, or a match followed by ${SHOW}, <camp> ${DECK}, <camp> ${WHERE} or <camp> <action>`,
+      `a verb is needed: ${WITHOUT_A_MATCH.join(', ')}, or a match followed by ${orLast(AFTER_A_MATCH_OR_SIDE)}`,
     );
   }
 
   if (first === START) return started(afterId, context);
   if (first === START_FROM) return startedFrom(afterId, context);
+  if (first === DELETE_POSITION) return erasedPosition(afterId, context);
   if (first === SHOW || (SIDES as readonly string[]).includes(first)) {
     // The line as it was written before 3.8.4. Answering "there is no match
     // called lower" would be true and useless.
     throw new Error(`name the match first, as in <match> ${first} … — ${START} prints its name`);
   }
 
-  const saved = logOf(first, context.read);
+  // **`delete` runs BEFORE the log is read** (4.1.3): all it needs is the file
+  // to be there. That is what makes a broken `match.json` erasable — until now
+  // the message said "delete it" and no verb could.
+  const text = textOf(first, context.read);
+  if (afterId[0] === DELETE) return deleted(first, afterId.slice(1), text);
+
+  const saved = logIn(first, () => text);
   const { upTo, rest } = movesKept(saved, afterId);
   const [word, ...more] = rest;
   if (word === undefined) {
-    throw new Error(`${saved.id} what? ${SHOW}, or a camp followed by ${DECK}, ${WHERE} or an action`);
+    throw new Error(
+      `${saved.id} what? ${AFTER_A_MATCH.join(', ')}, or a camp followed by ${orLast(AFTER_A_SIDE)}`,
+    );
   }
 
+  // Reaching `delete` HERE means `at` was written before it — the plain line is
+  // caught above, before the log is even parsed. Without this, `movesKept` eats
+  // the `at 3` and `sideOf('delete')` answers « not a side: delete ».
+  if (word === DELETE) throw new Error(`${DELETE} takes no ${AT}: a match is deleted whole`);
   if (word === SHOW) return { text: shown(saved, context.rules, upTo, more) };
+  if (word === RENAME) return renamed(saved, more, upTo);
+  if (word === SAVE_AS) return savedAs(saved, more, context, upTo);
 
   const side = sideOf(word);
   const [verb, ...parts] = more;
@@ -748,6 +823,184 @@ function startedFrom(args: readonly string[], context: Context): Answer {
   return begun(positionIn(name, text), context, `${positionsNamed()}/${name}.json`);
 }
 
+/**
+ * `<match> delete` — **that match's folder, gone.**
+ *
+ * It only needs the file to exist, which is why it runs before the log is
+ * checked: a `match.json` nobody can parse is exactly the one worth erasing.
+ *
+ * **What goes: the whole folder.** The folder's name IS the match, so erasing
+ * half of it would leave a folder `matchesOnDisk()` hides — it filters on a
+ * `match.json` — and that nothing could ever reach again. An open replay dies
+ * with it, and that is right: a cursor is a bookmark, and `atOf` already says
+ * losing one costs nobody anything. Refusing while a replay is open would need
+ * a cursor in `Context` and would leave no way out, since no verb closes a
+ * replay.
+ */
+function deleted(id: string, rest: readonly string[], text: string): Answer {
+  if (rest.length > 0) throw new Error(`${DELETE} takes nothing after it`);
+  // The count is a courtesy: a log that cannot be read still gets deleted, it
+  // just cannot say how far it had got.
+  let held: SavedMatch | undefined;
+  try {
+    held = logIn(id, () => text);
+  } catch {
+    held = undefined;
+  }
+  const far = held === undefined ? '' : `${howMany(held.played.length)}, and `;
+  return { removed: id, text: `deleted ${id} — ${far}its whole folder in ${matchesNamed()}/` };
+}
+
+/**
+ * `delete-position <name>` — a starting situation erased.
+ *
+ * ⚠️ **The user turned his own arbitration around.** On 2026-10-25 he answered
+ * *« non — git s'en occupe »* to the very question; on 2026-10-27, having used
+ * the page, he asked for *« une liste déroulante qu'on doit également pouvoir
+ * supprimer »*. Both sentences are in the story, annexe 3, with their dates.
+ *
+ * **Nothing already played suffers.** A match copies the position into its own
+ * `match.json` the moment it begins — that is why the file is as big as it is —
+ * so erasing the situation it came from leaves every match replayable.
+ *
+ * `positions/` **is committed**, so the file comes back with `git checkout`.
+ * That is worth knowing and the sentence says it.
+ */
+function erasedPosition(args: readonly string[], context: Context): Answer {
+  const [name, ...rest] = args;
+  if (name === undefined) {
+    throw new Error(`${DELETE_POSITION} needs a name, as in ${DELETE_POSITION} checkmate-in-the-corner`);
+  }
+  if (rest.length > 0) throw new Error(`${DELETE_POSITION} takes nothing after a name`);
+  checkedToErase(name, context.positions);
+  return { erased: name, text: `erased ${positionsNamed()}/${name}.json — git brings it back if it was committed` };
+}
+
+/**
+ * **Only a name the positions folder itself lists may be erased.**
+ *
+ * The same narrow gate as `checkedToForget`, and for the same reason: the words
+ * reaching `answer` come from a POST body. `..`, `.`, `a/b` and an absolute
+ * path are **strings**, and none of them is a name `positionsOnDisk()` hands
+ * back.
+ */
+export function checkedToErase(name: string, listed: readonly string[]): void {
+  if (!listed.includes(name)) {
+    throw new Error(`there is no position to delete called ${name}: look in ${positionsNamed()}/`);
+  }
+}
+
+/**
+ * **And it must live where this run WRITES**, not in the package (4.1.3).
+ *
+ * `positionAt()` falls back on the package when the detour has no such file,
+ * so without this an agent running under `CARD_SIMULATION` would erase a
+ * **committed** situation of the repository — the one thing the detour exists
+ * to make impossible. With no detour the home IS the package, so the user's own
+ * `delete-position` goes through untouched.
+ */
+export function checkedToBeHere(name: string, here: boolean): void {
+  if (!here) {
+    throw new Error(
+      `${name} is not in ${positionsToWriteNamed()}/: it belongs to the package, and this run writes elsewhere`,
+    );
+  }
+}
+
+/**
+ * **Only a name the folder itself lists may be erased** (4.1.3).
+ *
+ * This is the narrow gate, and it is the one that matters: the words reaching
+ * `answer` come from a POST body, so they are arbitrary. `..`, `.`, `a/b` and
+ * an absolute path are **strings**, and none of them is a name `matchesOnDisk()`
+ * hands back — so **no path traversal can erase anything**, whatever is posted.
+ *
+ * It lives here rather than beside `rmSync` so its sentence sits in a file
+ * `scripts/documented-errors.test.ts` watches.
+ */
+export function checkedToForget(id: string, listed: readonly string[]): void {
+  if (!listed.includes(id)) throw new Error(`there is nothing to delete called ${id}: look in ${matchesNamed()}/`);
+}
+
+/**
+ * `<match> rename "<name>"` — a free name, and the id does not move.
+ *
+ * The name is the rest of the line joined back together. Both quoting paths
+ * already hand one word — the shell does it for the terminal, `wordsOf()` of
+ * `apps/web/lib/simulation-line.ts` does it for the page — so joining only rescues
+ * whoever types without quotes, instead of answering something absurd.
+ */
+function renamed(saved: SavedMatch, parts: readonly string[], upTo: number): Answer {
+  if (upTo < saved.played.length) throw new Error(`${RENAME} takes no ${AT}: a name is the match's own`);
+  const name = parts.join(' ').trim();
+  if (name.length === 0) throw new Error(`${RENAME} needs a name, as in ${RENAME} "the mate of the PRD"`);
+  return { match: { ...saved, name }, text: `renamed ${saved.id} — ${name}` };
+}
+
+/** What a situation's name may hold: it becomes a file name AND a `start-from` argument. */
+const A_POSITION_NAME = /^[a-z0-9][a-z0-9-]*$/;
+
+/**
+ * `<match> [at <n>] save-as <name>` — **that position, kept as a start.**
+ *
+ * The exact inverse of `start-from <name>`: one reads
+ * `positions/<name>.json`, the other writes it.
+ *
+ * **`at <n>` is taken**, and it costs nothing: `movesKept` has already read it,
+ * and `matchOf(saved, rules, upTo)` already rebuilds the board at that move —
+ * it is the very board `at <n> show board` prints. Refusing it would be an
+ * arbitrary hole in a verb that is a **reading**. And it is safe where `at` is
+ * not for an action: nothing is written into `matches/`, so no derivation and
+ * no litter.
+ */
+function savedAs(saved: SavedMatch, parts: readonly string[], context: Context, upTo: number): Answer {
+  const [name, ...more] = parts;
+  if (name === undefined || name.length === 0) {
+    throw new Error(`${SAVE_AS} needs a name, as in ${SAVE_AS} a-start-of-mine`);
+  }
+  if (more.length > 0) throw new Error(`${SAVE_AS} takes one name`);
+  if (!A_POSITION_NAME.test(name)) {
+    throw new Error(`a position name holds lowercase letters, digits and hyphens, as in a-start-of-mine`);
+  }
+  // **Taken is refused, never overwritten.** These files are committed in git,
+  // so overwriting erases versioned work and the escape is cheap: type another
+  // name. And « move … away », not « delete it »: the package only ever says
+  // « delete it » of a `match.json`, which is in no repository.
+  //
+  // ⚠️ **No auto-numbering, unlike `freeName`.** That one turns a taken match
+  // id into `<id>-2`, because the CLOCK chose that name. A position name is
+  // TYPED: handing back `a-start-of-mine-2` would give a name nobody asked for
+  // and would hide the collision.
+  if (context.positions.includes(name)) {
+    throw new Error(
+      `there is already a position called ${name}: pick another name, or move ${positionsNamed()}/${name}.json away`,
+    );
+  }
+
+  const match = matchOf(saved, context.rules, upTo);
+  // A deck is an ordered list and a hand is its first cards, so what a camp
+  // OWNS is hand then deck — which is what `start-from` deals back out. There
+  // is no `hand` key to write it into, and there must not be one.
+  const owned = (side: Side): readonly CardId[] => [...match.sides[side].hand, ...match.sides[side].deck];
+  const decks: Readonly<Record<Side, readonly CardId[]>> = { [LOWER]: owned(LOWER), [UPPER]: owned(UPPER) };
+  const empty = SIDES.every((side) => decks[side].length === 0);
+  const written: SavedPosition = {
+    position: renderPosition(match.board),
+    opening: match.toPlay,
+    ...(empty ? {} : { decks }),
+    seed: saved.seed,
+  };
+  const pieces = match.board.units().length;
+  return {
+    wrote: { name, written },
+    text: [
+      `saved ${positionsToWriteNamed()}/${name}.json — ${pieces} pieces, ${match.toPlay} opens, seed ${saved.seed}`,
+      `start again with: ${START_FROM} ${name}`,
+      'crystals and the turn are not kept: a situation is a start',
+    ].join('\n'),
+  };
+}
+
 /** The fresh match both of them make: the position, who opens, and the decks. */
 function begun(written: SavedPosition, context: Context, from?: string): Answer {
   const cards = cardsInPlay(context.inPlay, context.kits);
@@ -781,7 +1034,7 @@ function shown(saved: SavedMatch, rules: Rules, upTo: number, rest: readonly str
   if (what === BOARD) {
     // **With a camp, it is drawn as that camp sees it** (3.14) — which is how
     // one checks by hand that a hidden object really is hidden. Without one,
-    // the whole truth: the table of play is one person playing both camps.
+    // the whole truth: the simulation is one person playing both camps.
     if (tooMany.length > 0) throw new Error(`${SHOW} ${BOARD} takes nothing after the camp`);
     return drawMatch(matchOf(saved, rules, upTo), saved.cards, whose === undefined ? undefined : sideOf(whose));
   }
@@ -883,6 +1136,7 @@ export function checkedLog(where: string, held: unknown): SavedMatch {
       !listOfStrings((log.decks as Record<string, unknown> | undefined)?.upper)) {
     no('its decks are not one list of card names per camp');
   }
+  if (log.name !== undefined && typeof log.name !== 'string') no('its name is not a line of text');
   if (!Array.isArray(log.cards)) no('it carries no cards');
   if (!Array.isArray(log.played) || !log.played.every(isTyped)) no('its played lines are not lines');
   return log as unknown as SavedMatch;
@@ -930,11 +1184,124 @@ export type Replaying = {
   readonly read: (id: string) => string;
 };
 
-const FROM = '--from';
-const NEXT = 'next';
-const BACK = 'back';
-const END = 'end';
-const FULL = 'full';
+
+/**
+ * **Where a replay stands**: which match, how far in, and how far it can go.
+ *
+ * The printed header says it too — `< 3/5 undone: …` — but a screen cannot
+ * read an interface out of a sentence (4.1.3). This is the same three numbers,
+ * as numbers.
+ */
+export type Standing = {
+  readonly id: string;
+  readonly at: number;
+  readonly played: number;
+};
+
+/**
+ * That cursor, held against that log — **the clamp lives here and nowhere
+ * else**, so the page and the command can never disagree about « move 3 of 5 ».
+ */
+export const standingIn = (cursor: Cursor, saved: SavedMatch): Standing => ({
+  id: cursor.id,
+  at: Math.min(cursor.at, saved.played.length),
+  played: saved.played.length,
+});
+
+/**
+ * Where the replay stands, or **nothing at all** when none is open.
+ *
+ * A cursor pointing at a match that is gone is not a replay in progress — which
+ * is what makes deleting the replayed match leave no stale state behind.
+ */
+export function standingOf(context: Replaying): Standing | undefined {
+  const { cursor } = context;
+  if (cursor === undefined) return undefined;
+  try {
+    return standingIn(cursor, logOf(cursor.id, context.read));
+  } catch {
+    return undefined;
+  }
+}
+
+/** A match as a list shows it: its id, how far it was played, and its free name. */
+export type MatchListed = {
+  readonly id: string;
+  readonly played: number;
+  readonly name?: string;
+};
+
+/**
+ * That log as the list shows it, **trusting nothing in it**.
+ *
+ * A broken file still gets a row — it is on opening it that you want the
+ * engine's sentence, not on drawing the list. Three callers read it: the list
+ * itself, the count `delete` prints, and the page.
+ */
+export function listedMatch(id: string, text: string | undefined): MatchListed {
+  try {
+    const held = JSON.parse(text as string) as { played?: unknown; name?: unknown };
+    const played = Array.isArray(held.played) ? held.played.length : 0;
+    return typeof held.name === 'string' && held.name.length > 0 ? { id, played, name: held.name } : { id, played };
+  } catch {
+    return { id, played: 0 };
+  }
+}
+
+/**
+ * **What a starting situation says of itself** — counted from the file, never
+ * read out of a field.
+ *
+ * The user asked for exactly this rather than a `description` key, *« justement
+ * parce qu'elle ne peut pas mentir »* (2026-10-25).
+ */
+export type PositionFacts = {
+  readonly position: string;
+  readonly opening: Side;
+  readonly pieces: Readonly<Record<Side, number>>;
+  readonly terrain: number;
+  readonly items: number;
+  readonly decks: Readonly<Record<Side, number>>;
+  readonly seed?: number;
+};
+
+/** A situation as the page shows it — **and it never throws**. */
+export type PositionSeen = {
+  readonly name: string;
+  readonly facts?: PositionFacts;
+  /** The sentence `start-from` would print, when the file cannot be read. */
+  readonly wrong?: string;
+};
+
+/**
+ * That file, counted — or the very sentence the command would have printed.
+ *
+ * The page draws a list of these at every load: one unreadable file must not
+ * take the page down with it, so the failure is a **value**, not a throw.
+ */
+export function seenPosition(name: string, text: string): PositionSeen {
+  try {
+    const written = positionIn(name, text);
+    const board = parsePosition(written.position);
+    const units = board.units();
+    const count = (side: Side): number => units.filter((unit) => unit.side === side).length;
+    const held = (side: Side): number => written.decks?.[side]?.length ?? 0;
+    return {
+      name,
+      facts: {
+        position: written.position,
+        opening: written.opening ?? OPENING_SIDE,
+        pieces: { [LOWER]: count(LOWER), [UPPER]: count(UPPER) },
+        terrain: board.terrain().length,
+        items: board.items().length,
+        decks: { [LOWER]: held(LOWER), [UPPER]: held(UPPER) },
+        ...(written.seed === undefined ? {} : { seed: written.seed }),
+      },
+    };
+  } catch (error) {
+    return { name, wrong: reportOf(error) };
+  }
+}
 
 /** The two files `full` writes, in the match's own folder — the path names the match. */
 export const FULL_LOG = 'full-replay.log';
@@ -1106,7 +1473,7 @@ function footer(saved: SavedMatch, last: Match): string {
 export function replayAnswer(args: readonly string[], context: Replaying): Replayed {
   const [verb, ...rest] = args;
   if (verb === undefined) {
-    throw new Error(`a verb is needed: ${FROM} <match>, ${NEXT}, ${BACK}, ${END}, ${SHOW}, or ${FULL} <match>`);
+    throw new Error(`a verb is needed: ${orLastWithComma(REPLAY_WORDS)}`);
   }
 
   // **`full` is a reading, not a step**: it writes the whole match out and
@@ -1172,18 +1539,29 @@ export function replayAnswer(args: readonly string[], context: Replaying): Repla
     }
 
     default:
-      throw new Error(`no such verb: ${verb} (expected ${FROM}, ${NEXT}, ${BACK}, ${END}, ${SHOW}, or ${FULL})`);
+      throw new Error(`no such verb: ${verb} (expected ${orLastWithComma(REPLAY_BARE_WORDS)})`);
+  }
+}
+
+/**
+ * **That match's file, read — or the sentence that says there is none.**
+ *
+ * Split out of `logOf` at 4.1.3, and it buys a real thing: `delete` can run
+ * between « does it exist » and « is it a well-formed match », so **a corrupt
+ * `match.json` becomes erasable**. Until then the message said *« is not
+ * readable: delete it »* and no verb could.
+ */
+function textOf(id: string, read: (id: string) => string): string {
+  try {
+    return read(id);
+  } catch {
+    throw new Error(`there is no match called ${id}: look in ${matchesNamed()}/`);
   }
 }
 
 /** That match's log, read through the entry point — and said plainly if there is none. Both commands ask it. */
 function logOf(id: string, read: (id: string) => string): SavedMatch {
-  let text: string;
-  try {
-    text = read(id);
-  } catch {
-    throw new Error(`there is no match called ${id}: look in ${matchesNamed()}/`);
-  }
   // Read once, not twice: `logIn` used to read it again (minor 10, review 3.8.2).
+  const text = textOf(id, read);
   return logIn(id, () => text);
 }

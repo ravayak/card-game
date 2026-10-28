@@ -37,9 +37,59 @@ function controlOf(unit: Unit, board: Board): SquareSet { … }
 
 **Chaque carte porte son `id` anglais, dès le document de conception.** [`Docs/cartes-communes.md`](../../Docs/cartes-communes.md) et [`Docs/classes/`](../../Docs/classes/README.md) sont écrits en français, mais leur colonne `id` est la donnée : c'est elle qui partira en JSON à l'Epic 3. Une carte ajoutée à l'un de ces deux fichiers **sans son `id`** est une carte incomplète — sinon quelqu'un l'inventera plus tard à partir du nom français, et deux traductions du même mot donneront deux identifiants.
 
+> ### ⚠️ Une exception, et une seule — le mémo de la simulation
+>
+> *Tranché par l'utilisateur le 2026-10-25, en écrivant la story 4.1.3 — voir sa table « Les huit décisions de l'utilisateur ».*
+>
+> La page `/simulation` porte un **mémo des commandes** : un dépliant par verbe, avec ses paramètres expliqués. **Ses phrases sont en français**, comme [`Docs/commandes/`](../../Docs/commandes/README.md), parce que c'est de la documentation et que la documentation de ce dépôt est en français.
+>
+> **Ce qu'on tape, lui, reste en anglais** — `lower consecrate:white`, `replay --from <match>` : ce sont les mots du moteur, et on les recopie tels quels.
+>
+> La frontière est donc : **l'explication en français, l'exemple en anglais**. Elle est tenue par les données elles-mêmes — `Verb.does` et `Form.does` sont des phrases françaises, `Form.example` est une ligne de commande.
+
 **Ce qu'un script affiche est en anglais.** `npm run show-board` est un outil de développement, pas un écran de jeu : ses messages d'erreur, ses légendes et ses en-têtes sont dans la langue du code. Mélanger les deux dans une même commande — un message d'erreur en anglais sous une légende en français — donne une sortie qui ne ressemble à rien. *(Tranché le 2026-09-10, après la relecture de la story 1.4.)*
 
 **Le nom affiché ne vit pas dans la carte.** La carte porte un `id` stable en anglais ; le nom français (« Archer », « Piquier ») vit dans un fichier de traduction. C'est ce qui permettra de traduire le jeu sans toucher aux données.
+
+> ### ⚠️ On dit **la simulation**, jamais « la table de jeu »
+>
+> *Tranché par l'utilisateur le 2026-10-27, en lisant l'adresse de la page. Ses mots :*
+>
+> > *« Entre temps il faut sinon absolument changer ce endpoint "/table" qui a été choisi et qui est très mal nommé. on préfèrera "/simulation" par exemple »*
+>
+> *et, quand on lui a demandé jusqu'où aller :*
+>
+> > *« On ne dit pas table d'abord. ce n'est pas français c'est un plateau de jeu. ensuite en anglais table ne correspond pas à ce qu'on désire mettre dans la simulation !! On ne simule pas un plateau ; on simule un match ou une partie représentées sur un plateau. »*
+>
+> **Deux fautes dans un seul mot.** En français, le meuble sur lequel on joue est un **plateau de jeu**, pas une table de jeu. Et en anglais, `table` dit « un tableau de données » — là où ce qu'on fait est **simuler une partie**.
+>
+> | Ce qu'on simule | Le mot |
+> |---|---|
+> | une **partie**, coup par coup | `match` — c'est elle qu'on simule |
+> | le **plateau** sur lequel elle se joue | `board` — il ne se simule pas, il se dessine |
+> | l'outil qui fait les deux, au terminal **et** dans le navigateur | **la simulation** — `simulation` |
+>
+> | En français | En anglais |
+> |---|---|
+> | **la simulation** *(l'outil : `npm run match`, `npm run replay`, et la page)* | `simulation` — le paquet `packages/simulation`, la page `/simulation`, sa route `/api/simulation`, `apps/web/lib/simulation.ts` |
+> | **l'écran de la simulation** *(ce que le navigateur dessine, et qui assemble les cinq morceaux)* | `SimulationScreen` — `apps/web/components/simulation/screen.tsx` |
+> | **ce que la page reçoit à chaque échange** *(le texte, et de quoi se redessiner)* | `Simulation` — `apps/web/lib/simulation.ts` |
+>
+> ⚠️ **Mots interdits** : « table de jeu », « la table », `table`, `TableOfPlay`, `MatchOnTable`, `/table`.
+>
+> ### ⚠️ Où le vieux mot survit — **trois endroits, et pas un de plus**
+>
+> *Cette liste était à moitié écrite jusqu'au 2026-10-27 : elle ne nommait que la première ligne, et sa phrase de conclusion disait « l'epic 4 porte le mot neuf » alors que les comptes rendus de l'Epic 4 gardaient le vieux. **Elle disait donc le contraire du compte rendu de la 4.1.3**, qui exemptait en plus toutes les relectures. Relevé par la septième passe de relecture.*
+>
+> | Ce qui garde le vieux mot | Pourquoi |
+> |---|---|
+> | les stories, comptes rendus et relectures **clos de l'Epic 3** — `STORY-3.8.1-la-table-de-jeu.md` en tête — et la ligne de [`EPIC-03-cartes.md`](../../planning-artifacts/EPIC-03-cartes.md) qui nomme cette story | des **archives datées** : elles disent ce qui a été écrit ce jour-là |
+> | **tous les `REVIEW-STORY-*.md`**, y compris ceux de l'Epic 4 | ce sont **les mots du relecteur**, pas les miens. On ne récrit pas ce qu'un autre a signé |
+> | **le corps des comptes rendus de l'Epic 4** — les mesures, les chemins de fichiers, les constats, tels qu'ils étaient ce jour-là | un compte rendu est **le récit d'une journée** : `apps/web/lib/table.ts` **était** le nom du fichier le 2026-10-25, et le récrire ferait mentir le récit |
+>
+> ⚠️ **Mais le TITRE d'un compte rendu porte le mot neuf**, parce qu'un titre ne raconte rien : il **nomme sa story**, et les deux stories ont été renommées. Les titres de `HANDOVER-STORY-4.1.1.md` et `HANDOVER-STORY-4.1.3.md` ont été corrigés le 2026-10-27, après avoir été oubliés une première fois.
+>
+> **Tout le reste porte le mot neuf, sans exception** : le code, `Docs/` en entier, ces règles, `planning-artifacts/` — **les études comprises** *(`etude-journal-de-partie-duelyst.md` écrivait « c'est la table de jeu qui l'écrit dans le journal » : corrigé le 2026-10-27)* —, l'Epic 4, et les stories ouvertes.
 
 ## Glossaire — à respecter à la lettre
 
@@ -74,7 +124,7 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | **le nom d'un objet de case** *(ce qu'il **fait**, comme un terrain, jamais le nom de la carte qui l'a posé — ADR-05. **Un nom, pas un verbe** : le mot se lit dans la notation `b3:killer@lower` **et** dans la phrase « killer kills pike on c3 ». `kills` donnait « kills kills pike », tranché le 2026-10-04)* | `ItemKind` — `killer` *(le Piège du Chasseur : le premier minion ennemi qui entre meurt)* · la liste : `ITEM_KINDS` |
 | **poser un objet de case** *(l'effet de carte, et son événement)* | l'effet : `lay` — `where` · `item` · `hidden?` · l'événement : `laid` |
 | **un objet que l'autre camp ne voit pas** *(3.14, ACTÉ le 2026-10-21 — la **seule** exception à « tout ce qui est sur le plateau est vu », PRD §3.1. Sa case est **vide** pour l'autre, pas « il y a quelque chose » : rien. Seul le fait qu'il serve le révèle, et alors l'autre apprend tout. ⚠️ **Il ne tient aucune case** — comme tous les objets : le contrôle se lit sur les unités, jamais sur les objets, et c'est ce qui garde un mat lisible)* | sur l'objet : `Item.hidden?` · dans la notation : `/hidden` — `b3:killer@lower/hidden` · sur l'effet : `lay { …, hidden? }` |
-| **une position lue depuis un camp** *(3.14 — la forme canonique n'est plus unique : elle l'est **pour un camp**. Sans camp, c'est la vérité entière, et c'est ce que le journal d'une partie garde — sinon elle ne se rejoue plus)* | `renderPosition(board, seenBy?)` · dans la table de jeu : `show board <camp>` |
+| **une position lue depuis un camp** *(3.14 — la forme canonique n'est plus unique : elle l'est **pour un camp**. Sans camp, c'est la vérité entière, et c'est ce que le journal d'une partie garde — sinon elle ne se rejoue plus)* | `renderPosition(board, seenBy?)` · dans la simulation : `show board <camp>` |
 | **l'objet se déclenche** *(il a servi, il s'en va — l'événement porte le camp dont il était et la case ; la mort du minion est dite juste après, par `killed`, avec `by: 'killer'`)* | `sprung` — **l'événement, et plus rien d'autre.** Depuis la 3.10 aucune fonction ne s'appelle comme ça : `sprang()` et `match/items.ts` sont supprimés, et ce à quoi l'objet réagit est une donnée, `ITEM_TRIGGERS` |
 | piège *(un objet de case, qui paralyse — PRD §3.1, pas encore écrit)* | `trap` |
 | forme canonique *(l'unique écriture d'une position donnée)* | `canonical` |
@@ -94,6 +144,14 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | **raser un terrain** *(l'effet de carte : il retire le terrain d'une case, **tout de suite**. Sur un **Mur de force**, il **révèle ce que le mur cachait** — le mur recouvre, il ne détruit pas, acté le 2026-09-27. À ne pas confondre avec `unground`, le changement qui retire le terrain **à une date**, au balayage)* | l'effet : `raze` — `where` · l'événement : `razed` |
 | **le sol porte du terrain** *(la condition qu'exige une carte qui détruit un terrain : sans elle, raser une case nue coûterait un cristal pour rien, en silence)* | `hasGround` |
 | **la forme qu'un nom de terrain doit avoir** *(une seule question, posée par les trois qui la vérifient — la notation qui le lit, le validateur de cartes, et les réglages. Elle vient de la grammaire : une position s'écrit en mots séparés par des espaces et des `+`, donc un nom qui en porte un ne se relirait jamais. Une carte imprimant `"dark wood"` passait `check-cards` et produisait une position que le moteur refusait de lire — relecture 3.16)* | `isTerrainName(mot)` — `board/notation.ts` |
+| **effacer une partie** *(4.1.3 — son **dossier entier** : le journal, le curseur de rejeu, les deux fichiers de rejeu complet. Ne vaut **que** pour une partie : `matches/` est ignoré par git, là où `positions/` y est commité, et un fichier versionné se retire au terminal, dans le geste du commit)* | le verbe : `delete` · ce qui efface : `forgetMatch(id)` · la porte étroite : `checkedToForget(id, listed)` · sur la réponse : `Answer.removed` |
+| **le nom libre d'une partie** *(4.1.3 — « le mat du PRD ». **L'identifiant ne bouge jamais** : il reste le nom du dossier et ce qu'on tape. Absent veut dire « sans nom », et c'est le cas de toute partie écrite avant la 4.1.3 — `checkedLog` ne refuse aucune clé inconnue, donc aucune migration)* | sur la partie : `SavedMatch.name?` · le verbe : `rename` · ce que la liste en montre : `MatchListed` — `listedMatch(id, text)` |
+| **sauvegarder une position comme situation de départ** *(4.1.3 — l'inverse exact de `start-from`. Il écrit le plateau, le camp au trait, ce que chaque camp possède et la graine. **Pas les cristaux, pas le tour** : une situation est un départ)* | le verbe : `save-as` · ce qui écrit : `keepPosition(name, written)` · le chemin d'écriture : `positionToWriteAt(name)` — **jamais `positionAt`** · sur la réponse : `Answer.wrote` |
+| **effacer une situation de départ** *(2026-10-27 — **l'utilisateur est revenu sur son propre arbitrage** : *« non — git s'en occupe »* le 2026-10-25, puis *« une liste déroulante qu'on doit également pouvoir supprimer »* après avoir utilisé la page. **Deux portes** : le nom doit être un de ceux que le dossier liste lui-même, et le fichier doit être là où cette exécution écrit — sans quoi un agent sous `CARD_SIMULATION` effacerait une situation commitée du paquet)* | le verbe : `delete-position` — **jamais `delete`**, qui est celui d'une partie et se tape après son identifiant · ce qui efface : `forgetPosition(name)` · les deux portes : `checkedToErase(name, listed)` · `checkedToBeHere(name, here)` · sur la réponse : `Answer.erased` |
+| **ce qu'on sait d'une situation de départ** *(4.1.3 — **compté dans le fichier**, jamais écrit dedans : les pièces, le terrain, les objets, les pioches, la graine. L'utilisateur a choisi ça plutôt qu'un champ `description`, « justement parce qu'elle ne peut pas mentir ». Une situation illisible porte `wrong`, la phrase même que la commande imprimerait, et la page ne tombe pas)* | `PositionSeen` — `name` · `facts?` · `wrong?` · les faits : `PositionFacts` · la lecture : `seenPosition(name, text)` |
+| **où un rejeu en est** *(4.1.3 — la partie, le coup atteint, et combien elle en porte. Le serrage vit **à un seul endroit**, pour que la page et la commande ne puissent pas dire deux nombres différents)* | `Standing` — `id` · `at` · `played` · `standingIn(cursor, saved)` · `standingOf(context)` · sur le disque : `standingOnDisk()` |
+| **ce qu'on peut taper** *(4.1.3 — la liste des verbes, lue **deux fois** : par les refus qui listent les verbes, et par le mémo de la page. Une liste, deux lecteurs, donc les deux ne peuvent plus se contredire)* | `Verb` — `words` · `needsMatch` · `after?` · `does` · `forms` · une façon de l'écrire : `Form` — `words` · `needs` · `takes` · `does` · `example` · un paramètre : `Parameter` — `written` · `says` · les listes : `MATCH_VERBS` · `REPLAY_VERBS` · `VERBS` |
+| **les mots du moteur, par liste** *(4.1.3 — les dix-sept listes et leurs 178 mots. **Trois lecteurs** : `Docs/moteur/reference.md` §8, le test qui le tient, et l'index de la page)* | `ENGINE_WORDS` — `says` · `words` |
 | **le nom d'un terrain** *(3.16 — `wood`, `fortress`, `marsh`. **Le moteur ne le lit jamais** : il le compare au mot qu'une carte imprime, comme il compare `white` et `black` sans savoir ce qu'est une couleur. La liste n'est pas fermée et vit dans les données. Absent, le terrain est **anonyme**, et aucune carte qui nomme un terrain ne peut le toucher — c'est le cas de tous ceux écrits avant la 3.16)* | sur le terrain : `Terrain.name` · sur un choix et sur une zone : `name` · sur le terrain qu'une carte pose : `Ground.name` · dans la notation : `name-wood`, un mot clé comme `cost-2` et **pas un mot nu**, sinon toute faute de frappe deviendrait un nom de terrain |
 | **comment s'appellent les deux forteresses que le moteur pose** *(3.16 — le seul terrain qu'il pose lui-même, donc le seul qu'il doive nommer : sans nom, aucun Bélier ne pourrait la casser. **Le mot vient des réglages**, jamais d'une constante du code)* | `rules.shelterName?` |
 | **sol muré** *(ce que la carte Mur de force pose : barre tout le monde et arrête les flèches. **Ce n'est pas un terrain du plateau** — retiré de la liste le 2026-10-08)* | `WALLED` *(données d'essai)* |

@@ -20,10 +20,21 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
-import { CARDS_IN_PLAY, HOME_VARIABLE, LOG, MATCHES, POSITIONS, type SavedMatch } from '@card/simulation';
+import { SIDES } from '@card/engine';
+import {
+  AT,
+  CAMP_ACTIONS,
+  CARDS_IN_PLAY,
+  HOME_VARIABLE,
+  LOG,
+  MATCHES,
+  MATCH_VERBS,
+  POSITIONS,
+  type SavedMatch,
+} from '@card/simulation';
 
 /** A hero each side, far apart: the position every test starts from. */
 const BARE = 'd1:king@lower/move-1/hero d8:queen@upper/move-1/hero';
@@ -398,6 +409,223 @@ describe('where the command looks for its files', () => {
       expect(existsSync(join(home, POSITIONS))).toBe(false);
     } finally {
       rmSync(home, { recursive: true, force: true });
+    }
+  });
+});
+
+// --------------------------------------------------------------- story 4.1.3
+
+describe('the three verbs of 4.1.3, run for real', () => {
+  const run = (home: string, ...args: string[]) =>
+    spawnSync('npx', ['tsx', join(process.cwd(), 'scripts/match.ts'), ...args], {
+      encoding: 'utf8',
+      cwd: home,
+      env: { ...process.env, [HOME_VARIABLE]: home },
+    });
+
+  const idOf = (said: { stdout: string }): string => (/saved (\S+)/.exec(said.stdout) as RegExpExecArray)[1] as string;
+
+  /**
+   * **Le dossier part pour de bon**, et c'est le point d'entrée qui l'efface :
+   * `answer()` dit seulement ce qu'il faudrait faire. Aucune mesure de
+   * couverture ne voit cette ligne-là.
+   */
+  it('deletes a match, folder and all', SLOW, () => {
+    const home = sandbox();
+    try {
+      const id = idOf(run(home, 'start', BARE));
+      expect(existsSync(join(home, MATCHES, id, LOG))).toBe(true);
+
+      const said = run(home, id, 'delete');
+
+      expect(said.status).toBe(0);
+      expect(said.stdout).toContain(`deleted ${id}`);
+      expect(existsSync(join(home, MATCHES, id))).toBe(false);
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+
+  it('writes a name into the log, and keeps the folder where it was', SLOW, () => {
+    const home = sandbox();
+    try {
+      const id = idOf(run(home, 'start', BARE));
+
+      const said = run(home, id, 'rename', 'le mat du PRD');
+
+      expect(said.status).toBe(0);
+      expect(said.stdout).toContain('renamed');
+      const held = JSON.parse(readFileSync(join(home, MATCHES, id, LOG), 'utf8')) as SavedMatch;
+      expect(held.name).toBe('le mat du PRD');
+      expect(held.id).toBe(id);
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+
+  /** **Et la situation gardée se rejoue** : c'est l'inverse exact de `start-from`. */
+  it('keeps a position, which start-from then plays back', SLOW, () => {
+    const home = sandbox();
+    try {
+      const id = idOf(run(home, 'start', BARE));
+
+      const kept = run(home, id, 'save-as', 'a-start-of-mine');
+      expect(kept.status).toBe(0);
+      expect(existsSync(join(home, POSITIONS, 'a-start-of-mine.json'))).toBe(true);
+
+      // ⚠️ **La phrase doit nommer le fichier qui existe**, et non le dossier
+      // de LECTURE. Elle passait par `positionsNamed()`, bâti sur le chemin qui
+      // retombe sur le paquet tant que le détour n'a pas de `positions/` : la
+      // commande imprimait `packages/simulation/positions/…` pendant que le
+      // fichier partait dans le bac à sable — c'est-à-dire qu'elle nommait un
+      // dossier COMMITÉ dans git. Relevé à la relecture de la 4.1.3.
+      const printed = (/saved (\S+\.json)/.exec(kept.stdout) as RegExpExecArray)[1] as string;
+      expect(printed).not.toContain('packages/simulation');
+      expect(existsSync(resolve(home, printed)), `${printed} ne nomme aucun fichier`).toBe(true);
+
+      const again = run(home, 'start-from', 'a-start-of-mine');
+
+      expect(again.status).toBe(0);
+      expect(idOf(again)).not.toBe(id);
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+
+  /**
+   * ### ⚠️ **`delete-position` efface POUR DE VRAI** — relecture du 2026-10-27
+   *
+   * La ligne `forgetPosition(done.erased)` de `scripts/match.ts` n'était tenue
+   * par rien : la retirer ne faisait rougir **aucun** des 2 184 tests. Ses
+   * trois frères — `keepMatch`, `forgetMatch`, `keepPosition` — sont tous
+   * lancés en sous-processus ; celui-là ne l'était pas, et le point d'entrée
+   * est **hors couverture** par construction.
+   */
+  it('erases a kept position, file and all', SLOW, () => {
+    const home = sandbox();
+    try {
+      const id = idOf(run(home, 'start', BARE));
+      run(home, id, 'save-as', 'a-start-of-mine');
+      expect(existsSync(join(home, POSITIONS, 'a-start-of-mine.json'))).toBe(true);
+
+      const said = run(home, 'delete-position', 'a-start-of-mine');
+
+      expect(said.status).toBe(0);
+      expect(said.stdout).toContain('erased');
+      // **Le fichier, pas seulement la phrase.**
+      expect(existsSync(join(home, POSITIONS, 'a-start-of-mine.json'))).toBe(false);
+      // Et `start-from` ne la retrouve plus.
+      expect(run(home, 'start-from', 'a-start-of-mine').status).toBe(1);
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+
+  /** **La porte étroite, depuis la commande** : un chemin n'efface rien. */
+  it('refuses a name the folder does not list, and erases nothing', SLOW, () => {
+    const home = sandbox();
+    try {
+      const id = idOf(run(home, 'start', BARE));
+      run(home, id, 'save-as', 'a-start-of-mine');
+
+      const said = run(home, 'delete-position', '../../etc');
+
+      expect(said.status).toBe(1);
+      expect(said.stderr).toContain('there is no position to delete called ../../etc');
+      expect(existsSync(join(home, POSITIONS, 'a-start-of-mine.json'))).toBe(true);
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+
+  it('refuses a name already taken, and leaves the file untouched', SLOW, () => {
+    const home = sandbox();
+    try {
+      const id = idOf(run(home, 'start', BARE));
+      run(home, id, 'save-as', 'a-start-of-mine');
+      const before = readFileSync(join(home, POSITIONS, 'a-start-of-mine.json'), 'utf8');
+
+      const said = run(home, id, 'save-as', 'a-start-of-mine');
+
+      expect(said.status).toBe(1);
+      expect(said.stderr).toContain('there is already a position called a-start-of-mine');
+      expect(readFileSync(join(home, POSITIONS, 'a-start-of-mine.json'), 'utf8')).toBe(before);
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+});
+
+/**
+ * **L'en-tête du fichier liste les formes de la commande, et rien ne l'en
+ * empêchait de rouiller.** `delete-position` y a manqué le jour où le verbe est
+ * né — relevé à la cinquième relecture de la story 4.1.3, pas par une mesure.
+ *
+ * Les deux tests lisent l'en-tête et en tirent le **premier mot utile** de
+ * chaque ligne — l'identifiant de partie et le camp retirés —, puis le
+ * confrontent à `MATCH_VERBS` **dans les deux sens** :
+ *
+ * | Le test | Ce qu'il attrape |
+ * |---|---|
+ * | *names every verb of a match* | un verbe **neuf** qu'on a oublié d'écrire dans l'en-tête |
+ * | *names no verb a match does not have* | une ligne **périmée**, qui montre un verbe retiré depuis |
+ *
+ * ⚠️ **Il a fallu les deux, et la sixième relecture de la 4.1.3 l'a dit** : le
+ * premier seul laisse passer l'oubli inverse, puisqu'un en-tête qui montre
+ * trop le satisfait toujours.
+ *
+ * ⚠️ **La comparaison est de MOT, jamais de sous-chaîne** : un en-tête qui
+ * n'écrirait que `delete-position` ne couvre pas `delete`. Une expression
+ * `\bdelete\b` l'aurait trouvé **à l'intérieur** de `delete-position` — le
+ * tiret est une frontière de mot — et le test aurait menti.
+ */
+describe('the header of scripts/match.ts', () => {
+  const FORM = /^ \*     npm run match -- (.+)$/;
+  const A_MATCH = '<match>';
+
+  /** Les lignes d'exemple de l'en-tête, débarrassées de l'identifiant et du camp. */
+  const formsNamed = (): readonly string[] => {
+    const source = readFileSync('scripts/match.ts', 'utf8');
+    const header = source.slice(0, source.indexOf('*/'));
+    const named: string[] = [];
+    for (const line of header.split('\n')) {
+      const typed = FORM.exec(line)?.[1];
+      if (typed === undefined) continue;
+      const word = typed.split(' ').find((part) => part !== A_MATCH && !SIDES.includes(part as (typeof SIDES)[number]));
+      if (word !== undefined) named.push(word);
+    }
+    return named;
+  };
+
+  /** Ce qu'une ligne de l'en-tête a le droit de nommer en premier, et rien d'autre. */
+  const MAY_BEGIN_A_FORM: readonly string[] = [
+    ...MATCH_VERBS.map((verb) => verb.words.replace(`<camp> `, '')),
+    // `at <coup>` se glisse devant une action, donc il ouvre une ligne sans être un verbe.
+    AT,
+    // Et `<camp> <action>` se montre par une action réelle, prise au moteur.
+    ...CAMP_ACTIONS,
+  ];
+
+  it('names every verb of a match', () => {
+    const named = formsNamed();
+
+    expect(named.length).toBeGreaterThan(0);
+    for (const verb of MATCH_VERBS) {
+      // `<camp> <action>` n'a pas de mot à chercher : les actions sont celles du moteur.
+      const word = verb.words.replace(`<camp> `, '');
+      if (word.startsWith('<')) continue;
+      expect(named, `${verb.words} is missing from the header of scripts/match.ts`).toContain(word);
+    }
+  });
+
+  it('names no verb a match does not have', () => {
+    const named = formsNamed();
+
+    expect(named.length).toBeGreaterThan(0);
+    for (const word of named) {
+      // `consecrate:white` est une action avec ses arguments : le mot est devant les deux-points.
+      const first = word.split(':')[0] ?? word;
+      expect(MAY_BEGIN_A_FORM, `the header of scripts/match.ts shows ${word}, which no verb takes`).toContain(first);
     }
   });
 });

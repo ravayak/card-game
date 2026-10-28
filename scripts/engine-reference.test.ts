@@ -1,25 +1,8 @@
 import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
-import {
-  ACTIONS,
-  CHANGES,
-  DIRECTIONS,
-  DOES,
-  EVENTS,
-  HERO_CLASSES,
-  POWER_KINDS,
-  ITEM_KINDS,
-  MOVE_KINDS,
-  MUSTS,
-  OUTCOMES,
-  PHASES,
-  PROBLEM_KINDS,
-  REFUSALS,
-  SHAPES,
-  SIDES,
-  WHENS,
-} from '@card/engine';
+import { ACTIONS, EVENTS, REFUSALS } from '@card/engine';
+import { ENGINE_WORDS } from '@card/simulation';
 
 /**
  * **`Docs/moteur/reference.md` says of itself: "every one of these numbers is
@@ -36,26 +19,17 @@ import {
 const DOC = 'Docs/moteur/reference.md';
 const HEADING = '## 8. Tous les mots du moteur, et leur nombre';
 
-/** The lists §8 names, each under the French label the table gives it. */
-const COUNTED: ReadonlyArray<readonly [string, readonly string[]]> = [
-  ['camps', SIDES],
-  ['directions', DIRECTIONS],
-  ['formes', SHAPES],
-  ['façons de se déplacer', MOVE_KINDS],
-  ['classes de héros', HERO_CLASSES],
-  ['sortes de coup', POWER_KINDS],
-  ['objets de case', ITEM_KINDS],
-  ['actions', ACTIONS],
-  ['refus', REFUSALS],
-  ['événements', EVENTS],
-  ["moments d'un tour", PHASES],
-  ["raisons d'une fin", OUTCOMES],
-  ["effets d'une carte", DOES],
-  ['changements qui durent', CHANGES],
-  ['moments où une carte réagit', WHENS],
-  ["conditions d'une case", MUSTS],
-  ["problèmes d'une carte", PROBLEM_KINDS],
-];
+/**
+ * The lists §8 names, each under the French label the table gives it.
+ *
+ * ⚠️ **It is not declared here any more** (4.1.3). The page `/simulation` shows the
+ * same seventeen lists in its memo, and a second copy would have gone stale
+ * without a word. One table, three readers: this test, the document, and the
+ * page.
+ */
+const COUNTED: ReadonlyArray<readonly [string, readonly string[]]> = ENGINE_WORDS.map(
+  (list) => [list.says, list.words] as const,
+);
 
 /** The rows of that table: its label, the number it claims, and the cell of values. */
 const rowsOfSectionEight = (): Map<string, { count: number; values: string }> => {

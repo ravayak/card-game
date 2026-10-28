@@ -24,10 +24,20 @@ import mage from '@card/cards/mage.json';
 import priest from '@card/cards/priest.json';
 import druid from '@card/cards/druid.json';
 import type { Card, Rules } from '@card/engine';
-import { cardsInPlayAt, matchesAt, positionAt, positionsAt } from './home';
+import { cardsInPlayAt, matchesAt, positionAt, positionToWriteAt, positionsAt, positionsToWriteAt } from './home';
 import {
   CURSOR,
   type Context,
+  type MatchListed,
+  type PositionSeen,
+  type SavedPosition,
+  type Standing,
+  checkedToBeHere,
+  checkedToErase,
+  checkedToForget,
+  listedMatch,
+  seenPosition,
+  standingOf,
   FULL_DATA,
   FULL_LOG,
   LOG,
@@ -58,6 +68,9 @@ export const contextOnDisk = (now: string, seed: number): Context => ({
   kits: KITS,
   inPlay: JSON.parse(readFileSync(cardsInPlayAt(), 'utf8')),
   readPosition: (name: string) => readFileSync(positionAt(name), 'utf8'),
+  // Les situations déjà écrites, pour que `save-as` refuse un nom pris sans
+  // avoir lui-même à toucher le disque (4.1.3).
+  positions: positionsOnDisk(),
   read: (id: string) => readFileSync(matchesAt(id, LOG), 'utf8'),
   now,
   seed,
@@ -113,6 +126,68 @@ export function keepCursor(id: string, at: number): void {
   mkdirSync(matchesAt(id), { recursive: true });
   writeFileSync(matchesAt(id, CURSOR), `${JSON.stringify({ at })}\n`);
 }
+
+/**
+ * **Une partie effacée : son dossier entier, et rien d'autre, jamais** (4.1.3).
+ *
+ * `checkedToForget` est la porte étroite : l'identifiant doit être un nom que
+ * `matchesOnDisk()` liste **lui-même**. `..`, `.`, `a/b` et un chemin absolu
+ * sont des chaînes, et aucune n'est un de ces noms — donc **aucune traversée de
+ * chemin ne peut effacer quoi que ce soit**, quoi que le navigateur poste.
+ */
+export function forgetMatch(id: string): void {
+  checkedToForget(id, matchesOnDisk());
+  rmSync(matchesAt(id), { recursive: true, force: true });
+}
+
+/**
+ * **Une situation de départ effacée** — son fichier, et rien d'autre.
+ *
+ * Deux portes étroites, et les deux comptent :
+ *
+ * | | |
+ * |---|---|
+ * | `checkedToErase` | le nom doit être un de ceux que le dossier liste **lui-même** — aucune traversée de chemin |
+ * | `checkedToBeHere` | le fichier doit être là où **cette exécution écrit**, jamais dans le paquet quand `CARD_SIMULATION` détourne ailleurs |
+ *
+ * La seconde est ce qui empêche un agent d'effacer une situation **commitée**
+ * du dépôt depuis son bac à sable. Sans détour, le paquet **est** le dossier
+ * d'écriture, et l'utilisateur efface bien la sienne.
+ */
+export function forgetPosition(name: string): void {
+  checkedToErase(name, positionsOnDisk());
+  const where = positionToWriteAt(name);
+  checkedToBeHere(name, existsSync(where));
+  rmSync(where);
+}
+
+/**
+ * **Une situation de départ, posée sur le disque — et jamais par-dessus une
+ * autre.**
+ *
+ * `flag: 'wx'` est une ceinture qu'aucun appelant ne peut contourner, même en
+ * sautant `answer()`. Le refus propre, lui, est dans `savedAs`, contre
+ * `Context.positions` : celui-ci est le dernier filet.
+ */
+export function keepPosition(name: string, written: SavedPosition): void {
+  // ⚠️ **Le dossier du DÉTOUR, pas celui du paquet.** `positionsAt()` retombe
+  // sur le paquet, donc il créait un dossier qui existe déjà pendant que
+  // l'écriture visait un dossier qui, lui, n'existait pas. Attrapé par le test
+  // de `keepPosition` — ENOENT, au premier essai.
+  mkdirSync(positionsToWriteAt(), { recursive: true });
+  writeFileSync(positionToWriteAt(name), `${JSON.stringify(written, undefined, 2)}\n`, { flag: 'wx' });
+}
+
+/** Où le rejeu en est, ou rien du tout — ce que la page affiche et grise. */
+export const standingOnDisk = (): Standing | undefined => standingOf(replayingOnDisk());
+
+/** Les parties, telles qu'une liste les montre : leur nom libre et leur nombre de coups. */
+export const matchesListedOnDisk = (): readonly MatchListed[] =>
+  matchesOnDisk().map((id) => listedMatch(id, fileOfMatch(id, LOG)));
+
+/** Les situations de départ, résumées — et une qui ne se lit pas ne fait pas tomber la liste. */
+export const positionsSeenOnDisk = (): readonly PositionSeen[] =>
+  positionsOnDisk().map((name) => seenPosition(name, readFileSync(positionAt(name), 'utf8')));
 
 /** Les situations de départ commitées, par leur nom — ce que la page met dans son menu. */
 export function positionsOnDisk(): readonly string[] {

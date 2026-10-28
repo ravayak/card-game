@@ -35,7 +35,7 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_GAME_VERSION: version,
     // **Où `@card/simulation` est sur le disque** (story 4.1.1). Le paquet ne
     // peut pas le savoir lui-même une fois empaqueté : `import.meta.dirname` y
-    // vaut `undefined`, et la page `/table` rendait une 500. L'application, elle,
+    // vaut `undefined`, et la page `/simulation` rendait une 500. L'application, elle,
     // sait où elle est — c'est le même `import.meta.dirname` qui lit la version
     // juste au-dessus.
     CARD_SIMULATION_PACKAGE: join(import.meta.dirname, '../../packages/simulation'),

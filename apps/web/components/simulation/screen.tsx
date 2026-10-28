@@ -1,0 +1,280 @@
+'use client';
+
+/**
+ * **La simulation** — story 4.1.1, refaite à la 4.1.3.
+ *
+ * Elle assemble, elle ne dessine plus tout. Six morceaux :
+ *
+ * | | |
+ * |---|---|
+ * | `simulation/positions.tsx` | les situations sauvegardées, ce qu'elles tiennent, et comment on en efface une |
+ * | `simulation/matches.tsx` | la liste déroulante des parties, et ce qu'on en fait |
+ * | `simulation/replay-bar.tsx` | le rejeu, avec ses flèches et son compte de coups |
+ * | la fenêtre | **une seule**, et tout y passe : la ligne tapée, puis la réponse entière |
+ * | `simulation/memo.tsx` | le mémo des commandes, et l'index des mots du moteur |
+ *
+ * ⚠️ **Une seule fenêtre, depuis le 2026-10-27.** Il y en avait deux : un
+ * plateau redessiné en place, et le journal sous lui. Mais **chaque réponse de
+ * la commande porte déjà le plateau** — donc la page le demandait une seconde
+ * fois et l'affichait deux fois. *« tout se répète, c'est complètement
+ * stupide ???? pourquoi tu n'affiches pas tout dans la même fenêtre ??? »*,
+ * l'utilisateur, le 2026-10-27. Le second affichage est retiré, et avec lui un
+ * aller-retour au serveur par ligne jouée.
+ *
+ * ⚠️ **Aucune règle ici, et aucun verbe.** Ce composant met l'identifiant de la
+ * partie ouverte devant la ligne tapée, l'envoie, et affiche ce qui revient. Il
+ * ne sait pas ce qu'est un camp, une phase ni une action : **il n'en nomme
+ * aucune**, et un test le vérifie en lisant les six fichiers, commentaires
+ * retirés.
+ *
+ * ⚠️ **L'identifiant est donné à CHAQUE appel**, et la règle de la story 3.8.4
+ * tient mot pour mot : *« `match` ne devine jamais de quelle partie on parle.
+ * On le lui dit, à chaque commande. »* C'est la page qui le dit, pas les doigts
+ * de celui qui tape.
+ */
+import { useEffect, useRef, useState } from 'react';
+import type { EngineWords } from '@card/simulation';
+import type { Simulation } from '@/lib/simulation';
+import { takesNoMatchId, wordsOf } from '@/lib/simulation-line';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { SimulationPositions } from '@/components/simulation/positions';
+import { SimulationMatches, titleOf } from '@/components/simulation/matches';
+import { type Memo, SimulationMemo } from '@/components/simulation/memo';
+import { SimulationReplayBar } from '@/components/simulation/replay-bar';
+
+/**
+ * Une ligne du journal : ce qu'on a tapé, et ce qui est revenu.
+ *
+ * ⚠️ `failed` dit que la **commande** n'a pas pris la ligne, pas que le moteur
+ * a refusé l'action — ce refus-là est une réponse normale, il se lit dans
+ * `text` comme au terminal.
+ */
+type Said = {
+  readonly typed: string;
+  readonly text: string;
+  readonly failed: boolean;
+};
+
+async function ask(words: readonly string[]): Promise<Simulation> {
+  const said = await fetch('/api/simulation', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ words }),
+  });
+  return (await said.json()) as Simulation;
+}
+
+export function SimulationScreen({
+  opening,
+  memo,
+  words,
+  startFrom,
+  deletePosition,
+}: {
+  readonly opening: Simulation;
+  readonly memo: Memo;
+  readonly words: readonly EngineWords[];
+  /** Le verbe qui commence une partie depuis une situation — lu dans le paquet. */
+  readonly startFrom: string;
+  /** Le verbe qui efface une situation — lu dans le paquet lui aussi. */
+  readonly deletePosition: string;
+}) {
+  const [simulation, setSimulation] = useState(opening);
+  const [open, setOpen] = useState<string | undefined>(opening.matches[0]?.id);
+  const [journal, setJournal] = useState<readonly Said[]>([]);
+  const [line, setLine] = useState('');
+  /** Les lignes déjà tapées, et où l'on en est dans leur rappel — flèche haut. */
+  const before = useRef<readonly string[]>([]);
+  const back = useRef(0);
+  /** La fenêtre elle-même : elle suit le bas, comme un terminal. */
+  const pane = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const seen = pane.current;
+    if (seen !== null) seen.scrollTop = seen.scrollHeight;
+  }, [journal]);
+
+  /**
+   * **Envoie des mots déjà faits, et met le journal à jour.**
+   *
+   * Tout passe par là — ce qu'on tape comme ce qu'on clique —, donc il n'y a
+   * qu'un seul endroit où une ligne part.
+   */
+  const run = async (words: readonly string[], typed: string): Promise<void> => {
+    if (words.length === 0) return;
+    const said = await ask(words);
+    setSimulation(said);
+    setJournal((was) => [...was, { typed, text: said.text, failed: said.failed }]);
+    // **Chaque réponse porte déjà le plateau** — c'est ce que la commande
+    // imprime, et c'est pour ça qu'il n'y a plus de second affichage : la
+    // page ne redemande rien, elle montre la réponse telle quelle.
+    if (said.began !== undefined) return setOpen(said.began);
+    // Une partie effacée n'est plus ouverte : la page la referme, et ouvre ce
+    // qui reste.
+    if (said.removed !== undefined && said.removed === open) {
+      const left = said.matches[0]?.id;
+      setOpen(left);
+      if (left !== undefined) await draw(left);
+    }
+  };
+
+  /** Dessine le plateau d'une partie **dans la fenêtre**, comme une ligne de plus. */
+  const draw = async (id: string): Promise<void> => {
+    setOpen(id);
+    const shown = await ask([id, 'show', 'board']);
+    setJournal((was) => [...was, { typed: 'show board', text: shown.text, failed: shown.failed }]);
+  };
+
+  const choose = async (id: string): Promise<void> => {
+    setJournal([]);
+    await draw(id);
+  };
+
+  /** Ce qu'on tape : l'identifiant passe devant, sauf pour les trois verbes qui n'en veulent pas. */
+  const typeIt = async (event: React.FormEvent): Promise<void> => {
+    event.preventDefault();
+    const typed = line;
+    const said = wordsOf(typed);
+    if (said.length === 0) return;
+    before.current = [...before.current, typed];
+    back.current = 0;
+    setLine('');
+
+    // **Et elle commence les parties**, depuis le 2026-10-27 : il n'y a plus
+    // qu'un champ, donc plus de question sur lequel sert. `takesNoMatchId`
+    // reconnaît `start`, `start-from` et le rejeu, qui partent sans
+    // identifiant devant.
+    if (takesNoMatchId(said)) return run(said, typed);
+    // **Sans partie ouverte, la page ne devine rien** — elle le dit, comme la
+    // ligne de commande le refuse.
+    if (open === undefined) {
+      setJournal((was) => [...was, { typed, text: 'choose a match first, or begin one', failed: true }]);
+      return;
+    }
+    await run([open, ...said], typed);
+  };
+
+  /** Flèche haut, flèche bas : les coups précédents se rappellent, comme dans un shell. */
+  const recall = (event: React.KeyboardEvent<HTMLInputElement>): void => {
+    const lines = before.current;
+    if (lines.length === 0) return;
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      back.current = Math.min(back.current + 1, lines.length);
+      setLine(lines[lines.length - back.current] as string);
+    }
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      back.current = Math.max(back.current - 1, 0);
+      setLine(back.current === 0 ? '' : (lines[lines.length - back.current] as string));
+    }
+  };
+
+  /**
+   * **Vider ce qu'on voit, sans rien effacer.** Il n'y a plus qu'une fenêtre
+   * depuis le 2026-10-27, donc il n'y a plus qu'une chose à vider — *« tout
+   * se répète … pourquoi tu n'affiches pas tout dans la même fenêtre ? »*.
+   * La partie ouverte le reste, et son dossier n'est pas touché : c'est
+   * `delete` qui efface, jamais ce bouton.
+   */
+  const clear = (): void => setJournal([]);
+
+  const chosen = simulation.matches.find((one) => one.id === open);
+
+  return (
+    <main className="mx-auto flex max-w-7xl flex-col gap-4 p-6 text-sm">
+      <h1 className="font-mono text-lg font-bold">
+        the simulation <span className="font-normal text-muted-foreground">{simulation.where}</span>
+      </h1>
+
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="flex flex-col gap-4">
+          <SimulationPositions
+            positions={simulation.positions}
+            startFrom={startFrom}
+            deletePosition={deletePosition}
+            onPick={setLine}
+            onLine={(said, typed) => void run(said, typed)}
+          />
+
+          <SimulationMatches
+            matches={simulation.matches}
+            open={open}
+            onChoose={(id) => void choose(id)}
+            onLine={(said, typed) => void run(said, typed)}
+          />
+
+          {simulation.replay === undefined ? null : (
+            <SimulationReplayBar replay={simulation.replay} onLine={(said, typed) => void run(said, typed)} />
+          )}
+
+          <Card>
+            <CardHeader className="flex-row items-center justify-between space-y-0 pb-3">
+              <CardTitle className="text-base">La partie</CardTitle>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                title="vide l’affichage — rien n’est effacé sur le disque, et la partie reste ouverte"
+                onClick={clear}
+              >
+                vider
+              </Button>
+            </CardHeader>
+            <CardContent>
+              <section
+                aria-label="the journal"
+                ref={pane}
+                className="max-h-[32rem] overflow-y-auto overflow-x-auto"
+              >
+                {journal.length === 0 ? (
+                  <p className="text-muted-foreground">choisissez une partie, ou commencez-en une</p>
+                ) : (
+                  <ol className="flex flex-col gap-4 font-mono text-xs leading-tight">
+                    {journal.map((said, at) => (
+                      // L'index fait la clé : la fenêtre ne se réordonne jamais,
+                      // on y ajoute en bas, et deux lignes identiques sont deux
+                      // entrées.
+                      <li key={at}>
+                        <p className="text-primary">&gt; {said.typed}</p>
+                        <pre className={said.failed ? 'text-destructive' : undefined}>{said.text}</pre>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </section>
+            </CardContent>
+          </Card>
+
+          <form onSubmit={(event) => void typeIt(event)} className="flex flex-col gap-1">
+            <div className="flex items-center gap-2">
+              <span className="whitespace-nowrap font-mono text-xs text-muted-foreground">
+                {chosen === undefined ? '—' : titleOf(chosen)} &gt;
+              </span>
+              <Input
+                name="line"
+                aria-label="a line to play"
+                placeholder={`${startFrom} …`}
+                className="flex-1 font-mono text-xs"
+                value={line}
+                onChange={(event) => setLine(event.target.value)}
+                onKeyDown={recall}
+              />
+              <Button type="submit" size="sm">
+                jouer
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              <strong>le seul endroit où l’on tape</strong> — une partie se commence ici avec {startFrom}, et la
+              liste complète des commandes est à droite. Flèche haut rappelle les précédentes.
+            </p>
+          </form>
+        </div>
+
+        <SimulationMemo memo={memo} words={words} onPick={(said) => setLine(said)} />
+      </div>
+    </main>
+  );
+}

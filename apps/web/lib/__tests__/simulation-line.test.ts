@@ -7,7 +7,7 @@
  * jamais recalculés avec la fonction qu'on teste.
  */
 import { describe, expect, it } from 'vitest';
-import { REPLAY, START, START_FROM, beginsAMatch, takesNoMatchId, unquoted, wordsOf } from '../table-line';
+import { REPLAY, START, START_FROM, beginsAMatch, takesNoMatchId, unquoted, wordsOf } from '../simulation-line';
 
 describe('the three words a line may begin with', () => {
   it('are the ones the command itself uses', () => {

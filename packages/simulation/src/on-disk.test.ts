@@ -18,13 +18,19 @@ import {
   RULES,
   contextOnDisk,
   fileOfMatch,
+  forgetMatch,
+  forgetPosition,
   keepCursor,
   keepFullReplay,
   keepMatch,
+  keepPosition,
+  matchesListedOnDisk,
   matchesOnDisk,
   nameForNow,
   positionsOnDisk,
+  positionsSeenOnDisk,
   replayingOnDisk,
+  standingOnDisk,
 } from './on-disk';
 
 const BARE = 'd1:king@lower/move-1/hero d8:queen@upper/move-1/hero';
@@ -44,7 +50,10 @@ afterEach(() => {
 
 /** Une partie gardée, la plus petite qui soit. */
 const saveOne = (id: string): SavedMatch => {
-  const saved = { id, position: BARE, opening: 'lower', decks: { lower: [], upper: [] }, played: [], seed: 1 } as unknown as SavedMatch;
+  // `cards: []` n'est pas décoratif : `checkedLog` l'exige, donc sans lui
+  // cette partie n'est pas une partie et tout ce qui lit son journal — le
+  // rejeu, son état — répond « rien ». Attrapé par le test de `standingOnDisk`.
+  const saved = { id, position: BARE, opening: 'lower', decks: { lower: [], upper: [] }, cards: [], played: [], seed: 1 } as unknown as SavedMatch;
   keepMatch(saved);
   return saved;
 };
@@ -196,5 +205,166 @@ describe('the positions on the disk', () => {
 
     expect(positionsOnDisk()).toContain('checkmate-in-the-corner');
     expect(positionsOnDisk()).toContain('sample-game');
+  });
+});
+
+// --------------------------------------------------------------- story 4.1.3
+
+describe('erasing a match from the disk', () => {
+  it('takes its whole folder — the log, the cursor and the two replay files', () => {
+    const saved = saveOne('a-match');
+    keepCursor(saved.id, 1);
+    keepFullReplay(saved.id, 'a log', { moves: [] });
+    expect(existsSync(join(home, MATCHES, 'a-match', FULL_LOG))).toBe(true);
+
+    forgetMatch('a-match');
+
+    expect(existsSync(join(home, MATCHES, 'a-match'))).toBe(false);
+    for (const file of [LOG, CURSOR, FULL_LOG, FULL_DATA]) {
+      expect(existsSync(join(home, MATCHES, 'a-match', file))).toBe(false);
+    }
+  });
+
+  it('leaves its neighbours exactly where they were', () => {
+    saveOne('a-match');
+    saveOne('another-match');
+
+    forgetMatch('a-match');
+
+    expect(matchesOnDisk()).toEqual(['another-match']);
+  });
+
+  /**
+   * **La porte étroite, par le disque cette fois.** Un nom qui n'est pas dans
+   * la liste n'efface rien — et le dossier qu'il désignait est toujours là
+   * après coup, ce qui est la seule preuve qui vaille.
+   */
+  it.each(['..', '.', 'nowhere', 'a-match/..'])('refuses « %s » and erases nothing', (hostile) => {
+    saveOne('a-match');
+
+    expect(() => forgetMatch(hostile)).toThrow(`there is nothing to delete called ${hostile}`);
+    expect(matchesOnDisk()).toEqual(['a-match']);
+    expect(existsSync(home)).toBe(true);
+  });
+});
+
+describe('writing a starting situation', () => {
+  it('poses it in the diverted home, where start-from finds it again', () => {
+    keepPosition('a-start-of-mine', { position: BARE, opening: 'upper', seed: 7 });
+
+    expect(positionsOnDisk()).toContain('a-start-of-mine');
+    expect(JSON.parse(readFileSync(join(home, POSITIONS, 'a-start-of-mine.json'), 'utf8'))).toEqual({
+      position: BARE,
+      opening: 'upper',
+      seed: 7,
+    });
+  });
+
+  /**
+   * ⚠️ **Et jamais dans le dépôt.** `positionAt()` retombe sur le paquet quand
+   * le fichier n'existe pas encore — ce qui est le cas de tout fichier qu'on
+   * s'apprête à créer. Écrire par là ferait atterrir ce test dans
+   * `packages/simulation/positions/`, qui est **commité**.
+   */
+  it('never writes into the package, even for a name the package does not hold', () => {
+    keepPosition('a-start-of-mine', { position: BARE });
+
+    expect(existsSync(join(home, POSITIONS, 'a-start-of-mine.json'))).toBe(true);
+    expect(existsSync(join(import.meta.dirname, '..', POSITIONS, 'a-start-of-mine.json'))).toBe(false);
+  });
+
+  /** **La ceinture** : refuser est le travail de `answer`, mais rien ne passe outre. */
+  it('refuses to write over one that is already there', () => {
+    keepPosition('a-start-of-mine', { position: BARE });
+
+    expect(() => keepPosition('a-start-of-mine', { position: 'a1:king@lower/hero' })).toThrow();
+    expect(JSON.parse(readFileSync(join(home, POSITIONS, 'a-start-of-mine.json'), 'utf8')).position).toBe(BARE);
+  });
+});
+
+/**
+ * **Effacer une situation de départ** — demandé le 2026-10-27, contre
+ * l'arbitrage du 2026-10-25 *(« non — git s'en occupe »)*, par l'utilisateur
+ * lui-même et après usage. Les deux phrases sont dans la story, annexe 3.
+ */
+describe('erasing a starting situation', () => {
+  it('takes the file away, and the list with it', () => {
+    keepPosition('a-start-of-mine', { position: BARE });
+
+    forgetPosition('a-start-of-mine');
+
+    expect(existsSync(join(home, POSITIONS, 'a-start-of-mine.json'))).toBe(false);
+    expect(positionsOnDisk()).not.toContain('a-start-of-mine');
+  });
+
+  /** **La première porte** : un nom que le dossier ne liste pas n'efface rien. */
+  it.each(['..', '.', 'nowhere', 'a-start-of-mine/..'])('refuses « %s » and erases nothing', (hostile) => {
+    keepPosition('a-start-of-mine', { position: BARE });
+
+    expect(() => forgetPosition(hostile)).toThrow(`there is no position to delete called ${hostile}`);
+    expect(positionsOnDisk()).toEqual(['a-start-of-mine']);
+  });
+
+  /**
+   * ### ⚠️ **La seconde porte, et c'est celle qui protège le dépôt**
+   *
+   * `positionsAt()` retombe sur le **paquet** quand le dossier détourné n'a
+   * pas de `positions/`. Sans cette porte, un agent qui travaille sous
+   * `CARD_SIMULATION` effacerait une situation **commitée** — exactement ce que
+   * le détour existe pour rendre impossible.
+   */
+  it('refuses one that belongs to the package while this run writes elsewhere', () => {
+    // Pas de `positions/` dans le détour : la liste est celle du paquet.
+    expect(positionsOnDisk()).toContain('sample-game');
+
+    expect(() => forgetPosition('sample-game')).toThrow('it belongs to the package, and this run writes elsewhere');
+    expect(existsSync(join(import.meta.dirname, '..', POSITIONS, 'sample-game.json'))).toBe(true);
+  });
+});
+
+describe('what the disk says of the matches and the replay', () => {
+  it('lists the matches with their name and how far they were played', () => {
+    const saved = saveOne('a-match');
+    keepMatch({ ...saved, id: 'another-match', name: 'mine', played: [{ by: 'lower', action: 'endTurn' }] } as SavedMatch);
+
+    expect(matchesListedOnDisk()).toEqual([
+      { id: 'a-match', played: 0 },
+      { id: 'another-match', played: 1, name: 'mine' },
+    ]);
+  });
+
+  it('says where the replay stands, and nothing at all when none is open', () => {
+    const saved = saveOne('a-match');
+    keepMatch({ ...saved, played: [{ by: 'lower', action: 'endTurn' }] } as SavedMatch);
+
+    expect(standingOnDisk()).toBeUndefined();
+
+    keepCursor('a-match', 1);
+
+    expect(standingOnDisk()).toEqual({ id: 'a-match', at: 1, played: 1 });
+  });
+
+  /** Effacer la partie rejouée ne laisse **aucun** état périmé derrière lui. */
+  it('says nothing at all once the replayed match is gone', () => {
+    saveOne('a-match');
+    keepCursor('a-match', 0);
+    expect(standingOnDisk()).toEqual({ id: 'a-match', at: 0, played: 0 });
+
+    forgetMatch('a-match');
+
+    expect(standingOnDisk()).toBeUndefined();
+  });
+
+  it('summarises the committed situations, and survives one it cannot read', () => {
+    mkdirSync(join(home, POSITIONS), { recursive: true });
+    keepPosition('a-start-of-mine', { position: BARE, decks: { lower: ['snare'] } });
+    writeFileSync(join(home, POSITIONS, 'broken.json'), 'not json at all');
+
+    const seen = positionsSeenOnDisk();
+
+    expect(seen.map((one) => one.name)).toEqual(['a-start-of-mine', 'broken']);
+    expect(seen[0]?.facts?.decks).toEqual({ lower: 1, upper: 0 });
+    expect(seen[1]?.facts).toBeUndefined();
+    expect(seen[1]?.wrong).toContain('is not readable JSON');
   });
 });

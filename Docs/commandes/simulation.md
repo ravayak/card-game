@@ -1,0 +1,166 @@
+# La simulation dans le navigateur — `/simulation`
+
+> Arrivée avec la [story 4.1.1](../../implementation-artifacts/STORY-4.1.1-la-simulation-sur-une-page.md), le 2026-10-25.
+
+**Tout ce que [`npm run match`](./match.md) et [`npm run replay`](./replay.md) font, dans une page** — avec le même plateau en texte et les mêmes verbes, **sur les mêmes fichiers**.
+
+```bash
+npm run dev
+```
+
+puis **<http://localhost:3000/simulation>**.
+
+## Ce qu'on y voit
+
+> Refaite à la [story 4.1.3](../../implementation-artifacts/STORY-4.1.3-la-simulation-qu-on-peut-utiliser.md), après la recette à la main du 2026-10-25, puis **reprise le 2026-10-26** — voir l'annexe de cette story.
+
+```
+the simulation                 packages/simulation/matches
+
+┌─ Les situations sauvegardées ─────────┐  ┌─ Les commandes ──────────┐
+│ commitées dans le dépôt — on n'en│  │ ▸ start                  │
+│ joue aucune, on en commence une  │  │ ▾ start-from             │
+│ partie                           │  │    <nom> le nom d'une    │
+│ ┌──────────────────────────────┐ │  │      situation           │
+│ │ checkmate-in-the-corner    ▾ │ │  │  ┌────────────────────┐  │
+│ └──────────────────────────────┘ │  │  │ start-from checkma…│  │
+│ 1 lower · 1 upper · lower commence  │  └────────────────────┘  │
+│ 0 terrain · 0 objets · 2 cartes… │  │     ↑ clic : remplit la  │
+│ a1:thief@lower/hero:thief e8:…   │  │       ligne du bas       │
+│ [ écrire start-from checkmate-…] │  │ ▸ delete-position        │
+│ [ supprimer la situation ]       │  │ ▸ show · delete · rename │
+└──────────────────────────────────┘  ├─ Les mots du moteur ─────┤
+                                      │ ▸ les actions        10  │
+┌─ Vos parties ────────────────────┐  │ ▸ les refus          30  │
+│ ┌──────────────────────────────┐ │  │ ▸ les événements     48  │
+│ │ le mat du PRD · 5 coups    ▾ │ │  │ … 17 listes · 178 mots   │
+│ └──────────────────────────────┘ │  └──────────────────────────┘
+│ 2026-10-25T21-57-31-739Z         │
+│ [ rejouer ] [ renommer ]         │
+│ [ sauvegarder la position ] [ supprimer ]
+└──────────────────────────────────┘
+
+┌─ Rejeu · coup 3 sur 5 ───────────────────────────────────┐
+│ [ ← back ] [ next → ] [ ⇥ end ] [ show board ] [ full ]   │
+└──────────────────────────────────────────────────────────┘
+
+┌─ La partie ──────────────────────────────── [ vider ] ───┐
+│ > lower consecrate:white                                 │
+│   lower consecrates it white                             │
+│                                                          │
+│        a  b  c  d  e  f  g  h                            │
+│    8   .  .  .  .  m  .  .  .                            │
+│    1   T  .  .  .  .  .  .  a                            │
+│                                                          │
+│   turn 1 — lower to play, free · one activation left     │
+│   …                                            ▲ ça suit │
+└──────────────────────────────────────────────── le bas ──┘
+
+  le mat du PRD >  ▌                              [ jouer ]
+  LE SEUL ENDROIT OÙ L'ON TAPE — une partie se commence ici
+  avec start-from, et la liste complète est à droite
+```
+
+### ⚠️ Deux choses différentes, et il faut les distinguer
+
+| Ce que c'est | Où ça vit | Ce qu'on en fait |
+|---|---|---|
+| **une partie** | `packages/simulation/matches/` — **ignorée par git** | elle porte des coups, elle change, on peut l'effacer |
+| **une situation de départ** | `packages/simulation/positions/` — **commitée dans git** | elle ne se joue jamais : on en **crée** une partie |
+
+C'est pour ça qu'elles sont dans **deux cartes séparées** : *« Pourquoi différencier checkmate-in-the-corner des autres matchs affichés au-dessus ? On n'en comprend pas »* — l'utilisateur, le 2026-10-25, quand elles étaient collées l'une sous l'autre.
+
+**Et ni l'une ni l'autre ne commence quoi que ce soit** : on commence une partie **en tapant `start` ou `start-from`** dans le champ du bas, comme tout le reste.
+
+| | |
+|---|---|
+| **les situations sauvegardées** | une liste déroulante. Celle qu'on choisit montre **ce qu'elle contient** : les pièces, le camp qui ouvre, le terrain, les objets, les pioches, la graine — tout **compté dans le fichier**, rien n'y est écrit. Elle **ne commence rien** : un bouton **écrit** `start-from <nom>` dans le champ du bas, et c'est vous qui l'envoyez |
+| **supprimer la situation** | un bouton, et une confirmation. Son fichier s'en va ; les parties déjà commencées depuis elle n'en souffrent pas, chacune en porte sa propre copie ; et `positions/` est commité, donc git la ramène |
+| **la liste des parties** | une liste déroulante. Le **nom** d'abord, l'identifiant en petit dessous — c'est lui qu'on tape au terminal |
+| **rejouer · renommer · sauvegarder la position · supprimer** | quatre boutons sur la partie choisie. **« rejouer » est grisé** quand elle ne porte aucun coup, et dit pourquoi au survol. **« sauvegarder la position »** écrit la position de cette partie dans le dépôt, sous un nom qu'on tape, et elle apparaît aussitôt dans la liste des situations |
+| **la barre du rejeu** | elle n'apparaît que pendant un rejeu, et dit **où l'on en est** : `coup 3 sur 5`. Flèches ← et → au clavier, hors des champs de saisie |
+| **la partie** | **une seule fenêtre**, et tout y passe : la ligne tapée, puis **la réponse entière**, plateau compris, exactement comme au terminal. Elle suit le bas et se remonte pour relire. **Le bouton « vider »** la remet à zéro — c'est de l'affichage : rien n'est effacé sur le disque, et la partie reste ouverte |
+| **la ligne de saisie** | **le seul endroit où l'on tape**, et elle prend tout : on y écrit **exactement ce qu'on écrit au terminal, sans l'identifiant**. `start`, `start-from` et `delete-position` y partent **sans rien devant** — ils ne parlent d'aucune partie ouverte |
+| **le mémo** | un dépliant par verbe, avec ses paramètres. **Cliquer un exemple le pose dans la ligne du bas**, sans son `<match>` de tête — la page met l'identifiant devant elle-même. **Tous les verbes**, sans exception |
+| **l'index des mots du moteur** | les 17 listes et leurs 178 mots, lues du moteur lui-même. Le détail est dans [`Docs/moteur/reference.md`](../moteur/reference.md) |
+
+## Ce qu'on y tape
+
+Les **mêmes mots qu'au terminal**, moins l'identifiant de la partie :
+
+| Au terminal | Dans la page |
+|---|---|
+| `npm run match -- start "a1:thief@lower/hero:thief e8:mage@upper/hero:mage"` | `start "a1:thief@lower/hero:thief e8:mage@upper/hero:mage"` |
+| `npm run match -- start-from checkmate-in-the-corner` | `start-from checkmate-in-the-corner` — ou le bouton qui l'écrit |
+| `npm run match -- delete-position checkmate-in-the-corner` | `delete-position checkmate-in-the-corner` — ou le bouton, qui demande confirmation |
+| `npm run match -- <partie> lower consecrate:white` | `lower consecrate:white` |
+| `npm run match -- <partie> show board upper` | `show board upper` |
+| `npm run match -- <partie> at 3 upper endTurn` | `at 3 upper endTurn` |
+| `npm run replay -- --from <partie>` | `replay --from <partie>` |
+| `npm run replay -- next` | `replay next` |
+| `npm run match -- <partie> rename "le mat du PRD"` | `rename "le mat du PRD"` — ou le bouton |
+| `npm run match -- <partie> save-as mon-essai` | `save-as mon-essai` — ou le bouton **« sauvegarder la position »** |
+| `npm run match -- <partie> delete` | `delete` — ou le bouton, qui demande confirmation |
+
+### ⚠️ Une seule fenêtre — corrigé le 2026-10-27
+
+*« tout se répète, c'est complètement stupide ???? pourquoi tu n'affiches pas tout dans la même fenêtre ??? »* — l'utilisateur.
+
+Il y en avait **deux** : un plateau redessiné en place, et le journal sous lui. Mais **chaque réponse de la commande porte déjà le plateau** — un `start` comme un `endTurn`, et on le voit en lançant `npm run match`. La page le redemandait donc au serveur après chaque ligne, et l'affichait une seconde fois, à l'identique.
+
+Le second affichage est retiré. Ce qu'on y gagne, en plus de l'écran : **un aller-retour au serveur en moins par ligne jouée**.
+
+### ⚠️ Un seul champ, et il prend tout — corrigé le 2026-10-27
+
+*« vire cet input … c'est plus source d'erreurs qu'autre chose, c'est très mal conçu. Quand on démarre une partie on la démarre en tapant toute la commande et non pas seulement "a1:thief@lower/hero:thief e8:mage@upper/hero:mage" dans l'input en faisant "sauter" le start !!!! On garde qu'un seul input c'est suffisant pour entrer nos commandes »* — l'utilisateur.
+
+La veille, une carte « Commencer une partie » portait un champ qui prenait une position **sans son verbe** : on y collait `a1:thief@lower/…` et la page ajoutait `start` elle-même. C'était une syntaxe de plus, qui n'existe ni au terminal ni dans le mémo.
+
+**Ce champ est supprimé, et la carte avec lui.** Il reste la ligne du bas, qui prend `start` et `start-from` comme elle prend le reste.
+
+**Les guillemets tiennent quand même, comme dans un shell** — pour `rename "le mat du PRD"`, et pour une position tapée au terminal. Une position porte plusieurs pièces séparées par des espaces : sans guillemets, la seconde arriverait là où `start` attend le camp qui ouvre, et la commande répondrait *« not a side: e8:mage@upper/hero:mage »*. Les guillemets simples marchent aussi.
+
+**L'identifiant est donné à chaque appel** — la règle de la story 3.8.4 tient mot pour mot : *« `match` ne devine jamais de quelle partie on parle. On le lui dit, à chaque commande. »* C'est la page qui le dit, pas les doigts de celui qui tape. Elle le peut parce qu'elle **reste ouverte**, là où chaque `npm run match` est un processus neuf qui meurt aussitôt et ne retient rien.
+
+**Et sans partie ouverte, elle ne devine rien non plus** : elle répond *« choose a match first, or begin one »*, et n'envoie rien.
+
+## Sept choses que le terminal ne fait pas
+
+1. **L'identifiant se donne une fois**, en choisissant une partie dans la liste ou en en créant une.
+2. **Les lignes déjà tapées se rappellent** — flèche haut et flèche bas, comme dans un shell.
+3. **Des boutons écrivent la ligne à votre place** — rejouer, renommer, supprimer, et les cinq verbes du rejeu.
+4. **Le mémo est à côté de la ligne**, et ses exemples se recopient d'un clic.
+5. **Supprimer demande confirmation**, et la confirmation nomme la partie et son nombre de coups.
+6. **Vider remet l'affichage à zéro** sans rien effacer sur le disque.
+7. **Les situations sauvegardées se lisent et s'effacent** à la souris, avec ce qu'elles contiennent sous les yeux ; au terminal il faut ouvrir le fichier.
+
+Rien d'autre ne change. **Aucun verbe ne lui appartient** : la page envoie la ligne, le serveur appelle `answer()`, et c'est la même fonction que la ligne de commande appelle.
+
+## Les mêmes fichiers que le terminal
+
+Une partie commencée au terminal **s'ouvre dans la page**, et l'inverse :
+
+```bash
+npm run match -- start-from checkmate-in-the-corner   # au terminal
+#   … on la joue dans la page, jusqu'au mat …
+npm run replay -- full <partie>                       # et on la relit au terminal
+```
+
+Les deux lisent et écrivent **`packages/simulation/`**, et il n'en existe aucune copie.
+
+## Ailleurs que dans le dépôt — `CARD_SIMULATION`
+
+```bash
+CARD_SIMULATION=$(mktemp -d) npm run dev
+```
+
+Les parties s'écrivent alors dans ce dossier. **Il peut être vide** : ce qu'il ne contient pas est lu dans le paquet — les vraies cartes, les vraies positions. C'est ce qu'un agent emploie pour ne rien laisser derrière lui, et c'est la même variable que la ligne de commande suit.
+
+## Deux limites, dites franchement
+
+- **Elle ne marche qu'en local.** Déployée, le serveur n'a pas de dossier de parties. C'est le choix de l'utilisateur, le 2026-10-25 : *« pour l'instant on fait vivre les parties sur le disque car on fait du local, on verra plus tard si on a besoin de mettre en place quelque chose de plus évolué »*.
+- **Elle ne demande aucun compte.** Le modèle Supabase renvoie vers la connexion tout ce qui n'est ni `/`, ni `/login`, ni `/auth` ; `/simulation` et sa route en sont exemptées (`apps/web/lib/simulation-path.ts`). C'est un outil de développement sur les fichiers du disque : il n'a pas d'utilisateur.
+
+## Et le vrai plateau ?
+
+Il arrive aux stories 4.3 à 4.5, en Babylon.js. **Cette page garde le texte, pour toujours** : c'est son intérêt. Quand une partie tournera mal en 3D, on voudra la relire ici.
