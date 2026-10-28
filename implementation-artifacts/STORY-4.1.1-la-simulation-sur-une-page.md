@@ -1,4 +1,4 @@
-# STORY 4.1.1 · La table de jeu sur une page
+# STORY 4.1.1 · La simulation sur une page
 
 ## Statut : ✅ **DONE** — le 2026-10-25, relecture close *(validée par l'utilisateur le 2026-10-25 : « on passe à la story 4.1.1 go », écrite et réécrite le même jour)*
 
@@ -13,7 +13,7 @@ Une page qui fait **tout ce que `npm run match` et `npm run replay` font**, avec
 | | |
 |---|---|
 | **1. Un seul dossier** | tout ce que la simulation est — son code, ses cartes, ses positions, ses parties — déménage dans `packages/simulation/`. La ligne de commande continue de marcher, à l'identique |
-| **2. La page** | `/table` fournit un autre contexte au même code et imprime sa réponse |
+| **2. La page** | `/simulation` fournit un autre contexte au même code et imprime sa réponse |
 
 **La première moitié est la story.** La seconde tient en une route et un composant, parce que le code qu'elle appelle existe déjà.
 
@@ -21,7 +21,7 @@ Une page qui fait **tout ce que `npm run match` et `npm run replay` font**, avec
 
 **Parce qu'on a supprimé l'étape en grille CSS.** L'ADR-06 prévoyait un plateau DOM moche pour que le jeu soit jouable en quelques jours, donc **réglable**, avant d'apprendre Babylon. On l'a retiré le 2026-10-24, en notant ce que ça coûtait : *« le moment où deux personnes jouent une vraie partie arrive plus tard »*.
 
-**Cette page est ce qui rachète ce coût.** Elle n'est pas un joli-à-avoir : c'est la seule façon de jouer et de régler le jeu pendant que la story 4.3 construit la scène 3D.
+**Cette page est ce qui rachète ce coût.** Elle n'est pas un joli-à-avoir : c'est la seule façon de jouer et de régler le jeu pendant que la story 4.4 construit la scène 3D.
 
 Et elle **survivra au vrai plateau** — c'est ce que l'utilisateur demande : *« en plus du vrai board qu'on affichera dans le jeu »*. Quand une partie tournera mal en 3D, on voudra la relire ici.
 
@@ -148,7 +148,7 @@ export function answer(args: readonly string[], context: Context): Answer
 
 ## La page, telle qu'on la voit
 
-Une route à elle, **`/table`**, séparée de la page de jeu.
+Une route à elle, **`/simulation`**, séparée de la page de jeu.
 
 ```
 ┌─ les parties ──────────────────────────────┐
@@ -245,7 +245,7 @@ Ce qui en découle, et qui est voulu :
 
 - **Ne pas réécrire `answer()`.** Si la page porte une ligne de logique de jeu ou un verbe, elle est fausse.
 - **Le `Context` demande une horloge et une graine.** Elles viennent du serveur. Il ne faut pas les tirer dans le navigateur : la page est rendue deux fois *(cf. la graine fixe de la 4.1)*.
-- **Ne pas toucher à la page de jeu.** `/` reste ce qu'elle est ; `/table` est à côté.
+- **Ne pas toucher à la page de jeu.** `/` reste ce qu'elle est ; `/simulation` est à côté.
 - **La page ne doit pas laisser de partie d'essai** dans le dossier de l'utilisateur, pas plus qu'un agent.
 
 ---
@@ -279,8 +279,8 @@ Ce qui en découle, et qui est voulu :
 
 ## Hors de cette story
 
-- **Le vrai plateau** — stories 4.2 à 4.4. Cette page garde le texte, **pour toujours** : c'est son intérêt.
-- **Cliquer sur une case.** On tape des lignes, comme au terminal. Le clic est le sujet de la 4.2.
+- **Le vrai plateau** — stories 4.3 à 4.5. Cette page garde le texte, **pour toujours** : c'est son intérêt.
+- **Cliquer sur une case.** On tape des lignes, comme au terminal. Le clic est le sujet de la 4.3.
 - **Jouer à deux sur deux machines** — c'est le réseau, phase 3.
 - **Le déploiement de la page.**
 

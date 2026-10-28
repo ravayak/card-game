@@ -1,4 +1,4 @@
-# Compte rendu — STORY 4.1.1 · La table de jeu sur une page
+# Compte rendu — STORY 4.1.1 · La simulation sur une page
 
 ## Statut : ✅ **DONE** — le 2026-10-25, par l'agent de relecture, qui a vérifié les onze corrections une par une *(voir `REVIEW-STORY-4.1.1.md`, troisième passe)*
 
@@ -187,8 +187,8 @@ Il cherchait `cardsInPlayAt(` dans les sources des tests. `home.test.ts` emploie
 
 ## Ce qui n'a pas été fait
 
-- **Cliquer sur une case** — c'est la story 4.2, et la story le dit.
-- **Le vrai plateau** — stories 4.2 à 4.4.
+- **Cliquer sur une case** — c'est la story 4.3, et la story le dit.
+- **Le vrai plateau** — stories 4.3 à 4.5.
 - **Le déploiement de la page** : elle ne marche qu'en local, et c'est le choix de l'utilisateur du 2026-10-25.
 - **`Docs/commandes/show-board.md`** emploie encore `king`, `queen` et `pike` 106 fois. C'est un chantier déclaré à part dans `doc-du-moteur.md`, pas un oubli de cette story.
 
