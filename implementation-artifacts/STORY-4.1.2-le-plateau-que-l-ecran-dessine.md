@@ -183,5 +183,5 @@ C'est exact aujourd'hui, et vérifié : les **deux** seules occurrences de `.boa
 
 ## Ce que cette story ne fait pas
 
-- **Elle n'affiche rien de neuf.** Montrer une portée à l'écran est la story 4.4 ; ici on rend seulement le choix du plateau **tenable par un test**, sans attendre.
-- **Elle ne touche pas à la graine fixe** (`FIRST_SEED = 2026`), la seconde dette de la 4.1. Celle-là ne se ferme pas maintenant : une vraie partie doit prendre `seedNow()` au moment où on la commence, ce qui arrive avec le déploiement de la story 4.5.
+- **Elle n'affiche rien de neuf.** Montrer une portée à l'écran est la story 4.5 ; ici on rend seulement le choix du plateau **tenable par un test**, sans attendre.
+- **Elle ne touche pas à la graine fixe** (`FIRST_SEED = 2026`), la seconde dette de la 4.1. Celle-là ne se ferme pas maintenant : une vraie partie doit prendre `seedNow()` au moment où on la commence, ce qui arrive avec le déploiement de la story 4.6.

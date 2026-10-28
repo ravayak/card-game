@@ -3,7 +3,7 @@
 /**
  * **The board, as text** — story 4.1. A `<pre>`, and nothing else.
  *
- * The real board is story 4.3, in Babylon.js (ADR-06, revised 2026-10-24).
+ * The real board is story 4.4, in Babylon.js (ADR-06, revised 2026-10-24).
  * What this component proves is only the wiring: the engine's state reaches
  * the screen, a click reaches the engine, and the screen redraws.
  *

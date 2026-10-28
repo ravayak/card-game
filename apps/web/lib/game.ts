@@ -33,7 +33,7 @@ import {
 } from '@card/engine';
 
 /**
- * **A position to look at until there is a real deployment** (story 4.5).
+ * **A position to look at until there is a real deployment** (story 4.6).
  *
  * Two heroes and two pieces, written in the engine's own notation — the same
  * one `npm run match` reads. Nothing here is a game decision: it is a picture
@@ -70,9 +70,9 @@ export const seedNow = (): number => Math.floor(Math.random() * 2 ** 32);
  * minor 9).
  *
  * Nothing is drawn yet, so nothing breaks today. A fixed number costs nothing
- * and removes the trap before story 4.5 walks into it. **A real match gets its
+ * and removes the trap before story 4.6 walks into it. **A real match gets its
  * own seed from `seedNow()`, handed in when it is started** — which is the
- * deployment of story 4.5, not this page.
+ * deployment of story 4.6, not this page.
  */
 const FIRST_SEED = 2026;
 
@@ -164,7 +164,7 @@ export function send(action: Action): void {
 
 /**
  * **The board as text** — what the screen draws until Babylon arrives (story
- * 4.3). One letter per piece, a dot for an empty square.
+ * 4.4). One letter per piece, a dot for an empty square.
  *
  * `renderBoard` takes a function and asks it square by square; it is the same
  * one `npm run show-board` draws with.
@@ -176,7 +176,7 @@ export function send(action: Action): void {
  *
  * Today the screen shows one letter per piece, so the two look the same. The
  * day it shows a range, the printed one would be wrong — and this file is what
- * stories 4.2 to 4.4 will copy (review 4.1, minor 6).
+ * stories 4.3 to 4.5 will copy (review 4.1, minor 6).
  */
 export const asText = (match: Match): string => {
   const board = boardInForce(match);

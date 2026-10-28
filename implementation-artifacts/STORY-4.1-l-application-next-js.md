@@ -28,7 +28,7 @@ Donc : on ajoute `"apps/*"` aux espaces de travail, et on crée une application.
 Une page unique, moche assumé, qui prouve **quatre branchements** et rien de plus :
 
 1. **Next.js démarre** — `npm run dev` sert la page.
-2. **Le moteur est importé depuis l'application** — `import { newMatch, parsePosition } from '@card/engine'`, une partie est créée, et la page imprime le **plateau en texte** que le moteur sait déjà rendre (`renderBoard`). Pas de grille, pas de dessin : du texte dans un `<pre>`. Le plateau arrive à la story 4.3, en Babylon.
+2. **Le moteur est importé depuis l'application** — `import { newMatch, parsePosition } from '@card/engine'`, une partie est créée, et la page imprime le **plateau en texte** que le moteur sait déjà rendre (`renderBoard`). Pas de grille, pas de dessin : du texte dans un `<pre>`. Le plateau arrive à la story 4.4, en Babylon.
 3. **Legend State tient l'état** — un observable porte la partie ; un bouton *« passer le tour »* envoie `endTurn` au moteur et pose le nouvel état. C'est la frontière de [`state-management.md`](../.claude/rules/state-management.md), démontrée une fois : `engine → nouvel état → game$.set(état) → le composant lit`.
 4. **La page affiche la version du jeu** — celle du `package.json` de la racine. [`version-bump.md`](../.claude/rules/version-bump.md) le promet depuis le début : *« À l'Epic 4, l'application Next.js lira cette valeur au build pour l'afficher — l'injection dans le bundle sera décrite ici à ce moment-là. »* C'est ce moment-là, et cette règle est donc à compléter dans le même commit.
 
@@ -92,7 +92,7 @@ Et ce que les pages du template apportent **sans qu'on les ait écrites** est ho
 
 **Ce que le test doit tenir, et rien d'autre** : que cliquer sur une couleur change **la phase affichée**, et que finir le tour change **le camp affiché**. Pas que le composant se monte — ça ne prouve rien.
 
-**La couverture ne change pas** : les composants restent hors du seuil de 100 %, parce que la scène Babylon de la story 4.3 ne tournera jamais sous vitest. Ce qui change, c'est qu'un test **existe** là où il n'y en avait aucun.
+**La couverture ne change pas** : les composants restent hors du seuil de 100 %, parce que la scène Babylon de la story 4.4 ne tournera jamais sous vitest. Ce qui change, c'est qu'un test **existe** là où il n'y en avait aucun.
 
 ### 3. Legend State v3 : **l'étude est faite**
 
@@ -133,8 +133,8 @@ Ce qu'elle conclut, et qui change cette story :
 
 ## Hors de cette story
 
-- **Le contrat du plateau** — story 4.2. Ici la page imprime du texte, elle ne dessine rien.
-- **Babylon** — story 4.3. Aucune dépendance 3D n'est installée ici.
+- **Le contrat du plateau** — story 4.3. Ici la page imprime du texte, elle ne dessine rien.
+- **Babylon** — story 4.4. Aucune dépendance 3D n'est installée ici.
 - **Supabase, les comptes** — epic 5.
 - **Le déploiement Vercel** — l'ADR-07 dit comment, mais rien n'est déployé tant qu'il n'y a rien à montrer.
 

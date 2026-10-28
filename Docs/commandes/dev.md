@@ -10,7 +10,7 @@ Pour l'arrêter : `Ctrl-C`.
 
 ## Ce qu'on voit aujourd'hui *(story 4.1)*
 
-Une page volontairement moche : le plateau **en texte**, la liste des pièces, un bouton, et le numéro de version du jeu. Le vrai plateau — en volume, avec Babylon.js — est la story 4.3.
+Une page volontairement moche : le plateau **en texte**, la liste des pièces, un bouton, et le numéro de version du jeu. Le vrai plateau — en volume, avec Babylon.js — est la story 4.4.
 
 Au premier tour, le bouton n'est pas *« end turn »* mais une rangée de couleurs : un tour s'ouvre en devant une couleur à ses cristaux, et **rien d'autre ne passe** tant qu'elle n'est pas donnée. La page ne connaît pas cette règle — elle lit la phase que le moteur annonce et propose ce qui va avec.
 

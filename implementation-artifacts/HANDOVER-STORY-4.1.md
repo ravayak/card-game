@@ -50,10 +50,10 @@ Quatre phrases fausses dans `Docs/commandes/coverage.md`, dont *« L'application
 
 | # | Ce qui a été fait |
 |---|---|
-| **6** | `asText` et `piecesOf` lisent désormais **`boardInForce(match)`**, jamais `match.board` — l'epic 4 l'écrit noir sur blanc, et ce fichier est celui que les stories 4.2 à 4.4 copieront |
+| **6** | `asText` et `piecesOf` lisent désormais **`boardInForce(match)`**, jamais `match.board` — l'epic 4 l'écrit noir sur blanc, et ce fichier est celui que les stories 4.3 à 4.5 copieront |
 | **7** | la vraie utilité de l'indice opaque est écrite dans `game.ts` *(c'est le même travail que M1)* |
 | **8** | `state-management.md` dit maintenant que la version est **épinglée exactement**, et pourquoi — plus les deux choses à ne jamais écrire dans un composant, `observer` et `.get()`. ⚠️ **Le relecteur se trompait sur un point** : `@legendapp/state/persist-plugins/local-storage` **n'est pas un chemin de la v2** — vérifié dans le paquet installé, il existe en v3 et exporte bien `ObservablePersistLocalStorage` |
-| **9** | la graine du premier chargement est **fixe**, parce que la page est pré-fabriquée : avec `Math.random()` au chargement du module, le serveur tirait un nombre au build et le navigateur un autre. Une vraie partie prendra `seedNow()` à la story 4.5 |
+| **9** | la graine du premier chargement est **fixe**, parce que la page est pré-fabriquée : avec `Math.random()` au chargement du module, le serveur tirait un nombre au build et le navigateur un autre. Une vraie partie prendra `seedNow()` à la story 4.6 |
 | **10** | `apps/web/AGENTS.md` est **lu, vérifié et gardé**. Ses deux affirmations sont exactes, et son conseil — lire la documentation locale de Next avant d'écrire — est précisément ce qui m'aurait évité `React.SubmitEvent` et `FlatCompat`. Notre propre note est ajoutée **hors des marqueurs** que `next dev` réécrit |
 | **11** | le test disait *« refusals included »* sans jouer aucun refus. Le titre dit ce qu'il fait, et **un second test joue un vrai refus** — envoyé au magasin, puisqu'aucun bouton ne peut en produire |
 
@@ -210,12 +210,12 @@ La règle du projet dit de ne pas croire le total : lu dans `coverage/coverage-s
 
 1. **La conversion de `current()`.** C'est un `as unknown as Match`, et c'est la seule du lot. Je la crois juste — la valeur *est* la partie, puisqu'elle est stockée opaque — et un test l'épingle. Mais c'est le genre de chose qui se révèle fausse six mois plus tard, et je préfère qu'un second regard la juge.
 2. ~~**Le composant n'est couvert par aucun test.**~~ **Tranché et corrigé le 2026-10-25** : quatre tests de composant, et le défaut qu'ils ont révélé est raconté plus haut. **Ce qui reste à juger** : les composants restent hors du **seuil de couverture** — ils ont des tests, ils ne sont pas mesurés. C'est voulu *(la scène Babylon ne tournera jamais sous vitest)*, mais ça mérite un œil.
-3. **La position de départ est inventée.** `OPENING` dans `lib/game.ts` est une image, pas une position de jeu — elle sera remplacée par le déploiement à la story 4.5. Qu'elle ne finisse pas par passer pour une décision de conception.
+3. **La position de départ est inventée.** `OPENING` dans `lib/game.ts` est une image, pas une position de jeu — elle sera remplacée par le déploiement à la story 4.6. Qu'elle ne finisse pas par passer pour une décision de conception.
 
 ## Ce qui n'a pas été fait
 
-- **Le contrat du plateau** — story 4.2.
-- **Babylon** — story 4.3. Aucune dépendance 3D n'est installée.
+- **Le contrat du plateau** — story 4.3.
+- **Babylon** — story 4.4. Aucune dépendance 3D n'est installée.
 - **Les pages de connexion du template** : elles compilent, elles ne sont pas travaillées. C'est l'epic 5.
 - **Le déploiement Vercel.**
 - **Rien n'est stagé ni commité.**

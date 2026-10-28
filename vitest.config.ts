@@ -29,7 +29,7 @@ export default defineConfig({
       // and not `apps/web/**`: the rest of the folder is either the Supabase
       // template's own code — which we did not write and do not make work — or
       // a component, which a test cannot run today and which Babylon will make
-      // impossible to run tomorrow (story 4.3). It is the same line as for
+      // impossible to run tomorrow (story 4.4). It is the same line as for
       // `scripts/`: the entry point is out, what it computes is in.
       include: ['packages/**/*.ts', 'scripts/**/*.ts', 'apps/web/lib/**/*.ts'],
       exclude: [

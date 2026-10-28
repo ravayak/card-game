@@ -69,7 +69,7 @@ Tout est réglé dans `vitest.config.ts`.
 
 *(Ce document disait le contraire jusqu'à cette date : « L'application de l'Epic 4, elle, ne sera pas mesurée. » C'est faux depuis la story 4.1.)*
 
-**Ce qui est mesuré : `apps/web/lib/**`** — ce que l'application *calcule*. **Ce qui ne l'est pas : les composants et les pages**, parce qu'un test ne peut pas les exécuter dans une mesure de couverture, et que la scène Babylon de la story 4.3 le rendra impossible pour de bon.
+**Ce qui est mesuré : `apps/web/lib/**`** — ce que l'application *calcule*. **Ce qui ne l'est pas : les composants et les pages**, parce qu'un test ne peut pas les exécuter dans une mesure de couverture, et que la scène Babylon de la story 4.4 le rendra impossible pour de bon.
 
 **C'est exactement la règle déjà écrite pour `scripts/`** : le point d'entrée est hors mesure, ce qu'il calcule ne l'est pas.
 
