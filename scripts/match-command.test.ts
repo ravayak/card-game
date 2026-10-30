@@ -122,7 +122,7 @@ describe('the command itself', () => {
 
       const deck = run(home, id, 'show', 'deck', 'lower');
       expect(deck.status, deck.stderr).toBe(0);
-      expect(deck.stdout).toContain('hand    snare, bolt');
+      expect(deck.stdout).toContain('hand    snare v1, bolt v1');
 
       const nu = run(home, id, 'show');
       expect(nu.status).toBe(1);

@@ -1,0 +1,45 @@
+{
+  "id": "necrosis",
+  "heroClass": "druid",
+  "cost": {
+    "black": 2
+  },
+  "unit": {},
+  "spell": {
+    "choices": [],
+    "effects": [
+      {
+        "does": "watch",
+        "turns": 2,
+        "trigger": {
+          "when": "killed",
+          "does": {
+            "choices": [
+              {
+                "what": "unit",
+                "from": "event",
+                "range": 0,
+                "whose": "enemy",
+                "role": "minion"
+              },
+              {
+                "what": "square",
+                "from": 0,
+                "range": 0,
+                "must": [
+                  "empty"
+                ]
+              }
+            ],
+            "effects": [
+              {
+                "does": "summon",
+                "where": 1
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

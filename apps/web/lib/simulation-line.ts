@@ -92,3 +92,23 @@ const WORD = /"[^"]*"|'[^']*'|\S+/g;
  * e8:mage@upper/hero:mage »*. Recette à la main du 2026-10-25.
  */
 export const wordsOf = (line: string): readonly string[] => (line.match(WORD) ?? []).map(unquoted);
+
+/**
+ * **De quel groupe vient la partie rejouée** — la phrase que la barre du rejeu
+ * ajoute à son identifiant (4.1.7).
+ *
+ * ⚠️ **Ici et non dans le composant.** La couverture ne mesure pas les
+ * `.tsx` ; ce qui décide quelque chose vit donc dans `apps/web/lib/`, qui est
+ * à 100 %. Le composant se contente de l'afficher.
+ *
+ * ⚠️ **Il ne reçoit pas un `Simulation`** : ce fichier n'importe rien, parce
+ * que le composant qui le lit tourne dans le navigateur. Une liste d'objets
+ * qui portent un `id` suffit, et c'est exactement ce que la page a en main.
+ */
+export const fromGroup = (references: readonly { readonly id: string }[], id: string): string =>
+  references.some((one) => one.id === id) ? A_REFERENCE : ONE_OF_YOURS;
+
+/** Ce que la barre dit d'une partie commitée dans le dépôt. */
+export const A_REFERENCE = 'une partie de référence';
+/** Ce qu'elle dit d'une partie jouée sur cette machine. */
+export const ONE_OF_YOURS = 'une des vôtres';

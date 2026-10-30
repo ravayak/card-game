@@ -1,0 +1,43 @@
+{
+  "id": "awaken",
+  "heroClass": "druid",
+  "cost": {
+    "white": 6
+  },
+  "unit": {
+    "coverage": {
+      "shape": "cross",
+      "range": 1
+    },
+    "armor": 1
+  },
+  "spell": {
+    "choices": [
+      {
+        "what": "square",
+        "from": "hero",
+        "range": 4,
+        "must": [
+          "hasGround"
+        ],
+        "name": "wood"
+      }
+    ],
+    "effects": [
+      {
+        "does": "raise",
+        "where": 0,
+        "zone": {
+          "what": "square",
+          "shape": "star",
+          "range": 1,
+          "must": [
+            "empty",
+            "hasGround"
+          ],
+          "name": "wood"
+        }
+      }
+    ]
+  }
+}

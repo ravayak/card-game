@@ -1,0 +1,29 @@
+{
+  "id": "bark",
+  "heroClass": "druid",
+  "cost": {
+    "white": 2
+  },
+  "spell": {
+    "choices": [
+      {
+        "what": "square",
+        "from": "hero",
+        "range": 4
+      }
+    ],
+    "effects": [
+      {
+        "does": "armor",
+        "to": 0,
+        "count": 1,
+        "zone": {
+          "what": "unit",
+          "whose": "friend",
+          "shape": "star",
+          "range": 1
+        }
+      }
+    ]
+  }
+}

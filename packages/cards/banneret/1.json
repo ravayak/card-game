@@ -1,0 +1,12 @@
+{
+  "id": "banneret",
+  "cost": {
+    "generic": 3
+  },
+  "unit": {
+    "speed": 1,
+    "gives": {
+      "speed": 1
+    }
+  }
+}

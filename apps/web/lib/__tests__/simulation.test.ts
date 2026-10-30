@@ -24,6 +24,7 @@ import {
   HOME_VARIABLE,
   LOG,
   MATCHES,
+  REPLAYS,
   POSITIONS,
   answer,
   contextOnDisk,
@@ -354,7 +355,13 @@ describe('a match deleted from the page', () => {
 
     expect(done.failed).toBe(true);
     // Le dossier détourné est nommé tel quel : c'est là qu'il faut aller voir.
-    expect(done.text).toBe(`there is no match called nowhere: look in ${join(home, MATCHES)}/`);
+    // **Et celui des parties de référence avec lui** (4.1.7) : une partie se
+    // lit dans l'un ou dans l'autre, donc la phrase nomme les deux. Celui des
+    // références est toujours **celui du paquet**, jamais le détour — c'est là
+    // que les parties commitées vivent.
+    expect(done.text).toBe(
+      `there is no match called nowhere: look in ${join(home, MATCHES)}/ or packages/simulation/${REPLAYS}/`,
+    );
   });
 });
 
@@ -442,5 +449,114 @@ describe('where the replay stands, as the page reads it', () => {
     expect(play([REPLAY, 'next']).replay).toEqual({ id, at: 1, played: 2 });
     expect(play([REPLAY, 'end']).replay).toEqual({ id, at: 2, played: 2 });
     expect(play([REPLAY, 'back']).replay).toEqual({ id, at: 1, played: 2 });
+  });
+});
+
+// --------------------------------------------------------------- story 4.1.7
+
+/**
+ * **Les parties de référence, vues de la page** — deux listes, jamais une
+ * liste commune avec un drapeau dessus.
+ */
+describe('the reference matches, from the page', () => {
+  it('shows the ones the repository ships, in a list of their own', () => {
+    const now = simulationNow();
+
+    // Le dossier détourné est **vide**, et `mate-in-nine` est là quand même :
+    // c'est le paquet qui la livre.
+    expect(now.references.map((one) => one.id)).toContain('mate-in-nine');
+    expect(now.matches).toEqual([]);
+  });
+
+  it('writes a reference when keep-as is typed, and the list carries it at once', () => {
+    const id = begin();
+
+    const done = play([id, 'keep-as', 'mon-essai']);
+
+    expect(done.failed, done.text).toBe(false);
+    expect(existsSync(join(home, REPLAYS, 'mon-essai', LOG))).toBe(true);
+    // ⚠️ **L'identifiant écrit dans le fichier est le NOM**, pas l'horloge :
+    // le dossier et la clé `id` ne peuvent pas diverger.
+    expect(JSON.parse(readFileSync(join(home, REPLAYS, 'mon-essai', LOG), 'utf8')).id).toBe('mon-essai');
+    expect(done.references.map((one) => one.id)).toContain('mon-essai');
+    // Et la partie d'origine n'a pas bougé.
+    expect(done.matches.map((one) => one.id)).toContain(id);
+  });
+
+  it('refuses to play on a reference, and writes no folder in matches/', () => {
+    const done = play(['mate-in-nine', 'lower', 'endTurn']);
+
+    expect(done.failed).toBe(true);
+    expect(done.text).toBe(
+      'mate-in-nine is a reference match: it can be replayed, not played — try --from mate-in-nine',
+    );
+    // **C'est le défaut silencieux que la porte ferme** : sans elle, `keepMatch`
+    // aurait écrit une copie qui passe devant l'original.
+    expect(existsSync(join(home, MATCHES, 'mate-in-nine'))).toBe(false);
+  });
+
+  /**
+   * ⚠️ **On lit ce que la grandeur devient, pas un fichier qui ne pouvait pas
+   * bouger** *(corrigé le 2026-10-30, constat 3 de la relecture)*. La version
+   * d'avant vérifiait que `packages/simulation/replays/mate-in-nine/match.json`
+   * existe encore — **toujours vrai sous `CARD_SIMULATION`**, puisque rien
+   * n'écrit jamais là. Ce qui change si le refus saute, c'est ce que la page
+   * **montre** : son nom libre, et ses 54 coups.
+   */
+  it('refuses to rename or delete one, and the list still shows it whole', () => {
+    expect(play(['mate-in-nine', 'rename', 'autre chose']).failed).toBe(true);
+
+    const after = play(['mate-in-nine', 'delete']);
+
+    expect(after.failed).toBe(true);
+    expect(after.references).toContainEqual({ id: 'mate-in-nine', played: 54, name: 'le mat du §11 du PRD' });
+  });
+
+  it('replays one, and the cursor lands at the root and not in the committed folder', () => {
+    const done = play([REPLAY, '--from', 'mate-in-nine']);
+
+    expect(done.failed, done.text).toBe(false);
+    expect(done.replay).toEqual({ id: 'mate-in-nine', at: 0, played: 54 });
+    // ⚠️ **La raison d'être du curseur unique.** Un signet dans
+    // `packages/simulation/replays/mate-in-nine/` salirait `git status` à
+    // chaque rejeu.
+    expect(existsSync(join(home, 'replay.json'))).toBe(true);
+    // ⚠️ **Et c'est ici que la règle se vérifie**, pas sur le dossier commité :
+    // sous `CARD_SIMULATION`, un curseur posé « dans le dossier de la partie »
+    // atterrirait dans le bac à sable, et une assertion sur le paquet serait
+    // vraie quoi qu'il arrive. Elle l'était, et elle ne tenait rien — relevé en
+    // cassant la ligne, le 2026-10-28.
+    expect(existsSync(join(home, MATCHES, 'mate-in-nine', 'replay.json'))).toBe(false);
+    // Et le dossier où **cette exécution** écrirait une référence ne gagne rien
+    // non plus. ⚠️ **Pas celui du paquet** : sous détour, rien n'y écrit jamais,
+    // donc l'assertion aurait été vraie quoi qu'il arrive.
+    expect(existsSync(join(home, REPLAYS, 'mate-in-nine'))).toBe(false);
+  });
+
+  /**
+   * **`full` sur une référence écrit dans `matches/`**, pas dans `replays/`.
+   *
+   * C'est voulu : un rejeu complet est un **affichage** de la partie, pas la
+   * partie. `matches/` est ignoré par git, donc le dossier commité ne gagne
+   * rien et `git status` reste propre. Mesuré à la recette du 2026-10-28.
+   */
+  it('writes a full replay of a reference into matches/, never into the committed folder', () => {
+    const done = play([REPLAY, 'full', 'mate-in-nine']);
+
+    expect(done.failed, done.text).toBe(false);
+    expect(existsSync(join(home, MATCHES, 'mate-in-nine', 'full-replay.log'))).toBe(true);
+    // ⚠️ **Le dossier des références de CETTE exécution**, pas celui du paquet :
+    // le second ne peut rien gagner sous détour, donc il ne tenait rien.
+    expect(existsSync(join(home, REPLAYS, 'mate-in-nine'))).toBe(false);
+    // ⚠️ **Et ce dossier n'est pas une partie** : `matchesOnDisk()` exige un
+    // `match.json`, donc il n'apparaît dans aucune liste.
+    expect(done.matches.map((one) => one.id)).not.toContain('mate-in-nine');
+  });
+
+  it('keeps its position as a situation, which is the one thing it may write', () => {
+    const done = play(['mate-in-nine', 'save-as', 'from-the-mate']);
+
+    expect(done.failed, done.text).toBe(false);
+    expect(existsSync(join(home, POSITIONS, 'from-the-mate.json'))).toBe(true);
   });
 });

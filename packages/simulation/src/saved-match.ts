@@ -57,7 +57,8 @@ import {
   squareName,
   squaresFor,
 } from '@card/engine';
-import { matchesNamed, positionsNamed, positionsToWriteNamed } from './home';
+import { type CardRef, type CardStore } from './card-store';
+import { matchesNamed, positionsNamed, positionsToWriteNamed, replaysNamed, replaysToWriteNamed } from './home';
 import { ACTION_SEPARATOR, actionOf, paid, sideOf, squareNamed } from './actions';
 import { reportOf } from './board-views';
 import {
@@ -72,6 +73,7 @@ import {
   END,
   FROM,
   FULL,
+  KEEP_AS,
   NEXT,
   RENAME,
   REPLAY_BARE_WORDS,
@@ -112,7 +114,7 @@ export type SavedMatch = {
   readonly position: string;
   readonly opening: Side;
   readonly decks: Readonly<Record<Side, readonly CardId[]>>;
-  readonly cards: readonly Card[];
+  readonly cards: SavedCards;
   readonly played: readonly Typed[];
   /**
    * **Where this match's luck starts** (3.10, ADR-18) — the seed the engine
@@ -133,6 +135,42 @@ export type SavedMatch = {
 
 /** What `cards.json` holds: the ids in play, and nothing else. */
 export type InPlay = { readonly cards: readonly CardId[] };
+
+/**
+ * **What a match writes under `cards`** — and it reads two shapes (4.1.4, D9).
+ *
+ * | | |
+ * |---|---|
+ * | `readonly CardRef[]` | since the 4.1.4: the cards it uses, **with their version** |
+ * | `readonly Card[]` | before it: the whole catalogue, copied in. ~870 lines for a match with no card in play |
+ *
+ * ⚠️ **The old shape is read, never written.** `matches/` is ignored by git, so
+ * the user's matches are **nowhere else**: converting them would risk losing
+ * his work, and nothing could recover the version of a card copied three weeks
+ * ago. One branch, documented here, costs less.
+ */
+export type SavedCards = readonly CardRef[] | readonly Card[];
+
+/** Two lists of cards as one, each id once — the first wins. */
+const allOf = (first: readonly Card[], second: readonly Card[]): readonly Card[] => {
+  const byId = new Map(second.map((card) => [card.id, card]));
+  for (const card of first) byId.set(card.id, card);
+  return [...byId.values()];
+};
+
+/** A reference names a card and a number, and carries nothing of the card itself. */
+const isRef = (one: unknown): one is CardRef =>
+  typeof one === 'object' && one !== null && typeof (one as CardRef).id === 'string' && Number.isInteger((one as CardRef).v);
+
+/**
+ * **The cards of a match, whole** — asked of the store, or read off an old file.
+ *
+ * This is the ONE place that turns what a `match.json` holds into what the
+ * engine is handed. Everything downstream takes the list, never the file.
+ */
+export function cardsOfMatch(saved: SavedMatch, store: CardStore): readonly Card[] {
+  return saved.cards.every(isRef) ? store.read(saved.cards as readonly CardRef[]) : (saved.cards as readonly Card[]);
+}
 
 /**
  * ⚠️ **`POSITIONS` and `MATCHES` are no longer strings from here** (4.1.1).
@@ -233,23 +271,28 @@ const AN_OBJECT = '×';
 const SOME_GROUND = '#';
 
 /**
- * The cards a simulation is played with: the ids of `simulation/cards.json`,
- * looked up in the kits of `packages/cards/`.
+ * **Which cards a simulation may use**: the ids of `simulation/cards.json`,
+ * checked against the store.
+ *
+ * ⚠️ **It yields the ids, not the cards** (4.1.4). It used to hand back the
+ * whole bodies, and those bodies were copied into every `match.json`. Now a
+ * match keeps only what its decks name, and the store says which version.
  *
  * An id no kit carries **stops everything, naming it** — that catches a typo
  * and a card dropped from a kit, which would otherwise show up much later as a
  * card the engine simply refuses.
  */
-export function cardsInPlay(listed: unknown, kits: readonly Card[]): readonly Card[] {
+export function cardsInPlay(listed: unknown, store: CardStore): readonly CardId[] {
   if (typeof listed !== 'object' || listed === null || !Array.isArray((listed as InPlay).cards)) {
     throw new Error('simulation/cards.json must hold { "cards": [ "archer", … ] }');
   }
   const wanted = (listed as InPlay).cards;
-  const missing = wanted.filter((id) => cardCalled(id, kits) === undefined);
+  const held = store.everything();
+  const missing = wanted.filter((id) => cardCalled(id, held) === undefined);
   if (missing.length > 0) {
     throw new Error(`simulation/cards.json names cards no kit holds: ${missing.join(', ')}`);
   }
-  return wanted.map((id) => cardCalled(id, kits) as Card);
+  return wanted;
 }
 
 /** A match nobody has played on yet. */
@@ -257,7 +300,7 @@ export function freshMatch(
   id: string,
   position: string,
   opening: Side,
-  cards: readonly Card[],
+  cards: readonly CardRef[],
   seed: number,
 ): SavedMatch {
   parsePosition(position); // said here, where the sentence is still about the position
@@ -279,15 +322,48 @@ export function freshMatch(
  * handed over mid-match would rebuild the match under the player's feet, and
  * the lines he already typed would mean something else.
  */
-export function withDeck(saved: SavedMatch, side: Side, ids: readonly CardId[]): SavedMatch {
+export function withDeck(
+  saved: SavedMatch,
+  side: Side,
+  ids: readonly CardId[],
+  store: CardStore,
+  inPlay: readonly CardId[],
+): SavedMatch {
   if (saved.played.length > 0) {
     throw new Error('the match has begun: a deck is only given before the first move');
   }
-  const missing = ids.filter((id) => cardCalled(id, saved.cards) === undefined);
+  const missing = ids.filter((id) => !inPlay.includes(id));
   if (missing.length > 0) {
     throw new Error(`not in this simulation: ${missing.join(', ')}`);
   }
-  return { ...saved, decks: { ...saved.decks, [side]: ids } };
+  return pinned({ ...saved, decks: { ...saved.decks, [side]: ids } }, store);
+}
+
+/**
+ * **The cards a match uses, written down with their version** (4.1.4).
+ *
+ * Two sources, and both are needed:
+ *
+ * | | |
+ * |---|---|
+ * | the two **decks** | what the players will draw and play |
+ * | the **pieces of the starting position** | a Chamberlain standing on `c1` is a card too: without it the engine has nothing to read his power off, and the board cannot even name him |
+ *
+ * ⚠️ **The versions freeze here, and only here.** A match is born with two empty
+ * decks: at `start` nobody knows yet which cards it will use. From the moment a
+ * deck is given, the current version of each card — and of everything they
+ * bring — is written down, and a replay reads those numbers for ever.
+ */
+export function pinned(saved: SavedMatch, store: CardStore): SavedMatch {
+  const known = new Set(store.everything().map((card) => card.id));
+  // A summoned piece is `archer-2`: the card is the stem, and the engine undoes
+  // the suffix the same way. A piece no card is named after — the `king` of a
+  // test position — is simply not a card, and asking for it would throw.
+  const onBoard = parsePosition(saved.position)
+    .units()
+    .map((unit) => unit.id.replace(/-\d+$/, ''))
+    .filter((id) => known.has(id));
+  return { ...saved, cards: store.latest([...onBoard, ...saved.decks.lower, ...saved.decks.upper]) };
 }
 
 /**
@@ -298,7 +374,7 @@ export function withDeck(saved: SavedMatch, side: Side, ids: readonly CardId[]):
  * A line the engine refused stays in the file and is refused again: the history
  * is what was typed, not what worked.
  */
-export function matchOf(saved: SavedMatch, rules: Rules, upTo = saved.played.length): Match {
+export function matchOf(saved: SavedMatch, rules: Rules, cards: readonly Card[], upTo = saved.played.length): Match {
   const dealt = (side: Side): SideStart => {
     const deck = saved.decks[side];
     return { hand: deck.slice(0, rules.handSize), deck: deck.slice(rules.handSize) };
@@ -309,9 +385,9 @@ export function matchOf(saved: SavedMatch, rules: Rules, upTo = saved.played.len
   // (3.10). A file written before the seed existed has none, and then the match
   // plays the unseeded sequence — the same one, every time, which is still a
   // match that replays.
-  let match = newMatch(parsePosition(saved.position), rules, start, saved.opening, saved.cards, drawsFrom(saved.seed)).match;
+  let match = newMatch(parsePosition(saved.position), rules, start, saved.opening, cards, drawsFrom(saved.seed)).match;
   for (const line of saved.played.slice(0, upTo)) {
-    match = play(match, readAction(line, match, saved.cards)).match;
+    match = play(match, readAction(line, match, cards)).match;
   }
   return match;
 }
@@ -327,12 +403,13 @@ export function matchOf(saved: SavedMatch, rules: Rules, upTo = saved.played.len
 export function whatLineDid(
   saved: SavedMatch,
   rules: Rules,
+  cards: readonly Card[],
   at: number,
 ): { text: string; said: string; line: Typed; match: Match; events: readonly Event[] } {
   const line = saved.played[at];
   if (line === undefined) throw new Error(`this match has no move ${at + 1}: it holds ${saved.played.length}`);
-  const before = matchOf(saved, rules, at);
-  const played = play(before, readAction(line, before, saved.cards));
+  const before = matchOf(saved, rules, cards, at);
+  const played = play(before, readAction(line, before, cards));
   const heading = `> ${at + 1}/${saved.played.length}   ${line.by} ${line.action}`;
   const said = renderEvents(played.events);
   // The halves come back next to the whole, so `full` writes the same words
@@ -347,8 +424,17 @@ export function whatLineDid(
  * The hand is in the order the cards arrived, the deck in the order they will be
  * drawn — and nothing is ever shuffled, so that second order is a promise.
  */
-export function cardsOf(match: Match, side: Side): string {
-  const some = (cards: readonly string[]) => (cards.length === 0 ? 'none' : cards.join(', '));
+export function cardsOf(match: Match, side: Side, written: SavedCards): string {
+  // **The version beside each name** (4.1.4, D11) — `archer v1`. Which version
+  // was played is *written* in the match, never deduced, and this is where one
+  // reads it. A match from before the versions says nothing, and that is the
+  // honest answer: nothing wrote it down.
+  const versions = new Map(written.filter(isRef).map((ref) => [ref.id, ref.v]));
+  const named = (id: CardId) => {
+    const v = versions.get(id);
+    return v === undefined ? id : `${id} v${v}`;
+  };
+  const some = (cards: readonly CardId[]) => (cards.length === 0 ? 'none' : cards.map(named).join(', '));
   const camp = match.sides[side];
   const order = camp.deck.length === 0 ? '' : '          (in drawing order)';
   return [side, `  hand    ${some(camp.hand)}`, `  deck    ${some(camp.deck)}${order}`].join('\n');
@@ -370,9 +456,10 @@ export function playOn(
   by: Side,
   written: string,
   rules: Rules,
+  cards: readonly Card[],
 ): Answer & { match: SavedMatch; took: boolean } {
   const lines = written.split(ACTION_SEPARATOR).map((one) => ({ by, action: one }));
-  let match = matchOf(saved, rules);
+  let match = matchOf(saved, rules, cards);
   const said: string[] = [];
   // **Did the match take anything at all?** A refusal is an answer, and the log
   // keeps it (3.8.2) — but `at` needs to know, so that a typo does not leave a
@@ -380,14 +467,14 @@ export function playOn(
   let took = false;
 
   for (const line of lines) {
-    const played = play(match, readAction(line, match, saved.cards));
+    const played = play(match, readAction(line, match, cards));
     said.push(renderEvents(played.events));
     took = took || played.events.some((event) => event.type !== REFUSED);
     match = played.match;
   }
 
   const after: SavedMatch = { ...saved, played: [...saved.played, ...lines] };
-  return { match: after, took, text: [...said, '', drawMatch(match, saved.cards)].join('\n') };
+  return { match: after, took, text: [...said, '', drawMatch(match, cards)].join('\n') };
 }
 
 /**
@@ -613,8 +700,11 @@ function freeLetter(id: string, isLower: boolean, taken: Set<string>): string {
 /** What the command knows when it answers a line. */
 export type Context = {
   readonly rules: Rules;
-  /** Every card of `packages/cards/`, to look the ids of the list up in. */
-  readonly kits: readonly Card[];
+  /**
+   * **Where the cards come from** (4.1.4) — a folder today, a table tomorrow.
+   * The verbs ask it for versions; none of them knows what a file is.
+   */
+  readonly store: CardStore;
   /** What `simulation/cards.json` holds. */
   readonly inPlay: unknown;
   /**
@@ -662,6 +752,14 @@ export type Answer = {
   readonly wrote?: { readonly name: string; readonly written: SavedPosition } | undefined;
   /** A starting situation whose file goes away — `delete-position`, and nothing else. */
   readonly erased?: string | undefined;
+  /**
+   * **The match to write down as a reference** — `keep-as`, and nothing else (4.1.7).
+   *
+   * Its `id` **is** the name typed, which is also the folder's name: one field,
+   * so the two can never disagree. That is the whole reason the verb exists
+   * rather than a `cp -r`.
+   */
+  readonly kept?: SavedMatch | undefined;
   readonly text: string;
 };
 
@@ -728,9 +826,10 @@ export function answer(args: readonly string[], context: Context): Answer {
   // caught above, before the log is even parsed. Without this, `movesKept` eats
   // the `at 3` and `sideOf('delete')` answers « not a side: delete ».
   if (word === DELETE) throw new Error(`${DELETE} takes no ${AT}: a match is deleted whole`);
-  if (word === SHOW) return { text: shown(saved, context.rules, upTo, more) };
+  if (word === SHOW) return { text: shown(saved, context.rules, cardsOfMatch(saved, context.store), upTo, more) };
   if (word === RENAME) return renamed(saved, more, upTo);
   if (word === SAVE_AS) return savedAs(saved, more, context, upTo);
+  if (word === KEEP_AS) return keptAs(saved, more, upTo);
 
   const side = sideOf(word);
   const [verb, ...parts] = more;
@@ -740,14 +839,31 @@ export function answer(args: readonly string[], context: Context): Answer {
     if (upTo < saved.played.length) throw new Error(`${DECK} takes no ${AT}: a deck is given before the first move`);
     const [list] = parts;
     if (list === undefined) throw new Error(`${DECK} needs its cards, as in ${side} ${DECK} snare,bolt,archer`);
-    const after = withDeck(saved, side, list.split(ACTION_SEPARATOR).filter((id) => id.length > 0));
-    return { match: after, text: drawMatch(matchOf(after, context.rules), after.cards) };
+    const given = list.split(ACTION_SEPARATOR).filter((id) => id.length > 0);
+    const after = withDeck(saved, side, given, context.store, cardsInPlay(context.inPlay, context.store));
+    const cards = cardsOfMatch(after, context.store);
+    return { match: after, text: drawMatch(matchOf(after, context.rules, cards), cards) };
   }
 
   if (verb === WHERE) {
     const [id, ...clicked] = parts;
     if (id === undefined) throw new Error(`${WHERE} needs a card, as in ${side} ${WHERE} snare`);
-    return { text: whereFor(matchOf(saved, context.rules, upTo), side, id, clicked.map(squareNamed)) };
+    // **`where` is a question, not a move**: it asks where a card COULD be
+    // played, so a card nobody drew can be asked about — that is exactly what
+    // one wants to try before building a deck.
+    //
+    // ⚠️ **But the BOARD is the match's own, and only the asked card joins it**
+    // *(finding 11, review 4.1.4)*. Handing it every card of the simulation
+    // gave a piece that the match does not name a power that `show` did not
+    // give it: two verbs, two boards, and nothing saying so. The asked card is
+    // added alone, and only if the simulation offers it — a card it does not
+    // offer stays unknown, and `whereFor` says so in its own words.
+    const own = cardsOfMatch(saved, context.store);
+    const offered = cardsInPlay(context.inPlay, context.store).includes(id);
+    const held = offered && cardCalled(id, own) === undefined
+      ? allOf(own, context.store.read(context.store.latest([id])))
+      : own;
+    return { text: whereFor(matchOf(saved, context.rules, held, upTo), side, id, clicked.map(squareNamed)) };
   }
 
   // **Playing after an earlier move makes the match DERIVE** (settled
@@ -762,7 +878,7 @@ export function answer(args: readonly string[], context: Context): Answer {
       played: saved.played.slice(0, upTo),
       derivedFrom: { id: saved.id, atMove: upTo },
     };
-    const played = playOn(branch, side, verb, context.rules);
+    const played = playOn(branch, side, verb, context.rules, cardsOfMatch(branch, context.store));
     // **A refused move derives nothing** (review 3.8.4, m8). `at` is typed
     // without seeing the board at that move, so it is got wrong often — and a
     // match holding nothing but a refusal is litter in `matches/`. No `match`
@@ -776,7 +892,7 @@ export function answer(args: readonly string[], context: Context): Answer {
     };
   }
 
-  return playOn(saved, side, verb, context.rules);
+  return playOn(saved, side, verb, context.rules, cardsOfMatch(saved, context.store));
 }
 
 /**
@@ -923,6 +1039,53 @@ export function checkedToForget(id: string, listed: readonly string[]): void {
 }
 
 /**
+ * **Rien n'écrit jamais dans `replays/`, sauf `keep-as`** — la seule porte, et
+ * les deux points d'entrée la passent avant de toucher au disque (4.1.7).
+ *
+ * Deux refus, et ils tiennent la même règle par ses deux bouts :
+ *
+ * | | |
+ * |---|---|
+ * | la ligne nomme une **référence** et veut l'écrire | une référence est commitée : la réécrire ferait d'un `git status` sale la conséquence d'un clic |
+ * | `keep-as` vise un nom **déjà pris** | refusé, jamais écrasé — comme `save-as`, et pour la même raison : ces fichiers sont dans git |
+ *
+ * ⚠️ **Sans le premier refus, le défaut serait SILENCIEUX.** `keepMatch` écrit
+ * dans `matchesAt(id)` : jouer un coup sur une référence créerait
+ * `matches/<le même nom>/`, une **copie** qui passe devant l'original à la
+ * lecture suivante — et l'utilisateur croirait jouer la partie du dépôt.
+ *
+ * ⚠️ **Ce que ça n'interdit pas**, et c'est voulu : `show`, `where` et
+ * `save-as` passent. Les deux premiers sont des lectures ; le troisième écrit
+ * une **situation**, pas la partie.
+ *
+ * ⚠️ **Appelée par l'entrée, pas par `answer()`.** `answer()` reste pure : elle
+ * ne sait pas ce qui est commité, elle dit seulement ce qu'il faudrait écrire.
+ * C'est la doctrine de la 4.1.3, et elle ne bouge pas.
+ */
+export function checkedToWrite(words: readonly string[], done: Answer, references: readonly string[]): void {
+  const [id] = words;
+  const writesTheMatch = done.match !== undefined || done.removed !== undefined || done.kept !== undefined;
+  if (id !== undefined && writesTheMatch && references.includes(id)) {
+    throw new Error(`${id} is a reference match: it can be replayed, not played — try ${FROM} ${id}`);
+  }
+  if (done.kept !== undefined && references.includes(done.kept.id)) {
+    // ⚠️ **Aucun dossier n'est nommé, et c'est voulu** *(corrigé le 2026-10-30,
+    // constat 2 de la relecture)*. La version d'avant imprimait
+    // `replaysNamed()`, qui est **toujours** celui du paquet : sous
+    // `CARD_SIMULATION` — le mode que `.claude/rules/build-test-dev-commands.md`
+    // **impose** à tout agent — elle conseillait de déplacer un dossier qui
+    // n'existe pas.
+    //
+    // **Et `replaysToWriteNamed()` ne serait pas plus juste** : les références
+    // sont lues dans **deux** dossiers (`replayRoots()`), donc celle qui bloque
+    // peut être dans l'un ou dans l'autre, et nommer l'un serait faux une fois
+    // sur deux. Le conseil qui reste — changer de nom — est vrai dans les deux
+    // cas. Que rien ne soit écrasé, c'est `Docs/commandes/match.md` qui le dit.
+    throw new Error(`there is already a reference called ${done.kept.id}: pick another name`);
+  }
+}
+
+/**
  * `<match> rename "<name>"` — a free name, and the id does not move.
  *
  * The name is the rest of the line joined back together. Both quoting paths
@@ -937,8 +1100,17 @@ function renamed(saved: SavedMatch, parts: readonly string[], upTo: number): Ans
   return { match: { ...saved, name }, text: `renamed ${saved.id} — ${name}` };
 }
 
-/** What a situation's name may hold: it becomes a file name AND a `start-from` argument. */
-const A_POSITION_NAME = /^[a-z0-9][a-z0-9-]*$/;
+/**
+ * **What a typed name may hold** — a situation's, and since 4.1.7 a reference
+ * match's. It becomes a file or folder name AND an argument one types back.
+ *
+ * ⚠️ **It is also what makes `keep-as <une horloge>` impossible**, and that
+ * closes a hazard the story worried about: a clock id holds `T` and `Z`, which
+ * are not in `[a-z0-9-]`, so a reference can **never** carry the name of a
+ * match. `freeName` therefore has nothing to look for in `replays/` — see
+ * STORY-4.1.7 §« Les écarts ».
+ */
+const A_TYPED_NAME = /^[a-z0-9][a-z0-9-]*$/;
 
 /**
  * `<match> [at <n>] save-as <name>` — **that position, kept as a start.**
@@ -959,7 +1131,7 @@ function savedAs(saved: SavedMatch, parts: readonly string[], context: Context, 
     throw new Error(`${SAVE_AS} needs a name, as in ${SAVE_AS} a-start-of-mine`);
   }
   if (more.length > 0) throw new Error(`${SAVE_AS} takes one name`);
-  if (!A_POSITION_NAME.test(name)) {
+  if (!A_TYPED_NAME.test(name)) {
     throw new Error(`a position name holds lowercase letters, digits and hyphens, as in a-start-of-mine`);
   }
   // **Taken is refused, never overwritten.** These files are committed in git,
@@ -977,7 +1149,7 @@ function savedAs(saved: SavedMatch, parts: readonly string[], context: Context, 
     );
   }
 
-  const match = matchOf(saved, context.rules, upTo);
+  const match = matchOf(saved, context.rules, cardsOfMatch(saved, context.store), upTo);
   // A deck is an ordered list and a hand is its first cards, so what a camp
   // OWNS is hand then deck — which is what `start-from` deals back out. There
   // is no `hand` key to write it into, and there must not be one.
@@ -1001,18 +1173,60 @@ function savedAs(saved: SavedMatch, parts: readonly string[], context: Context, 
   };
 }
 
+/**
+ * `<match> keep-as <name>` — **that match, kept as a reference of the repository.**
+ *
+ * The same `match.json`, in `replays/<name>/` instead of `matches/<id>/`, with
+ * its `id` replaced by the name typed. Everything else is untouched: a
+ * reference **is** a match, read from another folder.
+ *
+ * ⚠️ **No `at <n>`**, unlike `save-as`. A reference is replayed whole — that
+ * is what it is for — and keeping a prefix of a match would make a second
+ * thing with the same name as the first. Whoever wants a prefix derives
+ * (`at <n>` plus an action) and keeps the branch.
+ *
+ * ⚠️ **It writes no cursor and no full replay**: a bookmark and a rendering
+ * are not the match. Both would land in a committed folder, and a `git status`
+ * would go dirty on a `replay --from`.
+ */
+function keptAs(saved: SavedMatch, parts: readonly string[], upTo: number): Answer {
+  if (upTo < saved.played.length) throw new Error(`${KEEP_AS} takes no ${AT}: a reference is the whole match`);
+  const [name, ...more] = parts;
+  if (name === undefined || name.length === 0) {
+    throw new Error(`${KEEP_AS} needs a name, as in ${KEEP_AS} a-match-of-mine`);
+  }
+  if (more.length > 0) throw new Error(`${KEEP_AS} takes one name`);
+  if (!A_TYPED_NAME.test(name)) {
+    throw new Error(`a reference name holds lowercase letters, digits and hyphens, as in a-match-of-mine`);
+  }
+  // **The name IS the id**, posed together and in one place — see `Answer.kept`.
+  return {
+    kept: { ...saved, id: name },
+    text: [
+      `kept ${saved.id} as ${replaysToWriteNamed()}/${name}/${LOG} — ${howMany(saved.played.length)}`,
+      `replay it with: ${FROM} ${name}`,
+      'commit it, or it stays on this machine only',
+    ].join('\n'),
+  };
+}
+
 /** The fresh match both of them make: the position, who opens, and the decks. */
 function begun(written: SavedPosition, context: Context, from?: string): Answer {
-  const cards = cardsInPlay(context.inPlay, context.kits);
+  const inPlay = cardsInPlay(context.inPlay, context.store);
   try {
     const seed = written.seed ?? context.seed;
-    let saved = freshMatch(context.now, written.position, written.opening ?? OPENING_SIDE, cards, seed);
+    // **A fresh match carries no card**, and that is the point: at `start`
+    // nobody knows yet which ones it will use. `withDeck` writes them down.
+    let saved = freshMatch(context.now, written.position, written.opening ?? OPENING_SIDE, [], seed);
     for (const side of SIDES) {
       const deck = written.decks?.[side];
-      if (deck !== undefined) saved = withDeck(saved, side, deck);
+      if (deck !== undefined) saved = withDeck(saved, side, deck, context.store, inPlay);
     }
+    // **Even with no deck at all**, the pieces already on the board name cards.
+    saved = pinned(saved, context.store);
+    const cards = cardsOfMatch(saved, context.store);
     const heading = from === undefined ? `${SAVED} ${saved.id}` : `${SAVED} ${saved.id} — from ${from}`;
-    return { match: saved, text: [heading, '', drawMatch(matchOf(saved, context.rules), cards)].join('\n') };
+    return { match: saved, text: [heading, '', drawMatch(matchOf(saved, context.rules, cards), cards)].join('\n') };
   } catch (wrong) {
     // **Name the file.** "lower has no hero on this board" comes from the
     // engine and said nothing about which of twenty written positions it came
@@ -1029,21 +1243,21 @@ function begun(written: SavedPosition, context: Context, from?: string): Answer 
  * `show` on its own did not say WHAT to show, which was fair as long as there
  * was one thing to see; since `deck` there are two (3.8.2).
  */
-function shown(saved: SavedMatch, rules: Rules, upTo: number, rest: readonly string[]): string {
+function shown(saved: SavedMatch, rules: Rules, cards: readonly Card[], upTo: number, rest: readonly string[]): string {
   const [what, whose, ...tooMany] = rest;
   if (what === BOARD) {
     // **With a camp, it is drawn as that camp sees it** (3.14) — which is how
     // one checks by hand that a hidden object really is hidden. Without one,
     // the whole truth: the simulation is one person playing both camps.
     if (tooMany.length > 0) throw new Error(`${SHOW} ${BOARD} takes nothing after the camp`);
-    return drawMatch(matchOf(saved, rules, upTo), saved.cards, whose === undefined ? undefined : sideOf(whose));
+    return drawMatch(matchOf(saved, rules, cards, upTo), cards, whose === undefined ? undefined : sideOf(whose));
   }
   if (what === DECK) {
     if (whose === undefined) throw new Error(`${SHOW} ${DECK} needs a camp, as in ${SHOW} ${DECK} lower`);
     // `show board lower` was refused and `show deck lower nonsense` ignored:
     // two halves of one verb, two degrees of rigour (minor 21, review 3.8.2).
     if (tooMany.length > 0) throw new Error(`${SHOW} ${DECK} takes nothing after the camp`);
-    return cardsOf(matchOf(saved, rules, upTo), sideOf(whose));
+    return cardsOf(matchOf(saved, rules, cards, upTo), sideOf(whose), saved.cards);
   }
   throw new Error(`${SHOW} knows ${BOARD} and ${DECK}: say which, as in ${SHOW} ${BOARD}`);
 }
@@ -1054,32 +1268,42 @@ function shown(saved: SavedMatch, rules: Rules, upTo: number, rest: readonly str
  *     matches/
  *       2026-10-04T12-01-16-806Z/
  *         match.json      the log — position, decks, cards, and every line typed
- *         replay.json     the cursor of THIS match: { "at": 3 }
+ *     replay.json         the cursor, ONE for the whole simulation (4.1.7)
  *
- * The folder's name is the match, so neither file has to repeat it. A cursor
- * called `.replay`, alone beside the logs, said nothing about which match it
- * followed (settled 2026-10-04).
+ * The folder's name is the match, so the log does not have to repeat it.
+ *
+ * ⚠️ **The cursor left the match's folder at 4.1.7**, and it carries the id
+ * now. It had to: a reference match lives in a **committed** folder, so
+ * writing a bookmark beside its log made `git status` go dirty on a
+ * `replay --from`.
+ *
+ * **And it is a simplification, not a workaround.** There has only ever been
+ * **one** replay at a time — that is what the old `keepCursor` built by hand,
+ * erasing every other cursor each time it wrote one. One file makes it
+ * structural: there is no second cursor to be possible, so there is nothing
+ * left to erase.
  */
 export const LOG = 'match.json';
 export const CURSOR = 'replay.json';
 
 /**
- * **Which match is being replayed, and where it stands.**
+ * **Which match is being replayed, and where it stands** — read from the one
+ * cursor file, and **nothing is trusted in it** (4.1.7).
  *
- * A match's cursor lives in its own folder, and **only one exists at a time**:
- * writing one takes the others away. Were several to be found all the same, the
- * newest match wins — a tiebreak, not a rule, because after a derivation the
- * newest folder is the branch, and `--from` on the origin has to win.
+ * It used to choose among several, one per match folder, with a tiebreak on
+ * the newest. One file leaves nothing to choose: either it says a match and a
+ * move, or there is no replay in progress. A file that says neither is not an
+ * error — a bookmark is a bookmark, and `atOf` already says that losing one
+ * costs nobody anything.
+ *
+ * ⚠️ **`atOf` is asked first, and it is the one that parses**: reaching the
+ * second line means the text IS json, so nothing here can throw.
  */
-export function openCursor(cursors: readonly { readonly id: string; readonly text: string | undefined }[]): Cursor | undefined {
-  const open = [...cursors]
-    .sort((a, b) => (a.id < b.id ? -1 : 1))
-    .map(({ id, text }) => {
-      const at = atOf(text);
-      return at === undefined ? undefined : { id, at };
-    })
-    .filter((one): one is Cursor => one !== undefined);
-  return open[open.length - 1];
+export function openCursor(text: string | undefined): Cursor | undefined {
+  const at = atOf(text);
+  if (at === undefined) return undefined;
+  const { id } = JSON.parse(text as string) as { id?: unknown };
+  return typeof id === 'string' && id.length > 0 ? { id, at } : undefined;
 }
 
 /**
@@ -1182,6 +1406,8 @@ export type Replaying = {
   readonly cursor?: Cursor | undefined;
   /** Hands back the text of that match's file, or throws if there is none. */
   readonly read: (id: string) => string;
+  /** Where the cards come from — a replay asks it for the versions the match wrote down (4.1.4). */
+  readonly store: CardStore;
 };
 
 
@@ -1215,10 +1441,30 @@ export const standingIn = (cursor: Cursor, saved: SavedMatch): Standing => ({
  * is what makes deleting the replayed match leave no stale state behind.
  */
 export function standingOf(context: Replaying): Standing | undefined {
+  const open = replayOpen(context);
+  return open === undefined ? undefined : standingIn(open.cursor, open.saved);
+}
+
+/**
+ * **Le rejeu ouvert : son curseur et la partie qu'il montre — ou rien du
+ * tout.**
+ *
+ * ⚠️ **Une question, deux lecteurs** (4.1.7). `standingOf` — ce que la page
+ * affiche — et `replayAnswer` — ce que la commande répond — la posent tous
+ * deux. Ils ne la posaient pas pareil : la page disait « aucun rejeu » quand
+ * la partie montrée n'était plus là, et la commande, elle, allait la lire et
+ * répondait *« there is no match called … »*. Deux réponses pour un même
+ * disque, et c'est exactement la divergence que ce paquet existe pour éviter.
+ *
+ * **Un signet sur une partie qui n'est plus là n'est pas un rejeu en cours** —
+ * et rien ne devient inatteignable pour autant : `--from` en rouvre un, et
+ * `delete` efface même un journal illisible depuis la 4.1.3.
+ */
+function replayOpen(context: Replaying): { cursor: Cursor; saved: SavedMatch } | undefined {
   const { cursor } = context;
   if (cursor === undefined) return undefined;
   try {
-    return standingIn(cursor, logOf(cursor.id, context.read));
+    return { cursor, saved: logOf(cursor.id, context.read) };
   } catch {
     return undefined;
   }
@@ -1362,7 +1608,7 @@ export type FullReplay = {
   readonly opening: Side;
   readonly position: string;
   readonly decks: Readonly<Record<Side, readonly CardId[]>>;
-  readonly cards: readonly Card[];
+  readonly cards: SavedCards;
   readonly derivedFrom?: { readonly id: string; readonly atMove: number };
   /** Absent while the match is still being played. */
   readonly outcome?: Outcome & { readonly atMove: number };
@@ -1376,26 +1622,26 @@ export type FullReplay = {
  * was played. Each block of the `.log` holds exactly what `npm run replay --
  * next` prints on that move — the same two functions produce it.
  */
-export function fullReplay(saved: SavedMatch, rules: Rules): { log: string; data: FullReplay } {
-  const start = matchOf(saved, rules, 0);
+export function fullReplay(saved: SavedMatch, rules: Rules, cards: readonly Card[]): { log: string; data: FullReplay } {
+  const start = matchOf(saved, rules, cards, 0);
   // One block per element, each already whole: pushing a block's pieces one by
   // one and joining on a blank line put three blank lines where one belonged.
   const blocks: string[] = [
     header(saved),
-    [`${MOVE_RULE} move 0 — the position it started from`, '', drawMatch(start, saved.cards)].join('\n'),
+    [`${MOVE_RULE} move 0 — the position it started from`, '', drawMatch(start, cards)].join('\n'),
   ];
   const moves: FullMove[] = [stateOf(start, 0)];
 
   let last = start;
   for (let at = 0; at < saved.played.length; at += 1) {
-    const done = whatLineDid(saved, rules, at);
+    const done = whatLineDid(saved, rules, cards, at);
     blocks.push(
       [
         `${MOVE_RULE} move ${at + 1}/${saved.played.length} — ${done.line.by} ${done.line.action}`,
         '',
         done.said,
         '',
-        drawMatch(done.match, saved.cards),
+        drawMatch(done.match, cards),
       ].join('\n'),
     );
     moves.push({ ...stateOf(done.match, at + 1), by: done.line.by, action: done.line.action, events: done.events });
@@ -1483,7 +1729,7 @@ export function replayAnswer(args: readonly string[], context: Replaying): Repla
     const [id] = rest;
     if (id === undefined) throw new Error(`${FULL} needs the name of a match, as in ${FULL} 2026-10-04T11-01-51-585Z`);
     const saved = logOf(id, context.read);
-    const whole = fullReplay(saved, context.rules);
+    const whole = fullReplay(saved, context.rules, cardsOfMatch(saved, context.store));
     const many = howMany(saved.played.length);
     return {
       wrote: { id, log: whole.log, data: whole.data },
@@ -1501,26 +1747,31 @@ export function replayAnswer(args: readonly string[], context: Replaying): Repla
     const many = howMany(saved.played.length);
     return {
       cursor: { id, at: 0 },
-      text: [`replaying ${id} — ${many}`, '', drawMatch(matchOf(saved, context.rules, 0), saved.cards)].join('\n'),
+      text: [
+        `replaying ${id} — ${many}`,
+        '',
+        drawMatch(matchOf(saved, context.rules, cardsOfMatch(saved, context.store), 0), cardsOfMatch(saved, context.store)),
+      ].join('\n'),
     };
   }
 
-  const cursor = context.cursor;
-  if (cursor === undefined) throw new Error(`no replay in progress: begin one with ${FROM} <match>`);
-  const saved = logOf(cursor.id, context.read);
+  const open = replayOpen(context);
+  if (open === undefined) throw new Error(`no replay in progress: begin one with ${FROM} <match>`);
+  const { cursor, saved } = open;
   const here = Math.min(cursor.at, saved.played.length);
-  const board = (upTo: number) => drawMatch(matchOf(saved, context.rules, upTo), saved.cards);
+  const cards = cardsOfMatch(saved, context.store);
+  const board = (upTo: number) => drawMatch(matchOf(saved, context.rules, cards, upTo), cards);
 
   switch (verb) {
     case SHOW:
-      return { text: shown(saved, context.rules, here, rest) };
+      return { text: shown(saved, context.rules, cards, here, rest) };
 
     case NEXT: {
       if (here >= saved.played.length) {
         return { text: ['this is the end of the match — nothing more was played', '', board(here)].join('\n') };
       }
-      const done = whatLineDid(saved, context.rules, here);
-      return { cursor: { ...cursor, at: here + 1 }, text: [done.text, '', drawMatch(done.match, saved.cards)].join('\n') };
+      const done = whatLineDid(saved, context.rules, cards, here);
+      return { cursor: { ...cursor, at: here + 1 }, text: [done.text, '', drawMatch(done.match, cards)].join('\n') };
     }
 
     case BACK: {
@@ -1555,7 +1806,7 @@ function textOf(id: string, read: (id: string) => string): string {
   try {
     return read(id);
   } catch {
-    throw new Error(`there is no match called ${id}: look in ${matchesNamed()}/`);
+    throw new Error(`there is no match called ${id}: look in ${matchesNamed()}/ or ${replaysNamed()}/`);
   }
 }
 

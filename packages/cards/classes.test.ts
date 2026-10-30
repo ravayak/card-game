@@ -22,10 +22,18 @@ import {
   squareName,
 } from '@card/engine';
 import defaultRules from '@card/rules/default.json';
-import hunter from './hunter.json';
-import mage from './mage.json';
-import priest from './priest.json';
-import druid from './druid.json';
+import { cardsOnDisk } from '@card/simulation';
+
+/**
+ * **The cards of each class, read from the folders** (4.1.4). A card used to be
+ * in the file named after its class; it now says so itself, with `heroClass`.
+ */
+const CATALOGUE = cardsOnDisk().everything();
+const ofClass = (heroClass: string) => CATALOGUE.filter((card) => card.heroClass === heroClass);
+const hunter = ofClass('hunter');
+const mage = ofClass('mage');
+const priest = ofClass('priest');
+const druid = ofClass('druid');
 
 /**
  * Every class card the repository holds, judged and then **played**.
@@ -133,7 +141,11 @@ describe('the twelve, against the document', () => {
       // The document is the source: if it grows a card, this turns red until the
       // data grows one too.
       expect(written.length, heroClass).toBeGreaterThan(0);
-      expect((file as readonly { id: string }[]).map((card) => card.id), heroClass).toEqual(written.map((one) => one.id));
+      // **Sorted, since 4.1.4**: the cards are read from their folders, so the
+      // order is the one the disk gives, not the one the document prints.
+      expect([...(file as readonly { id: string }[])].map((card) => card.id).sort(), heroClass).toEqual(
+        written.map((one) => one.id).sort(),
+      );
       for (const one of written) {
         expect(cardCalled(one.id).cost, one.id).toEqual({ [one.color]: one.count });
       }

@@ -14,13 +14,9 @@
  *    aucune des phrases qui disent « je ne connais pas ce mot ».
  */
 import { describe, expect, it } from 'vitest';
-import { ACTIONS, type Card, type Rules } from '@card/engine';
+import { ACTIONS, type Rules } from '@card/engine';
 import defaultRules from '@card/rules/default.json';
-import generic from '@card/cards/generic.json';
-import hunter from '@card/cards/hunter.json';
-import mage from '@card/cards/mage.json';
-import priest from '@card/cards/priest.json';
-import druid from '@card/cards/druid.json';
+import { cardsOnDisk } from './card-store';
 import { type Context, type SavedMatch, answer, replayAnswer } from './saved-match';
 import {
   CAMP_ACTIONS,
@@ -33,7 +29,7 @@ import {
 } from './verbs';
 
 const RULES = defaultRules as Rules;
-const KITS = [...generic, ...hunter, ...mage, ...priest, ...druid] as readonly Card[];
+const STORE = cardsOnDisk();
 const inPlay = { cards: ['archer', 'snare', 'bolt', 'pikeman'] };
 
 /** Une situation de départ écrite à la main, pour que `start-from` ait un fichier. */
@@ -61,7 +57,7 @@ const aMatch = (): SavedMatch => {
 
 const context = (held: readonly string[], saved?: SavedMatch): Context => ({
   rules: RULES,
-  kits: KITS,
+  store: STORE,
   inPlay,
   readPosition: (name: string) => {
     if (name !== 'checkmate-in-the-corner') throw new Error('no such file');
@@ -106,9 +102,10 @@ describe('the two ways of joining a list', () => {
 describe('the catalogue of verbs', () => {
   /** Une liste qui rétrécit en silence est une liste qui ment. */
   it('says how long it is', () => {
-    expect(MATCH_VERBS).toHaveLength(10);
+    // 11 verbes de partie depuis la 4.1.7 : `keep-as` est entré.
+    expect(MATCH_VERBS).toHaveLength(11);
     expect(REPLAY_VERBS).toHaveLength(6);
-    expect(VERBS).toHaveLength(16);
+    expect(VERBS).toHaveLength(17);
   });
 
   /**
@@ -124,7 +121,7 @@ describe('the catalogue of verbs', () => {
       expect(asked, `the refusal does not name « ${verb.words} »`).toContain(verb.words);
     }
 
-    const replaying = says(() => replayAnswer([], { rules: RULES, read: () => '' }));
+    const replaying = says(() => replayAnswer([], { rules: RULES, store: STORE, read: () => '' }));
     for (const verb of REPLAY_VERBS) {
       expect(replaying, `the replay refusal does not name « ${verb.words} »`).toContain(verb.words);
     }
@@ -226,6 +223,7 @@ describe('every example of the memo', () => {
       const done = ran(() =>
         replayAnswer(words, {
           rules: RULES,
+          store: STORE,
           cursor: { id: saved.id, at: 0 },
           read: (id: string) => {
             if (id !== saved.id) throw new Error('no such file');
@@ -274,8 +272,8 @@ describe('the words of the engine', () => {
     }
   });
 
-  /** 178 mots au total — le compte que la story annonce, mesuré et non recompté. */
-  it('hold 178 words between them', () => {
-    expect(ENGINE_WORDS.reduce((sum, list) => sum + list.words.length, 0)).toBe(178);
+  /** 181 mots au total — le compte que la story annonce, mesuré et non recompté. */
+  it('hold 181 words between them', () => {
+    expect(ENGINE_WORDS.reduce((sum, list) => sum + list.words.length, 0)).toBe(181);
   });
 });

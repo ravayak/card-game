@@ -1,0 +1,27 @@
+{
+  "id": "blink",
+  "heroClass": "mage",
+  "cost": {
+    "blue": 4
+  },
+  "spell": {
+    "choices": [
+      {
+        "what": "square",
+        "from": "hero",
+        "range": 3,
+        "must": [
+          "empty",
+          "uncontrolled"
+        ]
+      }
+    ],
+    "effects": [
+      {
+        "does": "teleport",
+        "who": "hero",
+        "to": 0
+      }
+    ]
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "id": "precision-shot",
+  "heroClass": "hunter",
+  "cost": {
+    "green": 3
+  },
+  "spell": {
+    "choices": [
+      {
+        "what": "unit",
+        "whose": "enemy",
+        "role": "minion",
+        "from": "hero",
+        "range": 6,
+        "sight": false
+      }
+    ],
+    "effects": [
+      {
+        "does": "kill",
+        "what": 0
+      }
+    ]
+  }
+}

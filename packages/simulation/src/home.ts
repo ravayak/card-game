@@ -121,8 +121,63 @@ export const positionsToWriteAt = (): string => join(simulationHome(), POSITIONS
 /** Le fichier d'une situation **qu'on s'apprête à créer** — voir l'avertissement ci-dessus. */
 export const positionToWriteAt = (name: string): string => join(positionsToWriteAt(), `${name}.json`);
 
+/**
+ * **Les dossiers où les parties de référence se lisent, dans l'ordre où on les
+ * regarde** (4.1.7).
+ *
+ * ⚠️ **Deux dossiers, pas un recours.** `dataAt()` choisit **un** dossier — le
+ * détour s'il porte le fichier, sinon le paquet — et c'est juste pour un
+ * fichier qu'on ouvre par son nom. Pour une **liste**, non : dès qu'un
+ * `keep-as` a écrit une référence dans un bac à sable, le dossier du détour
+ * existe, et les parties commitées du paquet **disparaîtraient de la liste**.
+ * Les cartes posent le même problème et le règlent de la même façon
+ * (`cardRoots()`, juste en dessous), version par version.
+ */
+export const replayRoots = (): readonly string[] => {
+  const detour = process.env[HOME_VARIABLE];
+  const inThePackage = join(inThisPackage(), REPLAYS);
+  return detour === undefined ? [inThePackage] : [join(detour, REPLAYS), inThePackage];
+};
+
+/** Où une partie de référence se lit : le premier dossier qui la porte. */
+export const replayAt = (...parts: readonly string[]): string => dataAt(REPLAYS, ...parts);
+
+/**
+ * **Où ÉCRIRE une partie de référence** (4.1.7).
+ *
+ * ⚠️ **Ce n'est pas `replayAt()`**, et c'est le piège déjà payé deux fois dans
+ * ce paquet — `positionAt` / `positionToWriteAt`, `positionsNamed` /
+ * `positionsToWriteNamed` : `dataAt()` retombe sur le **paquet** quand le
+ * fichier n'existe pas encore, c'est-à-dire exactement le cas d'un fichier
+ * qu'on crée. Écrire par là ferait tomber un agent dans
+ * `packages/simulation/replays/`, qui est **commité**.
+ */
+export const replaysToWriteAt = (...parts: readonly string[]): string => join(simulationHome(), REPLAYS, ...parts);
+
 /** Où la liste des cartes en jeu se lit. */
 export const cardsInPlayAt = (): string => dataAt(CARDS_IN_PLAY);
+
+/**
+ * **Les dossiers où les cartes se lisent, dans l'ordre où on les regarde** (4.1.4).
+ *
+ * Les cartes vivent dans `packages/cards/`, un dossier par carte et un fichier
+ * par version. Ce n'est **pas** un dossier de `packages/simulation`, donc
+ * `dataAt()` ne peut pas s'en charger : c'est un paquet voisin.
+ *
+ * ⚠️ **Le détour s'applique quand même, et il est VERSION PAR VERSION.** Un
+ * `cards/archer/2.json` posé dans le dossier détourné s'ajoute au `1.json` du
+ * dépôt au lieu de cacher la carte entière — c'est ce qui permet d'écrire une
+ * version neuve dans un bac à sable, et c'est la recette de la story. Le détour
+ * passe devant à numéro égal.
+ */
+export const cardRoots = (): readonly string[] => {
+  const detour = process.env[HOME_VARIABLE];
+  const inTheRepository = join(inThisPackage(), '..', CARDS);
+  return detour === undefined ? [inTheRepository] : [join(detour, CARDS), inTheRepository];
+};
+
+/** Le dossier des cartes, nommé pour être imprimé. */
+export const cardsNamed = (): string => named(join(inThisPackage(), '..', CARDS));
 
 /**
  * **Le nom qu'on imprime pour un chemin**, dans cet ordre : écrit depuis le
@@ -176,9 +231,25 @@ export const positionsNamed = (): string => named(positionsAt());
  */
 export const positionsToWriteNamed = (): string => named(positionsToWriteAt());
 
+/**
+ * **Le dossier des parties de référence du dépôt, nommé pour être imprimé** (4.1.7).
+ *
+ * ⚠️ **Toujours celui du PAQUET**, jamais celui du détour : c'est là que les
+ * parties commitées vivent, et c'est ce qu'on veut lire dans « look in … ». Le
+ * dossier où l'on écrit, lui, a son nom à part, juste en dessous.
+ */
+export const replaysNamed = (): string => named(join(inThisPackage(), REPLAYS));
+
+/** Le dossier où une référence NEUVE est écrite, tel qu'on l'imprime — voir l'avertissement de `replaysToWriteAt`. */
+export const replaysToWriteNamed = (): string => named(replaysToWriteAt());
+
 /** Le dossier d'une partie, dans les deux fichiers qu'une erreur cite. */
 export const MATCHES = 'matches';
 /** Les situations de départ, commitées. */
 export const POSITIONS = 'positions';
+/** Les parties de référence, commitées — on les rejoue, on n'y joue pas (4.1.7). */
+export const REPLAYS = 'replays';
 /** Les cartes qu'on veut dans la simulation, commitées. */
 export const CARDS_IN_PLAY = 'cards.json';
+/** Le paquet des cartes elles-mêmes — un dossier par carte, un fichier par version (4.1.4). */
+export const CARDS = 'cards';

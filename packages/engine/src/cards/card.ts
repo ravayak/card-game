@@ -12,6 +12,7 @@
  * the way it is handed the rules (ADR-04).
  */
 import { type Coverage, type Unit } from '../board';
+import { type HeroClassId } from '../classes';
 import { type Spell } from './effect';
 import { type Trigger } from './trigger';
 
@@ -85,10 +86,59 @@ export type UnitTemplate = {
  */
 export type Card = {
   readonly id: CardId;
+  /**
+   * **Whose class this card belongs to** (4.1.4) — absent means it is one of
+   * the common cards, which is what `generic` means everywhere else.
+   *
+   * ⚠️ **The engine never reads it.** It used to be carried by the name of the
+   * file a card sat in — `mage.json` — and a folder per card took that away, so
+   * it had to be written on the card. It is here to be *kept*, the way an id
+   * is, not to be acted on: no rule branches on it.
+   */
+  readonly heroClass?: HeroClassId;
+  /**
+   * **What this card may bring with it that is not in a deck** (4.1.4).
+   *
+   * A match is handed the cards of its two decks, and nothing else. A card that
+   * summons *another card* — a Wolf that no deck holds — must say so, or the
+   * engine would be asked for a card it was never given.
+   *
+   * Either the cards by name, or a filter to draw from. **The engine neither
+   * resolves nor reads it**: `packages/simulation` loads what it names when a
+   * deck is given, and writes the result into the match. Here it is a key that
+   * is checked, so a card cannot name a card that does not exist.
+   */
+  readonly brings?: Brings;
   readonly cost: Cost;
   readonly unit?: UnitTemplate;
   readonly spell?: Spell;
 };
+
+/**
+ * **What a card brings**: the cards by name, or the shape of the cards it may
+ * draw from — « une carte au hasard parmi les cartes du Mage à 3 ou moins ».
+ *
+ * A filter is resolved **once**, when the deck is given, and the result is
+ * written down: that is what keeps a replay faithful when the catalogue grows
+ * later (4.1.4 §3).
+ */
+export type Brings = readonly CardId[] | BringsFilter;
+
+/** The shape of the cards a card may draw from — every key given must match. */
+export type BringsFilter = {
+  /** What it may cost, all colours added up — `totalCost`. */
+  readonly cost?: { readonly min?: number; readonly max?: number };
+  /** Whose class — absent means it does not care, not « the common ones ». */
+  readonly heroClass?: HeroClassId;
+};
+
+/** Does this card answer that filter? Read by `packages/simulation`, never by the engine. */
+export function fits(card: Card, filter: BringsFilter): boolean {
+  if (filter.heroClass !== undefined && card.heroClass !== filter.heroClass) return false;
+  const cost = totalCost(card);
+  if (filter.cost?.min !== undefined && cost < filter.cost.min) return false;
+  return !(filter.cost?.max !== undefined && cost > filter.cost.max);
+}
 
 /** The card with that id, or nothing — the engine is handed the list, it does not own one. */
 export function cardCalled(id: CardId, cards: readonly Card[]): Card | undefined {

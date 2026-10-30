@@ -1,0 +1,25 @@
+{
+  "id": "watchtower",
+  "cost": {
+    "generic": 2
+  },
+  "spell": {
+    "choices": [
+      {
+        "what": "square",
+        "must": [
+          "homeZone"
+        ]
+      }
+    ],
+    "effects": [
+      {
+        "does": "ground",
+        "where": 0,
+        "ground": {
+          "rangeBonus": 2
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "id": "retreat",
+  "heroClass": "hunter",
+  "cost": {
+    "blue": 1
+  },
+  "spell": {
+    "choices": [
+      {
+        "what": "square",
+        "from": "hero",
+        "range": 2,
+        "must": [
+          "empty",
+          "awayFromEnemies"
+        ]
+      }
+    ],
+    "effects": [
+      {
+        "does": "teleport",
+        "who": "hero",
+        "to": 0
+      }
+    ]
+  }
+}

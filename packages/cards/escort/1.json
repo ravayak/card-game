@@ -1,0 +1,15 @@
+{
+  "id": "escort",
+  "cost": {
+    "generic": 3
+  },
+  "unit": {
+    "coverage": {
+      "shape": "star",
+      "range": 1
+    },
+    "speed": 1,
+    "followsHero": true,
+    "letsHeroThrough": true
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "id": "rider",
+  "cost": {
+    "generic": 4
+  },
+  "unit": {
+    "coverage": {
+      "shape": "star",
+      "range": 1
+    },
+    "speed": 3,
+    "moves": "line"
+  }
+}

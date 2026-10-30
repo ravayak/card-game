@@ -12,6 +12,10 @@
  * lu sur `Simulation.replay`, que `standingOnDisk()` remplit — jamais extrait du
  * texte imprimé, qui n'est pas fait pour être relu par une machine.
  *
+ * ⚠️ **Elle dit de quel groupe la partie vient** — story 4.1.7. `mate-in-nine`
+ * et une partie à soi se ressemblent dans une barre qui n'affiche qu'un
+ * identifiant, et les deux ne se jouent pas pareil : l'une est commitée.
+ *
  * ⚠️ **Les flèches du clavier ne marchent que hors des champs.** `↑` et `↓`
  * rappellent déjà les lignes tapées dans la ligne du bas ; `←` et `→` ne
  * pilotent le rejeu que lorsque le curseur n'est dans aucune saisie.
@@ -29,9 +33,12 @@ const typing = (): boolean => {
 
 export function SimulationReplayBar({
   replay,
+  from,
   onLine,
 }: {
   readonly replay: Standing;
+  /** De quel groupe vient la partie rejouée — « une partie de référence », « une des vôtres ». */
+  readonly from: string;
   readonly onLine: (words: readonly string[], typed: string) => void;
 }) {
   const atStart = replay.at === 0;
@@ -52,7 +59,7 @@ export function SimulationReplayBar({
       <CardHeader className="pb-3">
         <CardTitle className="text-base">Rejeu</CardTitle>
         <CardDescription>
-          coup {replay.at} sur {replay.played} · {replay.id}
+          coup {replay.at} sur {replay.played} · {replay.id} · {from}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-wrap gap-2">

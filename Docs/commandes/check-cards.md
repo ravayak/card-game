@@ -16,36 +16,41 @@ npm run check-cards
 
 ## Ce qu'elle lit
 
-Sans argument, elle lit **les cinq fichiers** de `packages/cards/` : les cartes communes, et les cartes du Chasseur, du Mage, du Prêtre et du Druide. Les trois derniers fichiers sont **incomplets** : ils ne contiennent que les cartes que le moteur sait déjà jouer.
+Sans argument, elle lit **tout le catalogue** de `packages/cards/` — un dossier par carte, un fichier par version, et la **version courante** de chacune *(4.1.4)*. Le catalogue est incomplet : il ne porte que les cartes que le moteur sait déjà jouer.
 
-On peut aussi lui donner les fichiers à lire, autant qu'on veut. Pour n'en vérifier qu'un :
+⚠️ **Elle le juge en UNE fois**, là où elle lisait cinq fichiers l'un après l'autre. C'est strictement mieux : deux cartes qui partagent un identifiant, ou une carte qui en amène une qui n'existe pas, sont des questions sur **la liste entière** — d'un fichier à l'autre, rien ne pouvait les voir.
+
+On peut aussi lui donner des fichiers à lire, autant qu'on veut — par exemple un brouillon de cartes qu'on n'a pas encore rangé dans `packages/cards/` :
 
 ```bash
-npm run check-cards -- packages/cards/hunter.json
+npm run check-cards -- mes-cartes-en-chantier.json
 ```
+
+> ### ⚠️ Un fichier donné en argument porte une **liste** de cartes
+>
+> `[ { "id": "…" }, { "id": "…" } ]`. Un fichier de `packages/cards/` n'en est pas un : `archer/1.json` porte **une** carte, et la commande le dit *(sortie du 2026-10-28)* —
+>
+> ```
+> packages/cards/archer/1.json
+> check-cards — 1 problem in 0 cards
+>
+>                 cards are a list, and this is not one
+> ```
+>
+> **Pour vérifier une carte du dépôt, on lance la commande sans argument.** Elle lit tout le catalogue, et c'est la seule façon de voir deux cartes qui partagent un identifiant, ou une carte qui en amène une qui n'existe pas.
+>
+> *(Cet encadré remplace un exemple qui ne marchait pas — `npm run check-cards -- packages/cards/archer/1.json`, écrit par la story 4.1.4 et relevé par sa relecture, constat 5.)*
 
 ## Ce qu'elle affiche
 
-Quand tout va bien, un bloc par fichier :
+Quand tout va bien, un bloc — le catalogue entier :
 
 ```
-packages/cards/generic.json
-check-cards — no problem in 17 cards
-
-packages/cards/hunter.json
-check-cards — no problem in 6 cards
-
-packages/cards/mage.json
-check-cards — no problem in 7 cards
-
-packages/cards/priest.json
-check-cards — no problem in 1 card
-
-packages/cards/druid.json
-check-cards — no problem in 7 cards
+packages/cards/
+check-cards — no problem in 38 cards
 ```
 
-*(Sortie du 2026-10-21.)*
+*(Sortie du 2026-10-28.)*
 
 Quand un fichier a des problèmes, elle en écrit un par ligne, avec le nom de la carte, et **sort en code 1**. Voici un fichier de trois cartes fautives :
 

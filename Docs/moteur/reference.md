@@ -366,7 +366,7 @@ Ce que le moteur **a fait**, une ligne par chose. Il n'abrège pas. Tous portent
 
 ## 6. Comment une carte est écrite
 
-Une carte est un objet JSON à quatre clés, dont deux facultatives :
+Une carte est un objet JSON à six clés, dont quatre facultatives :
 
 ```json
 {
@@ -385,6 +385,10 @@ Une carte est un objet JSON à quatre clés, dont deux facultatives :
 | `cost` | ce qu'elle coûte, **par couleur** : `{ "white": 2 }`, `{ "generic": 3 }` pour une carte commune |
 | `unit?` | l'unité qu'elle **pose**, si elle en pose une |
 | `spell?` | ce qu'elle **fait** quand on la joue |
+| `heroClass?` | **à quelle classe elle appartient** *(4.1.4)* — absente, c'est une carte commune. **Le moteur ne la lit jamais** : elle était portée par le nom du fichier, et un dossier par carte l'a emportée |
+| `brings?` | **ce qu'elle amène avec elle** *(4.1.4)* — une carte qu'elle peut invoquer et qu'aucune pioche ne porte. Soit les noms : `["wolf"]`. Soit une **forme** où tirer : `{ "cost": { "max": 3 }, "heroClass": "mage" }`. **Le moteur ne la résout pas** : il vérifie qu'elle nomme des cartes qui existent, et `packages/simulation` charge ce qu'elle désigne |
+
+> ⚠️ **Une carte vit dans `packages/cards/<carte>/<version>.json`**, et le numéro de version **est le nom du fichier** *(4.1.4, [ADR-20](../architecture.md))*. On ne modifie jamais une carte : on en écrit une nouvelle version, et la partie d'hier garde la sienne.
 
 ### L'unité qu'une carte pose
 
@@ -516,7 +520,7 @@ Cinq effets peuvent en porter une : `summon`, `ground`, `raze`, `raise` et `armo
 
 ### Avant de jouer : `problemsWith(cartes, réglages)`
 
-Elle rend **la liste** de tout ce qui ne va pas, jamais la première faute. Chaque problème porte un **nom** (20) : `unknownKey` · `missingKey` · `wrongType` · `unknownWord` · `sameIdTwice` · `badId` · `doesNothing` · `badCost` · `unknownCostColor` · `rangeTooFar` · `reachesNothing` · `cannotMove` · `noSuchChoice` · `nothingToSummon` · `holdsNoTurn` · `wrongKindOfChoice` · `givesNothing` · `mayBeTaken` · `mayCarryNothing` *(un effet détruit du terrain, et son choix n'exige pas une case qui porte du terrain)* · `mayShelter` *(un effet pose un objet, et son choix n'exige pas une case qui n'abrite personne)*.
+Elle rend **la liste** de tout ce qui ne va pas, jamais la première faute. Chaque problème porte un **nom** (23) : `unknownKey` · `missingKey` · `wrongType` · `unknownWord` · `sameIdTwice` · `badId` · `doesNothing` · `badCost` · `unknownCostColor` · `rangeTooFar` · `reachesNothing` · `cannotMove` · `noSuchChoice` · `nothingToSummon` · `holdsNoTurn` · `wrongKindOfChoice` · `givesNothing` · `mayBeTaken` · `mayCarryNothing` *(un effet détruit du terrain, et son choix n'exige pas une case qui porte du terrain)* · `mayShelter` *(un effet pose un objet, et son choix n'exige pas une case qui n'abrite personne)* · `bringsNobody` *(une carte en amène une qui n'existe pas — 4.1.4)* · `bringsInCircles` *(A amène B, B amène A)* · `bringsNothing` *(une carte tire dans une forme à laquelle aucune autre ne répond)*.
 
 C'est ce que lance `npm run check-cards`.
 
@@ -558,6 +562,6 @@ Pour que ce qu'il **ne** fait pas soit aussi clair que le reste :
 | changements qui durent | 7 | `range` `controlsNothing` `cannotAct` `cannotWalk` `dies` `unground` `freed` |
 | moments où une carte réagit | 4 | `killed` `entered` `summoned` `turnBegan` |
 | conditions d'une case | 7 | `empty` `uncontrolled` `homeZone` `awayFromEnemies` `hidesNothing` `hasGround` `protectsNobody` |
-| problèmes d'une carte | 20 | §6 |
+| problèmes d'une carte | 23 | §6 |
 
 **Chacun de ces nombres est vérifié par un test** — `scripts/engine-reference.test.ts`, qui lit ce tableau-ci et le confronte aux listes du moteur, par le nombre **et** par les valeurs. Ajouter ou retirer un mot fait échouer `npm test`, et celui qui le fait doit venir corriger ce tableau. *(Le test a été écrit le 2026-10-04 : cette phrase promettait jusque-là un test qui n'existait pas.)*

@@ -20,6 +20,7 @@ import {
   type SavedMatch,
   type Standing,
   answer,
+  checkedToWrite,
   contextOnDisk,
   forgetMatch,
   forgetPosition,
@@ -27,12 +28,15 @@ import {
   keepFullReplay,
   keepMatch,
   keepPosition,
+  keepReference,
   matchesListedOnDisk,
   matchesNamed,
   nameForNow,
   positionsSeenOnDisk,
+  referencesListedOnDisk,
   replayAnswer,
   replayingOnDisk,
+  replaysOnDisk,
   standingOnDisk,
 } from '@card/simulation';
 import { REPLAY, beginsAMatch } from './simulation-line';
@@ -55,6 +59,16 @@ export type Simulation = {
   readonly failed: boolean;
   /** Les parties sur le disque, la plus récente en premier. */
   readonly matches: readonly MatchListed[];
+  /**
+   * **Les parties de référence du dépôt**, par leur nom (4.1.7) — on les
+   * rejoue, on n'y joue pas.
+   *
+   * ⚠️ **Deux listes, et jamais un drapeau sur une liste commune.** La page en
+   * fait deux cartes ; un drapeau obligerait chaque lecteur à refaire le tri,
+   * et le premier qui l'oublierait montrerait les boutons d'écriture sur une
+   * partie commitée.
+   */
+  readonly references: readonly MatchListed[];
   /**
    * Les situations de départ commitées, **résumées** — ce que la page montre au
    * survol. Tout y est calculé du fichier, rien n'y est écrit, et une situation
@@ -88,6 +102,9 @@ export function simulationNow(): Simulation {
     text: '',
     failed: false,
     matches: [...matchesListedOnDisk()].reverse(),
+    // **Par leur nom, pas à l'envers** : un nom n'est pas une horloge, donc le
+    // plus récent ne veut rien dire ici.
+    references: [...referencesListedOnDisk()],
     positions: [...positionsSeenOnDisk()],
     ...(replay === undefined ? {} : { replay }),
     where: matchesNamed(),
@@ -138,10 +155,16 @@ export { REPLAY } from './simulation-line';
 function onMatch(words: readonly string[]): { text: string; began?: string; removed?: string } {
   const done = answer(words, contextOnDisk(nameForNow(), randomInt(0, 2 ** 32)));
 
+  // **La même porte que `scripts/match.ts`, au même endroit** (4.1.7) : avant
+  // la première écriture. En oublier une des deux laisserait le défaut
+  // silencieux dans la moitié de l'application.
+  checkedToWrite(words, done, replaysOnDisk());
+
   if (done.match !== undefined) keepMatch(done.match);
   if (done.removed !== undefined) forgetMatch(done.removed);
   if (done.wrote !== undefined) keepPosition(done.wrote.name, done.wrote.written);
   if (done.erased !== undefined) forgetPosition(done.erased);
+  if (done.kept !== undefined) keepReference(done.kept);
 
   // Une partie neuve est celle que la ligne a nommée elle-même : `start` et
   // `start-from` sont les deux seuls verbes qui en créent une.

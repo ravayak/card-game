@@ -262,22 +262,48 @@ packages/simulation/matches/2026-10-04T12-02-44-019Z/match.json   4 coups   la p
 
 **Rien n'est perdu**, et on peut comparer deux façons de jouer la même position. On revoit chacune avec `replay`, par son identifiant.
 
+## Les deux dossiers de parties — `matches/` et `replays/`
+
+*Story 4.1.7.*
+
+`--from <nom>` cherche dans **deux** dossiers, et `matches/` passe devant :
+
+| | `matches/` | `replays/` |
+|---|---|---|
+| ce qu'il porte | **vos parties**, jouées sur cette machine | **les parties de référence**, livrées par le dépôt |
+| git | **ignoré** | **commité** |
+| le nom d'une partie | l'horloge — `2026-10-04T12-23-47-218Z` | un nom tapé — `mate-in-nine` |
+| ce qu'on en fait | on y joue, on les rejoue, on les efface | **on les rejoue, on n'y joue pas** |
+| qui écrit | toutes les lignes de `npm run match` | `keep-as` seulement |
+
+**`matches/` passe devant**, et la raison est qu'une partie à soi ne doit jamais être masquée par une du dépôt. Et une collision de noms ne peut pas arriver : un nom de référence ne porte que des minuscules, des chiffres et des tirets, là où une horloge porte un `T` et un `Z`.
+
+La partie que le dépôt livre est **celle du §11 du [PRD](../PRD.md)** — neuf tours, 54 coups, un mat. Le [détail est dans `match.md`](match.md#la-partie-que-le-dépôt-livre), avec le verbe qui en fabrique d'autres.
+
 ## Où le rejeu est enregistré
 
-Chaque partie a son dossier, avec ses deux fichiers :
-
 ```
-packages/simulation/matches/
-  2026-10-04T12-23-47-218Z/
-    match.json      le journal : la position, les pioches, les cartes, et toutes les lignes tapées
-    replay.json     le coup où l'on en est dans CETTE partie — { "at": 3 }
-  2026-10-04T12-23-51-334Z/
-    match.json      une partie dérivée : son journal dit de laquelle
+packages/simulation/
+  replay.json         le rejeu ouvert : la partie et le coup — { "id": "mate-in-nine", "at": 3 }
+  matches/
+    2026-10-04T12-23-47-218Z/
+      match.json      le journal : la position, les pioches, les cartes, et toutes les lignes tapées
+    2026-10-04T12-23-51-334Z/
+      match.json      une partie dérivée : son journal dit de laquelle
+  replays/
+    mate-in-nine/
+      match.json      une partie de référence — le même fichier, à un autre endroit
 ```
 
-Le nom du dossier suffit à identifier la partie : aucun des deux fichiers ne le répète. `replay.json` ne contient que le numéro du coup.
+Le nom du dossier suffit à identifier la partie : son journal ne le répète pas.
 
-**Un seul rejeu à la fois.** Commencer un rejeu efface le `replay.json` des autres parties. Un `replay.json` abîmé est ignoré, comme s'il n'y avait aucun rejeu en cours.
+> ⚠️ **Le curseur a quitté le dossier de la partie, à la story 4.1.7**, et il porte l'identifiant désormais. Il a fallu : le dossier d'une partie de référence est **commité**, donc y poser un signet salissait `git status` à chaque `--from`.
+>
+> **Et c'est une simplification, pas un contournement.** Il n'y a jamais eu qu'**un** rejeu à la fois — c'est ce que l'ancien code fabriquait à la main, en effaçant les autres curseurs chaque fois qu'il en écrivait un. Un fichier unique le rend structurel : il n'y a plus de second curseur possible, donc plus rien à effacer.
+>
+> Les curseurs déjà posés dans `matches/<id>/replay.json` deviennent inertes ; le premier `--from` en pose un au nouvel endroit, et `delete` emporte les anciens avec leur dossier.
+
+**Un `replay.json` abîmé est ignoré**, comme s'il n'y avait aucun rejeu en cours — et **il en va de même d'un curseur qui nomme une partie qui n'est plus là**. Un signet est un signet : en perdre un ne coûte rien, et `--from` en rouvre un.
 
 **Une partie dérivée est une partie à part entière**, avec son propre dossier. Son journal porte `derivedFrom: { "id": …, "atMove": 3 }` pour dire d'où elle vient. Les dossiers ne s'emboîtent pas : une partie dérivée d'une partie dérivée est rangée au même niveau que les autres.
 
@@ -291,11 +317,11 @@ Les sept premières lignes ne demandent aucun rejeu en cours ; les quatre `show`
 |---|---|
 | `npm run replay` | a verb is needed: --from <match>, next, back, end, show, or full <match> |
 | `npm run replay -- --from` | --from needs the name of a match, as in --from 2026-10-04T11-01-51-585Z |
-| `npm run replay -- --from nowhere` | there is no match called nowhere: look in packages/simulation/matches/ |
+| `npm run replay -- --from nowhere` | there is no match called nowhere: look in packages/simulation/matches/ or packages/simulation/replays/ |
 | `npm run replay -- next` | no replay in progress: begin one with --from <match> |
 | `npm run replay -- dance` | no such verb: dance (expected --from, next, back, end, show, or full) |
 | `npm run replay -- full` | full needs the name of a match, as in full 2026-10-04T11-01-51-585Z |
-| `npm run replay -- full nowhere` | there is no match called nowhere: look in packages/simulation/matches/ |
+| `npm run replay -- full nowhere` | there is no match called nowhere: look in packages/simulation/matches/ or packages/simulation/replays/ |
 | `npm run replay -- show` | show knows board and deck: say which, as in show board |
 | `npm run replay -- show deck` | show deck needs a camp, as in show deck lower |
 | `npm run replay -- show board lower extra` | show board takes nothing after the camp |

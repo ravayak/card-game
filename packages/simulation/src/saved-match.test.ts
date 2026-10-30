@@ -2,16 +2,12 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
-import { type Card, type Rules } from '@card/engine';
+import { LOWER, type Rules } from '@card/engine';
 import defaultRules from '@card/rules/default.json';
-import generic from '@card/cards/generic.json';
-import hunter from '@card/cards/hunter.json';
-import mage from '@card/cards/mage.json';
-import priest from '@card/cards/priest.json';
-import druid from '@card/cards/druid.json';
 import { draw } from './board-views';
+import { cardsOnDisk } from './card-store';
 import { POSITIONS, cardsInPlayAt, dataAt } from './home';
-import { type SavedMatch, answer, checkedLog, checkedToForget, freeName, listedMatch, openCursor, cardsInPlay, drawMatch, freshMatch, matchOf, playOn, seenPosition, standingIn, standingOf, whereFor, withDeck } from './saved-match';
+import { type Answer, type SavedMatch, answer, cardsOf, cardsOfMatch, checkedLog, checkedToForget, checkedToWrite, freeName, listedMatch, openCursor, cardsInPlay, drawMatch, freshMatch, matchOf, playOn, seenPosition, standingIn, standingOf, whereFor, withDeck } from './saved-match';
 
 /**
  * The match saved, played on.
@@ -67,8 +63,16 @@ const inPlay = {
 const realInPlay: unknown = JSON.parse(readFileSync(cardsInPlayAt(), 'utf8'));
 
 const RULES = defaultRules as Rules;
-const KITS = [...generic, ...hunter, ...mage, ...priest, ...druid] as readonly Card[];
-const CARDS = cardsInPlay(inPlay, KITS);
+/** Le catalogue, lu des dossiers de `packages/cards/` — 4.1.4. */
+const STORE = cardsOnDisk();
+const KITS = STORE.everything();
+/** Les identifiants que ces tests s'autorisent, et les cartes derrière. */
+const IDS = cardsInPlay(inPlay, STORE);
+const CARDS = STORE.read(STORE.latest(IDS));
+/** Les références qu'un `match.json` écrit pour cette liste — 4.1.4. */
+const REFS = STORE.latest(IDS);
+/** La partie que ce fichier décrit, cartes résolues par le store. */
+const asMatch = (saved: SavedMatch, upTo?: number) => matchOf(saved, RULES, cardsOfMatch(saved, STORE), upTo);
 
 /** A hero each side, far apart: the position every test starts from. */
 const BARE = 'd1:king@lower/move-1/hero d8:queen@upper/move-1/hero';
@@ -108,7 +112,7 @@ const session = (
     const held = saved;
     const done = answer(args, {
       rules: RULES,
-      kits: KITS,
+      store: STORE,
       inPlay: playing,
       seed: 2026,
       now: 'a-saved',
@@ -131,11 +135,11 @@ const session = (
 
 describe('the cards a simulation is played with', () => {
   it('are the ids of the list, looked up in the kits', () => {
-    const three = cardsInPlay({ cards: ['archer', 'snare', 'blink'] }, KITS);
+    const three = cardsInPlay({ cards: ['archer', 'snare', 'blink'] }, STORE);
 
-    expect(three.map((card) => card.id)).toEqual(['archer', 'snare', 'blink']);
-    // The definitions come from the kits, not from the list.
-    expect(three[1]?.cost).toEqual({ white: 2 });
+    expect(three).toEqual(['archer', 'snare', 'blink']);
+    // The list names ids; the definitions come from the store, never from it.
+    expect(STORE.read(STORE.latest(three))[1]?.cost).toEqual({ white: 2 });
   });
 
   /**
@@ -153,7 +157,7 @@ describe('the cards a simulation is played with', () => {
 
     expect(held.cards.length, `${where} names no card`).toBeGreaterThan(0);
     // Every id names a real card, so the file as written is playable.
-    expect(cardsInPlay(held, KITS)).toHaveLength(held.cards.length);
+    expect(cardsInPlay(held, STORE)).toHaveLength(held.cards.length);
 
     // ⚠️ **Les DEUX dossiers de tests**, depuis la story 4.1.1 : ce qui calcule
     // est dans le paquet, ce qui lance une commande est resté dans `scripts/`.
@@ -176,9 +180,9 @@ describe('the cards a simulation is played with', () => {
   });
 
   it('refuse a list that is not one, and name every id no kit holds', () => {
-    expect(() => cardsInPlay({}, KITS)).toThrow(/must hold \{ "cards"/);
-    expect(() => cardsInPlay(null, KITS)).toThrow(/must hold \{ "cards"/);
-    expect(() => cardsInPlay({ cards: ['archer', 'wyvern', 'golem'] }, KITS)).toThrow(
+    expect(() => cardsInPlay({}, STORE)).toThrow(/must hold \{ "cards"/);
+    expect(() => cardsInPlay(null, STORE)).toThrow(/must hold \{ "cards"/);
+    expect(() => cardsInPlay({ cards: ['archer', 'wyvern', 'golem'] }, STORE)).toThrow(
       /names cards no kit holds: wyvern, golem/,
     );
   });
@@ -189,8 +193,8 @@ describe('the cards a simulation is played with', () => {
     // removed — which is the one thing its own documentation says to do.
     const fewer = { cards: inPlay.cards.filter((id) => id !== 'snare') };
 
-    expect(cardsInPlay(fewer, KITS).some((card) => card.id === 'snare')).toBe(false);
-    expect(cardsInPlay(fewer, KITS)).toHaveLength(inPlay.cards.length - 1);
+    expect(cardsInPlay(fewer, STORE)).not.toContain('snare');
+    expect(cardsInPlay(fewer, STORE)).toHaveLength(inPlay.cards.length - 1);
     // And every id it does name is a card of a kit — that is the only promise.
     for (const card of CARDS) expect(KITS.map((one) => one.id)).toContain(card.id);
   });
@@ -203,9 +207,10 @@ describe('setting the match up', () => {
     expect(saved?.id).toBe('a-saved');
     expect(saved?.opening).toBe('lower');
     expect(saved?.played).toEqual([]);
-    // The cards are written INTO the saved, definitions and all: that is what
-    // lets a match replay once the list has changed.
-    expect(saved?.cards.map((card) => card.id)).toEqual(CARDS.map((card) => card.id));
+    // **A fresh match on a bare position carries no card** (4.1.4): its decks
+    // are empty, and `king` and `queen` are not cards. What it uses is written
+    // down the moment a deck is given.
+    expect(saved?.cards).toEqual([]);
 
     expect(session([['start', BARE, 'upper']]).saved?.opening).toBe('upper');
   });
@@ -221,7 +226,7 @@ describe('setting the match up', () => {
       ['start', BARE],
       ['lower', 'deck', 'snare,bolt,archer,pikeman,escort,herald'],
     ]);
-    const match = matchOf(saved as SavedMatch, RULES);
+    const match = asMatch(saved as SavedMatch);
 
     expect(match.sides.lower.hand).toEqual(['snare', 'bolt', 'archer', 'pikeman']);
     expect(match.sides.lower.deck).toEqual(['escort', 'herald']);
@@ -232,14 +237,14 @@ describe('setting the match up', () => {
       ['start', BARE],
       ['lower', 'deck', 'snare,bolt'],
     ]);
-    const match = matchOf(saved as SavedMatch, RULES);
+    const match = asMatch(saved as SavedMatch);
 
     expect(match.sides.lower.hand).toEqual(['snare', 'bolt']);
     expect(match.sides.lower.deck).toEqual([]);
   });
 
   it('gives a camp no cards at all when it is given no deck — what a mate needs', () => {
-    const match = matchOf(freshMatch('t', BARE, 'lower', CARDS, 2026), RULES);
+    const match = asMatch(freshMatch('t', BARE, 'lower', REFS, 2026));
 
     expect(match.sides.lower.hand).toEqual([]);
     expect(match.sides.upper.deck).toEqual([]);
@@ -251,14 +256,15 @@ describe('setting the match up', () => {
       ['lower', 'consecrate:white'],
     ]);
 
-    expect(() => withDeck(saved as SavedMatch, 'lower', ['snare'])).toThrow(/the match has begun/);
+    expect(() => withDeck(saved as SavedMatch, 'lower', ['snare'], STORE, IDS)).toThrow(/the match has begun/);
   });
 
   it('refuses a card this simulation does not hold', () => {
-    const saved = freshMatch('t', BARE, 'lower', cardsInPlay({ cards: ['archer'] }, KITS), 2026);
+    const only = cardsInPlay({ cards: ['archer'] }, STORE);
+    const saved = freshMatch('t', BARE, 'lower', STORE.latest(only), 2026);
 
-    expect(() => withDeck(saved, 'lower', ['archer', 'snare'])).toThrow(/not in this simulation: snare/);
-    expect(withDeck(saved, 'lower', ['archer']).decks.lower).toEqual(['archer']);
+    expect(() => withDeck(saved, 'lower', ['archer', 'snare'], STORE, only)).toThrow(/not in this simulation: snare/);
+    expect(withDeck(saved, 'lower', ['archer'], STORE, only).decks.lower).toEqual(['archer']);
   });
 
   it('refuses a deck with no cards after it, and a camp followed by nothing', () => {
@@ -480,12 +486,12 @@ describe('a saved match carries its own cards', () => {
       ['lower', 'playCard:snare:b2'],
     ]);
     const played = saved as SavedMatch;
-    expect(matchOf(played, RULES).board.itemAt(9)).toEqual({ does: 'killer', side: 'lower' });
+    expect(asMatch(played).board.itemAt(9)).toEqual({ does: 'killer', side: 'lower' });
 
     // The list is emptied — and it changes nothing, because the saved holds the
     // card. Reading it through `cardsInPlay` would now give nothing at all.
-    expect(cardsInPlay({ cards: [] }, KITS)).toEqual([]);
-    expect(matchOf(played, RULES).board.itemAt(9)).toEqual({ does: 'killer', side: 'lower' });
+    expect(cardsInPlay({ cards: [] }, STORE)).toEqual([]);
+    expect(asMatch(played).board.itemAt(9)).toEqual({ does: 'killer', side: 'lower' });
     expect(played.cards.some((card) => card.id === 'snare')).toBe(true);
   });
 
@@ -497,7 +503,7 @@ describe('a saved match carries its own cards', () => {
 
     expect(saved?.played).toEqual([{ by: 'upper', action: 'consecrate:white' }]);
     // Replaying it refuses it again: the history is what was typed.
-    expect(matchOf(saved as SavedMatch, RULES).toPlay).toBe('lower');
+    expect(asMatch(saved as SavedMatch).toPlay).toBe('lower');
   });
 
   it('reads several actions in one argument, as show-board does', () => {
@@ -510,7 +516,7 @@ describe('a saved match carries its own cards', () => {
       { by: 'lower', action: 'consecrate:white' },
       { by: 'lower', action: 'endTurn' },
     ]);
-    expect(matchOf(saved as SavedMatch, RULES).toPlay).toBe('upper');
+    expect(asMatch(saved as SavedMatch).toPlay).toBe('upper');
   });
 });
 
@@ -534,7 +540,7 @@ const columnsOf = (drawn: string): string =>
   (drawn.split('\n').find((line) => line.includes('a  b  c')) as string).trim();
 
 describe('the grid itself', () => {
-  const drawnOf = (position: string) => drawMatch(matchOf(freshMatch('t', position, 'lower', CARDS, 2026), RULES), CARDS);
+  const drawnOf = (position: string) => drawMatch(asMatch(freshMatch('t', position, 'lower', REFS, 2026)), CARDS);
 
   it('heads its columns, and shows a dot where nothing stands', () => {
     const drawn = drawnOf(BARE);
@@ -626,7 +632,7 @@ describe('the grid itself', () => {
 
 describe('the match, drawn', () => {
   it('draws every piece, names the card it comes from, and says what is awaited', () => {
-    const drawn = drawMatch(matchOf(freshMatch('t', BARE, 'lower', CARDS, 2026), RULES), CARDS);
+    const drawn = drawMatch(asMatch(freshMatch('t', BARE, 'lower', REFS, 2026)), CARDS);
 
     expect(drawn).toContain('a  b  c  d  e  f  g  h');
     expect(drawn).toContain('king@lower · hero');
@@ -638,7 +644,7 @@ describe('the match, drawn', () => {
 
   it('names the card a summoned creature comes from', () => {
     const summoned = `d1:king@lower/move-1/hero c4:archer-1@lower/ray:4:n d8:queen@upper/move-1/hero`;
-    const drawn = drawMatch(matchOf(freshMatch('t', summoned, 'lower', CARDS, 2026), RULES), CARDS);
+    const drawn = drawMatch(asMatch(freshMatch('t', summoned, 'lower', REFS, 2026)), CARDS);
 
     // `archer-1` comes from the card `archer`, and the legend says so.
     expect(drawn).toContain('archer-1@lower · from archer · holds ray 4, facing n');
@@ -647,7 +653,7 @@ describe('the match, drawn', () => {
   it('names a card a piece carries outright, and nothing for a piece from no card', () => {
     const mixed =
       'd1:king@lower/move-1/hero c4:archer@lower/ray:4:n f4:orc@upper/armor-2 g4:ghost-2@upper d8:queen@upper/move-1/hero';
-    const drawn = drawMatch(matchOf(freshMatch('t', mixed, 'lower', CARDS, 2026), RULES), CARDS);
+    const drawn = drawMatch(asMatch(freshMatch('t', mixed, 'lower', REFS, 2026)), CARDS);
 
     expect(drawn).toContain('archer@lower · from archer · holds ray 4, facing n');
     expect(drawn).toContain('orc@upper · armor 2');
@@ -659,12 +665,12 @@ describe('the match, drawn', () => {
 
   it('draws a case object, and keeps the piece standing on it visible', () => {
     const hidden = `b2:killer@lower ${BARE}`;
-    expect(drawMatch(matchOf(freshMatch('t', hidden, 'lower', CARDS, 2026), RULES), CARDS)).toContain(
+    expect(drawMatch(asMatch(freshMatch('t', hidden, 'lower', REFS, 2026)), CARDS)).toContain(
       "lower's killer — an object",
     );
 
     const under = `d1:killer@upper ${BARE}`;
-    const drawn = drawMatch(matchOf(freshMatch('t', under, 'lower', CARDS, 2026), RULES), CARDS);
+    const drawn = drawMatch(asMatch(freshMatch('t', under, 'lower', REFS, 2026)), CARDS);
     // The unit wins the square's letter; the object still has its legend line.
     expect(drawn).toContain('king@lower · hero');
     expect(drawn).toContain("upper's killer — an object");
@@ -672,7 +678,7 @@ describe('the match, drawn', () => {
 
   it('gives two pieces of one card two different letters', () => {
     const twins = 'd1:king@lower/move-1/hero a1:archer@lower/ray:2:n b1:archer-2@lower/ray:2:n d8:queen@upper/move-1/hero';
-    const drawn = drawMatch(matchOf(freshMatch('t', twins, 'lower', CARDS, 2026), RULES), CARDS);
+    const drawn = drawMatch(asMatch(freshMatch('t', twins, 'lower', REFS, 2026)), CARDS);
     const letters = [...drawn.matchAll(/^ {2}(\S)\s{2}[a-h]\d/gm)].map((found) => found[1]);
 
     expect(new Set(letters).size).toBe(letters.length);
@@ -684,7 +690,7 @@ describe('the match, drawn', () => {
     const files = 'abcdefgh';
     const crowd = [...Array(26).keys()].map((at) => `${files[at % 8] as string}${Math.floor(at / 8) + 1}:m${at}@lower`);
     const packed = `h4:king@lower/move-1/hero ${crowd.join(' ')} d8:queen@upper/move-1/hero`;
-    const drawn = drawMatch(matchOf(freshMatch('t', packed, 'lower', CARDS, 2026), RULES), CARDS);
+    const drawn = drawMatch(asMatch(freshMatch('t', packed, 'lower', REFS, 2026)), CARDS);
 
     expect(drawn).toContain('?');
   });
@@ -716,28 +722,28 @@ describe('the match, drawn', () => {
   });
 
   it('counts the activations left in words, one, none, or several', () => {
-    const one = drawMatch(matchOf(freshMatch('t', BARE, 'lower', CARDS, 2026), RULES), CARDS);
+    const one = drawMatch(asMatch(freshMatch('t', BARE, 'lower', REFS, 2026)), CARDS);
     expect(one).toContain('awaiting a colour');
 
     const played = session([['start', BARE], ['lower', 'consecrate:white']]).saved as SavedMatch;
-    expect(drawMatch(matchOf(played, RULES), CARDS)).toContain('one activation left');
+    expect(drawMatch(asMatch(played), CARDS)).toContain('one activation left');
 
     // Two a turn: a setting, and the Herald hands one over in a real match.
     const twice = { ...RULES, activationsPerTurn: 2 };
-    expect(drawMatch(matchOf(played, twice), CARDS)).toContain('2 activations left');
+    expect(drawMatch(matchOf(played, twice, cardsOfMatch(played, STORE)), CARDS)).toContain('2 activations left');
 
     const spent = session([
       ['start', 'd1:king@lower/move-1/hero d8:queen@upper/move-1/hero'],
       ['lower', 'consecrate:white'],
       ['lower', 'move:d1:d2'],
     ]).saved as SavedMatch;
-    expect(drawMatch(matchOf(spent, RULES), CARDS)).toContain('no activation left');
+    expect(drawMatch(asMatch(spent), CARDS)).toContain('no activation left');
   });
 
   it('says only that the match is over — the engine already said why', () => {
     // Printing the outcome again below the grid repeated the event word for
     // word (review 3.8.1). The drawing says what is left to do: nothing.
-    const over = { ...matchOf(freshMatch('t', BARE, 'lower', CARDS, 2026), RULES), over: { because: 'noAttack' as const } };
+    const over = { ...asMatch(freshMatch('t', BARE, 'lower', REFS, 2026)), over: { because: 'noAttack' as const } };
 
     expect(drawMatch(over, CARDS)).toContain('the match is over');
     expect(drawMatch(over, CARDS)).not.toContain('noAttack');
@@ -751,12 +757,12 @@ describe('a match that is over', () => {
       ['lower', 'resign'],
     ]).saved as SavedMatch;
 
-    expect(matchOf(resigned, RULES).over).toEqual({ winner: 'upper', because: 'resignation' });
+    expect(asMatch(resigned).over).toEqual({ winner: 'upper', because: 'resignation' });
 
-    const after = playOn(resigned, 'lower', 'consecrate:white', RULES);
+    const after = playOn(resigned, 'lower', 'consecrate:white', RULES, cardsOfMatch(resigned, STORE));
     expect(after.text).toContain('the match is over');
     // The board has not moved, and the outcome is the same one.
-    expect(matchOf(after.match, RULES).over).toEqual({ winner: 'upper', because: 'resignation' });
+    expect(asMatch(after.match).over).toEqual({ winner: 'upper', because: 'resignation' });
     // The line is kept: the history is what was typed, not what worked.
     expect(after.match.played).toEqual([
       { by: 'lower', action: 'resign' },
@@ -773,7 +779,7 @@ describe('where a card may be played', () => {
     ]).saved as SavedMatch);
 
   it('prints the squares the card allows, and says what it asks for', () => {
-    const text = whereFor(matchOf(saved(), RULES), 'lower', 'snare', []);
+    const text = whereFor(asMatch(saved()), 'lower', 'snare', []);
 
     expect(text).toContain('snare — choice 1 of 1: a square — empty, in your own camp, hiding no object');
     expect(text).toContain('a1 b1 c1 e1 f1 g1 h1 a2 b2 c2 d2 e2 f2 g2 h2');
@@ -781,7 +787,7 @@ describe('where a card may be played', () => {
   });
 
   it('prints one block per choice, each read with the clicks already made', () => {
-    const match = matchOf(saved(), RULES);
+    const match = asMatch(saved());
     const blind = whereFor(match, 'lower', 'force-wall', []);
     const clicked = whereFor(match, 'lower', 'force-wall', [26]); // c4, the archer
 
@@ -797,7 +803,7 @@ describe('where a card may be played', () => {
 
   it('is exactly what playCard accepts — both ways round', () => {
     const start = saved();
-    const allowed = whereFor(matchOf(start, RULES), 'lower', 'snare', []);
+    const allowed = whereFor(asMatch(start), 'lower', 'snare', []);
 
     // A square it prints goes through; one it does not is refused.
     const ready = session([
@@ -811,10 +817,10 @@ describe('where a card may be played', () => {
     ]).saved as SavedMatch;
 
     expect(allowed).toContain('b2');
-    expect(playOn(ready, 'lower', 'playCard:snare:b2', RULES).text).toContain('lays an object on b2');
+    expect(playOn(ready, 'lower', 'playCard:snare:b2', RULES, cardsOfMatch(ready, STORE)).text).toContain('lays an object on b2');
 
     expect(allowed).not.toContain(' b5');
-    expect(playOn(ready, 'lower', 'playCard:snare:b5', RULES).text).toContain(
+    expect(playOn(ready, 'lower', 'playCard:snare:b5', RULES, cardsOfMatch(ready, STORE)).text).toContain(
       'that is not a square the card allows',
     );
   });
@@ -827,7 +833,7 @@ describe('where a card may be played', () => {
       ['start', 'd4:king@lower/move-1/hero c4:archer@lower/ray:3:n d8:queen@upper/move-1/hero'],
       ['lower', 'deck', 'bolt,retreat,second-wind'],
     ]).saved as SavedMatch;
-    const match = matchOf(alone, RULES);
+    const match = asMatch(alone);
 
     expect(whereFor(match, 'lower', 'bolt', [])).toContain(
       'an enemy minion unit — within 4 of your hero, through anything in the way',
@@ -842,7 +848,7 @@ describe('where a card may be played', () => {
   });
 
   it('refuses a card the match does not hold, and one that asks for nothing', () => {
-    const match = matchOf(saved(), RULES);
+    const match = asMatch(saved());
 
     expect(() => whereFor(match, 'lower', 'wyvern', [])).toThrow(/not a card of this match: wyvern/);
     expect(() => whereFor(match, 'lower', 'archer', [])).toThrow(/archer asks for nothing/);
@@ -871,7 +877,7 @@ describe('where a card may be played', () => {
 describe('show, which plays nothing', () => {
   it('draws the saved without touching it', () => {
     const { saved } = session([['start', BARE]]);
-    const shown = answer([(saved as SavedMatch).id, 'show', 'board'], { rules: RULES, kits: KITS, inPlay, seed: 2026, now: 'x', readPosition: noPosition, positions: [], read: () => JSON.stringify(saved) });
+    const shown = answer([(saved as SavedMatch).id, 'show', 'board'], { rules: RULES, store: STORE, inPlay, seed: 2026, now: 'x', readPosition: noPosition, positions: [], read: () => JSON.stringify(saved) });
 
     expect(shown.match).toBeUndefined();
     expect(shown.text).toContain('turn 1 — lower to play');
@@ -889,7 +895,7 @@ describe('show, which plays nothing', () => {
       const { saved } = session([['start', HIDING]]);
       return answer([(saved as SavedMatch).id, 'show', 'board', ...rest], {
         rules: RULES,
-        kits: KITS,
+        store: STORE,
         inPlay,
         seed: 2026,
         now: 'x',
@@ -959,7 +965,7 @@ describe('one action reader, shared by both commands', () => {
 
 describe('every line names its match', () => {
   /** A log of the shape a real one has — the shape check demands all of it. */
-  const logNamed = (id: string): string => JSON.stringify(freshMatch(id, BARE, 'lower', CARDS, 2026));
+  const logNamed = (id: string): string => JSON.stringify(freshMatch(id, BARE, 'lower', REFS, 2026));
 
   // Named the way real matches are — by the moment they began — so that the
   // OLDEST sorts first and the newest last. Named `older`, `newest`, `middle`,
@@ -977,7 +983,7 @@ describe('every line names its match', () => {
     if (held === undefined) throw new Error('no such file');
     return held;
   };
-  const context = { rules: RULES, kits: KITS, inPlay, seed: 2026, now: 'x', readPosition: noPosition, positions: [], read: readThree };
+  const context = { rules: RULES, store: STORE, inPlay, seed: 2026, now: 'x', readPosition: noPosition, positions: [], read: readThree };
 
   /**
    * **The decision of 2026-10-21** (STORY-3.8.4): the line falls on the match
@@ -1042,9 +1048,12 @@ describe('every line names its match', () => {
 
   it('refuses a match that does not exist, and a match followed by nothing', () => {
     expect(() => answer(['nowhere', 'show', 'board'], context)).toThrow(
-      'there is no match called nowhere: look in packages/simulation/matches/',
+      'there is no match called nowhere: look in packages/simulation/matches/ or packages/simulation/replays/',
     );
-    expect(() => answer([OLDEST], context)).toThrow(`${OLDEST} what? show, delete, rename, save-as, or a camp followed by deck, where or an action`);
+    // `keep-as` est entré dans la liste à la 4.1.7, et la phrase la lit.
+    expect(() => answer([OLDEST], context)).toThrow(
+      `${OLDEST} what? show, delete, rename, save-as, keep-as, or a camp followed by deck, where or an action`,
+    );
   });
 
   it('names the log when the one it names cannot be read', () => {
@@ -1087,25 +1096,26 @@ describe('every line names its match', () => {
     expect(() => freeName('noon', () => true)).toThrow(/already holds 99 matches named noon: move some away/);
   });
 
-  it('is the newest match that carries a cursor, when one is being replayed', () => {
-    // A cursor left behind in an older folder is harmless: the newest wins, so
-    // nothing has to be deleted (settled 2026-10-04).
-    const open = openCursor([
-      { id: '2026-10-01T08-00-00-000Z', text: '{"at":9}' },
-      { id: '2026-10-04T09-00-00-000Z', text: '{"at":2}' },
-      { id: '2026-10-02T12-00-00-000Z', text: undefined },
-    ]);
-
-    expect(open).toEqual({ id: '2026-10-04T09-00-00-000Z', at: 2 });
+  it('says which match is being replayed, and at which move', () => {
+    // Un seul fichier depuis la 4.1.7, et il porte l'identifiant : le dossier
+    // ne le donne plus, puisque le curseur n'est plus dedans.
+    expect(openCursor('{"id":"2026-10-04T09-00-00-000Z","at":2}')).toEqual({
+      id: '2026-10-04T09-00-00-000Z',
+      at: 2,
+    });
+    expect(openCursor('{"id":"mate-in-nine","at":0}')).toEqual({ id: 'mate-in-nine', at: 0 });
   });
 
-  it('is no replay at all when no folder carries a readable cursor', () => {
-    expect(openCursor([])).toBeUndefined();
-    expect(openCursor([{ id: 'a', text: undefined }])).toBeUndefined();
-    expect(openCursor([{ id: 'a', text: '{ not json' }])).toBeUndefined();
-    expect(openCursor([{ id: 'a', text: '{"at":-1}' }])).toBeUndefined();
-    // A folder whose cursor is unreadable falls back to one that is not.
-    expect(openCursor([{ id: 'a', text: '{"at":1}' }, { id: 'b', text: 'broken' }])).toEqual({ id: 'a', at: 1 });
+  it('is no replay at all when the cursor file says no match, or no move', () => {
+    expect(openCursor(undefined)).toBeUndefined();
+    expect(openCursor('{ not json')).toBeUndefined();
+    expect(openCursor('{}')).toBeUndefined();
+    expect(openCursor('{"at":-1}')).toBeUndefined();
+    // Le coup est là, l'identifiant manque — ou n'est pas une chaîne, ou est
+    // vide. Un signet à moitié écrit n'ouvre rien, et ne casse rien.
+    expect(openCursor('{"at":2}')).toBeUndefined();
+    expect(openCursor('{"id":"","at":2}')).toBeUndefined();
+    expect(openCursor('{"id":7,"at":2}')).toBeUndefined();
   });
 });
 
@@ -1114,7 +1124,7 @@ describe('every line names its match', () => {
 /** Le contexte de ces tests-là : une partie, et les situations qu'on dit exister. */
 const on = (saved?: SavedMatch, held: readonly string[] = []) => ({
   rules: RULES,
-  kits: KITS,
+  store: STORE,
   inPlay,
   seed: 7,
   now: 'a-new-match',
@@ -1369,19 +1379,19 @@ describe('where a replay stands', () => {
   });
 
   it('is nothing at all when no replay is open', () => {
-    expect(standingOf({ rules: RULES, read: noPosition })).toBeUndefined();
+    expect(standingOf({ rules: RULES, store: STORE, read: noPosition })).toBeUndefined();
   });
 
   /** Un curseur qui pointe sur une partie disparue n'est pas un rejeu en cours. */
   it('is nothing at all when the match it names cannot be read', () => {
-    expect(standingOf({ rules: RULES, cursor: { id: 'gone', at: 2 }, read: noPosition })).toBeUndefined();
+    expect(standingOf({ rules: RULES, store: STORE, cursor: { id: 'gone', at: 2 }, read: noPosition })).toBeUndefined();
   });
 
   it('is the standing of the match it names', () => {
     const moved = playedOn(freshOne());
 
     expect(
-      standingOf({ rules: RULES, cursor: { id: moved.id, at: 1 }, read: () => JSON.stringify(moved) }),
+      standingOf({ rules: RULES, store: STORE, cursor: { id: moved.id, at: 1 }, read: () => JSON.stringify(moved) }),
     ).toEqual({ id: moved.id, at: 1, played: 1 });
   });
 });
@@ -1461,5 +1471,220 @@ describe('what a committed situation says of itself', () => {
 
     expect(seen.facts).toBeUndefined();
     expect(seen.wrong).toBe(said);
+  });
+});
+
+/**
+ * **Les parties écrites AVANT la story 4.1.4** — décision D9, le 2026-10-27.
+ *
+ * Leur `cards` porte les cartes **entières**, pas des références. `matches/`
+ * est ignoré par git : les parties de l'utilisateur ne sont nulle part
+ * ailleurs, et une conversion ratée les perdrait. On lit donc les deux formes,
+ * et c'est une branche, pas un script.
+ */
+describe('a match written before the versions existed', () => {
+  const OLD: SavedMatch = {
+    id: 'an-old-one',
+    position: 'd1:king@lower/move-1/hero c1:chamberlain@lower d8:queen@upper/move-1/hero',
+    opening: 'lower',
+    decks: { lower: ['snare', 'bolt'], upper: [] },
+    // La forme d'avant : les corps, recopiés en entier.
+    cards: CARDS,
+    played: [],
+    seed: 2026,
+  };
+
+  it('hands the engine the bodies it carries, and asks the store for nothing', () => {
+    expect(cardsOfMatch(OLD, STORE)).toBe(CARDS);
+  });
+
+  it('still replays, board and deck alike', () => {
+    const drawn = drawMatch(asMatch(OLD), cardsOfMatch(OLD, STORE));
+
+    expect(drawn).toContain('chamberlain@lower');
+    expect(asMatch(OLD).sides.lower.hand).toEqual(['snare', 'bolt']);
+  });
+
+  it('is told apart from the new form by what its entries carry', () => {
+    const now: SavedMatch = { ...OLD, cards: STORE.latest(['snare', 'bolt']) };
+
+    expect(now.cards).toEqual([{ id: 'snare', v: 1 }, { id: 'bolt', v: 1 }]);
+    expect(cardsOfMatch(now, STORE).map((card) => card.id)).toEqual(['snare', 'bolt']);
+  });
+
+  /**
+   * ⚠️ **Ce que `show deck` en dit, et c'est la branche que la relecture a
+   * trouvée nue** *(constat 1, le 2026-10-28)*. Une partie d'avant la story n'a
+   * aucune version à montrer : la réponse honnête est le nom tout seul. Le
+   * compte rendu disait l'avoir vu à la main — et *une mesure faite une fois
+   * n'est pas un test*.
+   */
+  it('shows its cards by their name alone, because nothing wrote a version down', () => {
+    const shown = cardsOf(asMatch(OLD), LOWER, OLD.cards);
+
+    expect(shown).toContain('hand    snare, bolt');
+    expect(shown).not.toContain(' v1');
+  });
+
+  /** **Le cas témoin** : la même partie à la forme neuve écrit la version. */
+  it('shows the version as soon as the match carries one', () => {
+    const now: SavedMatch = { ...OLD, cards: STORE.latest(['snare', 'bolt']) };
+
+    expect(cardsOf(asMatch(now), LOWER, now.cards)).toContain('hand    snare v1, bolt v1');
+  });
+});
+
+// --------------------------------------------------------------- story 4.1.7
+
+/**
+ * **`keep-as <nom>` — garder une partie comme partie de référence du dépôt.**
+ *
+ * Le même `match.json`, dans `replays/<nom>/` au lieu de `matches/<id>/`, avec
+ * son `id` remplacé par le nom tapé. Une référence **est** une partie, lue
+ * depuis un autre dossier.
+ */
+describe('keeping a match as a reference', () => {
+  it('hands back the same match under the name typed, which IS its id', () => {
+    const begun = freshOne();
+    const moved = playedOn(begun);
+
+    const done = answer([moved.id, 'keep-as', 'mon-essai'], on(moved));
+
+    // ⚠️ **Le nom et l'identifiant sont le MÊME champ**, et c'est tout l'objet
+    // du verbe : un `cp -r` laisserait le dossier et la clé `id` en désaccord,
+    // et la partie ne se lirait plus.
+    expect(done.kept?.id).toBe('mon-essai');
+    expect(done.kept?.played).toEqual(moved.played);
+    expect(done.kept?.position).toBe(moved.position);
+    expect(done.kept?.cards).toEqual(moved.cards);
+    // Rien n'est écrit dans `matches/` : ce n'est pas une partie neuve.
+    expect(done.match).toBeUndefined();
+  });
+
+  it('says where it wrote, how far the match had gone, and that it still has to be committed', () => {
+    const begun = freshOne();
+    const moved = playedOn(begun);
+
+    const done = answer([moved.id, 'keep-as', 'mon-essai'], on(moved));
+
+    expect(done.text).toBe(
+      [
+        `kept ${moved.id} as packages/simulation/replays/mon-essai/match.json — 1 move`,
+        'replay it with: --from mon-essai',
+        'commit it, or it stays on this machine only',
+      ].join('\n'),
+    );
+  });
+
+  it('refuses a missing name, a second word, and a name that is not lowercase-and-hyphens', () => {
+    const begun = freshOne();
+
+    expect(() => answer([begun.id, 'keep-as'], on(begun))).toThrow(
+      'keep-as needs a name, as in keep-as a-match-of-mine',
+    );
+    expect(() => answer([begun.id, 'keep-as', 'a', 'b'], on(begun))).toThrow('keep-as takes one name');
+    expect(() => answer([begun.id, 'keep-as', 'Mon_Essai'], on(begun))).toThrow(
+      'a reference name holds lowercase letters, digits and hyphens, as in a-match-of-mine',
+    );
+    expect(() => answer([begun.id, 'keep-as', ''], on(begun))).toThrow(
+      'keep-as needs a name, as in keep-as a-match-of-mine',
+    );
+  });
+
+  /**
+   * **Pas de `at <n>`, contrairement à `save-as`.** Une référence se rejoue en
+   * entier ; en garder un début ferait une seconde chose portant le nom de la
+   * première.
+   */
+  it('refuses at: a reference is the whole match', () => {
+    const begun = freshOne();
+    const moved = playedOn(begun);
+
+    expect(() => answer([moved.id, 'at', '0', 'keep-as', 'mon-essai'], on(moved))).toThrow(
+      'keep-as takes no at: a reference is the whole match',
+    );
+  });
+
+  /**
+   * ⚠️ **Et un nom d'horloge ne peut PAS être pris**, ce qui ferme tout seul le
+   * danger que la story craignait : une référence ne peut jamais porter le nom
+   * d'une partie, donc aucune ne peut en masquer une. C'est la règle du nom qui
+   * le tient, pas un garde-fou de plus.
+   */
+  it('cannot take the name of a match, because a clock holds T and Z', () => {
+    const begun = freshOne();
+
+    expect(() => answer([begun.id, 'keep-as', '2026-10-28T11-17-54-595Z'], on(begun))).toThrow(
+      'a reference name holds lowercase letters, digits and hyphens',
+    );
+  });
+});
+
+/**
+ * **La porte que les deux points d'entrée passent avant d'écrire** — et c'est
+ * elle qui empêche un `git status` sale d'être la conséquence d'un clic.
+ */
+describe('the gate that keeps a reference match from being written', () => {
+  const REFERENCES = ['mate-in-nine', 'another-one'];
+  const nothing: Answer = { text: 'nothing was written' };
+
+  it('lets through a line that writes nothing — a reading is always allowed', () => {
+    expect(() => checkedToWrite(['mate-in-nine', 'show', 'board'], nothing, REFERENCES)).not.toThrow();
+  });
+
+  /**
+   * **`save-as` sur une référence passe**, et c'est voulu : il écrit une
+   * **situation**, pas la partie. On part de la position du mat du PRD pour en
+   * jouer une autre.
+   */
+  it('lets through save-as on a reference, which writes a position and not the match', () => {
+    const wrote: Answer = { text: 'saved', wrote: { name: 'from-the-mate', written: { position: 'a1:x@lower' } as never } };
+
+    expect(() => checkedToWrite(['mate-in-nine', 'save-as', 'from-the-mate'], wrote, REFERENCES)).not.toThrow();
+  });
+
+  it.each([
+    ['a move played on it', { text: 'played', match: { id: 'mate-in-nine' } as SavedMatch }],
+    ['a rename', { text: 'renamed', match: { id: 'mate-in-nine' } as SavedMatch }],
+    ['a delete', { text: 'deleted', removed: 'mate-in-nine' }],
+    ['a second keep-as', { text: 'kept', kept: { id: 'twice' } as SavedMatch }],
+  ])('refuses %s, and says what to do instead', (_what, done) => {
+    expect(() => checkedToWrite(['mate-in-nine', 'whatever'], done as Answer, REFERENCES)).toThrow(
+      'mate-in-nine is a reference match: it can be replayed, not played — try --from mate-in-nine',
+    );
+  });
+
+  /**
+   * ⚠️ **Sans ce refus, le défaut serait silencieux** : `keepMatch` écrit dans
+   * `matches/`, donc jouer un coup sur une référence créerait
+   * `matches/mate-in-nine/` — une **copie** qui passe devant l'original à la
+   * lecture suivante.
+   */
+  it('lets a match of ones own through, whatever it writes', () => {
+    const played: Answer = { text: 'played', match: { id: '2026-10-28T11-17-54-595Z' } as SavedMatch };
+
+    expect(() => checkedToWrite(['2026-10-28T11-17-54-595Z', 'lower', 'endTurn'], played, REFERENCES)).not.toThrow();
+  });
+
+  /**
+   * ⚠️ **Et il ne nomme aucun dossier** *(corrigé le 2026-10-30)*. Une
+   * référence se lit dans **deux** dossiers, donc celle qui bloque peut être
+   * dans l'un ou dans l'autre : en nommer un serait faux une fois sur deux, et
+   * c'était faux sous `CARD_SIMULATION`, le mode imposé aux agents.
+   */
+  it('refuses a keep-as whose name is already a reference, without naming a folder', () => {
+    const kept: Answer = { text: 'kept', kept: { id: 'another-one' } as SavedMatch };
+
+    expect(() => checkedToWrite(['a-match-of-mine', 'keep-as', 'another-one'], kept, REFERENCES)).toThrow(
+      'there is already a reference called another-one: pick another name',
+    );
+    // Le cas témoin : aucun chemin, et surtout pas celui du paquet.
+    expect(() => checkedToWrite(['a-match-of-mine', 'keep-as', 'another-one'], kept, REFERENCES)).not.toThrow(
+      /packages\/simulation\/replays/,
+    );
+  });
+
+  it('is not troubled by a line with no words at all', () => {
+    expect(() => checkedToWrite([], nothing, REFERENCES)).not.toThrow();
   });
 });

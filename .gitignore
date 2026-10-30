@@ -21,7 +21,16 @@ coverage/
 # Les dépôts lus comme manuels de conception — jamais commités (2,3 Go), voir /etude
 inspiration/
 
-# Les parties de la table de jeu — un fichier par partie, jamais commité (3.8.1).
+# Les parties de la simulation — un dossier par partie, jamais commité (3.8.1).
 # Déménagé dans le paquet par la story 4.1.1 : une seule source pour la ligne
 # de commande et pour le web.
+#
+# ⚠️ Les parties de RÉFÉRENCE, elles, sont commitées : packages/simulation/replays/
+# n'est pas ici, et c'est voulu (story 4.1.7).
 packages/simulation/matches/
+
+# Où le rejeu en est — un signet, pas une donnée (story 4.1.7). Il a quitté le
+# dossier de la partie parce que celui d'une partie de référence est commité ;
+# il tombe donc à la racine du paquet, qui n'est pas ignorée, d'où cette ligne.
+# Un test la lit — il demande à git, pas à ce fichier.
+packages/simulation/replay.json

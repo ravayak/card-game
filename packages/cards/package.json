@@ -2,16 +2,13 @@
   "name": "@card/cards",
   "version": "0.1.0",
   "private": true,
-  "description": "The cards, as data. The engine is handed them, it never reads them — like the rules (ADR-02).",
+  "description": "The cards, as data — one folder per card, one file per version (4.1.4). The engine is handed them, it never reads them (ADR-02).",
   "exports": {
-    "./generic.json": "./generic.json",
-    "./hunter.json": "./hunter.json",
-    "./mage.json": "./mage.json",
-    "./priest.json": "./priest.json",
-    "./druid.json": "./druid.json"
+    "./*": "./*"
   },
   "devDependencies": {
     "@card/engine": "*",
-    "@card/rules": "*"
+    "@card/rules": "*",
+    "@card/simulation": "*"
   }
 }

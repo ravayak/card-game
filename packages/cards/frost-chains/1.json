@@ -1,0 +1,33 @@
+{
+  "id": "frost-chains",
+  "heroClass": "mage",
+  "cost": {
+    "white": 2
+  },
+  "spell": {
+    "choices": [
+      {
+        "what": "unit",
+        "whose": "enemy"
+      }
+    ],
+    "effects": [
+      {
+        "does": "hold",
+        "change": {
+          "does": "cannotAct"
+        },
+        "on": 0,
+        "turns": 2
+      },
+      {
+        "does": "hold",
+        "change": {
+          "does": "controlsNothing"
+        },
+        "on": 0,
+        "turns": 2
+      }
+    ]
+  }
+}

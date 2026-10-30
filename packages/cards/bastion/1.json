@@ -1,0 +1,12 @@
+{
+  "id": "bastion",
+  "cost": {
+    "generic": 3
+  },
+  "unit": {
+    "coverage": {
+      "shape": "cross",
+      "range": 2
+    }
+  }
+}

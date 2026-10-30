@@ -1,25 +1,26 @@
-[
-  {
-    "id": "anointing",
-    "cost": {
-      "white": 1
-    },
-    "spell": {
+{
+  "id": "herald",
+  "cost": {
+    "generic": 4
+  },
+  "unit": {
+    "speed": 1,
+    "power": {
       "choices": [
         {
           "what": "unit",
           "whose": "friend",
-          "from": "hero",
-          "range": 4
+          "from": "self",
+          "range": 1
         }
       ],
       "effects": [
         {
-          "does": "armor",
+          "does": "giveActivation",
           "to": 0,
           "count": 1
         }
       ]
     }
   }
-]
+}

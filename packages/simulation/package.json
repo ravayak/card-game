@@ -9,7 +9,6 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@card/cards": "*",
     "@card/engine": "*",
     "@card/rules": "*"
   }

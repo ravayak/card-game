@@ -1,0 +1,31 @@
+{
+  "id": "confessor",
+  "cost": {
+    "generic": 3
+  },
+  "unit": {
+    "speed": 1,
+    "power": {
+      "choices": [
+        {
+          "what": "square",
+          "from": "self",
+          "range": 1,
+          "must": [
+            "empty"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "does": "hold",
+          "change": {
+            "does": "freed"
+          },
+          "on": 0,
+          "turns": 2
+        }
+      ]
+    }
+  }
+}

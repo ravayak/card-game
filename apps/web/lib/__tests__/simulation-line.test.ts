@@ -7,7 +7,10 @@
  * jamais recalculés avec la fonction qu'on teste.
  */
 import { describe, expect, it } from 'vitest';
-import { REPLAY, START, START_FROM, beginsAMatch, takesNoMatchId, unquoted, wordsOf } from '../simulation-line';
+import {
+  A_REFERENCE,
+  ONE_OF_YOURS,
+  fromGroup, REPLAY, START, START_FROM, beginsAMatch, takesNoMatchId, unquoted, wordsOf } from '../simulation-line';
 
 describe('the three words a line may begin with', () => {
   it('are the ones the command itself uses', () => {
@@ -124,5 +127,25 @@ describe('the words of a typed line', () => {
   /** **Un guillemet jamais refermé ne mange pas la ligne** — il reste un mot. */
   it('keeps a quote that is never closed inside its word', () => {
     expect(wordsOf('start "a1:king@lower/hero')).toEqual(['start', '"a1:king@lower/hero']);
+  });
+});
+
+// --------------------------------------------------------------- story 4.1.7
+
+/**
+ * **De quel groupe vient la partie rejouée.** `mate-in-nine` et une partie à
+ * soi se ressemblent dans une barre qui n'affiche qu'un identifiant, et les
+ * deux ne se jouent pas pareil : l'une est commitée.
+ */
+describe('which list a replayed match comes from', () => {
+  const REFERENCES = [{ id: 'mate-in-nine' }, { id: 'another-one' }];
+
+  it('says « une partie de référence » of one the repository ships', () => {
+    expect(fromGroup(REFERENCES, 'mate-in-nine')).toBe(A_REFERENCE);
+  });
+
+  it('says « une des vôtres » of anything else, an empty list included', () => {
+    expect(fromGroup(REFERENCES, '2026-10-28T11-17-54-595Z')).toBe(ONE_OF_YOURS);
+    expect(fromGroup([], 'mate-in-nine')).toBe(ONE_OF_YOURS);
   });
 });

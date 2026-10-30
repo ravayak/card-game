@@ -7,14 +7,15 @@
  * n'atterrit dans le dépôt.
  */
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { CARDS_IN_PLAY, HOME_VARIABLE, MATCHES, POSITIONS } from './home';
+import { CARDS_IN_PLAY, HOME_VARIABLE, MATCHES, POSITIONS, REPLAYS, replaysToWriteAt } from './home';
 import { CURSOR, FULL_DATA, FULL_LOG, LOG, type SavedMatch, answer } from './saved-match';
 import {
-  KITS,
+  theCards,
   RULES,
   contextOnDisk,
   fileOfMatch,
@@ -26,8 +27,12 @@ import {
   keepPosition,
   matchesListedOnDisk,
   matchesOnDisk,
+  cursorAt,
+  keepReference,
   nameForNow,
   positionsOnDisk,
+  referencesListedOnDisk,
+  replaysOnDisk,
   positionsSeenOnDisk,
   replayingOnDisk,
   standingOnDisk,
@@ -62,10 +67,11 @@ describe('the settings and the cards a simulation plays with', () => {
   it('are the PRD’s numbers and every card of the packages', () => {
     // Pas de recalcul : des faits qu'on lit. 10 est le plafond du PRD §6.3.
     expect(RULES.crystalCap).toBe(10);
-    expect(KITS.map((card) => card.id)).toContain('archer');
-    expect(KITS.map((card) => card.id)).toContain('bolt');
-    // Aucun identifiant deux fois : les cinq fichiers ne se recouvrent pas.
-    expect(new Set(KITS.map((card) => card.id)).size).toBe(KITS.length);
+    const held = theCards().everything();
+    expect(held.map((card) => card.id)).toContain('archer');
+    expect(held.map((card) => card.id)).toContain('bolt');
+    // Aucun identifiant deux fois : un dossier par carte, donc un id par carte.
+    expect(new Set(held.map((card) => card.id)).size).toBe(held.length);
   });
 });
 
@@ -147,17 +153,25 @@ describe('a replay on the disk', () => {
     expect(replayingOnDisk().rules.crystalCap).toBe(10);
   });
 
-  /** **Un rejeu à la fois** : écrire un curseur retire celui des autres. */
-  it('takes the other cursors away when one is written', () => {
+  /**
+   * **Un rejeu à la fois, et plus rien à effacer** (4.1.7).
+   *
+   * ⚠️ **Et il ne va plus dans le dossier de la partie.** C'est la raison
+   * d'être du déménagement : le dossier d'une partie de référence est
+   * **commité**, donc un signet dedans salirait `git status` à chaque
+   * `replay --from`.
+   */
+  it('is one file at the root, which the next cursor writes over', () => {
     saveOne('one');
     saveOne('two');
     keepCursor('one', 1);
-    expect(existsSync(join(home, MATCHES, 'one', CURSOR))).toBe(true);
+    expect(existsSync(join(home, CURSOR))).toBe(true);
+    expect(existsSync(join(home, MATCHES, 'one', CURSOR))).toBe(false);
 
     keepCursor('two', 3);
 
-    expect(existsSync(join(home, MATCHES, 'one', CURSOR))).toBe(false);
     expect(replayingOnDisk().cursor).toEqual({ id: 'two', at: 3 });
+    expect(existsSync(join(home, MATCHES, 'two', CURSOR))).toBe(false);
   });
 
   it('writes the two files of a whole replay', () => {
@@ -366,5 +380,123 @@ describe('what the disk says of the matches and the replay', () => {
     expect(seen[0]?.facts?.decks).toEqual({ lower: 1, upper: 0 });
     expect(seen[1]?.facts).toBeUndefined();
     expect(seen[1]?.wrong).toContain('is not readable JSON');
+  });
+});
+
+// --------------------------------------------------------------- story 4.1.7
+
+/**
+ * **Les parties de référence** : un dossier commité, lu **en plus** du bac à
+ * sable, et dans lequel seul `keep-as` écrit.
+ */
+describe('the reference matches of the repository', () => {
+  /** Celle que le dépôt livre — elle est là quoi que le détour contienne. */
+  const SHIPPED = 'mate-in-nine';
+
+  it('lists the ones the package ships, even from an empty sandbox', () => {
+    // ⚠️ **C'est tout l'intérêt des DEUX dossiers.** Avec le seul recours de
+    // `dataAt()`, un dossier détourné vide verrait celles du paquet — mais il
+    // les perdrait **toutes** dès la première qu'on y écrit.
+    expect(replaysOnDisk()).toContain(SHIPPED);
+  });
+
+  it('adds the ones the sandbox holds WITHOUT hiding the ones the package ships', () => {
+    keepReference(saveOne('an-essay'));
+
+    expect(replaysOnDisk()).toContain('an-essay');
+    expect(replaysOnDisk()).toContain(SHIPPED);
+    // Triées par leur nom : un nom n'est pas une horloge, donc « la plus
+    // récente » ne veut rien dire ici.
+    expect([...replaysOnDisk()].sort()).toEqual(replaysOnDisk());
+  });
+
+  it('ignores a folder of replays/ that carries no match.json', () => {
+    mkdirSync(join(home, REPLAYS, 'not-a-match'), { recursive: true });
+
+    expect(replaysOnDisk()).not.toContain('not-a-match');
+  });
+
+  it('writes a reference where THIS run writes, and never over one that is there', () => {
+    keepReference(saveOne('an-essay'));
+
+    expect(existsSync(join(home, REPLAYS, 'an-essay', LOG))).toBe(true);
+    // `flag: 'wx'` — la ceinture qu'aucun appelant ne contourne, parce que ces
+    // fichiers sont commités. Le refus propre, lui, est dans `checkedToWrite`.
+    expect(() => keepReference(saveOne('an-essay'))).toThrow(/EEXIST/);
+  });
+
+  it('shows them as a list does, with their free name and their count of moves', () => {
+    keepReference({ ...saveOne('an-essay'), name: 'un essai' });
+
+    expect(referencesListedOnDisk()).toContainEqual({ id: 'an-essay', played: 0, name: 'un essai' });
+    // Et celle du dépôt porte le nom qu'elle a été renommée, avec ses 54 coups.
+    expect(referencesListedOnDisk()).toContainEqual({
+      id: SHIPPED,
+      played: 54,
+      name: 'le mat du §11 du PRD',
+    });
+  });
+
+  /**
+   * **Une partie se lit dans l'un ou dans l'autre dossier**, et `matches/`
+   * passe devant : une partie à soi ne doit jamais être masquée par une du
+   * dépôt.
+   */
+  it('reads a match out of either folder, the sandbox first', () => {
+    keepReference({ ...saveOne('a-reference'), position: BARE });
+    rmSync(join(home, MATCHES, 'a-reference'), { recursive: true });
+
+    // Elle n'est plus dans `matches/`, donc c'est `replays/` qui répond.
+    expect(contextOnDisk('now', 1).read('a-reference')).toContain('a-reference');
+    expect(replayingOnDisk().read('a-reference')).toContain('a-reference');
+    // Et la partie que le paquet livre se lit de la même façon.
+    expect(JSON.parse(contextOnDisk('now', 1).read(SHIPPED)).played).toHaveLength(54);
+  });
+
+  it('lets a match of ones own win over a reference of the same name', () => {
+    keepReference({ ...saveOne('twice'), name: 'the reference' });
+    // `saveOne` a écrit la partie dans `matches/` ; la référence porte le même
+    // nom. C'est la première qui doit répondre.
+    expect(JSON.parse(contextOnDisk('now', 1).read('twice')).name).toBeUndefined();
+  });
+});
+
+/**
+ * **Le curseur de rejeu est ignoré par git** — et c'est la question qui compte,
+ * parce qu'il a déménagé **pour ça** (4.1.7).
+ *
+ * ⚠️ **Ce test demande à git, pas à `.gitignore`.** Une recherche de texte dans
+ * le fichier dirait seulement qu'une ligne y ressemble ; `git check-ignore`
+ * répond à la seule question qu'on se pose vraiment, et il répond pareil si
+ * quelqu'un remplace la ligne par un motif plus large.
+ *
+ * ⚠️ **Et sans détour.** Les autres tests de ce fichier tournent sous
+ * `CARD_SIMULATION`, où le curseur tombe dans un dossier temporaire — hors du
+ * dépôt, donc `git status` ne le verrait jamais. **C'est exactement pour ça que
+ * la recette à la main n'a rien vu**, et pourquoi la règle du dépôt dit qu'une
+ * règle neuve se teste avant d'être vérifiée à la main.
+ */
+describe('the replay cursor, against git itself', () => {
+  it('is ignored by git where the package writes it, with no detour', () => {
+    delete process.env[HOME_VARIABLE];
+    const where = cursorAt();
+
+    const asked = spawnSync('git', ['check-ignore', where], { cwd: process.cwd(), encoding: 'utf8' });
+
+    expect(asked.status, `git does not ignore ${where} — git status goes dirty at every replay`).toBe(0);
+  });
+
+  /**
+   * **Le cas témoin.** Sans lui, le test ci-dessus passerait aussi avec un
+   * `.gitignore` qui ignore le dépôt entier : il faut qu'un fichier voisin,
+   * lui, ne soit PAS ignoré.
+   */
+  it('and the committed reference match beside it is NOT ignored', () => {
+    delete process.env[HOME_VARIABLE];
+    const kept = replaysToWriteAt('mate-in-nine', LOG);
+
+    const asked = spawnSync('git', ['check-ignore', kept], { cwd: process.cwd(), encoding: 'utf8' });
+
+    expect(asked.status, `${kept} is ignored by git — it would never be committed`).toBe(1);
   });
 });

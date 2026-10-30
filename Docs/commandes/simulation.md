@@ -33,14 +33,25 @@ the simulation                 packages/simulation/matches
                                       │ ▸ les actions        10  │
 ┌─ Vos parties ────────────────────┐  │ ▸ les refus          30  │
 │ ┌──────────────────────────────┐ │  │ ▸ les événements     48  │
-│ │ le mat du PRD · 5 coups    ▾ │ │  │ … 17 listes · 178 mots   │
+│ │ le mat du PRD · 5 coups    ▾ │ │  │ … 17 listes · 181 mots   │
 │ └──────────────────────────────┘ │  └──────────────────────────┘
 │ 2026-10-25T21-57-31-739Z         │
 │ [ rejouer ] [ renommer ]         │
 │ [ sauvegarder la position ] [ supprimer ]
 └──────────────────────────────────┘
 
-┌─ Rejeu · coup 3 sur 5 ───────────────────────────────────┐
+┌─ Les parties de référence ───────┐
+│ commitées dans le dépôt — on les │
+│ rejoue, on n'y joue pas          │
+│ ┌──────────────────────────────┐ │
+│ │ le mat du §11 du PRD · 54  ▾ │ │
+│ └──────────────────────────────┘ │
+│ mate-in-nine                     │
+│ [ rejouer ]                      │
+│ [ sauvegarder la position ]      │
+└──────────────────────────────────┘
+
+┌─ Rejeu · coup 3 sur 5 · mate-in-nine · une partie de référence ─┐
 │ [ ← back ] [ next → ] [ ⇥ end ] [ show board ] [ full ]   │
 └──────────────────────────────────────────────────────────┘
 
@@ -67,6 +78,7 @@ the simulation                 packages/simulation/matches
 |---|---|---|
 | **une partie** | `packages/simulation/matches/` — **ignorée par git** | elle porte des coups, elle change, on peut l'effacer |
 | **une situation de départ** | `packages/simulation/positions/` — **commitée dans git** | elle ne se joue jamais : on en **crée** une partie |
+| **une partie de référence** *(4.1.7)* | `packages/simulation/replays/` — **commitée dans git** | **on la rejoue, on n'y joue pas** : tout ce qui l'écrirait est refusé |
 
 C'est pour ça qu'elles sont dans **deux cartes séparées** : *« Pourquoi différencier checkmate-in-the-corner des autres matchs affichés au-dessus ? On n'en comprend pas »* — l'utilisateur, le 2026-10-25, quand elles étaient collées l'une sous l'autre.
 
@@ -78,11 +90,12 @@ C'est pour ça qu'elles sont dans **deux cartes séparées** : *« Pourquoi diff
 | **supprimer la situation** | un bouton, et une confirmation. Son fichier s'en va ; les parties déjà commencées depuis elle n'en souffrent pas, chacune en porte sa propre copie ; et `positions/` est commité, donc git la ramène |
 | **la liste des parties** | une liste déroulante. Le **nom** d'abord, l'identifiant en petit dessous — c'est lui qu'on tape au terminal |
 | **rejouer · renommer · sauvegarder la position · supprimer** | quatre boutons sur la partie choisie. **« rejouer » est grisé** quand elle ne porte aucun coup, et dit pourquoi au survol. **« sauvegarder la position »** écrit la position de cette partie dans le dépôt, sous un nom qu'on tape, et elle apparaît aussitôt dans la liste des situations |
-| **la barre du rejeu** | elle n'apparaît que pendant un rejeu, et dit **où l'on en est** : `coup 3 sur 5`. Flèches ← et → au clavier, hors des champs de saisie |
+| **les parties de référence** *(4.1.7)* | **une troisième carte**, et c'est demandé en ces mots : *« attention la simulation dans l'interface doit faire la différence entre "Vos parties" et les replay prêts à jouer »*. Celles-ci sont **commitées** — `mate-in-nine`, la partie du §11 du [PRD](../PRD.md), du déploiement au mat. **Deux boutons seulement** : « rejouer », et « sauvegarder la position », qui écrit une **situation** et non la partie. Renommer et supprimer ne sont même pas dessinés : le paquet les refuserait, et montrer un bouton qu'on refusera est une promesse qu'on ne tient pas |
+| **la barre du rejeu** | elle n'apparaît que pendant un rejeu, et dit **où l'on en est** : `coup 3 sur 5`, **et de quel groupe la partie vient** — « une partie de référence », « une des vôtres ». Flèches ← et → au clavier, hors des champs de saisie |
 | **la partie** | **une seule fenêtre**, et tout y passe : la ligne tapée, puis **la réponse entière**, plateau compris, exactement comme au terminal. Elle suit le bas et se remonte pour relire. **Le bouton « vider »** la remet à zéro — c'est de l'affichage : rien n'est effacé sur le disque, et la partie reste ouverte |
 | **la ligne de saisie** | **le seul endroit où l'on tape**, et elle prend tout : on y écrit **exactement ce qu'on écrit au terminal, sans l'identifiant**. `start`, `start-from` et `delete-position` y partent **sans rien devant** — ils ne parlent d'aucune partie ouverte |
 | **le mémo** | un dépliant par verbe, avec ses paramètres. **Cliquer un exemple le pose dans la ligne du bas**, sans son `<match>` de tête — la page met l'identifiant devant elle-même. **Tous les verbes**, sans exception |
-| **l'index des mots du moteur** | les 17 listes et leurs 178 mots, lues du moteur lui-même. Le détail est dans [`Docs/moteur/reference.md`](../moteur/reference.md) |
+| **l'index des mots du moteur** | les 17 listes et leurs 181 mots, lues du moteur lui-même. Le détail est dans [`Docs/moteur/reference.md`](../moteur/reference.md) |
 
 ## Ce qu'on y tape
 

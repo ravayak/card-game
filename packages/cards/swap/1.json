@@ -1,0 +1,26 @@
+{
+  "id": "swap",
+  "heroClass": "mage",
+  "cost": {
+    "blue": 3
+  },
+  "spell": {
+    "choices": [
+      {
+        "what": "unit",
+        "whose": "friend"
+      },
+      {
+        "what": "unit",
+        "whose": "friend"
+      }
+    ],
+    "effects": [
+      {
+        "does": "swapPlaces",
+        "a": 0,
+        "b": 1
+      }
+    ]
+  }
+}

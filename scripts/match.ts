@@ -14,6 +14,7 @@
  *     npm run match -- <match> at 3 lower move:c2:c3
  *     npm run match -- <match> rename "the mate of the PRD"
  *     npm run match -- <match> save-as a-start-of-mine
+ *     npm run match -- <match> keep-as a-match-of-mine
  *     npm run match -- <match> delete
  *
  * ⚠️ **Where the files are is NOT a question for this file** (story 4.1.1).
@@ -24,12 +25,15 @@
 import { randomInt } from 'node:crypto';
 import {
   answer,
+  checkedToWrite,
   contextOnDisk,
   forgetMatch,
   forgetPosition,
   keepMatch,
   keepPosition,
+  keepReference,
   nameForNow,
+  replaysOnDisk,
 } from '@card/simulation';
 
 try {
@@ -37,7 +41,12 @@ try {
   // cryptographic source: the engine imports nothing, not even `crypto`, so the
   // seed is handed in exactly as the clock is. It goes into `match.json`, which
   // is what makes a replay draw the same squares.
-  const done = answer(process.argv.slice(2), contextOnDisk(nameForNow(), randomInt(0, 2 ** 32)));
+  const words = process.argv.slice(2);
+  const done = answer(words, contextOnDisk(nameForNow(), randomInt(0, 2 ** 32)));
+
+  // **Rien n'écrit jamais une partie de référence** (4.1.7) — la porte est
+  // passée AVANT la première écriture, et c'est le paquet qui la tient.
+  checkedToWrite(words, done, replaysOnDisk());
 
   // **Everything that touches the disk is here**, never in `answer()`, which
   // only says what should be done there (4.1.3).
@@ -45,6 +54,7 @@ try {
   if (done.removed !== undefined) forgetMatch(done.removed);
   if (done.wrote !== undefined) keepPosition(done.wrote.name, done.wrote.written);
   if (done.erased !== undefined) forgetPosition(done.erased);
+  if (done.kept !== undefined) keepReference(done.kept);
   console.log(done.text);
   process.exit(0);
 } catch (error) {

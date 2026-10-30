@@ -1,0 +1,25 @@
+{
+  "id": "dispel",
+  "heroClass": "mage",
+  "cost": {
+    "blue": 1
+  },
+  "spell": {
+    "choices": [
+      {
+        "what": "unit",
+        "whose": "enemy"
+      }
+    ],
+    "effects": [
+      {
+        "does": "hold",
+        "change": {
+          "does": "controlsNothing"
+        },
+        "on": 0,
+        "turns": 1
+      }
+    ]
+  }
+}

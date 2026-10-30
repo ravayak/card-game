@@ -1,0 +1,10 @@
+{
+  "id": "pavise",
+  "cost": {
+    "generic": 2
+  },
+  "unit": {
+    "speed": 1,
+    "armor": 3
+  }
+}

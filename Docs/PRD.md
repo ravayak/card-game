@@ -967,6 +967,14 @@ Règles à ne jamais enfreindre en créant une carte. Chacune ferme un trou iden
 
 > ✅ **Cette partie est jouée pour de vrai par le moteur** *(réécrite le 2026-10-21, [story 3.20](../implementation-artifacts/STORY-3.20-la-partie-type-jouee.md))*. Chaque coup ci-dessous est dans `packages/cards/armies-deployed.test.ts`, avec les cartes de `packages/cards/` et les réglages de `packages/rules/default.json` ; la position de départ est dans `packages/simulation/positions/armies-deployed.json`, et `npm run match -- start-from armies-deployed` la repose dans la simulation pour qu'on la rejoue à la main. ⚠️ **Ce fichier porte le plateau et les deux pioches, pas les mains** : un fichier de situation n'a pas de clé pour ça, donc la commande distribue une main de quatre là où la partie en donne sept au joueur A — ses quatre piochées **plus les trois cartes qu'il a achetées sans les poser**.
 >
+> ✅ **Et depuis la [story 4.1.7](../implementation-artifacts/STORY-4.1.7-les-parties-de-reference.md), le dépôt livre cette partie TOUT JOUÉE** — `packages/simulation/replays/mate-in-nine/`, ses 54 coups, du déploiement au mat :
+>
+> ```bash
+> npm run replay -- --from mate-in-nine   # puis next, back, end, show board, full
+> ```
+>
+> On la regarde coup par coup, en avant et en arrière, sans rien jouer. `start-from armies-deployed` reste là pour **rejouer** le récit soi-même ; `--from mate-in-nine` sert à **le relire**. Un test la rejoue à chaque `npm test` et exige le mat : le jour où une règle du moteur change, elle ne cessera pas de mater en silence.
+>
 > **Le récit précédent ne se jouait pas**, et il a fallu le réécrire : il nommait deux cartes qui n'existent pas *(le « Lancier » et la « Gargouille »)*, il donnait au joueur A un budget qui ne tombait pas juste, il comptait deux activations par tour alors qu'il n'y en a qu'une depuis le 2026-09-26 — et surtout **sa position de mat ne mate plus un Mage**, qui marche de deux cases depuis la story 3.17. Ce que le jeu fait vraiment est ci-dessous.
 
 **Joueur A — Chasseur** (camp bas, rangées 1-2). **Joueur B — Mage** (camp haut, rangées 7-8).

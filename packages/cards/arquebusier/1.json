@@ -1,0 +1,13 @@
+{
+  "id": "arquebusier",
+  "cost": {
+    "generic": 3
+  },
+  "unit": {
+    "coverage": {
+      "shape": "cone",
+      "range": 2
+    },
+    "speed": 2
+  }
+}

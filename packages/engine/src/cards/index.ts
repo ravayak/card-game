@@ -1,7 +1,21 @@
-export { type Card, type CardId, type Cost, GENERIC, type UnitTemplate, cardCalled, totalCost } from './card';
+export {
+  type Brings,
+  type BringsFilter,
+  type Card,
+  type CardId,
+  type Cost,
+  GENERIC,
+  type UnitTemplate,
+  cardCalled,
+  fits,
+  totalCost,
+} from './card';
 export {
   BAD_COST,
   BAD_ID,
+  BRINGS_IN_CIRCLES,
+  BRINGS_NOBODY,
+  BRINGS_NOTHING,
   CANNOT_MOVE,
   type CardProblem,
   type CardRules,

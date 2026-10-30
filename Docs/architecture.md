@@ -545,3 +545,55 @@ Rien n'est rangé sur la partie : la liste des causes se passe **de main en main
 **Ce que ça ne change pas.** `play(partie, action)` reste déterministe et sans état caché. Aucune carte existante ne réagit, donc rien de joué aujourd'hui ne bouge.
 
 **Où c'est écrit.** Le mécanisme est dans `packages/engine/src/match/triggers.ts`, et il est prouvé dans les deux sens par `triggers.test.ts` : la paire A/B s'arrête **sans** atteindre le plafond, et la même paire avec `reactsToItsOwn` des deux côtés l'atteint.
+
+---
+
+## ADR-20 · D'où viennent les cartes, et à quelle version — **ACTÉ** le 2026-10-27
+
+**Contexte.** Jusqu'à la story 4.1.4, une partie gardait dans son `match.json` la **définition entière des 38 cartes du jeu**. Mesuré le 2026-10-27 : une partie à deux héros et **zéro carte jouable** produisait un fichier de ~900 lignes, dont une vingtaine étaient la partie. À 300 cartes, le même fichier en ferait près de 8 000. L'utilisateur, en ouvrant un de ces fichiers pendant sa recette :
+
+> *« Il faut pouvoir versionner les cartes et que le moteur aille récupérer la carte soit dans une base de données […] soit actuellement dans un répertoire où sont stockées toutes les cartes ! Mais il faut prévoir un branchement à base de données pour cela dans ton nouveau code. Il faut concevoir une sorte de "DAL" Data Abstract Layer qui puisse récupérer les données de diverses sources. »*
+
+**Ce qui était bon, et ne bouge pas** : le moteur ne lit aucun fichier, on lui **donne** ses cartes (ADR-02). **Ce qui était mauvais** : on lui donnait les 38, et on les recopiait dans chaque partie. **Ce qui manquait** : aucun moyen de corriger une carte sans changer, rétroactivement, toutes les parties déjà jouées.
+
+### Décision — on ne modifie jamais une carte, on en écrit une nouvelle version
+
+Un **dossier par carte, un fichier par version** : `packages/cards/archer/1.json`, `archer/2.json`. Le numéro **est le nom du fichier**, jamais une clé du JSON — deux endroits pourraient se contredire. La version courante est le plus grand numéro, lu, jamais rangé.
+
+Une partie écrit **la liste des cartes dont elle se sert, avec leur version** :
+
+```json
+"cards": [ { "id": "archer", "v": 1 }, { "id": "bolt", "v": 1 } ]
+```
+
+La partie d'hier rejoue l'Archer d'hier ; une partie neuve prend le dernier. **Et on voit laquelle a servi** : c'est écrit, jamais déduit, et `show deck` l'imprime.
+
+### Décision — la couche qui lit les cartes ne sait pas d'où elles viennent
+
+```ts
+export type CardStore = {
+  latest(ids: readonly CardId[]): readonly CardRef[];   // ce qu'une partie NEUVE fige
+  read(refs: readonly CardRef[]): readonly Card[];      // ce qu'un REJEU demande
+  everything(): readonly Card[];                        // ce dont `check-cards` a besoin
+};
+```
+
+Une implémentation existe, `cardsOnDisk()`. Celle de Supabase est la [story 5.1](../implementation-artifacts/STORY-5.1-les-cartes-en-base.md) : sa table `card (id, v, body)` et ses deux requêtes sont écrites là-bas, parce qu'une interface qu'on n'a pas confrontée à son second cas n'est qu'un souhait. **Personne n'écrit une carte depuis l'application** : elle entre par une migration, comme le reste du schéma.
+
+⚠️ **Cette couche n'est PAS dans le moteur, et c'est une contrainte dure.** `packages/engine` n'importe rien — ni `node:fs`, ni Supabase, ni le DOM —, et `dependencies.test.ts` l'épingle. Le store vit dans `packages/simulation`. Le moteur continue de recevoir des cartes toutes faites ; il en reçoit simplement **moins**, et c'est le store qui a décidé lesquelles.
+
+### Décision — le store est synchrone
+
+> *« le store reste synchrone et charge tout le catalogue au démarrage. Une carte change quand on déploie, pas pendant une partie »* — l'utilisateur, le 2026-10-27.
+
+Une carte est une donnée de **référence**, pas une donnée vivante. Asynchrone, `answer()` le devenait aussi, et avec elle la ligne de commande, la route web et tous leurs tests. **Ce que ça engage** : un serveur déjà en marche ne voit pas une carte neuve. Le jour où ça changerait, une méthode `refresh()` s'ajoute sans toucher à la forme des trois autres.
+
+### Décision — une carte qui peut en amener une autre le déclare
+
+Une partie reçoit les cartes de ses deux pioches, **plus celles que les pièces de sa position nomment**, plus ce qu'elles `brings` — en cascade. Soit par leur nom, soit par une **forme** : *« une carte du Mage à 3 ou moins »*.
+
+⚠️ **La forme est résolue UNE fois**, quand la pioche est donnée, et la liste obtenue est écrite dans la partie. La résoudre au moment du tirage rendrait la partie d'hier dépendante du catalogue d'aujourd'hui — **en silence**. C'est une condition du rejeu, pas une question de taille.
+
+### Ce que ça ne change pas
+
+`play(partie, action)` ne bouge pas. Une action porte **un identifiant de carte, jamais un corps** — donc un client ne peut pas envoyer une carte forgée, et la liste d'une partie est construite par le serveur, depuis son catalogue. Les parties écrites avant cette story portent les corps entiers : **les deux formes se lisent**, et aucune n'est convertie — `matches/` est ignoré par git, donc une conversion ratée perdrait le travail de l'utilisateur.

@@ -21,6 +21,14 @@
  * ⚠️ **Une partie à zéro coup ne se rejoue pas**, et le bouton le dit au lieu
  * de laisser croire que le rejeu est cassé : l'utilisateur a passé dix minutes
  * sur cette question-là le 2026-10-25.
+ *
+ * ⚠️ **Deux cartes, un seul composant** — story 4.1.7, demandée en ces mots :
+ * *« attention la simulation dans l'interface doit faire la différence entre
+ * "Vos parties" et les replay prêts à jouer »*. Les parties du dépôt sont
+ * **commitées** : on les rejoue, on n'y joue pas, donc elles n'ont qu'un
+ * bouton. Une seconde copie de ce fichier divergerait au premier correctif ;
+ * c'est `kind` qui décide, et **le composant porte les deux apparences**
+ * plutôt que de recevoir six props qui peuvent se contredire.
  */
 import { useState } from 'react';
 import type { MatchListed } from '@/lib/simulation';
@@ -55,17 +63,46 @@ export const asClock = (id: string): string => {
 /** Ce qu'on montre d'une partie dans la liste : son nom, ou sa date. */
 export const titleOf = (one: MatchListed): string => one.name ?? asClock(one.id);
 
+/** Laquelle des deux listes : les parties à soi, ou celles du dépôt. */
+export type MatchesKind = 'yours' | 'reference';
+
+/** Ce que chaque carte porte — titre, phrase, et ce qu'elle dit quand elle est vide. */
+export const LOOKS: Readonly<Record<MatchesKind, { title: string; says: string; empty: string; label: string }>> = {
+  yours: {
+    title: 'Vos parties',
+    says: 'jouées sur cette machine',
+    // **Deux listes, deux étiquettes** : les deux cartes sont le même
+    // composant, donc une étiquette partagée en désignerait deux et aucun test
+    // ne pourrait plus cliquer l'une ou l'autre — mesuré le 2026-10-28.
+    label: 'a match to open',
+    // ⚠️ **Une seule chaîne, sans balise au milieu.** Coupée par un `<span>`,
+    // la phrase n'est plus trouvable par son texte et le test qui la tient
+    // échoue quoi qu'on écrive — mesuré le 2026-10-27. Le mono sur un mot ne
+    // vaut pas une phrase intenable.
+    empty: 'aucune pour l’instant — tapez start dans le champ du bas pour en commencer une',
+  },
+  reference: {
+    title: 'Les parties de référence',
+    says: 'commitées dans le dépôt — on les rejoue, on n’y joue pas',
+    empty: 'aucune dans le dépôt',
+    label: 'a reference match to open',
+  },
+};
+
 export function SimulationMatches({
   matches,
   open,
   onChoose,
   onLine,
+  kind = 'yours',
 }: {
   readonly matches: readonly MatchListed[];
   readonly open: string | undefined;
   readonly onChoose: (id: string) => void;
   /** Une ligne à jouer, mots déjà faits — la page ne met rien devant. */
   readonly onLine: (words: readonly string[], typed: string) => void;
+  /** Absent : les parties à soi, avec tous leurs boutons. */
+  readonly kind?: MatchesKind;
 }) {
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState('');
@@ -73,17 +110,14 @@ export function SimulationMatches({
   const [keeping, setKeeping] = useState(false);
   const [kept, setKept] = useState('');
   const chosen = matches.find((one) => one.id === open);
+  const look = LOOKS[kind];
 
   if (matches.length === 0) {
     return (
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">Vos parties</CardTitle>
-          {/* ⚠️ **Une seule chaîne, sans balise au milieu.** Coupée par un
-              `<span>`, la phrase n'est plus trouvable par son texte et le test
-              qui la tient échoue quoi qu'on écrive — mesuré le 2026-10-27. Le
-              mono sur un mot ne vaut pas une phrase intenable. */}
-          <CardDescription>aucune pour l’instant — tapez start dans le champ du bas pour en commencer une</CardDescription>
+          <CardTitle className="text-base">{look.title}</CardTitle>
+          <CardDescription>{look.empty}</CardDescription>
         </CardHeader>
       </Card>
     );
@@ -92,12 +126,12 @@ export function SimulationMatches({
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="text-base">Vos parties</CardTitle>
-        <CardDescription>jouées sur cette machine</CardDescription>
+        <CardTitle className="text-base">{look.title}</CardTitle>
+        <CardDescription>{look.says}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <Select value={open ?? ''} onValueChange={onChoose}>
-          <SelectTrigger aria-label="a match to open">
+          <SelectTrigger aria-label={look.label}>
             <SelectValue placeholder="choisissez une partie" />
           </SelectTrigger>
           <SelectContent>
@@ -124,9 +158,11 @@ export function SimulationMatches({
               >
                 rejouer
               </Button>
-              <Button type="button" size="sm" variant="outline" onClick={() => setRenaming((was) => !was)}>
-                renommer
-              </Button>
+              {kind === 'reference' ? null : (
+                <Button type="button" size="sm" variant="outline" onClick={() => setRenaming((was) => !was)}>
+                  renommer
+                </Button>
+              )}
               <Button
                 type="button"
                 size="sm"
@@ -136,9 +172,11 @@ export function SimulationMatches({
               >
                 sauvegarder la position
               </Button>
-              <Button type="button" size="sm" variant="destructive" onClick={() => setAsking(true)}>
-                supprimer
-              </Button>
+              {kind === 'reference' ? null : (
+                <Button type="button" size="sm" variant="destructive" onClick={() => setAsking(true)}>
+                  supprimer
+                </Button>
+              )}
             </div>
 
             {!renaming ? null : (

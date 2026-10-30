@@ -1,0 +1,36 @@
+{
+  "id": "grove",
+  "heroClass": "druid",
+  "cost": {
+    "green": 4
+  },
+  "spell": {
+    "choices": [
+      {
+        "what": "unit",
+        "whose": "friend",
+        "role": "minion",
+        "from": "hero",
+        "range": 4
+      }
+    ],
+    "effects": [
+      {
+        "does": "ground",
+        "where": 0,
+        "ground": {
+          "blocksSight": true,
+          "name": "wood"
+        },
+        "zone": {
+          "what": "square",
+          "must": [
+            "empty"
+          ],
+          "shape": "star",
+          "range": 1
+        }
+      }
+    ]
+  }
+}

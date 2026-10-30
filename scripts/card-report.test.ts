@@ -3,6 +3,7 @@ import { rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { cardsOnDisk } from '@card/simulation';
 import { cardsFrom, problemReport, reportFor } from './card-report';
 
 /**
@@ -76,15 +77,19 @@ describe('the report of check-cards', () => {
 describe('the command itself', () => {
   const run = (...args: string[]) => spawnSync('npx', ['tsx', 'scripts/check-cards.ts', ...args], { encoding: 'utf8' });
 
-  it('reads all FIVE files of the repository when it is given none', () => {
+  it('reads the WHOLE catalogue when it is given none, in one go', () => {
     const { status, stdout } = run();
 
     expect(status).toBe(0);
-    // **The five files the command reads**, and this is what holds the list:
-    // taking one out of `check-cards.ts` turns this red (review 3.11).
-    for (const file of ['generic.json', 'hunter.json', 'mage.json', 'priest.json', 'druid.json']) {
-      expect(stdout, file).toContain(file);
-    }
+    // ⚠️ **One block, not five** (4.1.4). The command used to read five files
+    // named after the classes; a folder per card replaced them, and the store
+    // hands back the current version of every card at once. That is strictly
+    // better: `sameIdTwice` and what a card `brings` are questions about the
+    // whole list, and across two files nothing could ever see them.
+    expect(stdout).toContain('packages/cards/');
+    expect(stdout.match(/check-cards —/g)).toHaveLength(1);
+    // And it is the real catalogue, counted by the command itself.
+    expect(stdout).toContain(`in ${cardsOnDisk().everything().length} cards`);
   });
 
   it('says what it found and exits 0 when the cards are right', () => {

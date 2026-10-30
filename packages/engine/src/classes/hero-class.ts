@@ -54,7 +54,8 @@ export type HeroClassId = (typeof HERO_CLASSES)[number];
  * **What the Druid's woods are called.** A name, like a card's, and the engine
  * never reads it — it only compares it to what a terrain says it is called
  * (ADR-05, story 3.16). It is the same word the Druid's own cards print, in
- * `packages/cards/druid.json`.
+ * `packages/cards/grove/1.json`, `hardwood/1.json` and `awaken/1.json` — one
+ * folder per card since story 4.1.4.
  */
 const WOOD = 'wood';
 

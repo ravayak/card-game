@@ -1,0 +1,361 @@
+{
+  "id": "mate-in-nine",
+  "position": "f3:name-fortress+blocks-sight+protects d6:name-fortress+blocks-sight+protects b1:archer-1@lower/ray:4:n/move-1 d1:hunter@lower/move-1/hero:hunter b2:scout-1@lower/cross:1/move-4 c2:halberdier-1@lower/star:1/move-1 e2:halberdier-2@lower/star:1/move-1 d7:halberdier-3@upper/star:1/move-1 f7:slinger-1@upper/forwardDiagonals:3:s/move-1 e8:mage@upper/move-1/hero:mage",
+  "opening": "upper",
+  "decks": {
+    "lower": [
+      "retreat",
+      "second-wind",
+      "hunters-eye",
+      "precision-shot",
+      "push-back",
+      "snare",
+      "retreat",
+      "hunters-eye",
+      "second-wind",
+      "precision-shot",
+      "push-back",
+      "snare",
+      "retreat",
+      "hunters-eye",
+      "second-wind",
+      "precision-shot",
+      "push-back",
+      "snare",
+      "retreat",
+      "hunters-eye",
+      "second-wind",
+      "precision-shot",
+      "push-back",
+      "snare",
+      "retreat",
+      "hunters-eye",
+      "second-wind",
+      "precision-shot",
+      "push-back",
+      "snare"
+    ],
+    "upper": [
+      "bolt",
+      "frost-chains",
+      "dispel",
+      "blink",
+      "swap",
+      "force-wall",
+      "wildfire",
+      "bolt",
+      "dispel",
+      "frost-chains",
+      "swap",
+      "force-wall",
+      "wildfire",
+      "bolt",
+      "dispel",
+      "frost-chains",
+      "swap",
+      "force-wall",
+      "wildfire",
+      "bolt",
+      "dispel",
+      "frost-chains",
+      "swap",
+      "force-wall",
+      "wildfire",
+      "bolt",
+      "dispel",
+      "frost-chains",
+      "swap",
+      "force-wall"
+    ]
+  },
+  "cards": [
+    {
+      "id": "archer",
+      "v": 1
+    },
+    {
+      "id": "scout",
+      "v": 1
+    },
+    {
+      "id": "halberdier",
+      "v": 1
+    },
+    {
+      "id": "slinger",
+      "v": 1
+    },
+    {
+      "id": "retreat",
+      "v": 1
+    },
+    {
+      "id": "second-wind",
+      "v": 1
+    },
+    {
+      "id": "hunters-eye",
+      "v": 1
+    },
+    {
+      "id": "precision-shot",
+      "v": 1
+    },
+    {
+      "id": "push-back",
+      "v": 1
+    },
+    {
+      "id": "snare",
+      "v": 1
+    },
+    {
+      "id": "bolt",
+      "v": 1
+    },
+    {
+      "id": "frost-chains",
+      "v": 1
+    },
+    {
+      "id": "dispel",
+      "v": 1
+    },
+    {
+      "id": "blink",
+      "v": 1
+    },
+    {
+      "id": "swap",
+      "v": 1
+    },
+    {
+      "id": "force-wall",
+      "v": 1
+    },
+    {
+      "id": "wildfire",
+      "v": 1
+    }
+  ],
+  "played": [
+    {
+      "by": "upper",
+      "action": "consecrate:blue"
+    },
+    {
+      "by": "upper",
+      "action": "move:d7:d6"
+    },
+    {
+      "by": "upper",
+      "action": "endTurn"
+    },
+    {
+      "by": "lower",
+      "action": "consecrate:white"
+    },
+    {
+      "by": "lower",
+      "action": "move:b1:c1"
+    },
+    {
+      "by": "lower",
+      "action": "endTurn"
+    },
+    {
+      "by": "upper",
+      "action": "consecrate:blue"
+    },
+    {
+      "by": "upper",
+      "action": "move:f7:f6"
+    },
+    {
+      "by": "upper",
+      "action": "endTurn"
+    },
+    {
+      "by": "lower",
+      "action": "consecrate:white"
+    },
+    {
+      "by": "lower",
+      "action": "move:c1:d2"
+    },
+    {
+      "by": "lower",
+      "action": "endTurn"
+    },
+    {
+      "by": "upper",
+      "action": "consecrate:blue"
+    },
+    {
+      "by": "upper",
+      "action": "move:d6:d5"
+    },
+    {
+      "by": "upper",
+      "action": "endTurn"
+    },
+    {
+      "by": "lower",
+      "action": "consecrate:white"
+    },
+    {
+      "by": "lower",
+      "action": "move:d2:e3"
+    },
+    {
+      "by": "lower",
+      "action": "endTurn"
+    },
+    {
+      "by": "upper",
+      "action": "consecrate:blue"
+    },
+    {
+      "by": "upper",
+      "action": "move:d5:d4"
+    },
+    {
+      "by": "upper",
+      "action": "endTurn"
+    },
+    {
+      "by": "lower",
+      "action": "consecrate:white"
+    },
+    {
+      "by": "lower",
+      "action": "move:e3:e4"
+    },
+    {
+      "by": "lower",
+      "action": "endTurn"
+    },
+    {
+      "by": "upper",
+      "action": "consecrate:blue"
+    },
+    {
+      "by": "upper",
+      "action": "playCard:blink:g8"
+    },
+    {
+      "by": "upper",
+      "action": "endTurn"
+    },
+    {
+      "by": "lower",
+      "action": "consecrate:white"
+    },
+    {
+      "by": "lower",
+      "action": "move:e2:e3"
+    },
+    {
+      "by": "lower",
+      "action": "endTurn"
+    },
+    {
+      "by": "upper",
+      "action": "consecrate:blue"
+    },
+    {
+      "by": "upper",
+      "action": "move:d4:d3"
+    },
+    {
+      "by": "upper",
+      "action": "endTurn"
+    },
+    {
+      "by": "lower",
+      "action": "consecrate:white"
+    },
+    {
+      "by": "lower",
+      "action": "move:e3:f4"
+    },
+    {
+      "by": "lower",
+      "action": "endTurn"
+    },
+    {
+      "by": "upper",
+      "action": "consecrate:blue"
+    },
+    {
+      "by": "upper",
+      "action": "attack:d3:c2"
+    },
+    {
+      "by": "upper",
+      "action": "endTurn"
+    },
+    {
+      "by": "lower",
+      "action": "consecrate:white"
+    },
+    {
+      "by": "lower",
+      "action": "move:f4:g5"
+    },
+    {
+      "by": "lower",
+      "action": "endTurn"
+    },
+    {
+      "by": "upper",
+      "action": "consecrate:blue"
+    },
+    {
+      "by": "upper",
+      "action": "move:f6:f5"
+    },
+    {
+      "by": "upper",
+      "action": "endTurn"
+    },
+    {
+      "by": "lower",
+      "action": "consecrate:white"
+    },
+    {
+      "by": "lower",
+      "action": "move:g5:g6"
+    },
+    {
+      "by": "lower",
+      "action": "endTurn"
+    },
+    {
+      "by": "upper",
+      "action": "consecrate:blue"
+    },
+    {
+      "by": "upper",
+      "action": "move:f5:f4"
+    },
+    {
+      "by": "upper",
+      "action": "endTurn"
+    },
+    {
+      "by": "lower",
+      "action": "consecrate:white"
+    },
+    {
+      "by": "lower",
+      "action": "move:g6:g7"
+    },
+    {
+      "by": "lower",
+      "action": "endTurn"
+    }
+  ],
+  "seed": 2026,
+  "name": "le mat du §11 du PRD"
+}

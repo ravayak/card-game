@@ -16,8 +16,8 @@
 | `npm run typecheck` | Vérifie les types de tout le dépôt |
 | `npm run typecheck:engine` | Vérifie l'isolation du moteur (ni DOM, ni Node) |
 | `npm run check-cards` | Lit les cartes de `packages/cards/` et **dit tout ce qui ne va pas** — une ligne par problème, code de sortie 1 s'il y en a un |
-| `npm run replay` | **Revoit une partie déjà jouée**, coup par coup, en avant et en arrière — sans jamais jouer. Verbes : `--from <partie>`, `next`, `back`, `end`, `show` *(`board`, `board <camp>` ou `deck <camp>`)*, `full <partie>` *(toute la partie dans deux fichiers)* |
-| `npm run match` | **Joue une partie** dans le terminal, un coup par commande, des deux camps. `start "<position>"` et `start-from <nom>` créent la partie et affichent son identifiant ; **toutes les autres commandes commencent par cet identifiant** *(3.8.4)* : `<partie> show …`, `<partie> <camp> deck …`, `<partie> <camp> where <carte>`, `<partie> <camp> <action>`, `<partie> at <coup> …`, et depuis la 4.1.3 `<partie> rename "<nom>"`, `<partie> save-as <nom>`, `<partie> delete`. `delete-position <nom>` efface une situation de départ et ne nomme aucune partie *(2026-10-27)* |
+| `npm run replay` | **Revoit une partie déjà jouée**, coup par coup, en avant et en arrière — sans jamais jouer. Verbes : `--from <partie>`, `next`, `back`, `end`, `show` *(`board`, `board <camp>` ou `deck <camp>`)*, `full <partie>` *(toute la partie dans deux fichiers)*. **Il cherche dans deux dossiers** *(4.1.7)* : `matches/`, les vôtres, puis `replays/`, les parties de référence que le dépôt livre — `mate-in-nine`, la partie du §11 du PRD |
+| `npm run match` | **Joue une partie** dans le terminal, un coup par commande, des deux camps. `start "<position>"` et `start-from <nom>` créent la partie et affichent son identifiant ; **toutes les autres commandes commencent par cet identifiant** *(3.8.4)* : `<partie> show …`, `<partie> <camp> deck …`, `<partie> <camp> where <carte>`, `<partie> <camp> <action>`, `<partie> at <coup> …`, et depuis la 4.1.3 `<partie> rename "<nom>"`, `<partie> save-as <nom>`, `<partie> delete` ; depuis la 4.1.7 `<partie> keep-as <nom>`, qui garde la partie **entière** comme partie de référence du dépôt. `delete-position <nom>` efface une situation de départ et ne nomme aucune partie *(2026-10-27)* |
 | `npm run dev` puis **`/simulation`** | **La simulation dans le navigateur** (4.1.1) — les mêmes verbes que `match` et `replay`, sur **les mêmes fichiers**. Une partie commencée au terminal s'y ouvre, et l'inverse |
 | `npm run show-board` | Affiche le plateau dans le terminal — seize affichages : `numbers`, `names`, `set <cases>`, `neighbors <case>`, `between <a> <b>`, `ray <a> <b>`, `occupied`, `movement <lower|upper>`, `homeZone <lower|upper>`, `sight`, `coverage <case> <forme:portée[:orientation]>`, `control <case>`, `reach <case>`, `escapes <case>`, `play <camp> <action[,action,…]>`, `setup <camp bas> <camp haut>` |
 
@@ -113,7 +113,9 @@
   CARD_SIMULATION=$W npm run match -- <partie> lower consecrate:white
   ```
 
-  **Un dossier vide suffit.** Ce que la variable ne contient pas est lu dans le paquet : les vraies cartes et les vraies positions sont là, et seules les **parties écrites** sont détournées. Pour jouer avec une autre liste de cartes, on pose un `cards.json` dans ce dossier — il passe devant.
+  **Un dossier vide suffit.** Ce que la variable ne contient pas est lu dans le paquet : les vraies cartes, les vraies positions **et les parties de référence** *(4.1.7)* sont là, et seules les **parties écrites** sont détournées. Pour jouer avec une autre liste de cartes, on pose un `cards.json` dans ce dossier — il passe devant.
+
+  ⚠️ **Et `packages/simulation/replays/` est commité, lui.** Un `keep-as` sous `CARD_SIMULATION` écrit dans le bac à sable, et les parties de référence du dépôt **restent visibles** à côté — les deux dossiers sont lus, pas l'un à la place de l'autre. Le curseur de rejeu suit la même variable : il vit à la racine de la simulation, donc un rejeu lancé sous détour ne salit pas `git status`.
 
   La page `/simulation` suit la même variable : `CARD_SIMULATION=$W npm run dev`.
 

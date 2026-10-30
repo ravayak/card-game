@@ -1,0 +1,13 @@
+{
+  "id": "archer",
+  "cost": {
+    "generic": 3
+  },
+  "unit": {
+    "coverage": {
+      "shape": "ray",
+      "range": 4
+    },
+    "speed": 1
+  }
+}

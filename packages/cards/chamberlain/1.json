@@ -1,0 +1,17 @@
+{
+  "id": "chamberlain",
+  "cost": {
+    "generic": 2
+  },
+  "unit": {
+    "speed": 1,
+    "power": {
+      "choices": [],
+      "effects": [
+        {
+          "does": "discard"
+        }
+      ]
+    }
+  }
+}

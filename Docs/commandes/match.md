@@ -49,6 +49,7 @@ Pour revoir ensuite une partie jouée, coup par coup, sans rien y changer, c'est
 | `npm run match -- <partie> at 3 lower move:c2:c3` | [repart du coup 3](#repartir-dun-coup-plus-ancien--at) dans une nouvelle partie, et y joue cette action |
 | `npm run match -- <partie> rename "le mat du PRD"` | [pose un nom libre](#nommer-une-partie--rename) sur la partie — son identifiant ne bouge pas |
 | `npm run match -- <partie> save-as mon-essai` | [garde sa position](#garder-une-position-comme-situation-de-départ--save-as) comme situation de départ, réutilisable par `start-from` |
+| `npm run match -- <partie> keep-as mate-in-nine` | [garde la partie entière](#garder-une-partie-comme-partie-de-référence--keep-as) comme **partie de référence** du dépôt, à rejouer |
 | `npm run match -- <partie> delete` | [efface la partie](#effacer-une-partie--delete) — son dossier entier, et sans retour |
 | `npm run match -- delete-position a-start-of-mine` | [efface une situation de départ](#effacer-une-situation-de-départ--delete-position) — son fichier, et sans retour |
 
@@ -148,9 +149,11 @@ Le camp bas ne voit pas le piège caché du camp haut : b3 est vide pour lui. C'
 ```
 $ npm run match -- 2026-10-21T15-49-58-118Z show deck lower
 lower
-  hand    snare, bolt, archer, blink
-  deck    second-wind          (in drawing order)
+  hand    snare v1, bolt v1, archer v1, blink v1
+  deck    second-wind v1          (in drawing order)
 ```
+
+**Le numéro est la version de la carte** *(4.1.4)*, celle que la partie a figée quand on lui a donné sa pioche. Il est **écrit dans son `match.json`**, jamais déduit — c'est ainsi qu'on sait laquelle a servi. Une partie d'avant la story n'en a pas écrit : elle n'affiche que les noms, ce qui est la réponse honnête.
 
 ### Voir où une carte peut être jouée — `<camp> where <carte>`
 
@@ -212,6 +215,52 @@ npm run match -- 2026-10-21T15-49-58-118Z at 3 save-as avant-la-bourde
 
 Le nom devient un nom de fichier **et** un argument de `start-from`, donc il ne porte que des minuscules, des chiffres et des tirets.
 
+### Garder une partie comme partie de référence — `keep-as`
+
+*Story 4.1.7.*
+
+`packages/simulation/matches/` est **ignoré par git** : les parties qu'on joue restent sur sa machine, et le dépôt n'en livre aucune. `packages/simulation/replays/`, lui, est **commité**.
+
+```bash
+npm run match -- 2026-10-21T15-49-58-118Z keep-as mon-essai
+# → kept 2026-10-21T15-49-58-118Z as packages/simulation/replays/mon-essai/match.json — 54 moves
+#   replay it with: --from mon-essai
+#   commit it, or it stays on this machine only
+```
+
+Ce qu'il écrit : **le même `match.json`**, dans `replays/<nom>/` au lieu de `matches/<id>/`, avec son `id` remplacé par le nom tapé. Une partie de référence **est** une partie, lue depuis un autre dossier.
+
+> ⚠️ **Pourquoi un verbe plutôt qu'un `cp -r`.** Le dossier porte le nom, et `match.json` porte **aussi** la clé `id`. Copier à la main laisse les deux en désaccord, et la partie ne se lit plus. Le verbe les pose ensemble.
+
+**Ce qu'il n'écrit pas** : ni le curseur de rejeu, ni les deux fichiers de `full`. Un signet et un affichage ne sont pas la partie, et les deux atterriraient dans un dossier commité.
+
+**Pas de `at <n>`**, contrairement à `save-as` : une partie de référence se rejoue **en entier**, c'est à ça qu'elle sert. Qui veut un début dérive — `at <n>` suivi d'une action — et garde la branche.
+
+Le nom devient un nom de dossier **et** un argument de `--from`, donc il ne porte que des minuscules, des chiffres et des tirets. **Un nom déjà pris est refusé, jamais écrasé** : ces fichiers sont dans git.
+
+#### Ce qu'une partie de référence refuse
+
+**Tout ce qui l'écrirait.** Elle est commitée ; la réécrire ferait d'un `git status` sale la conséquence d'un clic.
+
+| La ligne | Sur une partie de référence |
+|---|---|
+| `npm run replay -- --from <nom>`, puis `next`, `back`, `end`, `show`, `full` | ✅ — c'est tout l'objet |
+| `<nom> show board`, `<nom> <camp> where <carte>` | ✅ — des lectures |
+| `<nom> save-as <position>` | ✅ — ça écrit une **situation**, pas la partie |
+| `<nom> <camp> <action>`, `<nom> <camp> deck …`, `<nom> rename`, `<nom> delete`, `<nom> keep-as` | ❌ |
+
+```
+mate-in-nine is a reference match: it can be replayed, not played — try --from mate-in-nine
+```
+
+> ⚠️ **Sans ce refus, le défaut serait silencieux.** Les parties s'écrivent dans `matches/`, donc jouer un coup sur une référence créerait `matches/<le même nom>/` — une **copie** qui passe devant l'original à la lecture suivante, et on croirait jouer la partie du dépôt.
+
+#### La partie que le dépôt livre
+
+`replays/mate-in-nine/` porte **la partie du §11 du [PRD](../PRD.md)**, du déploiement au mat : neuf tours, 54 coups, des cartes jouées, et `{ "winner": "lower", "because": "checkmate" }` au dernier.
+
+Ses coups ne s'inventent pas : ils viennent de `packages/cards/armies-deployed.test.ts` *(story 3.20)*, rejoués ligne à ligne par cette commande. **Et un test la rejoue** — `packages/simulation/src/replays.test.ts` — parce qu'une partie commitée est figée là où le moteur ne l'est pas : le jour où une règle change, elle cesserait de mater **en silence**.
+
 ### Effacer une partie — `delete`
 
 ```bash
@@ -219,7 +268,7 @@ npm run match -- 2026-10-21T15-49-58-118Z delete
 # → deleted 2026-10-21T15-49-58-118Z — 2 moves, and its whole folder in packages/simulation/matches/
 ```
 
-**Le dossier entier** s'en va : le journal, le curseur de rejeu, et les deux fichiers que `full` écrit. Un rejeu ouvert sur elle s'arrête avec elle.
+**Le dossier entier** s'en va : le journal et les deux fichiers que `full` écrit. Un rejeu ouvert sur elle s'arrête avec elle — et depuis la 4.1.7 son curseur n'est plus dans ce dossier, mais à la racine de la simulation.
 
 Ça marche aussi sur une partie dont le journal est **illisible** — c'est même le premier cas qui le demande : jusqu'ici le message disait *« delete it »* et aucune commande ne le pouvait.
 
@@ -334,7 +383,9 @@ Un camp sans pioche joue seulement avec les pièces du plateau. C'est ce qu'il f
 { "cards": ["archer", "pikeman", "snare", "second-wind", "blink", "bolt"] }
 ```
 
-Ce fichier liste les **identifiants** des cartes qu'on peut utiliser dans une partie. On le tient à jour à la main ; la commande va chercher la définition de chaque carte dans `packages/cards/`. Pour retirer une carte de la simulation, on retire sa ligne.
+Ce fichier liste les **identifiants** des cartes qu'on peut utiliser dans une partie. On le tient à jour à la main ; la commande va chercher la définition de chaque carte dans `packages/cards/`, **à sa version courante**. Pour retirer une carte de la simulation, on retire sa ligne.
+
+⚠️ **Ce n'est pas une pioche, et ce n'est plus ce qu'une partie emporte** *(4.1.4)*. Il dit ce qu'une pioche a le droit de nommer, et ce que `<camp> where <carte>` accepte de regarder. Ce qu'une partie écrit dans son `match.json`, ce sont les cartes de ses **pioches**, pas cette liste.
 
 Un identifiant qu'on ne trouve dans aucun fichier de `packages/cards/` arrête la commande, qui le nomme. Cela attrape une faute de frappe, ou une carte qui a été supprimée.
 
@@ -359,7 +410,7 @@ Le journal, `match.json`, contient exactement ceci :
   "position": "e1:thief@lower/move-1/hero:thief c2:pikeman@lower/cross:1/move-2 c3:killer@upper e8:mage@upper/move-1/hero:mage",
   "opening": "lower",
   "decks": { "lower": ["snare", "bolt", "archer"], "upper": [] },
-  "cards": [ { "id": "archer", "cost": { "generic": 3 }, "unit": { … } }, … ],
+  "cards": [ { "id": "snare", "v": 1 }, { "id": "bolt", "v": 1 }, { "id": "archer", "v": 1 } ],
   "played": [
     { "by": "lower", "action": "consecrate:white" },
     { "by": "lower", "action": "move:c2:c3" }
@@ -368,11 +419,32 @@ Le journal, `match.json`, contient exactement ceci :
 }
 ```
 
-On y trouve la mise en place, les lignes tapées, et la **définition complète** de chaque carte utilisée.
+On y trouve la mise en place, les lignes tapées, et **la liste des cartes dont la partie se sert, avec le numéro de version de chacune**.
+
+### `cards` — ce que la partie fige, et quand
+
+*(Story 4.1.4. Avant elle, ce champ portait la **définition entière** des 38 cartes du jeu : près de 900 lignes pour une partie qui n'en joue aucune.)*
+
+| Quand | Ce que `cards` contient |
+|---|---|
+| après `start` | **ce que les pièces de la position nomment** — un Chambellan posé sur `c1` est une carte, lui aussi. Rien d'autre : les deux pioches sont vides |
+| après `<partie> lower deck snare,bolt` | les deux, **à leur version courante** |
+| après `<partie> upper deck pikeman` | les trois |
+| après `start-from <situation>` | les cartes des pioches de la situation, à leur version courante |
+
+**Les cartes vivent dans `packages/cards/`, un dossier par carte et un fichier par version** : `packages/cards/archer/1.json`. Le numéro de version **est le nom du fichier**, et rien d'autre.
+
+> ### On ne modifie jamais une carte. On en écrit une nouvelle version.
+>
+> On corrige l'Archer demain : ça fait un `archer/2.json`, et `archer/1.json` ne bouge pas. La partie d'hier pointe sur `{ "id": "archer", "v": 1 }` et rejoue **exactement** pareil ; une partie neuve prend la v2.
+
+**Et on voit laquelle a servi** : `show deck <camp>` imprime `archer v1`.
+
+⚠️ **Une partie écrite avant cette story se lit encore.** Son `cards` porte les corps entiers ; la commande reconnaît les deux formes et n'en convertit aucune. `matches/` est ignoré par git : les parties ne sont nulle part ailleurs, et une conversion ratée les perdrait.
 
 **`seed` est le nombre dont partent les tirages au sort.** Le moteur tire certaines cases au sort ; rejouer les mêmes lignes ne suffit donc pas, il faut aussi retirer les mêmes cases. `start` choisit ce nombre au hasard et l'écrit ici, une fois pour toutes. Une partie dérivée garde celui de la partie dont elle vient.
 
-**Une partie se rejoue donc des mois plus tard**, même si `packages/simulation/cards.json` a changé, même si une carte a été supprimée ou si son prix a changé. L'état du moteur n'est jamais écrit dans ce fichier : à chaque commande tapée, elle rejoue la partie depuis ses lignes.
+**Une partie se rejoue donc des mois plus tard**, même si `packages/simulation/cards.json` a changé, et même si le prix d'une de ses cartes a changé — parce qu'un prix qui change écrit une **version neuve**, et que la partie nomme la sienne. L'état du moteur n'est jamais écrit dans ce fichier : à chaque commande tapée, elle rejoue la partie depuis ses lignes.
 
 ## Ce que chaque commande affiche
 
@@ -497,21 +569,21 @@ over — upper wins by checkmate
 
 Chacun de ces messages fait sortir la commande en **code 1**.
 
-> **Ces tableaux sont vérifiés par `scripts/documented-errors.test.ts`.** Le test lance chaque ligne et compare le message mot pour mot. Dans l'autre sens, il relit `packages/simulation/src/saved-match.ts` et `packages/simulation/src/actions.ts`, et vérifie que chacun de leurs messages figure dans un tableau. Il vérifie de la même façon les messages de [`show-board.md`](show-board.md#tous-les-messages-derreur), de [`replay.md`](replay.md#tous-les-messages-derreur) et de [`check-cards.md`](check-cards.md#tous-les-messages-derreur).
+> **Ces tableaux sont vérifiés par `scripts/documented-errors.test.ts`.** Le test lance chaque ligne et compare le message mot pour mot. Dans l'autre sens, il relit `packages/simulation/src/saved-match.ts`, `packages/simulation/src/actions.ts` et `packages/simulation/src/card-store.ts`, et vérifie que chacun de leurs messages figure dans un tableau. Il vérifie de la même façon les messages de [`show-board.md`](show-board.md#tous-les-messages-derreur), de [`replay.md`](replay.md#tous-les-messages-derreur) et de [`check-cards.md`](check-cards.md#tous-les-messages-derreur).
 
 **Ceux d'une ligne de commande.** Dans ces exemples, `2026-10-21T15-49-58-118Z` est une partie qui existe.
 
 | Ce qu'on tape | Ce qu'elle dit |
 |---|---|
-| `npm run match` | a verb is needed: start, start-from, delete-position, or a match followed by show, delete, rename, save-as, <camp> deck, <camp> where or <camp> <action> |
+| `npm run match` | a verb is needed: start, start-from, delete-position, or a match followed by show, delete, rename, save-as, keep-as, <camp> deck, <camp> where or <camp> <action> |
 | `npm run match -- start` | start needs a position, as in start "a1:thief@lower/hero:thief e8:mage@upper/hero:mage" |
 | `npm run match -- start "…" middle` | not a side: middle (expected lower or upper) |
 | `npm run match -- start-from` | start-from needs a name, as in start-from checkmate-in-the-corner |
 | `npm run match -- start-from nope` | there is no position called nope: look in packages/simulation/positions/ |
 | `npm run match -- show board` | name the match first, as in <match> show … — start prints its name |
 | `npm run match -- lower endTurn` | name the match first, as in <match> lower … — start prints its name |
-| `npm run match -- nowhere show board` | there is no match called nowhere: look in packages/simulation/matches/ |
-| `npm run match -- 2026-10-21T15-49-58-118Z` | 2026-10-21T15-49-58-118Z what? show, delete, rename, save-as, or a camp followed by deck, where or an action |
+| `npm run match -- nowhere show board` | there is no match called nowhere: look in packages/simulation/matches/ or packages/simulation/replays/ |
+| `npm run match -- 2026-10-21T15-49-58-118Z` | 2026-10-21T15-49-58-118Z what? show, delete, rename, save-as, keep-as, or a camp followed by deck, where or an action |
 | `npm run match -- 2026-10-21T15-49-58-118Z show` | show knows board and deck: say which, as in show board |
 | `npm run match -- 2026-10-21T15-49-58-118Z at 9 show board` | at needs a move from 0 to 1, as in at 1 |
 | `npm run match -- 2026-10-21T15-49-58-118Z lower` | lower what? a deck, a where, or an action |
@@ -530,6 +602,10 @@ Chacun de ces messages fait sortir la commande en **code 1**.
 | `npm run match -- 2026-10-21T15-49-58-118Z save-as a b` | save-as takes one name |
 | `npm run match -- 2026-10-21T15-49-58-118Z save-as Mon_Essai` | a position name holds lowercase letters, digits and hyphens, as in a-start-of-mine |
 | `npm run match -- 2026-10-21T15-49-58-118Z save-as armies-deployed` | there is already a position called armies-deployed: pick another name, or move packages/simulation/positions/armies-deployed.json away |
+| `npm run match -- 2026-10-21T15-49-58-118Z keep-as` | keep-as needs a name, as in keep-as a-match-of-mine |
+| `npm run match -- 2026-10-21T15-49-58-118Z keep-as a b` | keep-as takes one name |
+| `npm run match -- 2026-10-21T15-49-58-118Z keep-as Ma_Partie` | a reference name holds lowercase letters, digits and hyphens, as in a-match-of-mine |
+| `npm run match -- 2026-10-21T15-49-58-118Z at 0 keep-as mon-essai` | keep-as takes no at: a reference is the whole match |
 | `npm run match -- delete-position` | delete-position needs a name, as in delete-position checkmate-in-the-corner |
 | `npm run match -- delete-position armies-deployed et-encore` | delete-position takes nothing after a name |
 | `npm run match -- delete-position nowhere` | there is no position to delete called nowhere: look in packages/simulation/positions/ |
@@ -543,6 +619,8 @@ Une action mal écrite — `move:e1`, `consecrate` sans couleur — donne les m�
 | `packages/simulation/cards.json` n'a pas la forme attendue | packages/simulation/cards.json must hold { "cards": [ "archer", … ] } |
 | il nomme une carte qu'aucun fichier de `packages/cards/` ne contient | packages/simulation/cards.json names cards no kit holds: wyvern |
 | le dossier d'une partie disparaît entre la lecture de son journal et son effacement — la ceinture de `forgetMatch`, qu'aucune ligne n'atteint | there is nothing to delete called nowhere: look in packages/simulation/matches/ |
+| **la ligne nomme une partie de référence et veut l'écrire** *(4.1.7)* — jouer un coup dessus, la renommer, l'effacer, la garder une seconde fois. Une référence est **commitée** : la réécrire ferait d'un `git status` sale la conséquence d'un clic. Pas de ligne de commande ici parce que le tableau se joue sur une partie ordinaire, et celle-ci n'est pas une référence | mate-in-nine is a reference match: it can be replayed, not played — try --from mate-in-nine |
+| **`keep-as` vise un nom déjà pris** *(4.1.7)* — refusé, jamais écrasé, comme `save-as`, et pour la même raison : ces fichiers sont dans git. ⚠️ **Il ne nomme aucun dossier**, contrairement au refus de `save-as` : une référence se lit dans **deux** dossiers — celui du dépôt et celui qu'un `CARD_SIMULATION` détourne —, donc en nommer un serait faux une fois sur deux *(corrigé le 2026-10-30)* | there is already a reference called mate-in-nine: pick another name |
 | **`CARD_SIMULATION` détourne ailleurs, et la situation visée est celle du paquet** *(2026-10-27)*. C'est ce qui empêche un agent d'effacer une situation **commitée** depuis son bac à sable. Sans détour, le paquet est le dossier d'écriture, et rien ne se met en travers | armies-deployed is not in /tmp/x/positions/: it belongs to the package, and this run writes elsewhere |
 | le journal d'une partie est abîmé | packages/simulation/matches/x/match.json is not readable: delete it, or begin a new match with start |
 | **c'est du JSON, mais pas une partie** — sept cas : ce n'est pas un objet, il manque la position, il manque le camp qui ouvre, les pioches sont mal écrites, **son nom n'est pas du texte** *(4.1.3)*, il manque les cartes, les lignes jouées sont mal écrites | packages/simulation/matches/x/match.json is not a match: it has no position. Delete it, or begin a new one with start |
@@ -554,3 +632,12 @@ Une action mal écrite — `move:e1`, `consecrate` sans couleur — donne les m�
 | son `seed` n'est pas un nombre entier | packages/simulation/positions/x.json has a "seed" that is not a whole number: soon |
 | son `decks` n'est pas une liste par camp | packages/simulation/positions/x.json: decks holds a list per camp, as in { "lower": ["snare"], "upper": [] } |
 | la pioche d'un camp ne contient pas des noms de cartes | packages/simulation/positions/x.json: the deck of lower holds card names, as in ["snare", "bolt"] |
+
+**Ceux qui viennent du dossier des cartes** *(4.1.4)*. `packages/cards/` est **un dossier par carte, un fichier par version** — `archer/1.json`. Aucune ligne de commande ne provoque ces quatre messages : ils disent que l'arborescence elle-même est fautive, et ils arrêtent la commande avant qu'elle ne réponde.
+
+| Quand | Ce qu'elle dit |
+|---|---|
+| une partie, une pioche ou une position nomme une carte dont **aucun dossier** ne porte le nom | no card is called wyvern: look in packages/cards/ |
+| **la version qu'une partie a écrite n'est plus là** — la seule façon de casser un rejeu, et c'est pour ça qu'**on ne supprime jamais une version** : on en ajoute une | archer v7 is gone: a version is never deleted |
+| le dossier d'une carte est là et **ne contient aucun fichier de version** | archer has no version: a card is a folder of numbered files |
+| un fichier de ce dossier **n'est pas numéroté** — `latest.json`, `2.1.json`, `0.json` | archer/latest.json is not a version: a version is a whole number |

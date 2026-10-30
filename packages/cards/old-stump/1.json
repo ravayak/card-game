@@ -1,0 +1,51 @@
+{
+  "id": "old-stump",
+  "heroClass": "druid",
+  "cost": {
+    "black": 4
+  },
+  "unit": {},
+  "spell": {
+    "choices": [
+      {
+        "what": "unit",
+        "whose": "friend",
+        "role": "minion",
+        "from": "hero",
+        "range": 4
+      }
+    ],
+    "effects": [
+      {
+        "does": "watch",
+        "on": 0,
+        "trigger": {
+          "when": "killed",
+          "does": {
+            "choices": [
+              {
+                "what": "square",
+                "from": "event",
+                "range": 0
+              },
+              {
+                "what": "square",
+                "from": "self",
+                "range": 1,
+                "must": [
+                  "empty"
+                ]
+              }
+            ],
+            "effects": [
+              {
+                "does": "summon",
+                "where": 1
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

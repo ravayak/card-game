@@ -32,6 +32,8 @@ import { SimulationScreen } from '../screen';
 
 const NEWEST = '2026-10-25T10-00-00-000Z';
 const OLDER = '2026-10-24T09-00-00-000Z';
+/** La partie de référence que le dépôt livre — story 4.1.7. */
+const REFERENCE = 'mate-in-nine';
 
 const OPENING: Simulation = {
   text: '',
@@ -40,6 +42,7 @@ const OPENING: Simulation = {
     { id: NEWEST, played: 3 },
     { id: OLDER, played: 1, name: 'le mat du PRD' },
   ],
+  references: [{ id: REFERENCE, played: 54, name: 'le mat du §11' }],
   positions: [
     {
       name: 'checkmate-in-the-corner',
@@ -682,7 +685,7 @@ describe('the memo of the commands', () => {
   it('lists the seventeen lists of the engine, and says how many words they hold', () => {
     draw();
 
-    expect(screen.getByText(/17 listes · 178 mots/)).toBeInTheDocument();
+    expect(screen.getByText(/17 listes · 181 mots/)).toBeInTheDocument();
   });
 });
 
@@ -734,5 +737,80 @@ describe('the words the page is not allowed to know', () => {
     const all = FILES.map(code).join('\n');
     // Elles existent — le test ci-dessus passerait aussi si on les supprimait.
     expect(all.match(/placeholder=/g)).toHaveLength(5);
+  });
+});
+
+// --------------------------------------------------------------- story 4.1.7
+
+/**
+ * **Deux cartes, jamais une liste mélangée** — demandé en ces mots le
+ * 2026-10-28 : *« attention la simulation dans l'interface doit faire la
+ * différence entre "Vos parties" et les replay prêts à jouer »*.
+ */
+describe('the two lists of matches', () => {
+  it('draws one card for yours and one for the repository, each with its own words', () => {
+    draw();
+
+    expect(screen.getByText('Vos parties')).toBeInTheDocument();
+    expect(screen.getByText('jouées sur cette machine')).toBeInTheDocument();
+    expect(screen.getByText('Les parties de référence')).toBeInTheDocument();
+    expect(screen.getByText('commitées dans le dépôt — on les rejoue, on n’y joue pas')).toBeInTheDocument();
+    // Deux listes déroulantes, chacune avec son étiquette : une étiquette
+    // partagée en désignerait deux, et plus rien ne pourrait cliquer l'une.
+    expect(screen.getByLabelText('a match to open')).toBeInTheDocument();
+    expect(screen.getByLabelText('a reference match to open')).toBeInTheDocument();
+  });
+
+  /**
+   * **Une référence se rejoue, et ne s'écrit pas.** Les deux boutons qui
+   * écriraient la partie — renommer, supprimer — ne sont pas dessinés du tout :
+   * la porte du paquet les refuserait, et montrer un bouton qui sera refusé est
+   * une promesse qu'on ne tient pas.
+   */
+  it('offers no renaming and no deleting on a reference match', async () => {
+    const user = userEvent.setup();
+    draw();
+
+    await user.click(screen.getByLabelText('a reference match to open'));
+    await user.click(await screen.findByText(/le mat du §11/));
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'rejouer' })).toBeInTheDocument());
+    expect(screen.queryByRole('button', { name: 'renommer' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'supprimer' })).not.toBeInTheDocument();
+    // Mais garder sa position, oui : ça écrit une **situation**, pas la partie.
+    expect(screen.getByRole('button', { name: 'sauvegarder la position' })).toBeInTheDocument();
+  });
+
+  it('replays a reference by its name, with no id in front', async () => {
+    const user = userEvent.setup();
+    draw();
+
+    await user.click(screen.getByLabelText('a reference match to open'));
+    await user.click(await screen.findByText(/le mat du §11/));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'rejouer' })).toBeInTheDocument());
+    asked = [];
+    await user.click(screen.getByRole('button', { name: 'rejouer' }));
+
+    await waitFor(() => expect(asked.length).toBeGreaterThan(0));
+    expect(asked[0]).toEqual(['replay', '--from', REFERENCE]);
+  });
+
+  it('says nothing is in the repository when the folder ships none', () => {
+    draw({ ...OPENING, references: [] });
+
+    expect(screen.getByText('aucune dans le dépôt')).toBeInTheDocument();
+  });
+
+  /** **La barre du rejeu dit de quel groupe la partie vient** : les deux se ressemblent. */
+  it('names the group the replayed match comes from', () => {
+    draw({ ...OPENING, replay: { id: REFERENCE, at: 3, played: 54 } });
+
+    expect(screen.getByText(/une partie de référence/)).toBeInTheDocument();
+  });
+
+  it('and says it is one of yours when it is', () => {
+    draw({ ...OPENING, replay: { id: NEWEST, at: 1, played: 3 } });
+
+    expect(screen.getByText(/une des vôtres/)).toBeInTheDocument();
   });
 });

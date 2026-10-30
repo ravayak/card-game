@@ -18,7 +18,10 @@ import {
   squareName,
 } from '@card/engine';
 import defaultRules from '@card/rules/default.json';
-import generic from './generic.json';
+import { cardsOnDisk } from '@card/simulation';
+
+/** **The common cards**: those that name no class (4.1.4). */
+const generic = cardsOnDisk().everything().filter((card) => card.heroClass === undefined);
 
 /**
  * The common cards, judged and then **played**.
@@ -149,33 +152,41 @@ describe('the common cards, as data', () => {
     expect([...written].sort()).toEqual([...generic.map((card) => card.id), ...NOT_YET].sort());
   });
 
-  it('are these seventeen, in this order', () => {
+  it('are these seventeen, in the order the folders give', () => {
     // The order too, because `check-cards` prints its problems in it.
+    //
+    // ⚠️ **It is alphabetical since 4.1.4**, and it used to be the document's:
+    // a card lived in `generic.json`, in the order someone wrote them. One
+    // folder per card took that away — a folder listing has one order, its
+    // own — and nothing is lost: the tiers are read in the document, and the
+    // prices are pinned card by card just below.
     expect(generic.map((card) => card.id)).toEqual([
       'archer',
-      'slinger',
       'arquebusier',
+      'banneret',
       'bastion',
-      'scout',
-      'pavise',
-      'pikeman',
-      'escort',
-      'halberdier',
-      'jester',
       'chamberlain',
       'confessor',
-      'banneret',
+      'escort',
+      'halberdier',
       'herald',
-      'rider',
-      'watchtower',
+      'jester',
+      'pavise',
+      'pikeman',
       'ram',
+      'rider',
+      'scout',
+      'slinger',
+      'watchtower',
     ]);
   });
 
   it('cost what the document prints, and the starting stock buys what it says', () => {
     // The four tiers of the document: terrain 2 · troop 2-3 · specialist 3-4 ·
     // centrepiece 5 and up. Written in clear, card by card.
-    expect(generic.map((card) => [card.id, card.cost.generic])).toEqual([
+    // Compared **by id**, not in order: the folders give their own (see above).
+    expect(Object.fromEntries(generic.map((card) => [card.id, card.cost.generic]))).toEqual(
+      Object.fromEntries([
       ['archer', 3],
       ['slinger', 3],
       ['arquebusier', 3],
@@ -193,7 +204,8 @@ describe('the common cards, as data', () => {
       ['rider', 4],
       ['watchtower', 2],
       ['ram', 4],
-    ]);
+    ]),
+    );
 
     // "In practice one takes two shooters" (the document): two archers and FIVE
     // bodies come to 18, the whole stock, and nothing is left for initiative.

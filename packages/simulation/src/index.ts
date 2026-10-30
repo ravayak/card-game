@@ -16,6 +16,7 @@
  * ⚠️ **`verbs.ts` n'importe que le moteur**, pour qu'un composant serveur
  * puisse lire cette liste sans entraîner `node:fs` avec elle.
  */
+export * from './card-store';
 export * from './verbs';
 export * from './home';
 export * from './actions';

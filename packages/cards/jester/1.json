@@ -1,0 +1,12 @@
+{
+  "id": "jester",
+  "cost": {
+    "generic": 2
+  },
+  "unit": {
+    "speed": 1,
+    "gives": {
+      "crystalsIfHeroStayed": 1
+    }
+  }
+}

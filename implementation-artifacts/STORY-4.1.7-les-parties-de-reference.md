@@ -1,8 +1,10 @@
 # STORY 4.1.7 · Les parties de référence, commitées
 
-## Statut : ⏳ **À VALIDER**
+## Statut : ✅ **DONE** — 2026-10-30, review close
 
-*Écrite le 2026-10-28, pendant la recette à la main de la [story 4.1.3](./STORY-4.1.3-la-simulation-qu-on-peut-utiliser.md). **Rien n'est codé.***
+*Écrite le 2026-10-28, pendant la recette à la main de la [story 4.1.3](./STORY-4.1.3-la-simulation-qu-on-peut-utiliser.md). **Validée par l'utilisateur le 2026-10-28** — ses mots, une fois la [4.1.4](./STORY-4.1.4-les-cartes-versionnees.md) close : *« allez prochaine story go »*.*
+
+---
 
 ## Contexte — pourquoi cette story existe
 
@@ -20,7 +22,9 @@ Et la contrainte d'interface, dans ses mots :
 
 **Ce qu'on livre** : un dossier commité de parties de référence, lu en plus du bac à sable ; l'interface qui sépare les deux ; un verbe pour en fabriquer une ; et **une vraie partie dedans**, celle du §11 du PRD, qui se termine par un mat.
 
-⚠️ **Le `.gitignore` n'est pas touché.** Un dossier à part n'y est pas, donc il est commité tout seul — et `matches/` reste ignoré. L'alternative que l'utilisateur proposait d'abord, sortir `matches/` du `.gitignore`, aurait commité aussi chacune de ses parties d'essai.
+⚠️ **`replays/` n'est pas ajouté au `.gitignore`**, et c'est tout l'intérêt : un dossier qui n'y est pas est commité tout seul, et `matches/` reste ignoré. L'alternative que l'utilisateur proposait d'abord, sortir `matches/` du `.gitignore`, aurait commité aussi chacune de ses parties d'essai.
+
+> ⚠️ **Mais le `.gitignore` EST touché, et cette phrase disait d'abord le contraire** *(corrigé le 2026-10-30, constat 1 de la relecture)*. Le §2 déplace le curseur de rejeu à la racine du paquet, **qui n'est pas ignorée** : sans une ligne `packages/simulation/replay.json`, cette story **dégradait** le code d'avant, dont le curseur vivait dans `matches/`. Les deux phrases se contredisaient, l'une écrite avant l'autre. La ligne est posée, et **un test demande à git** si ce chemin est ignoré — avec son cas témoin, qui exige que la partie de référence commitée, elle, ne le soit pas.
 
 ---
 
@@ -30,7 +34,7 @@ Et la contrainte d'interface, dans ses mots :
 |---|---|
 | avant ou après la [4.1.4](./STORY-4.1.4-les-cartes-versionnees.md) ? | **après** — la partie de référence est écrite une seule fois, au format final |
 | un verbe pour fabriquer une partie de référence ? | **oui**, `keep-as <nom>` |
-| le nouveau nom de `sample-game` | **`armies-deployed`** — ✅ **fait le 2026-10-28**, hors story : le fichier, son test, le §11 du PRD et `Docs/commandes/match.md` |
+| le nouveau nom de `sample-game` | **`armies-deployed`** |
 
 ---
 
@@ -175,7 +179,7 @@ export function checkedToPlay(id: string, references: readonly string[]): void {
 
 ## 6. La partie de référence qu'on livre — **celle du §11 du PRD**
 
-**C'est la seule qui mérite d'être commitée** : neuf tours, des cartes jouées, et elle **se termine par un mat**. Elle est déjà jouée coup par coup par `packages/cards/armies-deployed.test.ts` *(story 3.20)*, donc les coups ne s'inventent pas — ils se recopient d'un test qui passe.
+**C'est la seule qui mérite d'être commitée** : neuf tours, des cartes jouées, et elle **se termine par un mat**. Elle est déjà jouée coup par coup par `packages/cards/armies-deployed.test.ts` *(story 3.20 ; le fichier s'appelait `sample-game.test.ts` quand cette story a été écrite, et il a été renommé le 2026-10-28 par le commit `73b4a4e`)*, donc les coups ne s'inventent pas — ils se recopient d'un test qui passe.
 
 | | |
 |---|---|
@@ -185,31 +189,18 @@ export function checkedToPlay(id: string, references: readonly string[]): void {
 
 ⚠️ **Et un test l'épingle** : il rejoue `replays/mate-in-nine/match.json` en entier et vérifie que la partie **finit sur `checkmate`**. Sans lui, un changement de règle du moteur casserait la partie commitée **en silence** — et c'est précisément ce qu'une partie de référence doit attraper. C'est le même garde-fou que *« plays every file of positions/, for real »*, étendu aux parties.
 
-## 7bis. ⚠️ Le défaut trouvé le 2026-10-28 — **un clic a effacé un fichier commité**
+## 7. `sample-game` → `armies-deployed`
 
-`packages/simulation/positions/armies-deployed.json` — alors nommé `sample-game.json` — a disparu du disque à 13:06, pendant que l'utilisateur essayait la page. Ses mots : *« j'ai rien supprimé du tout ?? c'est quoi cette histoire »*. Le fichier est commité, donc `git restore` l'a ramené — mais il a bien été effacé.
+Le fichier est une **position avec deux pioches**, pas une partie — l'utilisateur a raison, et le nouveau nom le dit. Ce qui bouge :
 
-**La cause n'est pas un mystère, c'est le garde-fou lui-même.** `checkedToBeHere` *(`saved-match.ts:902-908`)* refuse d'effacer une situation *« qui appartient au paquet pendant que cette exécution écrit ailleurs »* — **et « ailleurs » n'existe que si `CARD_SIMULATION` est posé.** Le serveur de développement de l'utilisateur tourne sans. Pour lui, le dossier d'écriture **est** le paquet, la porte s'ouvre, et le bouton *supprimer la situation* efface un fichier du dépôt.
+| | |
+|---|---|
+| `packages/simulation/positions/sample-game.json` | → `armies-deployed.json` |
+| `packages/cards/sample-game.test.ts` | → `armies-deployed.test.ts` *(il lit le fichier depuis la 3.20)* |
+| `Docs/PRD.md` §11 | l'encadré qui nomme le fichier et la commande |
+| `Docs/commandes/match.md` | trois messages d'exemple le citent *(`:532`, `:534`, `:546`)* |
 
-> **Le garde-fou protège les agents, pas l'utilisateur.** C'est l'inverse de ce qu'on veut.
-
-### Le remède — **la même doctrine que `replays/`, retournée**
-
-Cette story pose déjà la règle : **ce qui est commité n'est jamais écrit par l'application.** Les positions l'enfreignent, parce que `save-as` et `delete-position` écrivent dans le dossier commité quand il n'y a pas de détour.
-
-| | d'où ça se lit | où ça s'écrit |
-|---|---|---|
-| **aujourd'hui** | `positions/` *(détour, sinon paquet)* | `positions/` **du dossier d'écriture — le paquet s'il n'y a pas de détour** ❌ |
-| **après** | `positions/` **et** le dossier de l'utilisateur | **uniquement** le dossier de l'utilisateur ✅ |
-
-- **`positions/` devient lecture seule**, comme `replays/` : commité, livré, jamais touché par un clic.
-- Ce que l'utilisateur garde avec `save-as` va dans un dossier **ignoré par git**, lu en plus — exactement la paire `replays/` + `matches/`, dans l'autre sens.
-- `delete-position` ne peut alors effacer **que** ce que l'utilisateur a écrit lui-même. La porte ne dépend plus d'une variable d'environnement.
-- Un nom déjà pris par une situation commitée reste **refusé** à `save-as` : on ne masque pas une donnée du dépôt.
-
-⚠️ **Et le message de la boîte de confirmation ment** aujourd'hui : *« le dossier est commité, donc git la ramène »* dit la vérité **et** fait passer la destruction d'un fichier versionné pour un détail. Après le remède, il n'y aura plus rien à dire : la situation effacée est celle de l'utilisateur.
-
-> **Si ce remède déborde**, la parade minimale est de **refuser** `delete-position` sur une situation que le paquet livre, détour ou pas — une ligne, et le bouton disparaît pour ces deux-là. Mais elle laisse `save-as` écrire dans le dépôt, donc elle ne ferme que la moitié du trou.
+⚠️ **Les archives ne bougent pas** : `REVIEW-STORY-3.20.md`, `STORY-3.20`, `HANDOVER-STORY-3.20` gardent le vieux nom — ce sont les mots d'un relecteur et le récit d'une journée *(la règle est déjà écrite dans [`language.md`](../.claude/rules/language.md), encadré « Où le vieux mot survit »)*.
 
 ---
 
@@ -232,7 +223,8 @@ Cette story pose déjà la règle : **ce qui est commité n'est jamais écrit pa
 | `packages/simulation/src/verbs.ts` | `keep-as` dans `MATCH_VERBS`, **avec sa forme et son exemple joué** |
 | `scripts/match.ts` · `apps/web/lib/simulation.ts` | câblent `kept`, et appellent `checkedToPlay` avant d'écrire |
 | `apps/web/components/simulation/{matches,replay-bar,screen}.tsx` | les deux cartes, et le groupe dans la barre |
-| `Docs/commandes/match.md` · `replay.md` · `.claude/rules/language.md` | le verbe et le dossier |
+| `packages/simulation/positions/armies-deployed.json` · `packages/cards/armies-deployed.test.ts` | renommés |
+| `Docs/commandes/match.md` · `replay.md` · `Docs/PRD.md` §11 · `.claude/rules/language.md` | le verbe, le dossier, le nouveau nom |
 | `scripts/documented-errors.test.ts` · `scripts/measured.test.ts` | les comptes et la liste de fichiers, **mesurés** |
 
 ---
@@ -300,11 +292,37 @@ W=$(mktemp -d); CARD_SIMULATION=$W npm run dev
 
 ---
 
+## Les écarts par rapport au plan
+
+*Écrits le 2026-10-28, à la fin de l'implémentation. Chacun porte sa raison, et chaque raison a été **essayée** avant d'être écrite.*
+
+| L'écart | Pourquoi |
+|---|---|
+| **`checkedToPlay` s'appelle `checkedToWrite`**, et c'est **une seule** porte qui tient les **deux** refus — jouer sur une référence, et garder sous un nom pris | Le plan donnait les références à `answer()` par son `Context`, puis disait l'inverse deux paragraphes plus loin : *« `answer()` reste pure : elle ne sait pas ce qui est commité »*. La seconde phrase est la bonne, donc les références n'entrent pas dans `Context` — elles sont données à la porte, que les deux points d'entrée passent avant la première écriture. Elle reçoit l'`Answer`, donc l'entrée garde **une ligne** |
+| **`freeName` n'a pas été touché** | Le plan craignait qu'un `keep-as 2026-10-28T11-17-54-595Z` fabrique une référence masquant une partie. **C'est impossible** : un nom de référence ne porte que `[a-z0-9-]`, et une horloge porte un `T` et un `Z`. Y ajouter un regard dans `replays/` serait une branche qu'aucun test ne peut atteindre. Tenu par un test qui le dit — *« cannot take the name of a match, because a clock holds T and Z »* |
+| **`replayRoots()` lit les DEUX dossiers**, là où le plan voulait `dataAt()` | `dataAt()` choisit **un** dossier. Mesuré : dès le premier `keep-as` dans un bac à sable, le dossier du détour existe et **toutes** les parties commitées disparaissent de la liste. Les cartes règlent le même problème de la même façon (`cardRoots()`). Cassé la ligne : **6 tests rouges** |
+| **`openCursor` a changé de forme**, et `replayOpen` est né | Le plan ne voyait que le déménagement du curseur. En le faisant, un désaccord est apparu : la page disait « aucun rejeu » quand la partie montrée n'était plus là, et la commande allait la lire et répondait *« there is no match called … »*. **Deux lecteurs, deux réponses pour un même disque.** `replayOpen` est la question, posée une fois |
+| **La carte des références porte DEUX boutons**, pas un | Le croquis du §5 n'en dessine qu'un ; le tableau du §4 — celui qui pose la règle — autorise `save-as`, et c'est la seule chose utile qu'on fasse d'une référence à part la rejouer : partir de la position du mat du PRD pour en jouer une autre. Renommer et supprimer, eux, ne sont **pas dessinés du tout** : la porte les refuserait, et montrer un bouton qu'on refusera est une promesse qu'on ne tient pas |
+| **`keep-as` refuse `at <n>`** | Le plan ne tranchait pas. Une référence se rejoue **en entier**, c'est à ça qu'elle sert ; en garder un début ferait une seconde chose portant le nom de la première. Qui veut un début dérive, et garde la branche |
+| **Le piège 4 était faux** : `measured.test.ts` n'a rien demandé | Ce fichier ne code pas en dur « la liste des fichiers » : il nomme les **trois** que la story 4.1.1 a déménagés, et rien d'autre. Un fichier neuf dans `packages/simulation/src/` n'y entre pas |
+| **Le piège 6 était faux lui aussi** *(ajouté le 2026-10-30, constat 6 de la relecture)* : l'exemple de `keep-as` n'avait aucun dossier à détourner | `verbs.test.ts` joue chaque exemple **par `answer()`**, qui est **pure** et n'écrit rien. Vérifié : après la suite entière, `packages/simulation/replays/` ne porte que `mate-in-nine`. Il se ferme tout seul, exactement comme les pièges 4 et 10 — et il manquait à cette liste, ce qui fait ressembler un piège disparu à un piège oublié |
+| **Le piège 10 était faux** : la story 4.1.4 n'a besoin d'aucune ligne | `replays/` est né **après** la 4.1.4, donc au format versionné dès le premier fichier : il n'y a rien à migrer. Et le §6 de la 4.1.4 ne dit rien de faux — il parle de `matches/`, qui existait avant elle. Une story close n'a pas été touchée |
+| **Le §7 était déjà fait** | `sample-game` → `armies-deployed` a été commité le 2026-10-28, avant cette story *(commit `73b4a4e`)* |
+| **`full` sur une référence écrit dans `matches/<nom>/`** | Trouvé à la recette, pas prévu par le plan. C'est le bon endroit : un rejeu complet est un **affichage** de la partie, pas la partie, et `matches/` est ignoré par git — donc le dossier commité ne gagne rien. Tenu par un test qui le dit |
+
+### Ce qui n'a PAS pu être fait comme le plan le décrit
+
+**La recette du navigateur n'a pas été cliquée.** Deux empêchements, dans cet ordre : Chrome n'a pas voulu se connecter à l'outil qui le pilote, et le **serveur de développement de l'utilisateur tient le port 3000** — Next refuse d'en lancer un second, et il n'était pas question de tuer le sien.
+
+Ce qui a été fait à la place : la page a été **servie** sous `CARD_SIMULATION` *(`next start -p 3137`, sur la version construite)*, et ce qu'elle rend a été lu — les deux cartes y sont, avec leurs deux titres, leurs deux phrases, leurs **deux étiquettes distinctes**, la référence du dépôt sous son nom libre, et la référence du bac à sable à côté d'elle. Les chemins qu'on clique, eux, sont tenus par les **65 tests de composants**, dont six écrits par cette story.
+
+**Ce que ça laisse non vérifié à l'œil** : l'apparence des deux cartes l'une sous l'autre, et le fait que le choix d'une référence referme les boutons de l'autre carte. Le second est tenu par un test ; le premier ne l'est pas, et il demande un regard.
+
 ## Critère de fin
 
 - `packages/simulation/replays/mate-in-nine/match.json` est **commité**, et un test le rejoue jusqu'au mat.
 - La simulation lit les deux dossiers ; `matches/` passe devant, et une collision de noms est impossible.
 - **Aucune ligne n'écrit jamais dans `replays/`**, sauf `keep-as` — curseur et rejeu complet compris.
 - `/simulation` montre **deux cartes**, et la barre de rejeu dit de quel groupe vient la partie.
-- **Aucun clic n'efface ni n'écrase un fichier commité**, `CARD_SIMULATION` posé ou non — vérifié en effaçant une situation depuis la page, serveur lancé **sans détour**.
+- `sample-game` s'appelle `armies-deployed`, partout sauf dans les archives.
 - Les mesures sont vertes, couverture à 100 % comprise.

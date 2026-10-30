@@ -1,0 +1,26 @@
+{
+  "id": "second-wind",
+  "heroClass": "hunter",
+  "cost": {
+    "blue": 2
+  },
+  "spell": {
+    "choices": [
+      {
+        "what": "unit",
+        "whose": "friend"
+      }
+    ],
+    "effects": [
+      {
+        "does": "face",
+        "who": 0
+      },
+      {
+        "does": "giveActivation",
+        "to": 0,
+        "count": 1
+      }
+    ]
+  }
+}

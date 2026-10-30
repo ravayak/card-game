@@ -50,7 +50,8 @@ import {
   needsFacing,
   type Unit,
 } from '../board';
-import { type Card, type CardId, GENERIC, type UnitTemplate } from './card';
+import { type BringsFilter, type Card, type CardId, GENERIC, type UnitTemplate, fits } from './card';
+import { HERO_CLASSES } from '../classes';
 import {
   ARMOR,
   type Change,
@@ -135,6 +136,12 @@ export const MAY_BE_TAKEN = 'mayBeTaken';
  * also have made the count of §8 lie — 18 names for 19 things.
  */
 export const MAY_CARRY_NOTHING = 'mayCarryNothing';
+/** A card brings a card no list holds — the match would be handed a name and nothing behind it (4.1.4). */
+export const BRINGS_NOBODY = 'bringsNobody';
+/** A card brings a card that brings it back — an author's mistake, caught before it is written down (4.1.4). */
+export const BRINGS_IN_CIRCLES = 'bringsInCircles';
+/** A card draws from a shape no card answers — it would draw nothing, for ever (4.1.4). */
+export const BRINGS_NOTHING = 'bringsNothing';
 /**
  * A card lays a case object on a square that may be a fortress — its choice
  * must ask for one that shelters nobody (3.9).
@@ -165,6 +172,9 @@ export const PROBLEM_KINDS = Object.freeze([
   MAY_BE_TAKEN,
   MAY_CARRY_NOTHING,
   MAY_SHELTER,
+  BRINGS_NOBODY,
+  BRINGS_IN_CIRCLES,
+  BRINGS_NOTHING,
 ] as const);
 export type ProblemKind = (typeof PROBLEM_KINDS)[number];
 
@@ -225,7 +235,9 @@ export type CardProblem = { readonly card: CardId; readonly is: ProblemKind; rea
  */
 const keysListed = <T,>(listed: Record<keyof T, true>): readonly string[] => Object.keys(listed);
 
-const CARD_KEYS = keysListed<Card>({ id: true, cost: true, unit: true, spell: true });
+const CARD_KEYS = keysListed<Card>({ id: true, heroClass: true, brings: true, cost: true, unit: true, spell: true });
+const BRINGS_KEYS = keysListed<BringsFilter>({ cost: true, heroClass: true });
+const BRINGS_COST_KEYS = ['min', 'max'];
 const UNIT_KEYS = keysListed<UnitTemplate>({
   coverage: true,
   speed: true,
@@ -351,11 +363,92 @@ export function problemsWith(cards: unknown, rules: CardRules): readonly CardPro
     found.push(...costOf(id, one.cost, rules));
     if (one.unit !== undefined) found.push(...unitOf(id, one.unit, rules, one as Partial<Card>));
     if (one.spell !== undefined) found.push(...spellOf(id, one.spell, one as Partial<Card>, rules));
+    if (one.heroClass !== undefined && !HERO_CLASSES.some((known) => known === one.heroClass)) {
+      found.push({ card: id, is: UNKNOWN_WORD, says: `no such class: ${String(one.heroClass)}` });
+    }
+    if (one.brings !== undefined) found.push(...bringsOf(id, one.brings, cards));
     if (one.unit === undefined && one.spell === undefined) {
       found.push({ card: id, is: DOES_NOTHING, says: 'neither prints a unit nor does anything' });
     }
   }
 
+  found.push(...circlesIn(cards));
+  return found;
+}
+
+/**
+ * **What a card brings**: named cards that exist, or a shape some card answers.
+ *
+ * ⚠️ **The cascade that loads them is safe without this check** — it keeps a set
+ * of what it has already loaded, so it ends whatever the cards say. What this
+ * catches is an author's mistake, before it is written into a match: a name
+ * nothing answers, or a shape nothing fits.
+ */
+function bringsOf(id: CardId, brings: unknown, cards: readonly unknown[]): CardProblem[] {
+  if (Array.isArray(brings)) {
+    const found: CardProblem[] = [];
+    for (const named of brings) {
+      if (typeof named !== 'string') {
+        found.push({ card: id, is: WRONG_TYPE, says: 'what it brings is named by words' });
+      } else if (!cards.some((other) => isObject(other) && other.id === named)) {
+        found.push({ card: id, is: BRINGS_NOBODY, says: `it brings ${named}, and no card is called that` });
+      }
+    }
+    return found;
+  }
+  if (!isObject(brings)) return [{ card: id, is: WRONG_TYPE, says: 'what it brings is a list of names or a shape' }];
+
+  const found = keysOf(id, brings, BRINGS_KEYS);
+  if (brings.heroClass !== undefined && !HERO_CLASSES.some((known) => known === brings.heroClass)) {
+    found.push({ card: id, is: UNKNOWN_WORD, says: `it draws from no such class: ${String(brings.heroClass)}` });
+  }
+  if (brings.cost !== undefined) {
+    if (!isObject(brings.cost)) found.push({ card: id, is: WRONG_TYPE, says: 'the cost it draws from is not an object' });
+    else {
+      found.push(...keysOf(id, brings.cost, BRINGS_COST_KEYS));
+      for (const bound of BRINGS_COST_KEYS) {
+        const said = brings.cost[bound];
+        if (said !== undefined && typeof said !== 'number') {
+          found.push({ card: id, is: WRONG_TYPE, says: `the ${bound} it draws from is not a number` });
+        }
+      }
+    }
+  }
+  if (found.length === 0 && !cards.some((other) => isCard(other) && other.id !== id && fits(other, brings as BringsFilter))) {
+    found.push({ card: id, is: BRINGS_NOTHING, says: 'it draws from a shape no other card answers' });
+  }
+  return found;
+}
+
+/** Enough of a card to be measured against a filter — the list is `unknown` until it is checked. */
+function isCard(one: unknown): one is Card {
+  return isObject(one) && typeof one.id === 'string' && isObject(one.cost);
+}
+
+/**
+ * **A names B, B names A.** Read on the named form only: a filter is resolved to
+ * a list when a deck is given, and what it then names is checked the same way.
+ */
+function circlesIn(cards: readonly unknown[]): CardProblem[] {
+  const brought = new Map<CardId, readonly CardId[]>();
+  for (const one of cards) {
+    if (isCard(one) && Array.isArray(one.brings)) brought.set(one.id, one.brings as readonly CardId[]);
+  }
+  const found: CardProblem[] = [];
+  for (const [id, names] of brought) {
+    const seen = new Set<CardId>([id]);
+    const left = [...names];
+    while (left.length > 0) {
+      const next = left.shift() as CardId;
+      if (next === id) {
+        found.push({ card: id, is: BRINGS_IN_CIRCLES, says: 'what it brings brings it back' });
+        break;
+      }
+      if (seen.has(next)) continue;
+      seen.add(next);
+      left.push(...(brought.get(next) ?? []));
+    }
+  }
   return found;
 }
 

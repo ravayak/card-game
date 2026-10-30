@@ -7,20 +7,24 @@ tsconfig.base.json        options TypeScript partagées
 packages/
   engine/                 le moteur de règles — TypeScript pur, ZÉRO dépendance
   rules/                  les réglages — default.json, les chiffres du PRD (ADR-04)
-  cards/                  les cartes — JSON
+  cards/                  les cartes — **un dossier par carte, un fichier par version** (4.1.4)
+    archer/1.json         le numéro EST le nom du fichier · on ne modifie jamais une carte
   simulation/             LA SIMULATION — une seule source, lue par la ligne de commande ET par le web (4.1.1)
     cards.json            les cartes qu'on veut dans la simulation — COMMITÉ
     positions/            une situation de départ par fichier — COMMITÉ
+    replays/              LES PARTIES DE RÉFÉRENCE — COMMITÉES (4.1.7)
+      mate-in-nine/match.json   la partie du §11 du PRD, du déploiement au mat
+    replay.json           où le rejeu en est — UN fichier, jamais dans un dossier commité
     src/
       index.ts            ce que le paquet expose
       home.ts             OÙ sont les fichiers, et le nom qu'on en imprime — CARD_SIMULATION les détourne
+      card-store.ts       D'OÙ viennent les cartes (4.1.4, ADR-20) — un dossier aujourd'hui, une base demain
       on-disk.ts          le disque lu et écrit, UNE seule fois pour les trois appelants
       saved-match.ts      la partie gardée, son rejeu, son dessin
       board-views.ts      ce que show-board dessine
       actions.ts          comment une action s'écrit sur une ligne de commande
-    matches/<id>/         le détail d'une partie :
+    matches/<id>/         le détail d'une partie — IGNORÉ par git :
       match.json            le journal : la mise en place et les lignes tapées — LA SOURCE
-      replay.json           le curseur d'un rejeu
       full-replay.log       toute la partie à lire, un bloc par coup (3.8.3)
       full-replay.json      les mêmes coups pour une machine, événements en objets (3.8.3)
 
@@ -85,7 +89,7 @@ C'est ce qui a manqué à la story 1.3 : tout `show-board.ts` était hors mesure
 
 - **`packages/engine` n'importe rien.** Ni React, ni Legend State, ni Supabase, ni Babylon, ni le DOM. Aucune dépendance npm non plus. Un test le vérifie et échoue sinon.
 - **`packages/simulation` a le droit de lire le disque et l'environnement**, et c'est le seul paquet qui l'ait : ce n'est pas le moteur. Mais il ne porte **aucune règle de jeu** — il donne des lignes au moteur et met en forme ce qu'il répond.
-- **`packages/rules` et `packages/cards` ne contiennent que des données.** Pas de logique. Le moteur ne les lit pas : la commande et l'écran les lui donnent. Leur **test**, lui, a le droit d'appeler le moteur pour vérifier que la donnée est jouable — c'est alors une `devDependencies` déclarée, comme dans `packages/rules/package.json`.
+- **`packages/rules` et `packages/cards` ne contiennent que des données.** Pas de logique. ⚠️ **Et plus un seul fichier par classe** *(4.1.4)* : un dossier par carte, un fichier par version, et la classe est écrite **dans** la carte — `heroClass`. Le moteur ne les lit pas : la commande et l'écran les lui donnent. Leur **test**, lui, a le droit d'appeler le moteur pour vérifier que la donnée est jouable — c'est alors une `devDependencies` déclarée, comme dans `packages/rules/package.json`.
 - **Le sens des dépendances est unique** : `apps/*` → `packages/*`. Jamais l'inverse.
 - **Le composant Plateau ne connaît aucune règle** (ADR-06) : il reçoit ce qu'il doit afficher, il renvoie un clic.
 

@@ -1,6 +1,6 @@
 # STORY 4.1.4 · Les cartes versionnées, et d'où elles viennent
 
-## Statut : ⏳ **À VALIDER**
+## Statut : ✅ **DONE** — le 2026-10-28, review close par l'agent de relecture
 
 *Écrite le 2026-10-27, à la demande de l'utilisateur, pendant sa recette à la main de la [story 4.1.3](./STORY-4.1.3-la-simulation-qu-on-peut-utiliser.md). **Rien n'est codé.***
 
@@ -296,13 +296,30 @@ Au moment où la pioche est donnée, le store **résout ce filtre** et écrit la
 
 ### Ce que `check-cards` doit refuser
 
-| | |
-|---|---|
-| un `brings` qui nomme une carte qui n'existe pas | aujourd'hui rien ne peut le vérifier, puisque rien ne nomme rien |
-| une boucle — A amène B, B amène A | sinon la cascade ne finit pas |
-| un filtre qui ne rend **aucune** carte | la carte ne ferait rien, et c'est `doesNothing` |
+| | | Le nom du problème, **tel qu'il a été écrit** |
+|---|---|---|
+| un `brings` qui nomme une carte qui n'existe pas | aujourd'hui rien ne peut le vérifier, puisque rien ne nomme rien | `bringsNobody` |
+| une boucle — A amène B, B amène A | sinon la cascade ne finit pas | `bringsInCircles` |
+| un filtre qui ne rend **aucune** carte | la carte ne ferait rien | `bringsNothing` |
 
-⚠️ **`brings` se lit dans `packages/simulation`, jamais dans le moteur.** Le moteur reçoit une liste de cartes et ne sait pas comment elle a été composée — c'est exactement ce que la frontière du §2 protège.
+> ### ⚠️ Corrigé le 2026-10-28, après la relecture *(constat 8)*
+>
+> **Cette table disait `doesNothing` pour la troisième ligne, et le code a écrit `bringsNothing`.** Trois noms de problème neufs sont entrés dans `PROBLEM_KINDS`, qui passe de **20 à 23** — `bringsNobody`, `bringsInCircles`, `bringsNothing`.
+>
+> **Pourquoi un nom à lui plutôt que `doesNothing`** : `doesNothing` dit *« cette carte n'a ni unité ni sort »*, ce qui est une tout autre faute et se corrige autrement. Une carte dont le filtre ne ramène rien a bien un sort ; c'est sa liste qui est vide. Mélanger les deux donnerait une phrase qui envoie chercher au mauvais endroit.
+>
+> **Et `check-cards` ne se tait pas pour autant** : les trois sont testés par leur **nom** et par leur **phrase**, chacun avec son cas témoin — le cercle de trois à part du cercle de deux, et le losange A→B, C→D éprouvé comme n'étant **pas** un cercle.
+
+> ### ⚠️ Et cette phrase était fausse — récrite le 2026-10-28
+>
+> Elle disait : *« `brings` se lit dans `packages/simulation`, jamais dans le moteur. »* **Le code fait autrement, et la relecture l'a accepté** *(arbitrage 1)*. Ce qui est vrai :
+>
+> | Qui | Ce qu'il fait de `brings` |
+> |---|---|
+> | **`packages/engine`** | il le **juge** — `problemsWith` est la seule fonction à voir la liste entière, et *« A amène B, B amène A »* est une question sur la liste entière. Il expose aussi `fits(card, filter)`, le prédicat **pur** qui dit si une carte entre dans une forme |
+> | **`packages/simulation`** | il le **résout** — `broughtBy()` dans `card-store.ts` déroule la cascade, figée au moment où la pioche est donnée, et c'est elle qui part dans `match.json` |
+>
+> **Le moteur ne lit `brings` dans aucune partie** : comme `power` et `triggers`, il ne le regarde que pour le juger. La frontière du §2 tient — `packages/engine` **n'importe toujours rien**, et `dependencies.test.ts` est vert sans avoir été touché.
 
 ## 4. Le serveur, et le tricheur
 
@@ -343,6 +360,18 @@ Trois règles, et deux sont déjà vraies dans le code :
 | après `<partie> lower deck archer,bolt` | `archer` et `bolt`, à leur version courante |
 | après `<partie> upper deck pikeman` | les trois |
 | après `start-from <situation>` | les cartes des pioches de la situation, à leur version courante |
+
+> ### ⚠️ Et les **pièces déjà sur le plateau** sont des cartes aussi — ajouté le 2026-10-28
+>
+> *Cette table ne portait que les pioches. Ce n'est pas une décision à prendre : c'était un **défaut**, trouvé par un test qui existait déjà, et la relecture l'a constaté *(arbitrage 2)*.*
+>
+> Une position peut poser un Chambellan sans qu'aucune pioche ne le nomme — `b2:chamberlain@lower`. Sans sa carte, **le moteur n'a rien où lire son pouvoir**, et la partie n'est plus la même. Donc `cards` porte, en plus des pioches :
+>
+> - **les pièces de la position**, chacune une fois ;
+> - avec leur **numéro retiré** : un minion invoqué s'appelle `pikeman-2`, la carte est `pikeman` ;
+> - et **seulement celles qu'une carte nomme** : les positions d'essai du dépôt écrivent `king`, `queen`, `orc`, qui ne sont des cartes de personne. Une pièce qu'aucune carte ne nomme est **passée en silence** — en faire une erreur rendrait injouable toute position d'essai, et `Docs/moteur/reference.md` §1 laisse une position nommer ses pièces librement.
+>
+> Deux tests le tiennent : *« holds the cards of the pieces the position puts down, deck or no deck »* et *« undoes the number a summoned piece carries, and names the card once »*.
 
 **Et le moteur reçoit, comme toujours, des cartes entières** : le point d'entrée appelle `store.read(saved.cards)` et passe le résultat à `matchOf`.
 

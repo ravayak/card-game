@@ -1,0 +1,13 @@
+{
+  "id": "halberdier",
+  "cost": {
+    "generic": 3
+  },
+  "unit": {
+    "coverage": {
+      "shape": "star",
+      "range": 1
+    },
+    "speed": 1
+  }
+}

@@ -41,9 +41,13 @@ import {
   squareName,
 } from '@card/engine';
 import defaultRules from '@card/rules/default.json';
-import generic from './generic.json';
-import mage from './mage.json';
-import hunter from './hunter.json';
+import { cardsOnDisk } from '@card/simulation';
+
+/** The cards, read from their folders, grouped the way the five files used to (4.1.4). */
+const CATALOGUE = cardsOnDisk().everything();
+const generic = CATALOGUE.filter((card) => card.heroClass === undefined);
+const mage = CATALOGUE.filter((card) => card.heroClass === 'mage');
+const hunter = CATALOGUE.filter((card) => card.heroClass === 'hunter');
 
 const RULES = defaultRules as Rules;
 const CARDS = [...generic, ...mage, ...hunter] as readonly Card[];

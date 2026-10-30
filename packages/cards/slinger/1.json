@@ -1,0 +1,13 @@
+{
+  "id": "slinger",
+  "cost": {
+    "generic": 3
+  },
+  "unit": {
+    "coverage": {
+      "shape": "forwardDiagonals",
+      "range": 3
+    },
+    "speed": 1
+  }
+}

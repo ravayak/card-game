@@ -3,13 +3,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import defaultRules from '@card/rules/default.json';
-import generic from '@card/cards/generic.json';
-import hunter from '@card/cards/hunter.json';
-import mage from '@card/cards/mage.json';
-import priest from '@card/cards/priest.json';
-import druid from '@card/cards/druid.json';
-import { type Card, type Rules } from '@card/engine';
-import { DEFAULT_VIEW, type SavedMatch, answer, draw, replayAnswer, reportOf } from '@card/simulation';
+import { type Rules } from '@card/engine';
+import { DEFAULT_VIEW, type SavedMatch, answer, cardsOnDisk, draw, replayAnswer, reportOf } from '@card/simulation';
 
 /**
  * Each command has its own file in `Docs/commandes/`, and the four that refuse
@@ -135,6 +130,11 @@ const REFUSING = [
   'packages/simulation/src/board-views.ts',
   'packages/simulation/src/actions.ts',
   'packages/simulation/src/saved-match.ts',
+  // ⚠️ **Ajouté le 2026-10-28, et il manquait** : la story 4.1.4 a écrit quatre
+  // phrases de refus ici sans les faire entrer dans cette liste, donc sans que
+  // rien ne vérifie qu'elles sont documentées. C'est exactement le défaut de la
+  // relecture 3.8.1, une story plus tard (constat 2, relecture 4.1.4).
+  'packages/simulation/src/card-store.ts',
   'scripts/card-report.ts',
 ];
 
@@ -149,8 +149,8 @@ const REFUSING = [
  *
  * Raise them when a file or a refusal is added — and say so, as this line asks.
  */
-const FILES_WATCHED = 4; // 4 since 3.8.2: card-report.ts joined the three
-const SENTENCES_WATCHED = 73; // 73 since 2026-10-27: delete-position adds four sentences, measured
+const FILES_WATCHED = 5; // 5 since 4.1.4: card-store.ts joined, with its four sentences
+const SENTENCES_WATCHED = 83; // 83 since 4.1.7: keep-as throws four, checkedToWrite two — measured
 
 /**
  * The fixed halves of every `new Error(...)` in those files: a template string
@@ -175,7 +175,7 @@ const messageFragmentsOfTheViews = (): string[] => {
 };
 
 /** How many rows the document carries. Written down so one cannot vanish. */
-const ROWS_WRITTEN_DOWN = 95; // 95 since 2026-10-27: three more rows for delete-position, measured
+const ROWS_WRITTEN_DOWN = 99; // 99 since 4.1.7: four more command rows for keep-as, measured
 
 describe(`every error message written in ${DOC}`, () => {
   const rows = documentedErrors();
@@ -236,7 +236,7 @@ function whatMatchSays(command: string): string[] {
   const words = wordsOf(command, 'match');
   const base = {
     rules: defaultRules as Rules,
-    kits: [...generic, ...hunter, ...mage, ...priest, ...druid] as readonly Card[],
+    store: cardsOnDisk(),
     inPlay,
     readPosition: noPosition,
     // The situations actually committed: `save-as` refuses a name taken among
@@ -283,7 +283,7 @@ function wordsOf(command: string, which: string): string[] {
  */
 function whatReplaySays(command: string): string[] {
   const words = wordsOf(command, 'replay');
-  const base = { rules: defaultRules as Rules, kits: [...generic, ...hunter, ...mage, ...priest, ...druid] as readonly Card[], inPlay, readPosition: noPosition, positions: [], read: noPosition, seed: 2026, now: 'a-match' };
+  const base = { rules: defaultRules as Rules, store: cardsOnDisk(), inPlay, readPosition: noPosition, positions: [], read: noPosition, seed: 2026, now: 'a-match' };
   const bare = 'd1:king@lower/move-1/hero d8:queen@upper/move-1/hero';
   const begun = answer(['start', bare], base).match as SavedMatch;
   const saved = answer([begun.id, 'lower', 'consecrate:white'], { ...base, read: reading(begun) }).match as never;
@@ -294,7 +294,7 @@ function whatReplaySays(command: string): string[] {
 
   return [undefined, { id: (saved as { id: string }).id, at: 1 }].map((cursor) => {
     try {
-      replayAnswer(words, { rules: defaultRules as Rules, read, ...(cursor === undefined ? {} : { cursor }) });
+      replayAnswer(words, { rules: defaultRules as Rules, store: cardsOnDisk(), read, ...(cursor === undefined ? {} : { cursor }) });
     } catch (error) {
       return reportOf(error);
     }

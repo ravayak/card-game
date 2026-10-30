@@ -96,7 +96,7 @@ const CARDS: readonly Card[] = [
   // turn names no square, so choice 0 is the piece's own.
   //
   // ⚠️ It was called `cycle` until the 2026-10-19, and so is a **real card**
-  // of `packages/cards/druid.json` that does something else entirely: whoever
+  // of `packages/cards/cycle/1.json` that does something else entirely: whoever
   // read both files believed they were the same card (review 3.15, minor 12).
   {
     id: 'waking',

@@ -3,27 +3,33 @@
  * it prints, and it says nothing else. Everything it draws is in
  * `card-report.ts`, which is measured (`project-structure-module-organization.md`).
  *
- * The arguments are the files of cards to read, and they default to the three
- * the repository holds. A test hands it a broken file, which is how the exit
- * code of a bad card gets proven (review 3.5).
+ * **With no argument it reads the whole catalogue through the store** (4.1.4):
+ * one folder per card, one file per version, and the **current** version of
+ * each. Given file names, it reads those instead — a test hands it a broken
+ * file, which is how the exit code of a bad card gets proven (review 3.5).
+ *
+ * ⚠️ **The catalogue is checked in ONE go**, where it used to be five files
+ * checked one by one. That is strictly better: `sameIdTwice` and what a card
+ * `brings` are questions about the whole list, and across two files nothing
+ * could see them.
  */
 import { readFileSync } from 'node:fs';
 import defaultRules from '@card/rules/default.json';
 import { problemsWith } from '@card/engine';
+import { cardsNamed, cardsOnDisk } from '@card/simulation';
 import { type CardFile, cardsFrom, reportFor } from './card-report';
 
-const ALL = [
-  'packages/cards/generic.json',
-  'packages/cards/hunter.json',
-  'packages/cards/mage.json',
-  'packages/cards/priest.json',
-  'packages/cards/druid.json',
-];
 const given = process.argv.slice(2);
-const files: CardFile[] = (given.length === 0 ? ALL : given).map((file) => {
-  const cards: unknown = cardsFrom(readFileSync(file, 'utf8'), file);
-  return { file, cards, problems: problemsWith(cards, defaultRules) };
-});
+const files: CardFile[] =
+  given.length === 0
+    ? [{ file: `${cardsNamed()}/`, cards: cardsOnDisk().everything(), problems: [] }].map((one) => ({
+        ...one,
+        problems: problemsWith(one.cards, defaultRules),
+      }))
+    : given.map((file) => {
+        const cards: unknown = cardsFrom(readFileSync(file, 'utf8'), file);
+        return { file, cards, problems: problemsWith(cards, defaultRules) };
+      });
 
 const report = reportFor(files);
 console.log(report.text);

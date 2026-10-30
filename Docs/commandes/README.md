@@ -20,7 +20,7 @@
 
 | Commande | À quoi elle sert | Son fichier |
 |---|---|---|
-| **`npm run dev`** puis **`/simulation`** | **La simulation dans le navigateur.** Les mêmes verbes que `match` et `replay`, sur **les mêmes fichiers** : une partie commencée au terminal s'y ouvre, et l'inverse. Nommer, supprimer et rejouer une partie se font au bouton ; un mémo déplie chaque commande avec ses paramètres, et un index liste les 178 mots du moteur | [`simulation.md`](simulation.md) |
+| **`npm run dev`** puis **`/simulation`** | **La simulation dans le navigateur.** Les mêmes verbes que `match` et `replay`, sur **les mêmes fichiers** : une partie commencée au terminal s'y ouvre, et l'inverse. Nommer, supprimer et rejouer une partie se font au bouton ; un mémo déplie chaque commande avec ses paramètres, et un index liste les 181 mots du moteur | [`simulation.md`](simulation.md) |
 | **`npm run match`** | **Jouer une partie dans le terminal.** On tape un coup, le terminal affiche le plateau. Au coup suivant, la partie reprend là où on l'avait laissée. On joue les deux camps soi-même | [`match.md`](match.md) |
 | **`npm run replay`** | **Revoir une partie déjà jouée** avec `match`, coup par coup, en avant et en arrière, comme on fait défiler une vidéo. On ne joue rien de nouveau | [`replay.md`](replay.md) |
 | `npm run show-board` | **Poser une question sur une position, sans jouer de partie.** On écrit les pièces sur la ligne de commande, et le terminal dessine la réponse : les cases qu'un archer tient, les cases où un héros peut fuir… | [`show-board.md`](show-board.md) |

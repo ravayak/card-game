@@ -1,0 +1,25 @@
+{
+  "id": "ram",
+  "cost": {
+    "generic": 4
+  },
+  "spell": {
+    "choices": [
+      {
+        "what": "square",
+        "from": "hero",
+        "range": 4,
+        "must": [
+          "hasGround"
+        ],
+        "name": "fortress"
+      }
+    ],
+    "effects": [
+      {
+        "does": "raze",
+        "where": 0
+      }
+    ]
+  }
+}

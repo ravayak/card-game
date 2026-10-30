@@ -1,0 +1,41 @@
+{
+  "id": "force-wall",
+  "heroClass": "mage",
+  "cost": {
+    "white": 2
+  },
+  "spell": {
+    "choices": [
+      {
+        "what": "unit",
+        "whose": "friend"
+      },
+      {
+        "what": "square",
+        "from": 0,
+        "range": 1,
+        "must": [
+          "empty"
+        ]
+      }
+    ],
+    "effects": [
+      {
+        "does": "ground",
+        "where": 1,
+        "ground": {
+          "blocksMovement": "everybody",
+          "blocksSight": true
+        }
+      },
+      {
+        "does": "hold",
+        "change": {
+          "does": "unground"
+        },
+        "on": 1,
+        "turns": 2
+      }
+    ]
+  }
+}

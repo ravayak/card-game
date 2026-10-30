@@ -1,0 +1,23 @@
+{
+  "id": "push-back",
+  "heroClass": "hunter",
+  "cost": {
+    "white": 2
+  },
+  "spell": {
+    "choices": [
+      {
+        "what": "unit",
+        "whose": "enemy",
+        "from": "hero",
+        "range": 4
+      }
+    ],
+    "effects": [
+      {
+        "does": "push",
+        "who": 0
+      }
+    ]
+  }
+}

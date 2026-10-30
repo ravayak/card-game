@@ -76,6 +76,19 @@ export const SAVE_AS = 'save-as';
  * pas sur un verbe qui efface.
  */
 export const DELETE_POSITION = 'delete-position';
+/**
+ * **Garder une partie comme partie de référence** (4.1.7).
+ *
+ * ⚠️ **`keep-as`, et surtout pas `keep`.** `keep` est **une action du moteur** —
+ * la réponse au Chambellan, `<partie> <camp> keep`. Le trait d'union le range
+ * avec `save-as`, `start-from` et `delete-position`, qui sont tous des verbes
+ * de la simulation et non des actions.
+ *
+ * ⚠️ **Pourquoi un verbe plutôt qu'un `cp -r`.** Le dossier porte le nom, et
+ * `match.json` porte **aussi** la clé `id`. Copier à la main laisse les deux en
+ * désaccord, et la partie ne se lit plus. Le verbe les pose ensemble.
+ */
+export const KEEP_AS = 'keep-as';
 
 export const FROM = '--from';
 export const NEXT = 'next';
@@ -219,7 +232,7 @@ export const MATCH_VERBS: readonly Verb[] = [
         words: DELETE,
         needs: [A_MATCH],
         takes: [],
-        does: 'efface le journal, le curseur de rejeu et les fichiers de rejeu complet',
+        does: 'efface le journal et les fichiers de rejeu complet ; le rejeu ouvert s’arrête avec elle',
         example: `<match> ${DELETE}`,
       },
     ],
@@ -249,6 +262,20 @@ export const MATCH_VERBS: readonly Verb[] = [
         takes: [AT_A_MOVE],
         does: 'écrit la position, le camp au trait, les pioches et la graine',
         example: `<match> ${SAVE_AS} a-start-of-mine`,
+      },
+    ],
+  },
+  {
+    words: KEEP_AS,
+    needsMatch: true,
+    does: 'garde une partie comme partie de référence du dépôt — on la rejouera, on n’y jouera pas',
+    forms: [
+      {
+        words: `${KEEP_AS} <nom>`,
+        needs: [A_MATCH, { written: '<nom>', says: 'minuscules, chiffres et tirets — ce sera un nom de dossier' }],
+        takes: [],
+        does: 'écrit replays/<nom>/match.json, la partie entière ; il reste à la committer',
+        example: `<match> ${KEEP_AS} a-match-of-mine`,
       },
     ],
   },
@@ -456,7 +483,7 @@ export type EngineWords = {
 };
 
 /**
- * **Les dix-sept listes du moteur, et leurs 178 mots.**
+ * **Les dix-sept listes du moteur, et leurs 181 mots.**
  *
  * Trois lecteurs : `Docs/moteur/reference.md` §8, le test qui tient ce
  * document (`scripts/engine-reference.test.ts`), et le mémo de la page. **Donc

@@ -256,7 +256,7 @@ La remarque de l'utilisateur est juste, et elle se vérifie dans le code. Repren
 | **un objet de case** *(le piège du Chasseur)* | **oui.** Il sert une fois et s'en va : la case le perd au moment où il part | `packages/engine/src/match/triggers.ts:355` |
 | **une pièce** | **non.** Ce qu'elle fait est relu sur sa carte à chaque fois, et rien n'est jamais rangé nulle part | `triggers.ts:186-215`, et c'est un choix de la story 3.10 |
 
-**Conclusion, et c'est la réponse à la question posée.** Une boucle sans fin chez nous demande **deux cartes posées sur des pièces** qui se répondent — pas des objets de case, qui se consomment. Elle est **atteignable en principe** et **inatteignable avec les cartes d'aujourd'hui** : la seule carte réelle qui réagit est le piège du Chasseur (`packages/cards/hunter.json:25-45`), et il s'use. Le jour où une classe portera *« quand une créature ennemie arrive à côté de moi, elle meurt »* sur une **pièce**, la boucle devient constructible à deux cartes.
+**Conclusion, et c'est la réponse à la question posée.** Une boucle sans fin chez nous demande **deux cartes posées sur des pièces** qui se répondent — pas des objets de case, qui se consomment. Elle est **atteignable en principe** et **inatteignable avec les cartes d'aujourd'hui** : la seule carte réelle qui réagit est le piège du Chasseur (`packages/cards/snare/1.json`), et il s'use. Le jour où une classe portera *« quand une créature ennemie arrive à côté de moi, elle meurt »* sur une **pièce**, la boucle devient constructible à deux cartes.
 
 ### Et aucun des mécanismes lus ne prouve qu'on termine
 

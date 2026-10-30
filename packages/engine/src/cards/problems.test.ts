@@ -33,7 +33,7 @@ const BOLT: Card = {
 };
 
 describe('the names a problem can have', () => {
-  it('are these twenty, and no others', () => {
+  it('are these twenty-three, and no others', () => {
     // Written in clear: a name lost from the list turns this red.
     expect([...PROBLEM_KINDS]).toEqual([
       'unknownKey',
@@ -56,6 +56,9 @@ describe('the names a problem can have', () => {
       'mayBeTaken',
       'mayCarryNothing',
       'mayShelter',
+      'bringsNobody',
+      'bringsInCircles',
+      'bringsNothing',
     ]);
   });
 });
@@ -1238,5 +1241,99 @@ describe('a card that lays a reaction', () => {
 
   it('refuses a key it does not know', () => {
     expect(kinds(laying({ turns: 2, forever: true }))).toEqual(['unknownKey']);
+  });
+});
+
+/**
+ * **La classe d'une carte, et ce qu'elle amène** — story 4.1.4.
+ *
+ * Deux clés que le moteur **ne lit jamais** : il les vérifie, et
+ * `packages/simulation` s'en sert. Les vérifier ici est ce qui empêche une
+ * carte de nommer une carte qui n'existe pas — et ça se juge sur la liste
+ * entière, ce que seul `problemsWith` a sous la main.
+ */
+describe('the class of a card, and what it brings', () => {
+  const A_CARD = { id: 'wolf-caller', cost: { generic: 3 }, unit: { speed: 1 } };
+  const WOLF = { id: 'wolf', cost: { generic: 2 }, unit: { speed: 2 } };
+  const of = (...cards: readonly unknown[]) => problemsWith(cards, RULES).map((problem) => problem.is);
+  const said = (...cards: readonly unknown[]) => problemsWith(cards, RULES).map((problem) => problem.says);
+
+  it('accepts a class the engine knows, and refuses one it does not', () => {
+    expect(of({ ...A_CARD, heroClass: 'mage' })).toEqual([]);
+    expect(of({ ...A_CARD, heroClass: 'necromancer' })).toEqual(['unknownWord']);
+    expect(said({ ...A_CARD, heroClass: 'necromancer' })).toEqual(['no such class: necromancer']);
+  });
+
+  it('accepts a card it brings that the list holds', () => {
+    expect(of({ ...A_CARD, brings: ['wolf'] }, WOLF)).toEqual([]);
+  });
+
+  it('refuses a card it brings that nothing answers', () => {
+    expect(of({ ...A_CARD, brings: ['wolf'] })).toEqual(['bringsNobody']);
+    expect(said({ ...A_CARD, brings: ['wolf'] })).toEqual(['it brings wolf, and no card is called that']);
+  });
+
+  it('refuses a name that is not a word, and a brings that is neither list nor shape', () => {
+    expect(of({ ...A_CARD, brings: [7] })).toEqual(['wrongType']);
+    expect(of({ ...A_CARD, brings: 'wolf' })).toEqual(['wrongType']);
+    expect(said({ ...A_CARD, brings: 'wolf' })).toEqual(['what it brings is a list of names or a shape']);
+  });
+
+  it('refuses two cards that bring each other back', () => {
+    const a = { id: 'a-card', cost: { generic: 1 }, brings: ['b-card'], unit: {} };
+    const b = { id: 'b-card', cost: { generic: 1 }, brings: ['a-card'], unit: {} };
+
+    expect(of(a, b)).toEqual(['bringsInCircles', 'bringsInCircles']);
+    expect(said(a, b)[0]).toBe('what it brings brings it back');
+  });
+
+  it('refuses a circle of three, which no pair would catch', () => {
+    const a = { id: 'a-card', cost: { generic: 1 }, brings: ['b-card'], unit: {} };
+    const b = { id: 'b-card', cost: { generic: 1 }, brings: ['c-card'], unit: {} };
+    const c = { id: 'c-card', cost: { generic: 1 }, brings: ['a-card'], unit: {} };
+
+    expect(of(a, b, c)).toEqual(['bringsInCircles', 'bringsInCircles', 'bringsInCircles']);
+  });
+
+  it('lets a card bring one that brings a third, which is not a circle', () => {
+    const a = { id: 'a-card', cost: { generic: 1 }, brings: ['b-card'], unit: {} };
+    const b = { id: 'b-card', cost: { generic: 1 }, brings: ['c-card'], unit: {} };
+    const c = { id: 'c-card', cost: { generic: 1 }, unit: {} };
+
+    expect(of(a, b, c)).toEqual([]);
+  });
+
+  it('accepts a shape some other card answers', () => {
+    expect(of({ ...A_CARD, brings: { cost: { max: 2 } } }, WOLF)).toEqual([]);
+    expect(of({ ...A_CARD, brings: { heroClass: 'mage' } }, { ...WOLF, heroClass: 'mage' })).toEqual([]);
+  });
+
+  it('refuses a shape no OTHER card answers — it would draw nothing, for ever', () => {
+    expect(of({ ...A_CARD, brings: { cost: { max: 1 } } }, WOLF)).toEqual(['bringsNothing']);
+    expect(said({ ...A_CARD, brings: { cost: { min: 9 } } }, WOLF)).toEqual([
+      'it draws from a shape no other card answers',
+    ]);
+    // And a card does not answer its own shape: it would bring only itself.
+    expect(of({ ...A_CARD, brings: { cost: { max: 3 } } })).toEqual(['bringsNothing']);
+  });
+
+  it('refuses a key, a class and a bound its shape may not carry', () => {
+    expect(of({ ...A_CARD, brings: { colour: 'blue' } }, WOLF)).toEqual(['unknownKey']);
+    expect(of({ ...A_CARD, brings: { heroClass: 'necromancer' } }, WOLF)).toEqual(['unknownWord']);
+    expect(of({ ...A_CARD, brings: { cost: 3 } }, WOLF)).toEqual(['wrongType']);
+    expect(of({ ...A_CARD, brings: { cost: { max: 'three' } } }, WOLF)).toEqual(['wrongType']);
+    expect(of({ ...A_CARD, brings: { cost: { most: 3 } } }, WOLF)).toEqual(['unknownKey']);
+  });
+});
+
+describe('a card brought twice by two different cards', () => {
+  it('is looked at once, and that is not a circle', () => {
+    // A → B et A → C, puis B → D et C → D : D est atteint deux fois.
+    const a = { id: 'a-card', cost: { generic: 1 }, brings: ['b-card', 'c-card'], unit: {} };
+    const b = { id: 'b-card', cost: { generic: 1 }, brings: ['d-card'], unit: {} };
+    const c = { id: 'c-card', cost: { generic: 1 }, brings: ['d-card'], unit: {} };
+    const d = { id: 'd-card', cost: { generic: 1 }, unit: {} };
+
+    expect(problemsWith([a, b, c, d], RULES)).toEqual([]);
   });
 });

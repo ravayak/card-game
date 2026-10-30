@@ -8,7 +8,7 @@
  * | | |
  * |---|---|
  * | `simulation/positions.tsx` | les situations sauvegardées, ce qu'elles tiennent, et comment on en efface une |
- * | `simulation/matches.tsx` | la liste déroulante des parties, et ce qu'on en fait |
+ * | `simulation/matches.tsx` | la liste déroulante des parties, et ce qu'on en fait — **deux fois** : les vôtres, et celles du dépôt (4.1.7) |
  * | `simulation/replay-bar.tsx` | le rejeu, avec ses flèches et son compte de coups |
  * | la fenêtre | **une seule**, et tout y passe : la ligne tapée, puis la réponse entière |
  * | `simulation/memo.tsx` | le mémo des commandes, et l'index des mots du moteur |
@@ -35,7 +35,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { EngineWords } from '@card/simulation';
 import type { Simulation } from '@/lib/simulation';
-import { takesNoMatchId, wordsOf } from '@/lib/simulation-line';
+import { fromGroup, takesNoMatchId, wordsOf } from '@/lib/simulation-line';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -206,8 +206,20 @@ export function SimulationScreen({
             onLine={(said, typed) => void run(said, typed)}
           />
 
+          <SimulationMatches
+            kind="reference"
+            matches={simulation.references}
+            open={open}
+            onChoose={(id) => void choose(id)}
+            onLine={(said, typed) => void run(said, typed)}
+          />
+
           {simulation.replay === undefined ? null : (
-            <SimulationReplayBar replay={simulation.replay} onLine={(said, typed) => void run(said, typed)} />
+            <SimulationReplayBar
+              replay={simulation.replay}
+              from={fromGroup(simulation.references, simulation.replay.id)}
+              onLine={(said, typed) => void run(said, typed)}
+            />
           )}
 
           <Card>

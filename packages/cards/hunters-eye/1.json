@@ -1,0 +1,26 @@
+{
+  "id": "hunters-eye",
+  "heroClass": "hunter",
+  "cost": {
+    "blue": 2
+  },
+  "spell": {
+    "choices": [
+      {
+        "what": "unit",
+        "whose": "friend"
+      }
+    ],
+    "effects": [
+      {
+        "does": "hold",
+        "change": {
+          "does": "range",
+          "by": 2
+        },
+        "on": 0,
+        "turns": 1
+      }
+    ]
+  }
+}
