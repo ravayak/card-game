@@ -15,7 +15,8 @@ import { Button } from '@/components/ui/button';
  * sont mesurés ; le composant, lui, ne l'était pas.
  *
  * **Le vrai plateau arrive aux stories 4.2 à 4.4**, en Babylon. D'ici là, ce
- * qu'on peut utiliser est `/simulation`.
+ * qu'on peut utiliser est `/simulation` — et, depuis la story 4.1.5, `/cards`,
+ * qui montre les 38 cartes du dépôt telles que leurs fichiers les écrivent.
  *
  * ⚠️ **La version est injectée par `next.config.ts`**, depuis le
  * `package.json` de la racine — jamais retapée ici
@@ -35,9 +36,14 @@ export default function Home() {
         partie coup par coup, la rejoue en avant et en arrière, et garde des situations de départ.
       </p>
 
-      <Button asChild className="w-fit">
-        <Link href="/simulation">Ouvrir la simulation</Link>
-      </Button>
+      <div className="flex flex-wrap gap-3">
+        <Button asChild className="w-fit">
+          <Link href="/simulation">Ouvrir la simulation</Link>
+        </Button>
+        <Button asChild variant="outline" className="w-fit">
+          <Link href="/cards">Voir les cartes</Link>
+        </Button>
+      </div>
     </main>
   );
 }

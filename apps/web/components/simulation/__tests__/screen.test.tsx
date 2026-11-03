@@ -23,10 +23,12 @@ import { join } from 'node:path';
 
 import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { DELETE_POSITION, ENGINE_WORDS, MATCH_VERBS, REPLAY_VERBS, START_FROM } from '@card/simulation';
+import { DELETE_POSITION, ENGINE_WORDS, MATCH_VERBS, REPLAY_VERBS, START_FROM, cardsOnDisk } from '@card/simulation';
+import type { Card } from '@card/engine';
+import { jsonOf, shownCards } from '@/lib/cards';
 import type { Simulation } from '@/lib/simulation';
 import { SimulationScreen } from '../screen';
 
@@ -80,12 +82,20 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/**
+ * **Le catalogue que la page reçoit** (4.1.5) — celui du dépôt, pas une liste
+ * inventée : les pastilles de la main ouvrent une vraie carte, et un corps
+ * fabriqué ici ne prouverait pas qu'une carte du dépôt s'ouvre.
+ */
+const CARDS = shownCards(cardsOnDisk());
+
 const draw = (simulation: Simulation = OPENING) =>
   render(
     <SimulationScreen
       opening={simulation}
       memo={{ match: MATCH_VERBS, replay: REPLAY_VERBS }}
       words={ENGINE_WORDS}
+      cards={CARDS}
       startFrom={START_FROM}
       deletePosition={DELETE_POSITION}
     />,
@@ -708,6 +718,13 @@ describe('the words the page is not allowed to know', () => {
     'apps/web/components/simulation/memo.tsx',
     'apps/web/components/simulation/replay-bar.tsx',
     'apps/web/app/simulation/page.tsx',
+    // Story 4.1.5 — les quatre fichiers de l'index des cartes et des pastilles
+    // tombent sous la même règle : ils reçoivent les classes, les couleurs et
+    // les camps en **données**, et n'en écrivent aucun.
+    'apps/web/components/simulation/in-hand.tsx',
+    'apps/web/components/cards/index.tsx',
+    'apps/web/components/cards/card-json.tsx',
+    'apps/web/app/cards/page.tsx',
   ];
 
   const code = (path: string): string =>
@@ -812,5 +829,167 @@ describe('the two lists of matches', () => {
     draw({ ...OPENING, replay: { id: NEWEST, at: 1, played: 3 } });
 
     expect(screen.getByText(/une des vôtres/)).toBeInTheDocument();
+  });
+});
+
+// --------------------------------------------------------------- story 4.1.5
+
+/**
+ * **Les cartes en jeu, en pastilles qu'on clique** — demandé le 2026-10-28 :
+ * *« rajouter un lien par carte dans l'affichage (ou on voir snare, bolt etc)
+ * qui ouvre une popup et affiche les caractéristiques de la carte »*.
+ */
+describe('the cards each camp holds, on the page', () => {
+  const HELD: Simulation['inHand'] = {
+    id: NEWEST,
+    sides: {
+      lower: { hand: ['snare', 'bolt'], deck: ['archer'] },
+      upper: { hand: [], deck: [] },
+    },
+  };
+
+  it('draws no panel at all before a line has been answered', () => {
+    draw();
+
+    expect(screen.queryByText('Les cartes en jeu')).not.toBeInTheDocument();
+  });
+
+  it('names every card of both camps, and says which match they belong to', () => {
+    draw({ ...OPENING, inHand: HELD });
+
+    expect(screen.getByText('Les cartes en jeu')).toBeInTheDocument();
+    // **Par leur nom, et dans le panneau** : un compte ne se clique pas, et
+    // c'est tout le propos.
+    const panel = within(screen.getByLabelText('the cards in play'));
+    expect(panel.getByRole('button', { name: 'snare' })).toBeInTheDocument();
+    expect(panel.getByRole('button', { name: 'bolt' })).toBeInTheDocument();
+    expect(panel.getByRole('button', { name: 'archer' })).toBeInTheDocument();
+    // Et il dit de quelle partie il parle — un rejeu ne parle pas de celle que
+    // la page a ouverte. **Dans le panneau**, pas n'importe où : la liste des
+    // parties affiche le même identifiant de son côté.
+    expect(document.querySelector('[data-slot="in-hand-match"]')?.textContent).toBe(NEWEST);
+  });
+
+  /**
+   * ⚠️ **Le panneau vient des DONNÉES, jamais du texte imprimé.** Ici le texte
+   * de la réponse ne nomme aucune carte, et les pastilles sont là quand même :
+   * c'est exactement ce qu'une page qui lirait la chaîne ne pourrait pas faire.
+   */
+  it('shows them although the answered text names no card at all', () => {
+    draw({ ...OPENING, text: 'said', inHand: HELD });
+
+    expect(screen.queryByText(/snare/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'snare' })).toBeInTheDocument();
+  });
+
+  it('opens the card of a pill, with the json of its file', async () => {
+    const user = userEvent.setup();
+    draw({ ...OPENING, inHand: HELD });
+
+    await user.click(screen.getByRole('button', { name: 'snare' }));
+
+    // Le fichier du dépôt, pas un corps inventé ici : la carte vient du
+    // catalogue que la page a reçu.
+    const json = jsonOf((CARDS.find((one) => one.card.id === 'snare') as { card: Card }).card);
+    expect(await screen.findByText(/"killer"/)).toBeInTheDocument();
+    expect(json).toContain('"killer"');
+    expect(screen.getByRole('button', { name: 'copy snare' })).toBeInTheDocument();
+  });
+
+  it('writes a dash where a camp holds nothing', () => {
+    draw({ ...OPENING, inHand: HELD });
+
+    // Le camp haut n'a ni main ni pioche : deux tirets, et aucune pastille.
+    const panel = within(screen.getByLabelText('the cards in play'));
+    expect(panel.getAllByText('—')).toHaveLength(2);
+    // Le cas témoin : le camp bas, lui, en a trois.
+    expect(panel.getAllByRole('button')).toHaveLength(3);
+  });
+
+  /**
+   * ⚠️ **Quelle rangée porte quelle liste** — relecture du 2026-10-31,
+   * constat 6.
+   *
+   * Les quatre tests ci-dessus cherchaient les pastilles dans **tout** le
+   * panneau. Échanger la main et la pioche y garde exactement les mêmes
+   * boutons, donc aucun ne rougissait : *« une inversion des deux rangées
+   * partirait en production sans qu'un test bronche »*. Celui-ci lit **une
+   * rangée à la fois**, par son nom.
+   */
+  it('puts the hand in the hand row and the deck in the deck row, camp by camp', () => {
+    draw({ ...OPENING, inHand: HELD });
+
+    // **Par le mot qu'on lit**, pas par la liste : une étiquette tirée de la
+    // donnée suivrait l'échange et resterait juste — mesuré, 0 rouge.
+    const row = (named: string) => within(screen.getByLabelText(named));
+
+    expect(row('lower main').getAllByRole('button').map((one) => one.textContent)).toEqual([
+      'snare',
+      'bolt',
+    ]);
+    expect(row('lower pioche').getAllByRole('button').map((one) => one.textContent)).toEqual(['archer']);
+    // Le cas témoin : le camp vide porte un tiret dans chacune de ses deux
+    // rangées, et aucune pastille.
+    expect(row('upper main').queryAllByRole('button')).toEqual([]);
+    expect(row('upper main').getByText('—')).toBeInTheDocument();
+    expect(row('upper pioche').getByText('—')).toBeInTheDocument();
+  });
+});
+
+/**
+ * **Le panneau suit la partie que la page montre** — relecture du 2026-10-31,
+ * constats 3 et 4.
+ *
+ * `draw()` n'alimentait que le journal : le panneau n'apparaissait pas tant
+ * qu'on n'avait pas **tapé** une ligne, et passer d'une partie à l'autre par la
+ * liste le laissait sur la précédente, **avec son étiquette**.
+ */
+describe('the cards panel, as one moves from match to match', () => {
+  const OF_NEWEST: Simulation['inHand'] = {
+    id: NEWEST,
+    sides: { lower: { hand: ['snare'], deck: [] }, upper: { hand: [], deck: [] } },
+  };
+  const OF_OLDER: Simulation['inHand'] = {
+    id: OLDER,
+    sides: { lower: { hand: ['bolt'], deck: [] }, upper: { hand: [], deck: [] } },
+  };
+
+  /**
+   * **Choisir une partie suffit** : c'est un clic, et le critère de fin de la
+   * story dit *« visibles sans rien taper »*.
+   */
+  it('appears as soon as a match is chosen, with nothing typed', async () => {
+    const user = userEvent.setup();
+    draw();
+
+    expect(screen.queryByText('Les cartes en jeu')).not.toBeInTheDocument();
+
+    answers = [{ inHand: OF_NEWEST }];
+    await user.click(screen.getByLabelText('a match to open'));
+    await user.click(await screen.findByText(/le mat du PRD/));
+
+    await waitFor(() => expect(screen.getByText('Les cartes en jeu')).toBeInTheDocument());
+    expect(within(screen.getByLabelText('lower main')).getByRole('button').textContent).toBe('snare');
+  });
+
+  /**
+   * ⚠️ **Et il ne reste pas sur la précédente.** C'est ce que le champ `id` de
+   * `HeldInMatch` devait empêcher : l'étiquette était juste, et elle nommait la
+   * mauvaise partie.
+   */
+  it('follows the match one switches to, cards and label together', async () => {
+    const user = userEvent.setup();
+    draw({ ...OPENING, inHand: OF_NEWEST });
+
+    expect(document.querySelector('[data-slot="in-hand-match"]')?.textContent).toBe(NEWEST);
+
+    answers = [{ inHand: OF_OLDER }];
+    await user.click(screen.getByLabelText('a match to open'));
+    await user.click(await screen.findByText(/le mat du PRD/));
+
+    await waitFor(() =>
+      expect(document.querySelector('[data-slot="in-hand-match"]')?.textContent).toBe(OLDER),
+    );
+    expect(within(screen.getByLabelText('lower main')).getByRole('button').textContent).toBe('bolt');
   });
 });

@@ -1,5 +1,6 @@
-import { DELETE_POSITION, ENGINE_WORDS, MATCH_VERBS, REPLAY_VERBS, START_FROM } from '@card/simulation';
+import { DELETE_POSITION, ENGINE_WORDS, MATCH_VERBS, REPLAY_VERBS, START_FROM, cardsOnDisk } from '@card/simulation';
 import { SimulationScreen } from '@/components/simulation/screen';
+import { shownCards } from '@/lib/cards';
 import { simulationNow } from '@/lib/simulation';
 
 /**
@@ -19,6 +20,11 @@ import { simulationNow } from '@/lib/simulation';
  * ⚠️ **Jamais pré-fabriquée** : son contenu est l'état du disque au moment où
  * on l'ouvre.
  *
+ * ⚠️ **Le catalogue est lu ici aussi** (4.1.5), et pour la même raison : les
+ * pastilles de la main ouvrent la carte, donc le navigateur a besoin des
+ * cartes, et il ne lit pas le disque. Une carte change au déploiement, pas
+ * pendant une partie — donc cette lecture-là ne repart pas à chaque ligne.
+ *
  * ⚠️ **C'est ici que le mémo est lu** (4.1.3), et pas dans le composant :
  * l'index de `@card/simulation` réexporte `on-disk.ts`, qui importe `node:fs`.
  * Cette page tourne sur le serveur, donc elle peut le lire et le passer en
@@ -32,6 +38,7 @@ export default function Simulation() {
       opening={simulationNow()}
       memo={{ match: MATCH_VERBS, replay: REPLAY_VERBS }}
       words={ENGINE_WORDS}
+      cards={shownCards(cardsOnDisk())}
       startFrom={START_FROM}
       deletePosition={DELETE_POSITION}
     />

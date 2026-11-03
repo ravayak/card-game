@@ -15,6 +15,7 @@
  */
 import { randomInt } from 'node:crypto';
 import {
+  type HeldInMatch,
   type MatchListed,
   type PositionSeen,
   type SavedMatch,
@@ -24,6 +25,7 @@ import {
   contextOnDisk,
   forgetMatch,
   forgetPosition,
+  heldInMatch,
   keepCursor,
   keepFullReplay,
   keepMatch,
@@ -84,6 +86,24 @@ export type Simulation = {
   readonly began?: string;
   /** La partie que la ligne a effacée, s'il y en a une — la page la referme. */
   readonly removed?: string;
+  /**
+   * **La main et la pioche de chaque camp**, pour la partie dont la dernière
+   * ligne a parlé — story 4.1.5. La page en fait des pastilles qu'on clique
+   * pour ouvrir la carte.
+   *
+   * ⚠️ **Elles ne sont JAMAIS cherchées dans le texte imprimé.** Y retrouver
+   * `snare` et `bolt` voudrait dire que la page apprenne la forme des phrases
+   * du paquet : `bolt` se ferait attraper au milieu d'un refus ou d'un
+   * identifiant de pièce, et le jour où une phrase change les pastilles
+   * disparaîtraient **en silence**.
+   *
+   * ⚠️ **Et elles portent le nom de leur partie** : un rejeu ne parle pas de
+   * celle que la page a ouverte.
+   *
+   * Absentes avant qu'une ligne ait été jouée, comme la fenêtre est vide avant
+   * qu'une ligne ait été jouée.
+   */
+  readonly inHand?: HeldInMatch;
   /** Le dossier des parties, pour que la page dise où elles vivent. */
   readonly where: string;
 };
@@ -134,8 +154,31 @@ export function play(words: readonly string[]): Simulation {
     // à 100 %. Et `String(error)` ne ferait pas l'affaire : il rendrait
     // « Error: there is no match called… », là où la commande imprime le
     // message nu, et la page doit répondre **mot pour mot** comme elle.
-    return { ...now, text: (error as Error).message, failed: true };
+    return { ...now, text: (error as Error).message, failed: true, ...stillHeld(words, now) };
   }
+}
+
+/**
+ * **Ce que le panneau des cartes garde quand la ligne a été refusée** (4.1.5).
+ *
+ * Une ligne refusée ne change aucune partie : celle dont elle parlait est
+ * toujours là, et son panneau n'a aucune raison de clignoter. Sans ça, une
+ * faute de frappe l'effaçait jusqu'à la ligne suivante — **trouvé à la recette
+ * à la main du 2026-10-30**, en tapant `replay show`, qui veut `show board`.
+ *
+ * La partie est celle que la ligne nomme, et pour une ligne de rejeu celle que
+ * le rejeu montre.
+ */
+function stillHeld(words: readonly string[], now: Simulation): { inHand?: HeldInMatch } {
+  // **Et au coup où le rejeu s'est arrêté**, pas à la fin de la partie
+  // *(2026-10-31)* : sans `at`, une faute de frappe pendant un rejeu faisait
+  // sauter le panneau à la main de la dernière prise de main — treize cartes
+  // au lieu de quatre, sous une étiquette juste. Vu contre le serveur.
+  const replaying = words[0] === REPLAY ? now.replay : undefined;
+  // `play` a déjà rendu la main sur une ligne sans aucun mot, donc il y en a un.
+  const id = replaying?.id ?? (words[0] as string);
+  const inHand = heldInMatch(id, contextOnDisk(nameForNow(), randomInt(0, 2 ** 32)), replaying?.at);
+  return inHand === undefined ? {} : { inHand };
 }
 
 /**
@@ -152,7 +195,12 @@ export { REPLAY } from './simulation-line';
  * est pure : elle dit ce qu'il faudrait écrire ou effacer, et ces trois lignes
  * le font — exactement comme `scripts/match.ts` les fait de son côté.
  */
-function onMatch(words: readonly string[]): { text: string; began?: string; removed?: string } {
+function onMatch(words: readonly string[]): {
+  text: string;
+  began?: string;
+  removed?: string;
+  inHand?: HeldInMatch;
+} {
   const done = answer(words, contextOnDisk(nameForNow(), randomInt(0, 2 ** 32)));
 
   // **La même porte que `scripts/match.ts`, au même endroit** (4.1.7) : avant
@@ -173,15 +221,16 @@ function onMatch(words: readonly string[]): { text: string; began?: string; remo
     text: done.text,
     ...(began === undefined ? {} : { began }),
     ...(done.removed === undefined ? {} : { removed: done.removed }),
+    ...(done.held === undefined ? {} : { inHand: done.held }),
   };
 }
 
 /** Une ligne de `npm run replay`, jouée et gardée. */
-function onReplay(words: readonly string[]): { text: string } {
+function onReplay(words: readonly string[]): { text: string; inHand?: HeldInMatch } {
   const done = replayAnswer(words, replayingOnDisk());
   if (done.wrote !== undefined) keepFullReplay(done.wrote.id, done.wrote.log, done.wrote.data);
   if (done.cursor !== undefined) keepCursor(done.cursor.id, done.cursor.at);
-  return { text: done.text };
+  return { text: done.text, ...(done.held === undefined ? {} : { inHand: done.held }) };
 }
 
 /**
@@ -193,4 +242,4 @@ function onReplay(words: readonly string[]): { text: string } {
  * lecteur et qu'il sert trois appelants, la liste, le compte que `delete`
  * imprime, et la page.
  */
-export type { MatchListed, PositionSeen, SavedMatch, Standing };
+export type { HeldInMatch, MatchListed, PositionSeen, SavedMatch, Standing };

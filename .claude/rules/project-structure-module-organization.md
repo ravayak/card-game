@@ -32,8 +32,12 @@ apps/
   web/                    l'application Next.js            (Epic 4)
     app/simulation/       LA SIMULATION dans le navigateur — les verbes de match et replay (4.1.1)
     app/api/simulation/   la route qui lit le disque pour elle — le navigateur ne le lit pas
+    app/cards/            L'INDEX DES CARTES (4.1.5) — les 38 cartes, par classe, le fichier dedans
     lib/simulation.ts     ce qu'elle calcule : répondre à une ligne, garder — MESURÉ
-    components/simulation/  l'écran et ses cinq morceaux — screen.tsx assemble
+    lib/cards.ts          ce que l'index décide : ranger, résumer un prix, colorer le JSON — MESURÉ
+    lib/no-account.ts     les chemins qui passent le proxy sans compte — MESURÉ
+    components/simulation/  l'écran et ses six morceaux — screen.tsx assemble
+    components/cards/     l'index, et le JSON coloré d'une carte — lus par les deux pages
     lib/game.ts           la frontière moteur → écran (4.1)
   server/                 le serveur Colyseus              (phase 3)
 

@@ -1,10 +1,11 @@
 /**
- * **La simulation ne demande pas de compte** — story 4.1.1.
+ * **Les pages qui ne demandent pas de compte** — story 4.1.1, élargie à
+ * l'index des cartes à la 4.1.5.
  *
  * Le modèle Supabase renvoie vers la page de connexion **tout** ce qui n'est ni
- * `/`, ni `/login`, ni `/auth` (`lib/supabase/proxy.ts`, ligne 51). La simulation
- * est un outil de développement local, sur les fichiers du disque : elle n'a
- * pas d'utilisateur, et il n'y a rien à protéger.
+ * `/`, ni `/login`, ni `/auth` (`lib/supabase/proxy.ts`, ligne 51). Ce sont des
+ * outils de développement local, sur les fichiers du disque : ils n'ont pas
+ * d'utilisateur, et il n'y a rien à protéger.
  *
  * ⚠️ **Dans un module à part, et sans une ligne qui touche au disque.** Le
  * proxy tourne avant chaque requête ; importer `lib/simulation.ts` ici tirerait tout
@@ -22,10 +23,16 @@ export const SIMULATION = '/simulation';
 /** La route qu'elle appelle. */
 export const SIMULATION_ROUTE = '/api/simulation';
 
+/** L'index des cartes — story 4.1.5. */
+export const CARDS = '/cards';
+
+/** Les chemins qui passent sans compte, et rien d'autre. */
+export const OPEN_TO_ALL = Object.freeze([SIMULATION, SIMULATION_ROUTE, CARDS] as const);
+
 /**
- * Vrai pour la page de la simulation et pour sa route — **et pour rien d'autre**.
+ * Vrai pour ces trois chemins — **et pour rien d'autre**.
  *
- * ⚠️ **Deux égalités, jamais un `startsWith`.** La première version écrivait
+ * ⚠️ **Des égalités, jamais un `startsWith`.** La première version écrivait
  * `pathname.startsWith('/api/simulation')`, et laissait donc passer **sans session**
  * tout chemin commençant par ces mots : `/api/simulations` et `/api/simulation-admin`
  * répondaient 404 au lieu d'être renvoyés vers la connexion — mesuré contre un
@@ -33,4 +40,5 @@ export const SIMULATION_ROUTE = '/api/simulation';
  * routes n'existant pas ; mais la première route `/api/simulation-…` écrite à
  * l'Epic 5 serait passée en silence.
  */
-export const isTheSimulation = (pathname: string): boolean => pathname === SIMULATION || pathname === SIMULATION_ROUTE;
+export const needsNoAccount = (pathname: string): boolean =>
+  (OPEN_TO_ALL as readonly string[]).includes(pathname);

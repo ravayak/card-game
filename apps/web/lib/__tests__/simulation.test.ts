@@ -560,3 +560,151 @@ describe('the reference matches, from the page', () => {
     expect(existsSync(join(home, POSITIONS, 'from-the-mate.json'))).toBe(true);
   });
 });
+
+// --------------------------------------------------------------- story 4.1.5
+
+/**
+ * **La main et la pioche, rendues à la page** — story 4.1.5, demandée en ces
+ * mots le 2026-10-28 : *« ce qui serait fantastique c'est de rajouter un lien
+ * par carte dans l'affichage (ou on voir snare, bolt etc) qui ouvre une popup
+ * et affiche les caractéristiques de la carte en question »*.
+ *
+ * ⚠️ **La page ne cherche aucun nom de carte dans le texte** : elle reçoit les
+ * listes. C'est ce que ces tests tiennent — par la valeur, jamais par la
+ * longueur.
+ */
+describe('the cards each camp holds, as the page receives them', () => {
+  it('are absent before anything is typed, like the window is empty', () => {
+    expect(simulationNow().inHand).toBeUndefined();
+  });
+
+  it('come back with the answer, named camp by camp, and say which match', () => {
+    const id = begin();
+
+    const done = play([id, 'lower', 'deck', 'snare,bolt']);
+
+    expect(done.failed, done.text).toBe(false);
+    expect(done.inHand?.id).toBe(id);
+    expect(done.inHand?.sides.lower).toEqual({ hand: ['snare', 'bolt'], deck: [] });
+    expect(done.inHand?.sides.upper).toEqual({ hand: [], deck: [] });
+  });
+
+  it('say in a sentence what the camp was given, before the board', () => {
+    const id = begin();
+
+    const done = play([id, 'lower', 'deck', 'snare,bolt']);
+
+    expect(done.text.split('\n')[0]).toBe('lower got 2 cards — 2 in hand, 0 in deck');
+  });
+
+  it('come back on a line that writes nothing, like a drawing', () => {
+    const id = begin();
+    play([id, 'lower', 'deck', 'snare']);
+
+    const shown = play([id, 'show', 'board']);
+
+    expect(shown.inHand?.sides.lower.hand).toEqual(['snare']);
+  });
+
+  /**
+   * ⚠️ **Un rejeu parle de SA partie, au coup où il s'arrête** — pas de celle
+   * que la page a ouverte, et pas de la fin. La partie de référence du dépôt
+   * commence avec deux pioches données : à son premier coup, les deux camps ont
+   * déjà leur main.
+   *
+   * ⚠️ **Les deux mains sont écrites en clair, et mesurées** *(corrigé le
+   * 2026-10-30)*. La première version comparait les deux avec un
+   * `.not.toEqual` : elle passait aussi quand `inHand` était **absent**, parce
+   * qu'`undefined` n'est égal à aucune liste. C'est la forme que
+   * `build-test-dev-commands.md` appelle « une assertion qui regarde à côté ».
+   *
+   * Les deux listes viennent du rejeu de `mate-in-nine`, relevées coup par
+   * coup : **au quatrième coup, le camp bas a pioché `push-back`**, et c'est la
+   * grandeur que la règle change.
+   */
+  it('follow a replay: its own match, at the move it stopped on', () => {
+    const done = play([REPLAY, '--from', 'mate-in-nine']);
+
+    expect(done.failed, done.text).toBe(false);
+    expect(done.inHand?.id).toBe('mate-in-nine');
+    expect(done.inHand?.sides.lower.hand).toEqual([
+      'retreat',
+      'second-wind',
+      'hunters-eye',
+      'precision-shot',
+    ]);
+
+    let after = done;
+    for (let step = 0; step < 4; step += 1) after = play([REPLAY, 'next']);
+
+    expect(after.replay?.at).toBe(4);
+    expect(after.inHand?.sides.lower.hand).toEqual([
+      'retreat',
+      'second-wind',
+      'hunters-eye',
+      'precision-shot',
+      'push-back',
+    ]);
+  });
+
+  /**
+   * **Une ligne refusée ne fait pas clignoter le panneau** — trouvé à la
+   * recette à la main du 2026-10-30, en tapant `replay show`, qui veut
+   * `show board`.
+   *
+   * Une ligne refusée ne change aucune partie : celle dont elle parlait est
+   * toujours là, et ses cartes avec.
+   */
+  it('survive a line the command refuses, on a match and on a replay alike', () => {
+    const id = begin();
+    play([id, 'lower', 'deck', 'snare,bolt']);
+
+    const refused = play([id, 'lower', 'deck']);
+
+    expect(refused.failed).toBe(true);
+    expect(refused.inHand?.sides.lower.hand).toEqual(['snare', 'bolt']);
+
+    // Et sur une ligne de rejeu, c'est la partie que le rejeu montre —
+    // **au coup où il s'est arrêté**, pas à la fin de la partie.
+    play([REPLAY, '--from', 'mate-in-nine']);
+    const wrong = play([REPLAY, 'show']);
+
+    expect(wrong.failed).toBe(true);
+    expect(wrong.inHand?.id).toBe('mate-in-nine');
+    // ⚠️ **Au coup 0**, donc les quatre cartes du départ. Sans `at`, c'était la
+    // main de la dernière prise de main — **treize** cartes sous une étiquette
+    // juste, vu contre le serveur le 2026-10-31.
+    expect(wrong.inHand?.sides.lower.hand).toEqual([
+      'retreat',
+      'second-wind',
+      'hunters-eye',
+      'precision-shot',
+    ]);
+  });
+
+  /** Et une ligne de rejeu refusée **sans aucun rejeu ouvert** ne garde rien. */
+  it('stay absent when a refused replay line has no replay open', () => {
+    const wrong = play([REPLAY, 'show']);
+
+    expect(wrong.failed).toBe(true);
+    expect(wrong.replay, 'no cursor on a fresh home').toBeUndefined();
+    expect(wrong.inHand).toBeUndefined();
+  });
+
+  /** Et rien à garder quand la ligne ne nomme aucune partie lisible. */
+  it('stay absent when the refused line names no match at all', () => {
+    const refused = play(['start']);
+
+    expect(refused.failed).toBe(true);
+    expect(refused.inHand).toBeUndefined();
+  });
+
+  it('are absent after a delete: the folder has just gone', () => {
+    const id = begin();
+
+    const done = play([id, 'delete']);
+
+    expect(done.failed, done.text).toBe(false);
+    expect(done.inHand).toBeUndefined();
+  });
+});

@@ -26,7 +26,7 @@
  *
  * ⚠️ **Ce fichier n'importe rien**, et c'est la condition de son existence : le
  * composant tourne dans le navigateur, donc il ne peut pas lire `lib/simulation.ts`,
- * qui touche au disque. Même coupe que `lib/simulation-path.ts` pour le proxy. Et
+ * qui touche au disque. Même coupe que `lib/no-account.ts` pour le proxy. Et
  * `lib/simulation.ts` lit **ces** constantes plutôt que les siennes, pour que les
  * deux moitiés ne puissent pas se contredire.
  */

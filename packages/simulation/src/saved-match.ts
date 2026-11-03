@@ -418,6 +418,65 @@ export function whatLineDid(
 }
 
 /**
+ * **Ce qu'un camp tient** : sa main, et sa pioche dans l'ordre où elle sera
+ * piochée — story 4.1.5.
+
+ *
+ * Deux listes, pas deux comptes : la page en fait des pastilles qu'on clique
+ * pour ouvrir la carte, et un compte ne se clique pas.
+ */
+export type Held = {
+  readonly hand: readonly CardId[];
+  readonly deck: readonly CardId[];
+};
+
+/**
+ * **Ce que chaque camp tient, et dans quelle partie** — story 4.1.5.
+ *
+ * ⚠️ **L'identifiant en fait partie**, et ce n'est pas une décoration : un
+ * rejeu ne parle pas de la partie que la page a ouverte, donc sans ce nom le
+ * panneau des cartes dirait la main d'une partie en se faisant passer pour une
+ * autre. Il dit de laquelle il parle.
+ */
+export type HeldInMatch = {
+  readonly id: string;
+  readonly sides: Readonly<Record<Side, Held>>;
+};
+
+/**
+ * **Ce que chaque camp tient, lu sur le moteur** — story 4.1.5.
+ *
+ * ⚠️ **Une lecture, deux lecteurs.** Le dessin d'un plateau imprime déjà ces
+ * deux listes, en bas, dans `lower crystals … · hand snare, bolt · deck 0` :
+ * il les composait et les perdait aussitôt, et la page n'avait que la phrase.
+ * `standing()` passe par ici maintenant, donc la ligne imprimée et les
+ * pastilles de la page ne peuvent plus dire deux choses différentes.
+ */
+export const cardsHeld = (match: Match): Readonly<Record<Side, Held>> =>
+  Object.fromEntries(
+    SIDES.map((side) => [side, { hand: match.sides[side].hand, deck: match.sides[side].deck }]),
+  ) as Readonly<Record<Side, Held>>;
+
+/**
+ * **Ce que `deck` répond, avant le plateau** — story 4.1.5.
+ *
+ * Demandé le 2026-10-28 : *« Pourquoi après avoir tapé "lower deck
+ * snare,bolt,archer" je n'ai pas d'info qui s'affiche relative au fait que je
+ * viens d'attribuer mes cartes au camp ? On peut pas rajouter ça ? »*
+ *
+ * ⚠️ **Les trois nombres sont comptés sur le moteur**, jamais recopiés de ce
+ * qui a été tapé. Une main est les `handSize` premières cartes de la pioche
+ * *(4 dans les réglages du PRD)* : donner trois cartes les met **toutes** en
+ * main et laisse la pioche vide, et c'est la confusion du même jour —
+ * *« l'affichage me dit que j'ai en main 3 cartes mais rien dans le deck
+ * ??? »*. La phrase dit les deux nombres côte à côte.
+ */
+export const gotCards = (side: Side, held: Held): string => {
+  const count = held.hand.length + held.deck.length;
+  return `${side} got ${count} ${count === 1 ? 'card' : 'cards'} — ${held.hand.length} in hand, ${held.deck.length} in deck`;
+};
+
+/**
  * **A camp's cards, named.** The drawing says `deck 3`, which is a count and not
  * an answer when one wants to know what is in there (3.8.2).
  *
@@ -587,6 +646,7 @@ function standing(match: Match, seenBy?: Side): string[] {
   // The engine's own events already say the match ended, so the drawing does
   // not repeat it — it says what is left to do, and there is nothing.
   if (match.over !== undefined) return ['the match is over'];
+  const held = cardsHeld(match);
   const awaits =
     match.phase === 'consecrating'
       ? 'awaiting a colour'
@@ -599,8 +659,12 @@ function standing(match: Match, seenBy?: Side): string[] {
     ...SIDES.map((side) => {
       const camp = match.sides[side];
       const crystals = camp.crystals.available.length === 0 ? 'none' : camp.crystals.available.join(', ');
-      const hand = camp.hand.length === 0 ? 'none' : camp.hand.join(', ');
-      return `${side.padEnd(6)} crystals ${crystals} · hand ${hand} · deck ${camp.deck.length}`;
+      // **Les deux listes viennent de `cardsHeld`** (4.1.5), que la page lit
+      // aussi : une lecture, deux lecteurs, donc la ligne imprimée ici et les
+      // pastilles de la page ne peuvent plus se contredire.
+      const own = held[side];
+      const hand = own.hand.length === 0 ? 'none' : own.hand.join(', ');
+      return `${side.padEnd(6)} crystals ${crystals} · hand ${hand} · deck ${own.deck.length}`;
     }),
     // The drawing above shows the board IN FORCE — what applies, modifiers and
     // auras folded in. This line is the board as the cards PRINT it, which is
@@ -760,6 +824,18 @@ export type Answer = {
    * rather than a `cp -r`.
    */
   readonly kept?: SavedMatch | undefined;
+  /**
+   * **Ce que chaque camp tient dans la partie que la ligne concerne** — story
+   * 4.1.5. La page en fait des pastilles qu'on clique pour ouvrir la carte.
+   *
+   * ⚠️ **Rempli à un seul endroit**, par `answer()` au-dessus de tout le
+   * reste : chaque verbe le remplirait sinon, et le premier qui l'oublierait
+   * ferait disparaître le panneau sans que rien ne rougisse.
+   *
+   * Absent quand la ligne ne concerne aucune partie lisible — `delete`, qui
+   * vient de l'effacer, et `delete-position`, qui ne parle pas d'une partie.
+   */
+  readonly held?: HeldInMatch | undefined;
   readonly text: string;
 };
 
@@ -785,6 +861,93 @@ const SAVED = 'saved';
  * match he had never played, then played a move on the wrong one.
  */
 export function answer(args: readonly string[], context: Context): Answer {
+  const done = answered(args, context);
+  const held = heldAfter(args, done, context);
+  return held === undefined ? done : { ...done, held };
+}
+
+/**
+ * **Ce que chaque camp tient après cette ligne** — ou rien, quand la ligne ne
+ * parle d'aucune partie lisible (4.1.5).
+ *
+ * La partie est celle que la ligne a écrite quand elle en a écrit une, et
+ * sinon celle que son premier mot nomme. Un `delete` ne rend rien : son
+ * dossier vient de s'en aller.
+ *
+ * ⚠️ **Elle est rejouée une seconde fois pour ça**, après l'avoir été pour
+ * composer la réponse. C'est le prix d'un seul endroit où ce champ se remplit,
+ * et c'est celui d'un outil de développement : la page rejoue déjà la partie
+ * entière à chaque ligne tapée.
+ *
+ * ⚠️ **Et c'est la partie ENTIÈRE, même après un `at <n>`.** Le plateau
+ * imprimé est alors celui du coup `n`, et les pastilles restent celles du
+ * dernier coup — `at` est un coup d'œil dans le passé, le panneau dit où la
+ * partie en est.
+ */
+function heldAfter(args: readonly string[], done: Answer, context: Context): HeldInMatch | undefined {
+  const saved = concerns(args, done, context);
+  return saved === undefined ? undefined : heldOf(saved, context);
+}
+
+/**
+ * **Ce que chaque camp tient dans la partie nommée** — ou rien, si elle ne se
+ * lit pas (4.1.5).
+ *
+ * Ce que la page demande quand la ligne qu'on vient de taper a été **refusée** :
+ * la partie dont elle parlait est toujours là, donc son panneau de cartes n'a
+ * aucune raison de clignoter. `answer()` n'a rien répondu, donc personne ne le
+ * remplit — et sans ça, une faute de frappe effaçait le panneau jusqu'à la
+ * ligne suivante *(trouvé à la recette à la main du 2026-10-30)*.
+ */
+export function heldInMatch(
+  id: string,
+  context: Holding,
+  /** Le coup où s'arrêter — absent, la partie entière. */
+  upTo?: number,
+): HeldInMatch | undefined {
+  try {
+    return heldOf(logOf(id, context.read), context, upTo);
+  } catch {
+    // Ce mot ne nomme aucune partie lisible — `delete-position`, un verbe du
+    // rejeu, une partie qui vient d'être effacée. On ne dit rien plutôt que
+    // de deviner.
+    return undefined;
+  }
+}
+
+/** Ce qu'il faut pour rejouer une partie et lire ses mains — `Context` et `Replaying` le satisfont tous deux. */
+type Holding = {
+  readonly rules: Rules;
+  readonly store: CardStore;
+  readonly read: (id: string) => string;
+};
+
+/**
+ * **Ce que chaque camp tient dans cette partie, à ce coup** — la seule fabrique,
+ * et ses trois lecteurs : la réponse d'une ligne, celle d'un rejeu, et le
+ * panneau que la page garde quand une ligne a été refusée.
+ */
+const heldOf = (saved: SavedMatch, context: Holding, upTo?: number): HeldInMatch => ({
+  id: saved.id,
+  sides: cardsHeld(matchOf(saved, context.rules, cardsOfMatch(saved, context.store), upTo)),
+});
+
+/** La partie dont cette ligne parle, telle qu'elle est après — ou rien. */
+function concerns(args: readonly string[], done: Answer, context: Context): SavedMatch | undefined {
+  if (done.removed !== undefined) return undefined;
+  if (done.match !== undefined) return done.match;
+  try {
+    // **Il y a forcément un premier mot** : `answered` refuse une ligne sans
+    // aucun, et c'est ce mot qui nomme la partie depuis la 3.8.4.
+    return logOf(args[0] as string, context.read);
+  } catch {
+    // Le premier mot n'est pas une partie : `delete-position`, et `start` quand
+    // il a échoué. On ne dit rien plutôt que de deviner.
+    return undefined;
+  }
+}
+
+function answered(args: readonly string[], context: Context): Answer {
   const [first, ...afterId] = args;
   if (first === undefined) {
     // ⚠️ **Composed from `verbs.ts`**, never written out by hand: the page's memo
@@ -842,7 +1005,10 @@ export function answer(args: readonly string[], context: Context): Answer {
     const given = list.split(ACTION_SEPARATOR).filter((id) => id.length > 0);
     const after = withDeck(saved, side, given, context.store, cardsInPlay(context.inPlay, context.store));
     const cards = cardsOfMatch(after, context.store);
-    return { match: after, text: drawMatch(matchOf(after, context.rules, cards), cards) };
+    // **La phrase qui dit que c'est fait** (4.1.5), devant le plateau — comme
+    // `delete`, `rename` et `save-as` en ont une depuis la 4.1.3.
+    const played = matchOf(after, context.rules, cards);
+    return { match: after, text: [gotCards(side, cardsHeld(played)[side]), '', drawMatch(played, cards)].join('\n') };
   }
 
   if (verb === WHERE) {
@@ -1396,6 +1562,12 @@ export type Replayed = {
   readonly cursor?: Cursor;
   /** Only `full` writes files, and the entry point is what puts them on the disk. */
   readonly wrote?: { readonly id: string; readonly log: string; readonly data: FullReplay };
+  /**
+   * **Ce que chaque camp tenait au coup où le rejeu s'est arrêté** — story
+   * 4.1.5, et c'est bien **au coup**, pas à la fin : on regarde la partie se
+   * dérouler, donc la main est celle de ce moment-là.
+   */
+  readonly held?: HeldInMatch | undefined;
   readonly text: string;
 };
 
@@ -1717,6 +1889,26 @@ function footer(saved: SavedMatch, last: Match): string {
  * write.
  */
 export function replayAnswer(args: readonly string[], context: Replaying): Replayed {
+  const done = replayedLine(args, context);
+  const held = heldReplaying(done, context);
+  return held === undefined ? done : { ...done, held };
+}
+
+/**
+ * **Ce que chaque camp tenait au coup où le rejeu s'arrête** — story 4.1.5.
+ *
+ * Le curseur est celui que la ligne vient de poser quand elle en a posé un, et
+ * sinon celui qui était déjà là : `show` et `full` ne bougent rien, et doivent
+ * pourtant répondre pour l'endroit où l'on se tient.
+ */
+function heldReplaying(done: Replayed, context: Replaying): HeldInMatch | undefined {
+  const open = replayOpen(done.cursor === undefined ? context : { ...context, cursor: done.cursor });
+  if (open === undefined) return undefined;
+  const { saved, cursor } = open;
+  return heldOf(saved, context, standingIn(cursor, saved).at);
+}
+
+function replayedLine(args: readonly string[], context: Replaying): Replayed {
   const [verb, ...rest] = args;
   if (verb === undefined) {
     throw new Error(`a verb is needed: ${orLastWithComma(REPLAY_WORDS)}`);

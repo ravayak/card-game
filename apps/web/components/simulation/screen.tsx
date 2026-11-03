@@ -3,12 +3,13 @@
 /**
  * **La simulation** — story 4.1.1, refaite à la 4.1.3.
  *
- * Elle assemble, elle ne dessine plus tout. Six morceaux :
+ * Elle assemble, elle ne dessine plus tout. Sept morceaux :
  *
  * | | |
  * |---|---|
  * | `simulation/positions.tsx` | les situations sauvegardées, ce qu'elles tiennent, et comment on en efface une |
  * | `simulation/matches.tsx` | la liste déroulante des parties, et ce qu'on en fait — **deux fois** : les vôtres, et celles du dépôt (4.1.7) |
+ * | `simulation/in-hand.tsx` | la main et la pioche de chaque camp, en pastilles qu'on clique (4.1.5) |
  * | `simulation/replay-bar.tsx` | le rejeu, avec ses flèches et son compte de coups |
  * | la fenêtre | **une seule**, et tout y passe : la ligne tapée, puis la réponse entière |
  * | `simulation/memo.tsx` | le mémo des commandes, et l'index des mots du moteur |
@@ -24,8 +25,9 @@
  * ⚠️ **Aucune règle ici, et aucun verbe.** Ce composant met l'identifiant de la
  * partie ouverte devant la ligne tapée, l'envoie, et affiche ce qui revient. Il
  * ne sait pas ce qu'est un camp, une phase ni une action : **il n'en nomme
- * aucune**, et un test le vérifie en lisant les six fichiers, commentaires
- * retirés.
+ * aucune**, et un test le vérifie en lisant **dix** fichiers, commentaires
+ * retirés — les six de la page, et les quatre que la story 4.1.5 a ajoutés
+ * *(le compte disait encore six ; relecture du 2026-10-31, constat 8)*.
  *
  * ⚠️ **L'identifiant est donné à CHAQUE appel**, et la règle de la story 3.8.4
  * tient mot pour mot : *« `match` ne devine jamais de quelle partie on parle.
@@ -34,12 +36,14 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import type { EngineWords } from '@card/simulation';
+import type { CardShown } from '@/lib/cards';
 import type { Simulation } from '@/lib/simulation';
 import { fromGroup, takesNoMatchId, wordsOf } from '@/lib/simulation-line';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { SimulationPositions } from '@/components/simulation/positions';
+import { SimulationInHand } from '@/components/simulation/in-hand';
 import { SimulationMatches, titleOf } from '@/components/simulation/matches';
 import { type Memo, SimulationMemo } from '@/components/simulation/memo';
 import { SimulationReplayBar } from '@/components/simulation/replay-bar';
@@ -70,12 +74,18 @@ export function SimulationScreen({
   opening,
   memo,
   words,
+  cards,
   startFrom,
   deletePosition,
 }: {
   readonly opening: Simulation;
   readonly memo: Memo;
   readonly words: readonly EngineWords[];
+  /**
+   * **Le catalogue, pour ouvrir la carte d'une pastille** (4.1.5) — chargé par
+   * la page, qui tourne sur le serveur. Le navigateur ne lit aucun fichier.
+   */
+  readonly cards: readonly CardShown[];
   /** Le verbe qui commence une partie depuis une situation — lu dans le paquet. */
   readonly startFrom: string;
   /** Le verbe qui efface une situation — lu dans le paquet lui aussi. */
@@ -120,10 +130,21 @@ export function SimulationScreen({
     }
   };
 
-  /** Dessine le plateau d'une partie **dans la fenêtre**, comme une ligne de plus. */
+  /**
+   * Dessine le plateau d'une partie **dans la fenêtre**, comme une ligne de plus.
+   *
+   * ⚠️ **Et il pose la réponse, comme `run` le fait** *(4.1.5, relecture
+   * constats 3 et 4)*. Il ne la posait pas : il n'alimentait que le journal,
+   * parce qu'avant cette story une réponse ne portait rien d'autre que du
+   * texte. Depuis qu'elle porte **la main et la pioche**, ne pas la poser
+   * coûtait deux choses : le panneau des cartes n'apparaissait pas tant qu'on
+   * n'avait pas **tapé** une ligne, et passer d'une partie à l'autre par la
+   * liste laissait le panneau sur la précédente — **avec son étiquette**.
+   */
   const draw = async (id: string): Promise<void> => {
     setOpen(id);
     const shown = await ask([id, 'show', 'board']);
+    setSimulation(shown);
     setJournal((was) => [...was, { typed: 'show board', text: shown.text, failed: shown.failed }]);
   };
 
@@ -213,6 +234,10 @@ export function SimulationScreen({
             onChoose={(id) => void choose(id)}
             onLine={(said, typed) => void run(said, typed)}
           />
+
+          {simulation.inHand === undefined ? null : (
+            <SimulationInHand inHand={simulation.inHand} cards={cards} />
+          )}
 
           {simulation.replay === undefined ? null : (
             <SimulationReplayBar

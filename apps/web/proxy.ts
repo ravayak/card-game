@@ -1,12 +1,12 @@
 import { updateSession } from '@/lib/supabase/proxy';
-import { isTheSimulation } from '@/lib/simulation-path';
+import { needsNoAccount } from '@/lib/no-account';
 import { NextResponse, type NextRequest } from 'next/server';
 
 export async function proxy(request: NextRequest) {
-  // **La simulation passe sans session** (story 4.1.1) : c'est un outil de
-  // développement local sur les fichiers du disque, il n'a pas d'utilisateur.
-  // Pourquoi elle ne passerait pas sans ça est écrit dans `lib/simulation-path.ts`.
-  if (isTheSimulation(request.nextUrl.pathname)) return NextResponse.next({ request });
+  // **La simulation et l'index des cartes passent sans session** (4.1.1, 4.1.5) :
+  // ce sont des outils de développement local sur les fichiers du disque, ils
+  // n'ont pas d'utilisateur. Le pourquoi est écrit dans `lib/no-account.ts`.
+  if (needsNoAccount(request.nextUrl.pathname)) return NextResponse.next({ request });
 
   return await updateSession(request);
 }

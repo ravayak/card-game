@@ -98,9 +98,10 @@ const session = (
    * simulation holds, and playing them is the whole point (3.20).
    */
   playing: unknown = inPlay,
-): { saved: SavedMatch | undefined; text: string } => {
+): { saved: SavedMatch | undefined; text: string; held: Answer['held'] } => {
   let saved: SavedMatch | undefined;
   let text = '';
+  let held: Answer['held'];
   for (const typed of lines) {
     // **The match is named for the line**, as the person types it since 3.8.4:
     // every line but `start` and `start-from` begins with the match's name.
@@ -109,7 +110,7 @@ const session = (
     const [first] = typed;
     const names = saved !== undefined && first !== 'start' && first !== 'start-from';
     const args = names ? [(saved as SavedMatch).id, ...typed] : typed;
-    const held = saved;
+    const before = saved;
     const done = answer(args, {
       rules: RULES,
       store: STORE,
@@ -118,19 +119,20 @@ const session = (
       now: 'a-saved',
       positions: Object.keys(written),
       readPosition: (name: string) => {
-        const held = written[name];
-        if (held === undefined) throw new Error('no such file');
-        return held;
+        const file = written[name];
+        if (file === undefined) throw new Error('no such file');
+        return file;
       },
       read: (id: string) => {
-        if (held === undefined || id !== held.id) throw new Error('no such file');
-        return JSON.stringify(held);
+        if (before === undefined || id !== before.id) throw new Error('no such file');
+        return JSON.stringify(before);
       },
     });
     if (done.match !== undefined) saved = done.match;
     text = done.text;
+    held = done.held;
   }
-  return { saved, text };
+  return { saved, text, held };
 };
 
 describe('the cards a simulation is played with', () => {
@@ -318,8 +320,13 @@ describe('a position written down once', () => {
 
     // One line instead of three, and not one character of difference.
     expect(written.saved).toEqual(byHand.saved);
-    // `start-from` prints a heading first, then the very same board.
-    expect(written.text.endsWith(byHand.text), written.text).toBe(true);
+    // `start-from` prints a heading first, then the very same board. The last
+    // line typed by hand is a `deck`, which since 4.1.5 says what it did
+    // before drawing — so what is compared is the drawing, which is what « the
+    // same match » means here. Two lines dropped: the sentence, and the blank.
+    const drawn = byHand.text.split('\n').slice(2).join('\n');
+    expect(drawn).toContain('to start again from here:');
+    expect(written.text.endsWith(drawn), written.text).toBe(true);
   });
 
   it('needs nothing but a position — the opening camp and the decks may be left out', () => {
@@ -1686,5 +1693,172 @@ describe('the gate that keeps a reference match from being written', () => {
 
   it('is not troubled by a line with no words at all', () => {
     expect(() => checkedToWrite([], nothing, REFERENCES)).not.toThrow();
+  });
+});
+
+// --------------------------------------------------------------- story 4.1.5
+
+/**
+ * **La phrase que `deck` imprime, et les deux listes qu'il rend** — story
+ * 4.1.5, demandée le 2026-10-28 : *« Pourquoi après avoir tapé "lower deck
+ * snare,bolt,archer" je n'ai pas d'info qui s'affiche relative au fait que je
+ * viens d'attribuer mes cartes au camp ? On peut pas rajouter ça ? »*
+ */
+describe('what a camp was given, said in a sentence', () => {
+  /**
+   * ⚠️ **Le cas qui compte, et le seul qui distingue une phrase honnête d'une
+   * phrase recopiée.** Une main est les `handSize` premières cartes de la
+   * pioche — **4** dans les réglages du PRD —, donc trois cartes données
+   * atterrissent **toutes** en main et la pioche reste vide. Une phrase qui
+   * recopierait ce qui a été tapé dirait « 3 in deck », et c'est exactement la
+   * confusion du 2026-10-28 : *« l'affichage me dit que j'ai en main 3 cartes
+   * mais rien dans le deck ??? »*.
+   */
+  it('counts the hand and the deck on the engine: three cards all land in hand', () => {
+    const { text } = session([
+      ['start', BARE, 'lower'],
+      ['lower', 'deck', 'snare,bolt,archer'],
+    ]);
+
+    expect(text.split('\n')[0]).toBe('lower got 3 cards — 3 in hand, 0 in deck');
+  });
+
+  /** Le cas témoin : au-delà de la main, le reste va bien dans la pioche. */
+  it('splits what is over the hand into the deck: five cards, four in hand', () => {
+    const { text } = session([
+      ['start', BARE, 'lower'],
+      ['lower', 'deck', 'snare,bolt,archer,retreat,blink'],
+    ]);
+
+    expect(text.split('\n')[0]).toBe('lower got 5 cards — 4 in hand, 1 in deck');
+    expect(RULES.handSize, 'the split above is the rules\u2019 hand size, not a number of its own').toBe(4);
+  });
+
+  it('says « card » for one, and « cards » for the rest', () => {
+    const { text } = session([
+      ['start', BARE, 'lower'],
+      ['upper', 'deck', 'archer'],
+    ]);
+
+    expect(text.split('\n')[0]).toBe('upper got 1 card — 1 in hand, 0 in deck');
+  });
+
+  /** Elle vient **devant** le plateau, pas à la place : on veut les deux. */
+  it('comes before the board, which is still drawn whole', () => {
+    const { text } = session([
+      ['start', BARE, 'lower'],
+      ['lower', 'deck', 'snare'],
+    ]);
+
+    expect(text.split('\n')[1]).toBe('');
+    expect(text).toContain('to start again from here:');
+  });
+});
+
+/**
+ * **Ce que chaque camp tient, rendu et plus seulement imprimé** — story 4.1.5.
+ *
+ * La page en fait des pastilles qu'on clique pour ouvrir la carte. Elle ne
+ * cherche **pas** les noms de cartes dans le texte imprimé : elle reçoit les
+ * listes. Sans ça, `bolt` se ferait attraper au milieu d'un refus, et le jour
+ * où une phrase change les pastilles disparaîtraient en silence.
+ */
+describe('the cards each camp holds, handed back with the answer', () => {
+  const dealt = () =>
+    session([
+      ['start', BARE, 'lower'],
+      ['lower', 'deck', 'snare,bolt'],
+      ['upper', 'deck', 'archer,retreat,blink,bolt,snare'],
+    ]);
+
+  it('names them, camp by camp, hand and deck apart — and says which match', () => {
+    const { held, saved } = dealt();
+
+    // **Il dit de quelle partie il parle** : un rejeu ne parle pas de celle que
+    // la page a ouverte, et sans ce nom le panneau mentirait sur l'étiquette.
+    expect(held?.id).toBe((saved as SavedMatch).id);
+    expect(held?.sides.lower).toEqual({ hand: ['snare', 'bolt'], deck: [] });
+    // **Par la valeur, et dans l'ordre** : la pioche est l'ordre dans lequel
+    // les cartes seront piochées, donc cet ordre est une promesse. Une lecture
+    // qui rendrait la pioche à la place de la main passerait un test qui ne
+    // compte que les longueurs.
+    expect(held?.sides.upper).toEqual({ hand: ['archer', 'retreat', 'blink', 'bolt'], deck: ['snare'] });
+  });
+
+  /**
+   * ⚠️ **Une lecture, deux lecteurs** — et **les deux côtés sont épinglés sur
+   * des littéraux**.
+   *
+   * La version d'avant comparait la ligne imprimée au contenu de `held` : les
+   * deux venaient de `cardsHeld`, donc le test comparait une fonction à
+   * elle-même et ne pouvait tomber que si **les deux** lectures divergeaient à
+   * la fois — ce qui n'arrive jamais quand il n'y a qu'une lecture. *(Relecture
+   * du 2026-10-31, constat 11.)*
+   *
+   * Maintenant la même liste écrite à la main est exigée **des deux côtés** :
+   * si l'un des deux lecteurs dérive, l'une des deux assertions tombe.
+   */
+  it('are the very lists the drawing prints under the board', () => {
+    const { text, held } = dealt();
+    // La ligne du plateau, pas la phrase de `deck` : les deux commencent par
+    // le nom du camp, et c'est le mot « crystals » qui les sépare.
+    const line = text.split('\n').find((one) => one.startsWith('upper') && one.includes('crystals')) as string;
+
+    expect(line).toContain('hand archer, retreat, blink, bolt');
+    expect(line).toContain('deck 1');
+    expect(held?.sides.upper.hand).toEqual(['archer', 'retreat', 'blink', 'bolt']);
+    expect(held?.sides.upper.deck).toEqual(['snare']);
+  });
+
+  /** Une ligne qui n'écrit rien les rend quand même : elles sont lues du disque. */
+  it('come back on a line that changes nothing, like a drawing', () => {
+    const begun = session([
+      ['start', BARE, 'lower'],
+      ['lower', 'deck', 'snare,bolt'],
+    ]);
+    const saved = begun.saved as SavedMatch;
+    const shown = answer([saved.id, 'show', 'board'], {
+      rules: RULES,
+      store: STORE,
+      inPlay,
+      seed: 2026,
+      now: 'a-saved',
+      positions: [],
+      readPosition: noPosition,
+      read: () => JSON.stringify(saved),
+    });
+
+    expect(shown.match, 'a drawing writes nothing').toBeUndefined();
+    expect(shown.held?.sides.lower.hand).toEqual(['snare', 'bolt']);
+  });
+
+  /**
+   * **Rien à montrer d'une partie qui vient d'être effacée**, et rien à
+   * montrer d'une ligne qui ne parle d'aucune partie. Sans ces deux-là, la
+   * page tomberait sur le dossier qui n'est plus là.
+   */
+  it('are absent after a delete, and absent on a line that names no match', () => {
+    const begun = session([['start', BARE, 'lower']]);
+    const saved = begun.saved as SavedMatch;
+    const ask = (args: readonly string[]) =>
+      answer(args, {
+        rules: RULES,
+        store: STORE,
+        inPlay,
+        seed: 2026,
+        now: 'a-saved',
+        positions: ['the-mate'],
+        readPosition: () => JSON.stringify({ position: BARE }),
+        read: (id: string) => {
+          if (id !== saved.id) throw new Error('no such file');
+          return JSON.stringify(saved);
+        },
+      });
+
+    expect(ask([saved.id, 'delete']).held).toBeUndefined();
+    // Le cas témoin : la même partie, non effacée, les rend.
+    expect(ask([saved.id, 'show', 'board']).held).not.toBeUndefined();
+    // Et un verbe qui ne parle d'aucune partie — il en existe un.
+    expect(ask(['delete-position', 'the-mate']).held).toBeUndefined();
   });
 });

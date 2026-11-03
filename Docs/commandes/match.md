@@ -105,13 +105,23 @@ On écrit une fois, dans un fichier, la position et les pioches qu'on veut retro
 
 ```
 $ npm run match -- 2026-10-21T15-49-58-118Z lower deck snare,bolt,archer,blink,second-wind
+lower got 5 cards — 4 in hand, 1 in deck
 ```
 
-Le camp bas reçoit cinq cartes. Les quatre premières vont dans sa main, la cinquième reste dans la pioche. La sortie redessine le plateau, et la ligne du camp bas devient :
+Le camp bas reçoit cinq cartes. Les quatre premières vont dans sa main, la cinquième reste dans la pioche. La sortie redessine le plateau sous cette phrase, et la ligne du camp bas devient :
 
 ```
 lower  crystals none · hand snare, bolt, archer, blink · deck 1
 ```
+
+**La phrase du haut compte sur le moteur**, elle ne recopie pas ce qui a été tapé *(story 4.1.5)*. Une main est les `handSize` premières cartes de la pioche — **4** dans les réglages du PRD — donc trois cartes données atterrissent **toutes** en main et la pioche reste vide :
+
+```
+$ npm run match -- 2026-10-21T15-49-58-118Z upper deck snare,bolt,archer
+upper got 3 cards — 3 in hand, 0 in deck
+```
+
+C'était la question de l'utilisateur, le 2026-10-28 : *« l'affichage me dit que j'ai en main 3 cartes mais rien dans le deck ??? »*. La phrase dit les deux nombres côte à côte.
 
 La pioche se donne **avant le premier coup** de la partie.
 

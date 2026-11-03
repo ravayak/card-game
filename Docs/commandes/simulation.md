@@ -1,4 +1,4 @@
-# La simulation dans le navigateur — `/simulation`
+# La simulation dans le navigateur — `/simulation` et `/cards`
 
 > Arrivée avec la [story 4.1.1](../../implementation-artifacts/STORY-4.1.1-la-simulation-sur-une-page.md), le 2026-10-25.
 
@@ -51,6 +51,12 @@ the simulation                 packages/simulation/matches
 │ [ sauvegarder la position ]      │
 └──────────────────────────────────┘
 
+┌─ Les cartes en jeu ──────────────────────────────────────┐
+│ 2026-10-25T21-57-31-739Z — cliquez une carte pour l'ouvrir│
+│ lower   main  [snare] [bolt] [archer]   pioche  —        │
+│ upper   main  —                         pioche  —        │
+└──────────────────────────────────────────────────────────┘
+
 ┌─ Rejeu · coup 3 sur 5 · mate-in-nine · une partie de référence ─┐
 │ [ ← back ] [ next → ] [ ⇥ end ] [ show board ] [ full ]   │
 └──────────────────────────────────────────────────────────┘
@@ -91,6 +97,7 @@ C'est pour ça qu'elles sont dans **deux cartes séparées** : *« Pourquoi diff
 | **la liste des parties** | une liste déroulante. Le **nom** d'abord, l'identifiant en petit dessous — c'est lui qu'on tape au terminal |
 | **rejouer · renommer · sauvegarder la position · supprimer** | quatre boutons sur la partie choisie. **« rejouer » est grisé** quand elle ne porte aucun coup, et dit pourquoi au survol. **« sauvegarder la position »** écrit la position de cette partie dans le dépôt, sous un nom qu'on tape, et elle apparaît aussitôt dans la liste des situations |
 | **les parties de référence** *(4.1.7)* | **une troisième carte**, et c'est demandé en ces mots : *« attention la simulation dans l'interface doit faire la différence entre "Vos parties" et les replay prêts à jouer »*. Celles-ci sont **commitées** — `mate-in-nine`, la partie du §11 du [PRD](../PRD.md), du déploiement au mat. **Deux boutons seulement** : « rejouer », et « sauvegarder la position », qui écrit une **situation** et non la partie. Renommer et supprimer ne sont même pas dessinés : le paquet les refuserait, et montrer un bouton qu'on refusera est une promesse qu'on ne tient pas |
+| **les cartes en jeu** *(4.1.5)* | la main et la pioche de chaque camp, **une pastille par carte**, et **cliquer une pastille ouvre la carte** — son fichier, tel qu'il est écrit dans le dépôt. Demandé en ces mots le 2026-10-28 : *« rajouter un lien par carte dans l'affichage (ou on voir snare, bolt etc) qui ouvre une popup et affiche les caractéristiques de la carte »*. ⚠️ **Les noms ne sont pas cherchés dans le texte affiché** : la page les reçoit en données, sinon `bolt` se ferait attraper au milieu d'un refus et les pastilles disparaîtraient en silence le jour où une phrase change. Le panneau **dit de quelle partie il parle**, parce qu'un rejeu ne parle pas de celle qui est ouverte — et pendant un rejeu, il montre la main **au coup atteint** |
 | **la barre du rejeu** | elle n'apparaît que pendant un rejeu, et dit **où l'on en est** : `coup 3 sur 5`, **et de quel groupe la partie vient** — « une partie de référence », « une des vôtres ». Flèches ← et → au clavier, hors des champs de saisie |
 | **la partie** | **une seule fenêtre**, et tout y passe : la ligne tapée, puis **la réponse entière**, plateau compris, exactement comme au terminal. Elle suit le bas et se remonte pour relire. **Le bouton « vider »** la remet à zéro — c'est de l'affichage : rien n'est effacé sur le disque, et la partie reste ouverte |
 | **la ligne de saisie** | **le seul endroit où l'on tape**, et elle prend tout : on y écrit **exactement ce qu'on écrit au terminal, sans l'identifiant**. `start`, `start-from` et `delete-position` y partent **sans rien devant** — ils ne parlent d'aucune partie ouverte |
@@ -172,7 +179,43 @@ Les parties s'écrivent alors dans ce dossier. **Il peut être vide** : ce qu'il
 ## Deux limites, dites franchement
 
 - **Elle ne marche qu'en local.** Déployée, le serveur n'a pas de dossier de parties. C'est le choix de l'utilisateur, le 2026-10-25 : *« pour l'instant on fait vivre les parties sur le disque car on fait du local, on verra plus tard si on a besoin de mettre en place quelque chose de plus évolué »*.
-- **Elle ne demande aucun compte.** Le modèle Supabase renvoie vers la connexion tout ce qui n'est ni `/`, ni `/login`, ni `/auth` ; `/simulation` et sa route en sont exemptées (`apps/web/lib/simulation-path.ts`). C'est un outil de développement sur les fichiers du disque : il n'a pas d'utilisateur.
+- **Elle ne demande aucun compte.** Le modèle Supabase renvoie vers la connexion tout ce qui n'est ni `/`, ni `/login`, ni `/auth` ; `/simulation`, sa route et `/cards` en sont exemptées (`apps/web/lib/no-account.ts`). C'est un outil de développement sur les fichiers du disque : il n'a pas d'utilisateur.
+
+## L'index des cartes — `/cards`
+
+> Story 4.1.5, demandée le 2026-10-28 : *« un index de toutes les cartes qui s'affichent dans une autre page […] je veux avoir un visuel par classe et par carte avec un dépliant pour chacune des cartes »*.
+
+Une page à côté de celle-ci. **Les 38 cartes du dépôt, rangées par classe**, chacune dans un dépliant qui montre son fichier.
+
+```
+the cards                                      38 cartes · 6 classes
+
+┌─ Cartes communes ─────────────────────────────── 17 cartes ─┐
+│ ▸ archer           3 generic  unité  v1                     │
+│ ▾ bastion          3 generic  unité  v1        [ copier ]   │
+│     {                                                       │
+│       "id": "bastion",                                      │
+│       "cost": { "generic": 3 },                             │
+│       "unit": { "coverage": { "shape": "cross",             │
+│                               "range": 2 } }                │
+│     }                                                       │
+└─────────────────────────────────────────────────────────────┘
+
+┌─ Guerrier ───────────────────────────────────────  0 cartes ┐
+│ aucune carte pour l'instant                                 │
+└─────────────────────────────────────────────────────────────┘
+```
+
+| | |
+|---|---|
+| **les six classes, toutes nommées** | même celles sans carte. Le Guerrier et le Voleur n'en ont aucune au 2026-10-30, et une page qui les cacherait laisserait croire que le jeu en compte quatre. La liste vient du moteur, jamais retapée |
+| **la ligne repliée** | l'identifiant de la carte — **c'est son nom, il n'y en a pas d'autre** —, son prix une pastille par couleur, ce qu'elle est *(unité, sort, ou les deux)*, et le numéro de sa version |
+| **le dépliant** | **le fichier de la carte, au caractère près** : indenté à deux espaces, coloré, et un bouton qui le copie. Un test tient cette égalité, carte par carte |
+| **un dépliant par section** | ouvrir une carte du Mage ne referme pas celle du Druide : on peut comparer deux cartes de deux classes côte à côte |
+
+⚠️ **Rien n'est traduit** : *« de manière brute ce que présente la carte dans le json »*. **Écrire une carte en français est la [story 4.1.6](../../implementation-artifacts/STORY-4.1.6-une-carte-ecrite-en-francais.md)**, et l'utilisateur l'a voulue après celle-ci. La couleur d'un prix s'écrit donc avec le mot de la carte — `3 generic`, `2 white` — et pas « 3 gris » : la liste des couleurs **n'est pas fermée**, elle vient des réglages, et une table de noms français se périmerait en silence à la première couleur ajoutée.
+
+**La même carte s'ouvre depuis la simulation**, en cliquant une pastille du panneau « Les cartes en jeu ».
 
 ## Et le vrai plateau ?
 

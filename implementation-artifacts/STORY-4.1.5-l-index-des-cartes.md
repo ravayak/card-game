@@ -1,8 +1,10 @@
 # STORY 4.1.5 · L'index des cartes, et la carte qu'on ouvre
 
-## Statut : ⏳ **À VALIDER**
+## Statut : ✅ **DONE** — le 2026-11-02, relecture close après vérification des corrections
 
-*Écrite le 2026-10-28, pendant la recette à la main de la [story 4.1.3](./STORY-4.1.3-la-simulation-qu-on-peut-utiliser.md). **Rien n'est codé.***
+*Écrite le 2026-10-28, pendant la recette à la main de la [story 4.1.3](./STORY-4.1.3-la-simulation-qu-on-peut-utiliser.md).*
+
+*Validée par l'utilisateur le 2026-10-30 — ses mots : « allez tout a été commit, on passe à la 4.15, go ».*
 
 ---
 
@@ -167,7 +169,7 @@ Une ligne, en tête de la réponse, avant le plateau. Et elle **lève la confusi
 |---|---|
 | `apps/web/app/cards/page.tsx` | la page — elle lit le catalogue et le passe en prop |
 | `apps/web/lib/cards.ts` · `__tests__/cards.test.ts` | **ce qui décide** : ranger par classe, résumer un prix, découper le JSON en morceaux colorés. **Mesuré à 100 %** |
-| `apps/web/components/cards/index.tsx` | les six sections et leurs dépliants |
+| `apps/web/components/cards/index.tsx` | les **sept** sections et leurs dépliants |
 | `apps/web/components/cards/card-json.tsx` | un JSON coloré, et le bouton copier |
 | `apps/web/components/simulation/in-hand.tsx` | le panneau des pastilles, sur `/simulation` |
 | `apps/web/components/ui/dialog.tsx` | posé par shadcn, **si** on ne réutilise pas `alert-dialog` |
@@ -226,7 +228,7 @@ npm run typecheck · typecheck:engine · typecheck:web · lint · build · check
 W=$(mktemp -d); CARD_SIMULATION=$W npm run dev
 ```
 
-1. Ouvrir `/cards` : six sections, 38 cartes, les comptes par classe.
+1. Ouvrir `/cards` : **sept** sections — les cartes communes, puis les **six** classes —, 38 cartes, les comptes par classe. *(La recette disait « six » ; corrigé le 2026-10-31, relecture constat 10.)*
 2. Déplier `bastion` : le JSON est celui du fichier, au caractère près — le comparer à `packages/cards/`.
 3. Déplier une carte qui est **unité et sort** *(`cycle`, `awaken`, `necrosis`, `old-stump`)* : l'étiquette le dit.
 4. Copier une carte, la coller : c'est du JSON valide.
@@ -250,5 +252,9 @@ W=$(mktemp -d); CARD_SIMULATION=$W npm run dev
 
 - `/cards` liste les **six** classes et les **38** cartes, chacune dans un dépliant qui montre son JSON.
 - Sur `/simulation`, la main et la pioche de chaque camp sont **visibles sans rien taper**, et chaque carte s'ouvre d'un clic.
+
+  > **Ce que « sans rien taper » veut dire, précisé le 2026-10-31** *(relecture, constats 3 et 4)*. Le panneau apparaît **dès qu'on choisit une partie dans la liste** — un clic, aucune frappe — et il suit celle qu'on choisit ensuite, étiquette comprise. **Avant la première interaction, rien n'est dessiné** : la fenêtre de la partie est vide elle aussi, et dit *« choisissez une partie, ou commencez-en une »*. Dessiner le plateau de la partie présélectionnée au chargement rejouerait une partie entière à chaque ouverture de la page, ce que personne n'a demandé — et ça changerait un comportement posé à la story 4.1.3.
+  >
+  > ⚠️ **La première version de ce critère était écartée sur une raison fausse.** Le compte rendu disait *« choisir une partie dans la liste dessine son plateau, donc remplit le panneau »* : `draw()` n'appelait **jamais** `setSimulation`, donc c'était faux, et le panneau n'apparaissait qu'après une ligne tapée. La relecture l'a vérifié en lisant cinq lignes du fichier que la raison décrivait. **La correction est dans le code, pas dans le critère** : `draw()` pose la réponse, comme `run()` le fait.
 - `<camp> deck …` imprime une phrase qui dit combien de cartes sont en main et combien en pioche, **comptées sur le moteur**.
 - Les mesures sont vertes, couverture à 100 % comprise.
