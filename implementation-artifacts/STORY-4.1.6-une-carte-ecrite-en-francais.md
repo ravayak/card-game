@@ -1,6 +1,8 @@
 # STORY 4.1.6 · Une carte écrite en français, quelle que soit sa source
 
-## Statut : ⏳ **À VALIDER**
+## Statut : ✅ **DONE** — le 2026-11-05, **premier lot : le paquet**
+
+*Validée le 2026-11-03, codée le même jour, close par la relecture le 2026-11-05 après quatre passes — voir [`REVIEW-STORY-4.1.6.md`](./REVIEW-STORY-4.1.6.md). Le second lot, les écrans, est la [story 4.1.6.1](./STORY-4.1.6.1-les-phrases-a-l-ecran.md), qui attend le feu vert de l'utilisateur.*
 
 *Écrite le 2026-10-28, à la demande de l'utilisateur. **Rien n'est codé.** C'est la plus grosse des trois stories de cartes, et elle vient en dernier.*
 
@@ -204,12 +206,13 @@ Trois formes de cartes résistent, et c'est là que la story déborde si on ne l
 |---|---|
 | `packages/card-text/src/index.ts` | ce que le paquet expose |
 | `packages/card-text/src/text.ts` · `text.test.ts` | `cardText()` — la composition, et elle seule |
+| `packages/card-text/src/languages/en.ts` | **l'anglais, la langue de base** *(2026-11-03)* |
 | `packages/card-text/src/languages/fr.ts` | **le français** : un modèle par mot du moteur, un nom et un genre par carte |
 | `packages/card-text/src/languages/index.ts` | **la liste des langues** — celle que le test parcourt. Une langue ajoutée ici doit être complète |
 | `packages/card-text/src/complete.test.ts` | **le test qui interdit un mot sans phrase** |
 | `packages/card-text/src/every-card.test.ts` | les 38 cartes rendues, et leur sortie **écrite dans le dépôt** |
 | `packages/card-text/src/dependencies.test.ts` | aucune dépendance npm, ni DOM, ni Node |
-| `packages/card-text/cards.fr.txt` | **les 38 sorties, lisibles d'un coup d'œil** — c'est ce qu'on relit pour juger. **Un fichier par langue** |
+| `packages/card-text/cards.en.txt` · `cards.fr.txt` | **les 38 sorties, lisibles d'un coup d'œil** — c'est ce qu'on relit pour juger. **Un fichier par langue** |
 
 ### Modifiés
 
@@ -283,6 +286,85 @@ Ouvrir `packages/card-text/cards.fr.txt` et lire les 38. Le critère est celui d
 | l'internationalisation du reste du jeu ? | **notée, story à part** *(§4bis)* |
 
 **Rien ne reste en suspens.** Ce qui se décidera en écrivant, c'est la tournure des phrases — et elle se juge sur `cards.fr.txt`, pas en discussion.
+
+---
+
+## Ce qui est tranché — le 2026-11-03, en relisant la story avant de coder
+
+*Trois questions posées à l'utilisateur, trois réponses. Elles sont écrites ici parce qu'un relecteur ne voit pas la conversation.*
+
+### 1. La story est livrée en **deux lots**, et le paquet vient seul
+
+| Le lot | Ce qu'il porte | Son fichier |
+|---|---|---|
+| **celui-ci — 4.1.6** | `packages/card-text/`, les tests, et **`cards.fr.txt`** | cette story |
+| **le suivant — [4.1.6.1](./STORY-4.1.6.1-les-phrases-a-l-ecran.md)** | `/cards` et la fenêtre de `/simulation` | une story à part |
+
+**Pourquoi.** Les phrases se jugent **à la lecture d'un fichier**, et c'est le critère de l'utilisateur. Les lire dans `cards.fr.txt` avant qu'une ligne d'écran ne soit écrite permet de reprendre une tournure sans toucher à l'interface. Le §8 de cette story (« Qui s'en sert ») décrit donc le lot suivant, pas celui-ci.
+
+### 2. Le pluriel se prouve sur une **langue d'essai**, jamais sur une vraie
+
+La story se contredisait : son tableau des mutations exigeait *« un test dans une langue à trois formes »*, « Ce qui n'est PAS dans cette story » excluait d'écrire une seconde langue, et le test de complétude exige que **toute langue déclarée soit complète**. Les trois ne peuvent pas être vrais ensemble.
+
+**Donc** : une langue d'essai à trois formes de pluriel, qui vit **dans les tests** et que `languages/index.ts` — la liste des langues du jeu — **ne porte pas**. Le pluriel est éprouvé, et personne ne doit traduire 38 cartes en russe pour ça.
+
+⚠️ **Et le test de complétude parcourt la liste des langues du jeu**, pas les langues qui existent dans le code. Sans ça, la langue d'essai le ferait échouer pour toujours.
+
+### 3. Sur `/cards`, le JSON reste — **replié**
+
+Confirmé : les phrases devant, le fichier à un clic. `/cards` est un outil de développement, et comparer la phrase à la donnée **à l'œil** est précisément ce qu'on y fait. *(Pour la simulation, l'utilisateur avait déjà tranché « oui » le 2026-10-28.)* Cette décision s'applique au **lot suivant**.
+
+---
+
+## Ce qui a été mesuré avant de coder — le 2026-11-03
+
+Trois affirmations de cette story, vérifiées plutôt que crues :
+
+| Ce que la story affirme | Mesuré |
+|---|---|
+| les comptes des sept listes du moteur — 15 · 7 · 7 · 4 · 6 · 2 · 1 | **exacts**, lus sur `@card/engine` |
+| les noms français existent déjà dans `Docs/` | **les 38**, et sous une forme lisible par une machine : `**Onction** `anointing`` |
+| `cycle` est le cas limite | **confirmé** — un `watch` dans un `watch`, des choix qui se désignent par leur numéro (`from: 0`), et un `summon` sans carte nommée, qui invoque la créature de la carte elle-même |
+
+---
+
+# ⛔ LA RÈGLE DE COMPRÉHENSION — posée le 2026-11-03, après une première livraison illisible
+
+> *L'utilisateur, en lisant la première sortie :*
+>
+> > *« rien que l'exemple que tu me présentes est illisible […] "unité et sort???" […] "un corps : il n'atteint aucune case et ne se déplace pas" => heu quoi? ca veut dire quoi? […] "surveille depuis la cible 1" ??? Bon rien ne va rien que dans cet exemple... Prend appui sur les cartes correctement écrites dans hearthstone, duelyst. Fixe toi une règle de compréhension en te mettant à la place d'un joueur humain. »*
+
+**La faute, en une phrase : j'avais traduit la STRUCTURE DE LA DONNÉE au lieu d'écrire une carte.** `unit` + `spell` devenait « unité et sort » ; un effet qui porte `to: 0` devenait « la cible 1 » ; un `watch` devenait « surveille ». Ce sont les mots du code, lus à voix haute.
+
+## Le test, avant d'écrire une ligne de modèle
+
+> **Un joueur qui n'a jamais vu ce jeu comprend-il cette phrase, seul, sans rien d'autre sous les yeux ?**
+
+S'il faut connaître le JSON pour la lire, elle est fausse — même si elle est exacte.
+
+## Les six règles, et d'où elles viennent
+
+**Hearthstone et Duelyst écrivent leurs cartes de la même façon, et tes propres documents aussi.** *« Tue une unité à portée 4, sans ligne de vue »* — [`Docs/classes/mage.md`](../Docs/classes/mage.md). *« Donne un jeton d'armure à une de tes unités »* — [`Docs/classes/priest.md`](../Docs/classes/priest.md). C'est de là qu'on part, pas de la donnée.
+
+| # | La règle | Avant ❌ | Après ✅ |
+|---|---|---|---|
+| 1 | **Une phrase, un verbe, à l'impératif.** Le verbe en premier | *« la cible 1 gagne un jeton d'armure »* | **« Donne un jeton d'armure à une unité amie à portée 4. »** |
+| 2 | **La cible vit DANS la phrase.** On n'annonce jamais un choix pour y renvoyer ensuite | *« 1. Choisis un minion ennemi · → tue la cible 1 »* | **« Tue un minion ennemi à portée 4. »** |
+| 3 | **Aucun mot du code.** `watch`, `zone`, `hold`, `does`, « cible 1 » n'existent pas pour le joueur | *« surveille depuis la cible 1 »* | **« Tant que cette unité est en vie, chaque fois qu'une pièce meurt : … »** |
+| 4 | **Les caractéristiques sont des étiquettes, pas des phrases** — le « 3/4 » de Hearthstone | *« elle tient les cases en croix à portée 1 »* | **« Croix 1 · Déplacement 1 · Armure 1 »** |
+| 5 | **Une carte qui pose une créature EST une créature** *(Hearthstone : un serviteur avec un Cri de guerre reste un serviteur)* | *« unité et sort »* | **« Créature »**, et son texte dessous |
+| 6 | **Un mot-clé plutôt qu'une description** quand le jeu en a un | *« un corps : il n'atteint aucune case et ne se déplace pas »* | **« Obstacle »** — et le mot-clé s'explique une fois, pas sur chaque carte |
+
+## ⚠️ Et l'anglais est la langue de base — décidé le 2026-11-03
+
+> *« les cartes doivent toutes être écrites en anglais de base et ensuite avec des traductions proposées en français. Le jeu sera international rappelle toi. Donc il faut un système d'internationalisation en place »*
+
+**`en` est la première langue, `fr` en est une traduction.** Les deux sont complètes, les deux passent le test de complétude, et c'est l'anglais que le paquet rend par défaut.
+
+Ça ne change pas la forme — une langue reste une table de modèles ICU — mais ça change **deux** choses :
+
+- il y a **deux** fichiers de sortie à relire : `cards.en.txt` **et** `cards.fr.txt` ;
+- le test qui confronte les noms aux documents de conception ne vaut **que pour le français** : les documents sont en français, et l'anglais n'y est écrit nulle part. Les noms anglais sont posés dans `en.ts`, et c'est leur seule source.
 
 ---
 
