@@ -9,6 +9,10 @@ packages/
   rules/                  les réglages — default.json, les chiffres du PRD (ADR-04)
   cards/                  les cartes — **un dossier par carte, un fichier par version** (4.1.4)
     archer/1.json         le numéro EST le nom du fichier · on ne modifie jamais une carte
+  card-text/              LIRE UNE CARTE pour un joueur (4.1.6) — anglais ET français, zéro dépendance
+    cards.en.txt          les 38 cartes rendues en ANGLAIS — la langue de base (2026-11-03)
+    cards.fr.txt          les mêmes en français — COMMITÉS, c'est eux qu'on relit pour juger la langue
+    src/languages/en.ts   l'anglais · fr.ts le français — un modèle ICU par mot du moteur, un nom par carte
   simulation/             LA SIMULATION — une seule source, lue par la ligne de commande ET par le web (4.1.1)
     cards.json            les cartes qu'on veut dans la simulation — COMMITÉ
     positions/            une situation de départ par fichier — COMMITÉ
@@ -93,6 +97,7 @@ C'est ce qui a manqué à la story 1.3 : tout `show-board.ts` était hors mesure
 
 - **`packages/engine` n'importe rien.** Ni React, ni Legend State, ni Supabase, ni Babylon, ni le DOM. Aucune dépendance npm non plus. Un test le vérifie et échoue sinon.
 - **`packages/simulation` a le droit de lire le disque et l'environnement**, et c'est le seul paquet qui l'ait : ce n'est pas le moteur. Mais il ne porte **aucune règle de jeu** — il donne des lignes au moteur et met en forme ce qu'il répond.
+- **`packages/card-text` n'importe que le moteur.** Ni `node:fs`, ni le DOM, ni une bibliothèque d'internationalisation : il tourne au terminal, dans le navigateur et demain sur le serveur. `Intl.PluralRules` et `Intl.ListFormat` sont dans la plateforme, pas des dépendances. Un test l'épingle, comme pour le moteur.
 - **`packages/rules` et `packages/cards` ne contiennent que des données.** Pas de logique. ⚠️ **Et plus un seul fichier par classe** *(4.1.4)* : un dossier par carte, un fichier par version, et la classe est écrite **dans** la carte — `heroClass`. Le moteur ne les lit pas : la commande et l'écran les lui donnent. Leur **test**, lui, a le droit d'appeler le moteur pour vérifier que la donnée est jouable — c'est alors une `devDependencies` déclarée, comme dans `packages/rules/package.json`.
 - **Le sens des dépendances est unique** : `apps/*` → `packages/*`. Jamais l'inverse.
 - **Le composant Plateau ne connaît aucune règle** (ADR-06) : il reçoit ce qu'il doit afficher, il renvoie un clic.
@@ -103,6 +108,7 @@ C'est ce qui a manqué à la story 1.3 : tout `show-board.ts` était hors mesure
 |---|---|
 | Une règle de jeu | `packages/engine` |
 | Une carte | `packages/cards` |
+| **Une phrase que le joueur lit sur une carte** | `packages/card-text/src/languages/<langue>.ts` — **jamais dans le code** |
 | Un chiffre qui règle le jeu | `Rules` dans le moteur, sa valeur dans `packages/rules/default.json` |
 | Un écran, un composant | `apps/web` |
 | Un verbe de la simulation | `packages/simulation` — **jamais** dans `scripts/` ni dans `apps/web` |

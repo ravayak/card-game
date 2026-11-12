@@ -51,6 +51,28 @@ function controlOf(unit: Unit, board: Board): SquareSet { … }
 
 **Le nom affiché ne vit pas dans la carte.** La carte porte un `id` stable en anglais ; le nom français (« Archer », « Piquier ») vit dans un fichier de traduction. C'est ce qui permettra de traduire le jeu sans toucher aux données.
 
+> ### ⛔ L'ANGLAIS EST LA LANGUE DE BASE DES CARTES — tranché le 2026-11-03
+>
+> *Les mots de l'utilisateur, en relisant la première sortie du lecteur de cartes :*
+>
+> > *« les cartes doivent toutes être écrites en anglais de base et ensuite avec des traductions proposées en français. Le jeu sera international rappelle toi. Donc il faut un système d'internationalisation en place »*
+>
+> **`en` est la première langue, `fr` en est une traduction.** Les deux sont complètes, et les deux passent le test de complétude.
+>
+> ⚠️ **« Première » veut dire première de la liste, pas « par défaut ».** `cardText(card, words)` **exige** sa langue, et `languageCalled(code)` rend `undefined` quand il ne la trouve pas : le paquet ne choisit jamais à la place de son appelant. C'est l'écran qui décidera, à la story 4.1.6.1. *(Relecture du 2026-11-03, constat 7 : cette ligne promettait un recours qui n'existe pas.)*
+>
+> ⚠️ **Ça ne change pas la règle du dessus** — un identifiant reste anglais, une documentation reste française. Ça ajoute une langue **de données**, à côté du français, pour le texte que le joueur lit.
+>
+> ⚠️ **Et le test qui confronte les noms aux documents de conception ne vaut que pour le français** : `Docs/` est écrit en français, et l'anglais n'y est écrit nulle part. `en.ts` est la seule source des noms anglais.
+
+> ### ✅ Et ce fichier existe depuis la story 4.1.6 — `packages/card-text/src/languages/fr.ts`
+>
+> La règle ci-dessus promettait « un fichier de traduction » depuis le début du projet. **Il est là.** Il porte, pour chaque carte, son nom français **et son genre** — « la Vieille souche », « l'Archer » —, parce que les mots qui entourent un nom s'y accordent et qu'un genre est du français, pas une donnée de la carte.
+>
+> Il porte aussi **une phrase par mot du moteur**, et un test échoue si l'un manque. Le détail est dans [`Docs/moteur/lire-une-carte.md`](../../Docs/moteur/lire-une-carte.md).
+>
+> ⚠️ **Et les noms ne s'y recopient pas à la main** : un test confronte chacun à celui que [`Docs/cartes-communes.md`](../../Docs/cartes-communes.md) et [`Docs/classes/`](../../Docs/classes/README.md) écrivent à côté de son `id`. Sans lui, les documents de conception et le jeu diraient deux noms différents, et personne ne s'en apercevrait.
+
 > ### ⚠️ On dit **la simulation**, jamais « la table de jeu »
 >
 > *Tranché par l'utilisateur le 2026-10-27, en lisant l'adresse de la page. Ses mots :*
@@ -306,6 +328,15 @@ Un concept, un mot. Ne jamais introduire un synonyme.
 | **ce qu'un `match.json` écrit sous `cards`** *(4.1.4 — des références depuis cette story, les corps entiers avant. **Les deux se lisent, aucune ne se convertit** : `matches/` est ignoré par git, donc les parties ne sont nulle part ailleurs)* | `SavedCards` · la lecture : `cardsOfMatch(saved, store)` · ce qui les fige : `pinned(saved, store)` |
 | **la classe d'une carte** *(4.1.4 — absente, la carte est commune, ce que `generic` veut dire partout ailleurs. Elle était portée par le **nom du fichier** — `mage.json` — et un dossier par carte l'a emporté. ⚠️ **Surtout pas `pool`**, qui désigne un croisement classe × couleur)* | `Card.heroClass` |
 | **ce qu'une carte amène avec elle** *(4.1.4 — une carte qui en invoque une autre, absente des pioches. Soit les noms, soit une **forme** où tirer. Le moteur ne la lit ni ne la résout : il la vérifie, et `packages/simulation` charge ce qu'elle nomme)* | `Card.brings` — `Brings` · la forme : `BringsFilter` *(`cost.min` · `cost.max` · `heroClass`)* · la question : `fits(card, filter)` |
+| **lire une carte dans une langue humaine** *(4.1.6 — il reçoit **la carte comme valeur**, jamais un chemin, et **la langue comme donnée**. Il ne sait pas d'où la carte vient : un fichier, une base, ou une carte inventée à l'exécution)* | `cardText(card, words)` — le paquet `@card/card-text` · à plat, pour un terminal : `cardSheet` · `cardsSheet` |
+| **une carte, telle qu'un joueur la lit** *(4.1.6 — ⚠️ **« Créature » ou « Sort », jamais « unité et sort »** : une carte qui pose une créature EST une créature, comme un serviteur à cri de guerre chez Hearthstone. Les caractéristiques sont des **étiquettes** — « Portée croix 1 · Déplacement 1 » —, pas des phrases)* | `CardText` — `id` · `name` · `cost` · `type` · `stats` · `keywords` · `text` |
+| **la règle de compréhension** *(4.1.6, posée le 2026-11-03 après une première livraison illisible : **un joueur qui n'a jamais vu ce jeu comprend-il cette phrase, seul ?**. Une phrase, un verbe à l'impératif, et **la cible DANS la phrase** — « Tue un minion ennemi à portée 4 », jamais « choisis un minion · tue la cible 1 ». Aucun mot du code : `watch`, `zone`, `hold`, « cible 1 » n'existent pas pour le joueur)* | la story 4.1.6 · un test l'épingle : *« never says a word of the code to a player »* |
+| **une langue** *(une table de modèles à trous en **ICU MessageFormat**, la syntaxe que l'internationalisation du reste du jeu chargera telle quelle. **Aucune phrase ne vit dans le code**)* | `Dictionary` — `code` · `locale` · `does` · `musts` · `changes` · `whens` · `shapes` · `moves` · `items` · `says` · `nouns` · `colors` · `grounds` · `cards` · la liste du jeu : `LANGUAGES` · la glu : `PHRASES` |
+| **une phrase propre à une carte** *(2026-11-05 — rangée sous le mot du moteur qu'elle remplace, parce qu'un mot du moteur est générique et qu'une langue ne l'est pas. `raise` ne sait dire que « se lève en Animation » ; le français dit « s'anime » — *« on ne traduit pas littéralement »*. Deux cartes en portent une : l'**Animation** et le **Mur de force**, dont la phrase générique était en plus **fausse** — le moteur remet ce que le mur recouvrait)* | `CardName.instead` — une table `Does | ChangeType` → modèle |
+| **remplir un modèle** *(trous nommés, `plural`, `select` — et rien d'autre. `Intl.PluralRules` sait que le russe a trois formes ; **rien ne se concatène jamais**, c'est le modèle qui décide de l'ordre des mots)* | `fill(template, values, plural)` — `message.ts` |
+| **une ligne d'une carte lue** *(`depth` est une **donnée**, pas une marge inventée par un composant : une carte à tiroirs se lit comme des tiroirs)* | `Line` — `says` · `depth` · un prix : `Price` |
+| **l'élision, et la majuscule** *(4.1.6 — deux choses que le code ne décide pas. Il dit seulement si le mot qu'il vient d'écrire commence par une **voyelle de cette langue**, et le modèle en tire « de » ou « d' ». La majuscule est de la typographie, et une écriture sans casse dirait non)* | `Dictionary.vowels` · `Dictionary.capitalizes` |
+| **un nom, et ses quatre formes** *(comme on le **nomme** — « une unité » —, comme on y **renvoie** — « cette unité », qui est ce qui a tué « la cible 1 » —, **nu** — « chaque unité amie », ce que dit une zone — et au **pluriel** — « deux unités amies ». Le genre est du **français**, jamais de la carte : le moteur ne sait pas ce qu'est un genre, et l'anglais n'en a pas)* | `Noun` — `says` · `again` · `bare` · `many` · `gender` · la liste : `GENDERS` *(`f` · `m` · `n`)* · les quatre noms : `NOUNS` |
 | **tout ce qui ne va pas dans une liste de cartes** *(une liste, pas une exception : on veut les corriger tous d'un coup)* | `problemsWith(cards, rules)` — `cards/problems.ts` |
 | **les erreurs du moteur qu'une carte peut atteindre** *(**treize** phrases, sur `spell.ts`, `board.ts`, `target.ts`, `setup.ts` et `triggers.ts` ; **dix** devancées par le validateur, **trois** déclarées. Chacune est **jouée** par un test, et la source des trois fichiers qui résolvent une carte — `spell.ts`, `target.ts` et `triggers.ts` — est lue pour qu'une erreur neuve ne passe pas en silence. **Le compte ne se recompte plus à la main : un test le tient** — il était faux à quatre endroits à la fois, parce que quatre lecteurs le recomptaient chacun de son côté, relecture 3.10)* | `match/caught-first.test.ts` |
 | un problème de carte *(quelle carte, **un nom**, et la phrase à imprimer — les tests tiennent au nom)* | `CardProblem` — `card` · `is` · `says` |

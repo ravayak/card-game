@@ -1,0 +1,141 @@
+Onction (anointing) — Sort — 1 cristal blanc
+  Donne un jeton d’armure à une unité amie à portée 4 de ton héros.
+
+Archer (archer) — Créature — 3 cristaux gris
+  Portée rayon 4 · Déplacement 1
+
+Arquebusier (arquebusier) — Créature — 3 cristaux gris
+  Portée cône 2 · Déplacement 2
+
+Animation (awaken) — Créature — 6 cristaux blancs
+  Portée croix 1 · Armure 1
+  Choisis une case qui contient un bois à portée 4 de ton héros.
+  Chaque case libre et qui contient un bois parmi cette case et ses voisines s’anime.
+
+Banneret (banneret) — Créature — 3 cristaux gris
+  Déplacement 1
+  Tes unités voisines gagnent une case de déplacement.
+
+Écorce (bark) — Sort — 2 cristaux blancs
+  Choisis une case à portée 4 de ton héros.
+  Donne un jeton d’armure à chaque unité amie sur cette case et sur ses voisines.
+
+Bastion (bastion) — Créature — 3 cristaux gris
+  Portée croix 2
+
+Clignotement (blink) — Sort — 4 cristaux bleus
+  Téléporte ton héros sur une case libre et que l’autre camp ne tient pas à portée 3 de ton héros.
+
+Foudre (bolt) — Sort — 3 cristaux bleus
+  Tue un minion ennemi à portée 4 de ton héros.
+
+Chambellan (chamberlain) — Créature — 2 cristaux gris
+  Déplacement 1
+  Une fois par tour, gratuitement :
+    Jette la carte que tu viens de piocher et pioche-en une autre.
+
+Confesseur (confessor) — Créature — 3 cristaux gris
+  Déplacement 1
+  Une fois par tour, gratuitement :
+    Une case libre à portée 1 de cette pièce n’est plus tenue par l’autre camp jusqu’à la fin du tour adverse.
+
+Cycle (cycle) — Créature — 3 cristaux blancs
+  Portée croix 1 · Déplacement 1
+  Jusqu’à la fin du deuxième tour adverse, chaque fois qu’une unité amie meurt :
+    Choisis une case où se tient cette unité.
+    Sur cette case, jusqu’à la fin de ton deuxième tour, au début de ton tour :
+      Invoque Cycle sur cette case libre.
+
+Dissipation (dispel) — Sort — 1 cristal bleu
+  Une unité ennemie ne tient plus aucune case jusqu’à la fin de ton tour.
+
+Escorte (escort) — Créature — 3 cristaux gris
+  Portée étoile 1 · Déplacement 1
+  Avance gratuitement avec ton héros.
+  S’écarte pour ton héros quand il est en échec.
+
+Mur de force (force-wall) — Sort — 2 cristaux blancs
+  Une case libre à portée 1 d’une unité amie devient un terrain que personne ne traverse et qui arrête les tirs.
+  Cette case perd son mur de force à la fin du tour adverse.
+
+Chaînes de givre (frost-chains) — Sort — 2 cristaux blancs
+  Une unité ennemie ne peut plus ni marcher ni frapper jusqu’à la fin du tour adverse.
+  Cette unité ne tient plus aucune case jusqu’à la fin du tour adverse.
+
+Futaie (grove) — Sort — 4 cristaux verts
+  Choisis un minion ami à portée 4 de ton héros.
+  Chaque case libre parmi la case de ce minion et ses voisines devient un terrain appelé un bois qui arrête les tirs.
+
+Hallebardier (halberdier) — Créature — 3 cristaux gris
+  Portée étoile 1 · Déplacement 1
+
+Bois dur (hardwood) — Sort — 1 cristal blanc
+  Une case libre à portée 1 d’un minion ami à portée 4 de ton héros devient un terrain appelé un bois qui arrête les tirs.
+
+Héraut (herald) — Créature — 4 cristaux gris
+  Déplacement 1
+  Une fois par tour, gratuitement :
+    Donne une activation à une unité amie à portée 1 de cette pièce.
+
+Œil du chasseur (hunters-eye) — Sort — 2 cristaux bleus
+  Une unité amie gagne 2 cases de portée jusqu’à la fin de ton tour.
+
+Fou du Roi (jester) — Créature — 2 cristaux gris
+  Déplacement 1
+  Rapporte un cristal à chaque tour où ton héros n’a pas bougé.
+
+Nécrose (necrosis) — Créature — 2 cristaux noirs
+  Obstacle
+  Jusqu’à la fin du tour adverse, chaque fois qu’un minion ennemi meurt :
+    Invoque Nécrose sur une case libre où se tient ce minion.
+
+Vieille souche (old-stump) — Créature — 4 cristaux noirs
+  Obstacle
+  Choisis un minion ami à portée 4 de ton héros.
+  Tant que ce minion est en vie, chaque fois qu’une pièce meurt :
+    Invoque Vieille souche sur une case libre à portée 1 de cette pièce.
+
+Pavois (pavise) — Créature — 2 cristaux gris
+  Déplacement 1 · Armure 3
+
+Piquier (pikeman) — Créature — 2 cristaux gris
+  Portée croix 1 · Déplacement 2
+
+Tir de précision (precision-shot) — Sort — 3 cristaux verts
+  Tue un minion ennemi à portée 6 de ton héros.
+
+Repousser (push-back) — Sort — 2 cristaux blancs
+  Repousse une unité ennemie à portée 4 de ton héros d’une case.
+
+Bélier (ram) — Sort — 4 cristaux gris
+  Détruit le terrain d’une case qui contient une forteresse à portée 4 de ton héros.
+
+Retraite (retreat) — Sort — 1 cristal bleu
+  Téléporte ton héros sur une case libre et plus loin de chaque ennemi à portée 2 de ton héros.
+
+Cavalier (rider) — Créature — 4 cristaux gris
+  Portée étoile 1 · Déplacement 3
+  Se déplace en ligne droite, en sautant ce qui est en chemin.
+
+Éclaireur (scout) — Créature — 2 cristaux gris
+  Portée croix 1 · Déplacement 4
+  Ne tient aucune case le tour où elle s’est déplacée.
+
+Second souffle (second-wind) — Sort — 2 cristaux bleus
+  Tourne une unité amie dans la direction de ton choix.
+  Donne une activation à cette unité.
+
+Frondeur (slinger) — Créature — 3 cristaux gris
+  Portée diagonales avant 3 · Déplacement 1
+
+Piège (snare) — Sort — 2 cristaux blancs
+  Une case libre, dans ton camp, qui ne cache rien et qui n’abrite personne reçoit un piège qui tue le premier minion ennemi qui y entre.
+
+Permutation (swap) — Sort — 3 cristaux bleus
+  Échange les places de deux unités amies.
+
+Tour de guet (watchtower) — Sort — 2 cristaux gris
+  Une case dans ton camp devient un terrain qui donne 2 cases de portée à qui s’y tient.
+
+Incendie (wildfire) — Sort — 1 cristal rouge
+  Détruit le terrain d’une case qui contient un bois à portée 4 de ton héros.

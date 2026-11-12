@@ -1,0 +1,761 @@
+import { type Card } from '@card/engine';
+import { describe, expect, it } from 'vitest';
+
+import { ENGLISH, FRENCH } from './languages';
+import { cardText } from './text';
+
+/**
+ * **Tout se juge par la valeur.** Pas une assertion ne compte des lignes ni ne
+ * mesure une longueur : chacune nomme la phrase attendue, pour qu'un effet
+ * rendu sur la mauvaise cible fasse rougir quelque chose.
+ *
+ * ⚠️ **Et les deux langues sont éprouvées sur les mêmes cartes**, parce que
+ * c'est là que la conception se prouve : l'anglais pose l'adjectif avant le
+ * nom, le français après et l'accorde. Un lecteur qui concatènerait rendrait
+ * l'un des deux faux.
+ */
+const fr = (card: Card) => cardText(card, FRENCH);
+const en = (card: Card) => cardText(card, ENGLISH);
+const saidFr = (card: Card) => fr(card).text.map((line) => line.says);
+const saidEn = (card: Card) => en(card).text.map((line) => line.says);
+const firstFr = (card: Card) => saidFr(card)[0] as string;
+const firstEn = (card: Card) => saidEn(card)[0] as string;
+
+describe('what a card is', () => {
+  it('is a creature as soon as it prints one, spell or no spell', () => {
+    // « unité et sort » ne voulait rien dire pour un joueur. Un serviteur avec
+    // un cri de guerre reste un serviteur.
+    expect(fr({ id: 'cycle', cost: {}, unit: {}, spell: { choices: [], effects: [] } }).type).toBe('Créature');
+    expect(fr({ id: 'archer', cost: {}, unit: {} }).type).toBe('Créature');
+    expect(fr({ id: 'bolt', cost: {}, spell: { choices: [], effects: [] } }).type).toBe('Sort');
+    expect(en({ id: 'bolt', cost: {}, spell: { choices: [], effects: [] } }).type).toBe('Spell');
+  });
+
+  it('writes its price with the colour where the language puts it', () => {
+    const card: Card = { id: 'archer', cost: { generic: 1, white: 3 } };
+
+    expect(fr(card).cost.map((price) => price.says)).toEqual(['1 cristal gris', '3 cristaux blancs']);
+    expect(en(card).cost.map((price) => price.says)).toEqual(['1 grey crystal', '3 white crystals']);
+  });
+
+  it('falls back on English words rather than breaking', () => {
+    expect(fr({ id: 'wolf', cost: { purple: 2 } }).name).toBe('wolf');
+    expect(fr({ id: 'wolf', cost: { purple: 2 } }).cost[0]?.says).toBe('2 cristaux purple');
+  });
+});
+
+describe('a creature’s labels', () => {
+  const card = (unit: NonNullable<Card['unit']>): Card => ({ id: 'archer', cost: {}, unit });
+
+  it('are labels, not sentences — the « 3/4 » of this game', () => {
+    const unit = { coverage: { shape: 'cross', range: 2 }, speed: 3, armor: 1 } as const;
+
+    expect(fr(card(unit)).stats).toEqual(['Portée croix 2', 'Déplacement 3', 'Armure 1']);
+    expect(en(card(unit)).stats).toEqual(['Reach cross 2', 'Speed 3', 'Armour 1']);
+  });
+
+  it('say « Obstacle » for a body that prints nothing at all', () => {
+    // « un corps : il n'atteint aucune case et ne se déplace pas » ne voulait
+    // rien dire. Un mot-clé s'explique une fois, pas sur chaque carte.
+    expect(fr(card({})).keywords).toEqual(['Obstacle']);
+    expect(en(card({})).keywords).toEqual(['Obstacle']);
+    expect(fr(card({})).stats).toEqual([]);
+  });
+
+  it('keep the three traits that are not labels as sentences', () => {
+    expect(saidFr(card({ controlsNothingAfterMoving: true, followsHero: true, letsHeroThrough: true }))).toEqual([
+      'Ne tient aucune case le tour où elle s’est déplacée.',
+      'Avance gratuitement avec ton héros.',
+      'S’écarte pour ton héros quand il est en échec.',
+    ]);
+  });
+
+  it('say how the piece moves when that is not walking', () => {
+    expect(saidFr(card({ moves: 'line' }))).toEqual(['Se déplace en ligne droite, en sautant ce qui est en chemin.']);
+  });
+
+  it('say what the piece gives while it stands there', () => {
+    expect(saidFr(card({ gives: { speed: 1, crystalsIfHeroStayed: 2 } }))).toEqual([
+      'Tes unités voisines gagnent une case de déplacement.',
+      'Rapporte 2 cristaux à chaque tour où ton héros n’a pas bougé.',
+    ]);
+  });
+
+  it('indent what a power does under the line that announces it', () => {
+    const said = fr(
+      card({
+        power: {
+          choices: [{ what: 'unit', whose: 'friend', from: 'self', range: 1 }],
+          effects: [{ does: 'giveActivation', to: 0, count: 1 }],
+        },
+      }),
+    ).text;
+
+    expect(said.map((line) => [line.depth, line.says])).toEqual([
+      [0, 'Une fois par tour, gratuitement :'],
+      [1, 'Donne une activation à une unité amie à portée 1 de cette pièce.'],
+    ]);
+  });
+
+  it('indent what a piece printed to react does', () => {
+    const said = fr(
+      card({ triggers: [{ when: 'summoned', within: 2, does: { choices: [], effects: [{ does: 'discard' }] } }] }),
+    ).text;
+
+    expect(said.map((line) => [line.depth, line.says])).toEqual([
+      [0, 'Chaque fois qu’une pièce est invoquée à portée 2 :'],
+      [1, 'Jette la carte que tu viens de piocher et pioche-en une autre.'],
+    ]);
+  });
+});
+
+describe('the target, inside the sentence that touches it', () => {
+  const spell = (choice: Record<string, unknown>, effect: Record<string, unknown>): Card => ({
+    id: 'probe',
+    cost: {},
+    spell: { choices: [choice] as never, effects: [effect] as never },
+  });
+  const kill = (choice: Record<string, unknown>) => spell(choice, { does: 'kill', what: 0 });
+
+  it('is never announced and then pointed at by a number', () => {
+    // « 1. Choisis un minion ennemi · → tue la cible 1 » : deux phrases pour
+    // une idée, et un numéro de JSON au milieu.
+    expect(firstFr(kill({ what: 'unit', role: 'minion', whose: 'enemy', range: 4 }))).toBe(
+      'Tue un minion ennemi à portée 4 de ton héros.',
+    );
+    expect(firstEn(kill({ what: 'unit', role: 'minion', whose: 'enemy', range: 4 }))).toBe(
+      'Destroy an enemy minion within 4 of your hero.',
+    );
+  });
+
+  it('agrees in French and takes its article in English', () => {
+    expect(firstFr(kill({ what: 'unit', whose: 'friend' }))).toBe('Tue une unité amie.');
+    expect(firstEn(kill({ what: 'unit', whose: 'friend' }))).toBe('Destroy a friendly unit.');
+    expect(firstFr(kill({ what: 'unit', role: 'hero', whose: 'enemy' }))).toBe('Tue un héros ennemi.');
+    expect(firstEn(kill({ what: 'unit', role: 'minion', whose: 'enemy' }))).toBe('Destroy an enemy minion.');
+  });
+
+  it('is named once, then referred back to', () => {
+    const said = saidFr({
+      id: 'frost-chains',
+      cost: {},
+      spell: {
+        choices: [{ what: 'unit', whose: 'enemy' }],
+        effects: [
+          { does: 'hold', change: { does: 'cannotAct' }, on: 0, turns: 2 },
+          { does: 'hold', change: { does: 'controlsNothing' }, on: 0, turns: 2 },
+        ],
+      },
+    });
+
+    expect(said).toEqual([
+      'Une unité ennemie ne peut plus ni marcher ni frapper jusqu’à la fin du tour adverse.',
+      'Cette unité ne tient plus aucune case jusqu’à la fin du tour adverse.',
+    ]);
+  });
+
+  it('never says « à portée 0 »: zero is the square itself', () => {
+    expect(firstFr(kill({ what: 'unit', range: 0, from: 'event' }))).toBe('Tue une unité là où ça vient de se passer.');
+    expect(firstFr(kill({ what: 'square', range: 0, from: 'self' }))).toBe('Tue une case sur sa propre case.');
+    expect(firstFr(kill({ what: 'square', range: 0, from: 'hero' }))).toBe('Tue une case sur la case de ton héros.');
+  });
+
+  it('says a square at range zero of a unit is the square that unit stands on', () => {
+    const said = firstFr({
+      id: 'probe',
+      cost: {},
+      spell: {
+        choices: [
+          { what: 'unit', whose: 'friend' },
+          { what: 'square', from: 0, range: 0 },
+        ],
+        effects: [{ does: 'summon', where: 1 }],
+      },
+    });
+
+    expect(said).toBe('Invoque probe sur une case où se tient une unité amie.');
+  });
+
+  it('says a square at range zero of ANOTHER square is that same square', () => {
+    // La forme exacte de *Cycle* : le filtre nomme la case, et la seconde
+    // n'est pas une autre case — c'est la même.
+    const said = saidFr({
+      id: 'probe',
+      cost: {},
+      spell: {
+        choices: [],
+        effects: [
+          {
+            does: 'watch',
+            turns: 1,
+            trigger: {
+              when: 'killed',
+              does: {
+                choices: [
+                  { what: 'square', from: 'event', range: 0 },
+                  { what: 'square', from: 0, range: 0, must: ['empty'] },
+                ],
+                effects: [{ does: 'summon', where: 1 }],
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(said[1]).toBe('Invoque probe sur cette case libre.');
+  });
+
+  it('puts the conditions where its own language wants them', () => {
+    const choice = { what: 'square', must: ['empty'], range: 1, from: 'self' };
+
+    expect(firstFr(kill(choice))).toBe('Tue une case libre à portée 1 de cette pièce.');
+    expect(firstEn(kill(choice))).toBe('Destroy a square that is empty within 1 of this piece.');
+  });
+
+  it('joins several conditions the way the language joins a list', () => {
+    expect(firstFr(kill({ what: 'square', must: ['empty', 'homeZone', 'hidesNothing'] }))).toBe(
+      'Tue une case libre, dans ton camp et qui ne cache rien.',
+    );
+  });
+
+  it('says the terrain’s name WITH the condition, never twice', () => {
+    expect(firstFr(kill({ what: 'square', must: ['hasGround'], name: 'wood' }))).toBe('Tue une case qui contient un bois.');
+    expect(firstFr(kill({ what: 'square', must: ['hasGround'], name: 'swamp' }))).toBe('Tue une case qui contient swamp.');
+  });
+
+  it('says a terrain name on its own when the card asks for no ground', () => {
+    expect(firstFr(kill({ what: 'square', name: 'fortress' }))).toBe(
+      'Tue une case, du terrain appelé une forteresse.',
+    );
+  });
+
+  it('asks for a clear line only when the card does', () => {
+    expect(firstFr(kill({ what: 'unit', range: 2, sight: true }))).toBe(
+      'Tue une unité à portée 2 de ton héros, en ligne de vue.',
+    );
+  });
+
+  it('elides where the language says it elides, and only there', () => {
+    const raze: Card = {
+      id: 'probe',
+      cost: {},
+      spell: { choices: [{ what: 'square', must: ['hasGround'], name: 'wood' }], effects: [{ does: 'raze', where: 0 }] },
+    };
+
+    expect(firstFr(raze)).toBe('Détruit le terrain d’une case qui contient un bois.');
+    expect(firstEn(raze)).toBe('Destroy the terrain on a square that is carrying a wood.');
+  });
+
+  it('does not elide before a zone, which starts with a consonant', () => {
+    const raze: Card = {
+      id: 'probe',
+      cost: {},
+      spell: {
+        choices: [{ what: 'square' }],
+        effects: [{ does: 'raze', where: 0, zone: { what: 'square', shape: 'star', range: 1 } }],
+      },
+    };
+
+    expect(saidFr(raze)[1]).toBe('Détruit le terrain de chaque case parmi cette case et ses voisines.');
+  });
+
+  it('says two identical choices as a pair, not twice the same words', () => {
+    const swap: Card = {
+      id: 'swap',
+      cost: {},
+      spell: {
+        choices: [
+          { what: 'unit', whose: 'friend' },
+          { what: 'unit', whose: 'friend' },
+        ],
+        effects: [{ does: 'swapPlaces', a: 0, b: 1 }],
+      },
+    };
+
+    expect(saidFr(swap)).toEqual(['Échange les places de deux unités amies.']);
+    expect(saidEn(swap)).toEqual(['Swap the places of two friendly units.']);
+  });
+
+  it('keeps two different choices apart', () => {
+    const said = firstFr({
+      id: 'swap',
+      cost: {},
+      spell: {
+        choices: [
+          { what: 'unit', whose: 'friend' },
+          { what: 'unit', role: 'minion', whose: 'enemy' },
+        ],
+        effects: [{ does: 'swapPlaces', a: 0, b: 1 }],
+      },
+    });
+
+    expect(said).toBe('Échange les places d’une unité amie et d’un minion ennemi.');
+  });
+});
+
+describe('what an effect touches around its target', () => {
+  const bark = (zone: Record<string, unknown>): Card => ({
+    id: 'bark',
+    cost: {},
+    spell: { choices: [{ what: 'square', range: 4 }], effects: [{ does: 'armor', to: 0, count: 1, zone } as never] },
+  });
+
+  it('touches the ZONE, and the target is only its centre', () => {
+    // « la cible, ainsi que les unités voisines » disait que la cible était
+    // touchée aussi. Elle ne l'est pas : elle n'est que le centre.
+    // ⚠️ **La forme RÉELLE de la carte** — `whose: 'friend'`. Sans lui, le test
+    // portait le nom de l'Écorce sans éprouver l'Écorce, et c'est ce qui a
+    // rendu le défaut invisible *(relecture du 2026-11-03, constat 10)*.
+    const real = { what: 'unit', whose: 'friend', shape: 'star', range: 1 };
+
+    expect(saidFr(bark(real))[1]).toBe(
+      'Donne un jeton d’armure à chaque unité amie sur cette case et sur ses voisines.',
+    );
+    expect(saidEn(bark(real))[1]).toBe(
+      'Give an armour token to each friendly unit on that square and on its neighbours.',
+    );
+  });
+
+  it('keeps the zone’s OWN conditions — they are not the choice’s', () => {
+    // ⚠️ Une fiche attrape une dérive, jamais une erreur du jour : le bloquant
+    // de la première relecture était invisible **alors que la fiche existait**
+    // *(2e passe, 2026-11-03)*. Ces conditions sont donc tenues ici, par la
+    // valeur.
+    expect(saidFr(bark({ what: 'square', must: ['empty'], shape: 'star', range: 1 }))[1]).toContain('chaque case libre');
+    expect(saidFr(bark({ what: 'unit', role: 'minion', whose: 'enemy', shape: 'star', range: 1 }))[1]).toContain(
+      'chaque minion ennemi',
+    );
+  });
+
+  it('keeps the terrain a zone names, and says it with its condition', () => {
+    expect(
+      saidFr(bark({ what: 'square', must: ['empty', 'hasGround'], name: 'wood', shape: 'star', range: 1 }))[1],
+    ).toContain('chaque case libre et qui contient un bois');
+  });
+
+  it('names the centre first, then refers back to it — two sentences, as the documents do', () => {
+    const said = saidFr(bark({ what: 'unit', whose: 'friend', shape: 'star', range: 1 }));
+
+    expect(said).toEqual([
+      'Choisis une case à portée 4 de ton héros.',
+      'Donne un jeton d’armure à chaque unité amie sur cette case et sur ses voisines.',
+    ]);
+  });
+
+  it('elides before the centre, or not, depending on what the centre is', () => {
+    const grove = (choice: Record<string, unknown>) =>
+      saidFr({
+        id: 'grove',
+        cost: {},
+        spell: {
+          choices: [choice] as never,
+          effects: [{ does: 'raze', where: 0, zone: { what: 'square', shape: 'star', range: 1 } } as never],
+        },
+      });
+
+    // « sur la case de ce minion », jamais « d’ce minion ».
+    expect(grove({ what: 'unit', role: 'minion', whose: 'friend' })[1]).toBe(
+      'Détruit le terrain de chaque case parmi la case de ce minion et ses voisines.',
+    );
+  });
+
+  it('says a zone that is not the neighbours with its shape', () => {
+    expect(saidFr(bark({ what: 'square', shape: 'cross', range: 2 }))[1]).toBe(
+      'Donne un jeton d’armure à chaque case parmi cette case et les cases en croix à portée 2.',
+    );
+  });
+});
+
+describe('the terrain a card lays', () => {
+  const lay = (ground: Record<string, unknown>) =>
+    firstFr({
+      id: 'force-wall',
+      cost: {},
+      spell: { choices: [{ what: 'square' }], effects: [{ does: 'ground', where: 0, ground } as never] },
+    });
+
+  it('reads as a sentence about the square, the way the design documents write it', () => {
+    expect(lay({ blocksMovement: 'everybody', blocksSight: true })).toBe(
+      'Une case devient un terrain que personne ne traverse et qui arrête les tirs.',
+    );
+  });
+
+  it('joins the traits with the language’s own list', () => {
+    expect(lay({ name: 'marsh', blocksMovement: 'nobody', moveCost: 2, rangeBonus: 1 })).toBe(
+      'Une case devient un terrain appelé un marais que tout le monde traverse, qui coûte 2 à quitter et qui donne une case de portée à qui s’y tient.',
+    );
+  });
+
+  it('says the third way a card may bar a square', () => {
+    expect(lay({ blocksMovement: 'enemies' })).toBe('Une case devient un terrain que l’ennemi ne traverse pas.');
+  });
+
+  it('says a bare terrain when the card prints no trait at all', () => {
+    expect(lay({})).toBe('Une case devient un terrain.');
+  });
+});
+
+describe('a reaction', () => {
+  const watching = (more: Record<string, unknown>): Card => ({
+    id: 'old-stump',
+    cost: {},
+    spell: {
+      choices: [{ what: 'unit', whose: 'friend' }],
+      effects: [
+        {
+          does: 'watch',
+          trigger: { when: 'killed', does: { choices: [], effects: [{ does: 'discard' }] } },
+          ...more,
+        } as never,
+      ],
+    },
+  });
+
+  it('names the piece it hangs from, then refers back to it — never « depuis la cible 1 »', () => {
+    expect(saidFr(watching({ on: 0 }))).toEqual([
+      'Choisis une unité amie.',
+      'Tant que cette unité est en vie, chaque fois qu’une pièce meurt :',
+      'Jette la carte que tu viens de piocher et pioche-en une autre.',
+    ]);
+  });
+
+  it('says a square holds it for a time, because a square does not die', () => {
+    expect(saidFr(watching({ where: 0, turns: 3 }))[1]).toBe(
+      'Sur cette unité, jusqu’à la fin de ton deuxième tour, chaque fois qu’une pièce meurt :',
+    );
+  });
+
+  it('says only its own duration when it hangs from nothing', () => {
+    expect(saidFr(watching({ turns: 2 }))[1]).toBe(
+      'Jusqu’à la fin du tour adverse, chaque fois qu’une pièce meurt :',
+    );
+  });
+
+  it('says neither when the card prints neither', () => {
+    expect(saidFr(watching({}))[1]).toBe('Chaque fois qu’une pièce meurt :');
+  });
+
+  it('weaves the event filter INTO the sentence when it names a piece', () => {
+    // Le premier choix d'un déclencheur n'est pas un choix du joueur : c'est
+    // le filtre de l'événement.
+    const said = saidFr({
+      id: 'necrosis',
+      cost: {},
+      spell: {
+        choices: [],
+        effects: [
+          {
+            does: 'watch',
+            turns: 2,
+            trigger: {
+              when: 'killed',
+              does: {
+                choices: [{ what: 'unit', role: 'minion', whose: 'enemy', from: 'event', range: 0 }],
+                effects: [{ does: 'discard' }],
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(said[0]).toBe('Jusqu’à la fin du tour adverse, chaque fois qu’un minion ennemi meurt :');
+    expect(said).toHaveLength(2);
+  });
+
+  it('keeps « une pièce » when the filter only names a square', () => {
+    const said = saidFr({
+      id: 'old-stump',
+      cost: {},
+      spell: {
+        choices: [],
+        effects: [
+          {
+            does: 'watch',
+            turns: 2,
+            trigger: {
+              when: 'killed',
+              does: { choices: [{ what: 'square', from: 'event', range: 0 }], effects: [{ does: 'discard' }] },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(said[0]).toBe('Jusqu’à la fin du tour adverse, chaque fois qu’une pièce meurt :');
+    expect(said).toHaveLength(2);
+  });
+
+  it('reads Nécrose in English without piling two relatives', () => {
+    // *« on a square that is empty that minion stands on »* empilait deux
+    // relatives *(relecture, constat 5, traité à moitié la première fois)*.
+    const said = saidEn({
+      id: 'necrosis',
+      cost: {},
+      spell: {
+        choices: [],
+        effects: [
+          {
+            does: 'watch',
+            turns: 2,
+            trigger: {
+              when: 'killed',
+              does: {
+                choices: [
+                  { what: 'unit', role: 'minion', whose: 'enemy', from: 'event', range: 0 },
+                  { what: 'square', from: 0, range: 0, must: ['empty'] },
+                ],
+                effects: [{ does: 'summon', where: 1 }],
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(said[1]).toBe('Summon Necrosis on a square that is empty where that minion stands.');
+  });
+
+  it('indents a reaction inside a reaction rather than flattening it', () => {
+    const said = fr({
+      id: 'cycle',
+      cost: {},
+      spell: {
+        choices: [],
+        effects: [
+          {
+            does: 'watch',
+            turns: 4,
+            trigger: {
+              when: 'killed',
+              does: {
+                choices: [{ what: 'square', from: 'event', range: 0 }],
+                effects: [
+                  {
+                    does: 'watch',
+                    where: 0,
+                    turns: 3,
+                    trigger: { when: 'turnBegan', does: { choices: [], effects: [{ does: 'discard' }] } },
+                  },
+                ],
+              },
+            },
+          },
+        ],
+      },
+    }).text;
+
+    expect(said.map((line) => line.depth)).toEqual([0, 1, 2]);
+    expect(said[1]?.says).toBe('Sur cette case, jusqu’à la fin de ton deuxième tour, au début de ton tour :');
+  });
+
+  it('says the fourth moment a card may react to', () => {
+    const said = saidFr({
+      id: 'probe',
+      cost: {},
+      unit: { triggers: [{ when: 'entered', does: { choices: [], effects: [{ does: 'discard' }] } }] },
+    });
+
+    expect(said[0]).toBe('Chaque fois qu’une pièce arrive sur une case :');
+  });
+});
+
+describe('the effects that only move pieces about', () => {
+  const one = (effect: Record<string, unknown>, choice: Record<string, unknown> = { what: 'unit' }) =>
+    firstFr({ id: 'probe', cost: {}, spell: { choices: [choice] as never, effects: [effect] as never } });
+
+  it('each read as one imperative sentence', () => {
+    expect(one({ does: 'summon', where: 0 }, { what: 'square' })).toBe('Invoque probe sur une case.');
+    expect(one({ does: 'raise', where: 0 }, { what: 'square' })).toBe('Une case se lève en probe.');
+    expect(one({ does: 'teleport', who: 'hero', to: 0 }, { what: 'square' })).toBe('Téléporte ton héros sur une case.');
+    expect(one({ does: 'push', who: 0 })).toBe('Repousse une unité d’une case.');
+    expect(one({ does: 'face', who: 0 })).toBe('Tourne une unité dans la direction de ton choix.');
+    expect(one({ does: 'giveActivation', to: 0, count: 2 })).toBe('Donne 2 activations à une unité.');
+    expect(
+      firstFr({ id: 'probe', cost: {}, spell: { choices: [], effects: [{ does: 'discard' }] } }),
+    ).toBe('Jette la carte que tu viens de piocher et pioche-en une autre.');
+    expect(one({ does: 'lay', where: 0, item: 'killer' }, { what: 'square' })).toBe(
+      'Une case reçoit un piège qui tue le premier minion ennemi qui y entre.',
+    );
+  });
+
+  it('says when the other camp cannot see what was laid', () => {
+    expect(one({ does: 'lay', where: 0, item: 'killer', hidden: true }, { what: 'square' })).toBe(
+      'Une case reçoit un piège qui tue le premier minion ennemi qui y entre, que l’autre camp ne voit pas.',
+    );
+  });
+
+  it('counts armour tokens, one and many', () => {
+    expect(one({ does: 'armor', to: 0, count: 1 })).toBe('Donne un jeton d’armure à une unité.');
+    expect(one({ does: 'armor', to: 0, count: 3 })).toBe('Donne 3 jetons d’armure à une unité.');
+  });
+
+  it('says a reach given and a reach taken away', () => {
+    expect(one({ does: 'hold', change: { does: 'range', by: 2 }, on: 0, turns: 2 })).toBe(
+      'Une unité gagne 2 cases de portée jusqu’à la fin du tour adverse.',
+    );
+    expect(one({ does: 'hold', change: { does: 'range', by: -1 }, on: 0, turns: 1 })).toBe(
+      'Une unité perd une case de portée jusqu’à la fin de ton tour.',
+    );
+  });
+
+  it('says the four other things a change may do', () => {
+    const held = (change: Record<string, unknown>) => one({ does: 'hold', change, on: 0, turns: 1 });
+
+    expect(held({ does: 'cannotWalk' })).toBe('Une unité ne peut plus marcher jusqu’à la fin de ton tour.');
+    // ⚠️ Une DATE, pas une durée : ces deux-là n'arrivent qu'au bout.
+    expect(held({ does: 'dies' })).toBe('Une unité meurt à la fin de ton tour.');
+    expect(held({ does: 'unground' })).toBe('Une unité retrouve son terrain d’origine à la fin de ton tour.');
+    expect(held({ does: 'freed' })).toBe('Une unité n’est plus tenue par l’autre camp jusqu’à la fin de ton tour.');
+  });
+});
+
+describe('what a card written wrong does not do', () => {
+  it('still says what a zone touches when the choice at its centre is missing', () => {
+    const missing: Card = {
+      id: 'probe',
+      cost: {},
+      spell: {
+        choices: [],
+        effects: [{ does: 'raze', where: 2, zone: { what: 'square', shape: 'star', range: 1 } } as never],
+      },
+    };
+
+    expect(saidFr(missing)).toEqual(['Détruit le terrain de chaque case parmi  et ses voisines.']);
+  });
+
+  it('reads a zone that names a terrain without asking for one', () => {
+    const said = saidFr({
+      id: 'probe',
+      cost: {},
+      spell: {
+        choices: [{ what: 'square' }],
+        effects: [
+          { does: 'raze', where: 0, zone: { what: 'square', shape: 'star', range: 1, name: 'wood' } } as never,
+        ],
+      },
+    });
+
+    expect(said[1]).toBe('Détruit le terrain de chaque case parmi cette case et ses voisines.');
+  });
+
+  it('says nothing for an effect that points at a choice the card does not carry', () => {
+    // Le validateur refuse une telle carte. Le lecteur, lui, en reçoit une
+    // comme valeur — d'où ce garde : il écrit moins, il ne tombe pas.
+    expect(firstFr({ id: 'probe', cost: {}, spell: { choices: [], effects: [{ does: 'kill', what: 3 }] } })).toBe(
+      'Tue .',
+    );
+  });
+});
+
+describe('the corners each language turns on its own', () => {
+  it('counts a range from where the event happened', () => {
+    const said = firstFr({
+      id: 'probe',
+      cost: {},
+      spell: { choices: [{ what: 'unit', from: 'event', range: 2 }], effects: [{ does: 'kill', what: 0 }] },
+    });
+
+    expect(said).toBe('Tue une unité à portée 2 de là où ça vient de se passer.');
+  });
+
+  it('says a pair of twins that belong to nobody', () => {
+    const said = firstFr({
+      id: 'swap',
+      cost: {},
+      spell: {
+        choices: [{ what: 'unit', role: 'minion' }, { what: 'unit', role: 'minion' }],
+        effects: [{ does: 'swapPlaces', a: 0, b: 1 }],
+      },
+    });
+
+    expect(said).toBe('Échange les places de deux minions.');
+  });
+
+  it('leaves a sentence lowercase in a language that does not capitalise', () => {
+    // La majuscule est de la TYPOGRAPHIE, et elle appartient à la langue :
+    // une écriture sans casse dirait non.
+    // Sur une phrase qui COMMENCE par sa cible : c'est le seul cas où la
+    // majuscule ne peut pas vivre dans le modèle.
+    const flat = { ...FRENCH, capitalizes: false };
+    const card: Card = {
+      id: 'dispel',
+      cost: {},
+      spell: {
+        choices: [{ what: 'unit', whose: 'enemy' }],
+        effects: [{ does: 'hold', change: { does: 'controlsNothing' }, on: 0, turns: 1 }],
+      },
+    };
+
+    expect(cardText(card, FRENCH).text[0]?.says).toBe(
+      'Une unité ennemie ne tient plus aucune case jusqu’à la fin de ton tour.',
+    );
+    expect(cardText(card, flat).text[0]?.says).toBe(
+      'une unité ennemie ne tient plus aucune case jusqu’à la fin de ton tour.',
+    );
+  });
+});
+
+/**
+ * ⚠️ **`turns` compte des PRISES DE MAIN, pas des tours de jeu.**
+ *
+ * `Docs/classes/mage.md` l'a acté le 2026-09-26 : *« "2 tours" se lit ainsi,
+ * et pas "deux tours pleins", qui en ferait quatre »*. Les imprimer tels quels
+ * annonçait des durées **deux fois trop longues** sur sept cartes — relevé par
+ * la relecture du 2026-11-03.
+ */
+describe('how long a change lasts, in a player’s words', () => {
+  const held = (turns: number) =>
+    firstFr({
+      id: 'dispel',
+      cost: {},
+      spell: {
+        choices: [{ what: 'unit', whose: 'enemy' }],
+        effects: [{ does: 'hold', change: { does: 'controlsNothing' }, on: 0, turns }],
+      },
+    });
+
+  it('never prints a hand-over as if it were a turn', () => {
+    expect(held(1)).toContain('jusqu’à la fin de ton tour');
+    expect(held(2)).toContain('jusqu’à la fin du tour adverse');
+    expect(held(3)).toContain('jusqu’à la fin de ton deuxième tour');
+    // Cycle imprime 4, et `Docs/classes/druid.md` dit « pendant deux de tes
+    // tours » : c'est le même moment, et c'est le facteur deux.
+    expect(held(4)).toContain('jusqu’à la fin du deuxième tour adverse');
+  });
+
+  it('never says « pendant N tours », which is what was wrong', () => {
+    for (const turns of [1, 2, 3, 4]) expect(held(turns)).not.toMatch(/pendant \d+ tours/u);
+  });
+
+  it('still says something for a duration no card prints yet', () => {
+    // ⚠️ Le recours de la table : `turns` au-delà de 4. Aucune carte ne
+    // l'imprime, et c'est **exactement** pourquoi il faut un test — sans lui,
+    // la branche n'est jamais jouée et le jour où une carte l'emploie
+    // personne ne l'aura lue *(relecture du 2026-11-03, 3e passe)*.
+    expect(held(5)).toContain('jusqu’à la fin du 5e tour à venir');
+    expect(held(7)).toContain('jusqu’à la fin du 7e tour à venir');
+  });
+
+  it('says a DATE, not a span, for what only happens at the end', () => {
+    const dies = firstFr({
+      id: 'probe',
+      cost: {},
+      spell: {
+        choices: [{ what: 'unit', whose: 'enemy' }],
+        effects: [{ does: 'hold', change: { does: 'dies' }, on: 0, turns: 2 }],
+      },
+    });
+
+    expect(dies).toBe('Une unité ennemie meurt à la fin du tour adverse.');
+  });
+});
+
+describe('a choice no effect ever names', () => {
+  it('is still said, because the player will have to make it', () => {
+    expect(
+      saidFr({ id: 'probe', cost: {}, spell: { choices: [{ what: 'square', must: ['empty'] }], effects: [] } }),
+    ).toEqual(['Choisis une case libre.']);
+  });
+});

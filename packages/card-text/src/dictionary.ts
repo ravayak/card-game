@@ -1,0 +1,217 @@
+/**
+ * **Une langue, comme donnée.** Aucune phrase du jeu ne vit dans le code.
+ *
+ * Une langue porte un modèle par mot que le moteur peut imprimer sur une carte,
+ * la glu qui les tient en phrases, et un nom par carte. Toute table dont la
+ * liste du moteur est **fermée** l'est ici aussi : ajouter un effet au moteur
+ * casse la compilation de **chaque** langue jusqu'à ce que quelqu'un ait dit ce
+ * qu'il raconte au joueur.
+ *
+ * Trois tables restent **ouvertes**, pour la raison qui les laisse ouvertes
+ * dans le moteur : les **couleurs** viennent des réglages (ADR-17), les **noms
+ * de terrain** sont des données depuis la 3.16, et les **noms de carte** sont
+ * ce que la langue ajoute. Un mot sans phrase s'affiche en anglais, et la
+ * partie continue.
+ */
+import {
+  type CardId,
+  type ChangeType,
+  type Does,
+  type ItemKind,
+  type MoveKind,
+  type Must,
+  type Shape,
+  type When,
+} from '@card/engine';
+
+/**
+ * Le genre d'un nom, parce que les mots qui l'entourent s'y accordent — « la
+ * case choisie », « le minion choisi ».
+ *
+ * Il appartient à la **langue**, jamais à la carte : le moteur ne sait pas ce
+ * qu'est un genre, et l'anglais n'en a pas.
+ */
+export const FEMININE = 'f';
+export const MASCULINE = 'm';
+export const NEUTER = 'n';
+export const GENDERS = Object.freeze([FEMININE, MASCULINE, NEUTER] as const);
+export type Gender = (typeof GENDERS)[number];
+
+/**
+ * Un nom : comme on le nomme la première fois, comme on y renvoie ensuite, et
+ * ce avec quoi il s'accorde.
+ *
+ * ⚠️ **`again` est ce qui tue « la cible 1 ».** Une carte qui touche deux fois
+ * la même chose la nomme, puis dit « cette unité » — jamais un numéro.
+ */
+export type Noun = {
+  readonly says: string;
+  readonly again: string;
+  /** Le nom nu, sans article — « chaque unité amie ». */
+  readonly bare: string;
+  /** Le nom au pluriel — « deux unites amies ». */
+  readonly many: string;
+  readonly gender: Gender;
+};
+
+/** Le nom d'une carte, et son genre. Pas de renvoi : une carte se nomme. */
+export type CardName = {
+  readonly says: string;
+  readonly gender: Gender;
+  /**
+   * **Une phrase propre a cette carte**, qui remplace celle du mot du moteur,
+   * sous le mot qu'elle remplace.
+   *
+   * ⚠️ **Elle existe parce qu'un mot du moteur est generique et qu'une langue
+   * ne l'est pas.** `raise` vaut pour toute carte qui leve un terrain en
+   * creature, donc son modele ne peut pas dire mieux que *« se leve en X »* ;
+   * le francais, lui, a un verbe pour l'Animation — *« s'anime »* — et
+   * l'utilisateur l'a tranche le 2026-11-05 : *« on ne traduit pas
+   * litteralement »*. Pareil pour `unground`, qui disait *« perd son
+   * terrain »* la ou la carte perd **son mur de force**.
+   *
+   * Les deux listes du moteur ne partagent aucun mot, donc une seule table
+   * suffit pour un effet comme pour un changement.
+   */
+  readonly instead?: Readonly<Partial<Record<Does | ChangeType, string>>>;
+};
+
+/**
+ * **Les quatre noms sur lesquels un choix se construit.** Ce sont les mots des
+ * deux listes du moteur : `WHATS` pour une case ou une unité, `ROLES` pour un
+ * héros ou un minion.
+ */
+export const NOUNS = Object.freeze(['square', 'unit', 'hero', 'minion'] as const);
+export type NounKey = (typeof NOUNS)[number];
+
+/**
+ * **La glu** — tout modèle que le lecteur demande et qui n'est pas un mot du
+ * moteur.
+ *
+ * Liste fermée, parce que le test de complétude la parcourt : une clé que le
+ * lecteur réclame et qu'une langue n'a pas écrite sortirait en `{…}` sur une
+ * carte, et seulement sur celle qui l'emploie.
+ */
+export const PHRASES = Object.freeze([
+  /** Ce que la carte EST — « Créature » ou « Sort », jamais « unité et sort ». */
+  'type.unit',
+  'type.spell',
+  /** Un prix, une ligne par couleur. */
+  'cost',
+  /** Les étiquettes d'une créature — le « 3/4 » de Hearthstone. */
+  'stat.reach',
+  'stat.speed',
+  'stat.armor',
+  /** Le mot-clé d'un corps qui ne fait qu'occuper sa case. */
+  'keyword.obstacle',
+  /** Ce qu'une créature est, en une phrase, quand ce n'est pas une étiquette. */
+  'unit.controlsNothingAfterMoving',
+  'unit.followsHero',
+  'unit.letsHeroThrough',
+  'unit.moves',
+  'unit.gives.speed',
+  'unit.gives.crystalsIfHeroStayed',
+  'unit.power',
+  /** Une cible, telle qu'elle se lit DANS la phrase qui la touche. */
+  'target',
+  'target.range',
+  'target.range.of',
+  'target.at.hero',
+  'target.at.self',
+  'target.at.event',
+  'target.at.target',
+  'target.same',
+  'target.two',
+  'target.from.hero',
+  'target.from.self',
+  'target.from.event',
+  'target.sight',
+  'target.must',
+  'target.ground',
+  'target.named',
+  /**
+   * Ce qu'un effet touche : **la zone, le centre compris** — `squaresOfZone`
+   * fait `.with(around)`. Deux tournures, selon que le centre est une case ou
+   * une pièce : « sur une case … et sur ses voisines » contre « sur la case
+   * d'un minion … et sur ses voisines ».
+   */
+  'zone.each',
+  /** Comment on nomme le centre : une case telle quelle, une pièce par sa case. */
+  'zone.centre.square',
+  'zone.centre.unit',
+  /**
+   * Et la préposition, qui dépend de ce que la zone **touche** : une unité est
+   * **sur** une case, une case est **parmi** les cases touchées.
+   */
+  'zone.neighbours.square',
+  'zone.neighbours.unit',
+  'zone.shape.square',
+  'zone.shape.unit',
+  /** Une réaction : quand elle part, ce qui la retient, combien de temps. */
+  'trigger.piece',
+  'trigger.within',
+  'watch.while',
+  'watch.there',
+  'watch.turns',
+  /**
+   * **Combien de temps un changement tient, dans les mots d'un joueur.**
+   * `turns` compte des prises de main : `2` couvre ton tour et celui d'en
+   * face. Une table, deux emplois — une durée (« jusqu'à la fin … ») et une
+   * date (« à la fin … »), pour un changement qui n'arrive qu'alors.
+   */
+  'endOf',
+  'duration',
+  /** Ce qu'une carte pose. */
+  'hidden',
+  'ground',
+  'ground.blocksNobody',
+  'ground.blocksEverybody',
+  'ground.blocksEnemies',
+  'ground.blocksSight',
+  'ground.moveCost',
+  'ground.rangeBonus',
+  'ground.named',
+  'ground.traits',
+  /** Le filet de sécurité : un choix qu'aucun effet ne nomme. */
+  'choose',
+] as const);
+export type Phrase = (typeof PHRASES)[number];
+
+/**
+ * Une langue.
+ *
+ * `locale` part à `Intl.PluralRules` et `Intl.ListFormat`, qui savent déjà que
+ * le français a deux formes de pluriel et le russe trois. Rien ici ne les
+ * compte.
+ *
+ * `capitalizes` dit si une phrase prend une majuscule à son premier mot. C'est
+ * de la **typographie**, et elle appartient à la langue : les écritures latines
+ * disent oui, une écriture sans casse dirait non.
+ */
+export type Dictionary = {
+  readonly code: string;
+  readonly locale: string;
+  readonly capitalizes: boolean;
+  /**
+   * Les lettres devant lesquelles cette langue elide. Le code ne connait pas
+   * l'elision : il dit seulement si le mot insere commence par l'une d'elles,
+   * et c'est le modele qui en tire « de » ou « d' ». Vide : la langue n'elide
+   * jamais, comme l'anglais.
+   */
+  readonly vowels: string;
+  readonly does: Readonly<Record<Does, string>>;
+  readonly musts: Readonly<Record<Must, string>>;
+  readonly changes: Readonly<Record<ChangeType, string>>;
+  readonly whens: Readonly<Record<When, string>>;
+  readonly shapes: Readonly<Record<Shape, string>>;
+  readonly moves: Readonly<Record<MoveKind, string>>;
+  readonly items: Readonly<Record<ItemKind, string>>;
+  readonly says: Readonly<Record<Phrase, string>>;
+  readonly nouns: Readonly<Record<NounKey, Noun>>;
+  /** Ouverte : les réglages listent les couleurs, le moteur n'en connaît aucune. */
+  readonly colors: Readonly<Record<string, string>>;
+  /** Ouverte : un terrain est nommé par la carte qui le pose, depuis la 3.16. */
+  readonly grounds: Readonly<Record<string, string>>;
+  /** Une par carte du dépôt — le test de complétude n'accepte aucun trou. */
+  readonly cards: Readonly<Record<CardId, CardName>>;
+};
