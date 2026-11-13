@@ -63,7 +63,11 @@ describe('the index of the cards', () => {
 
     expect(screen.queryByText(/"killer"/)).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /^snare/ }));
+    await user.click(screen.getByRole('button', { name: /^Piège/ }));
+    // ⚠️ **Deux plis depuis la 4.1.6.1** : le dépliant montre les phrases, et
+    // le fichier est replié dessous. Il ne disparaît pas — c'est le piège 3 de
+    // cette story-là.
+    await user.click(screen.getByRole('button', { name: 'le fichier' }));
 
     const json = await screen.findByText(/"killer"/);
     expect(json).toBeInTheDocument();
@@ -88,15 +92,15 @@ describe('the index of the cards', () => {
     const user = userEvent.setup();
     draw();
 
-    await user.click(screen.getByRole('button', { name: /^archer/ }));
-    await user.click(screen.getByRole('button', { name: /^bastion/ }));
+    await user.click(screen.getByRole('button', { name: /^Archer/ }));
+    await user.click(screen.getByRole('button', { name: /^Bastion/ }));
 
-    expect(screen.getByRole('button', { name: /^archer/ })).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('button', { name: /^bastion/ })).toHaveAttribute('aria-expanded', 'true');
-    // Et leurs deux JSON sont à l'écran en même temps, ce qui est tout
+    expect(screen.getByRole('button', { name: /^Archer/ })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: /^Bastion/ })).toHaveAttribute('aria-expanded', 'true');
+    // Et leurs deux textes sont à l'écran en même temps, ce qui est tout
     // l'intérêt : on compare deux cartes côte à côte.
-    expect(screen.getByText(/"bastion"/)).toBeInTheDocument();
-    expect(screen.getByText(/"archer"/)).toBeInTheDocument();
+    expect(screen.getByText('Portée rayon 4')).toBeInTheDocument();
+    expect(screen.getByText('Portée croix 2')).toBeInTheDocument();
   });
 
   /**
@@ -113,20 +117,71 @@ describe('the index of the cards', () => {
     const user = userEvent.setup();
     draw();
 
-    await user.click(screen.getByRole('button', { name: /^archer/ }));
-    await user.click(screen.getByRole('button', { name: /^snare/ }));
+    await user.click(screen.getByRole('button', { name: /^Archer/ }));
+    await user.click(screen.getByRole('button', { name: /^Piège/ }));
 
-    expect(screen.getByRole('button', { name: /^archer/ })).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('button', { name: /^snare/ })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: /^Archer/ })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: /^Piège/ })).toHaveAttribute('aria-expanded', 'true');
   });
 
-  it('writes a card’s price and what it is on its folded line', () => {
+  /**
+   * ⚠️ **Ce que la ligne repliée porte a changé à la 4.1.6.1.** Elle portait le
+   * prix et ce que la carte est, en données brutes — `3 generic`, `unité`.
+   * Elle porte maintenant **le nom de la carte dans la langue choisie**, et le
+   * prix traduit est descendu dans le dépliant, avec les phrases.
+   */
+  it('writes the card’s NAME on its folded line, in the chosen language', () => {
     draw();
 
-    const line = screen.getByRole('button', { name: /^archer/ });
+    // `snare` → « Piège » : un nom qui n'est pas son identifiant, sinon le
+    // test passerait aussi sans traduction.
+    const line = screen.getByRole('button', { name: /^Piège/ });
 
-    expect(within(line).getByText('3 generic')).toBeInTheDocument();
-    expect(within(line).getByText('unité')).toBeInTheDocument();
-    expect(within(line).getByText('v1')).toBeInTheDocument();
+    expect(within(line).getByText('Piège')).toBeInTheDocument();
+    expect(within(line).getByText('snare v1')).toBeInTheDocument();
+  });
+
+  it('writes the price and what the card is once unfolded, translated', async () => {
+    const user = userEvent.setup();
+    draw();
+
+    await user.click(screen.getByRole('button', { name: /^Archer/ }));
+
+    expect(await screen.findByText('3 cristaux gris')).toBeInTheDocument();
+    expect(screen.getByText('Créature')).toBeInTheDocument();
+    expect(screen.getByText('Portée rayon 4')).toBeInTheDocument();
+  });
+
+  /**
+   * ⚠️ **Le sélecteur est construit sur `LANGUAGES`**, et c'est ce que la
+   * story appelle « modulable » *(l'utilisateur, le 2026-11-12)*. Que les
+   * boutons soient exactement les langues du jeu est tenu par
+   * `__tests__/language.test.tsx`, qui dessine le sélecteur ; ici on vérifie
+   * qu'en changer un **change ce qu'on lit**.
+   *
+   * ⚠️ **On lit une PHRASE, pas seulement le nom** *(relecture du 2026-11-12,
+   * constat 5)*. La version d'avant n'assurait que le nom de la ligne
+   * repliée : traduire le nom et laisser les phrases en français passait à
+   * **0 rouge** — son titre disait « les cartes », son assertion disait « le
+   * nom ». C'est la forme *« une assertion qui regarde à côté »*.
+   */
+  it('reads the cards in the language one picks — the sentences, not just the name', async () => {
+    const user = userEvent.setup();
+    draw();
+
+    await user.click(screen.getByRole('button', { name: /^Archer/ }));
+    // En français d'abord : le cas témoin de la bascule.
+    expect(await screen.findByText('Portée rayon 4')).toBeInTheDocument();
+    expect(screen.getByText('3 cristaux gris')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'English' }));
+
+    // Le nom de la ligne repliée suit…
+    expect(screen.getByRole('button', { name: /^Snare/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Piège/ })).not.toBeInTheDocument();
+    // …**et les phrases du dépliant aussi**, ce qui est tout le propos.
+    expect(await screen.findByText('Reach ray 4')).toBeInTheDocument();
+    expect(screen.getByText('3 grey crystals')).toBeInTheDocument();
+    expect(screen.queryByText('Portée rayon 4')).not.toBeInTheDocument();
   });
 });

@@ -9,6 +9,7 @@
     "lint": "eslint ."
   },
   "dependencies": {
+    "@card/card-text": "*",
     "@card/cards": "*",
     "@card/engine": "*",
     "@card/rules": "*",

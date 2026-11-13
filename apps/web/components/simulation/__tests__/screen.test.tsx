@@ -725,6 +725,12 @@ describe('the words the page is not allowed to know', () => {
     'apps/web/components/cards/index.tsx',
     'apps/web/components/cards/card-json.tsx',
     'apps/web/app/cards/page.tsx',
+    // Story 4.1.6.1 — les deux fichiers neufs de ces mêmes écrans. La
+    // relecture du 2026-11-12 les a trouvés absents *(constat 6)* : c'est mot
+    // pour mot l'érosion contre laquelle l'avertissement ci-dessus prévient,
+    // et elle a eu lieu au découpage suivant.
+    'apps/web/components/cards/card-text.tsx',
+    'apps/web/components/cards/language.tsx',
   ];
 
   const code = (path: string): string =>
@@ -894,6 +900,46 @@ describe('the cards each camp holds, on the page', () => {
     expect(await screen.findByText(/"killer"/)).toBeInTheDocument();
     expect(json).toContain('"killer"');
     expect(screen.getByRole('button', { name: 'copy snare' })).toBeInTheDocument();
+  });
+
+  /**
+   * **La fenêtre montre la carte écrite pour un joueur** — story 4.1.6.1, et
+   * *rien* ne le tenait : supprimer toutes les phrases de la fenêtre passait à
+   * **0 rouge** *(relecture du 2026-11-12, constat 2 — bloquant)*. C'est
+   * pourtant l'écran que l'utilisateur a nommé le premier, le 2026-10-28.
+   */
+  it('reads the card of a pill for a player, sentences and all', async () => {
+    const user = userEvent.setup();
+    draw({ ...OPENING, inHand: HELD });
+
+    await user.click(screen.getByRole('button', { name: 'snare' }));
+
+    // Le nom traduit, pas l'identifiant : `snare` → « Piège ».
+    expect(await screen.findByRole('heading', { name: 'Piège' })).toBeInTheDocument();
+    // Et une phrase entière, celle que le fichier du paquet rend.
+    expect(screen.getByText('2 cristaux blancs')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Une case libre dans votre camp, où aucun piège n’est déjà posé et qui n’abrite personne reçoit un piège qui tue le premier minion ennemi qui y entre.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  /**
+   * **Et elle porte le sélecteur de langue** — *« le but étant de pouvoir
+   * basculer dans différentes langues »*, le 2026-11-12. Le perdre passait
+   * aussi à 0 rouge.
+   */
+  it('switches the language of that card without leaving the window', async () => {
+    const user = userEvent.setup();
+    draw({ ...OPENING, inHand: HELD });
+
+    await user.click(screen.getByRole('button', { name: 'snare' }));
+    await user.click(screen.getByRole('button', { name: 'English' }));
+
+    expect(await screen.findByRole('heading', { name: 'Snare' })).toBeInTheDocument();
+    expect(screen.getByText('2 white crystals')).toBeInTheDocument();
+    expect(screen.queryByText('2 cristaux blancs')).not.toBeInTheDocument();
   });
 
   it('writes a dash where a camp holds nothing', () => {

@@ -28,9 +28,14 @@
  * ⚠️ **Aucun mot du jeu n'est écrit ici** : les sections, leurs titres et les
  * cartes arrivent en données, et un test lit cette source pour le vérifier.
  */
+import { cardText } from '@card/card-text';
+
 import type { CardsSection } from '@/lib/cards';
-import { CardJson, CardSummary } from '@/components/cards/card-json';
+import { CardJson } from '@/components/cards/card-json';
+import { CardSentences } from '@/components/cards/card-text';
+import { LanguagePicker, useLanguage } from '@/components/cards/language';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 /** Combien de cartes, au singulier quand il n'y en a qu'une. */
@@ -38,6 +43,7 @@ export const howMany = (count: number): string => `${count} ${count === 1 ? 'car
 
 export function CardsIndex({ sections }: { readonly sections: readonly CardsSection[] }) {
   const all = sections.reduce((count, one) => count + one.cards.length, 0);
+  const [language, choose] = useLanguage();
 
   return (
     <main className="mx-auto flex max-w-4xl flex-col gap-4 p-6 text-sm">
@@ -48,10 +54,15 @@ export function CardsIndex({ sections }: { readonly sections: readonly CardsSect
         </span>
       </h1>
 
-      <p className="text-muted-foreground">
-        Chaque dépliant montre le fichier de la carte, tel qu&apos;il est écrit dans le dépôt. Rien n&apos;est
-        traduit : c&apos;est la donnée que le moteur reçoit.
-      </p>
+      {/* Un `div` et non un `span` : il porte un `p`, donc un élément de flux
+          — invalide dans un élément de phrase *(relecture 2026-11-12,
+          constat 9)*. */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-muted-foreground">
+          Chaque dépliant montre la carte telle qu&apos;un joueur la lit, et son fichier replié dessous.
+        </p>
+        <LanguagePicker language={language} choose={choose} />
+      </div>
 
       {sections.map((section) => (
         <Card key={section.title}>
@@ -73,12 +84,25 @@ export function CardsIndex({ sections }: { readonly sections: readonly CardsSect
                   <AccordionItem key={shown.card.id} value={shown.card.id}>
                     <AccordionTrigger className="gap-3">
                       <span className="flex flex-1 flex-wrap items-center justify-between gap-2 pr-2">
-                        <span className="font-mono">{shown.card.id}</span>
-                        <CardSummary shown={shown} />
+                        <span className="font-mono">{cardText(shown.card, language).name}</span>
+                        <span className="font-mono text-xs text-muted-foreground">
+                          {shown.card.id} v{shown.v}
+                        </span>
                       </span>
                     </AccordionTrigger>
-                    <AccordionContent>
-                      <CardJson shown={shown} />
+                    <AccordionContent className="flex flex-col gap-3">
+                      <CardSentences text={cardText(shown.card, language)} />
+                      {/* ⚠️ **Le JSON ne disparaît pas, il se replie** — tranché
+                          le 2026-11-03 : `/cards` est un outil, et comparer la
+                          phrase à la donnée à l'œil est ce qu'on y fait. */}
+                      <Collapsible>
+                        <CollapsibleTrigger className="text-xs text-muted-foreground underline underline-offset-4">
+                          le fichier
+                        </CollapsibleTrigger>
+                        <CollapsibleContent className="pt-2">
+                          <CardJson shown={shown} />
+                        </CollapsibleContent>
+                      </Collapsible>
                     </AccordionContent>
                   </AccordionItem>
                 ))}

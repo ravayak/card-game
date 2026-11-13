@@ -30,7 +30,11 @@ import type { CardId } from '@card/engine';
 import type { Held } from '@card/simulation';
 import type { CardShown } from '@/lib/cards';
 import type { HeldInMatch } from '@/lib/simulation';
+import { cardText } from '@card/card-text';
+
 import { CardJson } from '@/components/cards/card-json';
+import { CardSentences } from '@/components/cards/card-text';
+import { LanguagePicker, useLanguage } from '@/components/cards/language';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
@@ -58,6 +62,7 @@ export function SimulationInHand({
   /** Le catalogue, pour ouvrir la carte d'une pastille — passé par la page. */
   readonly cards: readonly CardShown[];
 }) {
+  const [language, choose] = useLanguage();
   const [open, setOpen] = useState<CardId | undefined>(undefined);
   const shown = cards.find((one) => one.card.id === open);
 
@@ -127,11 +132,18 @@ export function SimulationInHand({
           {shown === undefined ? null : (
             <>
               <DialogHeader>
-                <DialogTitle className="font-mono">{shown.card.id}</DialogTitle>
-                <DialogDescription>
-                  le fichier de la carte, tel qu’il est écrit dans le dépôt
+                <DialogTitle>{cardText(shown.card, language).name}</DialogTitle>
+                <DialogDescription className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono">
+                    {shown.card.id} v{shown.v}
+                  </span>
+                  <LanguagePicker language={language} choose={choose} />
                 </DialogDescription>
               </DialogHeader>
+              <CardSentences text={cardText(shown.card, language)} />
+              {/* ⚠️ **Et le JSON reste visible, déplié** — tranché par
+                  l'utilisateur le 2026-10-28 : *« le JSON brut reste-t-il
+                  visible sous les phrases ? => dans la simulation oui »*. */}
               <CardJson shown={shown} />
             </>
           )}
