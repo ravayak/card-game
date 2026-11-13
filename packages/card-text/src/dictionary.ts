@@ -104,6 +104,16 @@ export const PHRASES = Object.freeze([
   'stat.armor',
   /** Le mot-clé d'un corps qui ne fait qu'occuper sa case. */
   'keyword.obstacle',
+  /**
+   * **Ce qu'une portée VEUT DIRE**, une phrase par forme. L'étiquette
+   * « Portée rayon 4 » ne dit rien à qui n'a jamais joué (2026-11-13).
+   */
+  'reach.ray',
+  'reach.forwardDiagonals',
+  'reach.cone',
+  'reach.cross',
+  'reach.star',
+  'reach.nothing',
   /** Ce qu'une créature est, en une phrase, quand ce n'est pas une étiquette. */
   'unit.controlsNothingAfterMoving',
   'unit.followsHero',
@@ -171,6 +181,8 @@ export const PHRASES = Object.freeze([
   'ground.moveCost',
   'ground.rangeBonus',
   'ground.named',
+  /** Et le terrain qui n'a pas de nom : la langue le nomme. */
+  'ground.anonymous',
   'ground.traits',
   /** Le filet de sécurité : un choix qu'aucun effet ne nomme. */
   'choose',
@@ -201,6 +213,12 @@ export type Dictionary = {
   readonly vowels: string;
   readonly does: Readonly<Record<Does, string>>;
   readonly musts: Readonly<Record<Must, string>>;
+  /**
+   * **Les conditions qui se collent au nom**, sans conjonction — « une case
+   * libre ». Les autres sont des propositions et prennent « et » entre elles.
+   * Une langue qui n'en a aucune laisse la liste vide.
+   */
+  readonly attaches: readonly Must[];
   readonly changes: Readonly<Record<ChangeType, string>>;
   readonly whens: Readonly<Record<When, string>>;
   readonly shapes: Readonly<Record<Shape, string>>;

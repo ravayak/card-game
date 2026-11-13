@@ -15,6 +15,8 @@
  * puis celui d'en face. Le moteur appelle ça une prise de main, et un tour
  * plein en vaut deux.
  */
+import { EMPTY } from '@card/engine';
+
 import { type Dictionary, FEMININE, MASCULINE } from '../dictionary';
 
 export const FRENCH: Dictionary = {
@@ -23,31 +25,36 @@ export const FRENCH: Dictionary = {
   capitalizes: true,
   vowels: 'aàâeéèêëiîïoôuûùy',
 
+  // « libre » est un adjectif : il se colle au nom. Toutes les autres
+  // conditions sont des propositions — *« qui contient un bois »* — et
+  // prennent « et » entre elles. Relevé par l'utilisateur le 2026-11-13.
+  attaches: [EMPTY],
+
   does: {
-    summon: 'Invoque {name} sur {where}.',
+    summon: 'Invoquez {name} sur {where}.',
     ground: '{where} devient {ground}.',
-    raze: 'Détruit le terrain {vowel, select, yes {d’} other {de }}{where}.',
+    raze: 'Détruisez le terrain {vowel, select, yes {d’} other {de }}{where}.',
     raise: '{where} se lève en {name}.',
     lay: '{where} reçoit {item}{hidden}.',
-    armor: 'Donne {count, plural, one {un jeton} other {# jetons}} d’armure à {to}.',
-    kill: 'Tue {what}.',
-    teleport: 'Téléporte ton héros sur {to}.',
-    push: 'Repousse {who} d’une case.',
+    armor: 'Donnez {count, plural, one {un jeton} other {# jetons}} d’armure à {to}.',
+    kill: 'Tuez {what}.',
+    teleport: 'Téléportez votre héros sur {to}.',
+    push: 'Repoussez {who} d’une case.',
     swapPlaces:
-      '{same, select, yes {Échange les places de {a}.} other {Échange les places {aVowel, select, yes {d’} other {de }}{a} et {bVowel, select, yes {d’} other {de }}{b}.}}',
-    giveActivation: 'Donne {count, plural, one {une activation} other {# activations}} à {to}.',
-    face: 'Tourne {who} dans la direction de ton choix.',
+      '{same, select, yes {Échangez les places de {a}.} other {Échangez les places {aVowel, select, yes {d’} other {de }}{a} et {bVowel, select, yes {d’} other {de }}{b}.}}',
+    giveActivation: 'Donnez {count, plural, one {une activation} other {# activations}} à {to}.',
+    face: 'Tournez {who} dans la direction de votre choix.',
     hold: '{on} {change}.',
-    discard: 'Jette la carte que tu viens de piocher et pioche-en une autre.',
+    discard: 'Jetez la carte que vous venez de piocher et piochez-en une autre.',
     watch: '{hangs}{when}{within} :',
   },
 
   musts: {
     empty: 'libre',
     uncontrolled: 'que l’autre camp ne tient pas',
-    homeZone: 'dans ton camp',
+    homeZone: 'dans votre camp',
     awayFromEnemies: 'plus loin de chaque ennemi',
-    hidesNothing: 'qui ne cache rien',
+    hidesNothing: 'où aucun piège n’est déjà posé',
     hasGround: 'qui contient du terrain',
     protectsNobody: 'qui n’abrite personne',
   },
@@ -67,7 +74,7 @@ export const FRENCH: Dictionary = {
     killed: 'chaque fois qu’{what} meurt',
     entered: 'chaque fois qu’{what} arrive sur une case',
     summoned: 'chaque fois qu’{what} est invoquée',
-    turnBegan: 'au début de ton tour',
+    turnBegan: 'au début de votre tour',
   },
 
   shapes: {
@@ -100,28 +107,38 @@ export const FRENCH: Dictionary = {
 
     'keyword.obstacle': 'Obstacle',
 
+    // ⚠️ **Les mots de l'utilisateur**, le 2026-11-13 : *« "A une portée de 4
+    // cases ou de x cases dans une direction" est correct »*.
+    'reach.ray': 'A une portée de {range, plural, one {# case} other {# cases}} dans une direction.',
+    'reach.forwardDiagonals':
+      'A une portée de {range, plural, one {# case} other {# cases}} sur ses deux diagonales avant.',
+    'reach.cone': 'A une portée de {range, plural, one {# case} other {# cases}} dans un cône devant elle.',
+    'reach.cross': 'A une portée de {range, plural, one {# case} other {# cases}} dans les quatre directions.',
+    'reach.star': 'A une portée de {range, plural, one {# case} other {# cases}} dans les huit directions.',
+    'reach.nothing': 'N’a aucune portée : elle ne tient aucune case et ne frappe rien.',
+
     'unit.controlsNothingAfterMoving': 'Ne tient aucune case le tour où elle s’est déplacée.',
-    'unit.followsHero': 'Avance gratuitement avec ton héros.',
-    'unit.letsHeroThrough': 'S’écarte pour ton héros quand il est en échec.',
+    'unit.followsHero': 'Avance gratuitement avec votre héros.',
+    'unit.letsHeroThrough': 'S’écarte pour votre héros quand il est en échec.',
     'unit.moves': 'Se déplace {moves}.',
     'unit.gives.speed':
-      'Tes unités voisines gagnent {speed, plural, one {une case de déplacement} other {# cases de déplacement}}.',
+      'Vos unités voisines gagnent {speed, plural, one {une case de déplacement} other {# cases de déplacement}}.',
     'unit.gives.crystalsIfHeroStayed':
-      'Rapporte {crystals, plural, one {un cristal} other {# cristaux}} à chaque tour où ton héros n’a pas bougé.',
+      'Rapporte {crystals, plural, one {un cristal} other {# cristaux}} à chaque tour où votre héros n’a pas bougé.',
     'unit.power': 'Une fois par tour, gratuitement :',
 
     target:
       '{noun}{whose, select, friend {{gender, select, f { amie} other { ami}}} enemy {{gender, select, f { ennemie} other { ennemi}}} other {}}{must}{where}{sight}{ground}',
     'target.range': ' à portée {range} de {from}',
     'target.range.of': ' à portée {range} d’{from}',
-    'target.at.hero': ' sur la case de ton héros',
+    'target.at.hero': ' sur la case de votre héros',
     'target.at.self': ' sur sa propre case',
     'target.at.event': ' là où ça vient de se passer',
     'target.at.target': ' où se tient {from}',
     'target.same': '{from}{must}',
     'target.two':
       'deux {noun}{whose, select, friend {{gender, select, f { amies} other { amis}}} enemy {{gender, select, f { ennemies} other { ennemis}}} other {}}',
-    'target.from.hero': 'ton héros',
+    'target.from.hero': 'votre héros',
     'target.from.self': 'cette pièce',
     'target.from.event': 'là où ça vient de se passer',
     'target.sight': ', en ligne de vue',
@@ -140,15 +157,15 @@ export const FRENCH: Dictionary = {
 
     'trigger.piece': 'une pièce',
     'trigger.within': ' à portée {within}',
-    'watch.while': 'Tant que {target} est en vie, ',
+    'watch.while': 'Tant que {target} est en vie, et ',
     'watch.there': 'Sur {target}, {duration}, ',
     'watch.turns': '{duration}, ',
     endOf:
-      '{turns, plural, =1 {de ton tour} =2 {du tour adverse} =3 {de ton deuxième tour} =4 {du deuxième tour adverse} other {du {turns}e tour à venir}}',
+      '{turns, plural, =1 {de votre tour} =2 {du tour adverse} =3 {de votre deuxième tour} =4 {du deuxième tour adverse} other {du {turns}e tour à venir}}',
     duration: 'jusqu’à la fin {endOf}',
 
     hidden: ', que l’autre camp ne voit pas',
-    ground: 'un terrain{named}{traits}',
+    ground: '{named}{traits}',
     'ground.traits': ' {traits}',
     'ground.blocksNobody': 'que tout le monde traverse',
     'ground.blocksEverybody': 'que personne ne traverse',
@@ -157,9 +174,10 @@ export const FRENCH: Dictionary = {
     'ground.moveCost': 'qui coûte {moveCost} à quitter',
     'ground.rangeBonus':
       'qui donne {rangeBonus, plural, one {une case de portée} other {# cases de portée}} à qui s’y tient',
-    'ground.named': ' appelé {name}',
+    'ground.named': '{name}',
+    'ground.anonymous': 'un terrain',
 
-    choose: 'Choisis {target}.',
+    choose: 'Choisissez {target}.',
   },
 
   nouns: {
@@ -180,7 +198,7 @@ export const FRENCH: Dictionary = {
 
   grounds: {
     // ⚠️ **« un bois », au singulier** : chaque phrase parle d'**une** case, et
-    // c'est le mot des documents de conception — *« Détruit un bois à portée
+    // c'est le mot des documents de conception — *« Détruisez un bois à portée
     // 4 »*, *« une case portant un bois »*. Le seul « des bois » qu'ils
     // écrivent est celui de la Futaie, qui en pose sur **plusieurs** cases.
     wood: 'un bois',
@@ -192,7 +210,12 @@ export const FRENCH: Dictionary = {
     anointing: { says: 'Onction', gender: FEMININE },
     archer: { says: 'Archer', gender: MASCULINE },
     arquebusier: { says: 'Arquebusier', gender: MASCULINE },
-    awaken: { says: 'Animation', gender: FEMININE, instead: { raise: '{where} s’anime.' } },
+    awaken: {
+      says: 'Animation',
+      gender: FEMININE,
+      // « s'anime » ne dit pas ce que devient le bois — relevé le 2026-11-13.
+      instead: { raise: '{where} se lève en arbre qui marche.' },
+    },
     banneret: { says: 'Banneret', gender: MASCULINE },
     bark: { says: 'Écorce', gender: FEMININE },
     bastion: { says: 'Bastion', gender: MASCULINE },
@@ -200,7 +223,11 @@ export const FRENCH: Dictionary = {
     bolt: { says: 'Foudre', gender: FEMININE },
     chamberlain: { says: 'Chambellan', gender: MASCULINE },
     confessor: { says: 'Confesseur', gender: MASCULINE },
-    cycle: { says: 'Cycle', gender: MASCULINE },
+    cycle: {
+      says: 'Cycle',
+      gender: MASCULINE,
+      instead: { summon: 'Un nouveau Cycle pousse sur {where}.' },
+    },
     dispel: { says: 'Dissipation', gender: FEMININE },
     escort: { says: 'Escorte', gender: FEMININE },
     'force-wall': { says: 'Mur de force', gender: MASCULINE, instead: { unground: 'perd son mur de force à la fin {endOf}' } },
@@ -211,8 +238,19 @@ export const FRENCH: Dictionary = {
     herald: { says: 'Héraut', gender: MASCULINE },
     'hunters-eye': { says: 'Œil du chasseur', gender: MASCULINE },
     jester: { says: 'Fou du Roi', gender: MASCULINE },
-    necrosis: { says: 'Nécrose', gender: FEMININE },
-    'old-stump': { says: 'Vieille souche', gender: FEMININE },
+    necrosis: {
+      says: 'Nécrose',
+      gender: FEMININE,
+      // La carte s'invoque elle-même, et son corps n'a AUCUNE caractéristique :
+      // il fallait dire ce qui apparaît. L'utilisateur : *« il manque un
+      // morceau »* (2026-11-13).
+      instead: { summon: 'Un spore pousse sur {where} : il bloque le passage et ne bougera jamais.' },
+    },
+    'old-stump': {
+      says: 'Vieille souche',
+      gender: FEMININE,
+      instead: { summon: 'Une souche pousse sur {where} : elle bloque le passage et ne bougera jamais.' },
+    },
     pavise: { says: 'Pavois', gender: MASCULINE },
     pikeman: { says: 'Piquier', gender: MASCULINE },
     'precision-shot': { says: 'Tir de précision', gender: MASCULINE },

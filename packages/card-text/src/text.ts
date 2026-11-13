@@ -125,6 +125,9 @@ type Scope = {
 };
 
 const NOTHING = '';
+
+/** Une portée de zéro : une seule case possible, donc aucun choix à faire. */
+const NO_RANGE = 0;
 const MINUS = 'minus';
 const NEIGHBOURS = 1;
 
@@ -186,6 +189,23 @@ function unitText(unit: UnitTemplate, pen: Pen): readonly Line[] {
   const lines: Line[] = [];
   const add = (says: string): number => lines.push({ says: sentence(says, pen), depth: 0 });
 
+  // ⚠️ **« Portée rayon 4 » est une étiquette, pas une phrase** : elle ne dit
+  // rien à qui n'a jamais joué, et c'est ce que l'utilisateur a relevé le
+  // 2026-11-13 — *« aucune carte commune n'a une description »*. La forme
+  // reçoit donc SA phrase, une par forme, et les 38 créatures en héritent.
+  //
+  // Ses mots, parce que les miens n'étaient pas du français : *« "tient les
+  // cases d'une seule ligne" n'est pas du français correct. "A une portée de
+  // 4 cases ou de x cases dans une direction" est correct »*.
+  if (unit.coverage !== undefined) {
+    add(say(pen, `reach.${unit.coverage.shape}`, { range: unit.coverage.range }));
+  } else if (Object.keys(unit).length > 0) {
+    // ⚠️ **Pas de portée imprimée est une information**, pas un silence : le
+    // Pavois ne tient aucune case et ne frappe rien, et c'est tout ce qu'il
+    // faut savoir de lui. Le corps entièrement vide, lui, porte déjà le
+    // mot-clé « Obstacle » et n'a pas besoin de la phrase.
+    add(say(pen, 'reach.nothing'));
+  }
   if (unit.moves !== undefined) add(say(pen, 'unit.moves', { moves: pen.words.moves[unit.moves] }));
   if (unit.controlsNothingAfterMoving === true) add(say(pen, 'unit.controlsNothingAfterMoving'));
   if (unit.followsHero === true) add(say(pen, 'unit.followsHero'));
@@ -301,7 +321,20 @@ function effectLines(effect: Effect, pen: Pen, scope: Scope, depth: number): rea
       // ⚠️ **On NOMME la pièce d'abord, puis on y renvoie** — « Choisis un
       // minion ami. Tant que ce minion est en vie, … ». C'est la tournure des
       // documents de conception, et elle évite l'élision (« tant que un »).
-      const names = held === undefined || scope.named.has(held) ? [] : [{ says: sentence(say(pen, 'choose', { target: at(held) }), pen), depth }];
+      // ⚠️ **Une portée de 0 n'est PAS un choix** : il n'y a qu'une case
+      // possible — celle d'où on compte. L'annoncer par « Choisissez une case
+      // où se tient cette unité » faisait croire au joueur qu'il décide
+      // quelque chose, puis la ligne suivante y renvoyait : c'est ce qui
+      // rendait le Cycle illisible *(l'utilisateur, le 2026-11-13 : « ça ne
+      // dit pas ce que la carte fait, c'est très mal exprimé »)*.
+      //
+      // La Vieille souche, elle, garde sa ligne : son minion se choisit
+      // vraiment, à portée 4 du héros.
+      const forced = held !== undefined && scope.choices[held]?.range === NO_RANGE;
+      const names =
+        held === undefined || forced || scope.named.has(held)
+          ? []
+          : [{ says: sentence(say(pen, 'choose', { target: at(held) }), pen), depth }];
       return [...names, ...reactionLines(effect.trigger, pen, depth, hangsOn(effect, pen, scope))];
     }
   }
@@ -501,13 +534,29 @@ function fromSays(from: Target['from'], pen: Pen, scope: Scope): string {
   return say(pen, 'target.from.hero');
 }
 
+/**
+ * **Les conditions d'une case, et comment elles se collent.**
+ *
+ * ⚠️ **Toutes ne se joignent pas par « et ».** « libre » est un adjectif : il
+ * se colle au nom — *une case libre*. « qui contient un bois » est une
+ * proposition : elle suit, et deux propositions prennent « et » entre elles.
+ * Les joindre toutes de la même façon donnait *« chaque case libre ET qui
+ * contient un bois »* — relevé par l'utilisateur le 2026-11-13.
+ *
+ * **Lesquelles se collent est une connaissance de la LANGUE**, pas du
+ * composeur : `Dictionary.attaches` le dit, et une langue sans adjectif laisse
+ * la liste vide.
+ */
 function mustSays(target: { readonly name?: string; readonly must?: readonly Must[] }, pen: Pen, carries: boolean): string {
-  const musts = (target.must ?? []).map((must) =>
+  const said = (must: Must): string =>
     carries && must === HAS_GROUND
       ? say(pen, 'target.ground', { name: groundName(target.name as string, pen) })
-      : pen.words.musts[must],
-  );
-  return musts.length === 0 ? NOTHING : say(pen, 'target.must', { must: pen.list.format(musts) });
+      : pen.words.musts[must];
+  const all = target.must ?? [];
+  const attached = all.filter((must) => pen.words.attaches.includes(must)).map(said);
+  const clauses = all.filter((must) => !pen.words.attaches.includes(must)).map(said);
+  const together = [...attached, ...(clauses.length === 0 ? [] : [pen.list.format(clauses)])];
+  return together.length === 0 ? NOTHING : say(pen, 'target.must', { must: together.join(' ') });
 }
 
 /**
@@ -566,7 +615,14 @@ function groundSays(ground: Ground, pen: Pen): string {
   ];
 
   return say(pen, 'ground', {
-    named: ground.name === undefined ? NOTHING : say(pen, 'ground.named', { name: groundName(ground.name, pen) }),
+    // ⚠️ **Un terrain nommé se dit PAR SON NOM** — « un bois qui arrête les
+    // tirs », et non « un terrain appelé un bois qui arrête les tirs », que
+    // l'utilisateur a relevé le 2026-11-13 : *« devient un bois, plus court et
+    // plus clair »*. Sans nom, le terrain est anonyme et la langue le nomme.
+    named:
+      ground.name === undefined
+        ? say(pen, 'ground.anonymous')
+        : say(pen, 'ground.named', { name: groundName(ground.name, pen) }),
     traits: traits.length === 0 ? NOTHING : say(pen, 'ground.traits', { traits: pen.list.format(traits) }),
   });
 }

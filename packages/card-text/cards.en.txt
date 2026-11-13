@@ -3,17 +3,21 @@ Anointing (anointing) — Spell — 1 white crystal
 
 Archer (archer) — Creature — 3 grey crystals
   Reach ray 4 · Speed 1
+  Has a reach of 4 squares in one direction.
 
 Arquebusier (arquebusier) — Creature — 3 grey crystals
   Reach cone 2 · Speed 2
+  Has a reach of 2 squares in a cone in front of it.
 
 Awaken (awaken) — Creature — 6 white crystals
   Reach cross 1 · Armour 1
+  Has a reach of 1 square in all four directions.
   Choose a square that is carrying a wood within 4 of your hero.
   Each square that is empty and carrying a wood among that square and its neighbours awakens.
 
 Banneret (banneret) — Creature — 3 grey crystals
   Speed 1
+  Has no reach: it holds no square and strikes nothing.
   Your neighbouring units gain one square of movement.
 
 Bark (bark) — Spell — 2 white crystals
@@ -22,6 +26,7 @@ Bark (bark) — Spell — 2 white crystals
 
 Bastion (bastion) — Creature — 3 grey crystals
   Reach cross 2
+  Has a reach of 2 squares in all four directions.
 
 Blink (blink) — Spell — 4 blue crystals
   Teleport your hero to a square that is empty and not held by the other camp within 3 of your hero.
@@ -31,19 +36,21 @@ Bolt (bolt) — Spell — 3 blue crystals
 
 Chamberlain (chamberlain) — Creature — 2 grey crystals
   Speed 1
+  Has no reach: it holds no square and strikes nothing.
   Once a turn, for free:
     Throw away the card you just drew and draw another.
 
 Confessor (confessor) — Creature — 3 grey crystals
   Speed 1
+  Has no reach: it holds no square and strikes nothing.
   Once a turn, for free:
     A square that is empty within 1 of this piece is no longer held by the other camp until the end of the opposing turn.
 
 Cycle (cycle) — Creature — 3 white crystals
   Reach cross 1 · Speed 1
+  Has a reach of 1 square in all four directions.
   Until the end of the second opposing turn, whenever a friendly unit dies:
-    Choose a square where that unit stands.
-    On that square, until the end of your second turn, at the start of your turn:
+    On a square where that unit stands, until the end of your second turn, at the start of your turn:
       Summon Cycle on that square that is empty.
 
 Dispel (dispel) — Spell — 1 blue crystal
@@ -51,6 +58,7 @@ Dispel (dispel) — Spell — 1 blue crystal
 
 Escort (escort) — Creature — 3 grey crystals
   Reach star 1 · Speed 1
+  Has a reach of 1 square in all eight directions.
   Walks along with your hero, for free.
   Steps aside for your hero when he is in check.
 
@@ -64,16 +72,18 @@ Frost Chains (frost-chains) — Spell — 2 white crystals
 
 Grove (grove) — Spell — 4 green crystals
   Choose a friendly minion within 4 of your hero.
-  Each square that is empty among the square that minion stands on and its neighbours becomes terrain called a wood that stops shots.
+  Each square that is empty among the square that minion stands on and its neighbours becomes a wood that stops shots.
 
 Halberdier (halberdier) — Creature — 3 grey crystals
   Reach star 1 · Speed 1
+  Has a reach of 1 square in all eight directions.
 
 Hardwood (hardwood) — Spell — 1 white crystal
-  A square that is empty within 1 of a friendly minion within 4 of your hero becomes terrain called a wood that stops shots.
+  A square that is empty within 1 of a friendly minion within 4 of your hero becomes a wood that stops shots.
 
 Herald (herald) — Creature — 4 grey crystals
   Speed 1
+  Has no reach: it holds no square and strikes nothing.
   Once a turn, for free:
     Give one activation to a friendly unit within 1 of this piece.
 
@@ -82,6 +92,7 @@ Hunter’s Eye (hunters-eye) — Spell — 2 blue crystals
 
 Jester (jester) — Creature — 2 grey crystals
   Speed 1
+  Has no reach: it holds no square and strikes nothing.
   Gain one crystal on every turn your hero did not move.
 
 Necrosis (necrosis) — Creature — 2 black crystals
@@ -92,14 +103,16 @@ Necrosis (necrosis) — Creature — 2 black crystals
 Old Stump (old-stump) — Creature — 4 black crystals
   Obstacle
   Choose a friendly minion within 4 of your hero.
-  While that minion is alive, whenever a piece dies:
+  While that minion is alive, and whenever a piece dies:
     Summon Old Stump on a square that is empty within 1 of this piece.
 
 Pavise (pavise) — Creature — 2 grey crystals
   Speed 1 · Armour 3
+  Has no reach: it holds no square and strikes nothing.
 
 Pikeman (pikeman) — Creature — 2 grey crystals
   Reach cross 1 · Speed 2
+  Has a reach of 1 square in all four directions.
 
 Precision Shot (precision-shot) — Spell — 3 green crystals
   Destroy an enemy minion within 6 of your hero.
@@ -115,10 +128,12 @@ Retreat (retreat) — Spell — 1 blue crystal
 
 Rider (rider) — Creature — 4 grey crystals
   Reach star 1 · Speed 3
+  Has a reach of 1 square in all eight directions.
   Moves in a straight line, leaping over whatever stands in the way.
 
 Scout (scout) — Creature — 2 grey crystals
   Reach cross 1 · Speed 4
+  Has a reach of 1 square in all four directions.
   Holds no square on a turn it walked.
 
 Second Wind (second-wind) — Spell — 2 blue crystals
@@ -127,9 +142,10 @@ Second Wind (second-wind) — Spell — 2 blue crystals
 
 Slinger (slinger) — Creature — 3 grey crystals
   Reach forward diagonals 3 · Speed 1
+  Has a reach of 3 squares on both its forward diagonals.
 
 Snare (snare) — Spell — 2 white crystals
-  A square that is empty, in your own camp, hiding nothing and sheltering nobody gets a trap that kills the first enemy minion to step on it.
+  A square that is empty, in your own camp, with no trap on it yet and sheltering nobody gets a trap that kills the first enemy minion to step on it.
 
 Swap (swap) — Spell — 3 blue crystals
   Swap the places of two friendly units.

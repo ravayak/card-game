@@ -24,6 +24,12 @@ export const ENGLISH: Dictionary = {
   capitalizes: true,
   vowels: '',
 
+  // ⚠️ **English has none.** `empty` reads *« that is empty »* here — a
+  // clause, like all the others —, so they all take « and » between them.
+  // French says *« libre »*, an adjective, and attaches it to the noun: that
+  // is why this list belongs to the language and not to the composer.
+  attaches: [],
+
   does: {
     summon: 'Summon {name} on {where}.',
     ground: '{where} becomes {ground}.',
@@ -47,7 +53,7 @@ export const ENGLISH: Dictionary = {
     uncontrolled: 'not held by the other camp',
     homeZone: 'in your own camp',
     awayFromEnemies: 'further from every enemy',
-    hidesNothing: 'hiding nothing',
+    hidesNothing: 'with no trap on it yet',
     hasGround: 'carrying terrain',
     protectsNobody: 'sheltering nobody',
   },
@@ -100,6 +106,14 @@ export const ENGLISH: Dictionary = {
 
     'keyword.obstacle': 'Obstacle',
 
+    'reach.ray': 'Has a reach of {range, plural, one {# square} other {# squares}} in one direction.',
+    'reach.forwardDiagonals':
+      'Has a reach of {range, plural, one {# square} other {# squares}} on both its forward diagonals.',
+    'reach.cone': 'Has a reach of {range, plural, one {# square} other {# squares}} in a cone in front of it.',
+    'reach.cross': 'Has a reach of {range, plural, one {# square} other {# squares}} in all four directions.',
+    'reach.star': 'Has a reach of {range, plural, one {# square} other {# squares}} in all eight directions.',
+    'reach.nothing': 'Has no reach: it holds no square and strikes nothing.',
+
     'unit.controlsNothingAfterMoving': 'Holds no square on a turn it walked.',
     'unit.followsHero': 'Walks along with your hero, for free.',
     'unit.letsHeroThrough': 'Steps aside for your hero when he is in check.',
@@ -137,7 +151,7 @@ export const ENGLISH: Dictionary = {
 
     'trigger.piece': 'a piece',
     'trigger.within': ' within {within}',
-    'watch.while': 'While {target} is alive, ',
+    'watch.while': 'While {target} is alive, and ',
     'watch.there': 'On {target}, {duration}, ',
     'watch.turns': '{duration}, ',
     endOf:
@@ -145,7 +159,7 @@ export const ENGLISH: Dictionary = {
     duration: 'until the end {endOf}',
 
     hidden: ', hidden from the other camp',
-    ground: 'terrain{named}{traits}',
+    ground: '{named}{traits}',
     'ground.traits': ' {traits}',
     'ground.blocksNobody': 'anybody may cross',
     'ground.blocksEverybody': 'nobody may cross',
@@ -154,7 +168,8 @@ export const ENGLISH: Dictionary = {
     'ground.moveCost': 'that costs {moveCost} to leave',
     'ground.rangeBonus':
       'that gives {rangeBonus, plural, one {one square of reach} other {# squares of reach}} to whoever stands on it',
-    'ground.named': ' called {name}',
+    'ground.named': '{name}',
+    'ground.anonymous': 'terrain',
 
     choose: 'Choose {target}.',
   },

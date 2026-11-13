@@ -112,10 +112,10 @@ describe('Cycle, the hardest card to read', () => {
       [
         'Cycle (cycle) — Créature — 3 cristaux blancs',
         '  Portée croix 1 · Déplacement 1',
+        '  A une portée de 1 case dans les quatre directions.',
         '  Jusqu’à la fin du deuxième tour adverse, chaque fois qu’une unité amie meurt :',
-        '    Choisis une case où se tient cette unité.',
-        '    Sur cette case, jusqu’à la fin de ton deuxième tour, au début de ton tour :',
-        '      Invoque Cycle sur cette case libre.',
+        '    Sur une case où se tient cette unité, jusqu’à la fin de votre deuxième tour, au début de votre tour :',
+        '      Un nouveau Cycle pousse sur cette case libre.',
       ].join('\n'),
     );
   });
@@ -145,7 +145,7 @@ describe('the two cards that write their own sentence', () => {
 
   it('makes the Druid’s woods awaken, in both languages', () => {
     expect(said('awaken', FR)).toContain(
-      'Chaque case libre et qui contient un bois parmi cette case et ses voisines s’anime.',
+      'Chaque case libre qui contient un bois parmi cette case et ses voisines se lève en arbre qui marche.',
     );
     expect(said('awaken', EN)).toContain(
       'Each square that is empty and carrying a wood among that square and its neighbours awakens.',
@@ -174,7 +174,7 @@ describe('the two cards that write their own sentence', () => {
     // Le cloisonnement est donc tenu, mais ailleurs — et le titre dit
     // maintenant ce que ce test-ci prouve.
     expect(said('grove', FR)).toContain(
-      'Chaque case libre parmi la case de ce minion et ses voisines devient un terrain appelé un bois qui arrête les tirs.',
+      'Chaque case libre parmi la case de ce minion et ses voisines devient un bois qui arrête les tirs.',
     );
   });
 });
