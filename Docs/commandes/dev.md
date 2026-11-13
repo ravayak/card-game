@@ -8,6 +8,36 @@ Lance l'application Next.js sur **`http://localhost:3000`**. Chaque fichier enre
 
 Pour l'arrêter : `Ctrl-C`.
 
+## Sur un autre port
+
+```bash
+npm run dev-3001
+```
+
+La même chose, sur **`http://localhost:3001`**. Elle sert quand le port 3000 est pris par un autre projet qui tourne à côté, et qu'on veut savoir d'avance où le site va s'ouvrir.
+
+⚠️ **Elle n'est pas nécessaire pour éviter une collision** : `npm run dev` prend le port suivant tout seul quand le 3000 est occupé, et l'annonce. Ce que `dev-3001` ajoute, c'est que le port est **le même à chaque fois** — une adresse qu'on peut mettre en favori.
+
+Pour un autre port encore, rien à ajouter au dépôt :
+
+```bash
+PORT=3002 npm run dev
+```
+
+### ⚠️ Pourquoi un script, et pas une option
+
+```bash
+npm run dev -- -p 3001   # ❌ ne marche pas
+```
+
+Il y a **deux `npm` en série** : le script de la racine est lui-même `npm run dev --workspace @card/web`. L'option traverse le premier, et c'est le **second** qui la lit — il prend `-p` pour une de ses propres options et passe `3001` à `next` comme nom de dossier :
+
+```
+Invalid project directory provided, no such directory: …/apps/web/3001
+```
+
+Le script, lui, pose le `--` au bon étage. *(Écrit le 2026-11-13, après s'être fait prendre.)*
+
 ## Ce qu'on voit aujourd'hui *(story 4.1)*
 
 Une page volontairement moche : le plateau **en texte**, la liste des pièces, un bouton, et le numéro de version du jeu. Le vrai plateau — en volume, avec Babylon.js — est la story 4.4.

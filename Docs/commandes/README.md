@@ -31,6 +31,7 @@
 | Commande | À quoi elle sert | Son fichier |
 |---|---|---|
 | **`npm run dev`** | **lancer le site en local**, sur `http://localhost:3000`, et le recharger à chaque fichier enregistré | [`dev.md`](dev.md) |
+| **`npm run dev-3001`** | **la même chose, sur le port 3001** — pour travailler pendant qu'un autre projet occupe le 3000 | [`dev.md`](dev.md#sur-un-autre-port) |
 | `npm run build` | **fabriquer la version de production** du site. Elle vérifie aussi les types : un build qui passe est un site qui compile | [`build.md`](build.md) |
 | `npm run lint` | **relire le code de l'application** et signaler ce qui ne respecte pas les conventions React et Next | [`lint.md`](lint.md) |
 
