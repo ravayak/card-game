@@ -1,6 +1,6 @@
 # STORY 4.1.2 · Le plateau que l'écran dessine
 
-## Statut : ⏳ **À VALIDER** — écrite le 2026-10-25
+## Statut : ✅ **DONE** — écrite le 2026-10-25, codée le 2026-11-28, **close par la relecture le 2026-11-29**
 
 *Demandée par l'utilisateur le 2026-10-25, après que la relecture de la 4.1 a trouvé la dette et qu'il a demandé si on pouvait la fermer tout de suite : « est ce qu'on peut faire en sorte que le test catch l'erreur alors? », puis « inclue tout ça dans une prochaine story maintenant de manière à ce que ce soit consigné parfaitement ».*
 

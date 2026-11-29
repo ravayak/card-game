@@ -116,11 +116,18 @@ Et, parce qu'on a sauté les parties sur papier : on peut changer un chiffre pen
 
 ### ⚠️ Les deux dettes de la 4.1
 
-**1. Rien ne tient le fait que l'écran lise le plateau en vigueur** → **story 4.1.2**, qui la ferme.
+**1. ~~Rien ne tient le fait que l'écran lise le plateau en vigueur~~** → ✅ **fermée le 2026-11-28 par la story 4.1.2.**
 
-`apps/web/lib/game.ts` lit bien `boardInForce(match)` et non `match.board`, comme cet epic l'exige. Mais **le casser ne fait échouer aucun test** — mesuré à la relecture de la 4.1 — et **aucun test ne pourrait le voir aujourd'hui** : l'écran ne montre qu'une lettre par pièce, et ce que le plateau en vigueur change, ce sont les **caractéristiques** d'une pièce, pas sa présence.
+**Le défaut, tel qu'il était** : `apps/web/lib/game.ts` lisait bien `boardInForce(match)` et non `match.board`, comme cet epic l'exige, mais **le casser ne faisait échouer aucun test** — mesuré à la relecture de la 4.1 —, et aucun test ne pouvait le voir *par le dessin* : l'écran ne montre qu'une lettre par pièce, et ce que le plateau en vigueur change, ce sont les **caractéristiques** d'une pièce, pas sa présence.
 
-**On n'attend pas la story 4.5 pour autant.** Il suffit de sortir le choix du plateau dans une fonction exportée et de lire dessus une valeur qui diffère : c'est tout ce que fait la [story 4.1.2](../implementation-artifacts/STORY-4.1.2-le-plateau-que-l-ecran-dessine.md).
+**Ce qui le tient maintenant**, et à deux endroits :
+
+| Où | Ce qui le tient | Rouges en cassant la ligne |
+|---|---|---|
+| `apps/web/lib/game.ts` | `shownBoard(match)`, une fonction nommée que les deux dessins traversent ; la bénédiction du Prêtre et la forteresse occupée, chacune avec son cas témoin sur le plateau imprimé, plus un garde-fou qui lit le fichier et refuse `.board` | **3**, contre **0** avant |
+| `packages/simulation/src/saved-match.ts` | la forteresse prise que `drawMatch` imprime *« stops enemies »* dans sa légende, avec la forteresse vide en cas témoin | **1**, contre **0** avant |
+
+⚠️ **Le second est celui qu'un humain lit.** `lib/game.ts` n'est importé par aucun fichier depuis le 2026-10-28 *(relevé par la relecture de la 4.1.2)* : le plateau que `/simulation` et `npm run match` dessinent sort de `drawMatch`. La story 4.1.2 avait tenu le premier seul, et c'est la relecture qui a mesuré que le second était nu.
 
 > ⚠️ **Et la recette que cette section donnait était fausse.** Elle disait qu'une pièce sur une **colline** suffisait, sa portée valant `+1` sur le plateau en vigueur. **Mesuré le 2026-10-25 : les deux plateaux donnent `range: 4`.** Le bonus de portée d'un terrain n'est pas plié par `boardInForce` ; il est lu au moment où on s'en sert, par `effectiveCoverage`. Ce qui diffère vraiment sans qu'aucune carte soit jouée, c'est **la bénédiction du Prêtre** (`armor: undefined` imprimé, `1` en vigueur) et **la forteresse occupée** (`blocksMovement: nobody` imprimé, `enemies` en vigueur). Les deux mesures sont dans la story 4.1.2.
 
