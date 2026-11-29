@@ -596,6 +596,31 @@ describe('the grid itself', () => {
     expect(drawn).toContain('a fortress, nobody is struck here, and nobody strikes from here');
   });
 
+  /**
+   * **The drawing shows the board AS IT STANDS, not as the cards print it** —
+   * ADR-15, and nothing held it here *(review of story 4.1.2, 2026-11-28)*.
+   *
+   * ⚠️ **This is the board a human actually reads.** Story 4.1.2 pinned the
+   * same choice in `apps/web/lib/game.ts`, which no file imports; `drawMatch`
+   * is what `/simulation` and `npm run match` print. Swapping both
+   * `boardInForce(match)` of this file for `match.board` broke **0 tests on
+   * 2492** — measured before this one was written.
+   *
+   * An empty fortress bars nobody, because one has to be able to walk in to
+   * take it. Put a piece in it and it closes on the other camp — and that is
+   * read off its occupant, never written in the position.
+   */
+  it('draws a taken fortress as closed, which the printed board does not say', () => {
+    const empty = drawnOf(`a4:name-fortress+protects ${BARE}`);
+    const held = drawnOf(`a4:name-fortress+protects a4:keeper@lower/move-1 ${BARE}`);
+
+    // The witness: nobody is barred while nobody stands there.
+    expect(empty).toContain('a fortress, nobody is struck here');
+    expect(empty).not.toContain('stops enemies');
+    // And once held, the legend says so — which only the board in force knows.
+    expect(held).toContain('a fortress, stops enemies');
+  });
+
   it('says what a terrain pays THE CAMP that holds it (3.12)', () => {
     // A mana fountain read as « bare ground » until this line: the legend
     // described what the square does to whoever stands on it and said nothing

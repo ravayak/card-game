@@ -9,8 +9,19 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { type Action, squareName } from '@card/engine';
-import { FIRST, OPENING, asText, current, freshMatch, game$, piecesOf, reset, seedNow, send } from '../game';
+import {
+  type Action,
+  type Rules,
+  BLOCKS_ENEMIES,
+  BLOCKS_NOBODY,
+  drawsFrom,
+  newMatch,
+  parsePosition,
+  squareFromName,
+  squareName,
+} from '@card/engine';
+import defaultRules from '@card/rules/default.json' with { type: 'json' };
+import { FIRST, OPENING, asText, current, freshMatch, game$, piecesOf, reset, seedNow, send, shownBoard } from '../game';
 
 /**
  * A fresh match before each test: the observable is a module-level singleton.
@@ -120,5 +131,98 @@ describe('the version the screen shows', () => {
     // The config must read it from that file, never carry a copy of the number.
     expect(config).toContain("'../../package.json'");
     expect(config).not.toContain(root.version);
+  });
+});
+
+// ----------------------------------------------------------- story 4.1.2
+
+/**
+ * **The screen draws the board as it STANDS, never as the cards print it** —
+ * ADR-15, and nothing held it: swapping both calls for `match.board` broke no
+ * test at all, measured at the review of story 4.1.
+ *
+ * ⚠️ **Not through `asText`, and this is the whole difficulty.** The drawing
+ * shows one letter per piece — the name and the side —, and `in-force.ts`
+ * touches neither. Both boards therefore draw the very same letters in the
+ * very same places, so a test on the text would be green either way: « an
+ * assertion that looks beside the point », exactly the shape
+ * `build-test-dev-commands.md` warns about. These tests read a value that
+ * really does differ.
+ *
+ * ⚠️ **And the Epic 4 offered a hill for this, which cannot work**: a
+ * terrain's range bonus is NOT folded in — it is read where it is used, by
+ * `effectiveCoverage`. An archer on a hill reads `range: 4` on both boards.
+ * Measured on 2026-10-25, and again on 2026-11-28.
+ */
+describe('the board the screen draws', () => {
+  /** A match on a written position — never `freshMatch`, which is glued to OPENING. */
+  const matchOn = (position: string) =>
+    newMatch(
+      parsePosition(position),
+      defaultRules as Rules,
+      { lower: { deck: [] }, upper: { deck: [] } },
+      FIRST,
+      [],
+      drawsFrom(1),
+    ).match;
+
+  it('folds a Priest’s blessing onto the piece beside him, which his card does not print', () => {
+    // Le Piquier de d2 est voisin du Prêtre de d1 : il porte un jeton
+    // d'armure que sa propre carte n'imprime pas.
+    const match = matchOn('d1:priest@lower/hero:priest d2:pikeman@lower e8:mage@upper/hero:mage');
+    const d2 = squareFromName('d2')!;
+
+    // ⚠️ **Le cas témoin d'abord.** Sans lui, ce test passerait aussi si
+    // l'armure était imprimée sur la carte du Piquier, et il ne dirait plus
+    // rien du plateau que l'écran choisit.
+    expect(match.board.unitAt(d2)?.armor).toBeUndefined();
+    expect(shownBoard(match).unitAt(d2)?.armor).toBe(1);
+  });
+
+  it('closes an occupied fortress on the screen’s board, and not on the printed one', () => {
+    // Une forteresse vide est ouverte aux deux camps ; celui qui y met une
+    // pièce la prend, et elle barre l'autre. Ça se lit sur l'occupant.
+    const match = matchOn('c4:protects c4:pikeman@lower e1:warrior@lower/hero:warrior e8:mage@upper/hero:mage');
+    const c4 = squareFromName('c4')!;
+
+    // Le cas témoin : sur le plateau imprimé, la forteresse est ouverte aux
+    // deux camps — il faut bien pouvoir y entrer pour la prendre.
+    expect(match.board.terrainAt(c4)?.blocksMovement).toBe(BLOCKS_NOBODY);
+
+    // ⚠️ **Et « à qui elle est » se lit aussi**, une fois l'union resserrée :
+    // `Terrain` DÉCLARE `owner`, sur la branche `blocksMovement:
+    // BLOCKS_ENEMIES` de son union discriminée. Le `TS2339` de ma première
+    // version venait de l'union non resserrée, pas d'un champ absent — j'avais
+    // écrit le contraire ici, sans l'avoir vérifié *(relecture du 2026-11-28,
+    // constat majeur)*.
+    // Le `if` resserre l'union, comme `notation.ts` le fait ; il ne peut rien
+    // cacher, puisque l'assertion du discriminant est juste au-dessus et
+    // ferait échouer le test avant lui.
+    const taken = shownBoard(match).terrainAt(c4);
+    expect(taken?.blocksMovement).toBe(BLOCKS_ENEMIES);
+    if (taken?.blocksMovement === BLOCKS_ENEMIES) expect(taken.owner).toBe('lower');
+  });
+
+  /**
+   * **The net, not the proof.** The two tests above hold `shownBoard`; they do
+   * not hold the drawing, so someone could write `match.board` straight into
+   * `asText` and walk past them. This reads the file instead — the same parade
+   * the version test above uses on `next.config.ts`.
+   *
+   * ⚠️ **Comments stripped first**: the file explains at length WHY it never
+   * reads `match.board`, and those sentences name it.
+   */
+  it('never reaches for the printed board anywhere in game.ts', () => {
+    const code = readFileSync(join(import.meta.dirname, '../game.ts'), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/\/\/[^\n]*/g, '');
+
+    expect(code).not.toContain('.board');
+    // Le cas témoin : la fonction qui porte le choix est bien là, et c'est
+    // elle que les deux dessins traversent.
+    expect(code).toContain('boardInForce(match)');
+    // Déclarée une fois, appelée deux fois : les deux dessins la traversent.
+    expect(code).toContain('export const shownBoard');
+    expect(code.match(/shownBoard\(match\)/g)).toHaveLength(2);
   });
 });

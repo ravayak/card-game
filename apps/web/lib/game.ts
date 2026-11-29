@@ -22,6 +22,7 @@ import defaultRules from '@card/rules/default.json' with { type: 'json' };
 import {
   type Action,
   type Event,
+  type Board,
   type Match,
   type Rules,
   type Side,
@@ -168,23 +169,52 @@ export function send(action: Action): void {
 }
 
 /**
- * **The board as text** — what the screen draws until Babylon arrives (story
- * 4.4). One letter per piece, a dot for an empty square.
+ * **The board the screen draws** — as it stands now, never as the cards print
+ * it (ADR-15).
+ *
+ * ⚠️ **It is named so that a test can reach it.** While the choice sat inside
+ * `asText` and `piecesOf`, swapping both for `match.board` broke no test at
+ * all — measured at the review of story 4.1. One name, one place to read.
+ *
+ * ⚠️ **What is folded in, and what is NOT.** `in-force.ts` folds, onto the
+ * piece: the speed an aura gives, the armour a Priest's blessing gives, a
+ * range a card's modifier changes, and «holds nothing»; onto the square: a
+ * fortress closing on its occupant, and a square the Confessor freed.
+ *
+ * **A terrain's range bonus is not folded** — a hill gives its `+1` where it
+ * is used, in `effectiveCoverage(unit, board)`, so an archer on a hill reads
+ * `range: 4` on BOTH boards. The earlier version of this comment said «auras
+ * and ground folded in», which was half false, and the Epic 4 offered that
+ * hill as the way to tell the two boards apart. It cannot (story 4.1.2).
+ *
+ * Today the screen shows one letter per piece — the name and the side, which
+ * `in-force.ts` never touches — so the two boards draw the very same letters
+ * in the very same places. That is why no test could catch this through the
+ * drawing, and why the test reads an armour instead.
+ *
+ * ## ⚠️ No file imports this one, and that is worth saying
+ *
+ * Since 2026-10-28, nothing outside its own test imports `lib/game.ts` — the
+ * only mention left in `app/page.tsx` is a comment. **The board a human reads
+ * today is `drawMatch`**, in `packages/simulation/src/saved-match.ts`, which
+ * `/simulation` and `npm run match` print; it carries the same choice, and it
+ * has its own test since the review of story 4.1.2 (« draws a taken fortress
+ * as closed »).
+ *
+ * This file is kept as the boundary stories 4.3 to 4.5 will build the real
+ * board on (review 4.1, minor 6), so holding the choice here is holding it
+ * where it will be copied from — not where it is read today.
+ */
+export const shownBoard = (match: Match): Board => boardInForce(match);
+
+/**
+ * **The board as text** — one letter per piece, a dot for an empty square.
  *
  * `renderBoard` takes a function and asks it square by square; it is the same
  * one `npm run show-board` draws with.
  */
-/**
- * ⚠️ **The screen draws `boardInForce(match)`, never `match.board`** — ADR-15,
- * and the Epic 4 says it in those words. The printed board is what the cards
- * say; the board in force is what counts now, auras and ground folded in.
- *
- * Today the screen shows one letter per piece, so the two look the same. The
- * day it shows a range, the printed one would be wrong — and this file is what
- * stories 4.3 to 4.5 will copy (review 4.1, minor 6).
- */
 export const asText = (match: Match): string => {
-  const board = boardInForce(match);
+  const board = shownBoard(match);
   return renderBoard((square: Square) => {
     const unit = board.unitAt(square);
     if (unit === undefined) return '.';
@@ -195,7 +225,7 @@ export const asText = (match: Match): string => {
 
 /** The squares that carry a piece, named — what the page lists under the board. */
 export const piecesOf = (match: Match): readonly string[] =>
-  boardInForce(match)
+  shownBoard(match)
     .units()
     .map((unit) => `${squareName(unit.square)} ${unit.id}@${unit.side}${unit.hero === true ? ' · hero' : ''}`)
     .sort();
