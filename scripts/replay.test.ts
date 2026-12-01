@@ -226,7 +226,7 @@ describe('next and back, in both directions', () => {
     // the guard under it, and it answers rather than reading `undefined`.
     const saved = matchWith(MATE, FIVE.slice(0, 2));
 
-    expect(() => whatLineDid(saved, RULES, cardsOfMatch(saved, STORE), 6)).toThrow(/this match has no move 7: it holds 2/);
+    expect(() => whatLineDid(saved, cardsOfMatch(saved, STORE), 6)).toThrow(/this match has no move 7: it holds 2/);
   });
 
   it('bears a cursor that points past the end of a log that has shrunk', () => {
@@ -817,6 +817,23 @@ describe('the whole case, the way the story writes it', () => {
       expect(branch.derivedFrom).toEqual({ id, atMove: 3 });
       expect(origin.derivedFrom).toBeUndefined();
 
+      // **And the branch's WITNESS holds the move that derived it** — finding
+      // 20, third pass of the review of 4.2. The line that derives used to be
+      // dropped on the floor: one line played, **zero** move recorded. The
+      // counts never lined up again, so reopening the branch cried wolf
+      // before it had looked for a single drift of the engine.
+      const movesOf = (name: string) =>
+        readFileSync(join(home, 'matches', name, 'moves.jsonl'), 'utf8')
+          .split('\n')
+          .filter((one) => one.length > 0)
+          .map((one) => JSON.parse(one) as { n: number; typed: string; events: readonly unknown[] });
+      const witness = movesOf(branchId);
+      expect(witness.map((one) => [one.n, one.typed])).toEqual([[1, 'upper endTurn']]);
+      // The content, not the count: it is what the engine answered.
+      expect(witness[0]?.events.length).toBeGreaterThan(0);
+      // The mother keeps her own five, untouched.
+      expect(movesOf(id).map((one) => one.n)).toEqual([1, 2, 3, 4, 5]);
+
       // Each match lives in a folder of its own, named after it.
       expect(readdirSync(join(home, 'matches')).sort()).toEqual([id, branchId].sort());
       // **`match` writes no bookmark** (3.8.4), and **no folder holds one
@@ -829,7 +846,12 @@ describe('the whole case, the way the story writes it', () => {
       // The two replay apart: the origin ends on the mate, the branch does not.
       expect(run(home, 'replay', '--from', id).status).toBe(0);
       expect(run(home, 'replay', 'end').stdout).toContain('the match is over');
-      expect(run(home, 'replay', '--from', branchId).status).toBe(0);
+      const reopened = run(home, 'replay', '--from', branchId);
+      expect(reopened.status).toBe(0);
+      // **Reopening a derived match says nothing at all** — the comparison
+      // runs, finds the witness and the replay in agreement, and keeps quiet.
+      expect(reopened.stderr, 'a sound branch must not be flagged').not.toContain('no longer line up');
+      expect(reopened.stderr).not.toContain('no longer answers');
       expect(run(home, 'replay', 'end').stdout).not.toContain('the match is over');
 
       // 4. **and we go on playing the branch, by its name, two moves in a
@@ -964,12 +986,16 @@ describe('the whole case, the way the story writes it', () => {
 
       // Run again: replaced, not accumulated.
       expect(run(home, 'replay', FULL, id).status).toBe(0);
-      // **Trois fichiers, et plus quatre** (4.1.7) : le curseur a quitté le
-      // dossier de la partie pour la racine de la simulation.
+      // **Quatre fichiers** : trois depuis la 4.1.7, où le curseur a quitté le
+      // dossier de la partie pour la racine de la simulation — et `moves.jsonl`
+      // depuis la 4.2, qui porte **le témoin** : ce que le moteur a répondu à
+      // chaque coup, avec son heure. C'est l'exact pendant de la table
+      // `match_move` quand la partie est gardée en base.
       expect(readdirSync(join(home, 'matches', id)).sort()).toEqual([
         'full-replay.json',
         'full-replay.log',
         'match.json',
+        'moves.jsonl',
       ]);
       expect(readdirSync(home).sort()).toContain(CURSOR);
     } finally {

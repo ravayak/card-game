@@ -32,7 +32,10 @@ import {
   LOG,
   MATCHES,
   MATCH_VERBS,
+  MOVES,
   POSITIONS,
+  SCOPE_OPTION,
+  STORE_OPTION,
   type SavedMatch,
 } from '@card/simulation';
 
@@ -623,9 +626,138 @@ describe('the header of scripts/match.ts', () => {
 
     expect(named.length).toBeGreaterThan(0);
     for (const word of named) {
+      // Les deux options de la story 4.2 ne sont pas des verbes : elles
+      // disent OÙ la partie est gardée, pas ce qu'on joue.
+      if (word.startsWith('--')) {
+        expect([STORE_OPTION, SCOPE_OPTION], `the header shows the option ${word}`).toContain(word);
+        continue;
+      }
       // `consecrate:white` est une action avec ses arguments : le mot est devant les deux-points.
       const first = word.split(':')[0] ?? word;
       expect(MAY_BEGIN_A_FORM, `the header of scripts/match.ts shows ${word}, which no verb takes`).toContain(first);
+    }
+  });
+});
+
+/**
+ * **Le journal technique, lu sur la vraie sortie d'erreur** — story 4.2.
+ *
+ * ⚠️ **Rien n'est supposé ici.** La story demande que *chaque message
+ * technique porte l'identifiant de la partie* : la seule façon de le savoir
+ * est de lancer la commande et de lire ce qui sort.
+ */
+describe('the technical log of the command', () => {
+  const run = (home: string, ...args: string[]) =>
+    spawnSync('npx', ['tsx', join(process.cwd(), 'scripts/match.ts'), ...args], {
+      encoding: 'utf8',
+      cwd: home,
+      env: { ...process.env, [HOME_VARIABLE]: home },
+    });
+
+  /**
+   * Les lignes du journal, et elles seules.
+   *
+   * ⚠️ **La sortie d'erreur en porte d'une autre sorte** : le message que la
+   * commande imprime quand elle échoue, en clair, pour qu'un humain le lise.
+   * Le journal est du JSON, donc ses lignes commencent par une accolade — et
+   * c'est ce qui les sépare.
+   */
+  const linesOf = (said: { stderr: string }): readonly Record<string, unknown>[] =>
+    said.stderr
+      .split('\n')
+      .filter((one) => one.trim().startsWith('{'))
+      .map((one) => JSON.parse(one) as Record<string, unknown>);
+
+  it('writes one JSON line per fact on the error output, never on the answer', SLOW, () => {
+    const home = sandbox();
+    try {
+      const begun = run(home, 'start', BARE);
+      const id = (/saved (\S+)/.exec(begun.stdout) as RegExpExecArray)[1] as string;
+
+      // ⚠️ **La réponse du joueur est intouchée.** C'est la raison du
+      // descripteur 2 : une quinzaine de tests de ce fichier lisent `stdout`
+      // mot pour mot.
+      expect(begun.stdout).not.toContain('"says"');
+      expect(begun.stdout).not.toContain('match began');
+
+      const lines = linesOf(begun);
+      expect(lines.length).toBe(1);
+      // `start` fait naître une partie : elle ne « joue » rien.
+      expect(lines[0]?.says).toBe('match began');
+      expect(lines[0]?.match).toBe(id);
+      expect(lines[0]?.typed).toBe(`start ${BARE}`);
+      // Une seule gravité par ligne : pino écrit la sienne, et la nôtre
+      // donnait un second `level` dans le même objet.
+      expect(lines[0]?.level).toBe(30);
+      expect((begun.stderr.match(/"level"/g) as string[]).length).toBe(1);
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+
+  it('names the match on every line, whatever was typed', SLOW, () => {
+    const home = sandbox();
+    try {
+      const id = (/saved (\S+)/.exec(run(home, 'start', BARE).stdout) as RegExpExecArray)[1] as string;
+
+      const played = run(home, id, 'lower', 'consecrate:white');
+      const shown = run(home, id, 'show', 'board');
+      const kept = run(home, id, 'keep-as', 'a-match-of-mine');
+      const gone = run(home, id, 'delete');
+
+      expect(linesOf(played).map((one) => [one.match, one.says])).toEqual([[id, 'match played']]);
+      // **Un affichage ne laisse rien** : `show` est tapé dix fois pour un
+      // coup joué, et une ligne par consultation noierait les autres.
+      expect(shown.stderr).toBe('');
+      // `keep-as` ne joue rien : une seule ligne, et elle porte le nom de la
+      // référence, qui **est** son identifiant.
+      expect(linesOf(kept).map((one) => [one.match, one.says])).toEqual([
+        ['a-match-of-mine', 'match kept as a reference'],
+      ]);
+      expect(linesOf(gone).map((one) => [one.match, one.says])).toEqual([[id, 'match forgotten']]);
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+
+  it('says which match could not be kept, and fails rather than going on', SLOW, () => {
+    const home = sandbox();
+    try {
+      const id = (/saved (\S+)/.exec(run(home, 'start', BARE).stdout) as RegExpExecArray)[1] as string;
+      // **Une vraie écriture qui échoue** : le fichier du témoin est remplacé
+      // par un DOSSIER du même nom. C'est le seul chemin que la ligne `warn`
+      // existe pour dire — un nom de référence déjà pris, lui, est refusé par
+      // `checkedToWrite` AVANT toute écriture, donc il ne passe jamais par là.
+      //
+      // ⚠️ **Un dossier, et pas un `chmod`** *(relecture du 2026-11-30)* : des
+      // permissions en lecture seule sont ignorées par un utilisateur
+      // privilégié — root dans un conteneur —, et le test passerait alors pour
+      // la mauvaise raison. Écrire dans un dossier échoue sur `EISDIR` quel que
+      // soit l'utilisateur.
+      //
+      // ⚠️ **Et c'est `moves.jsonl`, pas `match.json`** : mettre un dossier à
+      // la place du journal fait échouer la LECTURE, donc la commande casse
+      // avant d'écrire quoi que ce soit — et la ligne `warn`, qui est sur le
+      // chemin de l'écriture, ne serait jamais atteinte. Mesuré.
+      mkdirSync(join(home, MATCHES, id, MOVES));
+      const failed = run(home, id, 'lower', 'consecrate:white');
+
+      // Le code de sortie dit quand même que ça a raté : un coup non écrit est
+      // un coup perdu, et la commande suivante ne le verrait pas.
+      expect(failed.status).toBe(1);
+      const warned = linesOf(failed).find((one) => one.says === 'match not kept');
+      expect(warned?.match).toBe(id);
+      expect(warned?.level).toBe(40);
+      expect(typeof warned?.why).toBe('string');
+      // Et aucune ligne « match played » : la partie n'a pas avancé.
+      expect(linesOf(failed).map((one) => one.says)).toEqual(['match not kept']);
+      // Le message en clair est là aussi, pour qu'un humain sache quoi faire.
+      // ⚠️ Node ne nomme pas le chemin dans un `EISDIR`, donc on lit ce qu'il
+      // dit, pas ce qu'on aurait aimé qu'il dise.
+      expect(failed.stderr).toContain('EISDIR');
+      expect(warned?.why).toContain('EISDIR');
+    } finally {
+      rmSync(home, { recursive: true, force: true });
     }
   });
 });
