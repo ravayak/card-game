@@ -28,10 +28,10 @@ import {
   keepCursor,
   keepFullReplay,
   appendAll,
-  matchesInFiles,
+  namedInLine,
+  overStore,
   keepPosition,
   keepReference,
-  matchesListedOnDisk,
   matchesNamed,
   nameForNow,
   positionsSeenOnDisk,
@@ -39,8 +39,11 @@ import {
   replayAnswer,
   replayingOnDisk,
   replaysOnDisk,
-  standingOnDisk,
+  standingOf,
+  type Replaying,
 } from '@card/simulation';
+import { type Chosen, type MatchStore, type Scope, DATABASE, FROM, FULL, keptInBase } from '@card/simulation';
+import { type LinePlayed, newMatchId } from '@card/match-log';
 import { REPLAY, beginsAMatch } from './simulation-line';
 
 /** Ce que la page reçoit à chaque échange : le texte, et de quoi se redessiner. */
@@ -116,20 +119,52 @@ export type Simulation = {
  * du paquet, pas celui de l'application : la ligne de commande veut les mêmes
  * réponses.
  */
-export function simulationNow(): Simulation {
-  const replay = standingOnDisk();
+export async function simulationNow(store: MatchStore, chosen: Chosen): Promise<Simulation> {
+  // ⚠️ **Le rejeu se lit sur la porte choisie, lui aussi** (4.2.2). Le signet
+  // reste un fichier — il n'y en a qu'un, et il ne porte qu'un identifiant —
+  // mais **la partie qu'il montre** vit là où le choix dit. Sans ça, ouvrir un
+  // rejeu sur une partie de la base n'affichait aucune barre de rejeu : la
+  // page allait chercher un fichier qui n'existe pas.
+  const replay = standingOf(await replayingOver(store, chosen));
   return {
     text: '',
     failed: false,
-    matches: [...matchesListedOnDisk()].reverse(),
+    // ⚠️ **Par la porte, pas par le disque** (4.2.2). C'est ce qui fait que
+    // choisir la base change ce que la liste déroulante montre — sinon le
+    // choix n'aurait d'effet que sur l'écriture, et la page proposerait des
+    // parties qu'elle ne sait plus ouvrir.
+    matches: [...(await store.listed())].reverse(),
     // **Par leur nom, pas à l'envers** : un nom n'est pas une horloge, donc le
     // plus récent ne veut rien dire ici.
     references: [...referencesListedOnDisk()],
     positions: [...positionsSeenOnDisk()],
     ...(replay === undefined ? {} : { replay }),
-    where: matchesNamed(),
+    where: whereMatchesLive(chosen),
   };
 }
+
+/**
+ * **Le contexte d'un rejeu, par la porte choisie.**
+ *
+ * La partie que le signet montre est chargée avant, parce que `standingOf` et
+ * `replayAnswer` sont synchrones — c'est le même pli qu'au terminal.
+ */
+async function replayingOver(store: MatchStore, chosen: Chosen): Promise<Replaying> {
+  const disk = replayingOnDisk();
+  const shipped = replaysOnDisk();
+  const on = disk.cursor?.id;
+  const named = chosen.store === DATABASE && on !== undefined && !shipped.includes(on) ? on : undefined;
+  const loaded = named === undefined ? undefined : await store.read(named);
+  return overStore(chosen, disk, named, loaded, shipped);
+}
+
+/**
+ * **Où les parties vivent, dit à la page** — un dossier, ou la base et son
+ * environnement. La page l'imprime sous la liste, et elle disait « les
+ * fichiers » quoi qu'il arrive avant la 4.2.2.
+ */
+export const whereMatchesLive = (chosen: Chosen): string =>
+  chosen.store === DATABASE ? keptInBase(chosen.scope as Scope) : matchesNamed();
 
 /**
  * **Une ligne, jouée.**
@@ -138,13 +173,15 @@ export function simulationNow(): Simulation {
  * la commande casse par une exception, et on rend son message comme la commande
  * l'imprime sur sa sortie d'erreur.
  */
-export async function play(words: readonly string[]): Promise<Simulation> {
-  const now = simulationNow();
+export async function play(store: MatchStore, chosen: Chosen): Promise<Simulation> {
+  const { words } = chosen;
+  const now = await simulationNow(store, chosen);
   if (words.length === 0) return { ...now, text: 'type a line, as in lower endTurn', failed: true };
 
   try {
-    const done = words[0] === REPLAY ? onReplay(words.slice(1)) : await onMatch(words);
-    return { ...simulationNow(), ...done };
+    const done =
+      words[0] === REPLAY ? await onReplay(store, chosen, words.slice(1)) : await onMatch(store, chosen, words);
+    return { ...(await simulationNow(store, chosen)), ...done };
   } catch (error) {
     // ⚠️ **Pas de second cas, et c'est voulu.** Tout ce qui est jeté ici est
     // une `Error` : le paquet n'en jette pas d'autre, et `JSON.parse` jette une
@@ -194,13 +231,28 @@ export { REPLAY } from './simulation-line';
  * est pure : elle dit ce qu'il faudrait écrire ou effacer, et ces trois lignes
  * le font — exactement comme `scripts/match.ts` les fait de son côté.
  */
-async function onMatch(words: readonly string[]): Promise<{
+async function onMatch(
+  store: MatchStore,
+  chosen: Chosen,
+  words: readonly string[],
+): Promise<{
   text: string;
   began?: string;
   removed?: string;
   inHand?: HeldInMatch;
 }> {
-  const done = answer(words, contextOnDisk(nameForNow(), randomInt(0, 2 ** 32)));
+  // ⚠️ **L'identifiant d'une partie neuve dépend du support** (4.2.2), comme
+  // au terminal : la base le veut en `uuid`, les fichiers gardent le nom daté,
+  // qui est leur nom de dossier.
+  const now = chosen.store === DATABASE ? newMatchId() : nameForNow();
+
+  // ⚠️ **La partie est chargée AVANT `answer()`**, qui est synchrone et doit
+  // le rester. `overStore` ne change rien avec les fichiers.
+  const shipped = replaysOnDisk();
+  const named = chosen.store === DATABASE ? namedInLine(words, shipped) : undefined;
+  const loaded = named === undefined ? undefined : await store.read(named);
+  const context = overStore(chosen, contextOnDisk(now, randomInt(0, 2 ** 32)), named, loaded, shipped);
+  const done = answer(words, context);
 
   // **La même porte que `scripts/match.ts`, au même endroit** (4.1.7) : avant
   // la première écriture. En oublier une des deux laisserait le défaut
@@ -212,11 +264,7 @@ async function onMatch(words: readonly string[]): Promise<{
   // n'ajoutait **aucun coup au témoin** : une partie commencée au terminal puis
   // continuée ici voyait son `moves.jsonl` décrocher en silence de
   // `match.json`, et le rejeu aurait crié au loup sur une partie saine.
-  const store = matchesInFiles();
-  if (done.match !== undefined) {
-    await store.keep(done.match);
-    if (done.lines !== undefined) await appendAll(store, done.match.id, done.lines, new Date().toISOString());
-  }
+  await keptBy(store, done);
   if (done.removed !== undefined) await store.forget(done.removed);
   if (done.wrote !== undefined) keepPosition(done.wrote.name, done.wrote.written);
   if (done.erased !== undefined) forgetPosition(done.erased);
@@ -233,9 +281,47 @@ async function onMatch(words: readonly string[]): Promise<{
   };
 }
 
+/**
+ * **La partie, et les coups qu'elle vient de jouer, gardés par la porte.**
+ *
+ * ⚠️ **Une fonction à elle, et pas deux `if` dans `onMatch`.** L'outil de
+ * couverture comptait **−67** passages dans le `else` d'un `if` pourtant joué
+ * cent fois : `v8-to-istanbul` attribue mal les régions d'un `if` qui attend,
+ * dans une fonction qui a déjà attendu. Sortir les deux lignes d'ici lui rend
+ * une mesure juste — et le fichier se lit mieux.
+ */
+async function keptBy(
+  store: MatchStore,
+  done: { readonly match?: SavedMatch | undefined; readonly lines?: readonly LinePlayed[] | undefined },
+): Promise<void> {
+  if (done.match === undefined) return;
+  await store.keep(done.match);
+  if (done.lines !== undefined) await appendAll(store, done.match.id, done.lines, new Date().toISOString());
+}
+
 /** Une ligne de `npm run replay`, jouée et gardée. */
-function onReplay(words: readonly string[]): { text: string; inHand?: HeldInMatch } {
-  const done = replayAnswer(words, replayingOnDisk());
+async function onReplay(
+  store: MatchStore,
+  chosen: Chosen,
+  words: readonly string[],
+): Promise<{ text: string; inHand?: HeldInMatch }> {
+  // **La partie que la ligne revoit** : celle que `--from` nomme, sinon celle
+  // où le signet en est — chargée avant, pour la même raison que ci-dessus.
+  const disk = await replayingOver(store, chosen);
+  // ⚠️ **`FULL` autant que `FROM`** *(relecture du 2026-12-01, constat 2)*. Le
+  // terminal lit les deux ; la page n'en lisait qu'un, donc `replay full` sur
+  // une partie de la base répondait *« there is no match called … »* alors que
+  // la partie est là et que l'identifiant est juste. Ça ne se voyait pas quand
+  // un `--from` avait précédé, parce que le signet chargeait la même partie.
+  //
+  // ⚠️ **Et une partie livrée avec le jeu ne se demande jamais à la base** :
+  // son nom n'est pas un identifiant de base, et l'y chercher donnait une
+  // erreur brute de Postgres à l'écran — vu le 2026-12-01.
+  const shipped = replaysOnDisk();
+  const asked = words[0] === FROM || words[0] === FULL ? words[1] : undefined;
+  const named = chosen.store === DATABASE && asked !== undefined && !shipped.includes(asked) ? asked : undefined;
+  const loaded = named === undefined ? undefined : await store.read(named);
+  const done = replayAnswer(words, named === undefined ? disk : overStore(chosen, disk, named, loaded, shipped));
   if (done.wrote !== undefined) keepFullReplay(done.wrote.id, done.wrote.log, done.wrote.data);
   if (done.cursor !== undefined) keepCursor(done.cursor.id, done.cursor.at);
   return { text: done.text, ...(done.held === undefined ? {} : { inHand: done.held }) };

@@ -1,4 +1,15 @@
-import { DELETE_POSITION, ENGINE_WORDS, MATCH_VERBS, REPLAY_VERBS, START_FROM, cardsOnDisk } from '@card/simulation';
+import {
+  DATABASE,
+  DELETE_POSITION,
+  ENGINE_WORDS,
+  FILES,
+  MATCH_VERBS,
+  REPLAY_VERBS,
+  SCOPES,
+  START_FROM,
+  cardsOnDisk,
+  matchesInFiles,
+} from '@card/simulation';
 import { SimulationScreen } from '@/components/simulation/screen';
 import { shownCards } from '@/lib/cards';
 import { simulationNow } from '@/lib/simulation';
@@ -32,10 +43,19 @@ import { simulationNow } from '@/lib/simulation';
  */
 export const dynamic = 'force-dynamic';
 
-export default function Simulation() {
+/**
+ * **La page s'ouvre sur les fichiers** (4.2.2), et c'est le même défaut qu'au
+ * terminal : jouer un coup ne doit pas demander Docker. Choisir la base se
+ * fait ensuite, sur l'écran, et chaque requête repart avec ce choix.
+ */
+const ON_FILES = { store: FILES, words: [] } as const;
+
+export default async function Simulation() {
   return (
     <SimulationScreen
-      opening={simulationNow()}
+      opening={await simulationNow(matchesInFiles(), ON_FILES)}
+      scopes={SCOPES}
+      store={DATABASE}
       memo={{ match: MATCH_VERBS, replay: REPLAY_VERBS }}
       words={ENGINE_WORDS}
       cards={shownCards(cardsOnDisk())}

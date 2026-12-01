@@ -31,7 +31,13 @@ export default defineConfig({
       // a component, which a test cannot run today and which Babylon will make
       // impossible to run tomorrow (story 4.4). It is the same line as for
       // `scripts/`: the entry point is out, what it computes is in.
-      include: ['packages/**/*.ts', 'scripts/**/*.ts', 'apps/web/lib/**/*.ts'],
+      // **Et la route de l'API** *(4.2.2)*. Elle n'avait aucune logique avant
+      // cette story ; elle en porte maintenant deux morceaux — relire les deux
+      // choix comme la commande les relit, et fabriquer la réponse d'un refus
+      // —, et **la parité des refus entre la page et le terminal vit là**. Un
+      // test l'importe et la lance pour de vrai, donc elle se mesure comme le
+      // reste : relecture du 2026-12-01, constat 3.
+      include: ['packages/**/*.ts', 'scripts/**/*.ts', 'apps/web/lib/**/*.ts', 'apps/web/app/api/**/*.ts'],
       exclude: [
         // Test files, of course.
         '**/*.test.ts',

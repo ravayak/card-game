@@ -31,8 +31,24 @@ import {
   keepMatch,
   nameForNow,
   type SavedMatch,
+  DATABASE,
+  FILES,
+  LOCAL,
+  matchesHeld,
+  matchesInFiles,
+  matchesNamed,
+  replaysOnDisk,
 } from '@card/simulation';
-import { REPLAY, play, simulationNow } from '../simulation';
+import { REPLAY, play as playOn, simulationNow as nowOn } from '../simulation';
+
+/**
+ * **Ces tests jouent sur les fichiers**, qui sont le défaut — au terminal
+ * comme sur la page. Les deux enveloppes gardent les soixante-dix appels tels
+ * qu'ils étaient avant la 4.2.2 ; **le choix de la base a sa section à lui**,
+ * tout en bas, et il y joue sur la porte tenue en mémoire.
+ */
+const play = (words: readonly string[]) => playOn(matchesInFiles(), { store: FILES, words });
+const simulationNow = () => nowOn(matchesInFiles(), { store: FILES, words: [] });
 
 const BARE = 'd1:king@lower/move-1/hero d8:queen@upper/move-1/hero';
 const was = process.env[HOME_VARIABLE];
@@ -59,7 +75,7 @@ const begin = async (): Promise<string> => {
 
 describe('the simulation before anything is typed', () => {
   it('holds no match, the committed positions, and where the matches live', async () => {
-    const now = simulationNow();
+    const now = await simulationNow();
 
     expect(now.matches).toEqual([]);
     expect(now.text).toBe('');
@@ -78,7 +94,7 @@ describe('the simulation before anything is typed', () => {
     mkdirSync(join(home, POSITIONS), { recursive: true });
     writeFileSync(join(home, POSITIONS, 'only-this.json'), `${JSON.stringify({ position: BARE })}\n`);
 
-    expect(simulationNow().positions.map((one) => one.name)).toEqual(['only-this']);
+    expect((await simulationNow()).positions.map((one) => one.name)).toEqual(['only-this']);
   });
 });
 
@@ -88,7 +104,7 @@ describe('a line played on the simulation', () => {
 
     expect(id).toMatch(/^\d{4}-/);
     expect(JSON.parse(readFileSync(join(home, MATCHES, id, LOG), 'utf8')).position).toBe(BARE);
-    expect(simulationNow().matches).toEqual([{ id, played: 0 }]);
+    expect((await simulationNow()).matches).toEqual([{ id, played: 0 }]);
   });
 
   it('begins one from a committed position too, which the folder does not hold', async () => {
@@ -108,9 +124,9 @@ describe('a line played on the simulation', () => {
     // Et c'est une suite, pas un coup isolé : la partie se reprend d'un appel
     // à l'autre, puisqu'elle vit sur le disque entre les deux.
     expect(played.began).toBeUndefined();
-    expect(simulationNow().matches).toEqual([{ id, played: 1 }]);
+    expect((await simulationNow()).matches).toEqual([{ id, played: 1 }]);
     expect((await play([id, 'lower', 'endTurn'])).failed).toBe(false);
-    expect(simulationNow().matches).toEqual([{ id, played: 2 }]);
+    expect((await simulationNow()).matches).toEqual([{ id, played: 2 }]);
   });
 
   it('shows the board without playing anything', async () => {
@@ -121,7 +137,7 @@ describe('a line played on the simulation', () => {
     expect(shown.failed, shown.text).toBe(false);
     expect(shown.text).toContain('a  b  c  d  e  f  g  h');
     // `show` ne joue rien : le compte des lignes n'a pas bougé.
-    expect(simulationNow().matches).toEqual([{ id, played: 0 }]);
+    expect((await simulationNow()).matches).toEqual([{ id, played: 0 }]);
   });
 
   /**
@@ -143,7 +159,7 @@ describe('a line played on the simulation', () => {
     // Le plateau est là, sous le refus — comme au terminal.
     expect(said.text).toContain('a  b  c  d  e  f  g  h');
     // Et la ligne est au journal : c'est ce que fait la commande.
-    expect(simulationNow().matches).toEqual([{ id, played: 1 }]);
+    expect((await simulationNow()).matches).toEqual([{ id, played: 1 }]);
   });
 
   /**
@@ -158,7 +174,7 @@ describe('a line played on the simulation', () => {
 
     expect(said.failed).toBe(true);
     expect(readFileSync(join(home, MATCHES, id, LOG)).equals(before)).toBe(true);
-    expect(simulationNow().matches).toEqual([{ id, played: 0 }]);
+    expect((await simulationNow()).matches).toEqual([{ id, played: 0 }]);
   });
 
   it('refuses a match that does not exist, naming the folder', async () => {
@@ -180,7 +196,7 @@ describe('a line played on the simulation', () => {
     const newer = await begin();
 
     expect(newer).not.toBe(older);
-    expect(simulationNow().matches.map((one) => one.id)).toEqual([newer, older]);
+    expect((await simulationNow()).matches.map((one) => one.id)).toEqual([newer, older]);
   });
 
   /** Un journal abîmé reste dans la liste : c'est en l'ouvrant qu'on veut le message. */
@@ -188,10 +204,10 @@ describe('a line played on the simulation', () => {
     mkdirSync(join(home, MATCHES, 'broken'), { recursive: true });
     writeFileSync(join(home, MATCHES, 'broken', LOG), '{ not json\n');
 
-    expect(simulationNow().matches).toEqual([{ id: 'broken', played: 0 }]);
+    expect((await simulationNow()).matches).toEqual([{ id: 'broken', played: 0 }]);
     // Et pour un journal qui est du JSON sans liste de coups.
     writeFileSync(join(home, MATCHES, 'broken', LOG), '{"played":"nope"}\n');
-    expect(simulationNow().matches).toEqual([{ id: 'broken', played: 0 }]);
+    expect((await simulationNow()).matches).toEqual([{ id: 'broken', played: 0 }]);
   });
 });
 
@@ -297,7 +313,7 @@ describe('a match begun at the terminal', () => {
     const id = (/saved (\S+)/.exec(begun.stdout) as RegExpExecArray)[1] as string;
 
     // La page la voit, sans rien avoir fait.
-    expect(simulationNow().matches.map((one) => one.id)).toContain(id);
+    expect((await simulationNow()).matches.map((one) => one.id)).toContain(id);
 
     // Et elle la mène jusqu'au mat.
     for (const words of [
@@ -336,7 +352,7 @@ describe('a match deleted from the page', () => {
 
     await play([first, 'delete']);
 
-    expect(simulationNow().matches.map((one) => one.id)).toEqual([second]);
+    expect((await simulationNow()).matches.map((one) => one.id)).toEqual([second]);
   });
 
   /** Et un rejeu ouvert sur elle ne laisse **aucun** état périmé derrière lui. */
@@ -344,11 +360,11 @@ describe('a match deleted from the page', () => {
     const id = await begin();
     await play([id, 'lower', 'consecrate:white']);
     await play([REPLAY, '--from', id]);
-    expect(simulationNow().replay).toEqual({ id, at: 0, played: 1 });
+    expect((await simulationNow()).replay).toEqual({ id, at: 0, played: 1 });
 
     await play([id, 'delete']);
 
-    expect(simulationNow().replay).toBeUndefined();
+    expect((await simulationNow()).replay).toBeUndefined();
   });
 
   it('says plainly when there is no such match', async () => {
@@ -438,7 +454,7 @@ describe('where the replay stands, as the page reads it', () => {
   it('is nothing at all until a replay is opened', async () => {
     await begin();
 
-    expect(simulationNow().replay).toBeUndefined();
+    expect((await simulationNow()).replay).toBeUndefined();
   });
 
   it('moves with next, back and end, in the same answer', async () => {
@@ -461,7 +477,7 @@ describe('where the replay stands, as the page reads it', () => {
  */
 describe('the reference matches, from the page', () => {
   it('shows the ones the repository ships, in a list of their own', async () => {
-    const now = simulationNow();
+    const now = await simulationNow();
 
     // Le dossier détourné est **vide**, et `mate-in-nine` est là quand même :
     // c'est le paquet qui la livre.
@@ -576,7 +592,7 @@ describe('the reference matches, from the page', () => {
  */
 describe('the cards each camp holds, as the page receives them', () => {
   it('are absent before anything is typed, like the window is empty', async () => {
-    expect(simulationNow().inHand).toBeUndefined();
+    expect((await simulationNow()).inHand).toBeUndefined();
   });
 
   it('come back with the answer, named camp by camp, and say which match', async () => {
@@ -771,5 +787,135 @@ describe('the witness the page writes', () => {
 
     expect(first).toBe(1);
     expect(movesOf(id).map((one) => one.n)).toEqual([1, 2]);
+  });
+});
+
+/**
+ * **La page choisit où les parties sont gardées** — story 4.2.2.
+ *
+ * ⚠️ **La porte tenue en mémoire tient lieu de base ici**, et ce n'est pas un
+ * faux-semblant : les trois supports répondent la même chose, un test de
+ * `match-store.test.ts` les confronte, et c'est exactement ce que
+ * `matchesHeld()` existe pour permettre — mesurer sans Docker.
+ *
+ * Ce qui est vraiment éprouvé là, c'est **ce que la page décide** : quel
+ * identifiant une partie neuve reçoit, par où la liste est lue, et quelle
+ * partie est chargée avant qu'on réponde.
+ */
+describe('where the page keeps its matches', () => {
+  /** Ce que la page envoie quand on a pris la base, et l'environnement avec. */
+  const inBase = (words: readonly string[]) => ({ store: DATABASE, scope: LOCAL, words }) as const;
+
+  it('lists what the chosen store holds, and not what the disk holds', async () => {
+    // Une partie sur le disque, qui ne doit PAS apparaître dans l'autre liste.
+    const onDisk = (await play(['start', BARE])).began as string;
+    const store = matchesHeld();
+
+    const begun = await playOn(store, inBase(['start', BARE]));
+
+    expect(begun.failed, begun.text).toBe(false);
+    expect((await nowOn(store, inBase([]))).matches.map((one) => one.id)).toEqual([begun.began]);
+    expect((await simulationNow()).matches.map((one) => one.id)).toEqual([onDisk]);
+  });
+
+  it('gives a new match a uuid there, and a dated name on the files', async () => {
+    const store = matchesHeld();
+
+    const inBaseId = (await playOn(store, inBase(['start', BARE]))).began as string;
+    const onDiskId = (await play(['start', BARE])).began as string;
+
+    // Un uuid de version 7 : huit chiffres hexadécimaux, un tiret, et ainsi de suite.
+    expect(inBaseId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    // Le nom daté des fichiers, qui est leur nom de dossier.
+    expect(onDiskId).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+  });
+
+  it('plays a second move on a match the chosen store already holds', async () => {
+    // ⚠️ **C'est la partie chargée AVANT la réponse.** Sans elle, `answer()`
+    // irait chercher un fichier qui n'existe pas et la page dirait « there is
+    // no match called … » sur une partie que la base porte.
+    const store = matchesHeld();
+    const id = (await playOn(store, inBase(['start', BARE]))).began as string;
+
+    const played = await playOn(store, inBase([id, 'lower', 'consecrate:white']));
+
+    expect(played.failed, played.text).toBe(false);
+    expect((await store.listed()).map((one) => one.played)).toEqual([1]);
+    expect((await store.moves(id)).map((one) => one.typed)).toEqual(['lower consecrate:white']);
+  });
+
+  it('says it cannot find a match the chosen store does not hold', async () => {
+    // Le cas témoin : une partie du DISQUE, demandée à la base.
+    const onDisk = (await play(['start', BARE])).began as string;
+
+    const said = await playOn(matchesHeld(), inBase([onDisk, 'lower', 'consecrate:white']));
+
+    expect(said.failed).toBe(true);
+    expect(said.text).toBe(`there is no match called ${onDisk}: look in the database — ${LOCAL}`);
+  });
+
+  it('replays a match of the chosen store', async () => {
+    const store = matchesHeld();
+    const id = (await playOn(store, inBase(['start', BARE]))).began as string;
+    await playOn(store, inBase([id, 'lower', 'consecrate:white']));
+
+    const seen = await playOn(store, inBase([REPLAY, '--from', id]));
+
+    expect(seen.failed, seen.text).toBe(false);
+    expect(seen.replay).toEqual({ id, at: 0, played: 1 });
+
+    // Et le coup suivant du rejeu retrouve la même partie, par le signet.
+    const next = await playOn(store, inBase([REPLAY, 'next']));
+    expect(next.failed, next.text).toBe(false);
+    expect(next.replay).toEqual({ id, at: 1, played: 1 });
+  });
+
+  it('writes the two files of a FULL replay for a match of the chosen store', async () => {
+    // ⚠️ **Le terminal lit `full` autant que `--from`, et la page ne lisait que
+    // `--from`** (constat 2 de la relecture du 2026-12-01) : `replay full` sur
+    // une partie de la base répondait qu'elle n'existe pas. Le cas se joue
+    // **sans `--from` avant lui**, parce qu'un signet posé chargerait la même
+    // partie et cacherait le défaut.
+    const store = matchesHeld();
+    const id = (await playOn(store, inBase(['start', BARE]))).began as string;
+    await playOn(store, inBase([id, 'lower', 'consecrate:white']));
+
+    const whole = await playOn(store, inBase([REPLAY, 'full', id]));
+
+    expect(whole.failed, whole.text).toBe(false);
+    expect(whole.text).toContain('1 move');
+  });
+
+  it('reads a match SHIPPED WITH THE GAME from its file, even with the database chosen', async () => {
+    // ⚠️ **Le défaut vu à l'écran le 2026-12-01.** Une partie livrée avec le
+    // jeu vit dans un fichier commité ; son nom — `mate-in-nine` — n'est pas
+    // un identifiant de base. L'ouvrir pendant qu'on avait choisi la base
+    // donnait une erreur brute de Postgres : *« invalid input syntax for type
+    // uuid »*. Elle doit se lire dans son fichier, quel que soit le réglage.
+    const shipped = replaysOnDisk()[0] as string;
+
+    const shown = await playOn(matchesHeld(), inBase([shipped, 'show', 'board']));
+
+    expect(shown.failed, shown.text).toBe(false);
+    expect(shown.text).not.toContain('invalid input syntax');
+    // Le cas témoin : une partie que ni les fichiers ni la base ne portent.
+    const nowhere = await playOn(matchesHeld(), inBase(['01a23000-0000-7000-8000-000000000000', 'show', 'board']));
+    expect(nowhere.failed).toBe(true);
+  });
+
+  it('replays a match shipped with the game from its file, with the database chosen', async () => {
+    const shipped = replaysOnDisk()[0] as string;
+
+    const seen = await playOn(matchesHeld(), inBase([REPLAY, '--from', shipped]));
+
+    expect(seen.failed, seen.text).toBe(false);
+    expect(seen.replay?.id).toBe(shipped);
+  });
+
+  it('says where the matches live, so the page does not always print the folder', async () => {
+    const store = matchesHeld();
+
+    expect((await nowOn(store, inBase([]))).where).toBe(`the database — ${LOCAL}`);
+    expect((await simulationNow()).where).toBe(matchesNamed());
   });
 });
