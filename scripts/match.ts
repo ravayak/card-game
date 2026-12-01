@@ -31,32 +31,25 @@ import { randomInt } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { createClient } from '@supabase/supabase-js';
 import pino from 'pino';
 import { newMatchId } from '@card/match-log';
 import {
   DATABASE,
-  START,
-  START_FROM,
-  type Chosen,
-  type MatchStore,
-  type SupabaseLike,
   answer,
   appendAll,
   checkedToWrite,
-  connectionIn,
   contextOnDisk,
   forgetPosition,
   keepPosition,
   keepReference,
-  matchesInDatabase,
-  matchesInFiles,
   nameForNow,
   notKept,
   notesFor,
   replaysOnDisk,
-  rowsInSupabase,
   storeChosen,
+  namedInLine,
+  overStore,
+  storeOpened,
 } from '@card/simulation';
 
 /**
@@ -102,35 +95,12 @@ const VERSION = (
   JSON.parse(readFileSync(join(import.meta.dirname, '../package.json'), 'utf8')) as { version: string }
 ).version;
 
-/** La porte que le support choisi ouvre. */
-const storeFor = (chosen: Chosen): MatchStore => {
-  if (chosen.store !== DATABASE) return matchesInFiles();
-  const { url, key } = connectionIn(process.env);
-  // ⚠️ **Une conversion, et une seule dans tout le dépôt.** Le type du client
-  // Supabase porte quatre paramètres génériques et TypeScript renonce à le
-  // comparer à `SupabaseLike` — « type instantiation is excessively deep ».
-  // Ce que ce client doit savoir faire est éprouvé à part, contre un client
-  // d'essai, dans `match-store-db.test.ts`.
-  const client = createClient(url, key) as unknown as SupabaseLike;
-  return matchesInDatabase(rowsInSupabase(client), chosen.scope as 'local' | 'prod', VERSION);
-};
-
-/**
- * **La partie que la ligne nomme**, ou rien quand elle en crée une.
- *
- * Toute ligne sauf `start` et `start-from` commence par l'identifiant de sa
- * partie *(3.8.4)* — c'est ce qui permet de la charger **avant** d'appeler
- * `answer()`, qui est synchrone et doit le rester.
- */
-const namedIn = (words: readonly string[]): string | undefined =>
-  words[0] === START || words[0] === START_FROM || words[0] === undefined ? undefined : words[0];
-
 try {
   // **Les deux options d'abord** : elles disent où la partie est gardée, donc
   // rien ne peut être lu avant de les avoir lues.
   const chosen = storeChosen(process.argv.slice(2));
   const { words } = chosen;
-  const store = storeFor(chosen);
+  const store = storeOpened(chosen, process.env, VERSION);
 
   // **Where a new match's luck starts** (3.10, ADR-18). Made here, from a
   // cryptographic source: the engine imports nothing, not even `crypto`, so the
@@ -153,19 +123,10 @@ try {
   // chemin des fichiers passe par `checkedLog`, qui dit *quel* fichier n'est
   // pas lisible. Lire deux fois la même partie par deux chemins différents
   // retirait ce message.
-  const disk = contextOnDisk(now, seed);
-  const named = chosen.store === DATABASE ? namedIn(words) : undefined;
+  const shipped = replaysOnDisk();
+  const named = chosen.store === DATABASE ? namedInLine(words, shipped) : undefined;
   const loaded = named === undefined ? undefined : await store.read(named);
-  const context =
-    chosen.store === DATABASE
-      ? {
-          ...disk,
-          read: (id: string) => {
-            if (loaded === undefined || id !== named) throw new Error(`no match is called ${id} in ${chosen.scope}`);
-            return JSON.stringify(loaded);
-          },
-        }
-      : disk;
+  const context = overStore(chosen, contextOnDisk(now, seed), named, loaded, shipped);
 
   const done = answer(words, context);
 

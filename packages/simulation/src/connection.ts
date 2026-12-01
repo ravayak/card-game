@@ -36,7 +36,10 @@ export type Connection = { readonly url: string; readonly key: string };
  * L'environnement est **donné**, pas lu ici : c'est ce qui rend la fonction
  * mesurable sans toucher à celui de la machine.
  */
-export function connectionIn(env: Readonly<Record<string, string | undefined>>): Connection {
+/** Ce qu'on lit l'environnement : `process.env`, ou une table d'essai. */
+export type Env = Readonly<Record<string, string | undefined>>;
+
+export function connectionIn(env: Env): Connection {
   const url = env[URL_VARIABLE];
   const key = env[KEY_VARIABLE];
   const missing = [

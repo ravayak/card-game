@@ -49,12 +49,14 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { type LinePlayed, type MoveRecorded, checkedToAppend, moveRecorded, nextMoveNumber } from '@card/match-log';
 import { matchesAt, matchesNamed } from './home';
-import { type SavedMatch, LOG } from './saved-match';
-import { forgetMatch, keepMatch, matchesOnDisk } from './on-disk';
+import { type MatchListed, type SavedMatch, LOG, listedMatch } from './saved-match';
+import { forgetMatch, keepMatch, matchesListedOnDisk, matchesOnDisk } from './on-disk';
 
 /**
- * **La porte.** Six questions, et pas une de plus — c'est tout ce dont jouer,
- * rejouer et effacer ont besoin.
+ * **La porte.** Sept questions, et pas une de plus — c'est tout ce dont jouer,
+ * rejouer, lister et effacer ont besoin. *(Six jusqu'à la 4.2.2, qui ajoute
+ * `listed` : sans elle, choisir la base ne changeait que l'écriture, et la
+ * page proposait des parties qu'elle ne savait plus ouvrir.)*
  */
 export type MatchStore = {
   /** **Garde la mise en place** d'une partie : sa naissance. */
@@ -70,6 +72,16 @@ export type MatchStore = {
   moves(id: string): Promise<readonly MoveRecorded[]>;
   /** **Les identifiants des parties gardées**, du plus ancien au plus récent. */
   list(): Promise<readonly string[]>;
+  /**
+   * **Les parties telles qu'une liste les montre** : leur nom libre, et
+   * combien de coups elles portent — story 4.2.2.
+   *
+   * ⚠️ **Ce n'est pas `list()` plus une lecture par partie.** La base y répond
+   * d'une seule requête, là où lire chaque partie en ferait une par ligne. Et
+   * c'est la page qui en a besoin : sans elle, choisir la base ne changerait
+   * rien à ce que la liste déroulante montre.
+   */
+  listed(): Promise<readonly MatchListed[]>;
   /** **Efface une partie, et ses coups avec elle.** */
   forget(id: string): Promise<void>;
 };
@@ -142,6 +154,9 @@ export function matchesInFiles(): MatchStore {
     async list() {
       return matchesOnDisk();
     },
+    async listed() {
+      return matchesListedOnDisk();
+    },
     async forget(id) {
       forgetMatch(id);
     },
@@ -182,6 +197,9 @@ export function matchesHeld(): MatchStore {
     },
     async list() {
       return [...kept.keys()].sort();
+    },
+    async listed() {
+      return [...kept.keys()].sort().map((id) => listedMatch(id, JSON.stringify(kept.get(id))));
     },
     async forget(id) {
       if (!kept.has(id)) throw new Error(`no match is called ${id}: look in ${matchesNamed()}/`);

@@ -788,6 +788,11 @@ function freeLetter(id: string, isLower: boolean, taken: Set<string>): string {
 export type Context = {
   readonly rules: Rules;
   /**
+   * **Où regarder quand une partie n'est pas là** (4.2.2) — la phrase que le
+   * refus imprime. Absent, ce sont les deux dossiers.
+   */
+  readonly keptIn?: string | undefined;
+  /**
    * **Where the cards come from** (4.1.4) — a folder today, a table tomorrow.
    * The verbs ask it for versions; none of them knows what a file is.
    */
@@ -940,7 +945,7 @@ export function heldInMatch(
   upTo?: number,
 ): HeldInMatch | undefined {
   try {
-    return heldOf(logOf(id, context.read), context, upTo);
+    return heldOf(logOf(id, context.read, context.keptIn), context, upTo);
   } catch {
     // Ce mot ne nomme aucune partie lisible — `delete-position`, un verbe du
     // rejeu, une partie qui vient d'être effacée. On ne dit rien plutôt que
@@ -954,6 +959,8 @@ type Holding = {
   readonly rules: Rules;
   readonly store: CardStore;
   readonly read: (id: string) => string;
+  /** Voir `Context.keptIn` — les deux contextes qui le portent passent par ici. */
+  readonly keptIn?: string | undefined;
 };
 
 /**
@@ -973,7 +980,7 @@ function concerns(args: readonly string[], done: Answer, context: Context): Save
   try {
     // **Il y a forcément un premier mot** : `answered` refuse une ligne sans
     // aucun, et c'est ce mot qui nomme la partie depuis la 3.8.4.
-    return logOf(args[0] as string, context.read);
+    return logOf(args[0] as string, context.read, context.keptIn);
   } catch {
     // Le premier mot n'est pas une partie : `delete-position`, et `start` quand
     // il a échoué. On ne dit rien plutôt que de deviner.
@@ -1007,7 +1014,7 @@ function answered(args: readonly string[], context: Context): Answer {
   // **`delete` runs BEFORE the log is read** (4.1.3): all it needs is the file
   // to be there. That is what makes a broken `match.json` erasable — until now
   // the message said "delete it" and no verb could.
-  const text = textOf(first, context.read);
+  const text = textOf(first, context.read, context.keptIn);
   if (afterId[0] === DELETE) return deleted(first, afterId.slice(1), text);
 
   const saved = logIn(first, () => text);
@@ -1635,6 +1642,8 @@ export type Replayed = {
 /** What `npm run replay` knows: the rules, where it stands, and how to read a log. */
 export type Replaying = {
   readonly rules: Rules;
+  /** Où regarder quand une partie n'est pas là — voir `Context.keptIn` (4.2.2). */
+  readonly keptIn?: string | undefined;
   /** Absent before the first `--from`. */
   readonly cursor?: Cursor | undefined;
   /** Hands back the text of that match's file, or throws if there is none. */
@@ -1697,7 +1706,7 @@ function replayOpen(context: Replaying): { cursor: Cursor; saved: SavedMatch } |
   const { cursor } = context;
   if (cursor === undefined) return undefined;
   try {
-    return { cursor, saved: logOf(cursor.id, context.read) };
+    return { cursor, saved: logOf(cursor.id, context.read, context.keptIn) };
   } catch {
     return undefined;
   }
@@ -1981,7 +1990,7 @@ function replayedLine(args: readonly string[], context: Replaying): Replayed {
   if (verb === FULL) {
     const [id] = rest;
     if (id === undefined) throw new Error(`${FULL} needs the name of a match, as in ${FULL} 2026-10-04T11-01-51-585Z`);
-    const saved = logOf(id, context.read);
+    const saved = logOf(id, context.read, context.keptIn);
     const whole = fullReplay(saved, cardsOfMatch(saved, context.store));
     const many = howMany(saved.played.length);
     return {
@@ -1996,7 +2005,7 @@ function replayedLine(args: readonly string[], context: Replaying): Replayed {
   if (verb === FROM) {
     const [id] = rest;
     if (id === undefined) throw new Error(`${FROM} needs the name of a match, as in ${FROM} 2026-10-04T11-01-51-585Z`);
-    const saved = logOf(id, context.read);
+    const saved = logOf(id, context.read, context.keptIn);
     const many = howMany(saved.played.length);
     return {
       cursor: { id, at: 0 },
@@ -2055,17 +2064,28 @@ function replayedLine(args: readonly string[], context: Replaying): Replayed {
  * `match.json` becomes erasable**. Until then the message said *« is not
  * readable: delete it »* and no verb could.
  */
-function textOf(id: string, read: (id: string) => string): string {
+function textOf(id: string, read: (id: string) => string, keptIn?: string): string {
   try {
     return read(id);
   } catch {
-    throw new Error(`there is no match called ${id}: look in ${matchesNamed()}/ or ${replaysNamed()}/`);
+    throw new Error(`there is no match called ${id}: look in ${keptIn ?? FOLDERS()}`);
   }
 }
 
+/**
+ * **Où l'on dit d'aller regarder, quand rien ne dit mieux** : les deux
+ * dossiers.
+ *
+ * ⚠️ **Et `Context.keptIn` dit mieux dès que la base est choisie** (4.2.2).
+ * Envoyer quelqu'un fouiller `packages/simulation/matches/` pour une partie
+ * qui vit en base lui ferait perdre son temps, et le ferait douter d'un
+ * identifiant qui est juste.
+ */
+const FOLDERS = (): string => `${matchesNamed()}/ or ${replaysNamed()}/`;
+
 /** That match's log, read through the entry point — and said plainly if there is none. Both commands ask it. */
-function logOf(id: string, read: (id: string) => string): SavedMatch {
+function logOf(id: string, read: (id: string) => string, keptIn?: string): SavedMatch {
   // Read once, not twice: `logIn` used to read it again (minor 10, review 3.8.2).
-  const text = textOf(id, read);
+  const text = textOf(id, read, keptIn);
   return logIn(id, () => text);
 }

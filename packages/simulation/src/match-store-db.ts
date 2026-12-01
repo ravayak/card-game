@@ -32,7 +32,7 @@
  */
 import { type MoveRecorded, checkedToAppend } from '@card/match-log';
 import type { MatchStore } from './match-store';
-import type { SavedMatch } from './saved-match';
+import { type SavedMatch, listedMatch } from './saved-match';
 import type { Scope } from './store-chosen';
 
 /** La table d'une partie, et celle d'un coup. */
@@ -217,6 +217,18 @@ export function matchesInDatabase(rows: Rows, scope: Scope, engine: string): Mat
     async list() {
       const found = await rows.select(MATCH_TABLE, { scope }, { by: 'created_at', ascending: true });
       return found.map((row) => row.id as string);
+    },
+    async listed() {
+      // **Une seule requête** — story 4.2.2. Lire chaque partie entière pour
+      // n'en compter que les lignes ferait une requête par ligne de la liste.
+      //
+      // ⚠️ **Et elle ramène la ligne entière, cartes et réglages compris** :
+      // `Rows.select` demande `*`, et ne sait pas choisir ses colonnes. Le
+      // commentaire promettait « trois colonnes » jusqu'au 2026-12-01, ce qui
+      // était faux — relecture, constat 7. Le jour où ça pèsera, c'est la
+      // porte `Rows` qu'il faudra élargir, pas cette ligne.
+      const found = await rows.select(MATCH_TABLE, { scope }, { by: 'created_at', ascending: true });
+      return found.map((row) => listedMatch(row.id as string, JSON.stringify({ played: row.played, name: row.name })));
     },
     async forget(id) {
       // Les coups partent avec elle, par `on delete cascade`. Les effacer ici

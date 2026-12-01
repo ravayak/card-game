@@ -11,6 +11,7 @@
   "dependencies": {
     "@card/engine": "*",
     "@card/match-log": "*",
-    "@card/rules": "*"
+    "@card/rules": "*",
+    "@supabase/supabase-js": "2.54.0"
   }
 }

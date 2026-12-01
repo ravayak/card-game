@@ -272,6 +272,36 @@ describe('a match written to the database', () => {
   });
 });
 
+describe('the matches, as a list shows them', () => {
+  it('asks ONE query, and gives the free name with the number of lines', async () => {
+    // ⚠️ **Une requête, pas une par partie** (4.2.2) : lire chaque partie
+    // entière pour n'en compter que les lignes ramènerait ses cartes et ses
+    // réglages pour rien.
+    const db = aDatabase();
+    const store = matchesInDatabase(db.rows, LOCAL, ENGINE);
+    await store.keep({ ...saved('one'), name: 'the mate of the PRD', played: [{ by: 'lower', action: 'endTurn' }] });
+    await store.keep(saved('two'));
+    db.asked.length = 0;
+
+    const listed = await store.listed();
+
+    expect(listed).toEqual([
+      { id: 'one', played: 1, name: 'the mate of the PRD' },
+      { id: 'two', played: 0 },
+    ]);
+    expect(db.asked).toEqual([
+      { what: 'select', table: MATCH_TABLE, where: { scope: LOCAL }, order: 'created_at' },
+    ]);
+  });
+
+  it('shows nothing of another environment', async () => {
+    const db = aDatabase();
+    await matchesInDatabase(db.rows, PROD, ENGINE).keep(saved('elsewhere'));
+
+    expect(await matchesInDatabase(db.rows, LOCAL, ENGINE).listed()).toEqual([]);
+  });
+});
+
 describe('the environment, on every single request', () => {
   it('is in the filter of every read, every write and every delete', async () => {
     // ⚠️ **La règle de la story.** La même base porte les deux environnements :
@@ -424,7 +454,7 @@ describe('what the THREE supports must answer identically', () => {
   const AT = '2026-11-29T14:00:00.000Z';
   const line = (typed: string) => ({ side: 'lower' as const, typed, events: [{ type: 'moved' } as never] });
 
-  it('gives the same match, the same moves and the same list', async () => {
+  it('gives the same match, the same moves, the same list AND the same listing', async () => {
     const stores: readonly (readonly [string, MatchStore])[] = [
       ['files', matchesInFiles()],
       ['memory', matchesHeld()],
@@ -443,15 +473,44 @@ describe('what the THREE supports must answer identically', () => {
     const answers = await Promise.all(
       stores.map(async ([what, store]) => [
         what,
-        { read: await store.read(one.id), moves: await store.moves(one.id), list: await store.list() },
+        {
+          read: await store.read(one.id),
+          moves: await store.moves(one.id),
+          list: await store.list(),
+          // ⚠️ **La septième question, et c'est cette story qui l'ajoute**
+          // *(relecture du 2026-12-01, constat 4)*. Elle manquait ici, et
+          // c'est pourtant cette comparaison qui autorise les tests de la page
+          // à remplacer la base par la mémoire.
+          listed: await store.listed(),
+        },
       ] as const),
     );
     const [first] = answers;
     for (const [what, given] of answers) {
       expect(given, `${what} answers otherwise than ${first?.[0]}`).toEqual(first?.[1]);
     }
-    // Et ce n'est pas une égalité de riens : les deux coups sont bien là.
+    // Et ce n'est pas une égalité de riens : les deux coups sont bien là, et
+    // la liste porte le nom libre de la partie avec son nombre de lignes.
     expect(first?.[1].moves.map((m) => m.n)).toEqual([1, 2]);
+    expect(first?.[1].listed).toEqual([{ id: one.id, played: 2, name: 'a name' }]);
+  });
+
+  it('puts the matches in the same ORDER, whatever holds them', async () => {
+    // ⚠️ **Les trois trient par des champs différents** — les fichiers par le
+    // nom du dossier, la mémoire par identifiant, la base par `created_at` —
+    // et c'est précisément pourquoi il faut le vérifier : la page montre cette
+    // liste à l'envers, donc « la plus récente » doit vouloir dire la même
+    // chose partout. Les identifiants de version 7 se trient dans l'ordre des
+    // naissances, ce qui fait coïncider les trois.
+    const older = '01a22806-e06e-7ccb-b84a-e83665923523';
+    const newer = '01a22807-0000-7ccb-b84a-e83665923523';
+
+    for (const store of [matchesInFiles(), matchesHeld(), matchesInDatabase(aDatabase().rows, LOCAL, ENGINE)]) {
+      await store.keep(saved(older));
+      await store.keep(saved(newer));
+
+      expect((await store.listed()).map((one) => one.id)).toEqual([older, newer]);
+    }
   });
 
   it('refuses the same wrong move number', async () => {

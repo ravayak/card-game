@@ -26,27 +26,22 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { createClient } from '@supabase/supabase-js';
 import {
   DATABASE,
   FROM,
   FULL,
-  type Chosen,
-  type MatchStore,
-  type SupabaseLike,
   cardsOfMatch,
   checkedLog,
-  connectionIn,
   driftIn,
   keepCursor,
   keepFullReplay,
-  matchesInDatabase,
-  matchesInFiles,
   replayAnswer,
   replayingOnDisk,
+  replaysOnDisk,
   theCards,
-  rowsInSupabase,
   storeChosen,
+  overStore,
+  storeOpened,
 } from '@card/simulation';
 
 /** Les deux variables de la base — voir `scripts/match.ts`. */
@@ -61,13 +56,6 @@ const VERSION = (
   JSON.parse(readFileSync(join(import.meta.dirname, '../package.json'), 'utf8')) as { version: string }
 ).version;
 
-const storeFor = (chosen: Chosen): MatchStore => {
-  if (chosen.store !== DATABASE) return matchesInFiles();
-  const { url, key } = connectionIn(process.env);
-  const client = createClient(url, key) as unknown as SupabaseLike;
-  return matchesInDatabase(rowsInSupabase(client), chosen.scope as 'local' | 'prod', VERSION);
-};
-
 try {
   const chosen = storeChosen(process.argv.slice(2));
   const { words } = chosen;
@@ -77,19 +65,11 @@ try {
   // sinon celle où le signet en est. Chargée **avant** `replayAnswer()`, qui
   // est synchrone et doit le rester.
   const named = words[0] === FROM || words[0] === FULL ? words[1] : disk.cursor?.id;
-  const store = storeFor(chosen);
-  const loaded = chosen.store === DATABASE && named !== undefined ? await store.read(named) : undefined;
-
-  const replaying =
-    chosen.store === DATABASE
-      ? {
-          ...disk,
-          read: (id: string) => {
-            if (loaded === undefined || id !== named) throw new Error(`no match is called ${id} in ${chosen.scope}`);
-            return JSON.stringify(loaded);
-          },
-        }
-      : disk;
+  const store = storeOpened(chosen, process.env, VERSION);
+  const shipped = replaysOnDisk();
+  const inBase = chosen.store === DATABASE && named !== undefined && !shipped.includes(named);
+  const loaded = inBase ? await store.read(named as string) : undefined;
+  const replaying = overStore(chosen, disk, inBase ? named : undefined, loaded, shipped);
 
   const done = replayAnswer(words, replaying);
 
