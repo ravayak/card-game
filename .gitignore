@@ -34,3 +34,8 @@ packages/simulation/matches/
 # il tombe donc à la racine du paquet, qui n'est pas ignorée, d'où cette ligne.
 # Un test la lit — il demande à git, pas à ce fichier.
 packages/simulation/replay.json
+
+# Les brouillons de requête du Studio Supabase — il les écrit tout seul dès
+# qu'on tape une requête dans le navigateur. Ce sont des notes de travail, pas
+# du code : elles ne traversent pas le dépôt.
+supabase/snippets/
