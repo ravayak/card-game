@@ -6,6 +6,9 @@ tsconfig.base.json        options TypeScript partagées
 
 packages/
   engine/                 le moteur de règles — TypeScript pur, ZÉRO dépendance
+  match-log/              CE QU'UNE PARTIE ENREGISTRÉE CONTIENT (4.2) — son identifiant, une entrée
+                          par coup, et la comparaison qui dit qu'un rejeu a dérivé. N'importe que le
+                          moteur : le serveur Colyseus le reprendra tel quel
   rules/                  les réglages — default.json, les chiffres du PRD (ADR-04)
   cards/                  les cartes — **un dossier par carte, un fichier par version** (4.1.4)
     archer/1.json         le numéro EST le nom du fichier · on ne modifie jamais une carte
@@ -54,6 +57,10 @@ scripts/                  les ENTRÉES en ligne de commande — chacune lit proc
   *.test.ts               les tests qui lancent une commande POUR DE VRAI, en sous-processus
 
 Docs/                     PRD, architecture, audits — en français
+  architecture.md         LES ADR — une décision technique par section, avec sa date
+  architecture/           les DIAGRAMMES des ADR, quand une chaîne traverse plusieurs paquets
+    replaying-a-match.md    comment on retrouve les cartes d'une partie qu'on rejoue (ADR-20, ADR-21)
+  commandes/              un fichier par commande npm
   moteur/reference.md     TOUT ce qu'on passe au moteur et tout ce qu'il renvoie — tenu à jour avec lui
   moteur/simulation.md    comment jouer une partie dans le terminal
 planning-artifacts/       les epics

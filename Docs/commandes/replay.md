@@ -19,6 +19,7 @@ Le journal de la partie, `match.json`, n'est jamais modifié. La commande retien
 - [`full` — toute la partie dans deux fichiers](#full--toute-la-partie-dans-deux-fichiers)
   - [`full-replay.log` — à lire](#full-replaylog--à-lire)
   - [`full-replay.json` — pour un programme](#full-replayjson--pour-un-programme)
+- [Revoir une partie que la base porte](#revoir-une-partie-que-la-base-porte)
 - [Les parties dérivées](#les-parties-dérivées)
 - [Où le rejeu est enregistré](#où-le-rejeu-est-enregistré)
 - [Tous les messages d'erreur](#tous-les-messages-derreur)
@@ -245,6 +246,31 @@ Les mêmes coups, mais **chaque événement est un objet au lieu d'une phrase**.
 | `derivedFrom` | présente seulement si la partie [dérive d'une autre](#les-parties-dérivées) |
 
 ⚠️ **Seul `match.json` fait foi.** Les deux fichiers de `full` en sont tirés. S'ils ne disent pas la même chose que lui, ce sont eux qui ont tort : on relance `full`.
+
+## Revoir une partie que la base porte
+
+*(Story 4.2.)* Les deux mêmes options que [`match`](match.md#garder-la-partie-dans-la-base-plutôt-que-dans-un-fichier), avec le même sens et les mêmes refus :
+
+```bash
+npm run replay -- --store db --scope local --from 01a2280b-529a-77bf-90a9-92b6a4a7c11e
+# → replaying 01a2280b-529a-77bf-90a9-92b6a4a7c11e — 2 moves
+
+npm run replay -- --store db --scope local next
+# → > 1/2   lower consecrate:white
+#   lower consecrates it white
+```
+
+| L'option | Ce qu'elle dit | Sa valeur par défaut |
+|---|---|---|
+| `--store file` · `--store db` | **où la partie est gardée** | `file` |
+| `--scope local` · `--scope prod` | **quel environnement** de la base on lit | **aucune** — la commande refuse plutôt que de deviner |
+
+> ### ⚠️ Le signet reste sur cette machine, même pour une partie de la base
+>
+> Où l'on en est de sa lecture est écrit dans `packages/simulation/replay.json`, comme pour une partie en fichier. C'est voulu : **deux personnes qui revoient la même partie ne se suivent pas à la trace.** Le signet n'est pas un fait de la partie, c'est un fait de celui qui la regarde.
+
+Ce dont la base a besoin — les deux variables, et pourquoi la clé de service — est dans [`match.md`](match.md#de-quoi-la-base-a-besoin).
+
 
 ## Les parties dérivées
 

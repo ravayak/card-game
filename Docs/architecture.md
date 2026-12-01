@@ -597,3 +597,72 @@ Une partie reçoit les cartes de ses deux pioches, **plus celles que les pièces
 ### Ce que ça ne change pas
 
 `play(partie, action)` ne bouge pas. Une action porte **un identifiant de carte, jamais un corps** — donc un client ne peut pas envoyer une carte forgée, et la liste d'une partie est construite par le serveur, depuis son catalogue. Les parties écrites avant cette story portent les corps entiers : **les deux formes se lisent**, et aucune n'est convertie — `matches/` est ignoré par git, donc une conversion ratée perdrait le travail de l'utilisateur.
+
+---
+
+## ADR-21 · Où les parties sont gardées — **ACTÉ** le 2026-11-30
+
+> Posé par la [story 4.2](../implementation-artifacts/STORY-4.2-les-parties-dans-la-base.md), et écrit ici **après** la relecture, qui a relevé qu'une décision de cette taille n'avait pas d'ADR là où `CardStore` a l'ADR-20 *(constat 17)*.
+
+### La question
+
+> **Comment on débogue une partie jouée par deux personnes qu'on ne connaît pas, des mois plus tard ?**
+
+Ce sont les mots de l'utilisateur, le 2026-11-29 :
+
+> *« Comment on va pouvoir débogger une partie jouée par x et y quand on va devoir analyser une partie qui semble buggée ? »*
+
+Et l'idée qui a tranché, le même jour :
+
+> *« Est ce qu'on ne devrait pas créer une seule et unique story qui garde les parties en local dans la DB comme on va conserver les parties dans la DB une fois notre jeu déployé ? On change juste le scope de la table par local ou prod et inversement. »*
+
+### La décision
+
+**Une porte, `MatchStore`, et trois supports derrière** — des fichiers, la mémoire, la base. Exactement la forme de `CardStore` *(ADR-20)* : **aucun appelant ne construit un chemin de fichier ni une requête**.
+
+```
+  npm run match  ·  /simulation  ·  demain le serveur
+                      ↓
+                 MatchStore
+             ↙       ↓       ↘
+      fichiers   mémoire    base
+```
+
+| | Pourquoi il existe |
+|---|---|
+| **fichiers** | jouer un coup et lancer les tests **sans rien installer**. C'est ce qui garde le dépôt jouable par n'importe qui — un agent compris |
+| **base** | la seule réponse à la question du dessus : une partie d'inconnus, retrouvée et rejouée |
+| **mémoire** | une partie **en cours**, pour la story [« les parties en cours survivent au serveur »](../implementation-artifacts/STORY-les-parties-en-cours-survivent-au-serveur.md) |
+
+### Deux choses gardées, jamais une seule
+
+| | Ce que c'est | À quoi ça sert |
+|---|---|---|
+| **la source** | la mise en place, les réglages, les cartes, et **les lignes tapées** | c'est de là qu'on rejoue |
+| **le témoin** | **ce que le moteur a répondu**, un coup par entrée, avec son heure | c'est ce qui dit que le rejeu ne redonne plus la même chose |
+
+> *« c'est déterministe sauf si c'est buggé, d'où l'utilité d'avoir des logs »* — l'utilisateur, le 2026-11-29.
+
+**« Déterministe » est une affirmation sur le moteur, pas une garantie.** Sans le témoin, on rejouerait une partie cassée, on obtiendrait un résultat propre, et on concluerait que tout va bien.
+
+### Décision — la porte est asynchrone, là où `CardStore` est synchrone
+
+Une écriture en base rend une promesse, et aucune astuce ne la rend immédiate.
+
+⚠️ **Ça ne contamine pas `answer()`**, qui reste pure et synchrone : **elle n'écrit rien.** Elle dit ce qu'il faudrait garder, et c'est le point d'entrée qui le garde — après avoir répondu. L'attente est donc hors du chemin de la réponse, ce qui est aussi la raison pour laquelle une écriture par coup est acceptable.
+
+### Décision — un `scope` sur chaque table
+
+> *« on aura une colonne scope partout dans chaque table pour pouvoir distinguer nos environnements »* — l'utilisateur, le 2026-11-29.
+
+La même base porte `local` et `prod`. **Rien ne lit ni n'écrit sans le préciser**, et aucune commande ne le devine : elle refuse et nomme les deux valeurs. Un défaut silencieux ferait lire `local` à qui voulait `prod` — ou, dans l'autre sens, **écrire dans les vraies parties**.
+
+### Décision — on n'efface jamais la ligne d'une partie pour la réécrire
+
+*Appris à la relecture du 2026-11-30, constat 1.*
+
+`match_move` cascade sur `match`. La première implémentation effaçait la ligne puis la réinsérait : **tous les coups déjà enregistrés partaient avec elle**. Mesuré — quatre commandes, un seul coup en base. Donc : un `insert` à la naissance, un `update` des seules colonnes qui bougent ensuite. C'est aussi ce qui garde `created_at`, dont dépend l'ordre de la liste, et le lien d'une partie dérivée.
+
+### Ce que ça ne change pas
+
+**Les cartes restent des fichiers commités** *(ADR-20)*, et les parties de référence du dépôt aussi : une table n'est pas dans git, et une partie qu'on ne peut rejouer qu'avec la base serait perdue dès que la base l'est. `packages/engine` n'importe toujours rien, et `packages/match-log` — le format d'une entrée et la comparaison — n'importe que lui, pour que le serveur le reprenne tel quel.

@@ -41,7 +41,7 @@ Si un mot ne se comprend que **de l'intérieur** du code ou du métier, il est i
 | **AGPL** *(2026-10-03)* | **une licence qui contamine** : copier une ligne de ce code obligerait à publier le nôtre sous la même licence. C'est le cas de **Fireplace** et **SabberStone** — on les lit pour comprendre, on n'en copie rien |
 | **une seule porte** · **la seule porte du moteur** *(2026-10-04)* | **on ne parle au moteur que par une seule fonction** : `play(partie, action)`. Il n'y a pas de porte sur un moteur, et le mot ne dit rien à qui lit — il vient du glossaire du code, où il est à sa place, mais **un titre de document n'est pas un glossaire** |
 | **le plateau en vigueur** *(2026-10-04)* | **les pièces telles qu'elles sont en ce moment** — avec les bonus et les effets en cours. Par opposition aux pièces **telles que leurs cartes les impriment**. ⚠️ L'expression **reste le mot du glossaire** pour `boardInForce` *(voir [`language.md`](./language.md))* : elle a sa place dans le code et dans une phrase qui l'explique, **jamais seule dans un texte** ni dans un titre |
-| **ce que ça achète** *(traduction mot à mot de l'anglais « what it buys you », 2026-10-09)* | **ce que ça rapporte** · **à quoi ça sert** · **pourquoi c'est mieux**. On n'achète rien : il n'y a pas de marchand dans un moteur de jeu |
+| **ce que ça achète** *(traduction mot à mot de l'anglais « what it buys you », 2026-10-09 — **refait le 2026-11-29**, deux fois dans un même document : « ce que la comparaison achète », « ça achète deux choses »)* | **ce que ça rapporte** · **à quoi ça sert** · **ce que ça donne** · **pourquoi c'est mieux**. ⚠️ **L'interdit porte sur l'emploi FIGURÉ**, pas sur le verbe : dans ce jeu on **achète vraiment des cartes** avec des cristaux gris, et là le mot est le bon. C'est quand rien n'est payé qu'il ne veut rien dire — une comparaison n'achète pas, un fichier n'achète pas |
 | **tuer une mutation** · **une mutation tuée** · **une mutation survivante** *(vocabulaire de l'outil de test, traduit mot à mot, 2026-10-10)* | **On casse une ligne du code exprès, pour voir si un test s'en aperçoit.** S'il échoue, **l'erreur est attrapée**. S'il passe quand même, **aucun test ne la voit** — et c'est le trou qu'on cherchait. Un test ne tue personne. ⚠️ Et toujours dire **qui** s'en aperçoit : un test, ou le compilateur — ce n'est pas la même preuve *(voir la mémoire du projet)* |
 | **une pièce entend** · **une pièce écoute** *(2026-10-10 — « la souche entend une mort », écrit dans une question posée à l'utilisateur)* | **une carte réagit quand quelque chose arrive**. Une souche n'a pas d'oreilles. On écrit *« quand une pièce meurt, la souche fait pousser de la mousse »*, jamais *« la souche entend une mort »*. Le code garde `triggers`, qui est à sa place ; **la phrase française, non** |
 | **un tour de chaîne** *(2026-10-10)* | **une réaction**. Et plusieurs réactions **s'enchaînent** — mot pour mot : *« le nombre de réactions qui peuvent s'enchaîner après un même coup »*. Il n'y a ni tour ni chaîne |
@@ -57,6 +57,8 @@ Si un mot ne se comprend que **de l'intérieur** du code ou du métier, il est i
 | **bon marché** *(pour dire qu'une chose est facile à ajouter — traduction mot à mot de l'anglais « cheap », 2026-10-21 ; l'utilisateur : « C'est du français ça ou une autre langue ??? »)* | **« bon marché » parle d'un prix en argent, et il n'y a pas d'argent dans un moteur.** Quand on parle de ce qu'une chose coûte à **écrire**, on le dit en clair : *« ajouter un bonus demande une clé et un lecteur »*, *« ça tient en trois lignes »*, *« il n'y a rien à décider »*. Et on donne le nombre quand on l'a mesuré |
 | **un don** *(pour ce qu'un terrain ou une pièce donne, 2026-10-21)* | **un bonus**, ou mieux : **ce que ça donne**. « Un don » est une offrande ou un talent ; ici c'est un cristal de plus par tour. ⚠️ `gives` reste le mot du **code** *(voir [`language.md`](./language.md))* ; c'est la phrase française qui est interdite |
 | **cuire** *(traduction mot à mot de l'anglais « bake », 2026-09-28)* | demander à Blender de **calculer le résultat une fois pour toutes et de l'enregistrer** — dans une image pour un matériau, image par image pour une animation. Le mot anglais *Bake* ne s'écrit que comme nom du menu Blender |
+| **un écrivain** *(pour un programme qui journalise — traduction mot à mot de l'anglais « writer », 2026-11-29 ; l'utilisateur : « C'est quoi ce mot ??? un écrivain ???? »)* | **un écrivain est une personne qui écrit des livres.** Un programme qui journalise **met en forme des lignes et les imprime** — et il ne les garde pas. Donc répondre « pino » à la question *où sont les journaux ?* ne répond pas à la question : il reste à dire **qui lit ces lignes et où elles sont enregistrées** |
+| **la plateforme ramasse** *(traduction mot à mot de l'anglais « the platform collects », 2026-11-29)* | **on ramasse des poubelles, pas des journaux.** Et « lit et enregistre », que j'ai essayé ensuite, était **faux** : Vercel **affiche** ces lignes et n'en garde aucune par défaut pour une fonction. La phrase juste : *« l'application imprime ses lignes, Vercel les affiche, et il faut un drain pour qu'elles survivent »*. **Quand on ne sait pas où une chose est rangée, on ne choisit pas un verbe vague — on va lire la documentation** |
 
 La liste s'allonge : **dès que l'utilisateur demande « c'est quoi ça ? », le mot vient ici avec sa traduction.**
 
@@ -68,6 +70,23 @@ La liste s'allonge : **dès que l'utilisateur demande « c'est quoi ça ? », le
 2. **Jamais une citation coupée.** « aucune résolution pendant tout le tour à venir » ne se comprend pas hors contexte. On explique, ou on cite en entier.
 3. **Jamais un exemple qui ne marche pas** au milieu d'une explication. Les erreurs ont leur propre section, à la fin.
 4. **Jamais un nom de fichier sous-entendu.** On écrit `Docs/PRD.md`, pas « le document ».
+
+## Court ne veut pas dire télégraphique
+
+> Ajouté le 2026-11-29. L'utilisateur venait de demander des réponses plus courtes ; j'ai raccourci en **supprimant les verbes**, et il a répondu : *« mais tu parles quelle langue ??? Tu t'exprimes horriblement mal en français »*.
+
+Ce que j'avais écrit : *« Donc l'écosystème tiers, oui. »* · *« Ça ne porte aucune décision — c'était une anecdote d'appui. »*
+
+**Une phrase sans verbe n'est pas une phrase courte, c'est une phrase illisible.** Et un nom abstrait inventé pour gagner trois mots — *« anecdote d'appui »*, *« porter une décision »* — coûte au lecteur plus que la phrase entière.
+
+On raccourcit en **enlevant des idées**, jamais en compressant les phrases qui restent :
+
+| ❌ | ✅ |
+|---|---|
+| « Donc l'écosystème tiers, oui. » | « Des programmes publiés sur npm lisent ce fichier. On peut le vérifier. » |
+| « Ça ne porte aucune décision. » | « Ça ne change rien à la décision. » |
+
+**Sujet, verbe, complément. Une idée par phrase.** Si une phrase tient sur deux lignes sans verbe principal, elle est à réécrire, pas à raccourcir encore.
 
 ## Répondre court
 

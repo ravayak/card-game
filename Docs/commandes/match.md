@@ -275,7 +275,7 @@ Ses coups ne s'inventent pas : ils viennent de `packages/cards/armies-deployed.t
 
 ```bash
 npm run match -- 2026-10-21T15-49-58-118Z delete
-# → deleted 2026-10-21T15-49-58-118Z — 2 moves, and its whole folder in packages/simulation/matches/
+# → deleted 2026-10-21T15-49-58-118Z — 2 moves, and everything that was kept of it
 ```
 
 **Le dossier entier** s'en va : le journal et les deux fichiers que `full` écrit. Un rejeu ouvert sur elle s'arrête avec elle — et depuis la 4.1.7 son curseur n'est plus dans ce dossier, mais à la racine de la simulation.
@@ -399,6 +399,90 @@ Ce fichier liste les **identifiants** des cartes qu'on peut utiliser dans une pa
 
 Un identifiant qu'on ne trouve dans aucun fichier de `packages/cards/` arrête la commande, qui le nomme. Cela attrape une faute de frappe, ou une carte qui a été supprimée.
 
+## Garder la partie dans la base plutôt que dans un fichier
+
+*(Story 4.2.)* Deux options, et elles vont ensemble.
+
+```bash
+npm run match -- --store db --scope local start "d1:king@lower/move-1/hero d8:queen@upper/move-1/hero"
+# → saved 01a22806-e06e-7ccb-b84a-e83665923523
+
+npm run match -- --store db --scope local 01a22806-e06e-7ccb-b84a-e83665923523 lower consecrate:white
+npm run match -- --store db --scope local 01a22806-e06e-7ccb-b84a-e83665923523 show board
+```
+
+| L'option | Ce qu'elle dit | Sa valeur par défaut |
+|---|---|---|
+| `--store file` · `--store db` | **où la partie est gardée** : dans un fichier, ou dans la base | `file` |
+| `--scope local` · `--scope prod` | **quel environnement** de la base on lit et on écrit | **aucune** |
+
+### ⚠️ L'environnement ne se devine jamais
+
+```bash
+npm run match -- --store db show board
+# → --store db needs --scope local or prod: it is never guessed
+```
+
+**La même base porte les deux environnements** — c'est tout l'intérêt de la colonne `scope`. Une valeur devinée ferait lire `local` à qui voulait `prod`, ou, dans l'autre sens, **écrire dans les vraies parties**. Donc la commande refuse et nomme les deux valeurs.
+
+Et le donner **sans** la base est une erreur aussi, pas une option qu'on ignore — celui qui l'a tapé croit lire la base :
+
+```bash
+npm run match -- --scope local show board
+# → --scope belongs to --store db: files hold no environment
+```
+
+### Les fichiers restent le défaut
+
+Jouer un coup ne doit pas demander Docker. Sans option, la commande écrit dans `packages/simulation/matches/`, comme avant, et **toute la suite de tests tourne sans rien installer**.
+
+### De quoi la base a besoin
+
+| Variable | À quoi elle sert |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | l'adresse de la base — le même nom que l'application emploie déjà |
+| `SUPABASE_SERVICE_ROLE_KEY` | la clé qui passe le RLS |
+
+```bash
+npm run match -- --store db --scope local show board
+# → the database needs SUPABASE_SERVICE_ROLE_KEY: set it and try again
+```
+
+#### On ne les retape pas — elles vivent dans `.env.local`
+
+`npm run match` et `npm run replay` **lisent `.env.local` à la racine du dépôt** avant tout le reste, donc les deux variables se posent **une fois** :
+
+```bash
+# .env.local — ignoré par git, parce que la clé est un secret
+NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54421
+SUPABASE_SERVICE_ROLE_KEY=<ce que supabase status affiche>
+```
+
+[`.env.example`](../../.env.example) porte les deux noms sans leurs valeurs, et lui est commité : il dit quoi remplir.
+
+- **Ne pas avoir ce fichier n'est pas une erreur.** Jouer en fichiers n'a besoin de rien ; c'est `--store db` qui réclame, en nommant ce qui manque.
+- **Ce qui est déjà dans l'environnement gagne**, donc parler à une autre base pour une seule commande reste possible :
+  ```bash
+  NEXT_PUBLIC_SUPABASE_URL=https://ailleurs.supabase.co npm run match -- --store db --scope prod show board
+  ```
+
+**Pourquoi la clé de service et pas celle du navigateur.** Les deux tables ont RLS **activé et forcé**, et tous les droits sont retirés à `anon` et `authenticated` : la clé publiable ne peut ni les lire ni les écrire. C'est voulu — l'authentification des joueurs est l'Epic 5, et d'ici là seule une clé de service entre.
+
+⚠️ **Son nom ne commence pas par `NEXT_PUBLIC_`, et c'est ce qui la protège** : Next.js n'embarque dans ce qu'il envoie au navigateur que les variables qui portent ce préfixe.
+
+Les valeurs de la base locale se lisent avec `npm run db:start` — voir [`base.md`](base.md).
+
+### Ce qui change, et ce qui ne change pas
+
+| | Fichier | Base |
+|---|---|---|
+| **l'identifiant d'une partie neuve** | `2026-11-29T15-34-17-917Z`, qui est le nom de son dossier | un `uuid` de **version 7**, donc trié dans l'ordre des naissances |
+| **la mise en place et les lignes tapées** | `match.json` | une ligne de la table `match` |
+| **le témoin** — ce que le moteur a répondu | `moves.jsonl` | une ligne de `match_move` **par coup** |
+| **les cartes** | `packages/cards/`, un fichier par version | les mêmes fichiers : une carte est commitée dans git |
+| **les situations de départ** | `packages/simulation/positions/` | les mêmes fichiers |
+| **les parties de référence** | `packages/simulation/replays/`, commitées | les mêmes fichiers : une table n'est pas dans git |
+
 ## Ce qu'une partie garde sur le disque
 
 Chaque partie a son dossier, `packages/simulation/matches/<identifiant>/`. Le dossier `packages/simulation/matches/` est ignoré par git.
@@ -406,11 +490,25 @@ Chaque partie a son dossier, `packages/simulation/matches/<identifiant>/`. Le do
 ```
 packages/simulation/matches/
   2026-10-04T12-23-47-218Z/
-    match.json      le journal : la position, les pioches, les cartes, et toutes les lignes tapées
-    replay.json     la position du rejeu dans CETTE partie — { "at": 3 }
+    match.json      le journal : la position, les réglages, les pioches, les cartes, et toutes les lignes tapées
+    moves.jsonl     un coup par ligne : ce que le moteur a répondu, et à quelle heure
   2026-10-04T12-23-51-334Z/
     match.json      une partie dérivée de la première : son journal dit de laquelle
 ```
+
+### `moves.jsonl` — le témoin
+
+*(Story 4.2.)* Un objet JSON **par ligne**, ajouté au bout du fichier à chaque coup :
+
+```json
+{"n":1,"at":"2026-11-29T15:41:09.563Z","side":"lower","typed":"lower consecrate:white","events":[{"type":"consecrated","side":"lower","count":1}]}
+```
+
+**Il ne sert pas à rejouer** — `match.json` suffit pour ça. Il sert à **vérifier** : au rejeu on recalcule, on compare, et le premier coup qui diffère est le défaut qu'on cherchait.
+
+> **Pourquoi en avoir besoin si le moteur est déterministe.** Parce que « déterministe » est une affirmation **sur le moteur**, pas une garantie. Si une date, un tirage au hasard ou un ordre de parcours s'y glisse un jour, le rejeu ne redonnera pas ce qui s'est passé — et c'est exactement le jour où on en a besoin. Sans ce fichier, on rejouerait, on obtiendrait un résultat propre, et on concluerait que tout va bien.
+
+**Un objet par ligne, et le fichier s'ouvre en ajout.** Un tableau JSON demanderait de relire tout le fichier, d'y pousser le coup et de le réécrire en entier : un programme coupé pendant cette réécriture perdrait **la partie entière**. Une ligne ajoutée au bout ne touche pas celles d'avant.
 
 Le journal, `match.json`, contient exactement ceci :
 
@@ -419,6 +517,7 @@ Le journal, `match.json`, contient exactement ceci :
   "id": "2026-10-21T15-31-11-470Z",
   "position": "e1:thief@lower/move-1/hero:thief c2:pikeman@lower/cross:1/move-2 c3:killer@upper e8:mage@upper/move-1/hero:mage",
   "opening": "lower",
+  "rules": { "activationsPerTurn": 1, "crystalCap": 10, "handSize": 4, "…": "…" },
   "decks": { "lower": ["snare", "bolt", "archer"], "upper": [] },
   "cards": [ { "id": "snare", "v": 1 }, { "id": "bolt", "v": 1 }, { "id": "archer", "v": 1 } ],
   "played": [
@@ -430,6 +529,16 @@ Le journal, `match.json`, contient exactement ceci :
 ```
 
 On y trouve la mise en place, les lignes tapées, et **la liste des cartes dont la partie se sert, avec le numéro de version de chacune**.
+
+### `rules` — les chiffres de **cette** partie
+
+*(Story 4.2.)* Le plafond de cristaux, la taille de la main, les activations par tour : tout ce que le jeu règle.
+
+Ils sont lus **une seule fois**, dans [`packages/rules/default.json`](../../packages/rules/default.json), au moment où la partie naît. Ensuite **plus rien ne regarde ce fichier**.
+
+> **Pourquoi.** Avant cette story ils n'étaient pas écrits du tout : chaque lecture d'une partie reprenait `default.json`. Donc changer un chiffre là-dedans faisait rejouer autrement **toutes les parties déjà enregistrées**, en silence, et aucun test ne le voyait. Une partie de la veille se rejouait avec les règles du jour.
+
+⚠️ **Une partie sans `rules` est refusée** — « it carries no rules ». Reprendre les chiffres du jour quand ils manquent serait exactement le défaut qu'on vient de fermer.
 
 ### `cards` — ce que la partie fige, et quand
 

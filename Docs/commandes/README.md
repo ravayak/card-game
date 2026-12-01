@@ -22,8 +22,8 @@
 |---|---|---|
 | **`npm run dev`** puis **`/simulation`** | **La simulation dans le navigateur.** Les mêmes verbes que `match` et `replay`, sur **les mêmes fichiers** : une partie commencée au terminal s'y ouvre, et l'inverse. Nommer, supprimer et rejouer une partie se font au bouton ; un mémo déplie chaque commande avec ses paramètres, et un index liste les 181 mots du moteur | [`simulation.md`](simulation.md) |
 | **`npm run dev`** puis **`/cards`** | **L'index des cartes** *(4.1.5)*. Les 38 cartes du dépôt, rangées par classe, chacune dans un dépliant qui montre **son fichier tel qu'il est écrit** — indenté, coloré, copiable. Rien n'est traduit | [`simulation.md`](simulation.md) |
-| **`npm run match`** | **Jouer une partie dans le terminal.** On tape un coup, le terminal affiche le plateau. Au coup suivant, la partie reprend là où on l'avait laissée. On joue les deux camps soi-même | [`match.md`](match.md) |
-| **`npm run replay`** | **Revoir une partie déjà jouée** avec `match`, coup par coup, en avant et en arrière, comme on fait défiler une vidéo. On ne joue rien de nouveau | [`replay.md`](replay.md) |
+| **`npm run match`** | **Jouer une partie dans le terminal.** On tape un coup, le terminal affiche le plateau. Au coup suivant, la partie reprend là où on l'avait laissée. On joue les deux camps soi-même. Depuis la 4.2, `--store db --scope local` garde la partie **dans la base** au lieu d'un fichier | [`match.md`](match.md) |
+| **`npm run replay`** | **Revoir une partie déjà jouée** avec `match`, coup par coup, en avant et en arrière, comme on fait défiler une vidéo. On ne joue rien de nouveau. `--store db --scope local` revoit une partie que la base porte *(4.2)* | [`replay.md`](replay.md) |
 | `npm run show-board` | **Poser une question sur une position, sans jouer de partie.** On écrit les pièces sur la ligne de commande, et le terminal dessine la réponse : les cases qu'un archer tient, les cases où un héros peut fuir… | [`show-board.md`](show-board.md) |
 
 ### Pour l'application web
@@ -32,6 +32,22 @@
 |---|---|---|
 | **`npm run dev`** | **lancer le site en local**, sur `http://localhost:3000`, et le recharger à chaque fichier enregistré | [`dev.md`](dev.md) |
 | **`npm run dev-3001`** | **la même chose, sur le port 3001** — pour travailler pendant qu'un autre projet occupe le 3000 | [`dev.md`](dev.md#sur-un-autre-port) |
+
+### Pour la base de données
+
+**Tout tourne en local, dans Docker. Il n'y a aucune base déployée.** ⚠️ Et nos ports ne sont pas ceux de Supabase par défaut : ils sont **décalés de cent**, parce qu'un autre projet occupait les habituels.
+
+| Commande | À quoi elle sert | Son fichier |
+|---|---|---|
+| **`npm run db:start`** | **démarrer la base locale** et les services autour. La première fois, elle télécharge les images Docker | [`base.md`](base.md) |
+| **`npm run db:stop`** | les arrêter. Les données restent | [`base.md`](base.md) |
+| **`npm run db:reset`** | **effacer tout et rejouer les migrations depuis la première** — à lancer après avoir écrit une migration | [`base.md`](base.md#écrire-une-migration) |
+| **`npm run db:test`** | **lancer les tests de la base**, écrits en pgTAP. Tout ce qui touche la base est testé | [`base.md`](base.md#les-tests-de-la-base) |
+
+### Pour fabriquer et relire l'application
+
+| Commande | À quoi elle sert | Son fichier |
+|---|---|---|
 | `npm run build` | **fabriquer la version de production** du site. Elle vérifie aussi les types : un build qui passe est un site qui compile | [`build.md`](build.md) |
 | `npm run lint` | **relire le code de l'application** et signaler ce qui ne respecte pas les conventions React et Next | [`lint.md`](lint.md) |
 
