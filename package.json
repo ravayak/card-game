@@ -21,7 +21,11 @@
     "show-board": "tsx scripts/show-board.ts",
     "check-cards": "tsx scripts/check-cards.ts",
     "match": "tsx scripts/match.ts",
-    "replay": "tsx scripts/replay.ts"
+    "replay": "tsx scripts/replay.ts",
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
+    "db:test": "supabase test db"
   },
   "devDependencies": {
     "@types/node": "^24.7.0",
@@ -29,5 +33,9 @@
     "tsx": "^4.20.0",
     "typescript": "^5.9.0",
     "vitest": "^4.0.0"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.54.0",
+    "pino": "9.13.1"
   }
 }
