@@ -1,6 +1,14 @@
 # STORY 4.2.0 · Le journal de chaque partie, en local
 
-## Statut : ⏳ **À VALIDER** — écrite le 2026-10-27, récrite le même jour
+## Statut : ❌ **REMPLACÉE le 2026-11-29** par [STORY 4.2 — Les parties dans la base](./STORY-4.2-les-parties-dans-la-base.md)
+
+> *Garder les parties en local dans un fichier et en déployé dans la base faisait **deux mécanismes pour la même chose**. L'utilisateur l'a tranché le 2026-11-29 : une seule story, une seule porte, et une colonne `scope` pour distinguer les environnements.*
+
+> *Ce document reste comme archive : il porte ce qui a été écrit le 2026-10-27, et la story 4.2 reprend ce qui valait la peine.*
+
+<details><summary>Le texte d'origine</summary>
+
+### Statut d'origine : ⏳ **À VALIDER** — écrite le 2026-10-27, récrite le même jour
 
 *Demandée par l'utilisateur le 2026-10-27 :*
 
@@ -166,3 +174,6 @@ L'écriture du journal dans une base de données *(serveur Colyseus — [story 4
 ## Critère de fin
 
 Une partie jouée avec `npm run match` ou sur la page `/simulation` laisse, dans son dossier, un `match-log.jsonl` qui dit, coup par coup, ce qui a été joué, à quelle heure, et tout ce que le moteur a répondu ; le rejeu de ce journal signale au coup près un moteur qui a changé ; chaque message du journal technique porte l'identifiant de la partie. `npm test`, `npm run coverage` (100 %), `npm run typecheck` et `npm run typecheck:engine` passent.
+
+
+</details>
