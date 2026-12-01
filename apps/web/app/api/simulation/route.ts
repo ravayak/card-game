@@ -15,5 +15,5 @@ export async function GET(): Promise<Response> {
 /** Une ligne, jouée. */
 export async function POST(request: Request): Promise<Response> {
   const { words } = (await request.json()) as { words?: readonly string[] };
-  return Response.json(play(words ?? []) satisfies Simulation);
+  return Response.json((await play(words ?? [])) satisfies Simulation);
 }

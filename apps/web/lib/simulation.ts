@@ -23,12 +23,12 @@ import {
   answer,
   checkedToWrite,
   contextOnDisk,
-  forgetMatch,
   forgetPosition,
   heldInMatch,
   keepCursor,
   keepFullReplay,
-  keepMatch,
+  appendAll,
+  matchesInFiles,
   keepPosition,
   keepReference,
   matchesListedOnDisk,
@@ -138,13 +138,12 @@ export function simulationNow(): Simulation {
  * la commande casse par une exception, et on rend son message comme la commande
  * l'imprime sur sa sortie d'erreur.
  */
-export function play(words: readonly string[]): Simulation {
+export async function play(words: readonly string[]): Promise<Simulation> {
   const now = simulationNow();
   if (words.length === 0) return { ...now, text: 'type a line, as in lower endTurn', failed: true };
 
   try {
-    const done =
-      words[0] === REPLAY ? onReplay(words.slice(1)) : onMatch(words);
+    const done = words[0] === REPLAY ? onReplay(words.slice(1)) : await onMatch(words);
     return { ...simulationNow(), ...done };
   } catch (error) {
     // ⚠️ **Pas de second cas, et c'est voulu.** Tout ce qui est jeté ici est
@@ -195,12 +194,12 @@ export { REPLAY } from './simulation-line';
  * est pure : elle dit ce qu'il faudrait écrire ou effacer, et ces trois lignes
  * le font — exactement comme `scripts/match.ts` les fait de son côté.
  */
-function onMatch(words: readonly string[]): {
+async function onMatch(words: readonly string[]): Promise<{
   text: string;
   began?: string;
   removed?: string;
   inHand?: HeldInMatch;
-} {
+}> {
   const done = answer(words, contextOnDisk(nameForNow(), randomInt(0, 2 ** 32)));
 
   // **La même porte que `scripts/match.ts`, au même endroit** (4.1.7) : avant
@@ -208,8 +207,17 @@ function onMatch(words: readonly string[]): {
   // silencieux dans la moitié de l'application.
   checkedToWrite(words, done, replaysOnDisk());
 
-  if (done.match !== undefined) keepMatch(done.match);
-  if (done.removed !== undefined) forgetMatch(done.removed);
+  // ⚠️ **PAR LA PORTE, comme le terminal** (4.2, relecture du 2026-11-30,
+  // constat 4). Avant, cette page écrivait la partie avec `keepMatch` et
+  // n'ajoutait **aucun coup au témoin** : une partie commencée au terminal puis
+  // continuée ici voyait son `moves.jsonl` décrocher en silence de
+  // `match.json`, et le rejeu aurait crié au loup sur une partie saine.
+  const store = matchesInFiles();
+  if (done.match !== undefined) {
+    await store.keep(done.match);
+    if (done.lines !== undefined) await appendAll(store, done.match.id, done.lines, new Date().toISOString());
+  }
+  if (done.removed !== undefined) await store.forget(done.removed);
   if (done.wrote !== undefined) keepPosition(done.wrote.name, done.wrote.written);
   if (done.erased !== undefined) forgetPosition(done.erased);
   if (done.kept !== undefined) keepReference(done.kept);

@@ -1,7 +1,7 @@
 /**
  * **La simulation, côté serveur** — story 4.1.1.
  *
- * Ce que ce fichier prouve : chaque verbe, joué par `play()`, fait ce qu'il
+ * Ce que ce fichier prouve : chaque verbe, joué par `await play()`, fait ce qu'il
  * fait au terminal — et **la dernière section compare les deux textes**, suite
  * de lignes contre suite de lignes.
  *
@@ -51,14 +51,14 @@ afterEach(() => {
 });
 
 /** Commence une partie et rend son identifiant. */
-const begin = (): string => {
-  const begun = play(['start', BARE]);
+const begin = async (): Promise<string> => {
+  const begun = await play(['start', BARE]);
   expect(begun.failed, begun.text).toBe(false);
   return begun.began as string;
 };
 
 describe('the simulation before anything is typed', () => {
-  it('holds no match, the committed positions, and where the matches live', () => {
+  it('holds no match, the committed positions, and where the matches live', async () => {
     const now = simulationNow();
 
     expect(now.matches).toEqual([]);
@@ -74,7 +74,7 @@ describe('the simulation before anything is typed', () => {
     expect(now.where).toContain(MATCHES);
   });
 
-  it('prefers the diverted folder’s own positions when it holds some', () => {
+  it('prefers the diverted folder’s own positions when it holds some', async () => {
     mkdirSync(join(home, POSITIONS), { recursive: true });
     writeFileSync(join(home, POSITIONS, 'only-this.json'), `${JSON.stringify({ position: BARE })}\n`);
 
@@ -83,40 +83,40 @@ describe('the simulation before anything is typed', () => {
 });
 
 describe('a line played on the simulation', () => {
-  it('begins a match, keeps it on the disk, and says which one it is', () => {
-    const id = begin();
+  it('begins a match, keeps it on the disk, and says which one it is', async () => {
+    const id = await begin();
 
     expect(id).toMatch(/^\d{4}-/);
     expect(JSON.parse(readFileSync(join(home, MATCHES, id, LOG), 'utf8')).position).toBe(BARE);
     expect(simulationNow().matches).toEqual([{ id, played: 0 }]);
   });
 
-  it('begins one from a committed position too, which the folder does not hold', () => {
-    const begun = play(['start-from', 'checkmate-in-the-corner']);
+  it('begins one from a committed position too, which the folder does not hold', async () => {
+    const begun = await play(['start-from', 'checkmate-in-the-corner']);
 
     expect(begun.failed, begun.text).toBe(false);
     expect(begun.began).toBeDefined();
     expect(begun.text).toContain('checkmate-in-the-corner.json');
   });
 
-  it('plays on the match the line names, and counts its lines', () => {
-    const id = begin();
+  it('plays on the match the line names, and counts its lines', async () => {
+    const id = await begin();
 
-    const played = play([id, 'lower', 'consecrate:white']);
+    const played = await play([id, 'lower', 'consecrate:white']);
 
     expect(played.failed, played.text).toBe(false);
     // Et c'est une suite, pas un coup isolé : la partie se reprend d'un appel
     // à l'autre, puisqu'elle vit sur le disque entre les deux.
     expect(played.began).toBeUndefined();
     expect(simulationNow().matches).toEqual([{ id, played: 1 }]);
-    expect(play([id, 'lower', 'endTurn']).failed).toBe(false);
+    expect((await play([id, 'lower', 'endTurn'])).failed).toBe(false);
     expect(simulationNow().matches).toEqual([{ id, played: 2 }]);
   });
 
-  it('shows the board without playing anything', () => {
-    const id = begin();
+  it('shows the board without playing anything', async () => {
+    const id = await begin();
 
-    const shown = play([id, 'show', 'board']);
+    const shown = await play([id, 'show', 'board']);
 
     expect(shown.failed, shown.text).toBe(false);
     expect(shown.text).toContain('a  b  c  d  e  f  g  h');
@@ -133,10 +133,10 @@ describe('a line played on the simulation', () => {
    * suivi du plateau, **et la ligne est enregistrée dans le journal**. Donc
    * `failed` est faux ici, et le compte des lignes monte.
    */
-  it('hands the engine’s refusal back like the terminal prints it', () => {
-    const id = begin();
+  it('hands the engine’s refusal back like the terminal prints it', async () => {
+    const id = await begin();
 
-    const said = play([id, 'upper', 'endTurn']);
+    const said = await play([id, 'upper', 'endTurn']);
 
     expect(said.failed).toBe(false);
     expect(said.text).toContain('refused endTurn by upper: it is not upper to play');
@@ -150,41 +150,41 @@ describe('a line played on the simulation', () => {
    * **Ce que `failed` dit, lui** : la commande n'a pas pu prendre la ligne du
    * tout — sortie d'erreur, code 1 au terminal. Et alors **rien n'est écrit**.
    */
-  it('takes no line it cannot read at all, and writes nothing', () => {
-    const id = begin();
+  it('takes no line it cannot read at all, and writes nothing', async () => {
+    const id = await begin();
     const before = readFileSync(join(home, MATCHES, id, LOG));
 
-    const said = play([id, 'zzz']);
+    const said = await play([id, 'zzz']);
 
     expect(said.failed).toBe(true);
     expect(readFileSync(join(home, MATCHES, id, LOG)).equals(before)).toBe(true);
     expect(simulationNow().matches).toEqual([{ id, played: 0 }]);
   });
 
-  it('refuses a match that does not exist, naming the folder', () => {
-    const said = play(['nowhere', 'show', 'board']);
+  it('refuses a match that does not exist, naming the folder', async () => {
+    const said = await play(['nowhere', 'show', 'board']);
 
     expect(said.failed).toBe(true);
     expect(said.text).toContain('there is no match called nowhere');
   });
 
-  it('refuses an empty line rather than guessing', () => {
-    const said = play([]);
+  it('refuses an empty line rather than guessing', async () => {
+    const said = await play([]);
 
     expect(said.failed).toBe(true);
     expect(said.text).toBe('type a line, as in lower endTurn');
   });
 
-  it('lists the newest match first, which is what the page opens', () => {
-    const older = begin();
-    const newer = begin();
+  it('lists the newest match first, which is what the page opens', async () => {
+    const older = await begin();
+    const newer = await begin();
 
     expect(newer).not.toBe(older);
     expect(simulationNow().matches.map((one) => one.id)).toEqual([newer, older]);
   });
 
   /** Un journal abîmé reste dans la liste : c'est en l'ouvrant qu'on veut le message. */
-  it('counts no line for a log it cannot read, and still lists it', () => {
+  it('counts no line for a log it cannot read, and still lists it', async () => {
     mkdirSync(join(home, MATCHES, 'broken'), { recursive: true });
     writeFileSync(join(home, MATCHES, 'broken', LOG), '{ not json\n');
 
@@ -196,25 +196,25 @@ describe('a line played on the simulation', () => {
 });
 
 describe('a replay line, on the same files', () => {
-  it('follows a match, steps through it, and writes the whole thing out', () => {
-    const id = begin();
-    expect(play([id, 'lower', 'consecrate:white']).failed).toBe(false);
+  it('follows a match, steps through it, and writes the whole thing out', async () => {
+    const id = await begin();
+    expect((await play([id, 'lower', 'consecrate:white'])).failed).toBe(false);
 
-    const from = play([REPLAY, '--from', id]);
+    const from = await play([REPLAY, '--from', id]);
     expect(from.failed, from.text).toBe(false);
     expect(from.text).toContain(id);
 
-    const next = play([REPLAY, 'next']);
+    const next = await play([REPLAY, 'next']);
     expect(next.failed, next.text).toBe(false);
 
-    const whole = play([REPLAY, 'full', id]);
+    const whole = await play([REPLAY, 'full', id]);
     expect(whole.failed, whole.text).toBe(false);
     expect(whole.text).toContain('full-replay.log');
     expect(readFileSync(join(home, MATCHES, id, 'full-replay.log'), 'utf8').length).toBeGreaterThan(0);
   });
 
-  it('says what the replay refuses', () => {
-    const said = play([REPLAY, 'next']);
+  it('says what the replay refuses', async () => {
+    const said = await play([REPLAY, 'next']);
 
     expect(said.failed).toBe(true);
     expect(said.text.length).toBeGreaterThan(0);
@@ -229,7 +229,7 @@ const ROOT = process.cwd();
  * story demandait et qui manquait (relecture 4.1.1, constat 6a).
  *
  * La **même** suite de lignes est jouée deux fois, sur deux parties séparées :
- * une fois par `play()`, ce que fait la page ; une fois par `answer()`, ce que
+ * une fois par `await play()`, ce que fait la page ; une fois par `answer()`, ce que
  * fait `scripts/match.ts`. Les deux textes doivent être **identiques**.
  *
  * ⚠️ **Deux parties, pas une** : la ligne porte l'identifiant, et jouer deux
@@ -251,13 +251,14 @@ describe('what the page answers, against what the command answers', () => {
   /** Le même texte, l'identifiant de la partie effacé. */
   const without = (id: string, text: string): string => text.split(id).join('<match>');
 
-  it('is the same text, line after line, for the whole sequence', () => {
+  it('is the same text, line after line, for the whole sequence', async () => {
     writeFileSync(join(home, CARDS_IN_PLAY), `${JSON.stringify({ cards: [] })}\n`);
 
     // Côté page.
-    const onPage = play(['start', BARE]);
+    const onPage = await play(['start', BARE]);
     const pageId = onPage.began as string;
-    const byPage = LINES.map((words) => without(pageId, play([pageId, ...words]).text));
+    const byPage: string[] = [];
+    for (const words of LINES) byPage.push(without(pageId, (await play([pageId, ...words])).text));
 
     // Côté commande : le même code que `scripts/match.ts` appelle.
     const begun = answer(['start', BARE], contextOnDisk(nameForNow(), 1));
@@ -284,7 +285,7 @@ describe('what the page answers, against what the command answers', () => {
  * chemins qui se ressemblent.
  */
 describe('a match begun at the terminal', () => {
-  it('is listed, played on and finished by the page', { timeout: 120_000 }, () => {
+  it('is listed, played on and finished by the page', { timeout: 120_000 }, async () => {
     writeFileSync(join(home, CARDS_IN_PLAY), `${JSON.stringify({ cards: ['snare', 'bolt'] })}\n`);
 
     const begun = spawnSync('npx', ['tsx', join(ROOT, 'scripts/match.ts'), 'start-from', 'checkmate-in-the-corner'], {
@@ -305,9 +306,9 @@ describe('a match begun at the terminal', () => {
       ['upper', 'consecrate:white'],
       ['upper', 'face:h1:w'],
     ]) {
-      expect(play([id, ...words]).failed, words.join(' ')).toBe(false);
+      expect((await play([id, ...words])).failed, words.join(' ')).toBe(false);
     }
-    const last = play([id, 'upper', 'endTurn']);
+    const last = await play([id, 'upper', 'endTurn']);
 
     expect(last.failed, last.text).toBe(false);
     expect(last.text).toContain('over — upper wins by checkmate');
@@ -317,11 +318,11 @@ describe('a match begun at the terminal', () => {
 // --------------------------------------------------------------- story 4.1.3
 
 describe('a match deleted from the page', () => {
-  it('goes from the list and from the disk, in one line', () => {
-    const id = begin();
+  it('goes from the list and from the disk, in one line', async () => {
+    const id = await begin();
     expect(existsSync(join(home, MATCHES, id))).toBe(true);
 
-    const done = play([id, 'delete']);
+    const done = await play([id, 'delete']);
 
     expect(done.failed, done.text).toBe(false);
     expect(done.removed).toBe(id);
@@ -329,29 +330,29 @@ describe('a match deleted from the page', () => {
     expect(existsSync(join(home, MATCHES, id))).toBe(false);
   });
 
-  it('leaves the others alone', () => {
-    const first = begin();
-    const second = begin();
+  it('leaves the others alone', async () => {
+    const first = await begin();
+    const second = await begin();
 
-    play([first, 'delete']);
+    await play([first, 'delete']);
 
     expect(simulationNow().matches.map((one) => one.id)).toEqual([second]);
   });
 
   /** Et un rejeu ouvert sur elle ne laisse **aucun** état périmé derrière lui. */
-  it('takes the replay that was open on it with it', () => {
-    const id = begin();
-    play([id, 'lower', 'consecrate:white']);
-    play([REPLAY, '--from', id]);
+  it('takes the replay that was open on it with it', async () => {
+    const id = await begin();
+    await play([id, 'lower', 'consecrate:white']);
+    await play([REPLAY, '--from', id]);
     expect(simulationNow().replay).toEqual({ id, at: 0, played: 1 });
 
-    play([id, 'delete']);
+    await play([id, 'delete']);
 
     expect(simulationNow().replay).toBeUndefined();
   });
 
-  it('says plainly when there is no such match', () => {
-    const done = play(['nowhere', 'delete']);
+  it('says plainly when there is no such match', async () => {
+    const done = await play(['nowhere', 'delete']);
 
     expect(done.failed).toBe(true);
     // Le dossier détourné est nommé tel quel : c'est là qu'il faut aller voir.
@@ -366,10 +367,10 @@ describe('a match deleted from the page', () => {
 });
 
 describe('a match named from the page', () => {
-  it('keeps its name, which the list then shows', () => {
-    const id = begin();
+  it('keeps its name, which the list then shows', async () => {
+    const id = await begin();
 
-    const done = play([id, 'rename', 'le mat du PRD']);
+    const done = await play([id, 'rename', 'le mat du PRD']);
 
     expect(done.failed, done.text).toBe(false);
     expect(done.matches).toEqual([{ id, played: 0, name: 'le mat du PRD' }]);
@@ -377,20 +378,20 @@ describe('a match named from the page', () => {
     expect(JSON.parse(readFileSync(join(home, MATCHES, id, LOG), 'utf8')).name).toBe('le mat du PRD');
   });
 
-  it('keeps its id, which is still the folder', () => {
-    const id = begin();
+  it('keeps its id, which is still the folder', async () => {
+    const id = await begin();
 
-    play([id, 'rename', 'mine']);
+    await play([id, 'rename', 'mine']);
 
     expect(existsSync(join(home, MATCHES, id, LOG))).toBe(true);
   });
 });
 
 describe('a starting situation written from the page', () => {
-  it('appears among the situations in the very same answer', () => {
-    const id = begin();
+  it('appears among the situations in the very same answer', async () => {
+    const id = await begin();
 
-    const done = play([id, 'save-as', 'a-start-of-mine']);
+    const done = await play([id, 'save-as', 'a-start-of-mine']);
 
     expect(done.failed, done.text).toBe(false);
     expect(done.positions.map((one) => one.name)).toContain('a-start-of-mine');
@@ -398,34 +399,34 @@ describe('a starting situation written from the page', () => {
   });
 
   /** Et elle se rejoue : c'est l'inverse exact de `start-from`. */
-  it('can be begun from, without a reload', () => {
-    const id = begin();
-    play([id, 'save-as', 'a-start-of-mine']);
+  it('can be begun from, without a reload', async () => {
+    const id = await begin();
+    await play([id, 'save-as', 'a-start-of-mine']);
 
-    const again = play(['start-from', 'a-start-of-mine']);
+    const again = await play(['start-from', 'a-start-of-mine']);
 
     expect(again.failed, again.text).toBe(false);
     expect(again.began).toBeDefined();
   });
 
   /** Et elle s'efface — demandé le 2026-10-27, voir l'annexe 3 de la story. */
-  it('is erased from the page, and leaves the list in the same answer', () => {
-    const id = begin();
-    play([id, 'save-as', 'a-start-of-mine']);
+  it('is erased from the page, and leaves the list in the same answer', async () => {
+    const id = await begin();
+    await play([id, 'save-as', 'a-start-of-mine']);
 
-    const done = play(['delete-position', 'a-start-of-mine']);
+    const done = await play(['delete-position', 'a-start-of-mine']);
 
     expect(done.failed, done.text).toBe(false);
     expect(done.positions.map((one) => one.name)).not.toContain('a-start-of-mine');
     expect(existsSync(join(home, POSITIONS, 'a-start-of-mine.json'))).toBe(false);
   });
 
-  it('refuses a name already taken, and writes nothing', () => {
-    const id = begin();
-    play([id, 'save-as', 'a-start-of-mine']);
+  it('refuses a name already taken, and writes nothing', async () => {
+    const id = await begin();
+    await play([id, 'save-as', 'a-start-of-mine']);
     const before = readFileSync(join(home, POSITIONS, 'a-start-of-mine.json'), 'utf8');
 
-    const done = play([id, 'save-as', 'a-start-of-mine']);
+    const done = await play([id, 'save-as', 'a-start-of-mine']);
 
     expect(done.failed).toBe(true);
     expect(done.text).toContain('there is already a position called a-start-of-mine');
@@ -434,21 +435,21 @@ describe('a starting situation written from the page', () => {
 });
 
 describe('where the replay stands, as the page reads it', () => {
-  it('is nothing at all until a replay is opened', () => {
-    begin();
+  it('is nothing at all until a replay is opened', async () => {
+    await begin();
 
     expect(simulationNow().replay).toBeUndefined();
   });
 
-  it('moves with next, back and end, in the same answer', () => {
-    const id = begin();
-    play([id, 'lower', 'consecrate:white']);
-    play([id, 'lower', 'endTurn']);
+  it('moves with next, back and end, in the same answer', async () => {
+    const id = await begin();
+    await play([id, 'lower', 'consecrate:white']);
+    await play([id, 'lower', 'endTurn']);
 
-    expect(play([REPLAY, '--from', id]).replay).toEqual({ id, at: 0, played: 2 });
-    expect(play([REPLAY, 'next']).replay).toEqual({ id, at: 1, played: 2 });
-    expect(play([REPLAY, 'end']).replay).toEqual({ id, at: 2, played: 2 });
-    expect(play([REPLAY, 'back']).replay).toEqual({ id, at: 1, played: 2 });
+    expect((await play([REPLAY, '--from', id])).replay).toEqual({ id, at: 0, played: 2 });
+    expect((await play([REPLAY, 'next'])).replay).toEqual({ id, at: 1, played: 2 });
+    expect((await play([REPLAY, 'end'])).replay).toEqual({ id, at: 2, played: 2 });
+    expect((await play([REPLAY, 'back'])).replay).toEqual({ id, at: 1, played: 2 });
   });
 });
 
@@ -459,7 +460,7 @@ describe('where the replay stands, as the page reads it', () => {
  * liste commune avec un drapeau dessus.
  */
 describe('the reference matches, from the page', () => {
-  it('shows the ones the repository ships, in a list of their own', () => {
+  it('shows the ones the repository ships, in a list of their own', async () => {
     const now = simulationNow();
 
     // Le dossier détourné est **vide**, et `mate-in-nine` est là quand même :
@@ -468,10 +469,10 @@ describe('the reference matches, from the page', () => {
     expect(now.matches).toEqual([]);
   });
 
-  it('writes a reference when keep-as is typed, and the list carries it at once', () => {
-    const id = begin();
+  it('writes a reference when keep-as is typed, and the list carries it at once', async () => {
+    const id = await begin();
 
-    const done = play([id, 'keep-as', 'mon-essai']);
+    const done = await play([id, 'keep-as', 'mon-essai']);
 
     expect(done.failed, done.text).toBe(false);
     expect(existsSync(join(home, REPLAYS, 'mon-essai', LOG))).toBe(true);
@@ -483,8 +484,8 @@ describe('the reference matches, from the page', () => {
     expect(done.matches.map((one) => one.id)).toContain(id);
   });
 
-  it('refuses to play on a reference, and writes no folder in matches/', () => {
-    const done = play(['mate-in-nine', 'lower', 'endTurn']);
+  it('refuses to play on a reference, and writes no folder in matches/', async () => {
+    const done = await play(['mate-in-nine', 'lower', 'endTurn']);
 
     expect(done.failed).toBe(true);
     expect(done.text).toBe(
@@ -503,17 +504,17 @@ describe('the reference matches, from the page', () => {
    * n'écrit jamais là. Ce qui change si le refus saute, c'est ce que la page
    * **montre** : son nom libre, et ses 54 coups.
    */
-  it('refuses to rename or delete one, and the list still shows it whole', () => {
-    expect(play(['mate-in-nine', 'rename', 'autre chose']).failed).toBe(true);
+  it('refuses to rename or delete one, and the list still shows it whole', async () => {
+    expect((await play(['mate-in-nine', 'rename', 'autre chose'])).failed).toBe(true);
 
-    const after = play(['mate-in-nine', 'delete']);
+    const after = await play(['mate-in-nine', 'delete']);
 
     expect(after.failed).toBe(true);
     expect(after.references).toContainEqual({ id: 'mate-in-nine', played: 54, name: 'le mat du §11 du PRD' });
   });
 
-  it('replays one, and the cursor lands at the root and not in the committed folder', () => {
-    const done = play([REPLAY, '--from', 'mate-in-nine']);
+  it('replays one, and the cursor lands at the root and not in the committed folder', async () => {
+    const done = await play([REPLAY, '--from', 'mate-in-nine']);
 
     expect(done.failed, done.text).toBe(false);
     expect(done.replay).toEqual({ id: 'mate-in-nine', at: 0, played: 54 });
@@ -540,8 +541,8 @@ describe('the reference matches, from the page', () => {
    * partie. `matches/` est ignoré par git, donc le dossier commité ne gagne
    * rien et `git status` reste propre. Mesuré à la recette du 2026-10-28.
    */
-  it('writes a full replay of a reference into matches/, never into the committed folder', () => {
-    const done = play([REPLAY, 'full', 'mate-in-nine']);
+  it('writes a full replay of a reference into matches/, never into the committed folder', async () => {
+    const done = await play([REPLAY, 'full', 'mate-in-nine']);
 
     expect(done.failed, done.text).toBe(false);
     expect(existsSync(join(home, MATCHES, 'mate-in-nine', 'full-replay.log'))).toBe(true);
@@ -553,8 +554,8 @@ describe('the reference matches, from the page', () => {
     expect(done.matches.map((one) => one.id)).not.toContain('mate-in-nine');
   });
 
-  it('keeps its position as a situation, which is the one thing it may write', () => {
-    const done = play(['mate-in-nine', 'save-as', 'from-the-mate']);
+  it('keeps its position as a situation, which is the one thing it may write', async () => {
+    const done = await play(['mate-in-nine', 'save-as', 'from-the-mate']);
 
     expect(done.failed, done.text).toBe(false);
     expect(existsSync(join(home, POSITIONS, 'from-the-mate.json'))).toBe(true);
@@ -574,14 +575,14 @@ describe('the reference matches, from the page', () => {
  * longueur.
  */
 describe('the cards each camp holds, as the page receives them', () => {
-  it('are absent before anything is typed, like the window is empty', () => {
+  it('are absent before anything is typed, like the window is empty', async () => {
     expect(simulationNow().inHand).toBeUndefined();
   });
 
-  it('come back with the answer, named camp by camp, and say which match', () => {
-    const id = begin();
+  it('come back with the answer, named camp by camp, and say which match', async () => {
+    const id = await begin();
 
-    const done = play([id, 'lower', 'deck', 'snare,bolt']);
+    const done = await play([id, 'lower', 'deck', 'snare,bolt']);
 
     expect(done.failed, done.text).toBe(false);
     expect(done.inHand?.id).toBe(id);
@@ -589,19 +590,19 @@ describe('the cards each camp holds, as the page receives them', () => {
     expect(done.inHand?.sides.upper).toEqual({ hand: [], deck: [] });
   });
 
-  it('say in a sentence what the camp was given, before the board', () => {
-    const id = begin();
+  it('say in a sentence what the camp was given, before the board', async () => {
+    const id = await begin();
 
-    const done = play([id, 'lower', 'deck', 'snare,bolt']);
+    const done = await play([id, 'lower', 'deck', 'snare,bolt']);
 
     expect(done.text.split('\n')[0]).toBe('lower got 2 cards — 2 in hand, 0 in deck');
   });
 
-  it('come back on a line that writes nothing, like a drawing', () => {
-    const id = begin();
-    play([id, 'lower', 'deck', 'snare']);
+  it('come back on a line that writes nothing, like a drawing', async () => {
+    const id = await begin();
+    await play([id, 'lower', 'deck', 'snare']);
 
-    const shown = play([id, 'show', 'board']);
+    const shown = await play([id, 'show', 'board']);
 
     expect(shown.inHand?.sides.lower.hand).toEqual(['snare']);
   });
@@ -622,8 +623,8 @@ describe('the cards each camp holds, as the page receives them', () => {
    * coup : **au quatrième coup, le camp bas a pioché `push-back`**, et c'est la
    * grandeur que la règle change.
    */
-  it('follow a replay: its own match, at the move it stopped on', () => {
-    const done = play([REPLAY, '--from', 'mate-in-nine']);
+  it('follow a replay: its own match, at the move it stopped on', async () => {
+    const done = await play([REPLAY, '--from', 'mate-in-nine']);
 
     expect(done.failed, done.text).toBe(false);
     expect(done.inHand?.id).toBe('mate-in-nine');
@@ -635,7 +636,7 @@ describe('the cards each camp holds, as the page receives them', () => {
     ]);
 
     let after = done;
-    for (let step = 0; step < 4; step += 1) after = play([REPLAY, 'next']);
+    for (let step = 0; step < 4; step += 1) after = await play([REPLAY, 'next']);
 
     expect(after.replay?.at).toBe(4);
     expect(after.inHand?.sides.lower.hand).toEqual([
@@ -655,19 +656,19 @@ describe('the cards each camp holds, as the page receives them', () => {
    * Une ligne refusée ne change aucune partie : celle dont elle parlait est
    * toujours là, et ses cartes avec.
    */
-  it('survive a line the command refuses, on a match and on a replay alike', () => {
-    const id = begin();
-    play([id, 'lower', 'deck', 'snare,bolt']);
+  it('survive a line the command refuses, on a match and on a replay alike', async () => {
+    const id = await begin();
+    await play([id, 'lower', 'deck', 'snare,bolt']);
 
-    const refused = play([id, 'lower', 'deck']);
+    const refused = await play([id, 'lower', 'deck']);
 
     expect(refused.failed).toBe(true);
     expect(refused.inHand?.sides.lower.hand).toEqual(['snare', 'bolt']);
 
     // Et sur une ligne de rejeu, c'est la partie que le rejeu montre —
     // **au coup où il s'est arrêté**, pas à la fin de la partie.
-    play([REPLAY, '--from', 'mate-in-nine']);
-    const wrong = play([REPLAY, 'show']);
+    await play([REPLAY, '--from', 'mate-in-nine']);
+    const wrong = await play([REPLAY, 'show']);
 
     expect(wrong.failed).toBe(true);
     expect(wrong.inHand?.id).toBe('mate-in-nine');
@@ -683,8 +684,8 @@ describe('the cards each camp holds, as the page receives them', () => {
   });
 
   /** Et une ligne de rejeu refusée **sans aucun rejeu ouvert** ne garde rien. */
-  it('stay absent when a refused replay line has no replay open', () => {
-    const wrong = play([REPLAY, 'show']);
+  it('stay absent when a refused replay line has no replay open', async () => {
+    const wrong = await play([REPLAY, 'show']);
 
     expect(wrong.failed).toBe(true);
     expect(wrong.replay, 'no cursor on a fresh home').toBeUndefined();
@@ -692,19 +693,83 @@ describe('the cards each camp holds, as the page receives them', () => {
   });
 
   /** Et rien à garder quand la ligne ne nomme aucune partie lisible. */
-  it('stay absent when the refused line names no match at all', () => {
-    const refused = play(['start']);
+  it('stay absent when the refused line names no match at all', async () => {
+    const refused = await play(['start']);
 
     expect(refused.failed).toBe(true);
     expect(refused.inHand).toBeUndefined();
   });
 
-  it('are absent after a delete: the folder has just gone', () => {
-    const id = begin();
+  it('are absent after a delete: the folder has just gone', async () => {
+    const id = await begin();
 
-    const done = play([id, 'delete']);
+    const done = await play([id, 'delete']);
 
     expect(done.failed, done.text).toBe(false);
     expect(done.inHand).toBeUndefined();
+  });
+});
+
+/**
+ * **La page écrit le témoin, par la même porte que le terminal** — story 4.2,
+ * relecture du 2026-11-30, constat 4.
+ *
+ * ⚠️ **Avant, elle n'en écrivait aucun.** Elle gardait la partie et ajoutait
+ * zéro coup : une partie commencée au terminal puis continuée ici voyait son
+ * `moves.jsonl` **décrocher en silence** de `match.json`, et le rejeu aurait
+ * crié au loup sur une partie saine.
+ */
+describe('the witness the page writes', () => {
+  const movesOf = (id: string): readonly { n: number; side: string; typed: string; events: readonly { type: string }[] }[] =>
+    readFileSync(join(home, MATCHES, id, 'moves.jsonl'), 'utf8')
+      .split('\n')
+      .filter((one) => one.trim().length > 0)
+      .map((one) => JSON.parse(one));
+
+  it('adds one entry per move, numbered from 1, with what the engine answered', async () => {
+    const id = (await play(['start', BARE])).began as string;
+
+    await play([id, 'lower', 'consecrate:white']);
+    await play([id, 'lower', 'endTurn']);
+
+    const kept = movesOf(id);
+    expect(kept.map((one) => [one.n, one.side, one.typed])).toEqual([
+      [1, 'lower', 'lower consecrate:white'],
+      [2, 'lower', 'lower endTurn'],
+    ]);
+    // Le contenu, pas le compte : ce sont les événements du moteur.
+    expect(kept[0]?.events.map((event) => event.type)).toContain('consecrated');
+  });
+
+  it('writes nothing for a line that plays nothing', async () => {
+    const id = (await play(['start', BARE])).began as string;
+    await play([id, 'lower', 'consecrate:white']);
+
+    await play([id, 'show', 'board']);
+
+    expect(movesOf(id).length).toBe(1);
+  });
+
+  it('keeps a refusal too, with the reason the engine gave', async () => {
+    const id = (await play(['start', BARE])).began as string;
+
+    await play([id, 'upper', 'endTurn']);
+
+    const [only] = movesOf(id) as readonly { typed: string; events: readonly { type: string }[] }[];
+    expect(only?.typed).toBe('upper endTurn');
+    expect(only?.events.map((event) => event.type)).toEqual(['refused']);
+  });
+
+  it('carries on the witness of a match the terminal began', async () => {
+    // ⚠️ **Le cas que le constat 4 nomme** : les deux moitiés ne doivent pas
+    // décrocher quand on passe du terminal à la page.
+    const id = (await play(['start', BARE])).began as string;
+    await play([id, 'lower', 'consecrate:white']);
+    const first = movesOf(id).length;
+
+    await play([id, 'lower', 'endTurn']);
+
+    expect(first).toBe(1);
+    expect(movesOf(id).map((one) => one.n)).toEqual([1, 2]);
   });
 });
