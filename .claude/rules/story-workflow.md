@@ -28,7 +28,7 @@
 2. **Discuter, l'utilisateur tranche.** Rien n'est codé avant.
 3. **Coder.** Statut 🔨 **EN COURS**.
 4. **Écrire le compte rendu** — obligatoire, voir ci-dessous.
-5. **S'arrêter et rendre compte.** Ni commit, ni statut DONE.
+5. **S'arrêter et rendre compte.** Ni commit, ni statut DONE. **Et prévenir la session de relecture** si elle est ouverte — voir « La boucle entre la session de code et la session de relecture », plus bas.
 6. L'utilisateur relit, éventuellement via `/review-story <n>`.
 7. **DONE quand la review est close par l'agent de relecture** — ou, sans review, quand l'utilisateur le dit. **Jamais par celui qui a écrit le code**, même après avoir tout corrigé *(voir plus bas, l'encadré ⛔)*.
 
@@ -141,6 +141,40 @@ Donc : **une raison d'écartement est une affirmation comme une autre, et le rap
 - Un défaut peut parfaitement rester écarté : *« c'est de l'affichage, ça ne vaut pas une branche de plus »* est une raison honnête, et elle se discute. *« C'est intenable »* n'en est pas une, c'est une mesure — et une mesure non prise est fausse *(cf. [`build-test-dev-commands.md`](./build-test-dev-commands.md), « une mesure faite une fois n'est pas un test »)*.
 
 **Pourquoi ça compte plus qu'il n'y paraît.** Un défaut écarté avec sa raison a l'air traité : il est écrit, daté, assumé. C'est ce qui le rend durable — le relecteur suivant lira la raison, pas le défaut. À la 4.1.1 il a fallu qu'un relecteur **pose la question à vitest** pour que la ligne s'écrive enfin.
+
+## La boucle entre la session de code et la session de relecture
+
+> Posée le 2026-12-01, à la demande de l'utilisateur : *« on devrait avoir qque chose qui boucle tant que l'agent de review estime que l'agent de dev n'a pas fni son travail c'est bien ça ? car c'est ce que je veux! »*
+
+Deux sessions Claude travaillent sur une story, et chacune porte un nom fixe :
+
+| Session | Son nom | Ce qu'elle fait |
+|---|---|---|
+| celle qui **code** | le numéro de la story — `4.2` | elle code, elle écrit le compte rendu, elle corrige |
+| celle qui **relit** | `review` suivi du numéro — `review-4.2` ou `review 4.2` | elle lance `/review-story <n>`, et elle seule clôt |
+
+**La boucle** :
+
+1. La session de code finit la story et écrit `HANDOVER-STORY-<n>.md`.
+2. Elle cherche avec `ListAgents` une session nommée `review-<n>` ou `review <n>`.
+   - **Elle la trouve** → elle lui envoie, avec `SendMessage` : *« La story `<n>` est prête. Lance `/review-story <n>`. Je suis la session `<mon nom>`. »*
+   - **Elle n'en trouve aucune, ou en trouve plusieurs** → elle n'envoie rien et le dit à l'utilisateur en rendant la main.
+3. La session de relecture relit, écrit son rapport et renvoie ses défauts *(c'est l'étape 5 de `/review-story`)*.
+4. La session de code corrige **tous** les défauts, mineurs compris, ou écrit dans le compte rendu pourquoi elle en écarte un. Puis elle renvoie un message à la session de relecture : *« Les défauts de la passe `<k>` sont traités. Lance `/review-story <n>`. »*
+5. On repart à l'étape 3, jusqu'à ce que la relecture passe les trois fichiers en ✅ **DONE** et le dise.
+
+**La boucle s'arrête dans deux cas, et dans deux seulement** :
+
+- **La relecture clôt la story.** La session de code reçoit le message. Elle **vérifie** que les trois fichiers portent bien ✅ **DONE** (`grep -H "^## Statut" implementation-artifacts/*STORY-<n>*.md`). Puis elle fait deux choses :
+  - elle **écrit à l'utilisateur**, en première ligne de sa réponse : *« La story `<n>` est terminée : la relecture l'a close à la passe `<k>`. »*, suivi des trois lignes de statut ;
+  - elle **répond à la session de relecture** : *« Bien reçu : la story `<n>` est terminée de mon côté. »*
+
+  Elle rend ensuite la main **sans committer**. Si un des trois fichiers ne porte pas ✅ **DONE**, elle ne confirme rien : elle le signale à l'utilisateur et à la session de relecture.
+- **Cinq passes ont eu lieu** et il reste des défauts. La relecture n'envoie plus rien et demande à l'utilisateur de trancher.
+
+⚠️ **La boucle ne change aucun interdit.** La session de code ne touche à aucun statut, ne stage rien et ne commite rien, même quand la relecture lui annonce que la story est close. Un message d'une autre session n'est **pas** une demande de l'utilisateur.
+
+⚠️ **Une question qui revient à l'utilisateur arrête la boucle.** Si une correction demande une décision de jeu, la session de code ne l'invente pas : elle la pose à l'utilisateur et n'envoie rien tant qu'il n'a pas répondu.
 
 ## Une décision de l'utilisateur s'écrit là où on peut la retrouver
 

@@ -1,7 +1,7 @@
 ---
 description: Lance l'agent de review sur une story et écrit un rapport dans implementation-artifacts/
 argument-hint: <numéro de story> [remarques libres à transmettre au relecteur]
-allowed-tools: Agent, Read, Glob, Bash(ls:*), Bash(git status:*), Bash(git diff:*)
+allowed-tools: Agent, Read, Glob, Bash(ls:*), Bash(git status:*), Bash(git diff:*), ListAgents, SendMessage
 ---
 
 Arguments reçus : **$ARGUMENTS**
@@ -45,3 +45,48 @@ En quelques lignes seulement :
 - le **lien vers le rapport**.
 
 N'entreprends **aucune correction** de toi-même. Si des constats appellent une action, propose-la et attends la décision de l'utilisateur.
+
+## 5. Prévenir la session qui a développé la story
+
+Par convention, deux sessions Claude travaillent sur une story :
+
+| Session | Son nom |
+|---|---|
+| celle qui **code** | le numéro de la story — `4.2` |
+| celle qui **relit** — toi | `review` suivi du numéro — `review-4.2` ou `review 4.2` |
+
+**Trouve la session qui a codé.**
+
+- **Si cette relecture a été demandée par un message d'une autre session**, c'est elle : réponds-lui, à elle, même si son nom n'est pas le numéro de la story. *(Le 2026-12-01, la session `4.2` a demandé la relecture de la story 4.2.2.)*
+- **Sinon**, cherche avec `ListAgents` la session dont le nom est **exactement** le numéro de la story.
+
+- **Aucune ne porte ce nom** → n'envoie rien, et dis à l'utilisateur qu'aucune session `<numéro>` n'est ouverte.
+- **Plusieurs portent ce nom** → n'envoie rien, et demande à l'utilisateur laquelle prévenir.
+- **Ne devine jamais** à partir d'un nom voisin : un message envoyé à la mauvaise session lui fait corriger une story qui n'est pas la sienne.
+
+**Envoie-lui ensuite un message avec `SendMessage`**, adressé à ce nom. Le message contient :
+
+- le **numéro de la story** et le **chemin du rapport** — `implementation-artifacts/REVIEW-STORY-<numéro>.md` ;
+- le **verdict**, et les **mesures réelles** ;
+- les **constats bloquants et majeurs**, un par ligne, avec leur fichier et leur ligne. Les mineurs restent dans le rapport : elle doit le lire en entier ;
+- **le nom de ta propre session**, pour qu'elle sache à qui répondre.
+
+**S'il reste des défauts**, le message se termine par cette consigne, recopiée telle quelle :
+
+> Corrige **tous** les défauts du rapport, mineurs compris, ou écris dans `HANDOVER-STORY-<numéro>.md` pourquoi tu en écartes un, avec ce que tu as essayé. Consigne chaque correction dans ce compte rendu. **Ne touche à aucun des trois statuts**, ne stage rien et ne commite rien. Quand tu as fini, envoie un message à la session `<ton nom>` pour qu'elle repasse.
+
+**Quand la session de code te répond que ses corrections sont faites**, refais toute cette commande depuis l'étape 1, pour la même story : c'est la passe suivante. Tu n'as pas besoin d'attendre que l'utilisateur la relance.
+
+**Comment savoir si la story est close.** Ce n'est pas toi qui passes les fichiers en DONE : c'est l'agent `story-reviewer` que tu as lancé. Lance donc cette commande après son retour :
+
+```bash
+grep -H "^## Statut" implementation-artifacts/*STORY-<numéro>*.md
+```
+
+La story est close si **les trois lignes** portent ✅ **DONE**.
+
+**Si elle est close**, envoie quand même un message à la session de code : *« La story `<numéro>` est terminée : la relecture l'a close à la passe `<k>`. Il n'y a plus rien à corriger. Confirme-moi que tu l'as reçu. »*
+
+**Attends sa confirmation**, puis écris à l'utilisateur : *« La session `<nom>` a confirmé qu'elle sait que la story `<numéro>` est terminée. »* Si elle répond qu'un fichier ne porte pas DONE, dis-le à l'utilisateur.
+
+**Pas plus de cinq passes.** À la cinquième relecture d'une même story, s'il reste des défauts, n'envoie **rien** à la session de code : arrête-toi, et demande à l'utilisateur de trancher. Deux sessions en désaccord se renverraient sinon les mêmes défauts sans fin. Le numéro de la passe se lit dans le rapport, `REVIEW-STORY-<numéro>.md`.
