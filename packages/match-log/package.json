@@ -1,0 +1,14 @@
+{
+  "name": "@card/match-log",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "What a recorded match is made of: its identifier, one entry per move, and the comparison that says a replay no longer gives the same thing. No dependency, no disk, no database — the server reuses it as it is.",
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@card/engine": "*"
+  }
+}

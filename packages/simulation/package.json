@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@card/engine": "*",
+    "@card/match-log": "*",
     "@card/rules": "*"
   }
 }
