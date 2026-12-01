@@ -25,7 +25,7 @@ import { LOWER, UPPER, squareFromName } from '@card/engine';
 
 import { LOG, cardsOfMatch, checkedLog, fullReplay, matchOf } from './saved-match';
 import { replayAt } from './home';
-import { RULES, replaysOnDisk, theCards } from './on-disk';
+import { replaysOnDisk, theCards } from './on-disk';
 
 /** La partie telle que son fichier l'écrit — et le fichier n'est pas cru sur parole. */
 const referenceCalled = (name: string) => {
@@ -51,7 +51,7 @@ describe('packages/simulation/replays/', () => {
   for (const name of names) {
     it(`${name} replays from its first line to its last, and the engine refuses none of them`, () => {
       const saved = referenceCalled(name);
-      const whole = fullReplay(saved, RULES, cardsOfMatch(saved, theCards()));
+      const whole = fullReplay(saved, cardsOfMatch(saved, theCards()));
       const refused = whole.data.moves.flatMap((move) =>
         move.events.filter((event) => event.type === 'refused').map(() => `${move.by} ${move.action}`),
       );
@@ -73,7 +73,7 @@ describe('packages/simulation/replays/', () => {
    */
   describe('mate-in-nine — the game PRD §11 tells, from the deployment to the mate', () => {
     const saved = referenceCalled('mate-in-nine');
-    const played = matchOf(saved, RULES, cardsOfMatch(saved, theCards()));
+    const played = matchOf(saved, cardsOfMatch(saved, theCards()));
 
     it('ends on a checkmate, won by the lower camp', () => {
       expect(saved.played).toHaveLength(54);

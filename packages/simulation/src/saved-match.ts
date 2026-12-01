@@ -57,6 +57,7 @@ import {
   squareName,
   squaresFor,
 } from '@card/engine';
+import type { LinePlayed } from '@card/match-log';
 import { type CardRef, type CardStore } from './card-store';
 import { matchesNamed, positionsNamed, positionsToWriteNamed, replaysNamed, replaysToWriteNamed } from './home';
 import { ACTION_SEPARATOR, actionOf, paid, sideOf, squareNamed } from './actions';
@@ -113,6 +114,21 @@ export type SavedMatch = {
   readonly name?: string;
   readonly position: string;
   readonly opening: Side;
+  /**
+   * **Les chiffres de CETTE partie** (4.2) — le plafond de cristaux, la taille
+   * de la main, les activations par tour, tout ce que `Rules` porte.
+   *
+   * ⚠️ **Ils sont écrits à la naissance de la partie, et plus jamais relus
+   * ailleurs.** Avant la 4.2 ils n'étaient pas écrits du tout : chaque lecture
+   * d'une partie reprenait `packages/rules/default.json`, donc **changer un
+   * chiffre changeait le rejeu de toutes les parties passées**, en silence et
+   * sans qu'aucun test le voie. Une partie de la veille se rejouait avec les
+   * règles du jour.
+   *
+   * C'est le même raisonnement que `cards` : la partie dit avec quoi elle a
+   * été jouée, et rien d'extérieur ne peut le contredire plus tard.
+   */
+  readonly rules: Rules;
   readonly decks: Readonly<Record<Side, readonly CardId[]>>;
   readonly cards: SavedCards;
   readonly played: readonly Typed[];
@@ -302,12 +318,14 @@ export function freshMatch(
   opening: Side,
   cards: readonly CardRef[],
   seed: number,
+  rules: Rules,
 ): SavedMatch {
   parsePosition(position); // said here, where the sentence is still about the position
   return {
     id,
     position,
     opening,
+    rules,
     decks: { lower: [], upper: [] },
     cards,
     played: [],
@@ -374,7 +392,8 @@ export function pinned(saved: SavedMatch, store: CardStore): SavedMatch {
  * A line the engine refused stays in the file and is refused again: the history
  * is what was typed, not what worked.
  */
-export function matchOf(saved: SavedMatch, rules: Rules, cards: readonly Card[], upTo = saved.played.length): Match {
+export function matchOf(saved: SavedMatch, cards: readonly Card[], upTo = saved.played.length): Match {
+  const { rules } = saved;
   const dealt = (side: Side): SideStart => {
     const deck = saved.decks[side];
     return { hand: deck.slice(0, rules.handSize), deck: deck.slice(rules.handSize) };
@@ -402,13 +421,12 @@ export function matchOf(saved: SavedMatch, rules: Rules, cards: readonly Card[],
  */
 export function whatLineDid(
   saved: SavedMatch,
-  rules: Rules,
   cards: readonly Card[],
   at: number,
 ): { text: string; said: string; line: Typed; match: Match; events: readonly Event[] } {
   const line = saved.played[at];
   if (line === undefined) throw new Error(`this match has no move ${at + 1}: it holds ${saved.played.length}`);
-  const before = matchOf(saved, rules, cards, at);
+  const before = matchOf(saved, cards, at);
   const played = play(before, readAction(line, before, cards));
   const heading = `> ${at + 1}/${saved.played.length}   ${line.by} ${line.action}`;
   const said = renderEvents(played.events);
@@ -514,26 +532,31 @@ export function playOn(
   saved: SavedMatch,
   by: Side,
   written: string,
-  rules: Rules,
   cards: readonly Card[],
 ): Answer & { match: SavedMatch; took: boolean } {
   const lines = written.split(ACTION_SEPARATOR).map((one) => ({ by, action: one }));
-  let match = matchOf(saved, rules, cards);
+  let match = matchOf(saved, cards);
   const said: string[] = [];
   // **Did the match take anything at all?** A refusal is an answer, and the log
   // keeps it (3.8.2) — but `at` needs to know, so that a typo does not leave a
   // whole new match behind (review 3.8.4, m8).
   let took = false;
+  // **Ce que le moteur a répondu, gardé tel quel** (4.2). Il sert de témoin au
+  // rejeu : on recalcule, on compare, et le premier coup qui diffère est le
+  // défaut. Les refus en font partie — on veut savoir ce que le joueur a
+  // essayé.
+  const recorded: LinePlayed[] = [];
 
   for (const line of lines) {
     const played = play(match, readAction(line, match, cards));
     said.push(renderEvents(played.events));
     took = took || played.events.some((event) => event.type !== REFUSED);
+    recorded.push({ side: by, typed: `${line.by} ${line.action}`, events: played.events });
     match = played.match;
   }
 
   const after: SavedMatch = { ...saved, played: [...saved.played, ...lines] };
-  return { match: after, took, text: [...said, '', drawMatch(match, cards)].join('\n') };
+  return { match: after, took, lines: recorded, text: [...said, '', drawMatch(match, cards)].join('\n') };
 }
 
 /**
@@ -836,6 +859,17 @@ export type Answer = {
    * vient de l'effacer, et `delete-position`, qui ne parle pas d'une partie.
    */
   readonly held?: HeldInMatch | undefined;
+  /**
+   * **Les coups que cette ligne a joués, avec ce que le moteur a répondu** —
+   * story 4.2. Un par action : `consecrate:white,endTurn` en donne deux.
+   *
+   * ⚠️ **Sans numéro et sans heure**, et c'est voulu : le numéro n'est connu
+   * que de ce qui garde la partie, l'heure que de l'hôte. `answer()` ne connaît
+   * ni l'un ni l'autre, et c'est ce qui la garde pure.
+   *
+   * Absent quand la ligne n'a joué aucun coup — `show`, `where`, `rename`.
+   */
+  readonly lines?: readonly LinePlayed[] | undefined;
   readonly text: string;
 };
 
@@ -929,7 +963,7 @@ type Holding = {
  */
 const heldOf = (saved: SavedMatch, context: Holding, upTo?: number): HeldInMatch => ({
   id: saved.id,
-  sides: cardsHeld(matchOf(saved, context.rules, cardsOfMatch(saved, context.store), upTo)),
+  sides: cardsHeld(matchOf(saved, cardsOfMatch(saved, context.store), upTo)),
 });
 
 /** La partie dont cette ligne parle, telle qu'elle est après — ou rien. */
@@ -989,7 +1023,7 @@ function answered(args: readonly string[], context: Context): Answer {
   // caught above, before the log is even parsed. Without this, `movesKept` eats
   // the `at 3` and `sideOf('delete')` answers « not a side: delete ».
   if (word === DELETE) throw new Error(`${DELETE} takes no ${AT}: a match is deleted whole`);
-  if (word === SHOW) return { text: shown(saved, context.rules, cardsOfMatch(saved, context.store), upTo, more) };
+  if (word === SHOW) return { text: shown(saved, cardsOfMatch(saved, context.store), upTo, more) };
   if (word === RENAME) return renamed(saved, more, upTo);
   if (word === SAVE_AS) return savedAs(saved, more, context, upTo);
   if (word === KEEP_AS) return keptAs(saved, more, upTo);
@@ -1007,7 +1041,7 @@ function answered(args: readonly string[], context: Context): Answer {
     const cards = cardsOfMatch(after, context.store);
     // **La phrase qui dit que c'est fait** (4.1.5), devant le plateau — comme
     // `delete`, `rename` et `save-as` en ont une depuis la 4.1.3.
-    const played = matchOf(after, context.rules, cards);
+    const played = matchOf(after, cards);
     return { match: after, text: [gotCards(side, cardsHeld(played)[side]), '', drawMatch(played, cards)].join('\n') };
   }
 
@@ -1029,7 +1063,7 @@ function answered(args: readonly string[], context: Context): Answer {
     const held = offered && cardCalled(id, own) === undefined
       ? allOf(own, context.store.read(context.store.latest([id])))
       : own;
-    return { text: whereFor(matchOf(saved, context.rules, held, upTo), side, id, clicked.map(squareNamed)) };
+    return { text: whereFor(matchOf(saved, held, upTo), side, id, clicked.map(squareNamed)) };
   }
 
   // **Playing after an earlier move makes the match DERIVE** (settled
@@ -1044,7 +1078,7 @@ function answered(args: readonly string[], context: Context): Answer {
       played: saved.played.slice(0, upTo),
       derivedFrom: { id: saved.id, atMove: upTo },
     };
-    const played = playOn(branch, side, verb, context.rules, cardsOfMatch(branch, context.store));
+    const played = playOn(branch, side, verb, cardsOfMatch(branch, context.store));
     // **A refused move derives nothing** (review 3.8.4, m8). `at` is typed
     // without seeing the board at that move, so it is got wrong often — and a
     // match holding nothing but a refusal is litter in `matches/`. No `match`
@@ -1052,13 +1086,20 @@ function answered(args: readonly string[], context: Context): Answer {
     if (!played.took) {
       return { text: [`${saved.id} derives nothing at move ${upTo}: the move was refused`, '', played.text].join('\n') };
     }
+    // ⚠️ **`lines` passe, comme sur n'importe quel coup** *(relecture du
+    // 2026-11-30, troisième passe)*. Sans ça, une partie dérivée était gardée
+    // **sans aucun coup dans son témoin** : une ligne jouée, zéro coup
+    // enregistré, et le rejeu criait au loup sur le désaccord des comptes
+    // avant d'avoir cherché la moindre dérive du moteur. Le défaut était dans
+    // les deux supports, fichiers compris.
     return {
       match: played.match,
+      lines: played.lines,
       text: [`${saved.id} derives at move ${upTo} — the new match is ${played.match.id}`, '', played.text].join('\n'),
     };
   }
 
-  return playOn(saved, side, verb, context.rules, cardsOfMatch(saved, context.store));
+  return playOn(saved, side, verb, cardsOfMatch(saved, context.store));
 }
 
 /**
@@ -1130,7 +1171,11 @@ function deleted(id: string, rest: readonly string[], text: string): Answer {
     held = undefined;
   }
   const far = held === undefined ? '' : `${howMany(held.played.length)}, and `;
-  return { removed: id, text: `deleted ${id} — ${far}its whole folder in ${matchesNamed()}/` };
+  // ⚠️ **Plus « son dossier entier »** *(relecture du 2026-11-30, constat 14)* :
+  // une partie que la base porte n'a pas de dossier, et `answer()` est pure —
+  // elle ne sait pas quel support l'appelle. On dit donc ce qui est vrai des
+  // deux : tout ce qui était gardé d'elle s'en va.
+  return { removed: id, text: `deleted ${id} — ${far}everything that was kept of it` };
 }
 
 /**
@@ -1315,7 +1360,7 @@ function savedAs(saved: SavedMatch, parts: readonly string[], context: Context, 
     );
   }
 
-  const match = matchOf(saved, context.rules, cardsOfMatch(saved, context.store), upTo);
+  const match = matchOf(saved, cardsOfMatch(saved, context.store), upTo);
   // A deck is an ordered list and a hand is its first cards, so what a camp
   // OWNS is hand then deck — which is what `start-from` deals back out. There
   // is no `hand` key to write it into, and there must not be one.
@@ -1383,7 +1428,12 @@ function begun(written: SavedPosition, context: Context, from?: string): Answer 
     const seed = written.seed ?? context.seed;
     // **A fresh match carries no card**, and that is the point: at `start`
     // nobody knows yet which ones it will use. `withDeck` writes them down.
-    let saved = freshMatch(context.now, written.position, written.opening ?? OPENING_SIDE, [], seed);
+    // ⚠️ **La SEULE lecture des réglages de départ, et elle est ici** (4.2).
+    // `context.rules` vient de `packages/rules/default.json`. Il est recopié
+    // sur la partie, une fois, à sa naissance — ensuite plus rien ne le
+    // regarde, et c'est ce qui rend un rejeu insensible à un chiffre qui
+    // change dans ce fichier.
+    let saved = freshMatch(context.now, written.position, written.opening ?? OPENING_SIDE, [], seed, context.rules);
     for (const side of SIDES) {
       const deck = written.decks?.[side];
       if (deck !== undefined) saved = withDeck(saved, side, deck, context.store, inPlay);
@@ -1392,7 +1442,7 @@ function begun(written: SavedPosition, context: Context, from?: string): Answer 
     saved = pinned(saved, context.store);
     const cards = cardsOfMatch(saved, context.store);
     const heading = from === undefined ? `${SAVED} ${saved.id}` : `${SAVED} ${saved.id} — from ${from}`;
-    return { match: saved, text: [heading, '', drawMatch(matchOf(saved, context.rules, cards), cards)].join('\n') };
+    return { match: saved, text: [heading, '', drawMatch(matchOf(saved, cards), cards)].join('\n') };
   } catch (wrong) {
     // **Name the file.** "lower has no hero on this board" comes from the
     // engine and said nothing about which of twenty written positions it came
@@ -1409,21 +1459,21 @@ function begun(written: SavedPosition, context: Context, from?: string): Answer 
  * `show` on its own did not say WHAT to show, which was fair as long as there
  * was one thing to see; since `deck` there are two (3.8.2).
  */
-function shown(saved: SavedMatch, rules: Rules, cards: readonly Card[], upTo: number, rest: readonly string[]): string {
+function shown(saved: SavedMatch, cards: readonly Card[], upTo: number, rest: readonly string[]): string {
   const [what, whose, ...tooMany] = rest;
   if (what === BOARD) {
     // **With a camp, it is drawn as that camp sees it** (3.14) — which is how
     // one checks by hand that a hidden object really is hidden. Without one,
     // the whole truth: the simulation is one person playing both camps.
     if (tooMany.length > 0) throw new Error(`${SHOW} ${BOARD} takes nothing after the camp`);
-    return drawMatch(matchOf(saved, rules, cards, upTo), cards, whose === undefined ? undefined : sideOf(whose));
+    return drawMatch(matchOf(saved, cards, upTo), cards, whose === undefined ? undefined : sideOf(whose));
   }
   if (what === DECK) {
     if (whose === undefined) throw new Error(`${SHOW} ${DECK} needs a camp, as in ${SHOW} ${DECK} lower`);
     // `show board lower` was refused and `show deck lower nonsense` ignored:
     // two halves of one verb, two degrees of rigour (minor 21, review 3.8.2).
     if (tooMany.length > 0) throw new Error(`${SHOW} ${DECK} takes nothing after the camp`);
-    return cardsOf(matchOf(saved, rules, cards, upTo), sideOf(whose), saved.cards);
+    return cardsOf(matchOf(saved, cards, upTo), sideOf(whose), saved.cards);
   }
   throw new Error(`${SHOW} knows ${BOARD} and ${DECK}: say which, as in ${SHOW} ${BOARD}`);
 }
@@ -1528,6 +1578,10 @@ export function checkedLog(where: string, held: unknown): SavedMatch {
   }
   if (log.name !== undefined && typeof log.name !== 'string') no('its name is not a line of text');
   if (!Array.isArray(log.cards)) no('it carries no cards');
+  // ⚠️ **Exigés, jamais devinés** (4.2). Les reprendre de `default.json`
+  // quand ils manquent est exactement le défaut que cette story ferme : la
+  // partie se rejouerait avec les chiffres du jour, sans que rien le dise.
+  if (typeof log.rules !== 'object' || log.rules === null || Array.isArray(log.rules)) no('it carries no rules');
   if (!Array.isArray(log.played) || !log.played.every(isTyped)) no('its played lines are not lines');
   return log as unknown as SavedMatch;
 }
@@ -1570,6 +1624,13 @@ export type Replayed = {
   readonly held?: HeldInMatch | undefined;
   readonly text: string;
 };
+
+/**
+ * ⚠️ **Un rejeu ne joue rien, donc il ne porte aucun coup.** Une clé `lines`
+ * avait été posée ici aussi, par symétrie avec `Answer` : personne ne la
+ * remplissait jamais, et c'était du code mort déclaré sur un type — relecture
+ * du 2026-11-30, constat 7.
+ */
 
 /** What `npm run replay` knows: the rules, where it stands, and how to read a log. */
 export type Replaying = {
@@ -1794,8 +1855,8 @@ export type FullReplay = {
  * was played. Each block of the `.log` holds exactly what `npm run replay --
  * next` prints on that move — the same two functions produce it.
  */
-export function fullReplay(saved: SavedMatch, rules: Rules, cards: readonly Card[]): { log: string; data: FullReplay } {
-  const start = matchOf(saved, rules, cards, 0);
+export function fullReplay(saved: SavedMatch, cards: readonly Card[]): { log: string; data: FullReplay } {
+  const start = matchOf(saved, cards, 0);
   // One block per element, each already whole: pushing a block's pieces one by
   // one and joining on a blank line put three blank lines where one belonged.
   const blocks: string[] = [
@@ -1806,7 +1867,7 @@ export function fullReplay(saved: SavedMatch, rules: Rules, cards: readonly Card
 
   let last = start;
   for (let at = 0; at < saved.played.length; at += 1) {
-    const done = whatLineDid(saved, rules, cards, at);
+    const done = whatLineDid(saved, cards, at);
     blocks.push(
       [
         `${MOVE_RULE} move ${at + 1}/${saved.played.length} — ${done.line.by} ${done.line.action}`,
@@ -1921,7 +1982,7 @@ function replayedLine(args: readonly string[], context: Replaying): Replayed {
     const [id] = rest;
     if (id === undefined) throw new Error(`${FULL} needs the name of a match, as in ${FULL} 2026-10-04T11-01-51-585Z`);
     const saved = logOf(id, context.read);
-    const whole = fullReplay(saved, context.rules, cardsOfMatch(saved, context.store));
+    const whole = fullReplay(saved, cardsOfMatch(saved, context.store));
     const many = howMany(saved.played.length);
     return {
       wrote: { id, log: whole.log, data: whole.data },
@@ -1942,7 +2003,7 @@ function replayedLine(args: readonly string[], context: Replaying): Replayed {
       text: [
         `replaying ${id} — ${many}`,
         '',
-        drawMatch(matchOf(saved, context.rules, cardsOfMatch(saved, context.store), 0), cardsOfMatch(saved, context.store)),
+        drawMatch(matchOf(saved, cardsOfMatch(saved, context.store), 0), cardsOfMatch(saved, context.store)),
       ].join('\n'),
     };
   }
@@ -1952,17 +2013,17 @@ function replayedLine(args: readonly string[], context: Replaying): Replayed {
   const { cursor, saved } = open;
   const here = Math.min(cursor.at, saved.played.length);
   const cards = cardsOfMatch(saved, context.store);
-  const board = (upTo: number) => drawMatch(matchOf(saved, context.rules, cards, upTo), cards);
+  const board = (upTo: number) => drawMatch(matchOf(saved, cards, upTo), cards);
 
   switch (verb) {
     case SHOW:
-      return { text: shown(saved, context.rules, cards, here, rest) };
+      return { text: shown(saved, cards, here, rest) };
 
     case NEXT: {
       if (here >= saved.played.length) {
         return { text: ['this is the end of the match — nothing more was played', '', board(here)].join('\n') };
       }
-      const done = whatLineDid(saved, context.rules, cards, here);
+      const done = whatLineDid(saved, cards, here);
       return { cursor: { ...cursor, at: here + 1 }, text: [done.text, '', drawMatch(done.match, cards)].join('\n') };
     }
 

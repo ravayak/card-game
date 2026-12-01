@@ -2,6 +2,29 @@
   "id": "mate-in-nine",
   "position": "f3:name-fortress+blocks-sight+protects d6:name-fortress+blocks-sight+protects b1:archer-1@lower/ray:4:n/move-1 d1:hunter@lower/move-1/hero:hunter b2:scout-1@lower/cross:1/move-4 c2:halberdier-1@lower/star:1/move-1 e2:halberdier-2@lower/star:1/move-1 d7:halberdier-3@upper/star:1/move-1 f7:slinger-1@upper/forwardDiagonals:3:s/move-1 e8:mage@upper/move-1/hero:mage",
   "opening": "upper",
+  "rules": {
+    "colors": [
+      "white",
+      "blue",
+      "black",
+      "green",
+      "red"
+    ],
+    "crystalCap": 10,
+    "activationsPerTurn": 1,
+    "drawPerTurn": 1,
+    "heroSpeed": 1,
+    "homeZoneDepth": 2,
+    "genericCrystals": 18,
+    "handSize": 4,
+    "cascadeCap": 64,
+    "shelterRanks": [
+      3,
+      4
+    ],
+    "shelterName": "fortress",
+    "drawAfterTurnsWithoutAttack": 50
+  },
   "decks": {
     "lower": [
       "retreat",
@@ -357,5 +380,5 @@
     }
   ],
   "seed": 2026,
-  "name": "le mat du §11 du PRD"
+  "name": "le mat du \u00a711 du PRD"
 }

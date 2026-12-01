@@ -55,10 +55,12 @@ afterEach(() => {
 
 /** Une partie gardée, la plus petite qui soit. */
 const saveOne = (id: string): SavedMatch => {
-  // `cards: []` n'est pas décoratif : `checkedLog` l'exige, donc sans lui
-  // cette partie n'est pas une partie et tout ce qui lit son journal — le
-  // rejeu, son état — répond « rien ». Attrapé par le test de `standingOnDisk`.
-  const saved = { id, position: BARE, opening: 'lower', decks: { lower: [], upper: [] }, cards: [], played: [], seed: 1 } as unknown as SavedMatch;
+  // `cards: []` et `rules` ne sont pas décoratifs : `checkedLog` les exige
+  // tous les deux, donc sans eux cette partie n'est pas une partie et tout ce
+  // qui lit son journal — le rejeu, son état — répond « rien ». Attrapé par
+  // le test de `standingOnDisk`, les deux fois : `cards` à la 4.1.4, `rules`
+  // à la 4.2, où retirer cette clé a fait échouer deux tests de ce fichier.
+  const saved = { id, position: BARE, opening: 'lower', rules: RULES, decks: { lower: [], upper: [] }, cards: [], played: [], seed: 1 } as unknown as SavedMatch;
   keepMatch(saved);
   return saved;
 };
