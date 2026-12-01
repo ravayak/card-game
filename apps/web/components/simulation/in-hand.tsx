@@ -57,13 +57,30 @@ const ROWS = Object.freeze([
 export function SimulationInHand({
   inHand,
   cards,
+  name,
 }: {
   readonly inHand: HeldInMatch;
+  /**
+   * **Le nom de la partie dont ces cartes sont**, pas son identifiant.
+   *
+   * ⚠️ `mate-in-nine` s'affichait ici, et l'utilisateur a dû le dire deux fois
+   * le 2026-12-01 : ce n'est pas un nom, et ça ne ressemble à rien de ce qu'il
+   * vient de cliquer. Absent, on retombe sur l'identifiant — un panneau dessiné
+   * sans nom vaut mieux qu'un panneau qui ne dit pas de quelle partie il parle.
+   */
+  readonly name?: string;
   /** Le catalogue, pour ouvrir la carte d'une pastille — passé par la page. */
   readonly cards: readonly CardShown[];
 }) {
   const [language, choose] = useLanguage();
   const [open, setOpen] = useState<CardId | undefined>(undefined);
+  /**
+   * **Le panneau est replié au départ** *(2026-12-01)*. Il prenait la moitié
+   * de l'écran avec trente pastilles, au-dessus de ce qu'on regardait —
+   * l'utilisateur : *« il faut qu'il soit réduit et dépliable repliable à
+   * volonté »*.
+   */
+  const [unfolded, unfold] = useState(false);
   const shown = cards.find((one) => one.card.id === open);
 
   const pills = (held: readonly CardId[], where: string) =>
@@ -76,7 +93,7 @@ export function SimulationInHand({
         <button
           key={`${where}-${id}-${at}`}
           type="button"
-          title="ouvre la carte"
+          title="Ouvre la carte."
           onClick={() => setOpen(id)}
           className="rounded-md border px-2 py-0.5 font-mono text-xs transition-colors hover:bg-accent hover:text-accent-foreground"
         >
@@ -88,14 +105,17 @@ export function SimulationInHand({
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="text-base">Les cartes en jeu</CardTitle>
+        <CardTitle className="text-base">
+          <button type="button" className="text-left" onClick={() => unfold((was) => !was)}>
+            {unfolded ? '▾' : '▸'} Les cartes en jeu
+          </button>
+        </CardTitle>
         <CardDescription>
-          <span className="font-mono text-xs" data-slot="in-hand-match">
-          {inHand.id}
-        </span>{' '}
-        — cliquez une carte pour l’ouvrir
+          <span data-slot="in-hand-match">{name ?? inHand.id}</span>{' '}
+        — cliquez sur une carte pour la lire.
         </CardDescription>
       </CardHeader>
+      {!unfolded ? null : (
       <CardContent>
         {/* Nommée, pour que l'identifiant de la partie dont ce panneau parle se
             distingue de celui que la liste des parties affiche de son côté. */}
@@ -126,6 +146,7 @@ export function SimulationInHand({
           ))}
         </section>
       </CardContent>
+      )}
 
       <Dialog open={shown !== undefined} onOpenChange={(still) => setOpen(still ? open : undefined)}>
         <DialogContent className="sm:max-w-xl">

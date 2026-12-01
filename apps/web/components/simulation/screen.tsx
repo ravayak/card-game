@@ -47,6 +47,7 @@ import { SimulationInHand } from '@/components/simulation/in-hand';
 import { SimulationMatches, titleOf } from '@/components/simulation/matches';
 import { type Memo, SimulationMemo } from '@/components/simulation/memo';
 import { SimulationReplayBar } from '@/components/simulation/replay-bar';
+import { SimulationWhere } from '@/components/simulation/where';
 
 /**
  * Une ligne du journal : ce qu'on a tapé, et ce qui est revenu.
@@ -61,13 +62,27 @@ type Said = {
   readonly failed: boolean;
 };
 
-async function ask(words: readonly string[]): Promise<Simulation> {
+/**
+ * **Où les parties sont gardées, envoyé à chaque fois** — story 4.2.2.
+ *
+ * ⚠️ **Le choix voyage, il ne se range pas.** Si le serveur gardait « cette
+ * page est en base » dans son coin, une requête perdue laisserait les deux
+ * côtés en désaccord sur l'endroit où vit la partie. Il part donc avec chaque
+ * ligne, comme les deux options partent avec chaque commande au terminal.
+ */
+async function ask(store: string, scope: string, words: readonly string[]): Promise<Simulation> {
   const said = await fetch('/api/simulation', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ words }),
+    body: JSON.stringify({ words, store, scope }),
   });
   return (await said.json()) as Simulation;
+}
+
+/** L'état d'un environnement, sans rien jouer — ce qu'on demande en changeant d'environnement. */
+async function askWhere(store: string, scope: string): Promise<Simulation> {
+  const asked = new URLSearchParams({ store, scope });
+  return (await (await fetch(`/api/simulation?${asked.toString()}`)).json()) as Simulation;
 }
 
 export function SimulationScreen({
@@ -77,6 +92,8 @@ export function SimulationScreen({
   cards,
   startFrom,
   deletePosition,
+  scopes,
+  store,
 }: {
   readonly opening: Simulation;
   readonly memo: Memo;
@@ -90,8 +107,27 @@ export function SimulationScreen({
   readonly startFrom: string;
   /** Le verbe qui efface une situation — lu dans le paquet lui aussi. */
   readonly deletePosition: string;
+  /** Les environnements de la base — lus dans le paquet (4.2.2). */
+  readonly scopes: readonly string[];
+  /**
+   * **Le mot qui désigne la base**, passé par la page.
+   *
+   * ⚠️ **Il ne s'importe PAS ici** *(2026-12-01)*. Ce composant tourne dans le
+   * navigateur ; importer une valeur de `@card/simulation` entraîne tout le
+   * paquet avec elle, donc `node:fs`, et Turbopack casse net : *« the chunking
+   * context does not support external modules (request: node:fs) »*. Seuls
+   * les **types** s'importent d'ici — ils disparaissent à la compilation. Les
+   * valeurs arrivent en props, comme `startFrom` et `scopes` déjà.
+   */
+  readonly store: string;
 }) {
   const [simulation, setSimulation] = useState(opening);
+  /**
+   * **L'environnement, et lui seul** *(2026-12-01)*. Le support ne se choisit
+   * plus : les parties vont dans la base. Celui de départ est le premier de la
+   * liste — `local`, celui où l'on essaie, jamais celui des vraies parties.
+   */
+  const [scope, setScope] = useState<string>(scopes[0] as string);
   const [open, setOpen] = useState<string | undefined>(opening.matches[0]?.id);
   const [journal, setJournal] = useState<readonly Said[]>([]);
   const [line, setLine] = useState('');
@@ -114,7 +150,7 @@ export function SimulationScreen({
    */
   const run = async (words: readonly string[], typed: string): Promise<void> => {
     if (words.length === 0) return;
-    const said = await ask(words);
+    const said = await ask(store, scope, words);
     setSimulation(said);
     setJournal((was) => [...was, { typed, text: said.text, failed: said.failed }]);
     // **Chaque réponse porte déjà le plateau** — c'est ce que la commande
@@ -143,7 +179,7 @@ export function SimulationScreen({
    */
   const draw = async (id: string): Promise<void> => {
     setOpen(id);
-    const shown = await ask([id, 'show', 'board']);
+    const shown = await ask(store, scope, [id, 'show', 'board']);
     setSimulation(shown);
     setJournal((was) => [...was, { typed: 'show board', text: shown.text, failed: shown.failed }]);
   };
@@ -194,6 +230,21 @@ export function SimulationScreen({
   };
 
   /**
+   * **Changer d'endroit redemande tout** : la liste des parties n'est pas la
+   * même, donc celle qui était ouverte ne l'est plus. Le journal garde les
+   * lignes déjà jouées et en reçoit une de plus — y compris quand le choix est
+   * refusé, parce qu'un refus est une réponse.
+   */
+  const pick = async (picked: string): Promise<void> => {
+    setScope(picked);
+    setOpen(undefined);
+    const said = await askWhere(store, picked);
+    setSimulation(said);
+    const text = said.failed ? said.text : said.where;
+    setJournal((was) => [...was, { typed: `--scope ${picked}`, text, failed: said.failed }]);
+  };
+
+  /**
    * **Vider ce qu'on voit, sans rien effacer.** Il n'y a plus qu'une fenêtre
    * depuis le 2026-10-27, donc il n'y a plus qu'une chose à vider — *« tout
    * se répète … pourquoi tu n'affiches pas tout dans la même fenêtre ? »*.
@@ -204,14 +255,25 @@ export function SimulationScreen({
 
   const chosen = simulation.matches.find((one) => one.id === open);
 
+  /**
+   * **Le nom d'une partie, où qu'elle soit** — dans les vôtres ou dans celles
+   * de démonstration. La barre de rejeu n'affichait que l'identifiant, et
+   * `mate-in-nine` ne ressemble à rien de ce qu'on vient de cliquer.
+   */
+  const nameOf = (said: Simulation, id: string): string =>
+    titleOf([...said.matches, ...said.references].find((one) => one.id === id) ?? { id, played: 0 });
+
   return (
     <main className="mx-auto flex max-w-7xl flex-col gap-4 p-6 text-sm">
-      <h1 className="font-mono text-lg font-bold">
-        the simulation <span className="font-normal text-muted-foreground">{simulation.where}</span>
-      </h1>
+      {/* ⚠️ **Le titre ne dit plus où les parties sont gardées**
+          *(2026-12-01)*. Il l'écrivait en anglais, et le cadre juste en
+          dessous le dit déjà : deux fois la même chose, dont une incompréhensible. */}
+      <h1 className="text-lg font-bold">La simulation</h1>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex flex-col gap-4">
+          <SimulationWhere scopes={scopes} scope={scope} onPick={(picked) => void pick(picked)} />
+
           <SimulationPositions
             positions={simulation.positions}
             startFrom={startFrom}
@@ -235,16 +297,20 @@ export function SimulationScreen({
             onLine={(said, typed) => void run(said, typed)}
           />
 
-          {simulation.inHand === undefined ? null : (
-            <SimulationInHand inHand={simulation.inHand} cards={cards} />
-          )}
-
           {simulation.replay === undefined ? null : (
             <SimulationReplayBar
               replay={simulation.replay}
+              name={nameOf(simulation, simulation.replay.id)}
               from={fromGroup(simulation.references, simulation.replay.id)}
               onLine={(said, typed) => void run(said, typed)}
             />
+          )}
+
+          {/* **Sous la barre de rejeu** *(2026-12-01)* : trente pastilles
+              au-dessus de ce qu'on regarde poussaient le plateau hors de
+              l'écran. */}
+          {simulation.inHand === undefined ? null : (
+            <SimulationInHand inHand={simulation.inHand} cards={cards} name={nameOf(simulation, simulation.inHand.id)} />
           )}
 
           <Card>
@@ -254,7 +320,7 @@ export function SimulationScreen({
                 type="button"
                 size="sm"
                 variant="outline"
-                title="vide l’affichage — rien n’est effacé sur le disque, et la partie reste ouverte"
+                title="Vide seulement cette fenêtre. Rien n’est effacé, et la partie reste ouverte."
                 onClick={clear}
               >
                 vider
@@ -267,7 +333,7 @@ export function SimulationScreen({
                 className="max-h-[32rem] overflow-y-auto overflow-x-auto"
               >
                 {journal.length === 0 ? (
-                  <p className="text-muted-foreground">choisissez une partie, ou commencez-en une</p>
+                  <p className="text-muted-foreground">Choisissez une partie, ou commencez-en une.</p>
                 ) : (
                   <ol className="flex flex-col gap-4 font-mono text-xs leading-tight">
                     {journal.map((said, at) => (
@@ -304,8 +370,8 @@ export function SimulationScreen({
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">
-              <strong>le seul endroit où l’on tape</strong> — une partie se commence ici avec {startFrom}, et la
-              liste complète des commandes est à droite. Flèche haut rappelle les précédentes.
+              <strong>C’est ici que vous tapez vos lignes</strong>, et nulle part ailleurs. La liste complète des
+              commandes est à droite. La flèche du haut rappelle les lignes déjà tapées.
             </p>
           </form>
         </div>

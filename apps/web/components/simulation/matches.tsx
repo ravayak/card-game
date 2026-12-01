@@ -69,8 +69,8 @@ export type MatchesKind = 'yours' | 'reference';
 /** Ce que chaque carte porte — titre, phrase, et ce qu'elle dit quand elle est vide. */
 export const LOOKS: Readonly<Record<MatchesKind, { title: string; says: string; empty: string; label: string }>> = {
   yours: {
-    title: 'Vos parties',
-    says: 'jouées sur cette machine',
+    title: '2 · Jouer vos parties',
+    says: 'Ce sont les vôtres, et vous seul les jouez. Une partie commencée ici se continue dans le terminal, et une partie commencée dans le terminal se continue ici.',
     // **Deux listes, deux étiquettes** : les deux cartes sont le même
     // composant, donc une étiquette partagée en désignerait deux et aucun test
     // ne pourrait plus cliquer l'une ou l'autre — mesuré le 2026-10-28.
@@ -79,12 +79,12 @@ export const LOOKS: Readonly<Record<MatchesKind, { title: string; says: string; 
     // la phrase n'est plus trouvable par son texte et le test qui la tient
     // échoue quoi qu'on écrive — mesuré le 2026-10-27. Le mono sur un mot ne
     // vaut pas une phrase intenable.
-    empty: 'aucune pour l’instant — tapez start dans le champ du bas pour en commencer une',
+    empty: 'Vous n’en avez aucune pour l’instant. Choisissez un début de partie ci-dessus, ou tapez une ligne start dans le champ du bas.',
   },
   reference: {
-    title: 'Les parties de référence',
-    says: 'commitées dans le dépôt — on les rejoue, on n’y joue pas',
-    empty: 'aucune dans le dépôt',
+    title: '3 · Regarder une partie de démonstration',
+    says: 'Ces parties sont finies. Vous les regardez coup par coup, du premier au dernier. Vous ne pouvez pas y jouer.',
+    empty: 'Il n’y en a aucune.',
     label: 'a reference match to open',
   },
 };
@@ -130,24 +130,24 @@ export function SimulationMatches({
         <CardDescription>{look.says}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        <Select value={open ?? ''} onValueChange={onChoose}>
-          <SelectTrigger aria-label={look.label}>
-            <SelectValue placeholder="choisissez une partie" />
-          </SelectTrigger>
-          <SelectContent>
-            {matches.map((one) => (
-              <SelectItem key={one.id} value={one.id}>
-                {titleOf(one)} · {howMany(one.played)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        {/* **La liste et ses boutons sur une seule ligne** *(2026-12-01)* :
+            les boutons étaient sous la liste, à l'autre bout du regard. */}
+        <div className="flex flex-wrap items-center gap-2">
+          <Select value={open ?? ''} onValueChange={onChoose}>
+            <SelectTrigger aria-label={look.label} className="w-auto min-w-56">
+              <SelectValue placeholder="choisissez une partie" />
+            </SelectTrigger>
+            <SelectContent>
+              {matches.map((one) => (
+                <SelectItem key={one.id} value={one.id}>
+                  {titleOf(one)} · {howMany(one.played)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
-        {chosen === undefined ? null : (
-          <>
-            <p className="font-mono text-xs text-muted-foreground">{chosen.id}</p>
-
-            <div className="flex flex-wrap gap-2">
+          {chosen === undefined ? null : (
+            <>
               <Button
                 type="button"
                 size="sm"
@@ -163,22 +163,33 @@ export function SimulationMatches({
                   renommer
                 </Button>
               )}
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                title="sauvegarde la position de cette partie dans le dépôt, pour en recommencer d’autres"
-                onClick={() => setKeeping((was) => !was)}
-              >
-                sauvegarder la position
-              </Button>
+              {/* ⚠️ **Seulement sur VOS parties** *(2026-12-01)*. Le bouton
+                  était aussi sur les parties de démonstration, qu'on ne joue
+                  pas : l'utilisateur a demandé *« à quoi sert sauvegarder la
+                  position dans une partie qu'on rejoue ? »*. À rien de
+                  lisible — on le retire de là. */}
+              {kind === 'reference' ? null : (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  title="Enregistre le plateau tel qu’il est en ce moment, pour pouvoir recommencer une partie à partir de là."
+                  onClick={() => setKeeping((was) => !was)}
+                >
+                  en faire une partie modèle
+                </Button>
+              )}
               {kind === 'reference' ? null : (
                 <Button type="button" size="sm" variant="destructive" onClick={() => setAsking(true)}>
                   supprimer
                 </Button>
               )}
-            </div>
+            </>
+          )}
+        </div>
 
+        {chosen === undefined ? null : (
+          <>
             {!renaming ? null : (
               <form
                 className="flex gap-2"

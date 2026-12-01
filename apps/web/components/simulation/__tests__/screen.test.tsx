@@ -26,14 +26,30 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { DELETE_POSITION, ENGINE_WORDS, MATCH_VERBS, REPLAY_VERBS, START_FROM, cardsOnDisk } from '@card/simulation';
+import {
+  DATABASE,
+  DELETE_POSITION,
+  ENGINE_WORDS,
+  MATCH_VERBS,
+  REPLAY_VERBS,
+  SCOPES,
+  START_FROM,
+  cardsOnDisk,
+} from '@card/simulation';
 import type { Card } from '@card/engine';
 import { jsonOf, shownCards } from '@/lib/cards';
 import type { Simulation } from '@/lib/simulation';
+import { asClock } from '../matches';
 import { SimulationScreen } from '../screen';
 
 const NEWEST = '2026-10-25T10-00-00-000Z';
 const OLDER = '2026-10-24T09-00-00-000Z';
+/**
+ * **Ce que l'écran écrit pour une partie sans nom** — l'heure, pas
+ * l'identifiant *(2026-12-01)*. `asClock` est la seule fabrique de cette
+ * phrase, et c'est elle que la page et ces tests lisent tous les deux.
+ */
+const CLOCK_OF = (id: string): string => asClock(id);
 /** La partie de référence que le dépôt livre — story 4.1.7. */
 const REFERENCE = 'mate-in-nine';
 
@@ -63,15 +79,27 @@ const OPENING: Simulation = {
 
 /** Tout ce que la page a envoyé, dans l'ordre. */
 let asked: (readonly string[])[] = [];
+/**
+ * **Où la page a dit que les parties sont gardées**, à chaque appel (4.2.2) —
+ * l'adresse demandée, et les deux mots du choix.
+ */
+let sent: { url: string; store?: string; scope?: string }[] = [];
 /** Ce que le faux serveur répond : rempli par chaque test qui en a besoin. */
 let answers: Partial<Simulation>[] = [];
 
 beforeEach(() => {
   asked = [];
+  sent = [];
   answers = [];
-  vi.stubGlobal('fetch', (_url: string, init: { body: string }) => {
-    const { words } = JSON.parse(init.body) as { words: readonly string[] };
-    asked.push(words);
+  vi.stubGlobal('fetch', (url: string, init?: { body: string }) => {
+    // **Sans corps, c'est l'état qu'on redemande** — la page change d'endroit.
+    type Sent = { words?: readonly string[]; store?: string; scope?: string };
+    const body: Sent = init === undefined ? {} : (JSON.parse(init.body) as Sent);
+    const asking = new URL(url, 'http://page').searchParams;
+    const store = body.store ?? asking.get('store') ?? undefined;
+    const scope = body.scope ?? asking.get('scope') ?? undefined;
+    sent.push({ url, ...(store === undefined ? {} : { store }), ...(scope === undefined ? {} : { scope }) });
+    if (body.words !== undefined) asked.push(body.words);
     const next = answers.shift() ?? {};
     return Promise.resolve({ json: () => Promise.resolve({ ...OPENING, text: 'said', ...next }) });
   });
@@ -98,11 +126,22 @@ const draw = (simulation: Simulation = OPENING) =>
       cards={CARDS}
       startFrom={START_FROM}
       deletePosition={DELETE_POSITION}
+      scopes={SCOPES}
+      store={DATABASE}
     />,
   );
 
 const type = async (user: ReturnType<typeof userEvent.setup>, line: string): Promise<void> => {
   await user.type(screen.getByLabelText('a line to play'), `${line}{Enter}`);
+};
+
+/**
+ * **Le panneau des cartes est replié au départ** *(2026-12-01)*. Il prenait la
+ * moitié de l'écran au-dessus de ce qu'on regardait. Les tests qui lisent ses
+ * pastilles l'ouvrent donc d'abord.
+ */
+const unfoldCards = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
+  await user.click(screen.getByRole('button', { name: /Les cartes en jeu/ }));
 };
 
 describe('the line typed on the simulation', () => {
@@ -210,7 +249,7 @@ describe('the situations kept in the repository', () => {
     const user = userEvent.setup();
     draw();
 
-    await user.click(screen.getByRole('button', { name: /^écrire start-from/ }));
+    await user.click(screen.getByRole('button', { name: /^commencer une partie à partir de/ }));
 
     expect(screen.getByLabelText('a line to play')).toHaveValue('start-from checkmate-in-the-corner');
     // **Rien n'est parti** : c'est le doigt de l'utilisateur qui envoie.
@@ -218,7 +257,7 @@ describe('the situations kept in the repository', () => {
   });
 
   /** Ce qu'une situation tient est **compté dans son fichier**, jamais écrit dedans. */
-  it('says what a kept situation holds, counted from the file', () => {
+  it('says what a kept situation holds, counted from the file', async () => {
     draw();
 
     expect(screen.getByText(/1 lower · 1 upper/)).toBeInTheDocument();
@@ -235,7 +274,7 @@ describe('the situations kept in the repository', () => {
   it('says there is none when none is kept', () => {
     draw({ ...OPENING, positions: [] });
 
-    expect(screen.getByText(/sauvegardez la position d’une partie/)).toBeInTheDocument();
+    expect(screen.getByText(/Sauvegardez une partie en cours/)).toBeInTheDocument();
   });
 
   /**
@@ -250,9 +289,9 @@ describe('the situations kept in the repository', () => {
     const user = userEvent.setup();
     draw();
 
-    await user.click(screen.getByRole('button', { name: 'supprimer la situation' }));
+    await user.click(screen.getByRole('button', { name: 'retirer de la liste' }));
 
-    await waitFor(() => expect(screen.getByText(/Supprimer « checkmate-in-the-corner »/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/Retirer « checkmate-in-the-corner » de la liste/)).toBeInTheDocument());
     expect(asked).toEqual([]);
   });
 
@@ -260,7 +299,7 @@ describe('the situations kept in the repository', () => {
     const user = userEvent.setup();
     draw();
 
-    await user.click(screen.getByRole('button', { name: 'supprimer la situation' }));
+    await user.click(screen.getByRole('button', { name: 'retirer de la liste' }));
     await user.click(await screen.findByRole('button', { name: 'supprimer pour de bon', hidden: true }));
 
     await waitFor(() => expect(asked.length).toBeGreaterThan(0));
@@ -270,16 +309,23 @@ describe('the situations kept in the repository', () => {
 
 describe('the list of matches', () => {
   /** *« c'est quoi les dates ? »* — le nom d'abord, l'identifiant lisible dessous. */
-  it('shows the free name, and the id underneath', async () => {
+  /**
+   * ⚠️ **L'identifiant n'est plus écrit sous la liste** *(2026-12-01)*.
+   * `mate-in-nine` s'affichait là, et l'utilisateur a dû le dire deux fois :
+   * un identifiant n'est pas un nom, et il n'apprenait rien à qui regarde.
+   * Ce que la liste montre, c'est **le nom libre**, ou l'heure pour une partie
+   * qui n'en a pas.
+   */
+  it('shows the free name, and no raw identifier anywhere', async () => {
     const user = userEvent.setup();
     draw();
-
-    expect(screen.getByText(NEWEST)).toBeInTheDocument();
 
     await user.click(screen.getByLabelText('a match to open'));
     await user.click(await screen.findByText(/le mat du PRD/));
 
-    await waitFor(() => expect(screen.getByText(OLDER)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getAllByText(/le mat du PRD/).length).toBeGreaterThan(0));
+    expect(screen.queryByText(OLDER)).toBeNull();
+    expect(screen.queryByText(NEWEST)).toBeNull();
   });
 
   /** Une partie à zéro coup **ne se rejoue pas**, et le bouton le dit. */
@@ -347,8 +393,13 @@ describe('the list of matches', () => {
     // l'ancienne mot pour mot, et les 2 186 tests sont restés verts. Lire
     // `/aucune pour l’instant/` ne voit que ce que les deux phrases ont en
     // commun. On lit donc **où l'on tape**, qui est tout l'enjeu de la 4.1.3.
-    expect(screen.getByText(/tapez start dans le champ du bas/)).toBeInTheDocument();
-    expect(screen.queryByText(/ci-dessus/)).toBeNull();
+    expect(screen.getByText(/tapez une ligne start dans le champ du bas/)).toBeInTheDocument();
+
+    // ⚠️ **Elle dit « ci-dessus » de nouveau, et cette fois la carte existe**
+    // *(2026-12-01)*. C'est ce que le test interdisait : une phrase qui
+    // renvoie à un endroit vide. On ne l'interdit donc plus — on vérifie que
+    // la carte dont elle parle est bien là.
+    expect(screen.getByText('1 · Choisir un début de partie')).toBeInTheDocument();
   });
 });
 
@@ -362,10 +413,10 @@ describe('the replay bar', () => {
   });
 
   it.each([
-    ['← back', ['replay', 'back']],
-    ['next →', ['replay', 'next']],
-    ['⇥ end', ['replay', 'end']],
-    ['show board', ['replay', 'show', 'board']],
+    ['⇤ au début', ['replay', '--from', NEWEST]],
+    ['← coup précédent', ['replay', 'back']],
+    ['coup suivant →', ['replay', 'next']],
+    ['à la fin ⇥', ['replay', 'end']],
   ])('sends “%s” with no id in front', async (name, words) => {
     const user = userEvent.setup();
     draw(replaying);
@@ -380,7 +431,7 @@ describe('the replay bar', () => {
     const user = userEvent.setup();
     draw(replaying);
 
-    await user.click(screen.getByRole('button', { name: 'full' }));
+    await user.click(screen.getByRole('button', { name: /écrire toute la partie/ }));
 
     await waitFor(() => expect(asked.length).toBeGreaterThan(0));
     expect(asked[0]).toEqual(['replay', 'full', NEWEST]);
@@ -388,13 +439,13 @@ describe('the replay bar', () => {
 
   it('greys back at the start, and next at the end', () => {
     const { unmount } = draw({ ...OPENING, replay: { id: NEWEST, at: 0, played: 5 } });
-    expect(screen.getByRole('button', { name: '← back' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'next →' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: '← coup précédent' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'coup suivant →' })).toBeEnabled();
     unmount();
 
     draw({ ...OPENING, replay: { id: NEWEST, at: 5, played: 5 } });
-    expect(screen.getByRole('button', { name: 'next →' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: '⇥ end' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'coup suivant →' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'à la fin ⇥' })).toBeDisabled();
   });
 
   it('is not there at all when no replay is open', () => {
@@ -532,7 +583,7 @@ describe('emptying what is on screen', () => {
     await user.click(screen.getByRole('button', { name: 'vider' }));
 
     expect(screen.queryByText('A BOARD')).not.toBeInTheDocument();
-    expect(screen.getByText(/choisissez une partie/)).toBeInTheDocument();
+    expect(screen.getByText(/Choisissez une partie/)).toBeInTheDocument();
   });
 
   it('erases nothing: it asks the server for no line at all', async () => {
@@ -546,8 +597,8 @@ describe('emptying what is on screen', () => {
     await user.click(screen.getByRole('button', { name: 'vider' }));
 
     expect(asked).toHaveLength(before);
-    // Et la partie reste ouverte : son identifiant est toujours écrit sous la liste.
-    expect(screen.getByText(NEWEST)).toBeInTheDocument();
+    // Et la partie reste ouverte : la liste la montre toujours, par son nom.
+    expect(screen.getAllByText(new RegExp(CLOCK_OF(NEWEST))).length).toBeGreaterThan(0);
   });
 });
 
@@ -561,7 +612,7 @@ describe('keeping the position of a match', () => {
     const user = userEvent.setup();
     draw();
 
-    await user.click(screen.getByRole('button', { name: 'sauvegarder la position' }));
+    await user.click(screen.getByRole('button', { name: 'en faire une partie modèle' }));
     await user.type(await screen.findByLabelText('a name to keep this position under'), 'mon-essai');
     await user.click(screen.getByRole('button', { name: 'sauvegarder' }));
 
@@ -572,7 +623,7 @@ describe('keeping the position of a match', () => {
   it('is not offered at all when no match is open', () => {
     draw({ ...OPENING, matches: [] });
 
-    expect(screen.queryByRole('button', { name: 'sauvegarder la position' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'en faire une partie modèle' })).toBeNull();
   });
 
   /** Ce que le serveur répond revient dans la carte du haut, sans recharger. */
@@ -584,7 +635,7 @@ describe('keeping the position of a match', () => {
     ];
     draw();
 
-    await user.click(screen.getByRole('button', { name: 'sauvegarder la position' }));
+    await user.click(screen.getByRole('button', { name: 'en faire une partie modèle' }));
     await user.type(await screen.findByLabelText('a name to keep this position under'), 'mon-essai');
     await user.click(screen.getByRole('button', { name: 'sauvegarder' }));
 
@@ -774,10 +825,10 @@ describe('the two lists of matches', () => {
   it('draws one card for yours and one for the repository, each with its own words', () => {
     draw();
 
-    expect(screen.getByText('Vos parties')).toBeInTheDocument();
-    expect(screen.getByText('jouées sur cette machine')).toBeInTheDocument();
-    expect(screen.getByText('Les parties de référence')).toBeInTheDocument();
-    expect(screen.getByText('commitées dans le dépôt — on les rejoue, on n’y joue pas')).toBeInTheDocument();
+    expect(screen.getByText('2 · Jouer vos parties')).toBeInTheDocument();
+    expect(screen.getByText(/Ce sont les vôtres/)).toBeInTheDocument();
+    expect(screen.getByText('3 · Regarder une partie de démonstration')).toBeInTheDocument();
+    expect(screen.getByText(/Vous les regardez coup par coup/)).toBeInTheDocument();
     // Deux listes déroulantes, chacune avec son étiquette : une étiquette
     // partagée en désignerait deux, et plus rien ne pourrait cliquer l'une.
     expect(screen.getByLabelText('a match to open')).toBeInTheDocument();
@@ -800,8 +851,10 @@ describe('the two lists of matches', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'rejouer' })).toBeInTheDocument());
     expect(screen.queryByRole('button', { name: 'renommer' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'supprimer' })).not.toBeInTheDocument();
-    // Mais garder sa position, oui : ça écrit une **situation**, pas la partie.
-    expect(screen.getByRole('button', { name: 'sauvegarder la position' })).toBeInTheDocument();
+    // ⚠️ **Et en faire une partie modèle non plus** *(2026-12-01)*. Le bouton
+    // y était ; l'utilisateur a demandé à quoi il servait sur une partie qu'on
+    // ne joue pas, et la réponse était : à rien de lisible.
+    expect(screen.queryByRole('button', { name: 'en faire une partie modèle' })).not.toBeInTheDocument();
   });
 
   it('replays a reference by its name, with no id in front', async () => {
@@ -821,7 +874,7 @@ describe('the two lists of matches', () => {
   it('says nothing is in the repository when the folder ships none', () => {
     draw({ ...OPENING, references: [] });
 
-    expect(screen.getByText('aucune dans le dépôt')).toBeInTheDocument();
+    expect(screen.getAllByText('Il n’y en a aucune.')[0] as HTMLElement).toBeInTheDocument();
   });
 
   /** **La barre du rejeu dit de quel groupe la partie vient** : les deux se ressemblent. */
@@ -857,15 +910,17 @@ describe('the cards each camp holds, on the page', () => {
   it('draws no panel at all before a line has been answered', () => {
     draw();
 
-    expect(screen.queryByText('Les cartes en jeu')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Les cartes en jeu/ })).not.toBeInTheDocument();
   });
 
-  it('names every card of both camps, and says which match they belong to', () => {
+  it('names every card of both camps, and says which match they belong to', async () => {
     draw({ ...OPENING, inHand: HELD });
 
-    expect(screen.getByText('Les cartes en jeu')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Les cartes en jeu/ })).toBeInTheDocument();
     // **Par leur nom, et dans le panneau** : un compte ne se clique pas, et
     // c'est tout le propos.
+    const user = userEvent.setup();
+    await unfoldCards(user);
     const panel = within(screen.getByLabelText('the cards in play'));
     expect(panel.getByRole('button', { name: 'snare' })).toBeInTheDocument();
     expect(panel.getByRole('button', { name: 'bolt' })).toBeInTheDocument();
@@ -873,7 +928,7 @@ describe('the cards each camp holds, on the page', () => {
     // Et il dit de quelle partie il parle — un rejeu ne parle pas de celle que
     // la page a ouverte. **Dans le panneau**, pas n'importe où : la liste des
     // parties affiche le même identifiant de son côté.
-    expect(document.querySelector('[data-slot="in-hand-match"]')?.textContent).toBe(NEWEST);
+    expect(document.querySelector('[data-slot="in-hand-match"]')?.textContent).toBe(CLOCK_OF(NEWEST));
   });
 
   /**
@@ -881,10 +936,11 @@ describe('the cards each camp holds, on the page', () => {
    * de la réponse ne nomme aucune carte, et les pastilles sont là quand même :
    * c'est exactement ce qu'une page qui lirait la chaîne ne pourrait pas faire.
    */
-  it('shows them although the answered text names no card at all', () => {
+  it('shows them although the answered text names no card at all', async () => {
     draw({ ...OPENING, text: 'said', inHand: HELD });
 
-    expect(screen.queryByText(/snare/)).toBeInTheDocument();
+    const user = userEvent.setup();
+    await unfoldCards(user);
     expect(screen.getByRole('button', { name: 'snare' })).toBeInTheDocument();
   });
 
@@ -892,6 +948,7 @@ describe('the cards each camp holds, on the page', () => {
     const user = userEvent.setup();
     draw({ ...OPENING, inHand: HELD });
 
+    await unfoldCards(user);
     await user.click(screen.getByRole('button', { name: 'snare' }));
 
     // Le fichier du dépôt, pas un corps inventé ici : la carte vient du
@@ -912,6 +969,7 @@ describe('the cards each camp holds, on the page', () => {
     const user = userEvent.setup();
     draw({ ...OPENING, inHand: HELD });
 
+    await unfoldCards(user);
     await user.click(screen.getByRole('button', { name: 'snare' }));
 
     // Le nom traduit, pas l'identifiant : `snare` → « Piège ».
@@ -934,6 +992,7 @@ describe('the cards each camp holds, on the page', () => {
     const user = userEvent.setup();
     draw({ ...OPENING, inHand: HELD });
 
+    await unfoldCards(user);
     await user.click(screen.getByRole('button', { name: 'snare' }));
     await user.click(screen.getByRole('button', { name: 'English' }));
 
@@ -942,10 +1001,12 @@ describe('the cards each camp holds, on the page', () => {
     expect(screen.queryByText('2 cristaux blancs')).not.toBeInTheDocument();
   });
 
-  it('writes a dash where a camp holds nothing', () => {
+  it('writes a dash where a camp holds nothing', async () => {
     draw({ ...OPENING, inHand: HELD });
 
     // Le camp haut n'a ni main ni pioche : deux tirets, et aucune pastille.
+    const user = userEvent.setup();
+    await unfoldCards(user);
     const panel = within(screen.getByLabelText('the cards in play'));
     expect(panel.getAllByText('—')).toHaveLength(2);
     // Le cas témoin : le camp bas, lui, en a trois.
@@ -962,13 +1023,15 @@ describe('the cards each camp holds, on the page', () => {
    * partirait en production sans qu'un test bronche »*. Celui-ci lit **une
    * rangée à la fois**, par son nom.
    */
-  it('puts the hand in the hand row and the deck in the deck row, camp by camp', () => {
+  it('puts the hand in the hand row and the deck in the deck row, camp by camp', async () => {
     draw({ ...OPENING, inHand: HELD });
 
     // **Par le mot qu'on lit**, pas par la liste : une étiquette tirée de la
     // donnée suivrait l'échange et resterait juste — mesuré, 0 rouge.
     const row = (named: string) => within(screen.getByLabelText(named));
 
+    const user = userEvent.setup();
+    await unfoldCards(user);
     expect(row('lower main').getAllByRole('button').map((one) => one.textContent)).toEqual([
       'snare',
       'bolt',
@@ -1008,13 +1071,14 @@ describe('the cards panel, as one moves from match to match', () => {
     const user = userEvent.setup();
     draw();
 
-    expect(screen.queryByText('Les cartes en jeu')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Les cartes en jeu/ })).not.toBeInTheDocument();
 
     answers = [{ inHand: OF_NEWEST }];
     await user.click(screen.getByLabelText('a match to open'));
     await user.click(await screen.findByText(/le mat du PRD/));
 
-    await waitFor(() => expect(screen.getByText('Les cartes en jeu')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole('button', { name: /Les cartes en jeu/ })).toBeInTheDocument());
+    await unfoldCards(user);
     expect(within(screen.getByLabelText('lower main')).getByRole('button').textContent).toBe('snare');
   });
 
@@ -1027,15 +1091,86 @@ describe('the cards panel, as one moves from match to match', () => {
     const user = userEvent.setup();
     draw({ ...OPENING, inHand: OF_NEWEST });
 
-    expect(document.querySelector('[data-slot="in-hand-match"]')?.textContent).toBe(NEWEST);
+    expect(document.querySelector('[data-slot="in-hand-match"]')?.textContent).toBe(CLOCK_OF(NEWEST));
 
     answers = [{ inHand: OF_OLDER }];
     await user.click(screen.getByLabelText('a match to open'));
     await user.click(await screen.findByText(/le mat du PRD/));
 
     await waitFor(() =>
-      expect(document.querySelector('[data-slot="in-hand-match"]')?.textContent).toBe(OLDER),
+      expect(document.querySelector('[data-slot="in-hand-match"]')?.textContent).toBe('le mat du PRD'),
     );
+    await unfoldCards(user);
     expect(within(screen.getByLabelText('lower main')).getByRole('button').textContent).toBe('bolt');
+  });
+});
+
+/**
+ * **L'environnement de la base, choisi depuis la page** — story 4.2.2,
+ * réduite le 2026-12-01.
+ *
+ * ⚠️ **Il n'y a plus de choix entre les fichiers et la base** : l'utilisateur
+ * l'a retiré, parce qu'il ne déplaçait qu'une chose sur trois. La page écrit
+ * toujours dans la base, et ce qui reste à choisir est l'environnement.
+ *
+ * Ce que ces tests regardent, c'est **ce qui PART**. Ouvrir la base est le
+ * travail de la route, sur le serveur, avec une clé qui ne descend pas
+ * jusqu'ici : le navigateur n'envoie que deux mots.
+ */
+describe('where the page says its matches are kept', () => {
+  it('always says the database, and names the environment it is showing', async () => {
+    const user = userEvent.setup();
+    draw();
+
+    await type(user, 'lower endTurn');
+
+    await waitFor(() => expect(sent.length).toBeGreaterThan(0));
+    expect(sent.at(-1)).toMatchObject({ store: 'db', scope: 'local' });
+  });
+
+  it('asks the state again as soon as the environment changes, and says so in the pane', async () => {
+    const user = userEvent.setup();
+    draw();
+
+    await user.selectOptions(screen.getByLabelText('--scope'), 'prod');
+
+    await waitFor(() => expect(sent.at(-1)?.scope).toBe('prod'));
+    expect(sent.at(-1)?.store).toBe('db');
+    expect(screen.getByText(/> --scope prod$/)).toBeInTheDocument();
+  });
+
+  it('keeps sending the environment with every single line', async () => {
+    const user = userEvent.setup();
+    draw();
+
+    await user.selectOptions(screen.getByLabelText('--scope'), 'prod');
+    // **Un verbe qui ne veut pas d'identifiant** : changer d'environnement
+    // referme la partie ouverte, puisque la liste n'est plus la même.
+    await type(user, 'start d1:king@lower/hero d8:queen@upper/hero');
+
+    await waitFor(() => expect(asked.length).toBeGreaterThan(0));
+    // ⚠️ **À CHAQUE appel** : le choix voyage, il n'est rangé nulle part.
+    expect(sent.at(-1)).toMatchObject({ store: 'db', scope: 'prod' });
+    expect(sent.filter((one) => one.scope === 'prod').length).toBeGreaterThan(1);
+  });
+
+  it('closes the open match when the environment changes, because the list is not the same one', async () => {
+    const user = userEvent.setup();
+    draw();
+    answers = [{ matches: [], where: 'the database — prod' }];
+
+    await user.selectOptions(screen.getByLabelText('--scope'), 'prod');
+
+    await waitFor(() => expect(screen.getAllByText('the database — prod').length).toBeGreaterThan(0));
+  });
+
+  it('shows the refusal in the pane when the environment is refused', async () => {
+    const user = userEvent.setup();
+    draw();
+    answers = [{ failed: true, text: 'staging is not store: pick local or prod' }];
+
+    await user.selectOptions(screen.getByLabelText('--scope'), 'prod');
+
+    await waitFor(() => expect(screen.getByText('staging is not store: pick local or prod')).toBeInTheDocument());
   });
 });

@@ -89,6 +89,9 @@ describe('the same card, on both screens', () => {
   const fromTheSimulation = async (): Promise<readonly { says: string | null; pad: string }[]> => {
     const user = userEvent.setup();
     render(<SimulationInHand inHand={IN_HAND} cards={SHOWN} />);
+    // **Le panneau est replié au départ** *(2026-12-01)* : on l'ouvre avant de
+    // cliquer une pastille.
+    await user.click(screen.getByRole('button', { name: /Les cartes en jeu/ }));
     await user.click(screen.getByRole('button', { name: 'cycle' }));
     await screen.findByText(/nouveau Cycle/);
     return lines();

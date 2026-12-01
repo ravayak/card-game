@@ -51,7 +51,7 @@ export function SimulationMemo({
         <CardHeader className="pb-3">
           <CardTitle className="text-base">Les commandes</CardTitle>
           <CardDescription>
-            cliquez un exemple pour le poser dans la ligne du bas, puis envoyez-le
+            Cliquez sur un exemple : il s’écrit dans le champ du bas. À vous de l’envoyer.
           </CardDescription>
         </CardHeader>
         <CardContent>

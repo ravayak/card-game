@@ -168,6 +168,37 @@ npm run replay -- full <partie>                       # et on la relit au termin
 
 Les deux lisent et écrivent **`packages/simulation/`**, et il n'en existe aucune copie.
 
+## Les fichiers ou la base — le choix se fait sur la page (4.2.2)
+
+En haut à gauche, deux listes déroulantes portent **les mots du terminal** :
+
+| | |
+|---|---|
+| `--store` | `file` — les fichiers, c'est ainsi que la page s'ouvre — ou `db`, la base |
+| `--scope` | `local` ou `prod`, et **« pick one » tant qu'on n'a pas choisi** |
+
+C'est exactement ce que `npm run match -- --store db --scope local` fait, et les deux passent par la **même relecture** : prendre la base sans dire l'environnement est refusé des deux côtés, avec la même phrase — *« --store db needs --scope local or prod: it is never guessed »*.
+
+Ce que le choix change, tout de suite :
+
+- **la liste des parties** n'est plus la même, donc celle qui était ouverte se referme ;
+- la ligne sous le titre dit **où elles vivent** — un dossier, ou *« the database — local »* ;
+- une partie qu'on ne trouve pas renvoie vers **la base**, pas vers un dossier.
+
+> ### ⚠️ Le choix part à chaque fois, il n'est rangé nulle part
+>
+> Chaque ligne envoyée porte les deux mots, comme chaque commande du terminal porte ses deux options. Si le serveur se souvenait, une requête perdue laisserait les deux côtés en désaccord sur l'endroit où vit la partie.
+>
+> ### ⚠️ Et c'est le serveur qui ouvre la base, jamais le navigateur
+>
+> Écrire demande la clé de service, qui passe le RLS. Le navigateur n'envoie que deux mots — `db` et `local` —, qui ne sont pas des secrets.
+
+### Les deux variables, dans `.env.local` à la racine
+
+Les mêmes que pour le terminal, et **le même fichier** : `apps/web/next.config.ts` le lit, parce que Next.js ne lit de lui-même que celui du dossier de l'application.
+
+⚠️ **Il y en avait un second, dans `apps/web/`**, posé par le modèle Supabase, et il portait **l'ancien port 54321** : la page ouvrait une base qui n'existait plus pendant que les commandes ouvraient la bonne. Il a été retiré le 2026-12-01 — **un seul fichier, à la racine**.
+
 ## Ailleurs que dans le dépôt — `CARD_SIMULATION`
 
 ```bash
@@ -178,7 +209,7 @@ Les parties s'écrivent alors dans ce dossier. **Il peut être vide** : ce qu'il
 
 ## Deux limites, dites franchement
 
-- **Elle ne marche qu'en local.** Déployée, le serveur n'a pas de dossier de parties. C'est le choix de l'utilisateur, le 2026-10-25 : *« pour l'instant on fait vivre les parties sur le disque car on fait du local, on verra plus tard si on a besoin de mettre en place quelque chose de plus évolué »*.
+- **Elle ne marche qu'en local.** Déployée, le serveur n'a pas de dossier de parties — et la base qu'elle sait joindre est celle de la machine. *(Depuis la 4.2.2 une partie peut vivre en base ; la base **déployée** est l'Epic 5.)* C'est le choix de l'utilisateur, le 2026-10-25 : *« pour l'instant on fait vivre les parties sur le disque car on fait du local, on verra plus tard si on a besoin de mettre en place quelque chose de plus évolué »*.
 - **Elle ne demande aucun compte.** Le modèle Supabase renvoie vers la connexion tout ce qui n'est ni `/`, ni `/login`, ni `/auth` ; `/simulation`, sa route et `/cards` en sont exemptées (`apps/web/lib/no-account.ts`). C'est un outil de développement sur les fichiers du disque : il n'a pas d'utilisateur.
 
 ## L'index des cartes — `/cards`

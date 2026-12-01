@@ -33,10 +33,20 @@ const typing = (): boolean => {
 
 export function SimulationReplayBar({
   replay,
+  name,
   from,
   onLine,
 }: {
   readonly replay: Standing;
+  /**
+   * **Le nom de la partie qu'on revoit**, celui qu'on lit dans la liste.
+   *
+   * ⚠️ **Le panneau n'affichait que son identifiant** — `mate-in-nine` — et
+   * l'utilisateur a demandé *« Revoir quelle partie ??? »* le 2026-12-01 : un
+   * identifiant n'est pas un nom, et celui-ci ne ressemblait à rien de ce
+   * qu'il venait de cliquer.
+   */
+  readonly name: string;
   /** De quel groupe vient la partie rejouée — « une partie de référence », « une des vôtres ». */
   readonly from: string;
   readonly onLine: (words: readonly string[], typed: string) => void;
@@ -57,12 +67,24 @@ export function SimulationReplayBar({
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="text-base">Rejeu</CardTitle>
+        <CardTitle className="text-base">Revoir « {name} »</CardTitle>
         <CardDescription>
-          coup {replay.at} sur {replay.played} · {replay.id} · {from}
+          coup {replay.at} sur {replay.played} · {from}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-wrap gap-2">
+        {/* ⚠️ **Un bouton pour revenir au début** *(2026-12-01)*. Il y avait
+            « end » et pas son contraire : l'utilisateur a demandé pourquoi.
+            Rouvrir la partie la remet au coup 0, c'est la même chose. */}
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={atStart}
+          onClick={() => onLine(['replay', '--from', replay.id], `replay --from ${replay.id}`)}
+        >
+          ⇤ au début
+        </Button>
         <Button
           type="button"
           size="sm"
@@ -70,7 +92,7 @@ export function SimulationReplayBar({
           disabled={atStart}
           onClick={() => onLine(['replay', 'back'], 'replay back')}
         >
-          ← back
+          ← coup précédent
         </Button>
         <Button
           type="button"
@@ -79,7 +101,7 @@ export function SimulationReplayBar({
           disabled={atEnd}
           onClick={() => onLine(['replay', 'next'], 'replay next')}
         >
-          next →
+          coup suivant →
         </Button>
         <Button
           type="button"
@@ -88,23 +110,20 @@ export function SimulationReplayBar({
           disabled={atEnd}
           onClick={() => onLine(['replay', 'end'], 'replay end')}
         >
-          ⇥ end
+          à la fin ⇥
         </Button>
+        {/* ⚠️ **`show board` est parti** *(2026-12-01)* : chaque réponse porte
+            déjà le plateau dans la fenêtre, donc le bouton le redemandait pour
+            rien. L'utilisateur : *« à quoi sert le bouton show board puisque
+            le board s'affiche dans le card partie ? »* */}
         <Button
           type="button"
           size="sm"
           variant="outline"
-          onClick={() => onLine(['replay', 'show', 'board'], 'replay show board')}
-        >
-          show board
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
+          title="Écrit la partie entière dans deux fichiers : un à lire, un pour une machine."
           onClick={() => onLine(['replay', 'full', replay.id], `replay full ${replay.id}`)}
         >
-          full
+          écrire toute la partie dans un fichier
         </Button>
       </CardContent>
     </Card>

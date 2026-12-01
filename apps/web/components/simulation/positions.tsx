@@ -89,8 +89,8 @@ export function SimulationPositions({
     return (
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">Les situations sauvegardées</CardTitle>
-          <CardDescription>aucune pour l’instant — sauvegardez la position d’une partie pour en avoir une</CardDescription>
+          <CardTitle className="text-base">1 · Choisir un début de partie</CardTitle>
+          <CardDescription>Il n’y a aucun début de partie pour l’instant. Sauvegardez une partie en cours pour en créer un.</CardDescription>
         </CardHeader>
       </Card>
     );
@@ -99,8 +99,8 @@ export function SimulationPositions({
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="text-base">Les situations sauvegardées</CardTitle>
-        <CardDescription>commitées dans le dépôt — on n’en joue aucune, on en commence une partie</CardDescription>
+        <CardTitle className="text-base">1 · Choisir un début de partie</CardTitle>
+        <CardDescription>Les pièces sont posées et les cartes sont données. Personne n’a encore joué.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <Select value={chosen ?? ''} onValueChange={setChosen}>
@@ -125,19 +125,19 @@ export function SimulationPositions({
                 type="button"
                 size="sm"
                 variant="outline"
-                title="écrit la ligne dans le champ du bas — c’est vous qui l’envoyez"
+                title="la ligne s’écrit dans le champ du bas. À vous de l’envoyer."
                 onClick={() => onPick(`${startFrom} ${seen.name}`)}
               >
-                écrire {startFrom} {seen.name}
+                commencer une partie à partir de « {seen.name} »
               </Button>
               <Button type="button" size="sm" variant="destructive" onClick={() => setAsking(true)}>
-                supprimer la situation
+                retirer de la liste
               </Button>
             </div>
 
             <AlertDialog open={asking} onOpenChange={setAsking}>
               <AlertDialogContent>
-                <AlertDialogTitle>Supprimer « {seen.name} » ?</AlertDialogTitle>
+                <AlertDialogTitle>Retirer « {seen.name} » de la liste ?</AlertDialogTitle>
                 <AlertDialogHeader>
                   <AlertDialogDescription>
                     Son fichier s’en va. Les parties déjà commencées depuis elle n’en souffrent pas : chacune en
