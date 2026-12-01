@@ -13,6 +13,28 @@ import type { NextConfig } from 'next';
  * variable only exists when npm ran the command, and it would carry the
  * version of `apps/web`, which is not the one the player is told about.
  */
+/**
+ * **Les variables de la racine, lues ici** — story 4.2.2.
+ *
+ * ⚠️ **Next.js lit `.env.local` du dossier de l'APPLICATION**, et le nôtre est
+ * à la racine du dépôt, où `npm run match` et `npm run replay` le lisent déjà.
+ * Sans cette ligne, la page refusait d'ouvrir la base — *« the database needs
+ * SUPABASE_SERVICE_ROLE_KEY »* — alors que le fichier était là, à deux
+ * dossiers de distance. Un second fichier dans `apps/web` aurait recopié une
+ * clé à deux endroits.
+ *
+ * ⚠️ **Et ça n'expose rien** : Next n'embarque dans le navigateur que les
+ * variables dont le nom commence par `NEXT_PUBLIC_`. La clé de service, dont
+ * le nom ne commence pas par là, reste du côté du serveur.
+ *
+ * Le fichier est facultatif : sans base, personne ne le demande.
+ */
+try {
+  process.loadEnvFile(join(import.meta.dirname, '../../.env.local'));
+} catch {
+  // Pas de fichier : la page marche sur les fichiers, qui n'ont besoin de rien.
+}
+
 const version = (JSON.parse(readFileSync(join(import.meta.dirname, '../../package.json'), 'utf8')) as { version: string })
   .version;
 
