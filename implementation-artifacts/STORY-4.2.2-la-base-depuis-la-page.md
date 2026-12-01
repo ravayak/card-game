@@ -1,6 +1,8 @@
 # Story 4.2.2 — Choisir la base depuis la page
 
-## Statut : ⏳ **À VALIDER** — écrite le 2026-11-30
+## Statut : ✅ **DONE** — le 2026-12-01
+
+> Écrite le 2026-11-30, implémentée le 2026-12-01, relue deux fois le même jour. La première passe a trouvé onze défauts, dont un bloquant : **rien ne tenait la ligne qui ouvre la base** — on pouvait lui faire rendre les fichiers pour `--store db` et les 2688 tests restaient verts. Les onze sont traités et vérifiés ; la mutation donne maintenant un rouge nommé. Clos par l'agent de relecture — voir [`REVIEW-STORY-4.2.2.md`](./REVIEW-STORY-4.2.2.md).
 
 > ⚠️ **Elle porte le numéro 4.2.2, pas 4.2.1** : ce numéro-là est déjà pris par une story **remplacée**, `STORY-4.2.1-le-journal-de-partie-en-base.md`, et réemployer un numéro rendrait les deux introuvables.
 >
@@ -34,6 +36,26 @@ Dans le navigateur, la page lit et écrit **toujours les fichiers**. Donc une pa
 ## Ce qui n'y est pas
 
 La base déployée, et l'authentification des joueurs — Epic 5.
+
+## Ce qui a changé en la faisant — trois choses que la story ne disait pas
+
+### 1. Le socle était écrit DEUX fois, et la page en aurait fait une troisième copie
+
+Ouvrir la base et charger la partie avant d'y répondre vivaient **dans les deux commandes**, recopiés. Une règle du dépôt le dit déjà : un verbe de la simulation vit dans `packages/simulation`, jamais dans `scripts/` ni dans `apps/web`. C'est maintenant `store-open.ts` — `storeOpened`, `namedInLine`, `overStore` —, et les deux commandes s'en servent.
+
+### 2. La porte a appris à LISTER
+
+La story ne parlait que d'écriture. Mais choisir la base sans que **la liste déroulante** change ne sert à rien : la page proposerait des parties qu'elle ne sait plus ouvrir. `MatchStore.listed()` répond à ça, et la base y répond **d'une seule requête** — lire chaque partie entière pour n'en compter que les lignes en ferait une par ligne de la liste.
+
+### 3. Un refus renvoyait vers un dossier pour une partie de la base
+
+*« there is no match called … : look in packages/simulation/matches/ »* est faux quand la partie vit en base : on fait fouiller un dossier pour un identifiant qui est juste. Les deux contextes portent maintenant `keptIn`, la phrase que le refus imprime, et `overStore` y met *« the database — local »*.
+
+## ⚠️ Et un piège que personne n'avait vu : DEUX fichiers `.env.local`
+
+Le modèle Supabase avait posé `apps/web/.env.local`, avec **l'ancien port 54321**. Next.js ne lit que celui du dossier de l'application, donc **c'est le périmé qui gagnait** : la page refusait d'ouvrir la base pendant que les commandes ouvraient la bonne, et le message ne parlait que d'une variable manquante.
+
+Corrigé le 2026-12-01 : **un seul fichier, à la racine**, que `next.config.ts` charge comme il charge déjà la version. L'ancien a été retiré, son contenu repris.
 
 ## Critère de fin
 
