@@ -2,9 +2,23 @@
 
 > **Relue et mise à jour le 2026-10-24**, à la fermeture de l'epic 3. Elle avait été écrite avant les stories 3.7 à 3.20, et trois de ses affirmations étaient devenues fausses — elles sont corrigées plus bas, sous « Ce qui a changé depuis que cette epic a été écrite ».
 
+> ## ⚠️ Redécoupée le 2026-12-01 — l'écran de jeu passe à l'Epic 5
+>
+> **Cette epic n'a pas livré ce que son titre annonce.** Elle devait rendre le jeu jouable à deux sur un plateau. Elle a livré autre chose, dont on avait besoin d'abord : l'application Next.js, la simulation dans le navigateur, les cartes versionnées et lisibles en deux langues, et les parties dans la base.
+>
+> **Elle se ferme donc sur ce qu'elle a réellement fait**, et tout ce qui touche à l'écran de jeu — le contrat du plateau, Babylon.js, la main, le déploiement, les réglages, la partie à deux, l'internationalisation — **devient l'Epic 5**. Aucune de ces stories n'avait de fichier.
+>
+> | | |
+> |---|---|
+> | **Ce qui reste à faire dans cette epic** | finir la story 4.3, puis la story 4.4 *(les cartes en base)* |
+> | **Ce qui part à l'Epic 5** | les anciennes lignes 4.3 à 4.9 de la liste, et les trois stories « à écrire » |
+> | **Ce qui reste valable plus bas** | les décisions sur le plateau *(pas de grille CSS, la position vue depuis un camp, `Docs/interface.md`)*. Elles restent ici tant que `EPIC-05` n'est pas écrit, puis elles y déménagent |
+
 ## Objectif
 
-Rendre le jeu jouable : deux joueurs sur la même machine, chacun son tour, du déploiement au mat. Moche, mais complet.
+**Tel qu'il a été réalisé** : avoir l'application, un outil pour jouer et rejouer une partie dans le navigateur, et un seul endroit où vivent les cartes et les parties — la base.
+
+**Tel qu'il était écrit, et qui devient celui de l'Epic 5** : rendre le jeu jouable — deux joueurs, chacun sur son écran, par le serveur, du déploiement au mat. Moche, mais complet. *(Il disait « sur la même machine » : changé le 2026-12-01.)*
 
 ## Ce qui est dedans
 
@@ -16,7 +30,7 @@ Rendre le jeu jouable : deux joueurs sur la même machine, chacun son tour, du d
 - L'affichage des menaces : les cases contrôlées autour du héros, les rayons d'une unité au survol, l'échec, l'acculé.
 - La main, le déploiement, le déclenchement des actions.
 - Le **panneau de réglages** : changer la vitesse du héros, la portée des tirs, le nombre d'activations — **en cours de partie**.
-- La partie locale à deux.
+- ~~La partie locale à deux.~~ *(Supprimée le 2026-12-01 : pas de mode un-écran, tout passe par le réseau — Epic 5.)*
 
 ## ⛔ Pas d'étape en grille CSS — tranché le 2026-10-24
 
@@ -72,9 +86,7 @@ Depuis la 3.14, une carte peut poser un objet que l'autre camp **ne voit pas** :
 
 **Donc le plateau ne reçoit jamais la vérité entière** : il reçoit la position **telle que la voit le camp au trait**. Le moteur sait déjà la donner — `renderPosition(board, seenBy)` —, et `npm run match -- <partie> show board <camp>` fait déjà exactement ça dans le terminal. C'est une contrainte du **contrat** de la story 4.3, pas une option.
 
-⚠️ **Et une limite qu'aucun code ne lève, écrite ici pour qu'elle ne passe pas pour un oubli.** L'epic 4 fait jouer deux personnes **devant le même écran** : celle qui regarde pendant que l'autre pose son piège l'a vu se poser. Le secret ne tient vraiment que le jour où chacun a son écran, c'est-à-dire avec le réseau. Ce que l'epic 4 garantit est plus étroit : **le plateau n'affiche jamais ce que le camp au trait ne doit pas voir.**
-
-Reste ouvert, et ce n'est pas urgent : faut-il un écran d'attente entre les deux tours — *« passe la machine, ne regarde pas »* ? C'est une story d'interface, pas le contrat du plateau.
+⚠️ **Et une limite qu'aucun code ne lève, écrite ici pour qu'elle ne passe pas pour un oubli.** *(Écrit quand on pensait faire jouer deux personnes devant le même écran. **Plus vrai depuis le 2026-12-01** : chacun a son écran, donc le secret tient. Et l'écran d'attente « passe la machine » n'existe plus.)* Ce qui reste exigé, et que le serveur tient : **le joueur ne reçoit jamais ce qu'il ne doit pas voir** — l'objet caché de l'autre camp, sa main, sa pioche. C'est la `StateView` de Colyseus *(Epic 5)*.
 
 ## Ce qui n'y est pas
 
@@ -90,29 +102,45 @@ Décisions : **ADR-04** (aucun nombre en dur), **ADR-06** (le plateau ne connaî
 
 ## Comment on sait que c'est fini
 
-Deux personnes jouent trois parties d'affilée **et veulent en faire une quatrième**. C'est le critère du [PRD §13](../Docs/PRD.md).
+**Depuis le redécoupage du 2026-12-01** : les stories 4.3 et 4.4 sont closes. Un dépôt neuf, `supabase start`, `npm run db:reset`, et la page `/simulation` joue une partie dont les cartes et les coups sont lus et écrits dans la base.
 
-Et, parce qu'on a sauté les parties sur papier : on peut changer un chiffre pendant une partie et voir immédiatement l'effet sur le plateau.
+**Les deux critères d'origine passent à l'Epic 5** : deux personnes jouent trois parties d'affilée **et veulent en faire une quatrième** *([PRD §13](../Docs/PRD.md))* ; et on peut changer un chiffre pendant une partie et voir immédiatement l'effet sur le plateau.
 
 ## Stories
 
 - **4.1** — Le dépôt en trois morceaux et l'application Next.js
 - **4.1.1** — **La simulation sur une page** — tout ce que `npm run match` et `npm run replay` font, dans le navigateur, avec le même plateau en texte. Commence par réunir la simulation — code, cartes, positions, parties — dans `packages/simulation/`, **une seule source** pour la ligne de commande et pour le web *(✅ done le 2026-10-25)*
-- **4.1.2** — **Le plateau que l'écran dessine** — un test qui échoue si l'écran repasse aux pièces telles que les cartes les impriment. Ferme la première dette de la 4.1 **sans attendre la 4.5** *(⏳ à valider)*
+- **4.1.2** — **Le plateau que l'écran dessine** — un test qui échoue si l'écran repasse aux pièces telles que les cartes les impriment. Ferme la première dette de la 4.1 *(✅ done le 2026-11-29)*
 - **4.1.3** — **La simulation qu'on peut utiliser sans la connaître** — la page refaite après la recette à la main de la 4.1.1, et **trois verbes qui manquaient aux deux bouts** : supprimer une partie, la nommer, garder sa position comme situation de départ. Plus un mémo des commandes et un index des 181 mots du moteur, tous deux **lus des mêmes listes que les messages d'erreur**, donc impossibles à périmer *(✅ done le 2026-10-28)*
 - **4.1.4** — **Les cartes versionnées, et d'où elles viennent** — une partie n'emporte plus les 38 cartes du jeu dans son `match.json`, mais la liste de celles dont elle se sert avec leur numéro de version ; et les cartes sont lues par une couche qui lit un dossier aujourd'hui, une base demain *(✅ done le 2026-10-28)*
-- **4.1.5** — **L'index des cartes, et la carte qu'on ouvre** — une page `/cards` qui liste les 38 cartes par classe, chacune dans un dépliant qui montre son JSON tel quel ; et, sur la simulation, la main et la pioche en pastilles qu'on clique *(🔨 en cours)*
-- **4.1.6** — **Une carte écrite en français** — un lecteur qui prend une carte, d'où qu'elle vienne, et rend ce qu'elle fait en phrases lisibles ; avec le test qui interdit qu'un mot du moteur n'ait pas sa phrase *(⏳ à valider)*
-- **4.1.7** — **Les parties de référence, commitées** — un dossier `packages/simulation/replays/` que le dépôt livre, lu en plus du bac à sable `matches/` ; le verbe `keep-as` pour en fabriquer une ; deux cartes distinctes dans l'interface ; et **la partie du §11 du PRD dedans**, qui se termine par un mat *(✅ done le 2026-10-30)*
-- **4.2.0** — **Le journal de chaque partie, en local** — chaque coup d'une partie jouée avec `npm run match` ou sur `/simulation`, son heure et tout ce que le moteur a répondu, dans `matches/<id>/match-log.jsonl` ; et un journal technique (pino) dont chaque message porte l'identifiant de la partie *(⏳ à valider)*
-- **4.2.1** — **Le journal de partie dans la base de données** — une ligne par partie, écrite par le serveur Colyseus à chaque fin de tour. Attend le serveur *(⏳ à valider)*
-- **4.3** — Le contrat du plateau
-- **4.4** — Le plateau en Babylon.js : la scène, la caméra, les 64 cases, les figurines
-- **4.5** — L'affichage des menaces
-- **4.6** — La main, le déploiement, les actions
-- **4.7** — Le panneau de réglages
-- **4.8** — La partie locale à deux
-- **4.9** — **L'internationalisation de l'application** — *à écrire.* Tout le texte que le joueur lit, pas seulement les cartes : les boutons, les écrans, les messages. **Demandée le 2026-10-28** — *« dans tout le jeu il faut de l'internationalisation »*. Elle chargera les langues des cartes *(story 4.1.6)* telles quelles, d'où le choix d'ICU là-bas
+- **4.1.5** — **L'index des cartes, et la carte qu'on ouvre** — une page `/cards` qui liste les 38 cartes par classe, chacune dans un dépliant qui montre son JSON tel quel ; et, sur la simulation, la main et la pioche en pastilles qu'on clique *(✅ done le 2026-11-02)*
+- **4.1.6** — **Une carte écrite en français** — un lecteur qui prend une carte, d'où qu'elle vienne, et rend ce qu'elle fait en phrases lisibles, en anglais et en français ; avec le test qui interdit qu'un mot du moteur n'ait pas sa phrase *(✅ done le 2026-11-05)*
+- **4.1.6.1** — **Les phrases à l'écran** — ce que le lecteur de cartes écrit, montré sur les pages *(✅ done le 2026-11-13)*
+- **4.1.7** — **Les parties de référence, commitées** — un dossier `packages/simulation/replays/` que le dépôt livre, lu en plus du bac à sable `matches/` ; le verbe `keep-as` pour en fabriquer une ; deux cartes distinctes dans l'interface ; et **la partie du §11 du PRD dedans**, qui se termine par un mat *(✅ done le 2026-10-30 — ⚠️ **le dossier et le verbe sont supprimés à la 4.3.1** : la partie du §11 est écrite dans le fichier de seed)*
+- ~~**4.2.0**~~ et ~~**4.2.1**~~ — le journal de partie en local, puis en base *(❌ remplacées le 2026-11-29 par la 4.2, jamais codées)*
+- **4.2** — **Les parties dans la base** — chaque partie et chacun de ses coups gardés dans Supabase, avec ce que le moteur a répondu, pour qu'un rejeu qui ne redonne plus la même chose se voie *(✅ done le 2026-11-30)*
+- **4.2.2** — **La base depuis la page** — `/simulation` écrit ses parties dans la base, et choisit l'environnement `local` ou `prod` *(✅ done le 2026-12-01)*
+- **4.3** — **Tout en base, plus rien en fichier** — les départs et les parties livrées avec le jeu vont en base aussi, `--store` disparaît, et les tests parlent à la vraie base *(✅ done le 2026-12-02)*
+- **4.3.1** — **Un seul fichier de seed, et plus aucun dossier de données** — `packages/simulation/positions/` et `replays/` supprimés, la commande `npm run db:seed` supprimée, les verbes `keep-as` et `full` supprimés ; ce que le dépôt livre est écrit dans `supabase/migrations/20261129120100_seed_data_matches.sql`, et `npm run db:reset` le pose *(✅ done le 2026-12-03)*
+- **4.3.2** — **Des verbes qui disent sur quoi ils portent** — `start-game`, `start-game-from`, `save-position`, `delete-game`, `rename-game` ; les trois boutons de la page nomment leur objet ; et trois garde-fous lisent le code, la documentation et le SQL pour qu'un verbe mort ne survive nulle part *(✅ done le 2026-12-04)*
+- **4.3.3** — **Une partie de démonstration** — garder une partie jouée comme partie de démonstration, depuis la page *(⏳ à valider)*
+- **4.4** — **Les cartes en base** — la dernière chose encore lue dans un fichier. ⚠️ Elle s'appelait « story 5.1 » quand il n'y avait pas encore de base ; renumérotée et réécrite le 2026-12-01 *(⏳ à valider)*
+
+**L'epic se ferme après la 4.4.**
+
+### Ce qui est parti à l'Epic 5 le 2026-12-01
+
+Ces lignes portaient les numéros 4.3 à 4.9 et n'ont jamais eu de fichier. Le numéro 4.3 a été pris entre-temps par « Tout en base ».
+
+- le contrat du plateau
+- le plateau en Babylon.js : la scène, la caméra, les 64 cases, les figurines
+- l'affichage des menaces
+- la main, le déploiement, les actions
+- le panneau de réglages
+- ~~la partie locale à deux~~ → remplacée par le jeu par le réseau, avec le serveur Colyseus
+- l'internationalisation de l'application — **demandée le 2026-10-28** : *« dans tout le jeu il faut de l'internationalisation »*
+- les trois stories « à écrire » listées plus bas : les deux moments où le tour pose une question, les gestes qui ne sont pas « une pièce vers une case », le choix des cibles d'une carte
+- la seconde dette de la 4.1 : la graine fixe `FIRST_SEED = 2026`
 
 ### ⚠️ Les deux dettes de la 4.1
 
@@ -135,7 +163,7 @@ Et, parce qu'on a sauté les parties sur papier : on peut changer un chiffre pen
 
 `FIRST_SEED = 2026` dans `lib/game.ts`, parce que la page est pré-fabriquée : avec un nombre tiré au hasard au chargement du module, le serveur en tirerait un au build et le navigateur un autre. **Une vraie partie doit prendre `seedNow()`**, au moment où on la commence — ce qui arrive avec le déploiement, story 4.6.
 
-**Trois stories manquent à cette liste**, pour ce que l'epic 3 a ajouté. À écrire quand on y sera :
+**Trois stories manquent à cette liste**, pour ce que l'epic 3 a ajouté. **Elles s'écriront dans l'Epic 5** :
 
 - **les deux moments où le tour s'arrête et pose une question** — la couleur à consacrer, et le Chambellan ;
 - **les gestes qui ne sont pas « une pièce vers une case »** — tourner un tireur, placer les Escortes qui suivent, déclencher le pouvoir d'une pièce posée ;

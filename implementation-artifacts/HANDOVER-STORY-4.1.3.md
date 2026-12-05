@@ -399,7 +399,7 @@ La quatrième passe le demandait : *« un compte de tests ne vaut qu'à la secon
 
 ### Et le fichier apparu pendant la relecture
 
-`implementation-artifacts/STORY-5.1-les-cartes-en-base.md` est de moi, écrit à la demande de l'utilisateur pendant que la passe tournait. **Elle est étrangère à ce lot** : c'est la moitié Supabase de la [story 4.1.4](./STORY-4.1.4-les-cartes-versionnees.md), découpée comme la 4.2.1 l'est pour le journal de partie. Rien de la 4.1.3 ne la touche.
+`implementation-artifacts/STORY-4.4-les-cartes-en-base.md` est de moi, écrit à la demande de l'utilisateur pendant que la passe tournait. **Elle est étrangère à ce lot** : c'est la moitié Supabase de la [story 4.1.4](./STORY-4.1.4-les-cartes-versionnees.md), découpée comme la 4.2.1 l'est pour le journal de partie. Rien de la 4.1.3 ne la touche.
 
 ### Les statuts
 

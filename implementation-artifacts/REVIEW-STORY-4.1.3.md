@@ -506,7 +506,7 @@ Les trois statuts **restent 🔨 EN COURS**. Rien d'autre ne manque : les mesure
 - Les **quatre** fichiers que j'ai mutés — `scripts/match.ts`, `apps/web/components/table/matches.tsx`, `apps/web/components/table-of-play.tsx` *(deux fois)*, `apps/web/components/table/positions.tsx`, `apps/web/lib/table-line.ts` — sont restaurés **octet pour octet**, chacun vérifié par `sha256sum -c` : cinq « Réussi ».
 - **Aucune partie laissée** : ma seule exécution de `match` s'est faite sous `CARD_SIMULATION=$(mktemp -d)`, et le dossier est effacé. `packages/simulation/matches/` ne porte que `2026-10-27T07-49-11-053Z`, même empreinte qu'au début ; `positions/` ses deux fichiers commités, mêmes empreintes.
 - **Aucun serveur lancé.** Rien n'est stagé, rien n'est commité.
-- `git status` est identique à celui du début, **à un fichier près que je n'ai pas écrit** : `implementation-artifacts/STORY-5.1-les-cartes-en-base.md` est apparu à **13:28:32**, pendant mon `npm run coverage`. C'est une story de l'Epic 5, étrangère à cette relecture.
+- `git status` est identique à celui du début, **à un fichier près que je n'ai pas écrit** : `implementation-artifacts/STORY-4.4-les-cartes-en-base.md` est apparu à **13:28:32**, pendant mon `npm run coverage`. C'est une story de l'Epic 5, étrangère à cette relecture.
 
 ---
 

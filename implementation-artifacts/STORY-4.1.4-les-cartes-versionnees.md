@@ -187,11 +187,11 @@ export type CardStore = {
 | | |
 |---|---|
 | `cardsOnDisk()` | lit `packages/cards/<id>/<v>.json`. **Dans `packages/simulation`**, à côté de `on-disk.ts` |
-| `cardsInSupabase()` | **pas codée ici** : c'est la [story 5.1](./STORY-5.1-les-cartes-en-base.md). Mais sa table et ses requêtes sont écrites ci-dessous, parce qu'une interface qu'on n'a pas confrontée à son second cas n'est qu'un souhait |
+| `cardsInSupabase()` | **pas codée ici** : c'est la [story 5.1](./STORY-4.4-les-cartes-en-base.md). Mais sa table et ses requêtes sont écrites ci-dessous, parce qu'une interface qu'on n'a pas confrontée à son second cas n'est qu'un souhait |
 
 ### Et la base — ce que cette story doit rendre possible, et **quand ça se code**
 
-> **Quand** : [story 5.1](./STORY-5.1-les-cartes-en-base.md), à l'Epic 5. Pas avant : il n'y a ni base ni Supabase dans ce dépôt, `supabase/migrations/` est vide. Même situation que la [4.2.1](./STORY-4.2.1-le-journal-de-partie-en-base.md) pour le journal de partie.
+> **Quand** : [story 5.1](./STORY-4.4-les-cartes-en-base.md), à l'Epic 5. Pas avant : il n'y a ni base ni Supabase dans ce dépôt, `supabase/migrations/` est vide. Même situation que la [4.2.1](./STORY-4.2.1-le-journal-de-partie-en-base.md) pour le journal de partie.
 
 > *« il faut prévoir un branchement à base de données pour cela dans ton nouveau code »* — l'utilisateur, le 2026-10-27.
 
@@ -495,7 +495,7 @@ W=$(mktemp -d); CARD_SIMULATION=$W npm run match -- start "…"
 
 # Ce qui n'est PAS dans cette story
 
-- **L'implémentation Supabase du store**, et la table `card`. Le §2 en **écrit la table, les deux requêtes et les droits**, pour que l'interface soit confrontée à son second cas dès maintenant — mais **aucune ligne n'est codée ici**. C'est la [story 5.1](./STORY-5.1-les-cartes-en-base.md), réalisable le jour où Supabase existera : `supabase/migrations/` est vide aujourd'hui.
+- **L'implémentation Supabase du store**, et la table `card`. Le §2 en **écrit la table, les deux requêtes et les droits**, pour que l'interface soit confrontée à son second cas dès maintenant — mais **aucune ligne n'est codée ici**. C'est la [story 5.1](./STORY-4.4-les-cartes-en-base.md), réalisable le jour où Supabase existera : `supabase/migrations/` est vide aujourd'hui.
 - **Forcer une ancienne version dans une partie neuve** — tranché **non** le 2026-10-27. Tout est conservé, donc ça s'ajoutera sans rien casser.
 - **Effacer une version.** On n'en efface jamais : c'est la règle, pas une limite.
 - **Une interface pour éditer une carte.** On écrit un fichier.

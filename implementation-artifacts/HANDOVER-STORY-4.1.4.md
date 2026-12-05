@@ -236,7 +236,7 @@ La story écrivait : *« un filtre qui ne rend aucune carte \| la carte ne ferai
 
 ## Ce qui n'a pas été fait
 
-- **L'implémentation Supabase du store** — la story l'exclut explicitement : c'est la [story 5.1](./STORY-5.1-les-cartes-en-base.md), et `supabase/migrations/` est vide.
+- **L'implémentation Supabase du store** — la story l'exclut explicitement : c'est la [story 5.1](./STORY-4.4-les-cartes-en-base.md), et `supabase/migrations/` est vide.
 - **Aucune carte ne se sert de `brings`** — la story l'exclut aussi. La clé, la cascade et les trois refus sont écrits et éprouvés ; la première carte viendra de l'Epic 3.
 - **Forcer une ancienne version dans une partie neuve** — tranché **non** par l'utilisateur le 2026-10-27.
 - **La migration des parties déjà écrites** — tranché **non** (D9) : on lit les deux formes.
