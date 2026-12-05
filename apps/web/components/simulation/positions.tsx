@@ -12,7 +12,7 @@
  * garde qu'un seul input »*. Un champ qui prenait une position **sans** son
  * verbe apprenait une syntaxe qui n'existe nulle part ailleurs.
  *
- * **Donc une partie se commence en tapant `start` ou `start-from`**, dans la
+ * **Donc une partie se commence en tapant `start-game` ou `start-game-from`**, dans la
  * ligne du bas, comme tout le reste. Cette carte ne commence rien : elle dit
  * **ce qu'on a sous la main**, et le bouton écrit la ligne au lieu de la
  * jouer — c'est au doigt de l'utilisateur d'appuyer sur « jouer ».
@@ -38,7 +38,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
-/** Ce qu'on sait d'une situation, écrit en clair — tout est compté du fichier. */
+/** Ce qu'on sait d'un début de partie, écrit en clair — tout est compté de sa ligne. */
 function Facts({ seen }: { readonly seen: PositionSeen }) {
   if (seen.facts === undefined) {
     return <p className="font-mono text-xs text-destructive">{seen.wrong}</p>;
@@ -83,14 +83,20 @@ export function SimulationPositions({
 }) {
   const [chosen, setChosen] = useState<string | undefined>(positions[0]?.name);
   const [asking, setAsking] = useState(false);
-  const seen = positions.find((one) => one.name === chosen);
+  /**
+   * ⚠️ **Celui qu'on vient d'effacer n'est plus dans la liste** *(recette du
+   * 2026-12-04)*. Sans ce repli, supprimer le début de partie choisi laissait
+   * la section **vide** — plus de liste déroulante remplie, plus de bouton —
+   * alors que les autres étaient toujours là, et il fallait recharger la page.
+   */
+  const seen = positions.find((one) => one.name === chosen) ?? positions[0];
 
   if (positions.length === 0) {
     return (
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base">1 · Choisir un début de partie</CardTitle>
-          <CardDescription>Il n’y a aucun début de partie pour l’instant. Sauvegardez une partie en cours pour en créer un.</CardDescription>
+          <CardDescription>Il n’y a aucun début de partie pour l’instant. Ouvrez une partie en cours et cliquez « en faire un début de partie ».</CardDescription>
         </CardHeader>
       </Card>
     );
@@ -103,7 +109,7 @@ export function SimulationPositions({
         <CardDescription>Les pièces sont posées et les cartes sont données. Personne n’a encore joué.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        <Select value={chosen ?? ''} onValueChange={setChosen}>
+        <Select value={seen?.name ?? ''} onValueChange={setChosen}>
           <SelectTrigger aria-label="a situation to look at">
             <SelectValue placeholder="choisissez une situation" />
           </SelectTrigger>
@@ -131,17 +137,17 @@ export function SimulationPositions({
                 commencer une partie à partir de « {seen.name} »
               </Button>
               <Button type="button" size="sm" variant="destructive" onClick={() => setAsking(true)}>
-                retirer de la liste
+                supprimer ce début de partie
               </Button>
             </div>
 
             <AlertDialog open={asking} onOpenChange={setAsking}>
               <AlertDialogContent>
-                <AlertDialogTitle>Retirer « {seen.name} » de la liste ?</AlertDialogTitle>
+                <AlertDialogTitle>Supprimer le début de partie « {seen.name} » ?</AlertDialogTitle>
                 <AlertDialogHeader>
                   <AlertDialogDescription>
-                    Son fichier s’en va. Les parties déjà commencées depuis elle n’en souffrent pas : chacune en
-                    garde une copie. Et le dossier est commité, donc git la ramène.
+                    Sa ligne s’en va, et rien ne la ramène. Les parties déjà commencées depuis elle n’en
+                    souffrent pas : chacune en garde une copie.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>

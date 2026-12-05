@@ -69,9 +69,10 @@ describe('what we say when a match is reopened', () => {
   });
 
   it('says nothing for a match that carries no witness', () => {
-    // Toute partie écrite avant cette story n'en a pas, et les parties de
-    // référence commitées du dépôt non plus : crier au loup sur elles serait
-    // crier au loup sur les seules parties que le dépôt livre.
+    // Toute partie écrite avant cette story n'en a pas, et les parties que le
+    // jeu livre non plus — le fichier de seed écrit leurs lignes tapées, jamais
+    // un coup par coup. Crier au loup sur elles serait crier au loup sur les
+    // seules parties que le dépôt livre.
     expect(driftIn(PLAYED, CARDS, [])).toEqual([]);
   });
 

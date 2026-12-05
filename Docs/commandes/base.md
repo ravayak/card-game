@@ -1,15 +1,15 @@
 # La base de données, en local
 
-> Story 4.2. Quatre commandes, et une seule chose à retenir : **tout tourne sur ta machine**, dans Docker. Il n'y a aucune base déployée.
+> Stories 4.2 et **4.3**. Cinq commandes, et une seule chose à retenir : **tout tourne sur ta machine**, dans Docker. Il n'y a aucune base déployée.
 
-## Les quatre commandes
+## Les cinq commandes
 
 | Commande | Ce qu'elle fait |
 |---|---|
 | `npm run db:start` | démarre la base locale et les services autour. La première fois, elle télécharge les images Docker — comptez quelques minutes |
 | `npm run db:stop` | les arrête. Les données restent : un `db:start` les retrouve |
 | `npm run db:reset` | **efface tout et rejoue les migrations depuis la première.** C'est ce qu'on lance après avoir écrit ou modifié une migration |
-| `npm run db:test` | lance les tests de la base, écrits en pgTAP, et dit combien passent |
+| `npm run db:test` | lance les tests de la base, écrits en pgTAP, et dit combien passent — **89** aujourd’hui |
 
 ## ⚠️ Nos ports ne sont pas ceux de Supabase par défaut
 
@@ -79,3 +79,44 @@ Puis on écrit `select plan(55);`.
 ## Ce qui n'existe pas encore
 
 Aucune base déployée, aucun projet Supabase distant, aucune authentification. `supabase/config.toml` décrit **la pile locale, et rien d'autre**.
+
+## Le fichier de seed — ce que le dépôt livre
+
+*Story 4.3.1. Avant elle, une commande `npm run db:seed` — supprimée depuis — recopiait en base deux dossiers de fichiers JSON ; les mots de l'utilisateur, le 2026-12-02 : « les fichiers locaux doivent disparaitre », et « il faut un fichier de seed dédié ».*
+
+La base part vide : créer les tables ne crée aucune partie dedans. Les trois lignes que le dépôt livre sont **écrites en SQL**, dans une migration à elles :
+
+```
+supabase/migrations/20261129120100_seed_data_matches.sql
+```
+
+| Ce qu'elle pose | Où |
+|---|---|
+| **deux débuts de partie** — `armies-deployed`, `checkmate-in-the-corner` | la table `match_start`, `shipped = true` |
+| **la partie du §11 du PRD** — `mate-in-nine` | la table `match`, `shipped = true` |
+
+**`npm run db:reset` la joue avec les autres migrations**, donc une base remise à neuf a de quoi montrer. Il n'y a **aucune commande de seed** : poser ces lignes, c'est jouer les migrations.
+
+Chaque ligne y est écrite **deux fois, une par environnement** : les deux sont deux mondes séparés, et le dépôt livre la même chose aux deux.
+
+### ⚠️ Pourquoi une migration, et pas `supabase/seed.sql`
+
+`supabase/seed.sql` n'est joué que par un `supabase db reset` **local**. La partie du §11 doit exister dans tous les environnements, donc elle voyage par une migration — ce que la règle du dépôt dit déjà : *« Les données de départ sont des migrations (`seed_data_*`), pas un `seed.sql`. »*
+
+### ⚠️ Rien de ce que vous avez écrit n'est touché
+
+La migration **insère**, elle n'efface rien. Et ce qu'elle a posé est protégé par la base elle-même : `shipped = true` fait refuser, par un déclencheur, tout coup ajouté à cette partie, tout changement de sa ligne, et tout changement ou effacement d'un début de partie livré.
+
+| Ce qui est à vous | Ce qui le distingue |
+|---|---|
+| **une partie que vous jouez** | `shipped = false` : vous y jouez, vous la renommez, vous l'effacez |
+| **un début de partie gardé par `save-position`** | pareil, et `delete-position` l'efface — là où un début livré est refusé |
+
+> ⚠️ **Et ce lot change la migration des trois tables.** Si vous avez lancé `npm run db:reset` sur une version antérieure du dépôt, **relancez-le** : sans ça votre base n'a ni le fichier de seed, ni le déclencheur qui protège les débuts livrés.
+
+### ⚠️ L'identifiant d'une partie de démonstration est calculé depuis son nom
+
+`mate-in-nine` n'est pas un `uuid`, et la table en veut un. Il est donc **calculé** — une empreinte du nom, pliée à la forme d'un `uuid` de version 5 —, et toujours le même pour le même nom, sur toutes les machines. C'est cette valeur qui est écrite dans le fichier de seed.
+
+Personne ne le lit à l'écran : ce que vous voyez est le nom libre de la partie, « le mat du §11 du PRD ».
+

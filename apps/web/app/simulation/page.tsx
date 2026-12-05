@@ -1,34 +1,30 @@
 import {
-  DATABASE,
   DELETE_POSITION,
   ENGINE_WORDS,
-  FILES,
   MATCH_VERBS,
   REPLAY_VERBS,
   SCOPES,
-  START_FROM,
+  START_GAME_FROM,
   cardsOnDisk,
-  matchesInFiles,
+  LOCAL,
+  simulationOpened,
 } from '@card/simulation';
 import { SimulationScreen } from '@/components/simulation/screen';
 import { shownCards } from '@/lib/cards';
-import { simulationNow } from '@/lib/simulation';
+import { openedOr } from '@/lib/simulation';
 
 /**
  * **La simulation sur une page** — story 4.1.1, refaite à la 4.1.3.
  *
  * Tout ce que `npm run match` et `npm run replay` font, dans le navigateur,
- * avec le même plateau en texte et les mêmes verbes. Elle lit **les mêmes
- * fichiers** que la ligne de commande : une partie commencée au terminal
- * s'ouvre ici, et l'inverse.
+ * avec le même plateau en texte et les mêmes verbes. Elle lit **la même base**
+ * que la ligne de commande : une partie commencée au terminal s'ouvre ici, et
+ * une partie commencée ici se continue au terminal.
  *
- * ⚠️ **Elle ne marche qu'en local**, et c'est voulu : déployée, le serveur n'a
- * pas de dossier de parties. L'utilisateur l'a tranché le 2026-10-25 — *« pour
- * l'instant on fait vivre les parties sur le disque car on fait du local, on
- * verra plus tard si on a besoin de mettre en place quelque chose de plus
- * évolué »*.
+ * ⚠️ **Elle ne marche qu'en local**, et c'est voulu : la base qu'elle sait
+ * joindre est celle de la machine.
  *
- * ⚠️ **Jamais pré-fabriquée** : son contenu est l'état du disque au moment où
+ * ⚠️ **Jamais pré-fabriquée** : son contenu est l'état de la base au moment où
  * on l'ouvre.
  *
  * ⚠️ **Le catalogue est lu ici aussi** (4.1.5), et pour la même raison : les
@@ -40,26 +36,32 @@ import { simulationNow } from '@/lib/simulation';
  * l'index de `@card/simulation` réexporte `on-disk.ts`, qui importe `node:fs`.
  * Cette page tourne sur le serveur, donc elle peut le lire et le passer en
  * prop. Et comme c'est une constante, elle ne repart pas à chaque ligne tapée.
+ *
+ * ⚠️ **Et elle ne porte aucune logique** *(4.3, relecture constat 15)* : le
+ * repli qui tient la page debout quand la base est éteinte est `openedOr`,
+ * dans `apps/web/lib/simulation.ts`, qui est mesuré et éprouvé par un test.
  */
 export const dynamic = 'force-dynamic';
 
+/** La version du jeu, posée au build — elle est écrite sur toute partie neuve. */
+const VERSION = process.env.NEXT_PUBLIC_GAME_VERSION ?? 'unknown';
+
 /**
- * **La page s'ouvre sur les fichiers** (4.2.2), et c'est le même défaut qu'au
- * terminal : jouer un coup ne doit pas demander Docker. Choisir la base se
- * fait ensuite, sur l'écran, et chaque requête repart avec ce choix.
+ * **La page s'ouvre sur `local`** (4.3), l'environnement où l'on essaie —
+ * jamais sur celui des vraies parties. Il se change sur l'écran, et chaque
+ * requête repart avec celui qu'on a choisi.
  */
-const ON_FILES = { store: FILES, words: [] } as const;
+const AT_FIRST = { scope: LOCAL, words: [] } as const;
 
 export default async function Simulation() {
   return (
     <SimulationScreen
-      opening={await simulationNow(matchesInFiles(), ON_FILES)}
+      opening={await openedOr(() => simulationOpened(AT_FIRST, process.env, VERSION), AT_FIRST)}
       scopes={SCOPES}
-      store={DATABASE}
       memo={{ match: MATCH_VERBS, replay: REPLAY_VERBS }}
       words={ENGINE_WORDS}
       cards={shownCards(cardsOnDisk())}
-      startFrom={START_FROM}
+      startFrom={START_GAME_FROM}
       deletePosition={DELETE_POSITION}
     />
   );

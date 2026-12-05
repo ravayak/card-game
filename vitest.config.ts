@@ -8,7 +8,9 @@ export default defineConfig({
   // app and can write `.`.
   resolve: { alias: { '@': resolve(import.meta.dirname, 'apps/web') } },
   test: {
+    setupFiles: ['./vitest.setup.ts'],
     include: ['packages/*/**/*.test.ts', 'scripts/**/*.test.ts', 'apps/web/**/__tests__/**/*.test.{ts,tsx}'],
+    exclude: ['**/node_modules/**'],
     coverage: {
       provider: 'v8',
       // `text` prints the total; its per-file table comes out empty when
@@ -41,6 +43,16 @@ export default defineConfig({
       exclude: [
         // Test files, of course.
         '**/*.test.ts',
+        // **Et ce qui ne sert qu'aux tests** *(4.3)* : `db.testing.ts` donne à
+        // un test de quoi parler à la vraie base et d'effacer ce qu'il a
+        // écrit. Ce n'est pas du code du jeu, et son nom le dit.
+        //
+        // ⚠️ **Le fichier, pas le motif** *(relecture du 2026-12-02, constat
+        // 10)*. C'était `**/*.testing.ts`, et un motif **s'élargit tout
+        // seul** : le prochain fichier ainsi nommé serait sorti de la mesure
+        // sans que personne le décide, dans la seule mesure qui prouve
+        // quelque chose. Un fichier de plus se nomme ici, à la main.
+        'packages/simulation/src/db.testing.ts',
         // And the command entry points — and ONLY those. Each holds a handful of
         // lines and no branch of its own: reading `process.argv` or a data file,
         // printing, and the exit code. A coverage run cannot see them, because

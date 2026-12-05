@@ -37,8 +37,8 @@ import { type Brings, type BringsFilter, type Card, type CardId, fits } from '@c
 import { cardRoots, cardsNamed } from './home';
 
 /**
- * **Une carte à une version** : ce qu'un `match.json` écrit, et la seule clé qui
- * identifie une carte — dans le nom d'un fichier comme dans une table.
+ * **Une carte à une version** : ce qu'une partie gardée écrit, et la seule clé
+ * qui identifie une carte — dans le nom d'un fichier comme dans une table.
  *
  * ⚠️ **Le numéro ne vit pas sur `Card`.** Le moteur reçoit un `Card` et n'a
  * aucune raison de savoir d'où il sort ; y ajouter `v` ferait entrer une notion

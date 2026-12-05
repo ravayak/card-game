@@ -97,9 +97,10 @@ export function replayedMoves(saved: SavedMatch, cards: readonly Card[]): readon
  * rejeu serait du bruit, et c'est au désaccord qu'on veut faire lever les yeux.
  *
  * ⚠️ **Et une partie sans témoin ne dit rien non plus.** Toute partie écrite
- * avant cette story n'en a pas, et les parties de référence commitées du dépôt
- * non plus : les traiter comme ayant dérivé crierait au loup sur les seules
- * parties que le dépôt livre.
+ * avant cette story n'en a pas, et les parties que **le jeu livre** non plus —
+ * le fichier de seed écrit leurs lignes tapées, jamais un coup par coup : les
+ * traiter comme ayant dérivé crierait au loup sur les seules parties que le
+ * dépôt livre.
  */
 export function driftIn(
   saved: SavedMatch,

@@ -6,7 +6,8 @@
   "description": "La simulation : ce qu'une partie gardée est, son rejeu, son dessin — et où ses fichiers vivent. La ligne de commande et le web y lisent tous les deux.",
   "main": "./src/index.ts",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./testing": "./src/db.testing.ts"
   },
   "dependencies": {
     "@card/engine": "*",

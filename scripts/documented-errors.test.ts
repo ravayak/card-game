@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import defaultRules from '@card/rules/default.json';
 import { type Rules } from '@card/engine';
-import { DEFAULT_VIEW, type SavedMatch, answer, cardsOnDisk, draw, replayAnswer, reportOf } from '@card/simulation';
+import { DEFAULT_VIEW, LOCAL, type SavedMatch, answer, cardsOnDisk, draw, keptInBase, replayAnswer, reportOf } from '@card/simulation';
 
 /**
  * Each command has its own file in `Docs/commandes/`, and the four that refuse
@@ -150,7 +150,7 @@ const REFUSING = [
  * Raise them when a file or a refusal is added — and say so, as this line asks.
  */
 const FILES_WATCHED = 5; // 5 since 4.1.4: card-store.ts joined, with its four sentences
-const SENTENCES_WATCHED = 83; // 83 since 4.1.7: keep-as throws four, checkedToWrite two — measured
+const SENTENCES_WATCHED = 75; // 75 depuis la recette du 2026-12-03 : `checkedToEraseShipped` en ajoute une — mesuré
 
 /**
  * The fixed halves of every `new Error(...)` in those files: a template string
@@ -175,7 +175,7 @@ const messageFragmentsOfTheViews = (): string[] => {
 };
 
 /** How many rows the document carries. Written down so one cannot vanish. */
-const ROWS_WRITTEN_DOWN = 99; // 99 since 4.1.7: four more command rows for keep-as, measured
+const ROWS_WRITTEN_DOWN = 94; // 94 depuis la recette du 2026-12-03 : le refus d'effacer un début de partie livré — mesuré
 
 describe(`every error message written in ${DOC}`, () => {
   const rows = documentedErrors();
@@ -239,16 +239,22 @@ function whatMatchSays(command: string): string[] {
     store: cardsOnDisk(),
     inPlay,
     readPosition: noPosition,
-    // The situations actually committed: `save-as` refuses a name taken among
-    // these, and one row of the document leans on that.
-    positions: ['checkmate-in-the-corner', 'armies-deployed'],
+    // The starts of a match the game ships: `save-position` refuses a name taken
+    // among these, and one row of the document leans on that.
+    positions: ['checkmate-in-the-corner', 'armies-deployed', 'from-the-mate'],
+    // **Et ceux que le jeu livre** *(recette du 2026-12-03)* : `delete-position`
+    // les refuse, et une ligne du document s'appuie dessus.
+    shippedPositions: ['checkmate-in-the-corner', 'armies-deployed'],
     read: noPosition,
     seed: 2026,
     // The name the rows of the document use: the match they speak of is this one.
     now: DOCUMENTED_MATCH,
+    // Là où les parties vivent (4.3) : la phrase qu'un refus imprime quand il
+    // envoie regarder ailleurs. En production elle vient de `overStore`.
+    keptIn: keptInBase(LOCAL),
   };
   const bare = 'd1:king@lower/move-1/hero d8:queen@upper/move-1/hero';
-  const begun = answer(['start', bare], base).match as SavedMatch;
+  const begun = answer(['start-game', bare], base).match as SavedMatch;
   const moved = answer([DOCUMENTED_MATCH, 'lower', 'consecrate:white'], { ...base, read: reading(begun) }).match as SavedMatch;
 
   return [undefined, begun, moved].map((open) => {
@@ -262,7 +268,7 @@ function whatMatchSays(command: string): string[] {
 }
 
 /** The match the rows of `Docs/commandes/match.md` name — the one `whatMatchSays` makes. */
-const DOCUMENTED_MATCH = '2026-10-21T15-49-58-118Z';
+const DOCUMENTED_MATCH = '01a236b4-d344-7e64-9c42-0a029cb48228';
 
 /** A reader that knows that one log and no other, the way the disk would. */
 const reading = (saved: SavedMatch) => (id: string) => {
@@ -270,11 +276,21 @@ const reading = (saved: SavedMatch) => (id: string) => {
   return JSON.stringify(saved);
 };
 
-/** The words of a `npm run match` or `npm run replay` line, as the shell splits them. */
+/**
+ * The words of a `npm run match` or `npm run replay` line, as the shell splits
+ * them — **`--scope local` retiré** (4.3).
+ *
+ * ⚠️ **Pourquoi le retirer ici.** C'est `storeChosen(argv)` qui lit cette
+ * option, dans le point d'entrée, et `answer()` ne la voit jamais. La ligne du
+ * document la porte parce qu'un lecteur qui la recopie sans elle se fait
+ * refuser pour une autre raison que celle de la ligne.
+ */
 function wordsOf(command: string, which: string): string[] {
-  return (command.replace(`npm run ${which}`, '').replace(/^\s*--\s*/, '').match(/"[^"]*"|\S+/g) ?? []).map((word) =>
-    word.startsWith('"') ? word.slice(1, -1) : word,
+  const words = (command.replace(`npm run ${which}`, '').replace(/^\s*--\s*/, '').match(/"[^"]*"|\S+/g) ?? []).map(
+    (word) => (word.startsWith('"') ? word.slice(1, -1) : word),
   );
+  const at = words.indexOf('--scope');
+  return at < 0 ? words : [...words.slice(0, at), ...words.slice(at + 2)];
 }
 
 /**
@@ -283,9 +299,9 @@ function wordsOf(command: string, which: string): string[] {
  */
 function whatReplaySays(command: string): string[] {
   const words = wordsOf(command, 'replay');
-  const base = { rules: defaultRules as Rules, store: cardsOnDisk(), inPlay, readPosition: noPosition, positions: [], read: noPosition, seed: 2026, now: 'a-match' };
+  const base = { rules: defaultRules as Rules, store: cardsOnDisk(), inPlay, readPosition: noPosition, positions: [], shippedPositions: [], read: noPosition, seed: 2026, now: 'a-match', keptIn: keptInBase(LOCAL) };
   const bare = 'd1:king@lower/move-1/hero d8:queen@upper/move-1/hero';
-  const begun = answer(['start', bare], base).match as SavedMatch;
+  const begun = answer(['start-game', bare], base).match as SavedMatch;
   const saved = answer([begun.id, 'lower', 'consecrate:white'], { ...base, read: reading(begun) }).match as never;
   const read = (id: string) => {
     if (id !== (saved as { id: string }).id) throw new Error('no such file');
@@ -294,7 +310,7 @@ function whatReplaySays(command: string): string[] {
 
   return [undefined, { id: (saved as { id: string }).id, at: 1 }].map((cursor) => {
     try {
-      replayAnswer(words, { rules: defaultRules as Rules, store: cardsOnDisk(), read, ...(cursor === undefined ? {} : { cursor }) });
+      replayAnswer(words, { rules: defaultRules as Rules, store: cardsOnDisk(), read, keptIn: keptInBase(LOCAL), ...(cursor === undefined ? {} : { cursor }) });
     } catch (error) {
       return reportOf(error);
     }

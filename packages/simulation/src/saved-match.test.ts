@@ -6,8 +6,11 @@ import { LOWER, type Rules } from '@card/engine';
 import defaultRules from '@card/rules/default.json';
 import { draw } from './board-views';
 import { cardsOnDisk } from './card-store';
-import { POSITIONS, cardsInPlayAt, dataAt } from './home';
-import { type Answer, type SavedMatch, answer, cardsOf, cardsOfMatch, checkedLog, checkedToForget, checkedToWrite, freeName, listedMatch, openCursor, cardsInPlay, drawMatch, freshMatch, matchOf, playOn, seenPosition, standingIn, standingOf, whereFor, withDeck } from './saved-match';
+import { cardsInPlayAt } from './home';
+import { START_TABLE, startWritten } from './start-store';
+import { theBase } from './db.testing';
+import { LOCAL } from './store-chosen';
+import { type Answer, type SavedMatch, answer, cardsOf, cardsOfMatch, checkedLog, checkedToWrite, checkedToEraseShipped, listedMatch, openCursor, cardsInPlay, drawMatch, freshMatch, matchOf, playOn, seenPosition, standingIn, standingOf, whereFor, withDeck } from './saved-match';
 
 /**
  * The match saved, played on.
@@ -26,18 +29,28 @@ import { type Answer, type SavedMatch, answer, cardsOf, cardsOfMatch, checkedLog
  * definitions still come from `packages/cards/`, so nothing here is invented.
  *
  * ⚠️ **One test does read the real list, and it is right to** (settled by the
- * user on the 2026-10-21): the one that plays every committed file of
- * `simulation/positions/`. A position that names a card is a **real
+ * user on the 2026-10-21): the one that plays every start of a match the game
+ * ships. A start that names a card is a **real
  * dependency** — take that card out of the simulation and the position cannot
  * be started at all.
  *
- * The user settled it in his own words: *« Le test a raison : si une position
- * commitée a besoin d'une carte, retirer cette carte rend la position
- * injouable, donc les tests doivent rougir. »*
+ * **The user settled it on 2026-10-21, in his own words, and they are left
+ * exactly as he wrote them**: *« Le test a raison : si une position commitée
+ * a besoin d'une carte, retirer cette carte rend la position injouable, donc
+ * les tests doivent rougir. »*
  *
- * So the rule of 3.8.2 is not reopened, it is made precise: a card **no
- * position needs** comes out freely — the file is a playground; a card a
- * **committed position depends on** does not, and the red is the point.
+ * He says « commitée » because on 2026-10-21 a start of a match was a file of
+ * the repository. Since 2026-12-01 it is a row of `match_start`, and the seed
+ * migration that ships it is committed like any other file, so his argument
+ * does not move.
+ *
+ * So the rule of 3.8.2 is not reopened, it is made precise: a card **no start
+ * of a match needs** comes out freely — the list is a playground; a card a
+ * **shipped start of a match depends on** does not, and the red is the point.
+ *
+ * ⚠️ *(Reworded on 2026-12-04, finding 51: it said « a committed position »,
+ * and since 4.3 a start of a match is a row of `match_start`, not a file. The
+ * user's own words above are left exactly as he wrote them on 2026-10-21.)*
  */
 const inPlay = {
   cards: [
@@ -59,7 +72,11 @@ const inPlay = {
   ],
 };
 
-/** The simulation's own list, for the one test that plays its committed files. */
+/**
+ * The simulation's own list of cards, for the one test that plays what the
+ * repository ships. *(« Its committed files » until 2026-12-04, finding 51:
+ * that test reads the database — see the test itself, which says so.)*
+ */
 const realInPlay: unknown = JSON.parse(readFileSync(cardsInPlayAt(), 'utf8'));
 
 const RULES = defaultRules as Rules;
@@ -69,7 +86,7 @@ const KITS = STORE.everything();
 /** Les identifiants que ces tests s'autorisent, et les cartes derrière. */
 const IDS = cardsInPlay(inPlay, STORE);
 const CARDS = STORE.read(STORE.latest(IDS));
-/** Les références qu'un `match.json` écrit pour cette liste — 4.1.4. */
+/** Les références qu'une partie écrit pour cette liste — 4.1.4. */
 const REFS = STORE.latest(IDS);
 /** La partie que ce fichier décrit, cartes résolues par le store. */
 const asMatch = (saved: SavedMatch, upTo?: number) => matchOf(saved, cardsOfMatch(saved, STORE), upTo);
@@ -85,17 +102,18 @@ const noPosition = (): string => {
 /**
  * The lines of a session, answered one after another, as the command does.
  *
- * `written` stands in for `simulation/positions/`: the names it holds are the
- * files that exist, and any other name throws the way `readFileSync` does.
+ * `written` stands in for the starts of a match the base holds: the names it
+ * carries are the ones that exist, and any other name throws the way the door
+ * does.
  */
 const session = (
   lines: readonly string[][],
   written: Readonly<Record<string, string>> = {},
   /**
    * The cards in play — these tests' own list by default (see the top of the
-   * file). **One test hands in the real one**: the one that plays the
-   * committed files of `simulation/positions/`, which may name any card the
-   * simulation holds, and playing them is the whole point (3.20).
+   * file). **One test hands in the real one**: the one that plays every start
+   * of a match the game ships, which may name any card the simulation holds,
+   * and playing them is the whole point (3.20).
    */
   playing: unknown = inPlay,
 ): { saved: SavedMatch | undefined; text: string; held: Answer['held'] } => {
@@ -104,11 +122,11 @@ const session = (
   let held: Answer['held'];
   for (const typed of lines) {
     // **The match is named for the line**, as the person types it since 3.8.4:
-    // every line but `start` and `start-from` begins with the match's name.
+    // every line but `start-game` and `start-game-from` begins with the match's name.
     // The tests below write the rest of the line; naming the match they are
     // playing is the helper's job. The tests of naming itself call `answer`.
     const [first] = typed;
-    const names = saved !== undefined && first !== 'start' && first !== 'start-from';
+    const names = saved !== undefined && first !== 'start-game' && first !== 'start-game-from';
     const args = names ? [(saved as SavedMatch).id, ...typed] : typed;
     const before = saved;
     const done = answer(args, {
@@ -118,6 +136,7 @@ const session = (
       seed: 2026,
       now: 'a-saved',
       positions: Object.keys(written),
+      shippedPositions: [],
       readPosition: (name: string) => {
         const file = written[name];
         if (file === undefined) throw new Error('no such file');
@@ -204,7 +223,7 @@ describe('the cards a simulation is played with', () => {
 
 describe('setting the match up', () => {
   it('starts on a position, with the lower camp opening unless told otherwise', () => {
-    const { saved } = session([['start', BARE]]);
+    const { saved } = session([['start-game', BARE]]);
 
     expect(saved?.id).toBe('a-saved');
     expect(saved?.opening).toBe('lower');
@@ -214,18 +233,18 @@ describe('setting the match up', () => {
     // down the moment a deck is given.
     expect(saved?.cards).toEqual([]);
 
-    expect(session([['start', BARE, 'upper']]).saved?.opening).toBe('upper');
+    expect(session([['start-game', BARE, 'upper']]).saved?.opening).toBe('upper');
   });
 
   it('refuses a start with no position, and a camp that is not one', () => {
-    expect(() => session([['start']])).toThrow(/needs a position/);
-    expect(() => session([['start', BARE, 'middle']])).toThrow(/not a side: middle/);
-    expect(() => session([['start', '']])).toThrow(/needs a position/);
+    expect(() => session([['start-game']])).toThrow(/needs a position/);
+    expect(() => session([['start-game', BARE, 'middle']])).toThrow(/not a side: middle/);
+    expect(() => session([['start-game', '']])).toThrow(/needs a position/);
   });
 
   it('deals the first four cards of a deck into the hand, and keeps the rest', () => {
     const { saved } = session([
-      ['start', BARE],
+      ['start-game', BARE],
       ['lower', 'deck', 'snare,bolt,archer,pikeman,escort,herald'],
     ]);
     const match = asMatch(saved as SavedMatch);
@@ -236,7 +255,7 @@ describe('setting the match up', () => {
 
   it('deals a short deck entirely into the hand, and leaves nothing under it', () => {
     const { saved } = session([
-      ['start', BARE],
+      ['start-game', BARE],
       ['lower', 'deck', 'snare,bolt'],
     ]);
     const match = asMatch(saved as SavedMatch);
@@ -254,7 +273,7 @@ describe('setting the match up', () => {
 
   it('freezes the setting up at the first move', () => {
     const { saved } = session([
-      ['start', BARE],
+      ['start-game', BARE],
       ['lower', 'consecrate:white'],
     ]);
 
@@ -270,23 +289,22 @@ describe('setting the match up', () => {
   });
 
   it('refuses a deck with no cards after it, and a camp followed by nothing', () => {
-    expect(() => session([['start', BARE], ['lower', 'deck']])).toThrow(/needs its cards/);
-    expect(() => session([['start', BARE], ['lower']])).toThrow(/lower what\?/);
+    expect(() => session([['start-game', BARE], ['lower', 'deck']])).toThrow(/needs its cards/);
+    expect(() => session([['start-game', BARE], ['lower']])).toThrow(/lower what\?/);
   });
 
   it('refuses every line before a saved exists, and a verb nobody knows', () => {
-    expect(() => session([['show']])).toThrow('name the match first, as in <match> show … — start prints its name');
+    expect(() => session([['show']])).toThrow('name the match first, as in <match> show … — start-game prints its name');
     expect(() => session([[]])).toThrow(/a verb is needed/);
-    expect(() => session([['start', BARE], ['lower', 'dance:twice']])).toThrow(/unknown action: dance/);
+    expect(() => session([['start-game', BARE], ['lower', 'dance:twice']])).toThrow(/unknown action: dance/);
   });
 });
 
 /**
  * **A position written down once, and reused** — story 3.8.2, second part.
  *
- * `start-from <name>` spares retyping a position line and the decks with it.
- * The file lives in `packages/simulation/positions/`, which is committed: a match is
- * throwaway, a starting situation is not.
+ * `start-game-from <name>` spares retyping a position line and the decks with it.
+ * A start of a match is a row of its own: a match is throwaway, a start is not.
  */
 describe('a position written down once', () => {
   const MATE =
@@ -294,7 +312,7 @@ describe('a position written down once', () => {
 
   it('starts a match from its board, its opening camp and its decks', () => {
     const { saved, text } = session(
-      [['start-from', 'the-mate']],
+      [['start-game-from', 'the-mate']],
       { 'the-mate': JSON.stringify({ position: MATE, opening: 'upper', decks: { lower: ['snare', 'bolt'], upper: ['archer'] } }) },
     );
 
@@ -303,24 +321,24 @@ describe('a position written down once', () => {
     expect(saved?.decks).toEqual({ lower: ['snare', 'bolt'], upper: ['archer'] });
     expect(saved?.played).toEqual([]);
     // And it says which file it came from, so a wrong one is noticed at once.
-    expect(text).toContain('from packages/simulation/positions/the-mate.json');
+    expect(text).toContain('from the start of a match called the-mate');
     expect(text).toContain('upper to play');
   });
 
   it('is the same match as typing start and the two deck lines by hand', () => {
     const byHand = session([
-      ['start', MATE, 'lower'],
+      ['start-game', MATE, 'lower'],
       ['lower', 'deck', 'snare,bolt'],
       ['upper', 'deck', 'archer'],
     ]);
     const written = session(
-      [['start-from', 'the-mate']],
+      [['start-game-from', 'the-mate']],
       { 'the-mate': JSON.stringify({ position: MATE, opening: 'lower', decks: { lower: ['snare', 'bolt'], upper: ['archer'] } }) },
     );
 
     // One line instead of three, and not one character of difference.
     expect(written.saved).toEqual(byHand.saved);
-    // `start-from` prints a heading first, then the very same board. The last
+    // `start-game-from` prints a heading first, then the very same board. The last
     // line typed by hand is a `deck`, which since 4.1.5 says what it did
     // before drawing — so what is compared is the drawing, which is what « the
     // same match » means here. Two lines dropped: the sentence, and the blank.
@@ -330,9 +348,9 @@ describe('a position written down once', () => {
   });
 
   it('needs nothing but a position — the opening camp and the decks may be left out', () => {
-    const { saved } = session([['start-from', 'bare']], { bare: JSON.stringify({ position: MATE }) });
+    const { saved } = session([['start-game-from', 'bare']], { bare: JSON.stringify({ position: MATE }) });
 
-    expect(saved?.opening).toBe('lower'); // OPENING_SIDE, as `start` does without one
+    expect(saved?.opening).toBe('lower'); // OPENING_SIDE, as `start-game` does without one
     expect(saved?.decks).toEqual({ lower: [], upper: [] });
   });
 
@@ -341,7 +359,7 @@ describe('a position written down once', () => {
     // the deck. Six cards written, four in hand, two left to draw.
     const six = ['snare', 'bolt', 'archer', 'escort', 'pikeman', 'blink'];
     const { text } = session(
-      [['start-from', 'six']],
+      [['start-game-from', 'six']],
       { six: JSON.stringify({ position: MATE, decks: { lower: six } }) },
     );
 
@@ -350,21 +368,21 @@ describe('a position written down once', () => {
   });
 
   it('names the file in every sentence it refuses, and the name when there is no file', () => {
-    expect(() => session([['start-from']])).toThrow(/start-from needs a name, as in start-from checkmate-in-the-corner/);
-    expect(() => session([['start-from', '']])).toThrow(/start-from needs a name/);
-    expect(() => session([['start-from', 'nope']])).toThrow(
+    expect(() => session([['start-game-from']])).toThrow(/start-game-from needs a name, as in start-game-from checkmate-in-the-corner/);
+    expect(() => session([['start-game-from', '']])).toThrow(/start-game-from needs a name/);
+    expect(() => session([['start-game-from', 'nope']])).toThrow(
       // ⚠️ **En clair, pas `positionsNamed()`.** Comparer au retour de la
       // fonction que le code emploie ferait passer le test quoi qu'elle rende.
       // Vitest tourne depuis la racine du dépôt, donc c'est ce nom-là.
-      'there is no position called nope: look in packages/simulation/positions/',
+      'there is no start of a match called nope',
     );
   });
 
   it('refuses a file that is not JSON, and one that is not an object', () => {
-    const bad = (held: string) => () => session([['start-from', 'x']], { x: held });
+    const bad = (held: string) => () => session([['start-game-from', 'x']], { x: held });
 
-    expect(bad('{ "position": }')).toThrow(/simulation\/positions\/x.json is not readable JSON/);
-    expect(bad('[]')).toThrow(/simulation\/positions\/x.json must hold \{ "position"/);
+    expect(bad('{ "position": }')).toThrow(/the start of a match called x is not readable JSON/);
+    expect(bad('[]')).toThrow(/the start of a match called x must hold \{ "position"/);
     expect(bad('null')).toThrow(/must hold \{ "position"/);
     expect(bad('"a1:thief@lower/hero:thief"')).toThrow(/must hold \{ "position"/);
   });
@@ -373,10 +391,10 @@ describe('a position written down once', () => {
     // The silent failure this guards against: `deck` would start the match
     // with two empty decks and say nothing at all.
     expect(() =>
-      session([['start-from', 'x']], { x: JSON.stringify({ position: MATE, deck: { lower: ['snare'] } }) }),
+      session([['start-game-from', 'x']], { x: JSON.stringify({ position: MATE, deck: { lower: ['snare'] } }) }),
     ).toThrow(/has keys that mean nothing: deck \(expected position, opening, decks, seed\)/);
     expect(() =>
-      session([['start-from', 'x']], { x: JSON.stringify({ position: MATE, hand: ['snare'], facing: 'n' }) }),
+      session([['start-game-from', 'x']], { x: JSON.stringify({ position: MATE, hand: ['snare'], facing: 'n' }) }),
     ).toThrow(/keys that mean nothing: hand, facing/);
   });
 
@@ -385,25 +403,25 @@ describe('a position written down once', () => {
     // square that changed every run would make it a different situation. Left
     // out, the clock gives one (3.10).
     const written = JSON.stringify({ position: MATE, seed: 7 });
-    const opened = session([['start-from', 'x']], { x: written });
+    const opened = session([['start-game-from', 'x']], { x: written });
 
     expect(opened.saved?.seed).toBe(7);
     // And a seed that is not a whole number stops everything, naming the file:
     // `"seed": "soon"` would otherwise be dropped and the match would draw from
     // somewhere else, in silence.
-    expect(() => session([['start-from', 'x']], { x: JSON.stringify({ position: MATE, seed: 'soon' }) })).toThrow(
+    expect(() => session([['start-game-from', 'x']], { x: JSON.stringify({ position: MATE, seed: 'soon' }) })).toThrow(
       /has a "seed" that is not a whole number: soon/,
     );
   });
 
   it('is given the clock\u2019s seed when it writes none down', () => {
-    const opened = session([['start-from', 'x']], { x: JSON.stringify({ position: MATE }) });
+    const opened = session([['start-game-from', 'x']], { x: JSON.stringify({ position: MATE }) });
 
     expect(opened.saved?.seed).toBe(2026);
   });
 
   it('refuses a file with no position, an empty one, or one that is not a string', () => {
-    const bad = (held: object) => () => session([['start-from', 'x']], { x: JSON.stringify(held) });
+    const bad = (held: object) => () => session([['start-game-from', 'x']], { x: JSON.stringify(held) });
 
     expect(bad({})).toThrow(/needs a "position": the board, written as one line/);
     expect(bad({ position: '' })).toThrow(/needs a "position"/);
@@ -411,7 +429,7 @@ describe('a position written down once', () => {
   });
 
   it('refuses an opening camp that is not one, and decks that are not lists per camp', () => {
-    const bad = (held: object) => () => session([['start-from', 'x']], { x: JSON.stringify(held) });
+    const bad = (held: object) => () => session([['start-game-from', 'x']], { x: JSON.stringify(held) });
 
     expect(bad({ position: MATE, opening: 'sideways' })).toThrow(/not a side: sideways/);
     expect(bad({ position: MATE, decks: ['snare'] })).toThrow(
@@ -428,48 +446,59 @@ describe('a position written down once', () => {
   it('names the file when the engine refuses the position itself', () => {
     // "lower has no hero on this board" comes from the engine and said nothing
     // about WHICH written position it came from (minor 12, review 3.8.2).
-    const noHero = () => session([['start-from', 'x']], { x: JSON.stringify({ position: 'a1:pikeman@lower' }) });
+    const noHero = () => session([['start-game-from', 'x']], { x: JSON.stringify({ position: 'a1:pikeman@lower' }) });
 
-    expect(noHero).toThrow(/simulation\/positions\/x\.json: lower has no hero on this board/);
+    expect(noHero).toThrow(/the start of a match called x: lower has no hero on this board/);
     // A position typed on the command line needs no such help: it is on screen.
-    expect(() => session([['start', 'a1:pikeman@lower']])).toThrow(/^lower has no hero on this board/);
+    expect(() => session([['start-game', 'a1:pikeman@lower']])).toThrow(/^lower has no hero on this board/);
   });
 
   it('refuses a card the simulation does not hold, and a position that is not one', () => {
     expect(() =>
-      session([['start-from', 'x']], { x: JSON.stringify({ position: MATE, decks: { lower: ['dragon'] } }) }),
+      session([['start-game-from', 'x']], { x: JSON.stringify({ position: MATE, decks: { lower: ['dragon'] } }) }),
     ).toThrow(/not in this simulation: dragon/);
-    expect(() => session([['start-from', 'x']], { x: JSON.stringify({ position: 'z9:thief@lower' }) })).toThrow();
+    expect(() => session([['start-game-from', 'x']], { x: JSON.stringify({ position: 'z9:thief@lower' }) })).toThrow();
   });
 
   /**
-   * **The committed files themselves.** A position nobody can start is worse
-   * than no position: it is found months later, by the person who trusted it.
+   * **Les débuts de partie que le dépôt livre, lus dans la base.**
+   *
+   * Un début que personne ne peut commencer est pire qu'aucun début : on le
+   * trouve des mois plus tard, par celui qui lui a fait confiance.
+   *
+   * ⚠️ **Il les lit dans la base** depuis la 4.3.1, et non dans
+   * `packages/simulation/positions/`, qui n'existe plus : ils sont écrits dans
+   * `supabase/migrations/20261129120100_seed_data_matches.sql`. Donc ce test
+   * attrape **deux** choses — un début qui ne se joue plus, et une valeur mal
+   * écrite dans ce SQL, que personne ne relirait à la main.
    */
-  it('plays every committed position, for real', () => {
-    const where = dataAt(POSITIONS);
-    const names = readdirSync(where).filter((file) => file.endsWith('.json'));
+  it('plays every start of a match the game ships, for real', async () => {
+    const found = await theBase().select(START_TABLE, { scope: LOCAL, shipped: true }, { by: 'name', ascending: true });
 
-    expect(names.length, `${where}/ holds no position`).toBeGreaterThan(0);
-    for (const file of names) {
-      const name = file.replace(/\.json$/, '');
-      const held = readFileSync(join(where, file), 'utf8');
-      // **The real list**, read off the disk: a committed position may name
-      // any card the simulation holds, and if it names one `cards.json` does
-      // not, this test has to go red — which is exactly what it promises.
-      const { saved } = session([['start-from', name]], { [name]: held }, realInPlay);
+    expect(found.length, 'the base holds no start of a match shipped with the game').toBeGreaterThan(0);
+    for (const row of found) {
+      const name = row.name as string;
+      // **La vraie liste de cartes**, lue sur le disque : un début livré peut
+      // nommer n'importe quelle carte de la simulation, et s'il en nomme une
+      // que `cards.json` ne porte pas, ce test doit rougir — c'est exactement
+      // ce qu'il promet.
+      const { saved } = session([['start-game-from', name]], { [name]: JSON.stringify(startWritten(row)) }, realInPlay);
 
-      expect(saved?.position, file).toBeDefined();
-      // Named after what it is, not after a counter: no `payload`, no digits.
-      expect(file, `${file} is not named after what it holds`).toMatch(/^[a-z][a-z-]*[a-z]\.json$/);
+      expect(saved?.position, name).toBeDefined();
+      // Nommé d'après ce qu'il est, pas d'après un compteur.
+      expect(name, `${name} is not named after what it holds`).toMatch(/^[a-z][a-z-]*[a-z]$/);
     }
   });
 
-  it('holds the mate of the complete case, and it is the very position the story writes', () => {
-    const { saved, text } = session(
-      [['start-from', 'checkmate-in-the-corner']],
-      { 'checkmate-in-the-corner': readFileSync(dataAt(POSITIONS, 'checkmate-in-the-corner.json'), 'utf8') },
-    );
+  /**
+   * ⚠️ **Lu dans la base** depuis la 4.3.1 : ce début de partie est écrit dans
+   * le fichier de seed, et c'est là qu'il faut aller le chercher.
+   */
+  it('holds the mate of the complete case, and it is the very position the story writes', async () => {
+    const [row] = await theBase().select(START_TABLE, { scope: LOCAL, name: 'checkmate-in-the-corner' });
+    const { saved, text } = session([['start-game-from', 'checkmate-in-the-corner']], {
+      'checkmate-in-the-corner': JSON.stringify(startWritten(row as Readonly<Record<string, unknown>>)),
+    });
 
     expect(saved?.position).toBe(MATE);
     expect(saved?.decks).toEqual({ lower: ['snare', 'bolt'], upper: [] });
@@ -483,7 +512,7 @@ describe('a saved match carries its own cards', () => {
     // played with the Snare; then the list loses it altogether, and the saved
     // still replays — it never looks at the list again.
     const { saved } = session([
-      ['start', BARE],
+      ['start-game', BARE],
       ['lower', 'deck', 'snare'],
       ['lower', 'consecrate:white'],
       ['lower', 'endTurn'],
@@ -504,7 +533,7 @@ describe('a saved match carries its own cards', () => {
 
   it('keeps the lines as they were typed, refused ones included', () => {
     const { saved } = session([
-      ['start', BARE],
+      ['start-game', BARE],
       ['upper', 'consecrate:white'], // not upper's turn
     ]);
 
@@ -515,7 +544,7 @@ describe('a saved match carries its own cards', () => {
 
   it('reads several actions in one argument, as show-board does', () => {
     const { saved } = session([
-      ['start', BARE],
+      ['start-game', BARE],
       ['lower', 'consecrate:white,endTurn'],
     ]);
 
@@ -729,7 +758,7 @@ describe('the match, drawn', () => {
 
   it('says the match is over, and why', () => {
     const { text } = session([
-      ['start', 'a1:king@lower/move-1/hero a3:bow@upper/ray:1:s c3:pike@upper/star:1 h1:rook@upper/ray:7:n e8:queen@upper/move-1/hero'],
+      ['start-game', 'a1:king@lower/move-1/hero a3:bow@upper/ray:1:s c3:pike@upper/star:1 h1:rook@upper/ray:7:n e8:queen@upper/move-1/hero'],
       ['lower', 'consecrate:white'],
       ['lower', 'endTurn'],
       ['upper', 'consecrate:white'],
@@ -745,7 +774,7 @@ describe('the match, drawn', () => {
 
   it('says what the chamberlain is waiting for', () => {
     const { text } = session([
-      ['start', 'd1:king@lower/move-1/hero c1:chamberlain@lower d8:queen@upper/move-1/hero'],
+      ['start-game', 'd1:king@lower/move-1/hero c1:chamberlain@lower d8:queen@upper/move-1/hero'],
       ['lower', 'deck', 'snare,bolt,archer,pikeman,escort'],
       ['lower', 'consecrate:white'],
     ]);
@@ -757,7 +786,7 @@ describe('the match, drawn', () => {
     const one = drawMatch(asMatch(freshMatch('t', BARE, 'lower', REFS, 2026, RULES)), CARDS);
     expect(one).toContain('awaiting a colour');
 
-    const played = session([['start', BARE], ['lower', 'consecrate:white']]).saved as SavedMatch;
+    const played = session([['start-game', BARE], ['lower', 'consecrate:white']]).saved as SavedMatch;
     expect(drawMatch(asMatch(played), CARDS)).toContain('one activation left');
 
     // Two a turn: a setting, and the Herald hands one over in a real match.
@@ -767,7 +796,7 @@ describe('the match, drawn', () => {
     expect(drawMatch(matchOf(twice, cardsOfMatch(played, STORE)), CARDS)).toContain('2 activations left');
 
     const spent = session([
-      ['start', 'd1:king@lower/move-1/hero d8:queen@upper/move-1/hero'],
+      ['start-game', 'd1:king@lower/move-1/hero d8:queen@upper/move-1/hero'],
       ['lower', 'consecrate:white'],
       ['lower', 'move:d1:d2'],
     ]).saved as SavedMatch;
@@ -787,7 +816,7 @@ describe('the match, drawn', () => {
 describe('a match that is over', () => {
   it('says so, changes nothing, and keeps the line all the same', () => {
     const resigned = session([
-      ['start', BARE],
+      ['start-game', BARE],
       ['lower', 'resign'],
     ]).saved as SavedMatch;
 
@@ -808,7 +837,7 @@ describe('a match that is over', () => {
 describe('where a card may be played', () => {
   const saved = () =>
     (session([
-      ['start', 'd1:king@lower/move-1/hero c4:archer@lower/ray:3:n f4:orc@upper d8:queen@upper/move-1/hero'],
+      ['start-game', 'd1:king@lower/move-1/hero c4:archer@lower/ray:3:n f4:orc@upper d8:queen@upper/move-1/hero'],
       ['lower', 'deck', 'snare,bolt,force-wall,second-wind'],
     ]).saved as SavedMatch);
 
@@ -841,7 +870,7 @@ describe('where a card may be played', () => {
 
     // A square it prints goes through; one it does not is refused.
     const ready = session([
-      ['start', 'd1:king@lower/move-1/hero c4:archer@lower/ray:3:n f4:orc@upper d8:queen@upper/move-1/hero'],
+      ['start-game', 'd1:king@lower/move-1/hero c4:archer@lower/ray:3:n f4:orc@upper d8:queen@upper/move-1/hero'],
       ['lower', 'deck', 'snare,bolt,force-wall,second-wind'],
       ['lower', 'consecrate:white'],
       ['lower', 'endTurn'],
@@ -864,7 +893,7 @@ describe('where a card may be played', () => {
     // that goes through anything, a condition on the square, and a choice with
     // no condition at all.
     const alone = session([
-      ['start', 'd4:king@lower/move-1/hero c4:archer@lower/ray:3:n d8:queen@upper/move-1/hero'],
+      ['start-game', 'd4:king@lower/move-1/hero c4:archer@lower/ray:3:n d8:queen@upper/move-1/hero'],
       ['lower', 'deck', 'bolt,retreat,second-wind'],
     ]).saved as SavedMatch;
     const match = asMatch(alone);
@@ -891,16 +920,16 @@ describe('where a card may be played', () => {
   it('is reached through the command, and refuses a where with no card', () => {
     expect(
       session([
-        ['start', BARE],
+        ['start-game', BARE],
         ['lower', 'where', 'snare'],
       ]).text,
     ).toContain('snare — choice 1 of 1');
-    expect(() => session([['start', BARE], ['lower', 'where']])).toThrow(/needs a card/);
+    expect(() => session([['start-game', BARE], ['lower', 'where']])).toThrow(/needs a card/);
   });
 
   it('reads the squares already clicked off the command line', () => {
     const { text } = session([
-      ['start', 'd1:king@lower/move-1/hero c4:archer@lower/ray:3:n d8:queen@upper/move-1/hero'],
+      ['start-game', 'd1:king@lower/move-1/hero c4:archer@lower/ray:3:n d8:queen@upper/move-1/hero'],
       ['lower', 'where', 'force-wall', 'c4'],
     ]);
 
@@ -910,8 +939,8 @@ describe('where a card may be played', () => {
 
 describe('show, which plays nothing', () => {
   it('draws the saved without touching it', () => {
-    const { saved } = session([['start', BARE]]);
-    const shown = answer([(saved as SavedMatch).id, 'show', 'board'], { rules: RULES, store: STORE, inPlay, seed: 2026, now: 'x', readPosition: noPosition, positions: [], read: () => JSON.stringify(saved) });
+    const { saved } = session([['start-game', BARE]]);
+    const shown = answer([(saved as SavedMatch).id, 'show', 'board'], { rules: RULES, store: STORE, inPlay, seed: 2026, now: 'x', readPosition: noPosition, positions: [], shippedPositions: [], read: () => JSON.stringify(saved) });
 
     expect(shown.match).toBeUndefined();
     expect(shown.text).toContain('turn 1 — lower to play');
@@ -926,14 +955,14 @@ describe('show, which plays nothing', () => {
   describe('from one camp', () => {
     const HIDING = `b3:killer@lower/hidden g7:killer@upper ${BARE}`;
     const drawn = (...rest: string[]) => {
-      const { saved } = session([['start', HIDING]]);
+      const { saved } = session([['start-game', HIDING]]);
       return answer([(saved as SavedMatch).id, 'show', 'board', ...rest], {
         rules: RULES,
         store: STORE,
         inPlay,
         seed: 2026,
         now: 'x',
-        readPosition: noPosition, positions: [],
+        readPosition: noPosition, positions: [], shippedPositions: [],
         read: () => JSON.stringify(saved),
       }).text;
     };
@@ -978,7 +1007,7 @@ describe('one action reader, shared by both commands', () => {
 
     const byShowBoard = draw('play', ['lower', `consecrate:white,${line}`, position]);
     const saved = session([
-      ['start', position],
+      ['start-game', position],
       ['lower', `consecrate:white,${line}`],
     ]);
 
@@ -993,7 +1022,7 @@ describe('one action reader, shared by both commands', () => {
     expect(() => draw('play', ['lower', 'face:h2', 'e1:king@lower/hero e8:queen@upper/hero'])).toThrow(
       /needs a square and a direction/,
     );
-    expect(() => session([['start', BARE], ['lower', 'face:h2']])).toThrow(/needs a square and a direction/);
+    expect(() => session([['start-game', BARE], ['lower', 'face:h2']])).toThrow(/needs a square and a direction/);
   });
 });
 
@@ -1017,7 +1046,7 @@ describe('every line names its match', () => {
     if (held === undefined) throw new Error('no such file');
     return held;
   };
-  const context = { rules: RULES, store: STORE, inPlay, seed: 2026, now: 'x', readPosition: noPosition, positions: [], read: readThree };
+  const context = { rules: RULES, store: STORE, inPlay, seed: 2026, now: 'x', readPosition: noPosition, positions: [], shippedPositions: [], read: readThree };
 
   /**
    * **The decision of 2026-10-21** (STORY-3.8.4): the line falls on the match
@@ -1051,7 +1080,7 @@ describe('every line names its match', () => {
   /**
    * **A refused move derives nothing** (review 3.8.4, m8). `at` is typed
    * without seeing the board at that move, so it is got wrong often, and a
-   * match holding nothing but a refusal is litter in `matches/`.
+   * match holding nothing but a refusal is one more row to delete.
    */
   it('derives no match at all when the move after `at` is refused', () => {
     const played = answer([OLDEST, 'lower', 'consecrate:white'], context).match as SavedMatch;
@@ -1084,7 +1113,7 @@ describe('every line names its match', () => {
   it('refuses a line written the old way, with the camp or show first', () => {
     // "there is no match called lower" would be true and useless.
     expect(() => answer(['lower', 'consecrate:white'], context)).toThrow(
-      'name the match first, as in <match> lower … — start prints its name',
+      'name the match first, as in <match> lower … — start-game prints its name',
     );
     expect(() => answer(['upper', 'endTurn'], context)).toThrow(/name the match first, as in <match> upper/);
     expect(() => answer(['show', 'board'], context)).toThrow(/name the match first, as in <match> show/);
@@ -1092,23 +1121,36 @@ describe('every line names its match', () => {
 
   it('refuses a match that does not exist, and a match followed by nothing', () => {
     expect(() => answer(['nowhere', 'show', 'board'], context)).toThrow(
-      'there is no match called nowhere: look in packages/simulation/matches/ or packages/simulation/replays/',
+      'there is no match called nowhere',
     );
-    // `keep-as` est entré dans la liste à la 4.1.7, et la phrase la lit.
+    // ⚠️ **Et avec `keptIn`, il dit OÙ regarder** (4.3) : tout appelant de
+    // production le pose, donc c'est cette phrase-là que le joueur lit.
+    expect(() => answer(['nowhere', 'show', 'board'], { ...context, keptIn: 'the database — local' })).toThrow(
+      'there is no match called nowhere: look in the database — local',
+    );
+    // La phrase lit la liste des verbes : `keep-as` en est sorti à la 4.3.1.
     expect(() => answer([OLDEST], context)).toThrow(
-      `${OLDEST} what? show, delete, rename, save-as, keep-as, or a camp followed by deck, where or an action`,
+      `${OLDEST} what? show, delete-game, rename-game, save-position, or a camp followed by deck, where or an action`,
     );
   });
 
-  it('names the log when the one it names cannot be read', () => {
+  it('names the match when the one it names cannot be read', () => {
+    // ⚠️ **Il nomme la PARTIE, pas un chemin de fichier** *(4.3)* : une partie
+    // est une ligne de la base, et `matches/x/match.json` enverrait fouiller
+    // un dossier qui n'existe plus.
+    // ⚠️ **La phrase ENTIÈRE, et sans rien après** *(relecture 4.3.2,
+    // constat 8)* : `toThrow` avec une chaîne cherche une **sous-chaîne**,
+    // donc l'ancienne, coupée après le verbe, passait encore sur un message
+    // qui disait `start-game`. Mesuré : avec `START_GAME = 'start-banana'`,
+    // elle restait verte.
     expect(() => answer(['x', 'show', 'board'], { ...context, read: () => '{ not json' })).toThrow(
-      /matches\/x\/match\.json is not readable: delete it, or begin a new match with start/,
+      'the match called x is not readable: delete it, or begin a new match with start-game',
     );
   });
 
   /** Every field the shape check demands, one wrong at a time. */
   it('refuses a log that is JSON but not a match', () => {
-    const bad = (held: unknown) => () => checkedLog('matches/x/match.json', held);
+    const bad = (held: unknown) => () => checkedLog('the match called x', held);
     const whole = JSON.parse(logNamed('x')) as Record<string, unknown>;
 
     expect(bad({})).toThrow(/is not a match: it has no position/);
@@ -1134,17 +1176,7 @@ describe('every line names its match', () => {
     expect(bad({ ...whole, played: [{ by: 'middle', action: 'endTurn' }] })).toThrow(/not lines/);
     expect(bad({ ...whole, played: [null] })).toThrow(/not lines/);
     // And the whole thing goes through.
-    expect(checkedLog('matches/x/match.json', whole).id).toBe('x');
-  });
-
-  /** Two derivations in one millisecond used to erase the first log — M7. */
-  it('gives a derivation a name no match goes by yet', () => {
-    const held = new Set(['noon', 'noon-2', 'noon-3']);
-
-    expect(freeName('noon', (id) => held.has(id))).toBe('noon-4');
-    expect(freeName('midnight', (id) => held.has(id))).toBe('midnight');
-    // And it gives up rather than looping for ever.
-    expect(() => freeName('noon', () => true)).toThrow(/already holds 99 matches named noon: move some away/);
+    expect(checkedLog('the match called x', whole).id).toBe('x');
   });
 
   it('says which match is being replayed, and at which move', () => {
@@ -1179,7 +1211,7 @@ const on = (saved?: SavedMatch, held: readonly string[] = []) => ({
   inPlay,
   seed: 7,
   now: 'a-new-match',
-  positions: held,
+  positions: held, shippedPositions: [],
   readPosition: noPosition,
   read: (id: string) => {
     if (saved === undefined || id !== saved.id) throw new Error('no such file');
@@ -1189,7 +1221,7 @@ const on = (saved?: SavedMatch, held: readonly string[] = []) => ({
 
 /** Une partie neuve, et une partie sur laquelle un coup a été joué. */
 const freshOne = (): SavedMatch =>
-  answer(['start', 'a1:thief@lower/hero:thief e8:mage@upper/hero:mage'], on()).match as SavedMatch;
+  answer(['start-game', 'a1:thief@lower/hero:thief e8:mage@upper/hero:mage'], on()).match as SavedMatch;
 
 const playedOn = (begun: SavedMatch): SavedMatch =>
   answer([begun.id, 'lower', 'consecrate:white'], on(begun)).match as SavedMatch;
@@ -1199,7 +1231,7 @@ describe('deleting a match', () => {
     const begun = freshOne();
     const moved = playedOn(begun);
 
-    const done = answer([moved.id, 'delete'], on(moved));
+    const done = answer([moved.id, 'delete-game'], on(moved));
 
     expect(done.removed).toBe(moved.id);
     expect(done.match).toBeUndefined();
@@ -1212,7 +1244,7 @@ describe('deleting a match', () => {
    * delete it »* et aucun verbe ne le pouvait.
    */
   it('deletes a match whose log cannot be read at all', () => {
-    const done = answer(['a-broken-one', 'delete'], { ...on(), read: () => 'not json at all' });
+    const done = answer(['a-broken-one', 'delete-game'], { ...on(), read: () => 'not json at all' });
 
     expect(done.removed).toBe('a-broken-one');
     expect(done.text).toBe('deleted a-broken-one — everything that was kept of it');
@@ -1221,45 +1253,25 @@ describe('deleting a match', () => {
   it('refuses a word after it, and refuses at', () => {
     const begun = freshOne();
 
-    expect(() => answer([begun.id, 'delete', 'now'], on(begun))).toThrow('delete takes nothing after it');
-    expect(() => answer([begun.id, 'at', '0', 'delete'], on(begun))).toThrow(
-      'delete takes no at: a match is deleted whole',
+    expect(() => answer([begun.id, 'delete-game', 'now'], on(begun))).toThrow('delete-game takes nothing after it');
+    expect(() => answer([begun.id, 'at', '0', 'delete-game'], on(begun))).toThrow(
+      'delete-game takes no at: a match is deleted whole',
     );
   });
 
   it('refuses a match that is not there', () => {
-    expect(() => answer(['nowhere', 'delete'], on())).toThrow(
-      'there is no match called nowhere: look in packages/simulation/matches/',
+    expect(() => answer(['nowhere', 'delete-game'], on())).toThrow('there is no match called nowhere');
+    expect(() => answer(['nowhere', 'delete-game'], { ...on(), keptIn: 'the database — local' })).toThrow(
+      'there is no match called nowhere: look in the database — local',
     );
   });
-});
-
-describe('the gate that stands between a name and rmSync', () => {
-  /**
-   * **La porte étroite.** Les mots qui arrivent à `answer` viennent d'un corps
-   * de requête : ils sont arbitraires. Seul un nom que le dossier **liste
-   * lui-même** passe — donc aucune traversée de chemin n'efface quoi que ce
-   * soit.
-   */
-  it('lets through only a name the folder itself lists', () => {
-    expect(() => checkedToForget('a-match', ['a-match', 'another'])).not.toThrow();
-  });
-
-  it.each(['..', '.', 'a/b', '../a-match', '/etc', 'a-match/..', ''])(
-    'refuses « %s », whatever it looks like',
-    (hostile) => {
-      expect(() => checkedToForget(hostile, ['a-match', 'another'])).toThrow(
-        `there is nothing to delete called ${hostile}: look in packages/simulation/matches/`,
-      );
-    },
-  );
 });
 
 describe('naming a match', () => {
   it('keeps the name in the log, and leaves the id alone', () => {
     const begun = freshOne();
 
-    const done = answer([begun.id, 'rename', 'the mate of the PRD'], on(begun));
+    const done = answer([begun.id, 'rename-game', 'the mate of the PRD'], on(begun));
 
     expect((done.match as SavedMatch).name).toBe('the mate of the PRD');
     expect((done.match as SavedMatch).id).toBe(begun.id);
@@ -1270,7 +1282,7 @@ describe('naming a match', () => {
   it('joins a name typed without quotes', () => {
     const begun = freshOne();
 
-    const done = answer([begun.id, 'rename', 'the', 'mate', 'of', 'the', 'PRD'], on(begun));
+    const done = answer([begun.id, 'rename-game', 'the', 'mate', 'of', 'the', 'PRD'], on(begun));
 
     expect((done.match as SavedMatch).name).toBe('the mate of the PRD');
   });
@@ -1279,19 +1291,19 @@ describe('naming a match', () => {
     const begun = freshOne();
     const moved = playedOn(begun);
 
-    expect(() => answer([begun.id, 'rename'], on(begun))).toThrow(
-      'rename needs a name, as in rename "the mate of the PRD"',
+    expect(() => answer([begun.id, 'rename-game'], on(begun))).toThrow(
+      'rename-game needs a name, as in rename-game "the mate of the PRD"',
     );
-    expect(() => answer([begun.id, 'rename', '   '], on(begun))).toThrow('rename needs a name');
-    expect(() => answer([moved.id, 'at', '0', 'rename', 'x'], on(moved))).toThrow(
-      "rename takes no at: a name is the match's own",
+    expect(() => answer([begun.id, 'rename-game', '   '], on(begun))).toThrow('rename-game needs a name');
+    expect(() => answer([moved.id, 'at', '0', 'rename-game', 'x'], on(moved))).toThrow(
+      "rename-game takes no at: a name is the match's own",
     );
   });
 
   /** Le nom suit la partie **dérivée** : le spread le porte, et l'id dessous les distingue. */
   it('is inherited by a match derived from it', () => {
     const moved = playedOn(freshOne());
-    const named = answer([moved.id, 'rename', 'mine'], on(moved)).match as SavedMatch;
+    const named = answer([moved.id, 'rename-game', 'mine'], on(moved)).match as SavedMatch;
 
     const derived = answer([named.id, 'at', '0', 'lower', 'consecrate:black'], {
       ...on(named),
@@ -1322,7 +1334,7 @@ describe('keeping a position as a starting situation', () => {
   it('writes the board, the camp to play, and the seed', () => {
     const begun = freshOne();
 
-    const done = answer([begun.id, 'save-as', 'a-start-of-mine'], on(begun));
+    const done = answer([begun.id, 'save-position', 'a-start-of-mine'], on(begun));
 
     expect(done.wrote).toEqual({
       name: 'a-start-of-mine',
@@ -1335,8 +1347,8 @@ describe('keeping a position as a starting situation', () => {
       },
     });
     expect(done.text.split('\n')).toEqual([
-      'saved packages/simulation/positions/a-start-of-mine.json — 2 pieces, lower opens, seed 7',
-      'start again with: start-from a-start-of-mine',
+      'saved the start of a match called a-start-of-mine — 2 pieces, lower opens, seed 7',
+      'start again with: start-game-from a-start-of-mine',
       'crystals and the turn are not kept: a situation is a start',
     ]);
   });
@@ -1347,7 +1359,7 @@ describe('keeping a position as a starting situation', () => {
     const shown = answer([begun.id, 'show', 'board'], on(begun)).text;
     const printed = shown.split('to start again from here: ')[1]?.split('\n')[0];
 
-    const done = answer([begun.id, 'save-as', 'a-start-of-mine'], on(begun));
+    const done = answer([begun.id, 'save-position', 'a-start-of-mine'], on(begun));
 
     expect(done.wrote?.written.position).toBe(printed);
   });
@@ -1357,7 +1369,7 @@ describe('keeping a position as a starting situation', () => {
     const begun = freshOne();
     const after = answer([playedOn(begun).id, 'lower', 'endTurn'], on(playedOn(begun))).match as SavedMatch;
 
-    const done = answer([after.id, 'save-as', 'a-start-of-mine'], on(after));
+    const done = answer([after.id, 'save-position', 'a-start-of-mine'], on(after));
 
     expect(begun.opening).toBe('lower');
     expect(done.wrote?.written.opening).toBe('upper');
@@ -1368,7 +1380,7 @@ describe('keeping a position as a starting situation', () => {
     const begun = freshOne();
     const dealt = answer([begun.id, 'lower', 'deck', 'snare,bolt,archer'], on(begun)).match as SavedMatch;
 
-    const done = answer([dealt.id, 'save-as', 'a-start-of-mine'], on(dealt));
+    const done = answer([dealt.id, 'save-position', 'a-start-of-mine'], on(dealt));
 
     expect(done.wrote?.written.decks).toEqual({ lower: ['snare', 'bolt', 'archer'], upper: [] });
   });
@@ -1378,8 +1390,8 @@ describe('keeping a position as a starting situation', () => {
     const begun = freshOne();
     const moved = playedOn(begun);
 
-    const now = answer([moved.id, 'save-as', 'now-please'], on(moved));
-    const before = answer([moved.id, 'at', '0', 'save-as', 'back-then'], on(moved));
+    const now = answer([moved.id, 'save-position', 'now-please'], on(moved));
+    const before = answer([moved.id, 'at', '0', 'save-position', 'back-then'], on(moved));
 
     expect(before.wrote?.written.opening).toBe('lower');
     expect(now.wrote?.name).toBe('now-please');
@@ -1389,29 +1401,34 @@ describe('keeping a position as a starting situation', () => {
   it('refuses an empty name, two names, and a name that is not a file name', () => {
     const begun = freshOne();
 
-    expect(() => answer([begun.id, 'save-as'], on(begun))).toThrow(
-      'save-as needs a name, as in save-as a-start-of-mine',
+    expect(() => answer([begun.id, 'save-position'], on(begun))).toThrow(
+      'save-position needs a name, as in save-position a-start-of-mine',
     );
-    expect(() => answer([begun.id, 'save-as', 'a', 'b'], on(begun))).toThrow('save-as takes one name');
+    expect(() => answer([begun.id, 'save-position', 'a', 'b'], on(begun))).toThrow('save-position takes one name');
     for (const wrong of ['Mon_Essai', '../escape', 'a b', '-leading', 'UPPER']) {
-      expect(() => answer([begun.id, 'save-as', wrong], on(begun))).toThrow(
-        'a position name holds lowercase letters, digits and hyphens, as in a-start-of-mine',
+      expect(() => answer([begun.id, 'save-position', wrong], on(begun))).toThrow(
+        'the name of a start of a match holds lowercase letters, digits and hyphens, as in a-start-of-mine',
       );
     }
   });
 
   /**
-   * **Un nom déjà pris est refusé, jamais écrasé** : ces fichiers sont commités
-   * dans git, et la phrase dit « move … away » plutôt que « delete it ».
+   * **Un nom déjà pris est refusé, jamais écrasé.** ⚠️ **Et plus parce qu'un
+   * fichier est commité** *(relecture du 2026-12-03, constat 41)* : `save-as`
+   * n'écrit aucun fichier, c'est `starts.keep()` qui écrit une ligne de la
+   * base. La raison est plus simple, et elle suffit : écraser en silence le
+   * début de partie de quelqu'un d'autre est une perte, et taper un autre nom
+   * ne coûte rien — d'où la phrase « pick another name », celle que ce test
+   * épingle huit lignes plus bas.
    */
-  it('refuses a name a committed situation already holds', () => {
+  it('refuses a name another start of a match already holds', () => {
     const begun = freshOne();
 
-    expect(() => answer([begun.id, 'save-as', 'armies-deployed'], on(begun, ['armies-deployed']))).toThrow(
-      'there is already a position called armies-deployed: pick another name, or move packages/simulation/positions/armies-deployed.json away',
+    expect(() => answer([begun.id, 'save-position', 'armies-deployed'], on(begun, ['armies-deployed']))).toThrow(
+      'there is already a start of a match called armies-deployed: pick another name',
     );
     // Et un nom libre passe, dans le même état du disque.
-    expect(answer([begun.id, 'save-as', 'free-name'], on(begun, ['armies-deployed'])).wrote?.name).toBe('free-name');
+    expect(answer([begun.id, 'save-position', 'free-name'], on(begun, ['armies-deployed'])).wrote?.name).toBe('free-name');
   });
 });
 
@@ -1449,7 +1466,7 @@ describe('where a replay stands', () => {
 
 describe('a match as a list shows it', () => {
   it('carries its name and how far it was played', () => {
-    const named = answer([freshOne().id, 'rename', 'mine'], on(freshOne())).match as SavedMatch;
+    const named = answer([freshOne().id, 'rename-game', 'mine'], on(freshOne())).match as SavedMatch;
 
     expect(listedMatch(named.id, JSON.stringify(named))).toEqual({ id: named.id, played: 0, name: 'mine' });
   });
@@ -1469,7 +1486,7 @@ describe('a match as a list shows it', () => {
   );
 });
 
-describe('what a committed situation says of itself', () => {
+describe('what a start of a match says of itself', () => {
   it('counts the pieces, the terrain, the objects and the decks', () => {
     const seen = seenPosition(
       'a-start',
@@ -1510,12 +1527,12 @@ describe('what a committed situation says of itself', () => {
    * la phrase même que la commande aurait imprimée.
    */
   it.each([
-    ['not json', 'packages/simulation/positions/wrong.json is not readable JSON'],
-    ['[]', 'packages/simulation/positions/wrong.json must hold { "position": "…" }'],
-    ['{}', 'packages/simulation/positions/wrong.json needs a "position": the board, written as one line'],
+    ['not json', 'the start of a match called wrong is not readable JSON'],
+    ['[]', 'the start of a match called wrong must hold { "position": "…" }'],
+    ['{}', 'the start of a match called wrong needs a "position": the board, written as one line'],
     [
       '{"position":"a1:thief@lower/hero:thief","deck":[]}',
-      'packages/simulation/positions/wrong.json has keys that mean nothing: deck (expected position, opening, decks, seed)',
+      'the start of a match called wrong has keys that mean nothing: deck (expected position, opening, decks, seed)',
     ],
   ])('hands back the command’s own sentence instead: %s', (text, said) => {
     const seen = seenPosition('wrong', text);
@@ -1528,9 +1545,9 @@ describe('what a committed situation says of itself', () => {
 /**
  * **Les parties écrites AVANT la story 4.1.4** — décision D9, le 2026-10-27.
  *
- * Leur `cards` porte les cartes **entières**, pas des références. `matches/`
- * est ignoré par git : les parties de l'utilisateur ne sont nulle part
- * ailleurs, et une conversion ratée les perdrait. On lit donc les deux formes,
+ * Leur `cards` porte les cartes **entières**, pas des références. Une partie
+ * n'est nulle part ailleurs, et une conversion ratée la perdrait. On lit donc
+ * les deux formes,
  * et c'est une branche, pas un script.
  */
 describe('a match written before the versions existed', () => {
@@ -1588,156 +1605,88 @@ describe('a match written before the versions existed', () => {
 
 // --------------------------------------------------------------- story 4.1.7
 
-/**
- * **`keep-as <nom>` — garder une partie comme partie de référence du dépôt.**
- *
- * Le même `match.json`, dans `replays/<nom>/` au lieu de `matches/<id>/`, avec
- * son `id` remplacé par le nom tapé. Une référence **est** une partie, lue
- * depuis un autre dossier.
- */
-describe('keeping a match as a reference', () => {
-  it('hands back the same match under the name typed, which IS its id', () => {
-    const begun = freshOne();
-    const moved = playedOn(begun);
-
-    const done = answer([moved.id, 'keep-as', 'mon-essai'], on(moved));
-
-    // ⚠️ **Le nom et l'identifiant sont le MÊME champ**, et c'est tout l'objet
-    // du verbe : un `cp -r` laisserait le dossier et la clé `id` en désaccord,
-    // et la partie ne se lirait plus.
-    expect(done.kept?.id).toBe('mon-essai');
-    expect(done.kept?.played).toEqual(moved.played);
-    expect(done.kept?.position).toBe(moved.position);
-    expect(done.kept?.cards).toEqual(moved.cards);
-    // Rien n'est écrit dans `matches/` : ce n'est pas une partie neuve.
-    expect(done.match).toBeUndefined();
-  });
-
-  it('says where it wrote, how far the match had gone, and that it still has to be committed', () => {
-    const begun = freshOne();
-    const moved = playedOn(begun);
-
-    const done = answer([moved.id, 'keep-as', 'mon-essai'], on(moved));
-
-    expect(done.text).toBe(
-      [
-        `kept ${moved.id} as packages/simulation/replays/mon-essai/match.json — 1 move`,
-        'replay it with: --from mon-essai',
-        'commit it, or it stays on this machine only',
-      ].join('\n'),
-    );
-  });
-
-  it('refuses a missing name, a second word, and a name that is not lowercase-and-hyphens', () => {
-    const begun = freshOne();
-
-    expect(() => answer([begun.id, 'keep-as'], on(begun))).toThrow(
-      'keep-as needs a name, as in keep-as a-match-of-mine',
-    );
-    expect(() => answer([begun.id, 'keep-as', 'a', 'b'], on(begun))).toThrow('keep-as takes one name');
-    expect(() => answer([begun.id, 'keep-as', 'Mon_Essai'], on(begun))).toThrow(
-      'a reference name holds lowercase letters, digits and hyphens, as in a-match-of-mine',
-    );
-    expect(() => answer([begun.id, 'keep-as', ''], on(begun))).toThrow(
-      'keep-as needs a name, as in keep-as a-match-of-mine',
-    );
-  });
-
-  /**
-   * **Pas de `at <n>`, contrairement à `save-as`.** Une référence se rejoue en
-   * entier ; en garder un début ferait une seconde chose portant le nom de la
-   * première.
-   */
-  it('refuses at: a reference is the whole match', () => {
-    const begun = freshOne();
-    const moved = playedOn(begun);
-
-    expect(() => answer([moved.id, 'at', '0', 'keep-as', 'mon-essai'], on(moved))).toThrow(
-      'keep-as takes no at: a reference is the whole match',
-    );
-  });
-
-  /**
-   * ⚠️ **Et un nom d'horloge ne peut PAS être pris**, ce qui ferme tout seul le
-   * danger que la story craignait : une référence ne peut jamais porter le nom
-   * d'une partie, donc aucune ne peut en masquer une. C'est la règle du nom qui
-   * le tient, pas un garde-fou de plus.
-   */
-  it('cannot take the name of a match, because a clock holds T and Z', () => {
-    const begun = freshOne();
-
-    expect(() => answer([begun.id, 'keep-as', '2026-10-28T11-17-54-595Z'], on(begun))).toThrow(
-      'a reference name holds lowercase letters, digits and hyphens',
-    );
-  });
-});
 
 /**
  * **La porte que les deux points d'entrée passent avant d'écrire** — et c'est
  * elle qui empêche un `git status` sale d'être la conséquence d'un clic.
  */
-describe('the gate that keeps a reference match from being written', () => {
-  const REFERENCES = ['mate-in-nine', 'another-one'];
+describe('the gate that keeps a match shipped with the game from being written', () => {
+  const SHIPPED = ['mate-in-nine', 'another-one'];
   const nothing: Answer = { text: 'nothing was written' };
 
   it('lets through a line that writes nothing — a reading is always allowed', () => {
-    expect(() => checkedToWrite(['mate-in-nine', 'show', 'board'], nothing, REFERENCES)).not.toThrow();
+    expect(() => checkedToWrite(['mate-in-nine', 'show', 'board'], nothing, SHIPPED)).not.toThrow();
   });
 
   /**
-   * **`save-as` sur une référence passe**, et c'est voulu : il écrit une
+   * **`save-position` sur une partie livrée passe**, et c'est voulu : il écrit une
    * **situation**, pas la partie. On part de la position du mat du PRD pour en
    * jouer une autre.
    */
-  it('lets through save-as on a reference, which writes a position and not the match', () => {
+  it('lets through save-position on a match the game ships, which writes a start and not the match', () => {
     const wrote: Answer = { text: 'saved', wrote: { name: 'from-the-mate', written: { position: 'a1:x@lower' } as never } };
 
-    expect(() => checkedToWrite(['mate-in-nine', 'save-as', 'from-the-mate'], wrote, REFERENCES)).not.toThrow();
+    expect(() => checkedToWrite(['mate-in-nine', 'save-position', 'from-the-mate'], wrote, SHIPPED)).not.toThrow();
   });
 
   it.each([
     ['a move played on it', { text: 'played', match: { id: 'mate-in-nine' } as SavedMatch }],
     ['a rename', { text: 'renamed', match: { id: 'mate-in-nine' } as SavedMatch }],
     ['a delete', { text: 'deleted', removed: 'mate-in-nine' }],
-    ['a second keep-as', { text: 'kept', kept: { id: 'twice' } as SavedMatch }],
   ])('refuses %s, and says what to do instead', (_what, done) => {
-    expect(() => checkedToWrite(['mate-in-nine', 'whatever'], done as Answer, REFERENCES)).toThrow(
-      'mate-in-nine is a reference match: it can be replayed, not played — try --from mate-in-nine',
+    expect(() => checkedToWrite(['mate-in-nine', 'whatever'], done as Answer, SHIPPED)).toThrow(
+      'mate-in-nine is a match shipped with the game: nothing changes it — watch it with --from mate-in-nine',
     );
   });
 
   /**
-   * ⚠️ **Sans ce refus, le défaut serait silencieux** : `keepMatch` écrit dans
-   * `matches/`, donc jouer un coup sur une référence créerait
-   * `matches/mate-in-nine/` — une **copie** qui passe devant l'original à la
-   * lecture suivante.
+   * ⚠️ **Sans ce refus, le joueur lirait une erreur de Postgres.** La base
+   * refuse la même chose, par deux déclencheurs, mais son message montre
+   * l'empreinte hexadécimale de la partie au lieu de son nom.
    */
   it('lets a match of ones own through, whatever it writes', () => {
     const played: Answer = { text: 'played', match: { id: '2026-10-28T11-17-54-595Z' } as SavedMatch };
 
-    expect(() => checkedToWrite(['2026-10-28T11-17-54-595Z', 'lower', 'endTurn'], played, REFERENCES)).not.toThrow();
-  });
-
-  /**
-   * ⚠️ **Et il ne nomme aucun dossier** *(corrigé le 2026-10-30)*. Une
-   * référence se lit dans **deux** dossiers, donc celle qui bloque peut être
-   * dans l'un ou dans l'autre : en nommer un serait faux une fois sur deux, et
-   * c'était faux sous `CARD_SIMULATION`, le mode imposé aux agents.
-   */
-  it('refuses a keep-as whose name is already a reference, without naming a folder', () => {
-    const kept: Answer = { text: 'kept', kept: { id: 'another-one' } as SavedMatch };
-
-    expect(() => checkedToWrite(['a-match-of-mine', 'keep-as', 'another-one'], kept, REFERENCES)).toThrow(
-      'there is already a reference called another-one: pick another name',
-    );
-    // Le cas témoin : aucun chemin, et surtout pas celui du paquet.
-    expect(() => checkedToWrite(['a-match-of-mine', 'keep-as', 'another-one'], kept, REFERENCES)).not.toThrow(
-      /packages\/simulation\/replays/,
-    );
+    expect(() => checkedToWrite(['2026-10-28T11-17-54-595Z', 'lower', 'endTurn'], played, SHIPPED)).not.toThrow();
   });
 
   it('is not troubled by a line with no words at all', () => {
-    expect(() => checkedToWrite([], nothing, REFERENCES)).not.toThrow();
+    expect(() => checkedToWrite([], nothing, SHIPPED)).not.toThrow();
+  });
+});
+
+/**
+ * **La même porte, sur un début de partie que le jeu livre** — *recette à la
+ * main du 2026-12-03*.
+ *
+ * Avant, `delete-position armies-deployed` passait le verbe et n'était arrêté
+ * qu'en base : le joueur lisait *« delete from match_start failed: … »*, la
+ * phrase de Postgres. Le déclencheur reste — c'est lui qui garantit —, mais
+ * le joueur lit maintenant une phrase qui parle de son jeu.
+ */
+describe('the gate that keeps a start of a match shipped with the game from being erased', () => {
+  const SHIPPED = ['armies-deployed', 'checkmate-in-the-corner'];
+
+  it('refuses one the game ships, and says what may be done with it', () => {
+    expect(() => checkedToEraseShipped('armies-deployed', SHIPPED)).toThrow(
+      'armies-deployed is a start of a match shipped with the game: it can be started from, not erased',
+    );
+  });
+
+  it('lets a start of ones own through', () => {
+    expect(() => checkedToEraseShipped('from-the-mate', SHIPPED)).not.toThrow();
+  });
+
+  /** **Et le verbe la passe**, pas seulement la fonction prise à part. */
+  it('is passed by delete-position itself, which erases nothing then', () => {
+    const context = {
+      ...on(undefined, ['armies-deployed', 'from-the-mate']),
+      shippedPositions: ['armies-deployed'],
+    };
+
+    expect(() => answer(['delete-position', 'armies-deployed'], context)).toThrow('shipped with the game');
+    // **Le cas témoin** : un début à soi, dans le même contexte, s'efface.
+    expect(answer(['delete-position', 'from-the-mate'], context).erased).toBe('from-the-mate');
   });
 });
 
@@ -1761,7 +1710,7 @@ describe('what a camp was given, said in a sentence', () => {
    */
   it('counts the hand and the deck on the engine: three cards all land in hand', () => {
     const { text } = session([
-      ['start', BARE, 'lower'],
+      ['start-game', BARE, 'lower'],
       ['lower', 'deck', 'snare,bolt,archer'],
     ]);
 
@@ -1771,7 +1720,7 @@ describe('what a camp was given, said in a sentence', () => {
   /** Le cas témoin : au-delà de la main, le reste va bien dans la pioche. */
   it('splits what is over the hand into the deck: five cards, four in hand', () => {
     const { text } = session([
-      ['start', BARE, 'lower'],
+      ['start-game', BARE, 'lower'],
       ['lower', 'deck', 'snare,bolt,archer,retreat,blink'],
     ]);
 
@@ -1781,7 +1730,7 @@ describe('what a camp was given, said in a sentence', () => {
 
   it('says « card » for one, and « cards » for the rest', () => {
     const { text } = session([
-      ['start', BARE, 'lower'],
+      ['start-game', BARE, 'lower'],
       ['upper', 'deck', 'archer'],
     ]);
 
@@ -1791,7 +1740,7 @@ describe('what a camp was given, said in a sentence', () => {
   /** Elle vient **devant** le plateau, pas à la place : on veut les deux. */
   it('comes before the board, which is still drawn whole', () => {
     const { text } = session([
-      ['start', BARE, 'lower'],
+      ['start-game', BARE, 'lower'],
       ['lower', 'deck', 'snare'],
     ]);
 
@@ -1811,7 +1760,7 @@ describe('what a camp was given, said in a sentence', () => {
 describe('the cards each camp holds, handed back with the answer', () => {
   const dealt = () =>
     session([
-      ['start', BARE, 'lower'],
+      ['start-game', BARE, 'lower'],
       ['lower', 'deck', 'snare,bolt'],
       ['upper', 'deck', 'archer,retreat,blink,bolt,snare'],
     ]);
@@ -1858,7 +1807,7 @@ describe('the cards each camp holds, handed back with the answer', () => {
   /** Une ligne qui n'écrit rien les rend quand même : elles sont lues du disque. */
   it('come back on a line that changes nothing, like a drawing', () => {
     const begun = session([
-      ['start', BARE, 'lower'],
+      ['start-game', BARE, 'lower'],
       ['lower', 'deck', 'snare,bolt'],
     ]);
     const saved = begun.saved as SavedMatch;
@@ -1868,7 +1817,7 @@ describe('the cards each camp holds, handed back with the answer', () => {
       inPlay,
       seed: 2026,
       now: 'a-saved',
-      positions: [],
+      positions: [], shippedPositions: [],
       readPosition: noPosition,
       read: () => JSON.stringify(saved),
     });
@@ -1883,7 +1832,7 @@ describe('the cards each camp holds, handed back with the answer', () => {
    * page tomberait sur le dossier qui n'est plus là.
    */
   it('are absent after a delete, and absent on a line that names no match', () => {
-    const begun = session([['start', BARE, 'lower']]);
+    const begun = session([['start-game', BARE, 'lower']]);
     const saved = begun.saved as SavedMatch;
     const ask = (args: readonly string[]) =>
       answer(args, {
@@ -1892,7 +1841,7 @@ describe('the cards each camp holds, handed back with the answer', () => {
         inPlay,
         seed: 2026,
         now: 'a-saved',
-        positions: ['the-mate'],
+        positions: ['the-mate'], shippedPositions: [],
         readPosition: () => JSON.stringify({ position: BARE }),
         read: (id: string) => {
           if (id !== saved.id) throw new Error('no such file');
@@ -1900,7 +1849,7 @@ describe('the cards each camp holds, handed back with the answer', () => {
         },
       });
 
-    expect(ask([saved.id, 'delete']).held).toBeUndefined();
+    expect(ask([saved.id, 'delete-game']).held).toBeUndefined();
     // Le cas témoin : la même partie, non effacée, les rend.
     expect(ask([saved.id, 'show', 'board']).held).not.toBeUndefined();
     // Et un verbe qui ne parle d'aucune partie — il en existe un.
@@ -1916,7 +1865,7 @@ describe('the cards each camp holds, handed back with the answer', () => {
  */
 describe('a match carries its own settings', () => {
   it('writes them down the day it is born', () => {
-    const { saved } = session([['start', BARE]]);
+    const { saved } = session([['start-game', BARE]]);
 
     expect(saved?.rules).toEqual(RULES);
   });
@@ -1932,7 +1881,7 @@ describe('a match carries its own settings', () => {
     // lecture reprenait les chiffres du jour, les deux nombres du bas
     // seraient ceux de `RULES`.
     const born = session([
-      ['start', BARE],
+      ['start-game', BARE],
       ['lower', 'deck', 'archer,snare,bolt,escort'],
     ]).saved as SavedMatch;
     const ours: SavedMatch = { ...born, rules: { ...born.rules, handSize: 2, activationsPerTurn: 3 } };
@@ -1949,7 +1898,7 @@ describe('a match carries its own settings', () => {
     // Le témoin de l'autre côté. Sans lui, le test d'au-dessus passerait même
     // si la main ne venait pas des réglages du tout.
     const born = session([
-      ['start', BARE],
+      ['start-game', BARE],
       ['lower', 'deck', 'archer,snare,bolt,escort'],
     ]).saved as SavedMatch;
 
@@ -1973,14 +1922,14 @@ describe('a match carries its own settings', () => {
  * vrai coup joué.
  */
 describe('what the engine answered, kept move by move', () => {
-  const played = (lines: readonly string[][]) => session([['start', BARE], ...lines]);
+  const played = (lines: readonly string[][]) => session([['start-game', BARE], ...lines]);
 
   it('carries the engine’s own events for the line just typed', () => {
     const done = playOn(
-      session([['start', BARE]]).saved as SavedMatch,
+      session([['start-game', BARE]]).saved as SavedMatch,
       'lower',
       'consecrate:white',
-      cardsOfMatch(session([['start', BARE]]).saved as SavedMatch, STORE),
+      cardsOfMatch(session([['start-game', BARE]]).saved as SavedMatch, STORE),
     );
 
     expect(done.lines?.length).toBe(1);
@@ -2032,7 +1981,7 @@ describe('what the engine answered, kept move by move', () => {
       seed: 2026,
       now: 'x',
       readPosition: noPosition,
-      positions: [],
+      positions: [], shippedPositions: [],
       read: () => JSON.stringify(begun),
     });
 

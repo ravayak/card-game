@@ -50,7 +50,7 @@ create table public.match (
   -- Le défaut reste comme filet pour une insertion à la main ; RIEN DANS
   -- L'APPLICATION NE S'EN SERT, et un identifiant au hasard n'aurait pas la
   -- propriété de tri.
-  id           uuid         primary key default gen_random_uuid(),
+  id           uuid         not null default gen_random_uuid(),
   scope        public.scope not null,
 
   -- Le nom libre que le joueur donne à sa partie. Absent veut dire « sans nom ».
@@ -143,6 +143,13 @@ create table public.match (
   -- entier disparaissait au coup suivant (relecture du 2026-11-30, constat 2).
   derived_from_move integer,
 
+  -- ⚠️ CETTE PARTIE VIENT AVEC LE JEU, ON N'Y JOUE PAS (story 4.3). Elle est
+  -- écrite dans la migration de seed, elle est finie, et on la regarde coup
+  -- par coup. **Deux déclencheurs** la protègent, plus bas : l'un
+  -- refuse qu'on lui ajoute un coup, l'autre qu'on change sa ligne. Sans eux,
+  -- « on n'y joue pas » ne serait qu'une politesse de l'écran.
+  shipped      boolean      not null default false,
+
   created_at   timestamptz  not null default now(),
   updated_at   timestamptz,
 
@@ -164,11 +171,16 @@ create table public.match (
     (derived_from is null and derived_from_move is null)
     or (derived_from is not null and derived_from_move is not null and derived_from_move >= 0)
   ),
-  -- ⚠️ Exigée par la clé étrangère à deux colonnes de `match_move` : Postgres
-  -- demande que les colonnes visées portent une contrainte d'unicité. `id` est
-  -- déjà la clé primaire, donc celle-ci n'autorise rien de plus — elle rend
-  -- seulement le couple référençable.
-  constraint match_id_and_scope unique (id, scope)
+  -- ⚠️ **LA CLÉ EST LE COUPLE, PAS L'IDENTIFIANT SEUL** *(4.3)*. Les deux
+  -- environnements sont deux mondes séparés, et **la même partie de
+  -- démonstration vit dans les deux** : son identifiant est calculé depuis son
+  -- **nom** — `idOfShipped('mate-in-nine')` —, donc il est le même ici et là.
+  -- *(« Son nom de dossier » jusqu'au 2026-12-04, constat 50 : il n'y a plus
+  -- de dossier depuis la 4.3.1.)* Avec `id` seul pour clé, la
+  -- seconde insertion échouait — `duplicate key value violates unique
+  -- constraint "match_pkey"`, mesuré. C'est aussi ce que la clé étrangère à
+  -- deux colonnes de `match_move` exige.
+  primary key (id, scope)
 );
 
 -- Chaque requête filtre l'environnement, donc il est en tête de l'index, et la
@@ -184,6 +196,64 @@ create index match_scope_name_idx on public.match (scope, name) where name is no
 -- Une clé étrangère sans index fait un parcours complet à chaque effacement de
 -- la ligne visée.
 create index match_derived_from_idx on public.match (derived_from) where derived_from is not null;
+
+-- ---------------------------------------------------------------------------
+-- Un début de partie : le plateau tel qu'on le trouve avant le premier coup
+--
+-- ⚠️ CE N'EST PAS UNE PARTIE. Rien n'y a été joué, et on n'y joue pas : on en
+-- COMMENCE une, qui est une partie neuve. D'où une table à elle, et un NOM
+-- pour clé plutôt qu'un identifiant — c'est ce nom qu'on tape après
+-- `start-game-from`, et c'est lui qu'on lit dans une liste.
+--
+-- Les débuts que le dépôt livre sont écrits dans la migration de seed,
+-- `20261129120100_seed_data_matches.sql` : sans elle, une base neuve n'aurait
+-- rien à montrer.
+-- ---------------------------------------------------------------------------
+create table public.match_start (
+  -- Minuscules, chiffres et tirets : ça se tape après `start-game-from`.
+  name       text         not null,
+  scope      public.scope not null,
+
+  -- La notation de la position, telle que le moteur la relit.
+  position   text         not null,
+
+  -- ⚠️ TOUT LE RESTE EST FACULTATIF, et les deux débuts que la migration de
+  -- seed pose en profitent déjà *(« les fichiers du dépôt » jusqu'au
+  -- 2026-12-04, constat 54 : il n'y en a plus depuis la 4.3.1)* :
+  -- un début de partie peut ne dire ni qui ouvre ni ce que chacun a en
+  -- main. Absents, le moteur prend ses valeurs par défaut — et écrire `lower`
+  -- à la place de « rien » serait un mensonge, parce que la valeur par défaut
+  -- peut changer.
+  opening    public.side,
+  decks      jsonb,
+
+  -- De quoi la partie tirera au sort. Deux parties commencées du même début
+  -- et des mêmes réglages tirent pareil.
+  --
+  -- ⚠️ FACULTATIVE, et c'est ce que les fichiers du dépôt écrivent déjà :
+  -- `checkmate-in-the-corner` n'en porte pas. Absente, la partie qu'on
+  -- commence en tire une neuve — on veut alors que chaque essai diffère.
+  seed       bigint,
+
+  -- ⚠️ **CE QUE LE DÉPÔT LIVRE, ou ce que vous avez écrit.** Les débuts de
+  -- partie livrés sont posés par la migration de seed, et ce mot est ce qui
+  -- les distingue des vôtres : un déclencheur, plus bas, refuse qu'on les
+  -- change ou qu'on les efface.
+  --
+  -- Le miroir exact de `match.shipped`, qui protégeait déjà les parties.
+  shipped    boolean      not null default false,
+
+  created_at timestamptz  not null default now(),
+  updated_at timestamptz,
+
+  primary key (name, scope),
+
+  constraint match_start_name_shape check (name ~ '^[a-z0-9-]+$'),
+  constraint match_start_position_not_empty check (length(position) > 0)
+);
+
+-- « Les débuts de partie de cet environnement, par leur nom » est la seule
+-- question qu'on pose, et la clé primaire y répond déjà.
 
 -- ---------------------------------------------------------------------------
 -- Un coup : ce qui a été joué, et ce que le moteur a répondu
@@ -215,7 +285,11 @@ create table public.match_move (
   -- on compare ; le premier coup qui diffère est le défaut.
   events   jsonb        not null,
 
-  primary key (match_id, n),
+  -- ⚠️ **LE COUPLE ET L'ENVIRONNEMENT** *(relecture du 2026-12-01, constat
+  -- 11)*. La clé d'une partie est devenue `(id, scope)` : la même partie de
+  -- démonstration vit dans les deux environnements. Sans `scope` ici, son
+  -- premier coup aurait bloqué le premier coup de l'autre.
+  primary key (match_id, n, scope),
 
   -- ⚠️ UN COUP VIT DANS LE MÊME ENVIRONNEMENT QUE SA PARTIE. La clé étrangère
   -- porte les deux colonnes, donc un coup `prod` sous une partie `local` est
@@ -234,6 +308,97 @@ create table public.match_move (
 create index match_move_scope_at_idx on public.match_move (scope, at desc);
 
 -- ---------------------------------------------------------------------------
+-- ON NE JOUE PAS SUR UNE PARTIE LIVRÉE AVEC LE JEU (story 4.3)
+--
+-- Elle est finie, on la regarde. Le refus est ici, dans la base, et pas
+-- seulement dans l'écran : la ligne de commande écrit par le même chemin, et
+-- un seed relancé doit pouvoir la réécrire alors que rien d'autre ne le peut.
+--
+-- `search_path` est vide et tout est nommé en entier : sans ça, un schéma posé
+-- devant `public` ferait exécuter autre chose que ce qui est écrit ici.
+-- ---------------------------------------------------------------------------
+create function public.refuse_to_play_a_shipped_match() returns trigger
+  language plpgsql
+  set search_path = ''
+as $$
+begin
+  if (select m.shipped from public.match m where m.id = new.match_id and m.scope = new.scope) then
+    raise exception 'a match shipped with the game is not played on: %', new.match_id
+      using errcode = 'check_violation';
+  end if;
+  return new;
+end $$;
+
+comment on function public.refuse_to_play_a_shipped_match() is
+  'Refuse un coup ajouté à une partie livrée avec le jeu. Story 4.3.';
+
+create trigger match_move_refuses_a_shipped_match
+  before insert or update on public.match_move
+  for each row execute function public.refuse_to_play_a_shipped_match();
+
+-- ⚠️ **Et la LIGNE de la partie, pas seulement ses coups** *(relecture du
+-- 2026-12-01, constat 10)*. Le commentaire de `shipped` promettait les deux,
+-- et seuls les coups étaient tenus : `rename`, `deck` ou n'importe quelle
+-- écriture pouvait écraser une partie livrée.
+--
+-- ⚠️ **UPDATE ET DELETE** *(4.3.1, relecture passe 1, constat 8)* — les deux
+-- événements de Postgres, écrits en capitales pour qu'on ne les confonde pas
+-- avec les verbes `delete-game` et `delete-position` de la simulation. Le
+-- déclencheur ne couvrait que `update`, et `delete from public.match where
+-- shipped` rendait `DELETE 1` — mesuré. Seule une porte du programme
+-- l'arrêtait, dupliquée dans deux points d'entrée : en oublier un troisième
+-- jour-là aurait fait disparaître la partie du §11 en silence, jusqu'au
+-- `db:reset` suivant. C'est mot pour mot l'argument qui a fait écrire le
+-- déclencheur des débuts de partie.
+--
+-- **Et la migration de seed n'en souffre pas** : elle insère, elle ne modifie
+-- jamais, et elle ne tourne que sur une base neuve.
+create function public.refuse_to_change_a_shipped_match() returns trigger
+  language plpgsql
+  set search_path = ''
+as $$
+begin
+  raise exception 'a match shipped with the game is not changed: %', old.id
+    using errcode = 'check_violation';
+end $$;
+
+comment on function public.refuse_to_change_a_shipped_match() is
+  'Refuse qu''on change ou qu''on efface une partie livrée avec le jeu. Stories 4.3 et 4.3.1.';
+
+create trigger match_refuses_to_change_a_shipped_match
+  before update or delete on public.match
+  for each row when (old.shipped)
+  execute function public.refuse_to_change_a_shipped_match();
+
+-- ---------------------------------------------------------------------------
+-- ET ON N'EFFACE PAS UN DÉBUT DE PARTIE QUE LE JEU LIVRE (story 4.3.1)
+--
+-- Le miroir exact des deux déclencheurs ci-dessus. Les débuts de partie que le
+-- dépôt livre sont écrits dans une migration de seed ; `delete-position` les
+-- effaçait sans rien dire, et la base divergeait du dépôt jusqu'au prochain
+-- `db:reset` — en silence.
+--
+-- Ce que ça ne touche pas : un début gardé par `save-position` porte
+-- `shipped = false`, donc il s'efface et se réécrit comme avant.
+-- ---------------------------------------------------------------------------
+create function public.refuse_to_change_a_shipped_start() returns trigger
+  language plpgsql
+  set search_path = ''
+as $$
+begin
+  raise exception 'a start of a match shipped with the game is not changed: %', old.name
+    using errcode = 'check_violation';
+end $$;
+
+comment on function public.refuse_to_change_a_shipped_start() is
+  'Refuse qu''on change ou qu''on efface un début de partie livré avec le jeu. Story 4.3.1.';
+
+create trigger match_start_refuses_to_change_a_shipped_start
+  before update or delete on public.match_start
+  for each row when (old.shipped)
+  execute function public.refuse_to_change_a_shipped_start();
+
+-- ---------------------------------------------------------------------------
 -- Qui a le droit d'écrire : personne, depuis le navigateur
 --
 -- RLS activé ET forcé, et AUCUNE politique permissive. Les écritures passent
@@ -246,6 +411,8 @@ create index match_move_scope_at_idx on public.match_move (scope, at desc);
 -- `force` compte autant que `enable` : sans lui, le propriétaire de la table
 -- échappe aux politiques.
 -- ---------------------------------------------------------------------------
+alter table public.match_start enable row level security;
+alter table public.match_start force  row level security;
 alter table public.match       enable row level security;
 alter table public.match       force  row level security;
 alter table public.match_move  enable row level security;
@@ -254,9 +421,12 @@ alter table public.match_move  force  row level security;
 -- Et les droits, en plus de RLS : une politique ne sert à rien si le rôle n'a
 -- pas le droit d'exécuter la requête, et l'inverse est vrai aussi. On retire
 -- les deux.
-revoke all on public.match      from anon, authenticated;
+revoke all on public.match       from anon, authenticated;
+revoke all on public.match_start from anon, authenticated;
 revoke all on public.match_move from anon, authenticated;
 
+comment on table public.match_start is
+  'Un début de partie : le plateau avant le premier coup. On n''y joue pas, on en COMMENCE une partie. Story 4.3.';
 comment on table public.match is
   'Une partie : comment elle a commencé. Story 4.2.';
 comment on table public.match_move is

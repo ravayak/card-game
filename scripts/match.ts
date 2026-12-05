@@ -3,8 +3,8 @@
  * sets the exit code. **Nothing else** — everything that thinks is in
  * `@card/simulation`, which is measured.
  *
- *     npm run match -- start "<position>" [opening camp]
- *     npm run match -- start-from checkmate-in-the-corner
+ *     npm run match -- start-game "<position>" [opening camp]
+ *     npm run match -- start-game-from checkmate-in-the-corner
  *     npm run match -- delete-position an-old-start
  *     npm run match -- <match> lower deck snare,bolt,archer
  *     npm run match -- <match> show board
@@ -12,15 +12,14 @@
  *     npm run match -- <match> lower where snare
  *     npm run match -- <match> lower consecrate:white
  *     npm run match -- <match> at 3 lower move:c2:c3
- *     npm run match -- <match> rename "the mate of the PRD"
- *     npm run match -- <match> save-as a-start-of-mine
- *     npm run match -- <match> keep-as a-match-of-mine
- *     npm run match -- <match> delete
+ *     npm run match -- <match> rename-game "the mate of the PRD"
+ *     npm run match -- <match> save-position a-start-of-mine
+ *     npm run match -- <match> delete-game
  *
- * **Et la même partie, dans la base** (story 4.2) :
+ * **L'environnement se tape, il ne se devine pas** (story 4.2) :
  *
- *     npm run match -- --store db --scope local start "<position>"
- *     npm run match -- --store db --scope local <match> lower consecrate:white
+ *     npm run match -- --scope local start-game "<position>"
+ *     npm run match -- --scope local <match> lower consecrate:white
  *
  * ⚠️ **Where the files are is NOT a question for this file** (story 4.1.1).
  * The package answers it, and `CARD_SIMULATION` moves the whole simulation
@@ -34,22 +33,18 @@ import { join } from 'node:path';
 import pino from 'pino';
 import { newMatchId } from '@card/match-log';
 import {
-  DATABASE,
   answer,
   appendAll,
   checkedToWrite,
   contextOnDisk,
-  forgetPosition,
-  keepPosition,
-  keepReference,
-  nameForNow,
-  notKept,
-  notesFor,
-  replaysOnDisk,
-  storeChosen,
   namedInLine,
+  notKept,
+  startNotKept,
+  notesFor,
   overStore,
-  storeOpened,
+  shippedAsTyped,
+  simulationOpened,
+  storeChosen,
 } from '@card/simulation';
 
 /**
@@ -100,7 +95,7 @@ try {
   // rien ne peut être lu avant de les avoir lues.
   const chosen = storeChosen(process.argv.slice(2));
   const { words } = chosen;
-  const store = storeOpened(chosen, process.env, VERSION);
+  const { store, starts, held } = await simulationOpened(chosen, process.env, VERSION);
 
   // **Where a new match's luck starts** (3.10, ADR-18). Made here, from a
   // cryptographic source: the engine imports nothing, not even `crypto`, so the
@@ -108,31 +103,31 @@ try {
   // what makes a replay draw the same squares.
   const seed = randomInt(0, 2 ** 32);
 
-  // ⚠️ **L'identifiant d'une partie neuve dépend du support.** La base le veut
-  // en `uuid`, et il est fabriqué **de ce côté-ci** — en version 7, donc trié
-  // dans l'ordre des naissances, ce qui garde les écritures groupées dans
-  // l'index. Les fichiers gardent le nom daté, qui est leur nom de dossier.
-  const now = chosen.store === DATABASE ? newMatchId() : nameForNow();
+  // ⚠️ **L'identifiant d'une partie neuve est un `uuid`**, fabriqué de ce
+  // côté-ci — en version 7, donc trié dans l'ordre des naissances, ce qui
+  // garde les écritures groupées dans l'index.
+  const now = newMatchId();
 
   // ⚠️ **La partie est chargée AVANT `answer()`**, parce que lire la base est
   // asynchrone et que `answer()` est synchrone — et doit le rester : c'est ce
   // qui garde la ligne de commande, la route web et tous leurs tests simples.
   //
-  // ⚠️ **Et SEULEMENT pour la base.** La charger aussi pour les fichiers a
-  // cassé deux tests : `store.read` rend une partie déjà convertie, là où le
-  // chemin des fichiers passe par `checkedLog`, qui dit *quel* fichier n'est
-  // pas lisible. Lire deux fois la même partie par deux chemins différents
-  // retirait ce message.
-  const shipped = replaysOnDisk();
-  const named = chosen.store === DATABASE ? namedInLine(words, shipped) : undefined;
+  // **Les débuts de partie viennent de la base eux aussi** (4.3), chargés
+  // d'avance pour la même raison.
+  const named = namedInLine(words);
   const loaded = named === undefined ? undefined : await store.read(named);
-  const context = overStore(chosen, contextOnDisk(now, seed), named, loaded, shipped);
+  const context = {
+    ...overStore(chosen, contextOnDisk(now, seed), named, loaded),
+    readPosition: held.read,
+    positions: held.names,
+    shippedPositions: held.shipped,
+  };
 
   const done = answer(words, context);
 
-  // **Rien n'écrit jamais une partie de référence** (4.1.7) — la porte est
-  // passée AVANT la première écriture, et c'est le paquet qui la tient.
-  checkedToWrite(words, done, replaysOnDisk());
+  // **Rien n'écrit jamais une partie livrée avec le jeu** (4.1.7) — la porte
+  // est passée AVANT la première écriture, et c'est le paquet qui la tient.
+  checkedToWrite(words, done, shippedAsTyped(words, (await store.shipped()).map((one) => one.id)));
 
   // **Everything that touches the disk is here**, never in `answer()`, which
   // only says what should be done there (4.1.3).
@@ -142,7 +137,12 @@ try {
   // seulement « warn » et sortir à 0 mentirait : ici, contrairement au serveur,
   // personne n'a encore sa réponse — un coup non écrit est un coup perdu, et la
   // commande suivante ne le verrait pas.
-  const which = done.match?.id ?? done.removed ?? done.kept?.id;
+  // ⚠️ **Et ce qu'on nomme peut être un début de partie** *(4.3.1, relecture
+  // passe 1, constat 7)*. Avant, ce mot ne regardait que la partie : une
+  // écriture ratée sur un début — `delete-position` sur un début livré, que la
+  // base refuse — ne laissait **aucune** ligne de journal.
+  const whichMatch = done.match?.id ?? done.removed;
+  const whichStart = done.wrote?.name ?? done.erased;
   try {
     if (done.match !== undefined) {
       await store.keep(done.match);
@@ -151,12 +151,17 @@ try {
       if (done.lines !== undefined) await appendAll(store, done.match.id, done.lines, new Date().toISOString());
     }
     if (done.removed !== undefined) await store.forget(done.removed);
-    if (done.wrote !== undefined) keepPosition(done.wrote.name, done.wrote.written);
-    if (done.erased !== undefined) forgetPosition(done.erased);
-    if (done.kept !== undefined) keepReference(done.kept);
+    if (done.wrote !== undefined) await starts.keep({ name: done.wrote.name, written: done.wrote.written });
+    if (done.erased !== undefined) await starts.forget(done.erased);
   } catch (failed) {
-    if (which !== undefined) {
-      const { level, ...facts } = notKept(which, failed);
+    const said =
+      whichMatch !== undefined
+        ? notKept(whichMatch, failed)
+        : whichStart === undefined
+          ? undefined
+          : startNotKept(whichStart, failed);
+    if (said !== undefined) {
+      const { level, ...facts } = said;
       log[level](facts);
     }
     throw failed;

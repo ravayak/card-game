@@ -1,8 +1,0 @@
-{
-  "position": "a1:thief@lower/move-1/hero:thief a3:archer@upper/ray:1:s c3:pikeman@upper/star:1 h1:archer-2@upper/ray:7:n e8:mage@upper/move-1/hero:mage",
-  "opening": "lower",
-  "decks": {
-    "lower": ["snare", "bolt"],
-    "upper": []
-  }
-}

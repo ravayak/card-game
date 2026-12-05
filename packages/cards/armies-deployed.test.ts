@@ -8,8 +8,8 @@
  *
  * This file plays it: the real cards of `packages/cards/`, the real settings of
  * `packages/rules/default.json`, from the first crystal to the mate. And it
- * reads `packages/simulation/positions/armies-deployed.json`, so the committed file and the
- * game played here cannot drift apart.
+ * reads what the seed migration writes for `armies-deployed`, so what the
+ * repository ships and the game played here cannot drift apart.
  *
  * ⚠️ **The narrative was rewritten so that this file could exist**, and the
  * narrative is the one that was wrong: the game changed under it. Three things
@@ -145,7 +145,12 @@ const turn = (upperDoes: Action, lowerDoes: Action): readonly Action[] => [
   endTurn(LOWER),
 ];
 
-/** The position after the deployment, written out — the one the committed file holds. */
+/**
+ * The position after the deployment, written out — the one the seed migration
+ * holds. *(« The committed file » until 2026-12-04, finding 52: that file was
+ * `packages/simulation/positions/armies-deployed.json`, deleted by story
+ * 4.3.1. The migration is named further down, at the end of this file.)*
+ */
 const AFTER_DEPLOYMENT =
   'f3:name-fortress+blocks-sight+protects d6:name-fortress+blocks-sight+protects ' +
   'b1:archer-1@lower/ray:4:n/move-1 d1:hunter@lower/move-1/hero:hunter b2:scout-1@lower/cross:1/move-4 ' +
@@ -193,34 +198,67 @@ describe('the deployment of PRD 11, with the cards the game ships', () => {
 });
 
 /**
- * **The committed file and this game are the same game.**
+ * **Le fichier de seed et cette partie sont la même partie.**
  *
- * Without this, nothing tied them: moving a piece in the JSON reddened no test,
- * and the end criterion of the story — *« une partie qui se rejoue depuis une
- * situation commitée »* — was only half held (review 3.20, major 3).
+ * Sans ça, rien ne les liait : déplacer une pièce dans la donnée ne faisait
+ * rougir aucun test, et le critère de fin de la story — *« une partie qui se
+ * rejoue depuis un début de partie que le dépôt livre »* — n'était tenu qu'à moitié
+ * (relecture 3.20, majeur 3).
+ *
+ * ⚠️ **Lu dans le fichier de seed** depuis la 4.3.1 : ce début de partie était
+ * `packages/simulation/positions/armies-deployed.json`, et il est maintenant
+ * écrit dans `supabase/migrations/20261129120100_seed_data_matches.sql`. On y
+ * cherche les valeurs **dans le texte**, parce que `@card/cards` ne porte que
+ * des données : lui donner de quoi parler à la base ou lire la simulation
+ * ferait un cycle de dépendances (story 4.1.1).
  */
-describe('packages/simulation/positions/armies-deployed.json', () => {
-  // ⚠️ **Un chemin, pas un import** (story 4.1.1). `@card/cards` ne porte que
-  // des données ; lui donner `@card/simulation` en dépendance ferait un cycle,
-  // puisque la simulation lit les cartes. Un test qui lit le fichier commité
-  // d'un paquet voisin est un couplage plus faible, et il suffit ici.
-  const WHERE = join(import.meta.dirname, '..', 'simulation', 'positions', 'armies-deployed.json');
-  const held = JSON.parse(readFileSync(WHERE, 'utf8')) as {
-    position: string;
-    opening: string;
-    seed: number;
-    decks: Record<string, readonly string[]>;
-  };
+describe('the seed file, against this very deployment', () => {
+  const WHERE = join(
+    import.meta.dirname,
+    '..',
+    '..',
+    'supabase',
+    'migrations',
+    '20261129120100_seed_data_matches.sql',
+  );
+  const seeded = readFileSync(WHERE, 'utf8');
 
-  it('holds the very position this deployment produces, and the same seed', () => {
-    expect(held.position).toBe(AFTER_DEPLOYMENT);
-    expect(held.opening).toBe(UPPER);
-    expect(held.seed).toBe(SEED);
+  /**
+   * ⚠️ **Les DEUX lignes, une par environnement** *(relecture passe 1, constat
+   * 13)*. Le test ne lisait que la première — donc une faute de copie dans la
+   * ligne `prod` n'était vue par rien. Et il cherchait la graine **n'importe
+   * où** dans une ligne de 1,5 Ko : `2026` peut y arriver par hasard. Elle est
+   * maintenant cherchée **à sa place**, entre les virgules qui l'entourent.
+   */
+  it('writes the very position this deployment produces, in both environments', () => {
+    const lines = seeded.split('\n').filter((one) => one.includes("'armies-deployed'"));
+
+    expect(lines, "le fichier de seed doit porter armies-deployed une fois par environnement").toHaveLength(2);
+    for (const scope of ['local', 'prod']) {
+      const line = lines.find((one) => one.includes(`'armies-deployed', '${scope}'`));
+
+      expect(line, `aucune ligne pour ${scope}`).toBeDefined();
+      expect(line, scope).toContain(AFTER_DEPLOYMENT);
+      expect(line, scope).toContain(`'${UPPER}'`);
+      // **Encadrée par ses virgules** : une sous-chaîne nue passerait sur un
+      // `2026` arrivé là par hasard — il y en a dans la position.
+      expect(line, scope).toContain(`, ${SEED},`);
+    }
   });
 
-  it('holds the same two decks, in the same order', () => {
-    expect(held.decks['lower']).toEqual(LOWER_DECK);
-    expect(held.decks['upper']).toEqual(UPPER_DECK);
+  it('writes the same two decks, in the same order, on both lines', () => {
+    // Les deux pioches dans un seul `jsonb`, clés dans cet ordre.
+    const decks = `{"lower":${JSON.stringify(LOWER_DECK)},"upper":${JSON.stringify(UPPER_DECK)}}`;
+    const lines = seeded.split('\n').filter((one) => one.includes("'armies-deployed'"));
+
+    expect(lines).toHaveLength(2);
+    for (const line of lines) expect(line).toContain(decks);
+
+    // ⚠️ **Et la partie livrée les porte aussi**, parce qu'elle a été commencée
+    // depuis ce début de partie : quatre lignes du fichier portent ces pioches,
+    // deux débuts et deux parties. C'est une preuve de plus que les deux
+    // données du dépôt racontent la même partie.
+    expect(seeded.split('\n').filter((one) => one.includes(decks))).toHaveLength(4);
   });
 });
 

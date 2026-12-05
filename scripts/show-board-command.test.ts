@@ -7,9 +7,9 @@
  * code de sortie. *(Sorti de `board-views.test.ts` par la story 4.1.1, quand
  * ce que la commande calcule a déménagé dans le paquet.)*
  *
- * ⚠️ **Il ne touche à aucun fichier.** `show-board` ne lit ni position
- * commitée ni partie gardée : la position lui est donnée sur la ligne de
- * commande. Donc rien à détourner par `CARD_SIMULATION`.
+ * ⚠️ **Il ne touche à aucun fichier et ne lit pas la base.** `show-board` ne
+ * lit ni début de partie ni partie gardée : la position lui est donnée sur la
+ * ligne de commande. Donc rien à détourner par `CARD_SIMULATION`.
  */
 import { spawnSync } from 'node:child_process';
 

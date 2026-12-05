@@ -10,7 +10,7 @@
 -- publique sur S3.
 
 begin;
-select plan(67);
+select plan(89);
 
 -- ---------------------------------------------------------------------------
 -- Les deux tables sont là, avec leurs colonnes
@@ -22,7 +22,7 @@ select columns_are(
   'public', 'match',
   array['id', 'scope', 'name', 'position', 'opening', 'seed', 'rules', 'cards',
         'decks', 'played', 'engine', 'derived_from', 'derived_from_move',
-        'created_at', 'updated_at'],
+        'shipped', 'created_at', 'updated_at'],
   'une partie porte exactement ces colonnes'
 );
 
@@ -53,9 +53,14 @@ select col_type_is('public', 'match_move', 'n', 'integer', 'le numéro d''un cou
 -- ---------------------------------------------------------------------------
 -- Les clés
 -- ---------------------------------------------------------------------------
-select col_is_pk('public', 'match', 'id', 'une partie est identifiée par son id');
-select col_is_pk('public', 'match_move', array['match_id', 'n'],
-  'un coup est identifié par sa partie ET son numéro');
+-- ⚠️ **Le couple, pas l'identifiant seul** (4.3) : les deux environnements
+-- sont deux mondes, et la même partie de démonstration vit dans les deux.
+select col_is_pk('public', 'match', array['id', 'scope'],
+  'une partie est identifiée par son id ET son environnement');
+-- ⚠️ **Avec l'environnement** (relecture du 2026-12-01, constat 11) : la même
+-- partie de démonstration vit dans les deux, donc son premier coup aussi.
+select col_is_pk('public', 'match_move', array['match_id', 'n', 'scope'],
+  'un coup est identifié par sa partie, son numéro ET son environnement');
 
 -- ⚠️ DEUX colonnes, pas une : un coup vit dans le même environnement que sa
 -- partie, sans quoi un coup `prod` sous une partie `local` serait possible — et
@@ -66,7 +71,9 @@ select col_is_fk('public', 'match_move', array['match_id', 'scope'],
 -- l'histoire : « cette partie vient de celle-là » reste vrai quand l'originale
 -- est effacée. Une clé étrangère obligeait à choisir entre emporter les
 -- dérivées, interdire l'effacement, et leur faire perdre de quel coup elles
--- sont parties — les trois sont faux, et les fichiers n'en font aucun.
+-- sont parties — les trois sont faux. *(Cette ligne ajoutait « et les
+-- fichiers n'en font aucun », un argument au présent sur un support supprimé
+-- par la 4.3.1 — retiré le 2026-12-04, constat 54.)*
 select hasnt_fk('public', 'match',
   'une partie n''est liée à son originale par AUCUNE clé étrangère — le lien est de l''histoire');
 
@@ -317,6 +324,202 @@ select is(
   'elle garde SURTOUT le coup où elle est partie : sans lui elle recompte les coups de sa mère'
 );
 
+
+
+-- ---------------------------------------------------------------------------
+-- Un début de partie — story 4.3
+--
+-- ⚠️ CE N'EST PAS UNE PARTIE : rien n'y a été joué, et son nom est sa clé —
+-- c'est lui qu'on tape après `start-game-from`.
+-- ---------------------------------------------------------------------------
+select has_table('public', 'match_start', 'la table des débuts de partie existe');
+
+select columns_are(
+  'public', 'match_start',
+  array['name', 'scope', 'position', 'opening', 'decks', 'seed', 'shipped', 'created_at', 'updated_at'],
+  'un début de partie porte exactement ces colonnes — ni coups, ni cartes, ni réglages'
+);
+
+select col_is_pk('public', 'match_start', array['name', 'scope'],
+  'son NOM fait sa clé, avec l''environnement — pas un identifiant');
+
+-- ⚠️ La graine est FACULTATIVE : `checkmate-in-the-corner` n'en porte pas, et
+-- une partie commencée de là en tire une neuve.
+select col_is_null('public', 'match_start', 'seed',
+  'un début de partie peut n''avoir aucune graine');
+
+-- ⚠️ **Un nom que le seed n'écrit pas, et l'environnement `prod`** (relecture
+-- du 2026-12-01, bloquant 1). Ces deux insertions employaient
+-- `checkmate-in-the-corner` et `armies-deployed` dans `local` — exactement les
+-- deux lignes que **la migration de seed** pose *(4.3.1 ; une commande les
+-- posait jusque-là)*. La clé est `(name, scope)`, donc `db:reset` puis
+-- `db:test` était **rouge** pour quiconque suivait la documentation.
+select lives_ok(
+  $$ insert into public.match_start (name, scope, position, opening, decks)
+     values ('a-start-with-no-seed', 'prod', 'd1:king@lower/hero', 'lower', '{}'::jsonb) $$,
+  'et il s''écrit sans elle'
+);
+
+select throws_ok(
+  $$ insert into public.match_start (name, scope, position, opening, decks, seed)
+     values ('Pas Un Nom', 'local', 'd1:king@lower/hero', 'lower', '{}'::jsonb, 1) $$,
+  '23514', null,
+  'un nom qui ne se tape pas après start-game-from est refusé'
+);
+
+select lives_ok(
+  $$ insert into public.match_start (name, scope, position, opening, decks, seed)
+     values ('a-start-of-this-test', 'prod', 'd1:king@lower/hero', 'lower', '{}'::jsonb, 2026) $$,
+  'un début de partie bien formé est accepté'
+);
+
+select is(
+  (select count(*)::int from public.match_start where scope = 'local' and name = 'a-start-of-this-test'),
+  0,
+  'et il ne se voit pas dans l''autre environnement'
+);
+
+-- ---------------------------------------------------------------------------
+-- ⚠️ CE QUI DISTINGUE UN DÉBUT LIVRÉ D'UN DÉBUT À SOI — stories 4.3 et 4.3.1
+--
+-- La colonne `shipped`. Elle est née le 2026-12-02 parce qu'une commande de
+-- seed effaçait **tous** les débuts de l'environnement avant de réécrire les
+-- siens — ceux que l'utilisateur avait gardés avec `save-position` y compris, mesuré
+-- le même jour. **Cette commande n'existe plus** *(4.3.1)* : ce que le dépôt
+-- livre est posé par une migration, qui insère et n'efface rien. Le mot reste,
+-- et il sert maintenant aux trois déclencheurs qui refusent qu'on touche à ce
+-- que le jeu livre.
+--
+-- Les cinq tests qui suivent épinglent la colonne, son défaut, et le
+-- déclencheur qui refuse qu'on touche à un début livré *(4.3.1)*.
+-- ---------------------------------------------------------------------------
+select is(
+  (select shipped from public.match_start where name = 'a-start-of-this-test' and scope = 'prod'),
+  false,
+  'un début de partie écrit sans rien dire N''EST PAS livré avec le jeu'
+);
+
+select lives_ok(
+  $$ insert into public.match_start (name, scope, position, shipped)
+     values ('a-start-the-game-ships', 'prod', 'd1:king@lower/hero', true) $$,
+  'la migration de seed, elle, pose le mot'
+);
+
+-- ⚠️ **ON N'EFFACE PAS CE QUE LE JEU LIVRE** *(4.3.1)*. `delete-position` le
+-- faisait sans rien dire, et la base divergeait du dépôt jusqu'au prochain
+-- `db:reset`.
+select throws_ok(
+  $$ delete from public.match_start where scope = 'prod' and name = 'a-start-the-game-ships' $$,
+  '23514', null,
+  'effacer un début de partie livré avec le jeu est refusé'
+);
+
+select throws_ok(
+  $$ update public.match_start set position = 'a1:king@lower/hero'
+     where scope = 'prod' and name = 'a-start-the-game-ships' $$,
+  '23514', null,
+  'et le changer aussi'
+);
+
+-- Le cas témoin : le début de partie de l'utilisateur, lui, s'efface.
+select lives_ok(
+  $$ delete from public.match_start where scope = 'prod' and name = 'a-start-of-this-test' $$,
+  'un début de partie qu''on a gardé soi-même s''efface'
+);
+
+-- ---------------------------------------------------------------------------
+-- On ne joue pas sur une partie livrée avec le jeu — story 4.3
+-- ---------------------------------------------------------------------------
+do $$
+declare comes_with_the_game uuid; mine uuid;
+begin
+  comes_with_the_game := pg_temp.a_match();
+  mine := pg_temp.a_match();
+  update public.match set shipped = true where id = comes_with_the_game;
+  create temporary table given (shipped uuid, mine uuid) on commit drop;
+  insert into given values (comes_with_the_game, mine);
+end $$;
+
+select throws_ok(
+  $$ insert into public.match_move (match_id, n, scope, at, side, typed, events)
+     values ((select shipped from given), 1, 'local', now(), 'lower', 'lower endTurn', '[]'::jsonb) $$,
+  '23514', null,
+  'un coup ajouté à une partie livrée avec le jeu est refusé'
+);
+
+select lives_ok(
+  $$ insert into public.match_move (match_id, n, scope, at, side, typed, events)
+     values ((select mine from given), 1, 'local', now(), 'lower', 'lower endTurn', '[]'::jsonb) $$,
+  'le cas témoin : sur une partie à soi, le même coup passe'
+);
+
+select is(
+  (select shipped from public.match where id = (select mine from given)),
+  false,
+  'une partie qu''on joue n''est pas livrée avec le jeu'
+);
+
+
+-- ⚠️ **Et la LIGNE d'une partie livrée ne se change pas non plus** — constat 10.
+do $$
+declare mine uuid;
+begin
+  mine := pg_temp.a_match();
+  update public.match set shipped = true where id = mine;
+  create temporary table given_shipped (id uuid) on commit drop;
+  insert into given_shipped values (mine);
+end $$;
+
+select throws_ok(
+  $$ update public.match set name = 'le mien' where id = (select id from given_shipped) $$,
+  '23514', null,
+  'renommer une partie livrée avec le jeu est refusé'
+);
+
+-- ⚠️ **ET ON NE L'EFFACE PAS NON PLUS** *(4.3.1, constat 8 de la relecture)*.
+-- Le déclencheur ne couvrait que `update`, et ce test-là disait l'inverse : il
+-- s'appelait « le seed peut la reposer, parce qu'il l'efface d'abord », pour
+-- une commande de seed qui n'existe plus. La migration de seed insère et ne
+-- modifie rien.
+select throws_ok(
+  $$ delete from public.match where id = (select id from given_shipped) $$,
+  '23514', null,
+  'effacer une partie livrée avec le jeu est refusé'
+);
+
+select is(
+  (select count(*)::int from public.match where id = (select id from given_shipped)),
+  1,
+  'ET ELLE EST TOUJOURS LÀ'
+);
+
+-- Le cas témoin : une partie à nous, elle, s'efface.
+select lives_ok(
+  $$ delete from public.match where id = (select mine from given) $$,
+  'une partie qu''on joue s''efface'
+);
+
+-- ---------------------------------------------------------------------------
+-- CE QUE LA MIGRATION DE SEED A POSÉ — story 4.3.1
+--
+-- ⚠️ **Les seuls tests du fichier qui ne créent pas leurs propres lignes.** Ils
+-- lisent ce que `20261129120100_seed_data_matches.sql` a écrit, et c'est le
+-- critère de fin n° 4 de la story : « des tests qui lisent ce que la migration
+-- a posé ». Sans eux, une migration de seed vidée laisserait les 86 autres
+-- tests verts *(relecture passe 1, constat 12)*.
+--
+-- Ils comptent, ils ne nomment pas : ajouter un début de partie livré est une
+-- ligne de migration, et personne n'ira corriger un test qui épingle « deux ».
+-- ---------------------------------------------------------------------------
+select ok(
+  (select count(*) from public.match_start where shipped and scope = 'local') > 0,
+  'la migration de seed a posé au moins un début de partie livré avec le jeu'
+);
+
+select ok(
+  (select count(*) from public.match where shipped and scope = 'local') > 0,
+  'et au moins une partie livrée avec le jeu'
+);
 
 -- ---------------------------------------------------------------------------
 -- Les droits — LE TEST QUI COMPTE LE PLUS

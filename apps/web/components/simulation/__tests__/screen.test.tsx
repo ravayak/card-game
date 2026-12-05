@@ -18,7 +18,7 @@
  * envoie. Ce qu'on vérifie est donc **ce que la page demande**, mot pour mot —
  * et c'est précisément ce qu'aucun test du serveur ne peut voir.
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 import '@testing-library/jest-dom/vitest';
@@ -27,18 +27,17 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 
 import {
-  DATABASE,
   DELETE_POSITION,
   ENGINE_WORDS,
   MATCH_VERBS,
   REPLAY_VERBS,
   SCOPES,
-  START_FROM,
+  START_GAME_FROM,
   cardsOnDisk,
 } from '@card/simulation';
 import type { Card } from '@card/engine';
 import { jsonOf, shownCards } from '@/lib/cards';
-import type { Simulation } from '@/lib/simulation';
+import type { PositionSeen, Simulation } from '@/lib/simulation';
 import { asClock } from '../matches';
 import { SimulationScreen } from '../screen';
 
@@ -60,7 +59,7 @@ const OPENING: Simulation = {
     { id: NEWEST, played: 3 },
     { id: OLDER, played: 1, name: 'le mat du PRD' },
   ],
-  references: [{ id: REFERENCE, played: 54, name: 'le mat du §11' }],
+  shipped: [{ id: REFERENCE, played: 54, name: 'le mat du §11' }],
   positions: [
     {
       name: 'checkmate-in-the-corner',
@@ -124,10 +123,9 @@ const draw = (simulation: Simulation = OPENING) =>
       memo={{ match: MATCH_VERBS, replay: REPLAY_VERBS }}
       words={ENGINE_WORDS}
       cards={CARDS}
-      startFrom={START_FROM}
+      startFrom={START_GAME_FROM}
       deletePosition={DELETE_POSITION}
       scopes={SCOPES}
-      store={DATABASE}
     />,
   );
 
@@ -206,8 +204,8 @@ describe('the line typed on the simulation', () => {
    * commande attend le camp qui ouvre.
    */
   it.each([
-    ['start "a1:x@lower/hero:thief e8:y@upper/hero:mage"', ['start', 'a1:x@lower/hero:thief e8:y@upper/hero:mage']],
-    ['start-from checkmate-in-the-corner', ['start-from', 'checkmate-in-the-corner']],
+    ['start-game "a1:x@lower/hero:thief e8:y@upper/hero:mage"', ['start-game', 'a1:x@lower/hero:thief e8:y@upper/hero:mage']],
+    ['start-game-from checkmate-in-the-corner', ['start-game-from', 'checkmate-in-the-corner']],
   ])('begins a match with no id in front: %s', async (line, words) => {
     const user = userEvent.setup();
     draw();
@@ -245,13 +243,37 @@ describe('the line typed on the simulation', () => {
  * l'utilisateur l'envoyer.
  */
 describe('the situations kept in the repository', () => {
+  /**
+   * ⚠️ **Trouvé à la recette du 2026-12-04.** Effacer le début de partie
+   * choisi laissait la section **vide** — plus de liste remplie, plus de
+   * bouton — alors que d'autres étaient toujours là, et il fallait recharger
+   * la page. Elle se replie maintenant sur le premier de ceux qui restent.
+   */
+  it('falls back to the first start of a match when the chosen one is erased', async () => {
+    const user = userEvent.setup();
+    const other: PositionSeen = {
+      name: 'a-start-of-mine',
+      facts: { position: 'a1:x@lower/hero', opening: 'lower', pieces: { lower: 1, upper: 0 }, terrain: 0, items: 0, decks: { lower: 0, upper: 0 } },
+    };
+    answers = [{ text: 'erased the start of a match called checkmate-in-the-corner', positions: [other] }];
+    draw({ ...OPENING, positions: [...OPENING.positions, other] });
+
+    expect(screen.getByLabelText('a situation to look at')).toHaveTextContent('checkmate-in-the-corner');
+
+    await user.click(screen.getByRole('button', { name: 'supprimer ce début de partie' }));
+    await user.click(await screen.findByRole('button', { name: 'supprimer pour de bon' }));
+
+    await waitFor(() => expect(screen.getByLabelText('a situation to look at')).toHaveTextContent('a-start-of-mine'));
+    expect(screen.getByRole('button', { name: 'supprimer ce début de partie' })).toBeInTheDocument();
+  });
+
   it('writes the line into the field instead of playing it', async () => {
     const user = userEvent.setup();
     draw();
 
     await user.click(screen.getByRole('button', { name: /^commencer une partie à partir de/ }));
 
-    expect(screen.getByLabelText('a line to play')).toHaveValue('start-from checkmate-in-the-corner');
+    expect(screen.getByLabelText('a line to play')).toHaveValue('start-game-from checkmate-in-the-corner');
     // **Rien n'est parti** : c'est le doigt de l'utilisateur qui envoie.
     expect(asked).toEqual([]);
   });
@@ -274,7 +296,7 @@ describe('the situations kept in the repository', () => {
   it('says there is none when none is kept', () => {
     draw({ ...OPENING, positions: [] });
 
-    expect(screen.getByText(/Sauvegardez une partie en cours/)).toBeInTheDocument();
+    expect(screen.getByText(/Ouvrez une partie en cours/)).toBeInTheDocument();
   });
 
   /**
@@ -289,9 +311,9 @@ describe('the situations kept in the repository', () => {
     const user = userEvent.setup();
     draw();
 
-    await user.click(screen.getByRole('button', { name: 'retirer de la liste' }));
+    await user.click(screen.getByRole('button', { name: 'supprimer ce début de partie' }));
 
-    await waitFor(() => expect(screen.getByText(/Retirer « checkmate-in-the-corner » de la liste/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/Supprimer le début de partie « checkmate-in-the-corner »/)).toBeInTheDocument());
     expect(asked).toEqual([]);
   });
 
@@ -299,7 +321,7 @@ describe('the situations kept in the repository', () => {
     const user = userEvent.setup();
     draw();
 
-    await user.click(screen.getByRole('button', { name: 'retirer de la liste' }));
+    await user.click(screen.getByRole('button', { name: 'supprimer ce début de partie' }));
     await user.click(await screen.findByRole('button', { name: 'supprimer pour de bon', hidden: true }));
 
     await waitFor(() => expect(asked.length).toBeGreaterThan(0));
@@ -354,7 +376,7 @@ describe('the list of matches', () => {
     await user.click(screen.getAllByRole('button', { name: 'renommer' })[1] as HTMLElement);
 
     await waitFor(() => expect(asked.length).toBeGreaterThan(0));
-    expect(asked[0]).toEqual([NEWEST, 'rename', 'le mat du PRD']);
+    expect(asked[0]).toEqual([NEWEST, 'rename-game', 'le mat du PRD']);
   });
 
   /** **On ne supprime rien sans le dire** : la confirmation nomme la partie et ses coups. */
@@ -362,9 +384,14 @@ describe('the list of matches', () => {
     const user = userEvent.setup();
     draw();
 
-    await user.click(screen.getByRole('button', { name: 'supprimer' }));
+    await user.click(screen.getByRole('button', { name: 'supprimer cette partie' }));
 
-    await waitFor(() => expect(screen.getByText(/Supprimer/)).toBeInTheDocument());
+    // ⚠️ **La question nomme CE QU'ELLE efface** *(4.3.2, relecture passe 2,
+    // constat 22)* : elle disait « Supprimer « x » ? », sans dire de quoi,
+    // là où son jumeau de la section 1 dit « le début de partie ». Épinglé
+    // ici parce que la correction n'était tenue par rien : remise fautive,
+    // les 102 tests du fichier restaient verts.
+    await waitFor(() => expect(screen.getByText(`Supprimer la partie « ${CLOCK_OF(NEWEST)} » ?`)).toBeInTheDocument());
     expect(screen.getByText(new RegExp(`3 coups · ${NEWEST}`))).toBeInTheDocument();
     // Rien n'est parti tant qu'on n'a pas confirmé.
     expect(asked).toEqual([]);
@@ -375,11 +402,11 @@ describe('the list of matches', () => {
     answers = [{ removed: NEWEST, matches: [{ id: OLDER, played: 1 }] }];
     draw();
 
-    await user.click(screen.getByRole('button', { name: 'supprimer' }));
+    await user.click(screen.getByRole('button', { name: 'supprimer cette partie' }));
     await user.click(await screen.findByRole('button', { name: 'supprimer pour de bon', hidden: true }));
 
     await waitFor(() => expect(asked.length).toBeGreaterThan(1));
-    expect(asked[0]).toEqual([NEWEST, 'delete']);
+    expect(asked[0]).toEqual([NEWEST, 'delete-game']);
     // La page se rouvre sur ce qui reste, au lieu de dessiner une partie effacée.
     expect(asked[1]).toEqual([OLDER, 'show', 'board']);
   });
@@ -393,7 +420,7 @@ describe('the list of matches', () => {
     // l'ancienne mot pour mot, et les 2 186 tests sont restés verts. Lire
     // `/aucune pour l’instant/` ne voit que ce que les deux phrases ont en
     // commun. On lit donc **où l'on tape**, qui est tout l'enjeu de la 4.1.3.
-    expect(screen.getByText(/tapez une ligne start dans le champ du bas/)).toBeInTheDocument();
+    expect(screen.getByText(/tapez une ligne start-game dans le champ du bas/)).toBeInTheDocument();
 
     // ⚠️ **Elle dit « ci-dessus » de nouveau, et cette fois la carte existe**
     // *(2026-12-01)*. C'est ce que le test interdisait : une phrase qui
@@ -427,14 +454,15 @@ describe('the replay bar', () => {
     expect(asked[0]).toEqual(words);
   });
 
-  it('names the match for full, which cannot guess it', async () => {
-    const user = userEvent.setup();
+  /**
+   * ⚠️ **Le bouton « écrire toute la partie dans un fichier » est parti**
+   * *(4.3.1)*, avec le verbe `full` qu'il appelait. Ce test est ce qui
+   * l'empêche de revenir en silence.
+   */
+  it('offers no button that writes the match into a file', () => {
     draw(replaying);
 
-    await user.click(screen.getByRole('button', { name: /écrire toute la partie/ }));
-
-    await waitFor(() => expect(asked.length).toBeGreaterThan(0));
-    expect(asked[0]).toEqual(['replay', 'full', NEWEST]);
+    expect(screen.queryByRole('button', { name: /écrire toute la partie/ })).toBeNull();
   });
 
   it('greys back at the start, and next at the end', () => {
@@ -482,7 +510,7 @@ describe('the replay bar', () => {
  * le 2026-10-27.
  *
  * Il y en avait deux : un plateau redessiné en place, et le journal sous lui.
- * Mais **toute réponse de la commande porte déjà le plateau** — un `start`
+ * Mais **toute réponse de la commande porte déjà le plateau** — un `start-game`
  * comme un `endTurn` —, donc la page le redemandait et l'affichait une seconde
  * fois, à l'identique.
  */
@@ -530,7 +558,7 @@ describe('the one window of the simulation', () => {
     answers = [{ removed: NEWEST, matches: [], text: `deleted ${NEWEST}` }];
     draw({ ...OPENING, matches: [{ id: NEWEST, played: 3 }] });
 
-    await user.click(screen.getByRole('button', { name: 'supprimer' }));
+    await user.click(screen.getByRole('button', { name: 'supprimer cette partie' }));
     await user.click(await screen.findByRole('button', { name: 'supprimer pour de bon', hidden: true }));
 
     await waitFor(() => expect(screen.getByText(`deleted ${NEWEST}`)).toBeInTheDocument());
@@ -612,18 +640,18 @@ describe('keeping the position of a match', () => {
     const user = userEvent.setup();
     draw();
 
-    await user.click(screen.getByRole('button', { name: 'en faire une partie modèle' }));
+    await user.click(screen.getByRole('button', { name: 'en faire un début de partie' }));
     await user.type(await screen.findByLabelText('a name to keep this position under'), 'mon-essai');
-    await user.click(screen.getByRole('button', { name: 'sauvegarder' }));
+    await user.click(screen.getByRole('button', { name: 'enregistrer ce début de partie' }));
 
     await waitFor(() => expect(asked.length).toBeGreaterThan(0));
-    expect(asked[0]).toEqual([NEWEST, 'save-as', 'mon-essai']);
+    expect(asked[0]).toEqual([NEWEST, 'save-position', 'mon-essai']);
   });
 
   it('is not offered at all when no match is open', () => {
     draw({ ...OPENING, matches: [] });
 
-    expect(screen.queryByRole('button', { name: 'en faire une partie modèle' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'en faire un début de partie' })).toBeNull();
   });
 
   /** Ce que le serveur répond revient dans la carte du haut, sans recharger. */
@@ -635,9 +663,9 @@ describe('keeping the position of a match', () => {
     ];
     draw();
 
-    await user.click(screen.getByRole('button', { name: 'en faire une partie modèle' }));
+    await user.click(screen.getByRole('button', { name: 'en faire un début de partie' }));
     await user.type(await screen.findByLabelText('a name to keep this position under'), 'mon-essai');
-    await user.click(screen.getByRole('button', { name: 'sauvegarder' }));
+    await user.click(screen.getByRole('button', { name: 'enregistrer ce début de partie' }));
 
     // Elle remonte dans la liste des situations, sans recharger : chaque
     // réponse du serveur porte la liste entière.
@@ -724,10 +752,10 @@ describe('the memo of the commands', () => {
     const user = userEvent.setup();
     draw();
 
-    await user.click(screen.getByRole('button', { name: /^start-from/ }));
-    await user.click(await screen.findByRole('button', { name: 'start-from checkmate-in-the-corner' }));
+    await user.click(screen.getByRole('button', { name: /^start-game-from/ }));
+    await user.click(await screen.findByRole('button', { name: 'start-game-from checkmate-in-the-corner' }));
 
-    expect(screen.getByLabelText('a line to play')).toHaveValue('start-from checkmate-in-the-corner');
+    expect(screen.getByLabelText('a line to play')).toHaveValue('start-game-from checkmate-in-the-corner');
   });
 
   /** Un verbe du rejeu se recopie **avec son `replay` devant** : c'est la syntaxe de la page. */
@@ -762,27 +790,29 @@ describe('the memo of the commands', () => {
  * qu'il les reçoit en données et n'en écrit aucun dans sa source.
  */
 describe('the words the page is not allowed to know', () => {
-  const FILES = [
-    'apps/web/components/simulation/screen.tsx',
-    'apps/web/components/simulation/positions.tsx',
-    'apps/web/components/simulation/matches.tsx',
-    'apps/web/components/simulation/memo.tsx',
-    'apps/web/components/simulation/replay-bar.tsx',
-    'apps/web/app/simulation/page.tsx',
-    // Story 4.1.5 — les quatre fichiers de l'index des cartes et des pastilles
-    // tombent sous la même règle : ils reçoivent les classes, les couleurs et
-    // les camps en **données**, et n'en écrivent aucun.
-    'apps/web/components/simulation/in-hand.tsx',
-    'apps/web/components/cards/index.tsx',
-    'apps/web/components/cards/card-json.tsx',
-    'apps/web/app/cards/page.tsx',
-    // Story 4.1.6.1 — les deux fichiers neufs de ces mêmes écrans. La
-    // relecture du 2026-11-12 les a trouvés absents *(constat 6)* : c'est mot
-    // pour mot l'érosion contre laquelle l'avertissement ci-dessus prévient,
-    // et elle a eu lieu au découpage suivant.
-    'apps/web/components/cards/card-text.tsx',
-    'apps/web/components/cards/language.tsx',
+  /**
+   * **Tous les fichiers des deux écrans, LUS SUR LE DISQUE** — jamais une liste
+   * écrite à la main.
+   *
+   * ⚠️ **La liste à la main a été trouvée incomplète DEUX fois** : à la
+   * relecture du 2026-11-12 *(story 4.1.6.1, constat 6)*, qui y a ajouté deux
+   * fichiers neufs, et à celle du 2026-12-03 *(4.3.1, passe 4, constat 33)*,
+   * où `where.tsx` manquait — un fichier que `screen.tsx` importe, et dans
+   * lequel une phrase fausse passait sous les deux garde-fous. **Une liste
+   * écrite à la main rouille à chaque découpage de composant.**
+   */
+  const FOLDERS = [
+    'apps/web/components/simulation',
+    'apps/web/components/cards',
+    'apps/web/app/simulation',
+    'apps/web/app/cards',
   ];
+
+  const FILES = FOLDERS.flatMap((folder) =>
+    readdirSync(join(process.cwd(), folder))
+      .filter((one) => one.endsWith('.tsx'))
+      .map((one) => `${folder}/${one}`),
+  );
 
   const code = (path: string): string =>
     readFileSync(join(process.cwd(), path), 'utf8')
@@ -807,10 +837,51 @@ describe('the words the page is not allowed to know', () => {
     }
   });
 
+  it('reads every file of the two screens, which no hand-written list did', () => {
+    // Le compte se **mesure** : un fichier neuf entre tout seul, et le jour où
+    // un écran perd un composant, ce nombre baisse et il faut venir le dire.
+    expect(FILES).toHaveLength(13);
+    // ⚠️ **Celui qui manquait**, et que `screen.tsx` importe.
+    expect(FILES).toContain('apps/web/components/simulation/where.tsx');
+  });
+
   it('still carries its prompts', () => {
     const all = FILES.map(code).join('\n');
     // Elles existent — le test ci-dessus passerait aussi si on les supprimait.
     expect(all.match(/placeholder=/g)).toHaveLength(5);
+  });
+
+  /**
+   * ⚠️ **Et aucun mot du temps des fichiers** — story 4.3.1, relecture passe 3,
+   * constats 23 et 24.
+   *
+   * Les deux fenêtres qui demandent confirmation avant d'effacer promettaient
+   * au joueur des choses **fausses** : « son fichier s'en va », « son dossier
+   * entier s'en va », et — le pire — « le dossier est commité, donc git la
+   * ramène », qui lui disait que son geste était réversible. Une partie et un
+   * début de partie sont des **lignes de la base** ; rien ne les ramène.
+   *
+   * Le mémo de la page, lui, avait été corrigé : le joueur lisait les deux
+   * versions dans le même écran.
+   */
+  const NEVER_SAID = ['dossier', 'git ', 'commité', 'commitée', 'match.json', 'positions/', 'replays/'];
+
+  it.each(FILES)('promises nothing of the days of files: %s', (path) => {
+    const source = code(path);
+    // ⚠️ **Pas `.json` tout court** : `said.json()` est la lecture d'une
+    // réponse HTTP, et elle n'a rien à voir avec un fichier.
+    // ⚠️ **`fichier` n'est refusé que sur les fichiers de la simulation**
+    // *(passe 4, constat 33)*. Le relecteur a remis « Son **fichier** s'en
+    // va » — la première des trois phrases fausses — et **aucun test n'a
+    // rougi** : le mot manquait. Mais l'index des cartes, lui, montre pour de
+    // vrai **le fichier d'une carte**, qui existe et n'a pas bougé : le lui
+    // interdire serait lui faire mentir dans l'autre sens.
+    const forbidden = path.includes('/simulation')
+      ? [...NEVER_SAID, 'fichier']
+      : NEVER_SAID;
+    for (const word of forbidden) {
+      expect(source, `${path} dit « ${word} » au joueur`).not.toContain(word);
+    }
   });
 });
 
@@ -832,7 +903,7 @@ describe('the two lists of matches', () => {
     // Deux listes déroulantes, chacune avec son étiquette : une étiquette
     // partagée en désignerait deux, et plus rien ne pourrait cliquer l'une.
     expect(screen.getByLabelText('a match to open')).toBeInTheDocument();
-    expect(screen.getByLabelText('a reference match to open')).toBeInTheDocument();
+    expect(screen.getByLabelText('a match shipped with the game to open')).toBeInTheDocument();
   });
 
   /**
@@ -841,27 +912,27 @@ describe('the two lists of matches', () => {
    * la porte du paquet les refuserait, et montrer un bouton qui sera refusé est
    * une promesse qu'on ne tient pas.
    */
-  it('offers no renaming and no deleting on a reference match', async () => {
+  it('offers no renaming and no deleting on a match shipped with the game', async () => {
     const user = userEvent.setup();
     draw();
 
-    await user.click(screen.getByLabelText('a reference match to open'));
+    await user.click(screen.getByLabelText('a match shipped with the game to open'));
     await user.click(await screen.findByText(/le mat du §11/));
 
     await waitFor(() => expect(screen.getByRole('button', { name: 'rejouer' })).toBeInTheDocument());
     expect(screen.queryByRole('button', { name: 'renommer' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'supprimer' })).not.toBeInTheDocument();
-    // ⚠️ **Et en faire une partie modèle non plus** *(2026-12-01)*. Le bouton
+    expect(screen.queryByRole('button', { name: 'supprimer cette partie' })).not.toBeInTheDocument();
+    // ⚠️ **Et en faire un début de partie non plus** *(2026-12-01)*. Le bouton
     // y était ; l'utilisateur a demandé à quoi il servait sur une partie qu'on
     // ne joue pas, et la réponse était : à rien de lisible.
-    expect(screen.queryByRole('button', { name: 'en faire une partie modèle' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'en faire un début de partie' })).not.toBeInTheDocument();
   });
 
   it('replays a reference by its name, with no id in front', async () => {
     const user = userEvent.setup();
     draw();
 
-    await user.click(screen.getByLabelText('a reference match to open'));
+    await user.click(screen.getByLabelText('a match shipped with the game to open'));
     await user.click(await screen.findByText(/le mat du §11/));
     await waitFor(() => expect(screen.getByRole('button', { name: 'rejouer' })).toBeInTheDocument());
     asked = [];
@@ -872,7 +943,7 @@ describe('the two lists of matches', () => {
   });
 
   it('says nothing is in the repository when the folder ships none', () => {
-    draw({ ...OPENING, references: [] });
+    draw({ ...OPENING, shipped: [] });
 
     expect(screen.getAllByText('Il n’y en a aucune.')[0] as HTMLElement).toBeInTheDocument();
   });
@@ -881,7 +952,7 @@ describe('the two lists of matches', () => {
   it('names the group the replayed match comes from', () => {
     draw({ ...OPENING, replay: { id: REFERENCE, at: 3, played: 54 } });
 
-    expect(screen.getByText(/une partie de référence/)).toBeInTheDocument();
+    expect(screen.getByText(/une partie livrée avec le jeu/)).toBeInTheDocument();
   });
 
   it('and says it is one of yours when it is', () => {
@@ -1118,14 +1189,14 @@ describe('the cards panel, as one moves from match to match', () => {
  * jusqu'ici : le navigateur n'envoie que deux mots.
  */
 describe('where the page says its matches are kept', () => {
-  it('always says the database, and names the environment it is showing', async () => {
+  it('names the environment it is showing, with every line', async () => {
     const user = userEvent.setup();
     draw();
 
     await type(user, 'lower endTurn');
 
     await waitFor(() => expect(sent.length).toBeGreaterThan(0));
-    expect(sent.at(-1)).toMatchObject({ store: 'db', scope: 'local' });
+    expect(sent.at(-1)?.scope).toBe('local');
   });
 
   it('asks the state again as soon as the environment changes, and says so in the pane', async () => {
@@ -1135,7 +1206,7 @@ describe('where the page says its matches are kept', () => {
     await user.selectOptions(screen.getByLabelText('--scope'), 'prod');
 
     await waitFor(() => expect(sent.at(-1)?.scope).toBe('prod'));
-    expect(sent.at(-1)?.store).toBe('db');
+    expect(sent.at(-1)?.scope).toBe('prod');
     expect(screen.getByText(/> --scope prod$/)).toBeInTheDocument();
   });
 
@@ -1146,11 +1217,11 @@ describe('where the page says its matches are kept', () => {
     await user.selectOptions(screen.getByLabelText('--scope'), 'prod');
     // **Un verbe qui ne veut pas d'identifiant** : changer d'environnement
     // referme la partie ouverte, puisque la liste n'est plus la même.
-    await type(user, 'start d1:king@lower/hero d8:queen@upper/hero');
+    await type(user, 'start-game d1:king@lower/hero d8:queen@upper/hero');
 
     await waitFor(() => expect(asked.length).toBeGreaterThan(0));
     // ⚠️ **À CHAQUE appel** : le choix voyage, il n'est rangé nulle part.
-    expect(sent.at(-1)).toMatchObject({ store: 'db', scope: 'prod' });
+    expect(sent.at(-1)?.scope).toBe('prod');
     expect(sent.filter((one) => one.scope === 'prod').length).toBeGreaterThan(1);
   });
 

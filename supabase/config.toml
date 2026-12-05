@@ -64,11 +64,13 @@ enabled = true
 schema_paths = []
 
 [db.seed]
-# If enabled, seeds the database after migrations during a db reset.
+# Ce que le dépôt livre est écrit dans une MIGRATION, pas ici — story 4.3.1.
+# `supabase/seed.sql` ne tourne qu'au `db reset` local, et la partie du §11 du
+# PRD doit exister dans tous les environnements. Il n'y a donc aucun fichier de
+# seed, et la liste est vide : sinon chaque `db:reset` imprime
+# « no files matched pattern: supabase/seed.sql » (recette du 2026-12-03).
 enabled = true
-# Specifies an ordered list of seed files to load during db reset.
-# Supports glob patterns relative to supabase directory: "./seeds/*.sql"
-sql_paths = ["./seed.sql"]
+sql_paths = []
 
 [db.network_restrictions]
 # Enable management of network restrictions.

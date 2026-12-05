@@ -50,7 +50,9 @@ Un tableau vide a un défaut : un fichier qui ne serait plus mesuré du tout n'y
 node -e "const s=require('./coverage/coverage-summary.json'); console.log(Object.keys(s).filter(k => k !== 'total').join('\n'))"
 ```
 
-Le 2026-10-25, il en sort **quarante-deux** : trente-sept dans `packages/engine` (les cinq `index.ts` compris), quatre dans `scripts/` — `actions.ts`, `board-views.ts`, `card-report.ts`, `saved-match.ts` — et **un dans l'application**, `apps/web/lib/game.ts`. Si le nombre baisse sans qu'on ait supprimé de fichier, un fichier est sorti de la mesure.
+Le **2026-12-03**, il en sort **72** : 37 dans `packages/engine` (les cinq `index.ts` compris), 16 dans `packages/simulation`, 8 dans `packages/card-text`, 3 dans `packages/match-log`, 7 dans l'application (`apps/web/lib/` et `apps/web/app/api/`) et 1 dans `scripts/` — `card-report.ts`, le seul fichier de ce dossier qui ne soit pas un point d'entrée. Si le nombre baisse sans qu'on ait supprimé de fichier, un fichier est sorti de la mesure.
+
+*(Il en sortait **quarante-deux** le 2026-10-25, et ce chiffre est resté écrit ici jusqu'au 2026-12-02 — relecture de la story 4.3. Puis **73** une journée, parce que je l'avais écrit sans le mesurer : la story 4.3.1 supprime `seed.ts`, donc `packages/simulation` en porte 16 et non 17 — relevé par la relecture, passe 2. Le compte se **mesure**, avec la commande ci-dessus ; il ne se recopie pas, et il ne se devine surtout pas.)*
 
 ## Ce qui est mesuré
 
@@ -59,8 +61,8 @@ Tout est réglé dans `vitest.config.ts`.
 | Réglage | Valeur |
 |---|---|
 | Seuil | **100 %** des instructions, des branches, des fonctions et des lignes |
-| Fichiers mesurés | `packages/**/*.ts`, `scripts/**/*.ts` **et `apps/web/lib/**/*.ts`** |
-| Fichiers exclus | les fichiers `*.test.ts` · les **quatre points d'entrée des commandes** — `scripts/show-board.ts`, `scripts/check-cards.ts`, `scripts/match.ts`, `scripts/replay.ts` · et les **deux fichiers du modèle Supabase** que nous n'avons pas écrits, `apps/web/lib/utils.ts` et `apps/web/lib/supabase/**` |
+| Fichiers mesurés | `packages/**/*.ts`, `scripts/**/*.ts`, **`apps/web/lib/**/*.ts`** et **`apps/web/app/api/**/*.ts`** *(4.2.2)* |
+| Fichiers exclus | les fichiers `*.test.ts` · les **quatre points d'entrée des commandes** — `scripts/show-board.ts`, `scripts/check-cards.ts`, `scripts/match.ts`, `scripts/replay.ts` · **l'échafaudage des tests de la base**, `packages/simulation/src/db.testing.ts` *(4.3 ; le fichier, pas un motif)* · et les **deux fichiers du modèle Supabase** que nous n'avons pas écrits, `apps/web/lib/utils.ts` et `apps/web/lib/supabase/**` |
 | Rapport détaillé | `coverage/index.html`, à ouvrir dans un navigateur : chaque ligne y est colorée. Ce dossier est ignoré par git |
 
 **Pourquoi 100 %.** Le moteur n'a ni interface ni réseau : chaque ligne peut être exécutée par un test. Avec ce seuil, la question « est-ce assez testé ? » ne se pose plus.
@@ -81,11 +83,13 @@ Tout est réglé dans `vitest.config.ts`.
 
 ## Pourquoi les points d'entrée des commandes sont exclus
 
-Chacun de ces quatre fichiers lit les arguments de la ligne de commande, imprime une réponse et rend un code de sortie. Il ne calcule rien : le calcul vit dans un fichier à côté, qui est mesuré.
+Chacun de ces **quatre** fichiers lit les arguments de la ligne de commande, imprime une réponse et rend un code de sortie. Il ne calcule rien : le calcul vit dans un fichier à côté, qui est mesuré. *(Ce compte a dit « cinq » une journée, le 2026-12-02 : un cinquième point d'entrée y est entré le matin et en est sorti le soir, supprimé avec la commande de seed par la story 4.3.1. **Il se lit sur `vitest.config.ts`, il ne se recopie pas.**)*
 
 Les tests vérifient ces commandes en les lançant pour de vrai, dans un autre processus. Or l'outil de mesure ne voit pas ce qui s'exécute dans un autre processus : ces fichiers ne peuvent donc pas être mesurés.
 
 Un fichier entre dans cette liste à trois conditions, écrites dans [`.claude/rules/build-test-dev-commands.md`](../../.claude/rules/build-test-dev-commands.md) : être le fichier qu'appelle un script du `package.json`, ne contenir aucune logique, et être lancé pour de vrai par un test.
+
+⚠️ **Et `packages/simulation/src/db.testing.ts` n'est pas un point d'entrée** : c'est l'échafaudage des tests de la base, exclu pour la même raison que les fichiers `*.test.ts`. Il est nommé **fichier par fichier** dans `vitest.config.ts`, pas par un motif — un motif `*.testing.ts` ferait sortir de la mesure tout fichier futur ainsi nommé, sans que personne le décide.
 
 Cette règle vient de la story 1.3. `scripts/` n'était pas mesuré, et une constante utilisée avant d'être déclarée est passée inaperçue.
 

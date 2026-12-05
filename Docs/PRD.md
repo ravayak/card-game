@@ -965,15 +965,15 @@ Règles à ne jamais enfreindre en créant une carte. Chacune ferme un trou iden
 
 ## 11. Une partie type, de bout en bout
 
-> ✅ **Cette partie est jouée pour de vrai par le moteur** *(réécrite le 2026-10-21, [story 3.20](../implementation-artifacts/STORY-3.20-la-partie-type-jouee.md))*. Chaque coup ci-dessous est dans `packages/cards/armies-deployed.test.ts`, avec les cartes de `packages/cards/` et les réglages de `packages/rules/default.json` ; la position de départ est dans `packages/simulation/positions/armies-deployed.json`, et `npm run match -- start-from armies-deployed` la repose dans la simulation pour qu'on la rejoue à la main. ⚠️ **Ce fichier porte le plateau et les deux pioches, pas les mains** : un fichier de situation n'a pas de clé pour ça, donc la commande distribue une main de quatre là où la partie en donne sept au joueur A — ses quatre piochées **plus les trois cartes qu'il a achetées sans les poser**.
+> ✅ **Cette partie est jouée pour de vrai par le moteur** *(réécrite le 2026-10-21, [story 3.20](../implementation-artifacts/STORY-3.20-la-partie-type-jouee.md))*. Chaque coup ci-dessous est dans `packages/cards/armies-deployed.test.ts`, avec les cartes de `packages/cards/` et les réglages de `packages/rules/default.json` ; la position de départ est écrite dans le fichier de seed, `supabase/migrations/20261129120100_seed_data_matches.sql`, sous le nom `armies-deployed`, et `npm run match -- --scope local start-game-from armies-deployed` la repose dans la simulation pour qu'on la rejoue à la main. ⚠️ **Ce début de partie porte le plateau et les deux pioches, pas les mains** : un fichier de situation n'a pas de clé pour ça, donc la commande distribue une main de quatre là où la partie en donne sept au joueur A — ses quatre piochées **plus les trois cartes qu'il a achetées sans les poser**.
 >
-> ✅ **Et depuis la [story 4.1.7](../implementation-artifacts/STORY-4.1.7-les-parties-de-reference.md), le dépôt livre cette partie TOUT JOUÉE** — `packages/simulation/replays/mate-in-nine/`, ses 54 coups, du déploiement au mat :
+> ✅ **Et le dépôt livre cette partie TOUT JOUÉE** — `mate-in-nine`, ses 54 coups, du déploiement au mat. Écrite dans le fichier de seed depuis la [story 4.3.1](../implementation-artifacts/STORY-4.3.1-un-seul-fichier-de-seed.md) ; c'était un dossier commité depuis la 4.1.7 :
 >
 > ```bash
-> npm run replay -- --from mate-in-nine   # puis next, back, end, show board, full
+> npm run replay -- --scope local --from mate-in-nine   # puis next, back, end, show board
 > ```
 >
-> On la regarde coup par coup, en avant et en arrière, sans rien jouer. `start-from armies-deployed` reste là pour **rejouer** le récit soi-même ; `--from mate-in-nine` sert à **le relire**. Un test la rejoue à chaque `npm test` et exige le mat : le jour où une règle du moteur change, elle ne cessera pas de mater en silence.
+> On la regarde coup par coup, en avant et en arrière, sans rien jouer. `start-game-from armies-deployed` reste là pour **rejouer** le récit soi-même ; `--from mate-in-nine` sert à **le relire**. Un test la rejoue à chaque `npm test` et exige le mat : le jour où une règle du moteur change, elle ne cessera pas de mater en silence.
 >
 > **Le récit précédent ne se jouait pas**, et il a fallu le réécrire : il nommait deux cartes qui n'existent pas *(le « Lancier » et la « Gargouille »)*, il donnait au joueur A un budget qui ne tombait pas juste, il comptait deux activations par tour alors qu'il n'y en a qu'une depuis le 2026-09-26 — et surtout **sa position de mat ne mate plus un Mage**, qui marche de deux cases depuis la story 3.17. Ce que le jeu fait vraiment est ci-dessous.
 
@@ -1085,7 +1085,7 @@ Le MVP répond à **une seule question** : *le mat géométrique est-il amusant 
 - Cristaux et consécration, pioche, main, **une activation par tour**.
 - L'installation en cristaux gris : stock fixe, pose libre dans son camp. **Version minimale** — pas d'écran de composition d'armée, on choisit dans une liste de 10 unités.
 - **Deux classes seulement : Chasseur et Mage.** Ce sont les plus directement opposées sur la mécanique centrale — l'une ferme et pousse, l'autre s'échappe. C'est exactement le couple qui teste la boucle mat/évasion, pour une fraction du coût d'équilibrage de six classes.
-- Deux joueurs sur la même machine, chacun son tour.
+- **Deux joueurs, chacun sur son écran, par le serveur** *(Colyseus, ADR-09)*, chacun son tour. **Changé le 2026-12-01** — ce paragraphe disait « deux joueurs sur la même machine ». Les mots de l'utilisateur : *« on ne va pas développer un mode de jeu spécifique pour que les 2 joueurs jouent sur le même écran, on passe par la couche réseau, on revoit tout ça »*. Pour essayer le jeu seul, on ouvre deux onglets sur le même serveur.
 
 ### Le deuxième palier — Prêtre et Druide, et les couleurs
 
@@ -1106,7 +1106,7 @@ Cinq cases, plus le gris. Le blanc apparaît chez les deux classes, et **c'est f
 
 ### Exclu — explicitement
 - Tout art, animation, effet, son.
-- Le réseau. On ne débogue pas « jeu » et « réseau » en même temps.
+- ~~Le réseau. On ne débogue pas « jeu » et « réseau » en même temps.~~ **Retiré de la liste le 2026-12-01** : le réseau est dans le MVP, voir « Inclus ». Restent exclus : le matchmaking par niveau, les cadences et l'horloge.
 - Les comptes, la collection, le deckbuilder, le matchmaking, la progression.
 - L'attaque héros contre héros.
 - Les créatures spécifiques aux classes.

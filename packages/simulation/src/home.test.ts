@@ -8,7 +8,7 @@
  * `apps/web/matches/`.
  *
  * ⚠️ **Les chemins attendus sont écrits en clair**, jamais recalculés avec la
- * fonction qu'on teste : une assertion qui rappelle `matchesAt()` serait vraie
+ * fonction qu'on teste : une assertion qui rappelle `cardsNamed()` serait vraie
  * quoi que la fonction rende. Vitest tourne depuis la racine du dépôt — c'est
  * sa configuration qui le dit — donc le chemin attendu est connu.
  */
@@ -20,15 +20,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   CARDS_IN_PLAY,
   HOME_VARIABLE,
-  MATCHES,
-  POSITIONS,
   cardsInPlayAt,
+  cardsNamed,
   dataAt,
-  matchesAt,
-  matchesNamed,
   named,
-  positionAt,
-  positionsNamed,
   simulationHome,
 } from './home';
 
@@ -47,41 +42,38 @@ afterEach(() => detour(undefined));
 describe('where the simulation lives', () => {
   it('is this package, and the path is absolute', () => {
     expect(simulationHome()).toBe(PACKAGE);
-    // Une implémentation relative au dossier courant rendrait `matches`.
-    expect(matchesAt()).toBe(join(PACKAGE, 'matches'));
-    expect(matchesAt('an-id', 'match.json')).toBe(join(PACKAGE, 'matches', 'an-id', 'match.json'));
+    // Une implémentation relative au dossier courant rendrait un chemin relatif.
+    expect(dataAt(CARDS_IN_PLAY)).toBe(join(PACKAGE, CARDS_IN_PLAY));
   });
 
   it('points at files that are really there', () => {
-    // Un chemin juste qui ne mène nulle part ne sert à rien : les deux données
-    // commitées de la simulation doivent être au bout.
+    // Un chemin juste qui ne mène nulle part ne sert à rien : la seule donnée
+    // commitée de la simulation — sa liste de cartes — doit être au bout.
     expect(existsSync(cardsInPlayAt())).toBe(true);
-    expect(existsSync(positionAt('checkmate-in-the-corner'))).toBe(true);
     expect(cardsInPlayAt()).toBe(join(PACKAGE, CARDS_IN_PLAY));
-    expect(positionAt('the-name')).toBe(join(PACKAGE, POSITIONS, 'the-name.json'));
   });
 
-  it('moves the matches when the variable says so', () => {
+  it('moves where it writes when the variable says so', () => {
     detour('/elsewhere');
 
     expect(simulationHome()).toBe('/elsewhere');
-    expect(matchesAt('an-id')).toBe(join('/elsewhere', MATCHES, 'an-id'));
+    // Et le signet du rejeu, le seul fichier que la simulation écrive encore,
+    // part avec lui : `dataAt` retombe sur le paquet, `simulationHome` non.
+    expect(simulationHome()).not.toBe(PACKAGE);
   });
 
   /**
    * **Ce que le dossier détourné ne contient pas est lu dans le paquet.**
    *
    * C'est ce qui rend un dossier temporaire **vide** utilisable : il ne
-   * détourne que ce qu'on écrit, et on joue avec les vraies cartes et les
-   * vraies positions.
+   * détourne que ce qu'on écrit, et on joue avec les vraies cartes.
+   * *(« Et les vraies positions » est tombé le 2026-12-03, constat 43 : une
+   * position n'est plus un fichier depuis la 4.3.)*
    */
   it('reads a datum from the package when the diverted folder has none', () => {
     detour('/elsewhere');
 
     expect(dataAt(CARDS_IN_PLAY)).toBe(join(PACKAGE, CARDS_IN_PLAY));
-    expect(dataAt(POSITIONS, 'checkmate-in-the-corner.json')).toBe(
-      join(PACKAGE, POSITIONS, 'checkmate-in-the-corner.json'),
-    );
   });
 
   /**
@@ -105,9 +97,8 @@ describe('where the simulation lives', () => {
 
 describe('the name a path is printed under', () => {
   it('is relative to where the command was launched, when it is inside', () => {
-    expect(named(join(ROOT, 'packages', 'simulation', 'matches'))).toBe('packages/simulation/matches');
-    expect(matchesNamed()).toBe('packages/simulation/matches');
-    expect(positionsNamed()).toBe('packages/simulation/positions');
+    expect(named(join(ROOT, 'packages', 'cards'))).toBe('packages/cards');
+    expect(cardsNamed()).toBe('packages/cards');
   });
 
   it('stays absolute when the path is outside, rather than climbing out with ..', () => {
@@ -135,10 +126,9 @@ describe('the name a path is printed under', () => {
     try {
       process.chdir(join(ROOT, 'apps', 'web'));
 
-      expect(matchesNamed()).toBe('packages/simulation/matches');
-      expect(positionsNamed()).toBe('packages/simulation/positions');
+      expect(cardsNamed()).toBe('packages/cards');
       // Et jamais de `..`, qui est ce que le dossier courant seul donnerait.
-      expect(matchesNamed()).not.toContain('..');
+      expect(cardsNamed()).not.toContain('..');
     } finally {
       process.chdir(was);
     }
@@ -155,10 +145,9 @@ describe('the name a path is printed under', () => {
   it('prefers the folder the command was launched from, when both can answer', () => {
     const was = process.cwd();
     try {
-      process.chdir(PACKAGE);
+      process.chdir(join(ROOT, 'packages'));
 
-      expect(matchesNamed()).toBe(MATCHES);
-      expect(positionsNamed()).toBe(POSITIONS);
+      expect(cardsNamed()).toBe('cards');
     } finally {
       process.chdir(was);
     }
@@ -178,7 +167,8 @@ describe('the name a path is printed under', () => {
       process.chdir(temporary);
       detour(process.cwd());
 
-      expect(matchesNamed()).toBe(MATCHES);
+      // Le dossier des cartes est hors du dossier courant : il se nomme en entier.
+      expect(named(process.cwd())).toBe(process.cwd());
     } finally {
       process.chdir(was);
       rmSync(temporary, { recursive: true, force: true });

@@ -70,19 +70,18 @@ type Said = {
  * côtés en désaccord sur l'endroit où vit la partie. Il part donc avec chaque
  * ligne, comme les deux options partent avec chaque commande au terminal.
  */
-async function ask(store: string, scope: string, words: readonly string[]): Promise<Simulation> {
+async function ask(scope: string, words: readonly string[]): Promise<Simulation> {
   const said = await fetch('/api/simulation', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ words, store, scope }),
+    body: JSON.stringify({ words, scope }),
   });
   return (await said.json()) as Simulation;
 }
 
 /** L'état d'un environnement, sans rien jouer — ce qu'on demande en changeant d'environnement. */
-async function askWhere(store: string, scope: string): Promise<Simulation> {
-  const asked = new URLSearchParams({ store, scope });
-  return (await (await fetch(`/api/simulation?${asked.toString()}`)).json()) as Simulation;
+async function askWhere(scope: string): Promise<Simulation> {
+  return (await (await fetch(`/api/simulation?${new URLSearchParams({ scope }).toString()}`)).json()) as Simulation;
 }
 
 export function SimulationScreen({
@@ -93,7 +92,6 @@ export function SimulationScreen({
   startFrom,
   deletePosition,
   scopes,
-  store,
 }: {
   readonly opening: Simulation;
   readonly memo: Memo;
@@ -109,17 +107,6 @@ export function SimulationScreen({
   readonly deletePosition: string;
   /** Les environnements de la base — lus dans le paquet (4.2.2). */
   readonly scopes: readonly string[];
-  /**
-   * **Le mot qui désigne la base**, passé par la page.
-   *
-   * ⚠️ **Il ne s'importe PAS ici** *(2026-12-01)*. Ce composant tourne dans le
-   * navigateur ; importer une valeur de `@card/simulation` entraîne tout le
-   * paquet avec elle, donc `node:fs`, et Turbopack casse net : *« the chunking
-   * context does not support external modules (request: node:fs) »*. Seuls
-   * les **types** s'importent d'ici — ils disparaissent à la compilation. Les
-   * valeurs arrivent en props, comme `startFrom` et `scopes` déjà.
-   */
-  readonly store: string;
 }) {
   const [simulation, setSimulation] = useState(opening);
   /**
@@ -150,7 +137,7 @@ export function SimulationScreen({
    */
   const run = async (words: readonly string[], typed: string): Promise<void> => {
     if (words.length === 0) return;
-    const said = await ask(store, scope, words);
+    const said = await ask(scope, words);
     setSimulation(said);
     setJournal((was) => [...was, { typed, text: said.text, failed: said.failed }]);
     // **Chaque réponse porte déjà le plateau** — c'est ce que la commande
@@ -179,7 +166,7 @@ export function SimulationScreen({
    */
   const draw = async (id: string): Promise<void> => {
     setOpen(id);
-    const shown = await ask(store, scope, [id, 'show', 'board']);
+    const shown = await ask(scope, [id, 'show', 'board']);
     setSimulation(shown);
     setJournal((was) => [...was, { typed: 'show board', text: shown.text, failed: shown.failed }]);
   };
@@ -201,7 +188,7 @@ export function SimulationScreen({
 
     // **Et elle commence les parties**, depuis le 2026-10-27 : il n'y a plus
     // qu'un champ, donc plus de question sur lequel sert. `takesNoMatchId`
-    // reconnaît `start`, `start-from` et le rejeu, qui partent sans
+    // reconnaît `start-game`, `start-game-from` et le rejeu, qui partent sans
     // identifiant devant.
     if (takesNoMatchId(said)) return run(said, typed);
     // **Sans partie ouverte, la page ne devine rien** — elle le dit, comme la
@@ -238,7 +225,7 @@ export function SimulationScreen({
   const pick = async (picked: string): Promise<void> => {
     setScope(picked);
     setOpen(undefined);
-    const said = await askWhere(store, picked);
+    const said = await askWhere(picked);
     setSimulation(said);
     const text = said.failed ? said.text : said.where;
     setJournal((was) => [...was, { typed: `--scope ${picked}`, text, failed: said.failed }]);
@@ -249,7 +236,7 @@ export function SimulationScreen({
    * depuis le 2026-10-27, donc il n'y a plus qu'une chose à vider — *« tout
    * se répète … pourquoi tu n'affiches pas tout dans la même fenêtre ? »*.
    * La partie ouverte le reste, et son dossier n'est pas touché : c'est
-   * `delete` qui efface, jamais ce bouton.
+   * `delete-game` qui efface, jamais ce bouton.
    */
   const clear = (): void => setJournal([]);
 
@@ -261,7 +248,7 @@ export function SimulationScreen({
    * `mate-in-nine` ne ressemble à rien de ce qu'on vient de cliquer.
    */
   const nameOf = (said: Simulation, id: string): string =>
-    titleOf([...said.matches, ...said.references].find((one) => one.id === id) ?? { id, played: 0 });
+    titleOf([...said.matches, ...said.shipped].find((one) => one.id === id) ?? { id, played: 0 });
 
   return (
     <main className="mx-auto flex max-w-7xl flex-col gap-4 p-6 text-sm">
@@ -290,8 +277,8 @@ export function SimulationScreen({
           />
 
           <SimulationMatches
-            kind="reference"
-            matches={simulation.references}
+            kind="shipped"
+            matches={simulation.shipped}
             open={open}
             onChoose={(id) => void choose(id)}
             onLine={(said, typed) => void run(said, typed)}
@@ -301,7 +288,7 @@ export function SimulationScreen({
             <SimulationReplayBar
               replay={simulation.replay}
               name={nameOf(simulation, simulation.replay.id)}
-              from={fromGroup(simulation.references, simulation.replay.id)}
+              from={fromGroup(simulation.shipped, simulation.replay.id)}
               onLine={(said, typed) => void run(said, typed)}
             />
           )}

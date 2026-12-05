@@ -23,15 +23,19 @@
  * pino met en forme des lignes et les imprime. **Il ne décide pas quoi
  * écrire** — et c'est la seule chose qui demande à être jugée par un test.
  * Décider vit donc ici, dans un fichier mesuré ; appeler pino vit dans
- * `scripts/match.ts` et dans la route de `/simulation`, qui ne portent aucune
- * logique.
+ * `scripts/match.ts`, qui ne porte aucune logique.
+ *
+ * ⚠️ **Et nulle part ailleurs** *(relecture du 2026-12-03, constat 30)* : ce
+ * commentaire disait « et dans la route de `/simulation` », et c'était faux —
+ * `grep pino apps/web` ne rend rien. La page ne journalise pas encore, et le
+ * jour où elle le fera, c'est ce fichier-ci qui décidera quoi écrire.
  *
  * ⚠️ **Et ce fichier n'importe pas pino.** Il ne connaît que la forme d'une
  * ligne. C'est ce qui permet de le mesurer sans rien installer, et ce qui
  * laissera changer d'outil sans toucher à ce qui décide.
  */
 import type { Answer } from './saved-match';
-import { START, START_FROM } from './verbs';
+import { START_GAME, START_GAME_FROM } from './verbs';
 
 /** Les deux gravités. Un journal n'a pas besoin de plus. */
 export const INFO = 'info';
@@ -44,14 +48,31 @@ export type Level = (typeof LEVELS)[number];
  *
  * ⚠️ **`match` n'est pas facultatif**, et c'est la règle que la story pose :
  * *« chaque message technique porte l'identifiant de la partie »*. Une ligne
- * qui ne dit pas de quelle partie elle parle ne sert à rien le jour où on
- * cherche la partie de x contre y parmi dix mille autres — c'est précisément
- * la question à laquelle cette story répond. Une ligne qui ne parle d'aucune
- * partie n'est donc **pas écrite**.
+ * qui ne dit pas de quoi elle parle ne sert à rien le jour où on cherche la
+ * partie de x contre y parmi dix mille autres — c'est précisément la question
+ * à laquelle cette story répond. Une ligne qui ne nomme **rien** n'est donc
+ * pas écrite.
+ *
+ * ⚠️ **Mais une ligne peut parler d'un début de partie** *(4.3.1, relecture
+ * passe 1, constat 7)*. Une écriture ratée est le seul `warn` de ce fichier, et
+ * le seul échec qu'on sache provoquer aujourd'hui est `delete-position` sur un
+ * début livré avec le jeu : la base le refuse. Tant que ce fichier ne
+ * connaissait que `match`, cet échec ne laissait **aucune** ligne.
+ *
+ * **Alors il y a deux champs, et jamais aucun des deux** : `match` pour une
+ * partie, `Note.start` pour un début. ⚠️ **Et pas un seul champ pour les deux**
+ * *(tranché par la relecture, passe 2)* : un `match` qui vaudrait
+ * `armies-deployed` ferait mentir la définition même de ce champ, et le dépôt
+ * sépare `match` et `match_start` partout ailleurs — un concept, un mot. C'est
+ * `says` qui dit ce qui s'est passé ; ce sont ces deux champs qui disent **de
+ * quoi**.
  */
 export type Note = {
   readonly level: Level;
-  readonly match: string;
+  /** La partie dont la ligne parle. Absente **seulement** si `Note.start` est là. */
+  readonly match?: string;
+  /** Le début de partie dont la ligne parle (4.3.1). Absent **seulement** si `match` est là. */
+  readonly start?: string;
   readonly says: string;
   /** La ligne tapée, quand il y en a une. */
   readonly typed?: string;
@@ -59,11 +80,11 @@ export type Note = {
   readonly why?: string;
 };
 
-/** Une partie vient de naître — `start` et `start-from`, et elles seules. */
+/** Une partie vient de naître — `start-game` et `start-game-from`, et elles seules. */
 export const BEGAN = 'match began';
 export const PLAYED = 'match played';
 /**
- * ⚠️ **Une ligne qui change la partie sans rien jouer** — `rename`, et le
+ * ⚠️ **Une ligne qui change la partie sans rien jouer** — `rename-game`, et le
  * déploiement d'une pioche. Le journal disait « match played » pour un
  * renommage *(relecture du 2026-11-30, constat 14)*, alors que ce fichier
  * promet « une partie a avancé ». Ce qui les sépare est une donnée : les coups
@@ -71,8 +92,9 @@ export const PLAYED = 'match played';
  */
 export const CHANGED = 'match changed';
 export const FORGOTTEN = 'match forgotten';
-export const KEPT = 'match kept as a reference';
 export const NOT_KEPT = 'match not kept';
+/** **Et un début de partie qu'on n'a pas réussi à garder ou à effacer** (4.3.1). */
+export const NOT_KEPT_START = 'start of a match not kept';
 
 /**
  * **Ce qu'une ligne tapée laisse au journal** — rien, ou une ligne par fait.
@@ -80,10 +102,17 @@ export const NOT_KEPT = 'match not kept';
  * Elle lit la réponse, jamais le disque : c'est la réponse qui dit ce qui a
  * été décidé, et le point d'entrée n'a plus qu'à imprimer.
  *
- * Cinq faits, et pas un de plus : une partie est née, une partie a avancé, une
- * partie a changé sans avancer, une partie a été effacée, une partie a été
- * gardée comme référence. **Un affichage n'en laisse aucune** — `show` et `where` ne
- * changent rien, et une ligne par consultation noierait les autres.
+ * **Quatre faits, et pas un de plus** : une partie est née, une partie a
+ * avancé, une partie a changé sans avancer, une partie a été effacée.
+ * *(Il y en avait cinq jusqu'à la 4.3.1 — « une partie a été gardée comme
+ * référence », avec le verbe `keep-as`.)* **Un affichage n'en laisse aucune**
+ * — `show` et `where` ne changent rien, et une ligne par consultation noierait
+ * les autres.
+ *
+ * ⚠️ **Et elle n'écrit jamais `Note.start`** : un début de partie écrit ou effacé ne
+ * laisse pas de ligne `info`, parce que la règle de la story est que le journal
+ * sert à retrouver **une partie** parmi dix mille. Le seul endroit où `Note.start`
+ * apparaît est le `warn` d'une écriture ratée — `startNotKept`.
  */
 export function notesFor(words: readonly string[], done: Answer): readonly Note[] {
   const notes: Note[] = [];
@@ -92,12 +121,11 @@ export function notesFor(words: readonly string[], done: Answer): readonly Note[
     notes.push({ level: INFO, match: done.match.id, says, typed: typedIn(words, done.match.id) });
   }
   if (done.removed !== undefined) notes.push({ level: INFO, match: done.removed, says: FORGOTTEN });
-  if (done.kept !== undefined) notes.push({ level: INFO, match: done.kept.id, says: KEPT });
   return notes;
 }
 
 /** Les deux verbes qui créent une partie — les seuls. */
-const began = (words: readonly string[]): boolean => words[0] === START || words[0] === START_FROM;
+const began = (words: readonly string[]): boolean => words[0] === START_GAME || words[0] === START_GAME_FROM;
 
 /** Cette ligne a-t-elle joué un coup ? Une liste vide est un « rien joué ». */
 const nothingPlayed = (done: Answer): boolean => done.lines === undefined || done.lines.length === 0;
@@ -105,7 +133,7 @@ const nothingPlayed = (done: Answer): boolean => done.lines === undefined || don
 /**
  * **La ligne tapée, sans l'identifiant qui la commence.**
  *
- * Toute commande sauf `start` et `start-from` commence par l'identifiant de sa
+ * Toute commande sauf `start-game` et `start-game-from` commence par l'identifiant de sa
  * partie *(3.8.4)*. Le répéter dans la ligne alors que `match` le porte déjà
  * ferait deux fois le même mot dans chaque message.
  */
@@ -127,9 +155,20 @@ export const typedIn = (words: readonly string[], id: string): string =>
  * Dans les deux cas la ligne est la même : elle **dit** laquelle et pourquoi.
  * Ce qu'on fait après ne se décide pas ici.
  */
-export const notKept = (id: string, why: unknown): Note => ({
+export const notKept = (id: string, why: unknown): Note => ({ match: id, ...failed(NOT_KEPT, why) });
+
+/**
+ * **Un début de partie qu'on n'a pas réussi à garder ou à effacer** (4.3.1).
+ *
+ * Elle porte `Note.start`, jamais `Note.match` : ce sont deux choses différentes, dans
+ * deux tables différentes. Le seul échec qu'on sache provoquer aujourd'hui est
+ * `delete-position` sur un début livré avec le jeu, que la base refuse.
+ */
+export const startNotKept = (name: string, why: unknown): Note => ({ start: name, ...failed(NOT_KEPT_START, why) });
+
+/** Ce que les deux `warn` ont en commun : la gravité, ce qui s'est passé, pourquoi. */
+const failed = (says: string, why: unknown): Omit<Note, 'match' | 'start-game'> => ({
   level: WARN,
-  match: id,
-  says: NOT_KEPT,
+  says,
   why: why instanceof Error ? why.message : String(why),
 });

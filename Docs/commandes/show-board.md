@@ -1057,7 +1057,7 @@ npm run show-board play lower consecrate:white,attack:c3:c4 "e1:king@lower/move-
 ```
 
 ```
-play — what happens when lower plays consecrate:white,attack:c3:c4, on a match about to start
+play — what happens when lower plays consecrate:white,attack:c3:c4, on a match about to start-game
 
 before: turn 1 — lower to play, consecrating
 position: e1:king@lower/move-1/hero c3:pike@lower/cross:1/move-2 c4:orc@upper e8:queen@upper/move-1/hero
@@ -1134,7 +1134,7 @@ npm run show-board play lower endTurn "e1:king@lower/move-1/hero e8:queen@upper/
 ```
 
 ```
-play — what happens when lower plays endTurn, on a match about to start
+play — what happens when lower plays endTurn, on a match about to start-game
 
 before: turn 1 — lower to play, consecrating
 position: e1:king@lower/move-1/hero e8:queen@upper/move-1/hero
@@ -1273,7 +1273,7 @@ npm run show-board play lower consecrate:white,endTurn "e1:king@lower/move-1/her
 ```
 
 ```
-play — what happens when lower plays consecrate:white,endTurn, on a match about to start
+play — what happens when lower plays consecrate:white,endTurn, on a match about to start-game
 
 before: turn 1 — lower to play, consecrating
 position: e1:king@lower/move-1/hero h2:archer@lower/ray:4:n f5:melee@lower/star:1 h5:hero@upper/move-1/hero

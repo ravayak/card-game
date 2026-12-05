@@ -11,7 +11,7 @@
  *
  * ⚠️ **Tous les verbes, sans exception**, depuis le 2026-10-27 : il n'y a plus
  * qu'un champ, donc plus de verbe qui se tape ailleurs. Les exemples de
- * `start` et `start-from` se cliquent comme les autres — c'est même ainsi
+ * `start-game` et `start-game-from` se cliquent comme les autres — c'est même ainsi
  * qu'on commence une partie sans retaper une position à la main.
  *
  * ⚠️ **Rien n'est écrit ici.** Tout vient de `VERBS` et `ENGINE_WORDS`, que

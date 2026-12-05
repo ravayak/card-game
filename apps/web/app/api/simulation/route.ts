@@ -14,23 +14,19 @@
  * l'autre côté. Le navigateur n'envoie que deux mots, `db` et `local`, qui ne
  * sont pas des secrets.
  */
-import { type Chosen, storeChosen, storeOpened } from '@card/simulation';
+import { type Chosen, simulationOpened, storeChosen } from '@card/simulation';
 import { type Simulation, play, simulationNow } from '@/lib/simulation';
 
 /**
  * **Les deux choix, relus comme la ligne de commande les lit.**
  *
- * Ils arrivent en deux champs, et on les remet en options pour les passer à
+ * Il arrive en un champ, et on le remet en option pour le passer à
  * `storeChosen` : une seule relecture pour le terminal et pour la page, donc
- * **les deux refusent exactement la même chose** — la base sans environnement,
- * ou un environnement sans la base.
+ * **les deux refusent exactement la même chose** — un environnement qu'on ne
+ * connaît pas, ou pas d'environnement du tout.
  */
-const chosenIn = (store: string | undefined, scope: string | undefined, words: readonly string[]): Chosen =>
-  storeChosen([
-    ...(store === undefined ? [] : ['--store', store]),
-    ...(scope === undefined ? [] : ['--scope', scope]),
-    ...words,
-  ]);
+const chosenIn = (scope: string | undefined, words: readonly string[]): Chosen =>
+  storeChosen([...(scope === undefined ? [] : ['--scope', scope]), ...words]);
 
 /** La version du jeu, posée au build — elle est écrite sur toute partie neuve. */
 const VERSION = process.env.NEXT_PUBLIC_GAME_VERSION ?? 'unknown';
@@ -39,8 +35,9 @@ const VERSION = process.env.NEXT_PUBLIC_GAME_VERSION ?? 'unknown';
 export async function GET(request: Request): Promise<Response> {
   const asked = new URL(request.url).searchParams;
   try {
-    const chosen = chosenIn(asked.get('store') ?? undefined, asked.get('scope') ?? undefined, []);
-    return Response.json((await simulationNow(storeOpened(chosen, process.env, VERSION), chosen)) satisfies Simulation);
+    const chosen = chosenIn(asked.get('scope') ?? undefined, []);
+    const { store, starts } = await simulationOpened(chosen, process.env, VERSION);
+    return Response.json((await simulationNow(store, starts, chosen)) satisfies Simulation);
   } catch (error) {
     return Response.json(refused(error));
   }
@@ -48,10 +45,11 @@ export async function GET(request: Request): Promise<Response> {
 
 /** Une ligne, jouée. */
 export async function POST(request: Request): Promise<Response> {
-  const asked = (await request.json()) as { words?: readonly string[]; store?: string; scope?: string };
+  const asked = (await request.json()) as { words?: readonly string[]; scope?: string };
   try {
-    const chosen = chosenIn(asked.store, asked.scope, asked.words ?? []);
-    return Response.json((await play(storeOpened(chosen, process.env, VERSION), chosen)) satisfies Simulation);
+    const chosen = chosenIn(asked.scope, asked.words ?? []);
+    const { store, starts, held } = await simulationOpened(chosen, process.env, VERSION);
+    return Response.json((await play(store, starts, held, chosen)) satisfies Simulation);
   } catch (error) {
     return Response.json(refused(error));
   }
@@ -69,7 +67,7 @@ const refused = (error: unknown): Simulation => ({
   text: (error as Error).message,
   failed: true,
   matches: [],
-  references: [],
+  shipped: [],
   positions: [],
   where: '',
 });

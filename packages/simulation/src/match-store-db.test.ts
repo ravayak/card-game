@@ -28,11 +28,22 @@ import {
 } from './match-store-db';
 import { LOCAL, PROD } from './store-chosen';
 import { RULES } from './on-disk';
-import { type MatchStore, appendAll, matchesHeld, matchesInFiles } from './match-store';
+import { type MatchStore, appendAll, matchesHeld } from './match-store';
 import { HOME_VARIABLE } from './home';
 import type { SavedMatch } from './saved-match';
 
 const ENGINE = '0.36.0';
+const MOTHER = '01a23000-0000-7000-8000-00000000a0a0';
+const CHILD = '01a23000-0000-7000-8000-00000000c41d';
+const MINE = '01a23000-0000-7000-8000-00000000m1ne'.replace(/[mn]/g, 'd');
+const THEIRS = '01a23000-0000-7000-8000-00000000d1e5';
+
+/**
+ * ⚠️ **Les identifiants sont des `uuid`**, et pas `'one'` comme avant *(4.3)*.
+ * La porte de la base refuse maintenant ce qui n'en est pas un, sans aller le
+ * demander : taper `lower endTurn` sans nommer sa partie faisait répondre
+ * Postgres — *« invalid input syntax for type uuid »* — au milieu d'une partie.
+ */
 
 /**
  * Le support « fichiers » écrit sur le disque : chaque test travaille dans un
@@ -132,11 +143,11 @@ describe('a match written to the database', () => {
   it('writes one row, in the match table, with its environment on it', async () => {
     const db = aDatabase();
 
-    await matchesInDatabase(db.rows, LOCAL, ENGINE).keep(saved('one'));
+    await matchesInDatabase(db.rows, LOCAL, ENGINE).keep(saved('01a23000-0000-7000-8000-000000000001'));
 
     const written = db.tables.get(MATCH_TABLE) as Record<string, unknown>[];
     expect(written.length).toBe(1);
-    expect(written[0]?.id).toBe('one');
+    expect(written[0]?.id).toBe('01a23000-0000-7000-8000-000000000001');
     expect(written[0]?.scope).toBe('local');
     expect(written[0]?.engine).toBe('0.36.0');
     expect(written[0]?.rules).toEqual(RULES);
@@ -146,25 +157,25 @@ describe('a match written to the database', () => {
   it('writes one row per move, in the move table, each with its environment', async () => {
     const db = aDatabase();
     const store = matchesInDatabase(db.rows, LOCAL, ENGINE);
-    await store.keep(saved('one'));
+    await store.keep(saved('01a23000-0000-7000-8000-000000000001'));
 
-    await store.append('one', move(1, 'lower consecrate:white'));
-    await store.append('one', move(2, 'lower endTurn'));
+    await store.append('01a23000-0000-7000-8000-000000000001', move(1, 'lower consecrate:white'));
+    await store.append('01a23000-0000-7000-8000-000000000001', move(2, 'lower endTurn'));
 
     const written = db.tables.get(MOVE_TABLE) as Record<string, unknown>[];
     expect(written.map((row) => [row.match_id, row.n, row.scope, row.typed])).toEqual([
-      ['one', 1, 'local', 'lower consecrate:white'],
-      ['one', 2, 'local', 'lower endTurn'],
+      ['01a23000-0000-7000-8000-000000000001', 1, 'local', 'lower consecrate:white'],
+      ['01a23000-0000-7000-8000-000000000001', 2, 'local', 'lower endTurn'],
     ]);
   });
 
   it('refuses a move number already taken, as the primary key would', async () => {
     const db = aDatabase();
     const store = matchesInDatabase(db.rows, LOCAL, ENGINE);
-    await store.keep(saved('one'));
-    await store.append('one', move(1, 'lower endTurn'));
+    await store.keep(saved('01a23000-0000-7000-8000-000000000001'));
+    await store.append('01a23000-0000-7000-8000-000000000001', move(1, 'lower endTurn'));
 
-    await expect(store.append('one', move(1, 'lower endTurn'))).rejects.toThrow('move 2 was expected, not 1');
+    await expect(store.append('01a23000-0000-7000-8000-000000000001', move(1, 'lower endTurn'))).rejects.toThrow('move 2 was expected, not 1');
     expect((db.tables.get(MOVE_TABLE) as unknown[]).length).toBe(1);
   });
 
@@ -172,8 +183,8 @@ describe('a match written to the database', () => {
     const db = aDatabase();
     const store = matchesInDatabase(db.rows, LOCAL, ENGINE);
 
-    await store.keep(saved('one'));
-    await store.keep(saved('one', { played: [{ by: 'lower', action: 'endTurn' }] }));
+    await store.keep(saved('01a23000-0000-7000-8000-000000000001'));
+    await store.keep(saved('01a23000-0000-7000-8000-000000000001', { played: [{ by: 'lower', action: 'endTurn' }] }));
 
     const written = db.tables.get(MATCH_TABLE) as Record<string, unknown>[];
     expect(written.length).toBe(1);
@@ -187,14 +198,14 @@ describe('a match written to the database', () => {
     // laissaient **un** coup en base.
     const db = aDatabase();
     const store = matchesInDatabase(db.rows, LOCAL, ENGINE);
-    await store.keep(saved('one'));
-    await store.append('one', move(1, 'lower consecrate:white'));
-    await store.append('one', move(2, 'lower endTurn'));
+    await store.keep(saved('01a23000-0000-7000-8000-000000000001'));
+    await store.append('01a23000-0000-7000-8000-000000000001', move(1, 'lower consecrate:white'));
+    await store.append('01a23000-0000-7000-8000-000000000001', move(2, 'lower endTurn'));
 
-    await store.keep(saved('one', { played: [{ by: 'lower', action: 'endTurn' }] }));
-    await store.append('one', move(3, 'lower move d2 d3'));
+    await store.keep(saved('01a23000-0000-7000-8000-000000000001', { played: [{ by: 'lower', action: 'endTurn' }] }));
+    await store.append('01a23000-0000-7000-8000-000000000001', move(3, 'lower move d2 d3'));
 
-    expect((await store.moves('one')).map((m) => m.n)).toEqual([1, 2, 3]);
+    expect((await store.moves('01a23000-0000-7000-8000-000000000001')).map((m) => m.n)).toEqual([1, 2, 3]);
     // Et aucun effacement n'a été demandé sur la table des parties.
     expect(db.asked.filter((one) => one.what === 'remove' && one.table === MATCH_TABLE)).toEqual([]);
   });
@@ -204,10 +215,10 @@ describe('a match written to the database', () => {
     // maintenant, donc une partie renommée repassait en dernier.
     const db = aDatabase();
     const store = matchesInDatabase(db.rows, LOCAL, ENGINE);
-    await store.keep(saved('one'));
+    await store.keep(saved('01a23000-0000-7000-8000-000000000001'));
     const born = (db.tables.get(MATCH_TABLE) as Record<string, unknown>[])[0];
 
-    await store.keep(saved('one', { name: 'a name' }));
+    await store.keep(saved('01a23000-0000-7000-8000-000000000001', { name: 'a name' }));
 
     const now = (db.tables.get(MATCH_TABLE) as Record<string, unknown>[]) [0] as Record<string, unknown>;
     // Rien de ce que l'insertion avait posé n'a changé, hors le nom — et rien
@@ -224,29 +235,29 @@ describe('a match written to the database', () => {
     // disparaissait au coup suivant.
     const db = aDatabase();
     const store = matchesInDatabase(db.rows, LOCAL, ENGINE);
-    const branch = saved('child', { derivedFrom: { id: 'mother', atMove: 3 } });
+    const branch = saved(CHILD, { derivedFrom: { id: MOTHER, atMove: 3 } });
 
     await store.keep(branch);
-    const read = await store.read('child');
+    const read = await store.read(CHILD);
     await store.keep(read as SavedMatch);
 
-    expect(read?.derivedFrom).toEqual({ id: 'mother', atMove: 3 });
-    expect((await store.read('child'))?.derivedFrom).toEqual({ id: 'mother', atMove: 3 });
+    expect(read?.derivedFrom).toEqual({ id: MOTHER, atMove: 3 });
+    expect((await store.read(CHILD))?.derivedFrom).toEqual({ id: MOTHER, atMove: 3 });
     const row = (db.tables.get(MATCH_TABLE) as Record<string, unknown>[])[0];
-    expect(row?.derived_from).toBe('mother');
+    expect(row?.derived_from).toBe(MOTHER);
     expect(row?.derived_from_move).toBe(3);
   });
 
   it('gives back the match it was handed, and its moves in order', async () => {
     const db = aDatabase();
     const store = matchesInDatabase(db.rows, LOCAL, ENGINE);
-    const one = saved('one', { name: 'the mate of the PRD', played: [{ by: 'lower', action: 'endTurn' }] });
+    const one = saved('01a23000-0000-7000-8000-000000000001', { name: 'the mate of the PRD', played: [{ by: 'lower', action: 'endTurn' }] });
     await store.keep(one);
-    await store.append('one', move(1, 'lower endTurn'));
+    await store.append('01a23000-0000-7000-8000-000000000001', move(1, 'lower endTurn'));
 
-    expect(await store.read('one')).toEqual(one);
-    expect((await store.moves('one')).map((m) => m.n)).toEqual([1]);
-    expect(await store.list()).toEqual(['one']);
+    expect(await store.read('01a23000-0000-7000-8000-000000000001')).toEqual(one);
+    expect((await store.moves('01a23000-0000-7000-8000-000000000001')).map((m) => m.n)).toEqual([1]);
+    expect(await store.list()).toEqual(['01a23000-0000-7000-8000-000000000001']);
   });
 
   it('knows nothing of a match the base does not hold', async () => {
@@ -260,11 +271,11 @@ describe('a match written to the database', () => {
   it('forgets a match by its identifier AND its environment', async () => {
     const db = aDatabase();
     const store = matchesInDatabase(db.rows, LOCAL, ENGINE);
-    await store.keep(saved('one'));
+    await store.keep(saved('01a23000-0000-7000-8000-000000000001'));
 
-    await store.forget('one');
+    await store.forget('01a23000-0000-7000-8000-000000000001');
 
-    expect(await store.read('one')).toBeUndefined();
+    expect(await store.read('01a23000-0000-7000-8000-000000000001')).toBeUndefined();
     // Les coups partent avec elle, par `on delete cascade` : rien ici ne les
     // efface, et les effacer serait une seconde vérité sur ce qu'effacer veut
     // dire.
@@ -279,24 +290,26 @@ describe('the matches, as a list shows them', () => {
     // réglages pour rien.
     const db = aDatabase();
     const store = matchesInDatabase(db.rows, LOCAL, ENGINE);
-    await store.keep({ ...saved('one'), name: 'the mate of the PRD', played: [{ by: 'lower', action: 'endTurn' }] });
-    await store.keep(saved('two'));
+    await store.keep({ ...saved('01a23000-0000-7000-8000-000000000001'), name: 'the mate of the PRD', played: [{ by: 'lower', action: 'endTurn' }] });
+    await store.keep(saved('01a23000-0000-7000-8000-000000000002'));
     db.asked.length = 0;
 
     const listed = await store.listed();
 
     expect(listed).toEqual([
-      { id: 'one', played: 1, name: 'the mate of the PRD' },
-      { id: 'two', played: 0 },
+      { id: '01a23000-0000-7000-8000-000000000001', played: 1, name: 'the mate of the PRD' },
+      { id: '01a23000-0000-7000-8000-000000000002', played: 0 },
     ]);
     expect(db.asked).toEqual([
-      { what: 'select', table: MATCH_TABLE, where: { scope: LOCAL }, order: 'created_at' },
+      // ⚠️ **`shipped: false`** (4.3) : cette liste est celle de VOS parties,
+      // et les parties livrées avec le jeu ont la leur.
+      { what: 'select', table: MATCH_TABLE, where: { scope: LOCAL, shipped: false }, order: 'created_at' },
     ]);
   });
 
   it('shows nothing of another environment', async () => {
     const db = aDatabase();
-    await matchesInDatabase(db.rows, PROD, ENGINE).keep(saved('elsewhere'));
+    await matchesInDatabase(db.rows, PROD, ENGINE).keep(saved('01a23000-0000-7000-8000-00000000e15e'));
 
     expect(await matchesInDatabase(db.rows, LOCAL, ENGINE).listed()).toEqual([]);
   });
@@ -309,12 +322,12 @@ describe('the environment, on every single request', () => {
     const db = aDatabase();
     const store = matchesInDatabase(db.rows, PROD, ENGINE);
 
-    await store.keep(saved('one'));
-    await store.append('one', move(1, 'lower endTurn'));
-    await store.read('one');
-    await store.moves('one');
+    await store.keep(saved('01a23000-0000-7000-8000-000000000001'));
+    await store.append('01a23000-0000-7000-8000-000000000001', move(1, 'lower endTurn'));
+    await store.read('01a23000-0000-7000-8000-000000000001');
+    await store.moves('01a23000-0000-7000-8000-000000000001');
     await store.list();
-    await store.forget('one');
+    await store.forget('01a23000-0000-7000-8000-000000000001');
 
     for (const one of db.asked) {
       if (one.what === 'insert') continue; // l'environnement est dans la ligne écrite, vérifié plus haut
@@ -329,19 +342,19 @@ describe('the environment, on every single request', () => {
     const here = matchesInDatabase(db.rows, LOCAL, ENGINE);
     const there = matchesInDatabase(db.rows, PROD, ENGINE);
 
-    await here.keep(saved('mine'));
-    await there.keep(saved('theirs'));
+    await here.keep(saved(MINE));
+    await there.keep(saved(THEIRS));
 
-    expect(await here.list()).toEqual(['mine']);
-    expect(await there.list()).toEqual(['theirs']);
-    expect(await here.read('theirs')).toBeUndefined();
+    expect(await here.list()).toEqual([MINE]);
+    expect(await there.list()).toEqual([THEIRS]);
+    expect(await here.read(THEIRS)).toBeUndefined();
   });
 });
 
 describe('a match and a row, one turned into the other', () => {
   it('writes every column the table demands', async () => {
-    expect(rowOfMatch(saved('one', { name: 'a name' }), LOCAL, ENGINE)).toEqual({
-      id: 'one',
+    expect(rowOfMatch(saved('01a23000-0000-7000-8000-000000000001', { name: 'a name' }), LOCAL, ENGINE)).toEqual({
+      id: '01a23000-0000-7000-8000-000000000001',
       scope: 'local',
       name: 'a name',
       position: 'd1:king@lower/move-1/hero d8:queen@upper/move-1/hero',
@@ -354,11 +367,13 @@ describe('a match and a row, one turned into the other', () => {
       derived_from: null,
       derived_from_move: null,
       played: [],
+      // **Une partie qu'on joue ne vient pas avec le jeu** (4.3).
+      shipped: false,
     });
   });
 
   it('writes null where a match says nothing, since a column cannot be absent', () => {
-    const row = rowOfMatch(saved('one'), LOCAL, ENGINE);
+    const row = rowOfMatch(saved('01a23000-0000-7000-8000-000000000001'), LOCAL, ENGINE);
 
     expect(row.name).toBeNull();
     expect(row.derived_from).toBeNull();
@@ -367,13 +382,13 @@ describe('a match and a row, one turned into the other', () => {
   it('writes the match a derivation came from, and only that', () => {
     // ⚠️ La colonne ne porte pas le numéro du coup : il se lit sur la partie
     // d'origine, qui garde toutes ses lignes.
-    const row = rowOfMatch(saved('one', { derivedFrom: { id: 'older', atMove: 3 } }), LOCAL, ENGINE);
+    const row = rowOfMatch(saved('01a23000-0000-7000-8000-000000000001', { derivedFrom: { id: 'older', atMove: 3 } }), LOCAL, ENGINE);
 
     expect(row.derived_from).toBe('older');
   });
 
   it('reads a row back into the very match that was written', () => {
-    const one = saved('one', { name: 'a name' });
+    const one = saved('01a23000-0000-7000-8000-000000000001', { name: 'a name' });
 
     expect(matchOfRow({ ...rowOfMatch(one, LOCAL, ENGINE), played: one.played })).toEqual(one);
   });
@@ -381,14 +396,14 @@ describe('a match and a row, one turned into the other', () => {
   it('leaves the environment and the engine version off the match', () => {
     // Elles disent d'où la ligne vient, pas ce que la partie est : les
     // remettre dessus ferait deux parties différentes selon le support.
-    const read = matchOfRow({ ...rowOfMatch(saved('one'), PROD, ENGINE), played: [] });
+    const read = matchOfRow({ ...rowOfMatch(saved('01a23000-0000-7000-8000-000000000001'), PROD, ENGINE), played: [] });
 
     expect('scope' in read).toBe(false);
     expect('engine' in read).toBe(false);
   });
 
   it('reads a row with no name as a match with no name', () => {
-    const read = matchOfRow({ ...rowOfMatch(saved('one'), LOCAL, ENGINE), played: [] });
+    const read = matchOfRow({ ...rowOfMatch(saved('01a23000-0000-7000-8000-000000000001'), LOCAL, ENGINE), played: [] });
 
     expect('name' in read).toBe(false);
   });
@@ -396,7 +411,7 @@ describe('a match and a row, one turned into the other', () => {
   it('reads a seed back as a number, which a bigint column gives as text', () => {
     // ⚠️ `bigint` revient en chaîne du pilote Postgres, et un ensemencement en
     // chaîne ferait tirer autre chose — ou rien.
-    const read = matchOfRow({ ...rowOfMatch(saved('one'), LOCAL, ENGINE), seed: '7', played: [] });
+    const read = matchOfRow({ ...rowOfMatch(saved('01a23000-0000-7000-8000-000000000001'), LOCAL, ENGINE), seed: '7', played: [] });
 
     expect(read.seed).toBe(7);
   });
@@ -404,16 +419,16 @@ describe('a match and a row, one turned into the other', () => {
   it('reads the played lines the column always carries', () => {
     // La colonne est `not null default '[]'`, donc elle est toujours là : une
     // partie neuve porte une liste vide, pas rien.
-    expect(matchOfRow(rowOfMatch(saved('one'), LOCAL, ENGINE)).played).toEqual([]);
+    expect(matchOfRow(rowOfMatch(saved('01a23000-0000-7000-8000-000000000001'), LOCAL, ENGINE)).played).toEqual([]);
     const two = [{ by: 'lower' as const, action: 'endTurn' }];
-    expect(matchOfRow(rowOfMatch(saved('one', { played: two }), LOCAL, ENGINE)).played).toEqual(two);
+    expect(matchOfRow(rowOfMatch(saved('01a23000-0000-7000-8000-000000000001', { played: two }), LOCAL, ENGINE)).played).toEqual(two);
   });
 });
 
 describe('a move and a row, one turned into the other', () => {
   it('writes every column the table demands', () => {
-    expect(rowOfMove('one', move(1, 'lower endTurn'), PROD)).toEqual({
-      match_id: 'one',
+    expect(rowOfMove('01a23000-0000-7000-8000-000000000001', move(1, 'lower endTurn'), PROD)).toEqual({
+      match_id: '01a23000-0000-7000-8000-000000000001',
       n: 1,
       scope: 'prod',
       at: '2026-11-29T14:00:00.000Z',
@@ -426,11 +441,11 @@ describe('a move and a row, one turned into the other', () => {
   it('reads a row back into the very move that was written', () => {
     const one = move(2, 'lower consecrate:white');
 
-    expect(moveOfRow(rowOfMove('one', one, LOCAL))).toEqual(one);
+    expect(moveOfRow(rowOfMove('01a23000-0000-7000-8000-000000000001', one, LOCAL))).toEqual(one);
   });
 
   it('reads the move number back as a number', () => {
-    expect(moveOfRow({ ...rowOfMove('one', move(3, 'x'), LOCAL), n: '3' }).n).toBe(3);
+    expect(moveOfRow({ ...rowOfMove('01a23000-0000-7000-8000-000000000001', move(3, 'x'), LOCAL), n: '3' }).n).toBe(3);
   });
 });
 
@@ -450,13 +465,12 @@ describe('a move and a row, one turned into the other', () => {
  * jamais sur la base, qui était **le seul support où l'égalité était fausse**.
  * Une porte dont les supports ne répondent pas pareil ne sert à rien.
  */
-describe('what the THREE supports must answer identically', () => {
+describe('what the TWO supports must answer identically', () => {
   const AT = '2026-11-29T14:00:00.000Z';
   const line = (typed: string) => ({ side: 'lower' as const, typed, events: [{ type: 'moved' } as never] });
 
   it('gives the same match, the same moves, the same list AND the same listing', async () => {
     const stores: readonly (readonly [string, MatchStore])[] = [
-      ['files', matchesInFiles()],
       ['memory', matchesHeld()],
       ['database', matchesInDatabase(aDatabase().rows, LOCAL, ENGINE)],
     ];
@@ -505,7 +519,7 @@ describe('what the THREE supports must answer identically', () => {
     const older = '01a22806-e06e-7ccb-b84a-e83665923523';
     const newer = '01a22807-0000-7ccb-b84a-e83665923523';
 
-    for (const store of [matchesInFiles(), matchesHeld(), matchesInDatabase(aDatabase().rows, LOCAL, ENGINE)]) {
+    for (const store of [matchesHeld(), matchesInDatabase(aDatabase().rows, LOCAL, ENGINE)]) {
       await store.keep(saved(older));
       await store.keep(saved(newer));
 
@@ -514,11 +528,11 @@ describe('what the THREE supports must answer identically', () => {
   });
 
   it('refuses the same wrong move number', async () => {
-    for (const store of [matchesInFiles(), matchesHeld(), matchesInDatabase(aDatabase().rows, LOCAL, ENGINE)]) {
-      await store.keep(saved('one'));
-      await store.append('one', move(1, 'lower endTurn'));
+    for (const store of [matchesHeld(), matchesInDatabase(aDatabase().rows, LOCAL, ENGINE)]) {
+      await store.keep(saved('01a23000-0000-7000-8000-000000000001'));
+      await store.append('01a23000-0000-7000-8000-000000000001', move(1, 'lower endTurn'));
 
-      await expect(store.append('one', move(1, 'lower endTurn'))).rejects.toThrow('move 2 was expected, not 1');
+      await expect(store.append('01a23000-0000-7000-8000-000000000001', move(1, 'lower endTurn'))).rejects.toThrow('move 2 was expected, not 1');
     }
   });
 });
@@ -581,12 +595,12 @@ describe('the four calls made to the Supabase client', () => {
   });
 
   it('selects with one equality per filter, and the order when there is one', async () => {
-    const it = aClient({ data: [{ id: 'one' }] });
+    const it = aClient({ data: [{ id: '01a23000-0000-7000-8000-000000000001' }] });
 
-    const found = await it.rows.select(MATCH_TABLE, { id: 'one', scope: 'local' }, { by: 'n', ascending: true });
+    const found = await it.rows.select(MATCH_TABLE, { id: '01a23000-0000-7000-8000-000000000001', scope: 'local' }, { by: 'n', ascending: true });
 
-    expect(it.built).toEqual(['from match', 'select *', 'eq id=one', 'eq scope=local', 'order n up']);
-    expect(found).toEqual([{ id: 'one' }]);
+    expect(it.built).toEqual(['from match', 'select *', 'eq id=01a23000-0000-7000-8000-000000000001', 'eq scope=local', 'order n up']);
+    expect(found).toEqual([{ id: '01a23000-0000-7000-8000-000000000001' }]);
   });
 
   it('selects without an order when none is asked for', async () => {
@@ -608,17 +622,17 @@ describe('the four calls made to the Supabase client', () => {
   it('updates the columns it was given, with one equality per filter', async () => {
     const it = aClient();
 
-    await it.rows.update(MATCH_TABLE, { id: 'one', scope: 'local' }, { name: 'a name', played: [] });
+    await it.rows.update(MATCH_TABLE, { id: '01a23000-0000-7000-8000-000000000001', scope: 'local' }, { name: 'a name', played: [] });
 
-    expect(it.built).toEqual(['from match', 'update name,played', 'eq id=one', 'eq scope=local']);
+    expect(it.built).toEqual(['from match', 'update name,played', 'eq id=01a23000-0000-7000-8000-000000000001', 'eq scope=local']);
   });
 
   it('deletes with one equality per filter', async () => {
     const it = aClient();
 
-    await it.rows.remove(MATCH_TABLE, { id: 'one', scope: 'local' });
+    await it.rows.remove(MATCH_TABLE, { id: '01a23000-0000-7000-8000-000000000001', scope: 'local' });
 
-    expect(it.built).toEqual(['from match', 'delete', 'eq id=one', 'eq scope=local']);
+    expect(it.built).toEqual(['from match', 'delete', 'eq id=01a23000-0000-7000-8000-000000000001', 'eq scope=local']);
   });
 
   it('breaks on an error the base reports, rather than carrying on', async () => {

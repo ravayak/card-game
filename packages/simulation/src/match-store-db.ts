@@ -30,6 +30,8 @@
  * l'intérêt de la colonne, et une seule requête qui l'oublierait ferait
  * traverser les deux environnements en silence.
  */
+import { createHash } from 'node:crypto';
+
 import { type MoveRecorded, checkedToAppend } from '@card/match-log';
 import type { MatchStore } from './match-store';
 import { type SavedMatch, listedMatch } from './saved-match';
@@ -77,38 +79,49 @@ export type Rows = {
  * naissance, et plus jamais.
  */
 export const rowOfMatch = (saved: SavedMatch, scope: Scope, engine: string): Readonly<Record<string, unknown>> => ({
-  id: saved.id,
+  // **Une partie qu'on joue ne vient pas avec le jeu** (4.3). La base le pose
+  // déjà par défaut ; on l'écrit quand même, pour que la colonne existe sur la
+  // ligne — sans elle, « les parties qui ne sont pas livrées » n'en trouvait
+  // aucune, et les trois supports ne répondaient plus pareil.
+  shipped: false,
+  id: asked(saved.id),
   scope,
+  position: saved.position,
+  opening: saved.opening,
+  seed: saved.seed,
+  engine,
+  // ⚠️ **Les DEUX colonnes de la dérivation** sont dans `changingIn`. Relire
+  // seulement l'identifiant perdait le numéro du coup, et comme la partie est
+  // réécrite depuis ce qu'on a relu, le lien entier disparaissait au coup
+  // suivant — relecture du 2026-11-30, constat 2.
+  ...changingIn(saved),
+});
+
+/**
+ * **Les colonnes qui bougent après la naissance d'une partie.**
+ *
+ * ⚠️ **Il n'y en avait que deux, et c'était un défaut** *(trouvé le
+ * 2026-12-01, story 4.3)*. `keep()` ne réécrivait que le nom et les lignes
+ * tapées — donc donner un deck à une partie, par `<partie> lower deck
+ * snare,bolt`, **ne s'écrivait nulle part** : la commande répondait « lower
+ * got 5 cards », et la commande suivante montrait une main vide. Invisible en
+ * fichiers, où `keep()` réécrit le journal entier.
+ *
+ * Ce qui ne bouge pas, et pourquoi : `id` et `scope` désignent la ligne,
+ * `created_at` donne l'ordre de la liste, et `shipped` dit d'où la partie
+ * vient — aucun des quatre n'est à la main de celui qui joue.
+ */
+export const changingIn = (saved: SavedMatch): Readonly<Record<string, unknown>> => ({
+  name: saved.name ?? null,
+  played: saved.played,
   position: saved.position,
   opening: saved.opening,
   seed: saved.seed,
   rules: saved.rules,
   cards: saved.cards,
   decks: saved.decks,
-  engine,
-  // ⚠️ **Les DEUX colonnes de la dérivation.** Relire seulement l'identifiant
-  // perdait le numéro du coup, et comme la partie est réécrite depuis ce qu'on
-  // a relu, le lien entier disparaissait au coup suivant — relecture du
-  // 2026-11-30, constat 2.
   derived_from: saved.derivedFrom?.id ?? null,
   derived_from_move: saved.derivedFrom?.atMove ?? null,
-  ...changingIn(saved),
-});
-
-/**
- * **Les seules colonnes qui bougent après la naissance d'une partie.**
- *
- * Son nom libre, et les lignes tapées. Tout le reste — la position, les
- * réglages, les cartes, les pioches, la graine, la dérivation — est décidé une
- * fois pour toutes.
- *
- * ⚠️ **C'est ce qui rend `keep()` sans danger** : un `update` de ces trois-là
- * ne touche ni `created_at`, qui donne l'ordre de la liste, ni les coups, que
- * la cascade emportait.
- */
-export const changingIn = (saved: SavedMatch): Readonly<Record<string, unknown>> => ({
-  name: saved.name ?? null,
-  played: saved.played,
 });
 
 /**
@@ -179,9 +192,39 @@ export const moveOfRow = (row: Readonly<Record<string, unknown>>): MoveRecorded 
  * mois plus tard, quel moteur a produit cette partie. Elle est **donnée**, pas
  * lue : ce paquet ne sait pas où le dépôt range sa version.
  */
+/**
+ * **La forme d'un identifiant de partie** — un `uuid`, et rien d'autre.
+ *
+ * ⚠️ **Elle existe pour une raison d'écran** *(4.3)*. Taper `lower endTurn`
+ * sans nommer de partie fait lire une partie appelée `lower` ; la base
+ * répondait alors *« invalid input syntax for type uuid »*, une phrase de
+ * Postgres au milieu d'une partie. Un identifiant qui n'en est pas un ne
+ * désigne aucune partie, et c'est tout ce qu'il faut répondre — le verbe dira
+ * ensuite, dans ses mots, qu'il faut nommer sa partie.
+ */
+const A_MATCH_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * **Ce qu'on tape pour désigner une partie, traduit en identifiant.**
+ *
+ * ⚠️ **Une partie livrée avec le jeu se nomme par son NOM** — `mate-in-nine`,
+ * celui que le PRD écrit, celui du dossier du dépôt, celui que la
+ * documentation donne en exemple. Son identifiant, lui, est une empreinte
+ * calculée que personne ne peut deviner.
+ *
+ * Sans cette traduction, `npm run replay -- --from mate-in-nine` mourait, et
+ * **la seule façon de rejouer cette partie était de calculer une empreinte à
+ * la main** — relecture du 2026-12-01, bloquant 2.
+ *
+ * Un mot qui n'est ni un `uuid` ni un nom de partie livrée ne désigne rien, et
+ * c'est tout ce qu'on répond : le verbe dira ensuite, dans ses mots, qu'il n'y
+ * a pas de partie de ce nom.
+ */
+const asked = (word: string): string => (A_MATCH_ID.test(word) ? word : idOfShipped(word));
+
 export function matchesInDatabase(rows: Rows, scope: Scope, engine: string): MatchStore {
   const movesOf = async (id: string): Promise<readonly MoveRecorded[]> => {
-    const found = await rows.select(MOVE_TABLE, { match_id: id, scope }, { by: 'n', ascending: true });
+    const found = await rows.select(MOVE_TABLE, { match_id: asked(id), scope }, { by: 'n', ascending: true });
     return found.map(moveOfRow);
   };
 
@@ -197,19 +240,19 @@ export function matchesInDatabase(rows: Rows, scope: Scope, engine: string): Mat
       // Donc : un `insert` à la naissance, un `update` des seules colonnes qui
       // bougent ensuite. `created_at` et la dérivation cessent du même coup
       // d'être perdus.
-      const already = await rows.select(MATCH_TABLE, { id: saved.id, scope });
+      const already = await rows.select(MATCH_TABLE, { id: asked(saved.id), scope });
       if (already.length === 0) {
         await rows.insert(MATCH_TABLE, [rowOfMatch(saved, scope, engine)]);
         return;
       }
-      await rows.update(MATCH_TABLE, { id: saved.id, scope }, { ...changingIn(saved), updated_at: nowInBase() });
+      await rows.update(MATCH_TABLE, { id: asked(saved.id), scope }, { ...changingIn(saved), updated_at: nowInBase() });
     },
     async append(id, move) {
       checkedToAppend(move, (await movesOf(id)).length);
       await rows.insert(MOVE_TABLE, [rowOfMove(id, move, scope)]);
     },
     async read(id) {
-      const found = await rows.select(MATCH_TABLE, { id, scope });
+      const found = await rows.select(MATCH_TABLE, { id: asked(id), scope });
       const row = found[0];
       return row === undefined ? undefined : matchOfRow(row);
     },
@@ -218,7 +261,18 @@ export function matchesInDatabase(rows: Rows, scope: Scope, engine: string): Mat
       const found = await rows.select(MATCH_TABLE, { scope }, { by: 'created_at', ascending: true });
       return found.map((row) => row.id as string);
     },
+    async shipped() {
+      // **Les parties livrées avec le jeu** (4.3) — celles qu'on regarde et
+      // sur lesquelles on ne joue pas. Elles ne sont pas mélangées aux vôtres :
+      // la page en fait deux listes, et un drapeau sur une liste commune
+      // obligerait chaque lecteur à refaire le tri.
+      const found = await rows.select(MATCH_TABLE, { scope, shipped: true }, { by: 'created_at', ascending: true });
+      return found.map((row) => listedMatch(row.id as string, JSON.stringify({ played: row.played, name: row.name })));
+    },
     async listed() {
+      // ⚠️ **Les parties livrées avec le jeu n'y sont pas** (4.3) : elles ont
+      // leur propre question, `shipped()`, et leur propre liste à l'écran.
+      //
       // **Une seule requête** — story 4.2.2. Lire chaque partie entière pour
       // n'en compter que les lignes ferait une requête par ligne de la liste.
       //
@@ -227,13 +281,13 @@ export function matchesInDatabase(rows: Rows, scope: Scope, engine: string): Mat
       // commentaire promettait « trois colonnes » jusqu'au 2026-12-01, ce qui
       // était faux — relecture, constat 7. Le jour où ça pèsera, c'est la
       // porte `Rows` qu'il faudra élargir, pas cette ligne.
-      const found = await rows.select(MATCH_TABLE, { scope }, { by: 'created_at', ascending: true });
+      const found = await rows.select(MATCH_TABLE, { scope, shipped: false }, { by: 'created_at', ascending: true });
       return found.map((row) => listedMatch(row.id as string, JSON.stringify({ played: row.played, name: row.name })));
     },
     async forget(id) {
       // Les coups partent avec elle, par `on delete cascade`. Les effacer ici
       // aussi serait une seconde vérité sur ce qu'effacer veut dire.
-      await rows.remove(MATCH_TABLE, { id, scope });
+      await rows.remove(MATCH_TABLE, { id: asked(id), scope });
     },
   };
 }
@@ -296,4 +350,42 @@ export function rowsInSupabase(client: SupabaseLike): Rows {
       orBreak((await narrowed(client.from(table).delete(), where)).error, `delete from ${table}`);
     },
   };
+}
+
+/**
+ * **L'identifiant d'une partie livrée avec le jeu**, calculé depuis **son
+ * nom** — story 4.3. *(« Son nom de dossier » jusqu'au 2026-12-04, constat
+ * 50 : le dossier a été supprimé par la 4.3.1, et la phrase se contredisait
+ * quatre lignes plus bas en disant « une empreinte du nom ».)*
+ *
+ * ⚠️ **Il lui en faut un, et toujours le même.** La table des parties veut un
+ * `uuid` ; `mate-in-nine` n'en est pas un. Et un identifiant tiré au hasard
+ * ferait d'un second passage de la migration de seed une seconde partie — on
+ * ne pourrait plus rejouer les migrations sans accumuler des doublons.
+ *
+ * Donc on le **calcule** : une empreinte du nom, pliée à la forme d'un `uuid`
+ * de version 5, celle que la norme réserve exactement à ça — un identifiant
+ * fabriqué à partir d'un nom. Le même nom donne toujours le même identifiant,
+ * sur toutes les machines.
+ *
+ * ⚠️ **Et personne ne le lit à l'écran** : ce que le joueur voit est le nom
+ * libre de la partie, « le mat du §11 du PRD ».
+ */
+export function idOfShipped(name: string): string {
+  // ⚠️ **`card-game/replays/` NE SE NETTOIE PAS**, bien que ce dossier
+  // n'existe plus depuis la 4.3.1 *(relevé par la relecture, passe 2)*. Ce
+  // n'est pas un chemin : c'est **le sel de l'empreinte**, et le changer
+  // donnerait un autre identifiant à la même partie. Celui d'aujourd'hui est
+  // écrit en clair dans le fichier de seed, donc la partie du §11 deviendrait
+  // introuvable — `--from mate-in-nine` chercherait une ligne qui n'existe
+  // pas. Le jour où il faudrait vraiment le changer, il faudrait réécrire le
+  // fichier de seed dans le même commit.
+  //
+  // Le dossier qu'il nomme, lui, n'existe plus.
+  const print = createHash('sha1').update(`card-game/replays/${name}`).digest('hex');
+  const version = `5${print.slice(13, 16)}`;
+  // Les deux bits de tête du neuvième octet disent « c'est bien une variante
+  // de la norme », et un `uuid` dont ils seraient faux ne se relirait pas.
+  const variant = ((parseInt(print.slice(16, 18), 16) & 0x3f) | 0x80).toString(16).padStart(2, '0');
+  return [print.slice(0, 8), print.slice(8, 12), version, variant + print.slice(18, 20), print.slice(20, 32)].join('-');
 }

@@ -6,7 +6,21 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { BEGAN, CHANGED, FORGOTTEN, INFO, KEPT, LEVELS, NOT_KEPT, PLAYED, WARN, notKept, notesFor, typedIn } from './notes';
+import {
+  BEGAN,
+  CHANGED,
+  FORGOTTEN,
+  INFO,
+  LEVELS,
+  NOT_KEPT,
+  NOT_KEPT_START,
+  PLAYED,
+  WARN,
+  notKept,
+  notesFor,
+  startNotKept,
+  typedIn,
+} from './notes';
 import type { Answer, SavedMatch } from './saved-match';
 import { RULES } from './on-disk';
 
@@ -40,39 +54,19 @@ describe('what a typed line leaves in the technical log', () => {
   });
 
   it('says that a match was forgotten', () => {
-    expect(notesFor(['a-match', 'delete'], answer({ removed: 'a-match' }))).toEqual([
+    expect(notesFor(['a-match', 'delete-game'], answer({ removed: 'a-match' }))).toEqual([
       { level: INFO, match: 'a-match', says: FORGOTTEN },
     ]);
   });
 
-  it('says that a match was kept as a reference, under the name it was kept as', () => {
-    // Le nom tapé EST l'identifiant de la référence — d'où `kept.id` et non
-    // l'identifiant de la partie dont elle est tirée.
-    const notes = notesFor(['a-match', 'keep-as', 'mate-in-nine'], answer({ kept: saved('mate-in-nine') }));
-
-    expect(notes).toEqual([{ level: INFO, match: 'mate-in-nine', says: KEPT }]);
-  });
 
   it('leaves nothing for a line that is about no match at all', () => {
-    // `delete-position` et `save-as` parlent d'une situation de départ. Une
+    // `delete-position` et `save-position` parlent d'une situation de départ. Une
     // ligne sans identifiant de partie n'est pas écrite — c'est la règle.
     expect(notesFor(['delete-position', 'an-old-start'], answer({ erased: 'an-old-start' }))).toEqual([]);
-    expect(notesFor(['a', 'save-as', 'b'], answer({ wrote: { name: 'b', written: { position: 'x' } } }))).toEqual([]);
+    expect(notesFor(['a', 'save-position', 'b'], answer({ wrote: { name: 'b', written: { position: 'x' } } }))).toEqual([]);
   });
 
-  it('says both facts when one line does two things', () => {
-    const notes = notesFor(
-      ['a-match', 'keep-as', 'kept'],
-      answer({
-        match: saved('a-match'),
-        kept: saved('kept'),
-        lines: [{ side: 'lower', typed: 'lower endTurn', events: [] }],
-      }),
-    );
-
-    expect(notes.map((one) => one.says)).toEqual([PLAYED, KEPT]);
-    expect(notes.map((one) => one.match)).toEqual(['a-match', 'kept']);
-  });
 
   it('carries an identifier on every line it writes, whatever was typed', () => {
     // La règle de la story, tenue sur tout ce que cette fonction peut rendre.
@@ -81,12 +75,49 @@ describe('what a typed line leaves in the technical log', () => {
         ['x', 'lower', 'endTurn'],
         answer({ match: saved('x'), lines: [{ side: 'lower', typed: 'lower endTurn', events: [] }] }),
       ),
-      ...notesFor(['x', 'delete'], answer({ removed: 'x' })),
-      ...notesFor(['x', 'keep-as', 'y'], answer({ kept: saved('y') })),
+      ...notesFor(['x', 'delete-game'], answer({ removed: 'x' })),
     ];
 
-    expect(every.length).toBe(3);
-    for (const note of every) expect(note.match.length).toBeGreaterThan(0);
+    expect(every.length).toBe(2);
+    // ⚠️ **`Note.match`, et jamais `Note.start`** : `notesFor` ne parle que de parties.
+    for (const note of every) {
+      expect(note.match?.length).toBeGreaterThan(0);
+      expect(note.start).toBeUndefined();
+    }
+  });
+
+  /**
+   * ⚠️ **Un début de partie qu'on n'a pas pu garder ou effacer** (4.3.1).
+   *
+   * Il porte **`Note.start`, jamais `Note.match`** — tranché par la relecture, passe 2 :
+   * un `match` qui vaudrait `armies-deployed` ferait mentir la définition de ce
+   * champ, et le dépôt sépare `match` et `match_start` partout ailleurs.
+   */
+  it('says which start of a match could not be kept, at the warn level', () => {
+    const note = startNotKept('armies-deployed', new Error('a start of a match shipped with the game is not changed'));
+
+    expect(note).toEqual({
+      level: WARN,
+      start: 'armies-deployed',
+      says: NOT_KEPT_START,
+      why: 'a start of a match shipped with the game is not changed',
+    });
+    // **Et pas le champ d'une partie** : les deux se cherchent séparément.
+    expect(note.match).toBeUndefined();
+    expect(NOT_KEPT_START).not.toBe(NOT_KEPT);
+  });
+
+  /** Le cas témoin : une PARTIE qu'on n'a pas pu garder porte `Note.match`, pas `Note.start`. */
+  it('says which match could not be kept, under the other field', () => {
+    const note = notKept('01a238d7-480e-757d-a8f4-1cb14fed87d4', new Error('the base is down'));
+
+    expect(note).toEqual({
+      level: WARN,
+      match: '01a238d7-480e-757d-a8f4-1cb14fed87d4',
+      says: NOT_KEPT,
+      why: 'the base is down',
+    });
+    expect(note.start).toBeUndefined();
   });
 });
 
@@ -96,8 +127,8 @@ describe('the line as the log repeats it', () => {
   });
 
   it('keeps every word when the line does not begin with it', () => {
-    // `start` et `start-from` ne nomment aucune partie : elles la créent.
-    expect(typedIn(['start', 'd1:king@lower/hero'], 'a-match')).toBe('start d1:king@lower/hero');
+    // `start-game` et `start-game-from` ne nomment aucune partie : elles la créent.
+    expect(typedIn(['start-game', 'd1:king@lower/hero'], 'a-match')).toBe('start-game d1:king@lower/hero');
   });
 });
 
@@ -126,10 +157,10 @@ describe('a line that changes a match without playing anything', () => {
   it('says that it changed, never that it was played', () => {
     // ⚠️ **Constat 14 de la relecture du 2026-11-30** : le journal disait
     // « match played » pour un renommage, qui ne joue rien.
-    const notes = notesFor(['a-match', 'rename', 'le mat du PRD'], answer({ match: saved('a-match') }));
+    const notes = notesFor(['a-match', 'rename-game', 'le mat du PRD'], answer({ match: saved('a-match') }));
 
     expect(notes).toEqual([
-      { level: INFO, match: 'a-match', says: CHANGED, typed: 'rename le mat du PRD' },
+      { level: INFO, match: 'a-match', says: CHANGED, typed: 'rename-game le mat du PRD' },
     ]);
   });
 
@@ -150,8 +181,8 @@ describe('a line that changes a match without playing anything', () => {
 
 describe('a line that brings a match into the world', () => {
   it('says it was born, not that it was played or changed', () => {
-    // `start` ne joue aucun coup, mais ce n'est pas un simple changement.
-    expect(notesFor(['start', 'd1:king@lower/hero'], answer({ match: saved('new') }))[0]?.says).toBe(BEGAN);
-    expect(notesFor(['start-from', 'a-start'], answer({ match: saved('new') }))[0]?.says).toBe(BEGAN);
+    // `start-game` ne joue aucun coup, mais ce n'est pas un simple changement.
+    expect(notesFor(['start-game', 'd1:king@lower/hero'], answer({ match: saved('new') }))[0]?.says).toBe(BEGAN);
+    expect(notesFor(['start-game-from', 'a-start'], answer({ match: saved('new') }))[0]?.says).toBe(BEGAN);
   });
 });

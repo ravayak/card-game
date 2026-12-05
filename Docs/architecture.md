@@ -125,7 +125,7 @@ Babylon.js ne remet rien de tout ça en cause : il vit dans `apps/web`. Le moteu
 **Ce que cette révision retire volontairement**, parce qu'un ADR doit dire ce qu'il échange : la grille CSS était la façon d'avoir un jeu **jouable en quelques jours, donc réglable**, avant d'apprendre la caméra, la lumière et les matériaux. En la sautant, le moment où deux personnes peuvent jouer une vraie partie arrive **plus tard**, et les chiffres du jeu se calent d'autant plus tard. C'était l'argument de ce même ADR, et le « piège du récap §8 ». La décision est prise en connaissance de cause.
 
 **Ce qui amortit le risque, et ce n'était pas vrai quand cet ADR a été écrit** : le jeu est **déjà jouable et déjà réglable**, dans le terminal. `npm run match` joue une partie entière des deux camps, `npm run replay` la revoit coup par coup, et le panneau de réglages a son équivalent — `withRules(match, rules)` change les chiffres en cours de partie. Régler le jeu n'attend donc pas l'écran.
-**Le rendu final : un moteur 3D avec des figurines 2D.** Le plateau est un vrai volume — profondeur, ombres, caméra inclinée, effets volumétriques ; les unités sont des **images plates dressées dans la scène**, qui font face à la caméra (le *billboard* du récap §7). **Babylon.js** est le choix du récap. PixiJS sort des candidats : Babylon fait la 2D lui-même (voir ci-dessous), et un moteur 2D pur fermerait la porte au volume.
+**Le rendu final : un moteur 3D avec des figurines 2D.** Le plateau est un vrai volume — profondeur, ombres, caméra inclinée, effets volumétriques ; les unités sont des **images plates, debout sur leur case**, qui se tournent toujours vers la caméra (le *billboard* du récap §7). **Babylon.js** est le choix du récap. PixiJS sort des candidats : Babylon fait la 2D lui-même (voir ci-dessous), et un moteur 2D pur fermerait la porte au volume.
 
 **OUVERT — deux détails seulement**, à trancher en écrivant la scène : plateau franchement en volume ou vue de dessus légèrement inclinée · ampleur des effets. **L'outil, lui, est tranché.**
 
@@ -173,7 +173,7 @@ supabase/migrations ──────────────────► le
 | Ce qu'on déploie | Où | Comment |
 |---|---|---|
 | **`apps/web`** — Next.js | **Vercel** | On règle le *Root Directory* du projet sur `apps/web`. Vercel gère nativement les monorepos : il installe depuis la racine, donc les paquets de l'espace de travail se résolvent |
-| **`apps/server`** — Colyseus *(phase 3)* | **Colyseus Cloud, Fly ou Railway** | Un processus Node permanent. **Jamais Vercel** (ADR-09) |
+| **`apps/server`** — Colyseus *(Epic 5)* | **Colyseus Cloud, Fly ou Railway** | Un processus Node permanent. **Jamais Vercel** (ADR-09) |
 | **`supabase/migrations`** | Le projet Supabase | La CLI Supabase, indépendante du reste. Aucun rapport avec la compilation JavaScript |
 
 **`packages/engine` et `packages/cards` ne sont jamais déployés seuls** : ils sont embarqués par les deux applications qui les consomment.
@@ -189,19 +189,21 @@ supabase/migrations ──────────────────► le
 ## ADR-08 · Supabase pour la base et l'auth — **ACTÉ**
 
 **Décision.** **Supabase** porte les comptes, l'authentification, les decks sauvegardés, l'historique des parties. Pas le transport de jeu (ADR-09). On reprend les patterns d'ENRProCalc (`/home/ravayak/projects/ENRProCalc/app`) : `lib/supabase/{client,server,middleware}.ts`, `proxy.ts` → `updateSession`, `getClaims()` côté serveur, migrations horodatées, `make gen-types` → `database.types.ts`, tests SQL via `supabase test db`.
-**Frontière.** `packages/engine` **n'importe jamais** Supabase. Le MVP (local, deux joueurs sur la même machine) n'a besoin d'aucune base : Supabase arrive avec les comptes et la persistance, pas avec les règles.
+**Frontière.** `packages/engine` **n'importe jamais** Supabase. Supabase arrive avec les comptes et la persistance, pas avec les règles. *(Ce paragraphe ajoutait « le MVP, local, deux joueurs sur la même machine, n'a besoin d'aucune base » : **retiré le 2026-12-01**, le MVP passe par le réseau — voir ADR-09.)*
 **Écarté.** Auth maison ; Firebase (choix historique de Duelyst, sans intérêt ici).
 
 ---
 
-## ADR-09 · Réseau et multijoueur : Colyseus — **ACTÉ**, mise en œuvre en phase 3
+## ADR-09 · Réseau et multijoueur : Colyseus — **ACTÉ**, mise en œuvre **dans le MVP** *(avancée le 2026-12-01 : elle était en « phase 3 »)*
+
+> **2026-12-01.** *« on ne va pas développer un mode de jeu spécifique pour que les 2 joueurs jouent sur le même écran, on passe par la couche réseau, on revoit tout ça »*. **Il n'y a pas de mode « deux joueurs sur une machine »** : tout se joue par la salle Colyseus, et l'essai seul se fait avec deux onglets. La phrase « on ne débogue pas jeu et réseau en même temps » ci-dessous n'est plus la règle ; elle reste écrite pour l'historique.
 **Décision.** **Colyseus** porte le multijoueur : salles, transport WebSocket, matchmaking, reconnexion. Le moteur (ADR-02) tourne **dans la salle Colyseus**, côté serveur, et fait autorité. Supabase reste la base et l'auth, pas le transport de jeu. Mise en œuvre en **phase 3**, sur des règles figées — on ne débogue pas « jeu » et « réseau » en même temps.
 
 **Pourquoi.** Infrastructure vivante et outillée : 0.17.10 publié il y a quelques mois, une société derrière (Colyseus Cloud), montée en charge multi-processus via Redis, tableau de bord, test de charge. L'**information cachée par client** — notre main secrète — est prise en charge nativement par les **StateView** (0.16, février 2026), avec une démo officielle de jeu de cartes au tour par tour où chacun voit sa main et les autres un simple compteur. Et grâce à ADR-02, Colyseus n'est qu'un **hôte mince** autour de notre moteur : les règles restent à nous.
 
 **Ce que ça implique.**
-- **Un processus Node permanent** : Colyseus ne s'héberge pas sur Vercel. Colyseus Cloud, Fly, Railway ou un VPS — à choisir en phase 3.
-- **L'état côté Colyseus** se décrit en classes `Schema`. Deux façons de faire, à trancher en phase 3 : **recopier** l'état du moteur dans un Schema, que Colyseus synchronise alors tout seul, ou ne synchroniser que le nécessaire et faire descendre les **événements** produits par le moteur (cohérent avec « les événements descendent »). Le penchant est la seconde : elle garde le moteur comme seule source de vérité.
+- **Un processus Node permanent** : Colyseus ne s'héberge pas sur Vercel. Colyseus Cloud, Fly, Railway ou un VPS — à choisir pendant l'Epic 5.
+- **L'état côté Colyseus** se décrit en classes `Schema`. Deux façons de faire, à trancher dans l'Epic 5 *(story d'étude Colyseus)* : **recopier** l'état du moteur dans un Schema, que Colyseus synchronise alors tout seul, ou ne synchroniser que le nécessaire et faire descendre les **événements** produits par le moteur (cohérent avec « les événements descendent »). Le penchant est la seconde : elle garde le moteur comme seule source de vérité.
 - Conçu pour le 60 Hz, donc plus riche que nécessaire — aucun coût à ne pas s'en servir.
 
 **Écarté — boardgame.io.** Pensé pour notre genre (tours, phases, `playerView`, bot MCTS), mais **dernière version 0.50.2 il y a environ quatre ans**, maintenance jugée inactive, aucun titre commercial notable. S'y engager reviendrait à maintenir soi-même une dépendance centrale. **Écarté — Supabase Realtime** : Supabase n'est pas le transport de jeu. **Écarté — serveur maison** : c'est précisément le travail que Colyseus existe pour éviter (récap §5).
@@ -433,8 +435,8 @@ Le moteur produit un état complet à chaque action ; l'interface le range dans 
 1. **Noyau géométrique** — `SquareSet`, tables, `controlOf(unit, board)`, `Board` et ses **trois jeux de cases** (ADR-15), déplacement en budget, caractéristiques effectives avant contrôle. Pur, testé. *Epic 1.*
 2. **Règles de partie** — `Position`, activations, cristaux, échec, acculé, mat (ADR-11), crochets de classe, notation. *Epic 2.*
 3. **Cartes** — vocabulaire des sélecteurs et effets, les 20 communes + 12 sorts en JSON. *Epic 3.*
-4. **Application et plateau** — monorepo, app `with-supabase`, composant Plateau en DOM, panneau de réglages, partie locale à deux. *Epic 4.*
-5. **Réseau** — ADR-09, sur des règles figées. *Phase 3, hors MVP.*
+4. **Application, simulation et base** — monorepo, app `with-supabase`, la simulation dans le navigateur, les cartes et les parties en base. *Epic 4.*
+5. **Le jeu à deux, par le réseau** — serveur Colyseus (ADR-09), plateau Babylon.js (ADR-06), un écran par joueur. *Epic 5, redécoupé le 2026-12-01 : le « composant Plateau en DOM » et la « partie locale à deux » d'origine n'existent plus.*
 
 ---
 
@@ -578,7 +580,7 @@ export type CardStore = {
 };
 ```
 
-Une implémentation existe, `cardsOnDisk()`. Celle de Supabase est la [story 5.1](../implementation-artifacts/STORY-5.1-les-cartes-en-base.md) : sa table `card (id, v, body)` et ses deux requêtes sont écrites là-bas, parce qu'une interface qu'on n'a pas confrontée à son second cas n'est qu'un souhait. **Personne n'écrit une carte depuis l'application** : elle entre par une migration, comme le reste du schéma.
+Une implémentation existe, `cardsOnDisk()`. Celle de Supabase est la [story 5.1](../implementation-artifacts/STORY-4.4-les-cartes-en-base.md) : sa table `card (id, v, body)` et ses deux requêtes sont écrites là-bas, parce qu'une interface qu'on n'a pas confrontée à son second cas n'est qu'un souhait. **Personne n'écrit une carte depuis l'application** : elle entre par une migration, comme le reste du schéma.
 
 ⚠️ **Cette couche n'est PAS dans le moteur, et c'est une contrainte dure.** `packages/engine` n'importe rien — ni `node:fs`, ni Supabase, ni le DOM —, et `dependencies.test.ts` l'épingle. Le store vit dans `packages/simulation`. Le moteur continue de recevoir des cartes toutes faites ; il en reçoit simplement **moins**, et c'est le store qui a décidé lesquelles.
 
@@ -665,4 +667,20 @@ La même base porte `local` et `prod`. **Rien ne lit ni n'écrit sans le précis
 
 ### Ce que ça ne change pas
 
-**Les cartes restent des fichiers commités** *(ADR-20)*, et les parties de référence du dépôt aussi : une table n'est pas dans git, et une partie qu'on ne peut rejouer qu'avec la base serait perdue dès que la base l'est. `packages/engine` n'importe toujours rien, et `packages/match-log` — le format d'une entrée et la comparaison — n'importe que lui, pour que le serveur le reprenne tel quel.
+**Les cartes restent des fichiers commités** *(ADR-20)*. `packages/engine` n'importe toujours rien, et `packages/match-log` — le format d'une entrée et la comparaison — n'importe que lui, pour que le serveur le reprenne tel quel.
+
+### ⚠️ Et ce que la story 4.3.1 a changé — ce qui était écrit ici était faux
+
+*Corrigé le 2026-12-03, relecture de la story 4.3.1, constat 32.*
+
+Cette section disait : *« les parties de référence du dépôt [restent des fichiers commités] aussi : une table n'est pas dans git, et une partie qu'on ne peut rejouer qu'avec la base serait perdue dès que la base l'est. »* **C'est l'inverse de ce que le dépôt fait.**
+
+Les mots de l'utilisateur, le 2026-12-02 : *« les fichiers locaux doivent disparaitre »*, puis *« il faut un fichier de seed dédié »*.
+
+| | |
+|---|---|
+| **ce que le dépôt livre** | deux débuts de partie et la partie du §11 du PRD, écrits **en SQL** dans `supabase/migrations/20261129120100_seed_data_matches.sql` |
+| **comment ils arrivent en base** | `npm run db:reset` joue les migrations, celle-là comprise. Il n'y a **aucune commande de seed** |
+| **ce qui les distingue des vôtres** | la colonne `shipped`, sur `match` et sur `match_start`, et **trois déclencheurs** : aucun coup ajouté à une partie livrée, aucun changement de sa ligne, aucun changement ni effacement d'un début livré |
+
+**Et l'argument de la phrase retirée tient toujours, retourné** : une donnée qu'on ne peut pas rejouer sans la base serait perdue avec elle — c'est pour ça qu'elle est **dans git**, sous forme de SQL, et non dans une table qu'on sauvegarde. La migration **est** le fichier commité ; ce qui a disparu, c'est le détour par un dossier de JSON que seule une commande savait lire.

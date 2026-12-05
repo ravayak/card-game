@@ -5,6 +5,7 @@
  *
  * *« On devrait avoir une interface dédiée pour le replay avec next (flèche à
  * droite par exemple), back (flèche à gauche), show board, full… »* —
+ * dont les deux derniers sont partis depuis —
  * l'utilisateur, le 2026-10-25.
  *
  * ⚠️ **Elle dit où l'on en est**, et c'est ce qui manquait le plus : il a
@@ -14,7 +15,8 @@
  *
  * ⚠️ **Elle dit de quel groupe la partie vient** — story 4.1.7. `mate-in-nine`
  * et une partie à soi se ressemblent dans une barre qui n'affiche qu'un
- * identifiant, et les deux ne se jouent pas pareil : l'une est commitée.
+ * identifiant, et les deux ne se jouent pas pareil : **on ne joue pas sur une
+ * partie que le jeu livre**, et la base le refuse.
  *
  * ⚠️ **Les flèches du clavier ne marchent que hors des champs.** `↑` et `↓`
  * rappellent déjà les lignes tapées dans la ligne du bas ; `←` et `→` ne
@@ -47,7 +49,7 @@ export function SimulationReplayBar({
    * qu'il venait de cliquer.
    */
   readonly name: string;
-  /** De quel groupe vient la partie rejouée — « une partie de référence », « une des vôtres ». */
+  /** De quel groupe vient la partie rejouée — « une partie livrée avec le jeu », « une des vôtres ». */
   readonly from: string;
   readonly onLine: (words: readonly string[], typed: string) => void;
 }) {
@@ -116,15 +118,13 @@ export function SimulationReplayBar({
             déjà le plateau dans la fenêtre, donc le bouton le redemandait pour
             rien. L'utilisateur : *« à quoi sert le bouton show board puisque
             le board s'affiche dans le card partie ? »* */}
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          title="Écrit la partie entière dans deux fichiers : un à lire, un pour une machine."
-          onClick={() => onLine(['replay', 'full', replay.id], `replay full ${replay.id}`)}
-        >
-          écrire toute la partie dans un fichier
-        </Button>
+        {/* ⚠️ **Et le bouton « écrire toute la partie dans un fichier » est
+            parti aussi** *(4.3.1)*. Il appelait `replay full`, qui écrivait la
+            partie dans deux fichiers d'un dossier. L'utilisateur : *« ça sert
+            à rien et il faudra mettre à jour l'interface web qui utilise cette
+            commande pour exporter les fichiers dans un dossier, ce qui n'a
+            plus lieu d'être »*. La partie est en base ; on la regarde coup par
+            coup avec les quatre boutons ci-dessus. */}
       </CardContent>
     </Card>
   );

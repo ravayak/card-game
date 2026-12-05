@@ -6,11 +6,19 @@
 >
 > ### 🖱 Les mêmes verbes, à la souris
 >
-> Depuis le 2026-10-25, tout ce qui est écrit ici se fait aussi dans une page : `npm run dev`, puis **<http://localhost:3000/simulation>**. **Les mêmes fichiers, les mêmes mots** — une partie commencée ici s'y ouvre, et l'inverse. Ce qu'elle ajoute, et ce n'est que ça : l'identifiant se donne une fois, le plateau ne défile pas, et la flèche haut rappelle les lignes tapées. Voir [`Docs/commandes/simulation.md`](../commandes/simulation.md).
+> Depuis le 2026-10-25, tout ce qui est écrit ici se fait aussi dans une page : `npm run dev`, puis **<http://localhost:3000/simulation>**. **La même base, les mêmes mots** — une partie commencée ici s'y ouvre, et l'inverse. Ce qu'elle ajoute, et ce n'est que ça : l'identifiant se donne une fois, le plateau ne défile pas, et la flèche haut rappelle les lignes tapées. Voir [`Docs/commandes/simulation.md`](../commandes/simulation.md).
 >
-> ### 📁 Où vivent les fichiers
+> ### 📁 Où vivent les choses
 >
-> Tout est dans **`packages/simulation/`** : les cartes en jeu, les situations de départ, les parties. Les chemins sont **ancrés sur ce dossier**, donc une commande rend la même chose d'où qu'on la lance. Pour jouer ailleurs — un essai, un agent —, `CARD_SIMULATION=<dossier> npm run match …` : un dossier vide suffit, ce qu'il ne contient pas est lu dans le paquet.
+> **Les parties et les débuts de partie vivent dans la base** *(story 4.3)*, et `--scope local` ou `--scope prod` dit lequel des deux environnements on lit et on écrit. **Il ne se devine pas** : il n'y a pas de valeur par défaut, parce que la même base porte les deux.
+>
+> Ce qui reste des fichiers, dans `packages/simulation/` : **les cartes en jeu, et le signet du rejeu** — deux fichiers, et c'est tout *(story 4.3.1)*. Les chemins sont **ancrés sur ce dossier**, donc une commande rend la même chose d'où qu'on la lance.
+>
+> ⚠️ **Et `CARD_SIMULATION=<dossier>` n'est plus un bac à sable.** Il détourne ces fichiers-là, pas la base : un agent qui joue sous détour écrit dans les parties de l'utilisateur comme lui. **Ce qu'on crée, on l'efface** — voir [`.claude/rules/build-test-dev-commands.md`](../../.claude/rules/build-test-dev-commands.md).
+
+> ### ⚠️ Les identifiants de ces exemples ne se recopient pas
+>
+> *Relevé le 2026-12-02.* Les sorties de cette page ont été prises **avant la story 4.2**, quand un identifiant de partie était une date — `2026-10-04T11-01-51-585Z`. **Depuis, c'est un `uuid` de version 7** : `01a236b4-d344-7e64-9c42-0a029cb48228`. On tape celui que `start-game` vient d'afficher ; les plateaux et les phrases du moteur, eux, n'ont pas changé.
 
 ## Ce qu'il y a dedans
 
@@ -23,21 +31,21 @@
 - [4. Quand une carte demande une décision](#4-quand-une-carte-demande-une-décision)
 - [5. Lire le plateau](#5-lire-le-plateau)
 - [6. Lire ce que le moteur répond](#6-lire-ce-que-le-moteur-répond)
-- [7. Le fichier de la partie](#7-le-fichier-de-la-partie)
+- [7. Ce qu'une partie garde](#7-ce-quune-partie-garde)
   - [Reprendre une partie](#reprendre-une-partie)
 - [8. Revoir la partie, et dévier](#8-revoir-la-partie-et-dévier)
   - [Dévier](#dévier)
-  - [Toute la partie d'un coup](#toute-la-partie-dun-coup)
+  - [`full` n’existe plus](#-full-nexiste-plus--story-431)
 - [Ce qu'elle ne sait pas faire](#ce-quelle-ne-sait-pas-faire)
 
 ## Les commandes
 
-`<partie>` est l'identifiant que `start` ou `start-from` affiche.
+`<partie>` est l'identifiant que `start-game` ou `start-game-from` affiche.
 
 | | Ce que ça fait | Écrit le fichier ? |
 |---|---|---|
-| `start "<position>" [camp]` | pose le plateau, commence, et affiche l'identifiant | **oui**, il le crée |
-| `start-from <nom>` | la même chose, depuis une situation écrite d'avance | **oui**, il le crée |
+| `start-game "<position>" [camp]` | pose le plateau, commence, et affiche l'identifiant | **oui**, il le crée |
+| `start-game-from <nom>` | la même chose, depuis une situation écrite d'avance | **oui**, il le crée |
 | `<partie> <camp> deck a,b,c` | donne sa pioche à un camp | **oui** |
 | `<partie> <camp> <action>` | joue un coup | **oui** |
 | `<partie> at <coup> <camp> <action>` | repart de ce coup dans une nouvelle partie, et y joue | **oui**, il en crée un autre |
@@ -51,7 +59,7 @@
 ## 1. Poser la partie
 
 ```bash
-npm run match -- start "e1:hunter@lower/move-1/hero:hunter c4:archer@lower/ray:4:n f6:pikeman@upper/cross:1 e8:mage@upper/move-1/hero:mage"
+npm run match -- --scope local start-game "e1:hunter@lower/move-1/hero:hunter c4:archer@lower/ray:4:n f6:pikeman@upper/cross:1 e8:mage@upper/move-1/hero:mage"
 ```
 
 La commande affiche `saved 2026-10-21T16-14-12-268Z` : **c'est l'identifiant de la partie.** Toutes les commandes suivantes commencent par lui *(depuis la story 3.8.4)*.
@@ -60,12 +68,12 @@ Un héros Chasseur en `e1`, un archer en `c4` qui tire vers le nord sur quatre c
 
 **Chaque morceau de cette ligne est expliqué dans [`reference.md`](reference.md#2-écrire-une-position)** — `ray:4:n`, `move-1`, `hero:hunter`, le terrain, tout.
 
-Deux choses à retenir ici : **il faut un héros par camp**, et le camp **bas** ouvre — `start "…" upper` pour que ce soit l'autre.
+Deux choses à retenir ici : **il faut un héros par camp**, et le camp **bas** ouvre — `start-game "…" upper` pour que ce soit l'autre.
 
 ## 2. Donner ses cartes
 
 ```bash
-npm run match -- 2026-10-21T16-14-12-268Z lower deck snare,bolt,archer,pikeman,escort,herald
+npm run match -- --scope local 2026-10-21T16-14-12-268Z lower deck snare,bolt,archer,pikeman,escort,herald
 ```
 
 **Une seule liste par camp : la pioche, dans l'ordre.** La commande en distribue les **quatre premières en main**, le reste reste dessous. Rien n'est mélangé — donc **on choisit sa main en ordonnant sa pioche**.
@@ -76,23 +84,23 @@ Un camp sans pioche joue avec ses pièces et rien d'autre : c'est ce qu'il faut 
 
 > Les cartes qui existent sont celles que liste `packages/simulation/cards.json`. En retirer une de la simulation = retirer **sa ligne**.
 >
-> ⚠️ **Avec une exception, posée le 2026-10-21 : une carte dont une situation commitée a besoin.** `packages/simulation/positions/` garde des situations qu'on rejoue ; si l'une d'elles nomme une carte et qu'on retire la ligne de cette carte, **la situation devient injouable** — et `npm test` rougit, parce qu'un test joue tous ces fichiers pour de vrai.
+> ⚠️ **Avec une exception, posée le 2026-10-21 : une carte dont un début de partie livré a besoin.** Le fichier de seed écrit des débuts qu'on rejoue ; si l'un d'eux nomme une carte et qu'on retire la ligne de cette carte, **le début devient injouable** — et `npm test` rougit, parce qu'un test les joue tous pour de vrai, lus en base.
 >
 > Les deux règles ensemble, et elles ne se contredisent pas :
 >
 > | Ce qu'on retire | Ce qui se passe |
 > |---|---|
 > | une carte dont **aucune** situation n'a besoin | rien ne rougit — c'est un terrain d'essai, on y ajoute et on y retire librement |
-> | une carte dont une **situation commitée** dépend | les tests rougissent, **et ils ont raison** |
+> | une carte dont un **début de partie livré avec le jeu** dépend | les tests rougissent, **et ils ont raison** |
 >
-> *« Le test a raison : si une position commitée a besoin d'une carte, retirer cette carte rend la position injouable, donc les tests doivent rougir »* — tranché par l'utilisateur le 2026-10-21. Ce qui change depuis la relecture de la 3.8.2 n'est pas la liberté du fichier, c'est qu'**une situation commitée crée une dépendance réelle** : ce n'est plus du terrain d'essai, c'est de la donnée dont quelque chose a besoin.
+> *« Le test a raison : si une position commitée a besoin d'une carte, retirer cette carte rend la position injouable, donc les tests doivent rougir »* — tranché par l'utilisateur le 2026-10-21. Ce qui change depuis la relecture de la 3.8.2 n'est pas la liberté du fichier, c'est qu'**un début de partie livré avec le jeu crée une dépendance réelle** : ce n'est plus du terrain d'essai, c'est de la donnée dont quelque chose a besoin. *(La citation dit « commitée » parce que c'est le mot de ce jour-là, où un début de partie était un fichier du dépôt ; depuis la 4.3.1 il est écrit dans le fichier de seed, qui est commité lui aussi — l'argument ne bouge pas.)*
 
 ## 2 bis. Écrire la situation une fois pour toutes
 
-Les étapes 1 et 2 font trois lignes à retaper chaque fois qu'on veut revoir la même situation. On les écrit donc **une fois**, dans un fichier :
+Les étapes 1 et 2 font trois lignes à retaper chaque fois qu'on veut revoir la même situation. On les écrit donc **une fois**, dans la base *(4.3 — c'était un fichier avant)* :
 
 ```json
-// packages/simulation/positions/checkmate-in-the-corner.json
+// ce que le fichier de seed écrit pour checkmate-in-the-corner, en JSON
 {
   "position": "a1:thief@lower/move-1/hero:thief a3:archer@upper/ray:1:s c3:pikeman@upper/star:1 h1:archer-2@upper/ray:7:n e8:mage@upper/move-1/hero:mage",
   "opening": "lower",
@@ -106,8 +114,8 @@ Les étapes 1 et 2 font trois lignes à retaper chaque fois qu'on veut revoir la
 Et on ouvre la partie en une ligne :
 
 ```bash
-npm run match -- start-from checkmate-in-the-corner
-→ saved 2026-10-04T12-58-54-356Z — from packages/simulation/positions/checkmate-in-the-corner.json
+npm run match -- --scope local start-game-from checkmate-in-the-corner
+→ saved 01a23670-7988-78d4-ae43-69f29dd9a974 — from the start of a match called checkmate-in-the-corner
 ```
 
 Seule `position` est obligatoire. `opening` absent, c'est le bas ; `decks` absent, les deux camps jouent sans pioche.
@@ -116,23 +124,25 @@ Seule `position` est obligatoire. `opening` absent, c'est le bas ; `decks` absen
 
 **Il n'y a pas de clé pour la main.** La main, ce sont les quatre premières cartes de la pioche — relire l'étape 2. Pour commencer avec une carte en main, on l'écrit **en tête** de sa liste.
 
-**Ce dossier est commité**, contrairement à `packages/simulation/matches/`. Une partie se jette ; une situation de départ, non.
+**Un début de partie est une ligne de la base**, dans la table `match_start`. On l'y met avec `save-position` depuis une partie en cours ; ceux que **le dépôt livre** sont écrits dans le fichier de seed, `supabase/migrations/20261129120100_seed_data_matches.sql`, et `npm run db:reset` les pose avec les autres migrations *(4.3.1 — avant elle, c'étaient des fichiers d'un dossier `positions/`)*. Une partie se jette ; un début de partie, non.
 
-**Un nom qui dit ce qu'il y a dedans** : `checkmate-in-the-corner.json`. Pas `payload-1.json` — un test le refuse.
+⚠️ **Et un début livré ne s'efface pas** : la base le refuse. `delete-position` ne vaut que pour les vôtres.
+
+**Un nom qui dit ce qu'il y a dedans** : `checkmate-in-the-corner`. Pas `payload-1` — **rien ne l'interdit, c'est à vous de bien nommer.** *(Récrit le 2026-12-04 : cette phrase promettait qu'« un test le refuse », et c'était faux deux fois. Un nom ne porte plus `.json` depuis que les débuts de partie vivent en base, et `save-position payload-1` est **accepté** — mesuré. Le seul refus est sur la forme : minuscules, chiffres et tirets, sinon « the name of a start of a match holds lowercase letters, digits and hyphens ».)*
 
 ## 3. Jouer un coup
 
 **Une commande, un coup.** L'identifiant de la partie, le camp, puis l'action :
 
 ```bash
-npm run match -- 2026-10-21T16-14-12-268Z lower consecrate:white
-npm run match -- 2026-10-21T16-14-12-268Z lower move:e1:e2
-npm run match -- 2026-10-21T16-14-12-268Z lower endTurn
+npm run match -- --scope local 2026-10-21T16-14-12-268Z lower consecrate:white
+npm run match -- --scope local 2026-10-21T16-14-12-268Z lower move:e1:e2
+npm run match -- --scope local 2026-10-21T16-14-12-268Z lower endTurn
 ```
 
 Le camp bas donne sa couleur au cristal du tour, son héros avance d'une case, puis il passe la main. Les trois coups sont acceptés.
 
-On peut jouer plusieurs actions en une commande, séparées par des virgules : `npm run match -- 2026-10-21T16-14-12-268Z lower consecrate:white,endTurn`.
+On peut jouer plusieurs actions en une commande, séparées par des virgules : `npm run match -- --scope local 2026-10-21T16-14-12-268Z lower consecrate:white,endTurn`.
 
 **Jouer une carte** s'écrit `playCard:snare:b2` : la carte, puis la case. Il faut assez de cristaux : le Piège en coûte deux blancs, donc pas avant le deuxième tour du camp bas.
 
@@ -151,7 +161,7 @@ On peut jouer plusieurs actions en une commande, séparées par des virgules : `
 **Le moteur ne pose jamais de question.** Tout est dans la ligne — et pour savoir où l'on a le droit de cliquer, on le lui demande avant.
 
 ```bash
-npm run match -- 2026-10-21T16-14-12-268Z lower where force-wall
+npm run match -- --scope local 2026-10-21T16-14-12-268Z lower where force-wall
 ```
 
 ```
@@ -164,7 +174,7 @@ force-wall — choice 2 of 2: a square — within 1 of choice 1, empty
 Le deuxième choix dépend du premier. On nomme le premier :
 
 ```bash
-npm run match -- 2026-10-21T16-14-12-268Z lower where force-wall c4
+npm run match -- --scope local 2026-10-21T16-14-12-268Z lower where force-wall c4
 ```
 
 ```
@@ -184,7 +194,7 @@ Puis on joue, **les deux cases dans l'ordre** : `playCard:force-wall:c4:c5`.
 ## 5. Lire le plateau
 
 ```bash
-npm run match -- 2026-10-21T16-14-12-268Z show board
+npm run match -- --scope local 2026-10-21T16-14-12-268Z show board
 ```
 
 C'est **le même affichage** que chaque coup imprime après lui.
@@ -192,7 +202,7 @@ C'est **le même affichage** que chaque coup imprime après lui.
 ### Le plateau tel qu'un camp le voit — `show board <camp>` *(3.14)*
 
 ```bash
-npm run match -- 2026-10-21T16-14-12-268Z show board upper
+npm run match -- --scope local 2026-10-21T16-14-12-268Z show board upper
 ```
 
 **La simulation montre la vérité entière** : c'est une personne qui joue les deux camps, et lui cacher la moitié du plateau la rendrait inutilisable.
@@ -242,7 +252,7 @@ La lettre est la première du nom de la pièce. Si deux la veulent, la seconde e
 
 **Les trois dernières lignes** disent le tour, le camp au trait, **ce que le moteur attend**, puis les cristaux, la main et la pioche de chacun.
 
-> **La dernière ligne n'est pas un doublon du dessin.** Le dessin montre les pièces **telles qu'elles sont en ce moment**, bonus et effets en cours compris. Cette ligne les écrit **telles que leurs cartes les impriment**, sans rien de temporaire — et c'est elle qu'on **recolle dans `start`** pour repartir de cette position.
+> **La dernière ligne n'est pas un doublon du dessin.** Le dessin montre les pièces **telles qu'elles sont en ce moment**, bonus et effets en cours compris. Cette ligne les écrit **telles que leurs cartes les impriment**, sans rien de temporaire — et c'est elle qu'on **recolle dans `start-game`** pour repartir de cette position.
 
 ## 6. Lire ce que le moteur répond
 
@@ -273,20 +283,22 @@ lower is checkmated — in check, nowhere to go
 over — upper wins by checkmate
 ```
 
-## 7. Le fichier de la partie
+## 7. Ce qu'une partie garde
 
-**Un dossier par partie, dans `packages/simulation/matches/`** — ignoré par git. `start` le crée et imprime son nom ; **chaque coup réécrit le journal en entier**, la ligne tapée ajoutée à la fin.
+**Une ligne de la base par partie** *(story 4.3)*, dans la table `match`, et **une ligne par coup** dans `match_move`. `start-game` crée la ligne et imprime son identifiant ; chaque coup réécrit le journal en entier, la ligne tapée ajoutée à la fin.
 
-```
-packages/simulation/matches/
-  2026-10-04T12-23-47-218Z/
-    match.json      le journal : position, graine, pioches, cartes, et toutes les lignes tapées
-    replay.json     le curseur de CETTE partie — { "at": 3 }
-  2026-10-04T12-23-51-334Z/
-    match.json      une dérivation : elle dit d'où elle vient
-```
+| Ce dont on parle | Où ça vit |
+|---|---|
+| **une partie** — la mise en place et les lignes tapées | une ligne de `match` |
+| **le témoin d'un coup** — ce que le moteur a répondu | une ligne de `match_move`, par coup |
+| **un début de partie** *(ce dont `start-game-from` part)* | une ligne de `match_start` |
+| **où le rejeu en est** | `packages/simulation/replay.json`, un seul fichier, ignoré par git |
+| **les cartes que la simulation joue** | `packages/simulation/cards.json`, commité |
+| **ce que le dépôt livre** — les deux débuts de partie et la partie du §11 | `supabase/migrations/20261129120100_seed_data_matches.sql`, joué par `npm run db:reset` *(4.3.1)* |
 
-Le chemin dit de quelle partie il s'agit, donc aucun des deux fichiers ne répète l'identifiant.
+*(Avant la 4.3, une partie était un dossier de fichiers sous `packages/simulation/matches/`. L'utilisateur l'a tranché le 2026-12-01 : « on va transférer les parties dans la base je ne veux plus de fichier en local ». **Et à la 4.3.1 le dossier a disparu pour de bon**, avec le verbe `full` qui y écrivait encore deux affichages. Le détail de la base est dans [`Docs/commandes/base.md`](../commandes/base.md).)*
+
+Voici ce que la ligne d'une partie porte :
 
 ```json
 {
@@ -305,7 +317,7 @@ Le chemin dit de quelle partie il s'agit, donc aucun des deux fichiers ne répè
 
 **Il ne contient aucune partie, il contient son journal** : la mise en place, les cartes, et **toutes les lignes tapées dans l'ordre**. La partie est refaite depuis tout ça à chaque appel.
 
-**`seed` est là pour ça** *(3.10)*. Depuis que le moteur tire au sort, refaire la partie depuis ses lignes ne suffit plus : il faut aussi retirer **les mêmes cases**. La graine est donc écrite dans le journal, une fois, à la création — `start` la prend d'une source cryptographique. Une **dérivation garde la graine de sa mère** : les deux branches tirent la même chose jusqu'au point où elles se séparent. Un journal écrit avant la 3.10 n'en a pas, et joue alors la suite de la graine zéro — la même à chaque fois, donc il se rejoue quand même.
+**`seed` est là pour ça** *(3.10)*. Depuis que le moteur tire au sort, refaire la partie depuis ses lignes ne suffit plus : il faut aussi retirer **les mêmes cases**. La graine est donc écrite dans le journal, une fois, à la création — `start-game` la prend d'une source cryptographique. Une **dérivation garde la graine de sa mère** : les deux branches tirent la même chose jusqu'au point où elles se séparent. Un journal écrit avant la 3.10 n'en a pas, et joue alors la suite de la graine zéro — la même à chaque fois, donc il se rejoue quand même.
 
 Trois choses en découlent :
 
@@ -318,23 +330,23 @@ Trois choses en découlent :
 On tape la commande suivante avec l'identifiant de la partie : elle reprend là où elle s'était arrêtée, même si d'autres parties ont été commencées depuis.
 
 ```bash
-npm run match -- 2026-10-04T11-01-51-585Z show board
-npm run match -- 2026-10-04T11-01-51-585Z lower endTurn
+npm run match -- --scope local 2026-10-04T11-01-51-585Z show board
+npm run match -- --scope local 2026-10-04T11-01-51-585Z lower endTurn
 ```
 
-Une partie copiée d'ailleurs se reprend de la même façon, une fois son dossier mis dans `packages/simulation/matches/`.
+Une partie venue d'ailleurs se reprend de la même façon, une fois sa ligne dans la base — c'est ce que le fichier de seed fait de la partie que le dépôt livre.
 
 ## 8. Revoir la partie, et dévier
 
 **`npm run replay` relit le journal coup par coup**, dans les deux sens.
 
 ```bash
-npm run replay -- --from 2026-10-04T12-01-16-806Z   choisir la partie
-npm run replay -- next                              un coup en avant
-npm run replay -- back                              un coup en arrière
-npm run replay -- end                               d'un coup à la fin
-npm run replay -- show board                        le plateau, là où on en est
-npm run replay -- show deck lower                   la main et la pioche d'un camp
+npm run replay -- --scope local --from 2026-10-04T12-01-16-806Z   choisir la partie
+npm run replay -- --scope local next                              un coup en avant
+npm run replay -- --scope local back                              un coup en arrière
+npm run replay -- --scope local end                               d'un coup à la fin
+npm run replay -- --scope local show board                        le plateau, là où on en est
+npm run replay -- --scope local show deck lower                   la main et la pioche d'un camp
 ```
 
 `next` imprime **ce que le moteur a répondu à cette ligne-là**, puis le plateau d'après :
@@ -349,10 +361,10 @@ lower has nothing left to draw
 
 ### Dévier
 
-**Pour essayer une autre suite à partir d'un coup, on le dit à `match` avec `at`.** Le journal d'origine reste intact ; un **nouveau dossier** est écrit, avec les coups jusqu'à celui-là plus le coup neuf, et son identifiant est affiché :
+**Pour essayer une autre suite à partir d'un coup, on le dit à `match` avec `at`.** La partie d'origine reste intacte ; une **partie neuve** est écrite en base, avec les coups jusqu'à celui-là plus le coup neuf, et son identifiant est affiché :
 
 ```
-$ npm run match -- 2026-10-04T12-01-16-806Z at 3 upper consecrate:black
+$ npm run match -- --scope local 2026-10-04T12-01-16-806Z at 3 upper consecrate:black
 2026-10-04T12-01-16-806Z derives at move 3 — the new match is 2026-10-04T12-02-44-019Z
 ```
 
@@ -360,21 +372,9 @@ On revoit la partie avec `replay` pour choisir le coup, puis on repart de là sa
 
 Le détail de chaque verbe est dans [`Docs/commandes/replay.md`](../commandes/replay.md).
 
-### Toute la partie d'un coup
+### ⚠️ `full` n'existe plus — story 4.3.1
 
-Faire défiler coup par coup est bien pour regarder ; pour **relire une partie entière**, la chercher ou l'envoyer à quelqu'un, il y a `full` :
-
-```bash
-npm run replay -- full 2026-10-05T10-43-24-239Z
-→ packages/simulation/matches/2026-10-05T10-43-24-239Z/full-replay.log — 5 moves, 163 lines
-→ packages/simulation/matches/2026-10-05T10-43-24-239Z/full-replay.json — 6 moves, events as objects
-```
-
-Le `.log` porte **un bloc par coup** : ce que le moteur a répondu, puis le plateau, exactement comme `next` l'imprime. Le `.json` porte les mêmes coups avec les événements **en objets**, pour l'écran de jeu de l'Epic 4.
-
-**Il ne déplace pas le curseur**, donc on peut le lancer au milieu d'un rejeu. Le relancer remplace les deux fichiers.
-
-**Le détail de chaque clé du `.json` est dans [`Docs/commandes/replay.md`](../commandes/replay.md#full-replayjson--pour-un-programme).**
+Le verbe écrivait la partie entière dans deux fichiers d'un dossier `matches/`. L'utilisateur l'a supprimé le 2026-12-02 : *« ça sert à rien »*. On regarde une partie coup par coup — `--from`, `next`, `back`, `end`, `show` —, et la partie elle-même est en base.
 
 ## Ce qu'elle ne sait pas faire
 

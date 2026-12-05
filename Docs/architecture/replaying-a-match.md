@@ -44,7 +44,9 @@ packages/cards/bolt/1.json
 
 Il ne cherche aucune version, n'ouvre aucun fichier, et **ne sait même pas qu'un numéro de version existe**. On lui passe un tableau de cartes, il calcule. C'est l'[ADR-02](../architecture.md).
 
-C'est ce qui fait que *rejouer* marche depuis la base, depuis un fichier, ou depuis une carte inventée à l'exécution : le moteur ne voit que du contenu.
+C'est ce qui fait que *rejouer* marche depuis la base ou depuis une carte inventée à l'exécution : le moteur ne voit que du contenu.
+
+*(Le diagramme montrait un second support, « Fichier `match.json` », jusqu'au 2026-12-03 : une partie était un fichier avant la story 4.3, et ce qui l'écrivait a été supprimé.)*
 
 ## Le diagramme
 
@@ -52,11 +54,11 @@ C'est ce qui fait que *rejouer* marche depuis la base, depuis un fichier, ou dep
 flowchart TD
     subgraph source["Où la partie est rangée"]
         DB[("Base de données<br/>table <b>match</b>")]
-        F["Fichier<br/><b>match.json</b>"]
+        SEED["Migration de seed<br/><b>…_seed_data_matches.sql</b><br/>ce que le dépôt livre"]
     end
 
+    SEED -->|"npm run db:reset"| DB
     DB -->|"la ligne"| P
-    F -->|"le fichier"| P
 
     P["<b>La partie</b><br/>la position de départ · de quoi elle tire au sort<br/>ses réglages · <b>la liste de ses cartes</b> · ses coups"]
 

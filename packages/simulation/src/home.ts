@@ -5,14 +5,18 @@
  *
  * - **le chemin qu'on OUVRE** : absolu, ancré sur ce paquet, donc le même
  *   d'où que la commande soit lancée. C'est ce qui permet à la route web de
- *   lire les mêmes parties que `npm run match` : le serveur Next tourne dans
- *   `apps/web`, et un chemin relatif l'enverrait chercher `apps/web/matches/` ;
- * - **le nom qu'on IMPRIME** : court et lisible. `there is no match called X:
- *   look in packages/simulation/matches/` se lit ; le même message avec
- *   `/home/…/packages/simulation/matches/` ne se lit plus.
+ *   lire les mêmes cartes que `npm run match` : le serveur Next tourne dans
+ *   `apps/web`, et un chemin relatif l'enverrait chercher `apps/web/cards.json` ;
+ * - **le nom qu'on IMPRIME** : court et lisible. `no card is called X: look in
+ *   packages/cards/` se lit ; le même message avec
+ *   `/home/…/packages/cards/` ne se lit plus.
  *
- * Avant cette story les deux étaient la même chaîne — `'matches'` — et c'est
- * précisément ce qui ne pouvait pas survivre au déménagement.
+ * Avant la story 4.1.1 les deux étaient la même chaîne, et c'est précisément ce
+ * qui ne pouvait pas survivre au déménagement.
+ *
+ * ⚠️ **Il ne reste que deux fichiers** *(4.3.1)* : la liste des cartes en jeu,
+ * et le signet du rejeu. Les parties, leurs coups et les débuts de partie sont
+ * des lignes de la base.
  */
 import { existsSync } from 'node:fs';
 import { isAbsolute, join, relative } from 'node:path';
@@ -74,20 +78,36 @@ const theRepository = (): string => join(inThisPackage(), '..', '..');
 /**
  * **Où la simulation vit** : la variable si elle est posée, sinon ce paquet.
  *
- * C'est là que les **parties** s'écrivent — un dossier détourné garde donc ses
- * parties pour lui, et c'est tout ce qu'un agent demande.
+ * ⛔ **Ce dossier ne met AUCUNE partie à l'abri** *(récrit le 2026-12-04,
+ * constat 46 : il disait l'inverse, et c'était dangereux)*. Son seul appelant
+ * de production est `cursorAt()` — `on-disk.ts` —, qui nomme `replay.json`, le
+ * signet du rejeu : **le seul fichier que la simulation écrive encore**. Les
+ * parties sont des lignes de la base depuis la 4.3, et **cette variable ne
+ * détourne pas la base**.
+ *
+ * ⚠️ **Donc un agent qui travaille sous `CARD_SIMULATION` écrit quand même
+ * dans les parties de l'utilisateur**, et il doit effacer celles qu'il crée.
+ * C'est la règle, et elle a été récrite pour le dire :
+ * `.claude/rules/build-test-dev-commands.md`, *« un agent efface les parties
+ * qu'il a créées »*. Ce commentaire-ci la contredisait mot pour mot.
  */
 export const simulationHome = (): string => process.env[HOME_VARIABLE] ?? inThisPackage();
 
 /**
- * **Une donnée commitée** — les cartes, les positions : cherchée d'abord dans
- * le dossier détourné, **sinon dans le paquet**.
+ * **Une donnée commitée** — aujourd'hui **les cartes, et elles seules** :
+ * cherchée d'abord dans le dossier détourné, **sinon dans le paquet**.
+ *
+ * ⚠️ *(Récrit le 2026-12-03, constat 43 : ce commentaire nommait aussi « les
+ * positions », et elles ne sont plus une donnée du disque depuis la 4.3 — un
+ * début de partie est une ligne de `match_start`.)* `cardsInPlayAt()` est donc
+ * le seul appelant, et cette fonction reste générale parce que la question
+ * qu'elle pose — le détour d'abord, le paquet ensuite — ne dépend pas de ce
+ * qu'on cherche.
  *
  * C'est ce qui rend un dossier temporaire **vide** utilisable : il ne détourne
- * que ce qu'on écrit, et joue avec les vraies cartes et les vraies positions.
- * Et un test qui pose son propre `cards.json` dedans le voit passer devant —
- * ce qu'exigeait la relecture de la story 3.8.2, *« la liste de ces tests, pas
- * celle du dépôt »*.
+ * que ce qu'on écrit, et joue avec les vraies cartes. Et un test qui pose son
+ * propre `cards.json` dedans le voit passer devant — ce qu'exigeait la
+ * relecture de la story 3.8.2, *« la liste de ces tests, pas celle du dépôt »*.
  */
 export function dataAt(...parts: readonly string[]): string {
   const detour = process.env[HOME_VARIABLE];
@@ -97,62 +117,6 @@ export function dataAt(...parts: readonly string[]): string {
   }
   return join(inThisPackage(), ...parts);
 }
-
-/** Où les parties s'écrivent, en entier. */
-export const matchesAt = (...parts: readonly string[]): string => join(simulationHome(), MATCHES, ...parts);
-
-/** Le dossier des positions, en entier. */
-export const positionsAt = (): string => dataAt(POSITIONS);
-
-/** Où une position se lit, en entier. */
-export const positionAt = (name: string): string => dataAt(POSITIONS, `${name}.json`);
-
-/**
- * **Où ÉCRIRE une situation de départ neuve** (4.1.3).
- *
- * ⚠️ **Ce n'est pas `positionAt()`, et ça ne peut pas l'être.** `dataAt()`
- * retombe sur le **paquet** quand le fichier n'existe pas encore — ce qui est
- * exactement le cas d'un fichier qu'on s'apprête à créer. Écrire par là ferait
- * tomber un test, ou un agent, dans `packages/simulation/positions/`, qui est
- * **commité**. Le détour, lui, est toujours respecté ici.
- */
-export const positionsToWriteAt = (): string => join(simulationHome(), POSITIONS);
-
-/** Le fichier d'une situation **qu'on s'apprête à créer** — voir l'avertissement ci-dessus. */
-export const positionToWriteAt = (name: string): string => join(positionsToWriteAt(), `${name}.json`);
-
-/**
- * **Les dossiers où les parties de référence se lisent, dans l'ordre où on les
- * regarde** (4.1.7).
- *
- * ⚠️ **Deux dossiers, pas un recours.** `dataAt()` choisit **un** dossier — le
- * détour s'il porte le fichier, sinon le paquet — et c'est juste pour un
- * fichier qu'on ouvre par son nom. Pour une **liste**, non : dès qu'un
- * `keep-as` a écrit une référence dans un bac à sable, le dossier du détour
- * existe, et les parties commitées du paquet **disparaîtraient de la liste**.
- * Les cartes posent le même problème et le règlent de la même façon
- * (`cardRoots()`, juste en dessous), version par version.
- */
-export const replayRoots = (): readonly string[] => {
-  const detour = process.env[HOME_VARIABLE];
-  const inThePackage = join(inThisPackage(), REPLAYS);
-  return detour === undefined ? [inThePackage] : [join(detour, REPLAYS), inThePackage];
-};
-
-/** Où une partie de référence se lit : le premier dossier qui la porte. */
-export const replayAt = (...parts: readonly string[]): string => dataAt(REPLAYS, ...parts);
-
-/**
- * **Où ÉCRIRE une partie de référence** (4.1.7).
- *
- * ⚠️ **Ce n'est pas `replayAt()`**, et c'est le piège déjà payé deux fois dans
- * ce paquet — `positionAt` / `positionToWriteAt`, `positionsNamed` /
- * `positionsToWriteNamed` : `dataAt()` retombe sur le **paquet** quand le
- * fichier n'existe pas encore, c'est-à-dire exactement le cas d'un fichier
- * qu'on crée. Écrire par là ferait tomber un agent dans
- * `packages/simulation/replays/`, qui est **commité**.
- */
-export const replaysToWriteAt = (...parts: readonly string[]): string => join(simulationHome(), REPLAYS, ...parts);
 
 /** Où la liste des cartes en jeu se lit. */
 export const cardsInPlayAt = (): string => dataAt(CARDS_IN_PLAY);
@@ -186,18 +150,22 @@ export const cardsNamed = (): string => named(join(inThisPackage(), '..', CARDS)
  *
  * | D'où ça parle | Ce qui est imprimé |
  * |---|---|
- * | la commande, lancée du dépôt | `packages/simulation/matches` |
- * | la commande, lancée d'un dossier temporaire détourné | `matches` |
- * | **la page web**, servie depuis `apps/web` | `packages/simulation/matches` |
+ * | la commande, lancée du dépôt | `packages/cards` |
+ * | la commande, lancée de `packages/` | `cards` |
+ * | **la page web**, servie depuis `apps/web` | `packages/cards` |
  * | un dossier hors du dépôt | le chemin entier |
  *
  * ⚠️ **La troisième ligne est la raison du deuxième recours** — relecture
- * 4.1.1, constat 11. Le serveur Next tourne dans `apps/web`, d'où les parties
- * ne s'écrivent qu'avec deux `..` ; sans ce recours la page imprimait le chemin
+ * 4.1.1, constat 11. Le serveur Next tourne dans `apps/web`, d'où ce dossier ne
+ * s'écrit qu'avec deux `..` ; sans ce recours la page imprimait le chemin
  * absolu, dossier personnel compris.
  *
- * Et `..` n'est jamais imprimé : `../../packages/simulation/matches` ne dit rien
- * à qui lit un message d'erreur.
+ * Et `..` n'est jamais imprimé : `../../packages/cards` ne dit rien à qui lit un
+ * message d'erreur.
+ *
+ * ⚠️ **Un seul appelant depuis la 4.3.1** : `cardsNamed()`, dans le refus
+ * « aucune carte ne s'appelle X ». Les quatre autres sont partis avec leurs
+ * dossiers — voir la nécrologie plus bas.
  */
 export const named = (where: string): string =>
   under(process.cwd(), where) ?? under(theRepository(), where) ?? where;
@@ -213,43 +181,14 @@ function under(folder: string, where: string): string | undefined {
   return here === '' || here.startsWith('..') || isAbsolute(here) ? undefined : here;
 }
 
-/** Le dossier des parties, nommé pour être imprimé. */
-export const matchesNamed = (): string => named(matchesAt());
+// ⚠️ **Les fonctions qui nommaient un dossier sont toutes parties** — en deux
+// fois. `positionsNamed` et `replaysNamed` le 2026-12-01 *(4.3)*, parce qu'un
+// début de partie était devenu une ligne de la base et qu'aucun refus
+// n'envoyait plus fouiller un dossier. Puis `matchesNamed`, `matchesAt`,
+// `positionAt`, `replayAt` et `replaysToWriteAt` le 2026-12-02 *(4.3.1)*, avec
+// les dossiers eux-mêmes. Il ne reste que les deux noms de fichiers ci-dessous.
 
-/** Le dossier des positions, nommé pour être imprimé. */
-export const positionsNamed = (): string => named(positionsAt());
-
-/**
- * **Le dossier où une situation NEUVE est écrite, tel qu'on l'imprime** (4.1.3).
- *
- * ⚠️ **Ce n'est pas `positionsNamed()`**, et c'est le même piège qu'entre
- * `positionAt` et `positionToWriteAt` : celui-là est bâti sur le chemin de
- * **lecture**, qui retombe sur le paquet tant que le dossier détourné n'existe
- * pas. `save-as` imprimait donc `packages/simulation/positions/mon-essai.json`
- * pendant que le fichier partait ailleurs — et le dossier qu'il nommait à tort
- * est celui qui est **commité dans git**. Relevé à la relecture de la 4.1.3.
- */
-export const positionsToWriteNamed = (): string => named(positionsToWriteAt());
-
-/**
- * **Le dossier des parties de référence du dépôt, nommé pour être imprimé** (4.1.7).
- *
- * ⚠️ **Toujours celui du PAQUET**, jamais celui du détour : c'est là que les
- * parties commitées vivent, et c'est ce qu'on veut lire dans « look in … ». Le
- * dossier où l'on écrit, lui, a son nom à part, juste en dessous.
- */
-export const replaysNamed = (): string => named(join(inThisPackage(), REPLAYS));
-
-/** Le dossier où une référence NEUVE est écrite, tel qu'on l'imprime — voir l'avertissement de `replaysToWriteAt`. */
-export const replaysToWriteNamed = (): string => named(replaysToWriteAt());
-
-/** Le dossier d'une partie, dans les deux fichiers qu'une erreur cite. */
-export const MATCHES = 'matches';
-/** Les situations de départ, commitées. */
-export const POSITIONS = 'positions';
-/** Les parties de référence, commitées — on les rejoue, on n'y joue pas (4.1.7). */
-export const REPLAYS = 'replays';
-/** Les cartes qu'on veut dans la simulation, commitées. */
+/** La liste des cartes qu'on veut dans la simulation — un fichier commité. */
 export const CARDS_IN_PLAY = 'cards.json';
 /** Le paquet des cartes elles-mêmes — un dossier par carte, un fichier par version (4.1.4). */
 export const CARDS = 'cards';

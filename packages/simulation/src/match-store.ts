@@ -46,11 +46,9 @@
  * ils n'enregistraient qu'à chaque **fin de tour**, donc un serveur qui tombait
  * perdait le tour entier.
  */
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { type LinePlayed, type MoveRecorded, checkedToAppend, moveRecorded, nextMoveNumber } from '@card/match-log';
-import { matchesAt, matchesNamed } from './home';
-import { type MatchListed, type SavedMatch, LOG, listedMatch } from './saved-match';
-import { forgetMatch, keepMatch, matchesListedOnDisk, matchesOnDisk } from './on-disk';
+import { idOfShipped } from './match-store-db';
+import { type MatchListed, type SavedMatch, listedMatch } from './saved-match';
 
 /**
  * **La porte.** Sept questions, et pas une de plus — c'est tout ce dont jouer,
@@ -82,86 +80,44 @@ export type MatchStore = {
    * rien à ce que la liste déroulante montre.
    */
   listed(): Promise<readonly MatchListed[]>;
+  /**
+   * **Les parties livrées avec le jeu** — story 4.3. Elles sont finies, on
+   * les regarde coup par coup, et rien ne peut y jouer : la base le refuse.
+   *
+   * ⚠️ **Deux listes, jamais un drapeau sur une liste commune.** La page en
+   * fait deux cartes ; un drapeau obligerait chaque lecteur à refaire le tri,
+   * et le premier qui l'oublierait montrerait les boutons d'écriture sur une
+   * partie qu'on ne joue pas.
+   */
+  shipped(): Promise<readonly MatchListed[]>;
   /** **Efface une partie, et ses coups avec elle.** */
   forget(id: string): Promise<void>;
 };
 
 /**
- * **Le fichier des coups**, à côté de la mise en place.
+ * ### ⚠️ **`MOVES`, `movesIn` et `moveWritten` sont partis le 2026-12-01**
+ * *(4.3, relecture constat 8)*
  *
- * ⚠️ **Un objet JSON par ligne, et le fichier s'ouvre en ajout.** Un tableau
- * JSON demanderait de relire tout le fichier, d'y pousser le coup et de le
- * réécrire en entier : un programme coupé pendant cette réécriture perdrait
- * **la partie entière**, qui est exactement ce que cette story veut éviter.
- * Une ligne ajoutée au bout ne touche pas celles d'avant.
+ * Ils lisaient et écrivaient `moves.jsonl`, un objet JSON par ligne. Le
+ * fichier n'existe plus : un coup est une ligne de `match_move`. Les trois
+ * n'avaient plus d'appelant qu'en test — du code qui ne prouvait plus que
+ * lui-même.
  */
-export const MOVES = 'moves.jsonl';
 
 /**
- * **Les coups lus dans un texte** — et une ligne illisible se dit, avec son
- * numéro de ligne.
+ * ### ⚠️ **Le support FICHIER a été retiré le 2026-12-01** — story 4.3
  *
- * Pure, donc mesurable sans écrire un fichier : c'est elle que les deux
- * supports partagent, et c'est elle qui décide ce qu'un fichier de coups est.
- */
-export function movesIn(text: string | undefined): readonly MoveRecorded[] {
-  if (text === undefined) return [];
-  return text
-    .split('\n')
-    .map((line, i) => ({ line: line.trim(), at: i + 1 }))
-    .filter(({ line }) => line.length > 0)
-    .map(({ line, at }) => {
-      try {
-        return JSON.parse(line) as MoveRecorded;
-      } catch {
-        throw new Error(`line ${at} of ${MOVES} is not a move: a move is one JSON object per line`);
-      }
-    });
-}
-
-/** Une ligne, telle qu'on l'écrit. */
-export const moveWritten = (move: MoveRecorded): string => `${JSON.stringify(move)}\n`;
-
-/**
- * **La porte, tenue par des fichiers** : `matches/<id>/match.json` pour la mise
- * en place, `matches/<id>/moves.jsonl` pour les coups.
+ * `matchesInFiles()` vivait ici. L'utilisateur l'a tranché : *« on va
+ * transférer les parties dans la base je ne veux plus de fichier en local »*.
  *
- * Elle réemploie ce que le dépôt écrivait déjà avant cette story — `keepMatch`,
- * `matchesOnDisk`, `forgetMatch` — pour qu'une partie gardée par la porte soit
- * **le même fichier** que celle qu'une commande écrivait hier. Sans ça les
- * parties d'avant la 4.2 ne se liraient plus.
+ * Ce qu'on y perd, dit franchement : **jouer un coup demande maintenant que la
+ * base tourne**, donc Docker. C'était la raison d'être de ce support à la
+ * story 4.2, et on revient dessus sciemment.
+ *
+ * Restent deux supports : la **base**, et la **mémoire** — qui n'est pas un
+ * faux-semblant pour les tests, mais le support d'une partie en cours côté
+ * serveur.
  */
-export function matchesInFiles(): MatchStore {
-  const movesOf = (id: string): readonly MoveRecorded[] =>
-    movesIn(existsSync(matchesAt(id, MOVES)) ? readFileSync(matchesAt(id, MOVES), 'utf8') : undefined);
-
-  return {
-    async keep(saved) {
-      keepMatch(saved);
-    },
-    async append(id, move) {
-      checkedToAppend(move, movesOf(id).length);
-      mkdirSync(matchesAt(id), { recursive: true });
-      appendFileSync(matchesAt(id, MOVES), moveWritten(move));
-    },
-    async read(id) {
-      if (!existsSync(matchesAt(id, LOG))) return undefined;
-      return JSON.parse(readFileSync(matchesAt(id, LOG), 'utf8')) as SavedMatch;
-    },
-    async moves(id) {
-      return movesOf(id);
-    },
-    async list() {
-      return matchesOnDisk();
-    },
-    async listed() {
-      return matchesListedOnDisk();
-    },
-    async forget(id) {
-      forgetMatch(id);
-    },
-  };
-}
 
 /**
  * **La porte, tenue en mémoire** — sans disque et sans base.
@@ -175,8 +131,11 @@ export function matchesInFiles(): MatchStore {
  * Elle refuse exactement ce que les deux autres refusent, et c'est le point :
  * trois supports qui se comportent pareil, ou la porte ne sert à rien.
  */
-export function matchesHeld(): MatchStore {
+export function matchesHeld(comesWithTheGame: readonly SavedMatch[] = []): MatchStore {
   const kept = new Map<string, SavedMatch>();
+  // **Ce que le jeu apporte** (4.3) : gardé à part, comme la base le garde à
+  // part — `listed()` montre vos parties, `shipped()` celles-là.
+  const given = new Map(comesWithTheGame.map((one) => [one.id, one]));
   const played = new Map<string, MoveRecorded[]>();
 
   return {
@@ -190,7 +149,13 @@ export function matchesHeld(): MatchStore {
       played.set(id, moves);
     },
     async read(id) {
-      return kept.get(id);
+      // ⚠️ **Une partie livrée se lit aussi par son nom** *(recette du
+      // 2026-12-03)*, parce que c'est ce qu'on tape — `--from mate-in-nine`.
+      // La base le fait depuis le 2026-12-01, par `asked()` ; cette porte-ci
+      // ne le faisait pas, alors que son métier est de **répondre comme la
+      // base**. Un test de la page ne pouvait donc pas ouvrir une partie
+      // livrée comme un joueur l'ouvre.
+      return kept.get(id) ?? given.get(id) ?? given.get(idOfShipped(id));
     },
     async moves(id) {
       return played.get(id) ?? [];
@@ -201,8 +166,11 @@ export function matchesHeld(): MatchStore {
     async listed() {
       return [...kept.keys()].sort().map((id) => listedMatch(id, JSON.stringify(kept.get(id))));
     },
+    async shipped() {
+      return [...given.values()].map((one) => listedMatch(one.id, JSON.stringify(one)));
+    },
     async forget(id) {
-      if (!kept.has(id)) throw new Error(`no match is called ${id}: look in ${matchesNamed()}/`);
+      if (!kept.has(id)) throw new Error(`no match is called ${id}`);
       kept.delete(id);
       played.delete(id);
     },

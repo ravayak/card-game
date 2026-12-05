@@ -18,26 +18,25 @@
  * rougirait ces tests, ce que la relecture de la 3.8.2 interdit.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { SIDES } from '@card/engine';
 import {
   AT,
   CAMP_ACTIONS,
   CARDS_IN_PLAY,
   HOME_VARIABLE,
-  LOG,
-  MATCHES,
   MATCH_VERBS,
-  MOVES,
-  POSITIONS,
   SCOPE_OPTION,
-  STORE_OPTION,
+  LOCAL,
+  matchesInDatabase,
+  startsInDatabase,
   type SavedMatch,
 } from '@card/simulation';
+import { aNameOfItsOwn, forgetWhatWasWritten, theBase } from '@card/simulation/testing';
 
 /** A hero each side, far apart: the position every test starts from. */
 const BARE = 'd1:king@lower/move-1/hero d8:queen@upper/move-1/hero';
@@ -64,8 +63,10 @@ const inPlay = { cards: ['snare', 'bolt', 'archer', 'pikeman', 'escort'] };
 const SLOW = { timeout: 120_000 };
 
 /**
- * Un dossier à lui, qui ne porte que la liste de cartes. `matches/` y est créé
- * par la commande elle-même, et c'est la moitié de ce qu'on prouve.
+ * Un dossier à lui, qui ne porte que la liste de cartes.
+ *
+ * ⚠️ **Les parties, elles, ne sont plus là** *(4.3)* : elles vivent en base.
+ * Ce dossier ne sert plus qu'aux cartes et au signet du rejeu.
  */
 const sandbox = (): string => {
   const home = mkdtempSync(join(tmpdir(), 'match-'));
@@ -73,9 +74,36 @@ const sandbox = (): string => {
   return home;
 };
 
+/** La vraie base locale, pour poser ce qu'un test demande et le relire. */
+const base = () => matchesInDatabase(theBase(), LOCAL, '0.0.0');
+const startsInBase = () => startsInDatabase(theBase(), LOCAL);
+
+/** Tout ce que ces tests ont écrit en base, effacé à la fin — et rien d'autre. */
+const written: { starts: string[]; matches: string[] } = { starts: [], matches: [] };
+
+afterAll(async () => {
+  await forgetWhatWasWritten(theBase(), written);
+});
+
+/** Le mat au coin, posé en base sous un nom à ce test. */
+const aStartOfTheMate = async (): Promise<string> => {
+  const name = aNameOfItsOwn();
+  written.starts.push(name);
+  await startsInBase().keep({
+    name,
+    written: {
+      position:
+        'a1:thief@lower/move-1/hero:thief a3:archer@upper/ray:1:s c3:pikeman@upper/star:1 h1:archer-2@upper/ray:7:n e8:mage@upper/move-1/hero:mage',
+      opening: 'lower',
+      decks: { lower: ['snare', 'bolt'], upper: [] },
+    },
+  });
+  return name;
+};
+
 describe('the command itself', () => {
   const run = (home: string, ...args: string[]) =>
-    spawnSync('npx', ['tsx', join(process.cwd(), 'scripts/match.ts'), ...args], {
+    spawnSync('npx', ['tsx', join(process.cwd(), 'scripts/match.ts'), '--scope', 'local', ...args], {
       encoding: 'utf8',
       // `cwd` ne sert plus à trouver les fichiers — il ne décide plus que du
       // nom court que la commande imprime dans ses messages.
@@ -83,20 +111,31 @@ describe('the command itself', () => {
       env: { ...process.env, [HOME_VARIABLE]: home },
     });
 
-  /** The name `start` prints: every other line begins with it (3.8.4). */
-  const idOf = (said: { stdout: string }): string => (/saved (\S+)/.exec(said.stdout) as RegExpExecArray)[1] as string;
+  /**
+   * The name `start-game` prints: every other line begins with it (3.8.4).
+   *
+   * ⚠️ **Et toute partie qui passe par là est notée pour être effacée** : les
+   * parties vivent en base depuis la 4.3, donc un test qui en crée une et ne
+   * la retire pas la laisse dans la base de l'utilisateur. Six cents en une
+   * journée, mesuré le 2026-12-01.
+   */
+  const idOf = (said: { stdout: string }): string => {
+    const id = (/saved (\S+)/.exec(said.stdout) as RegExpExecArray)[1] as string;
+    written.matches.push(id);
+    return id;
+  };
 
-  it('starts from a position written down, in one call, and plays the mate out', SLOW, () => {
-    // The whole point of `start-from`: one line where three were typed, and
+  it('starts from a start of a match the base holds, in one call, and plays the mate out', SLOW, async () => {
+    // The whole point of `start-game-from`: one line where three were typed, and
     // the match that comes out of it is the one the complete case plays.
     const home = sandbox();
+    const start = await aStartOfTheMate();
     try {
-      const begun = run(home, 'start-from', 'checkmate-in-the-corner');
+      const begun = run(home, 'start-game-from', start);
+      idOf(begun);
 
       expect(begun.status, begun.stderr).toBe(0);
-      // Le dossier temporaire ne porte aucune position : celle-ci vient du
-      // paquet, et c'est la règle neuve de cette story.
-      expect(begun.stdout).toContain('checkmate-in-the-corner.json');
+      expect(begun.stdout).toContain(start);
       expect(begun.stdout).toContain('hand snare, bolt · deck 0');
       const id = idOf(begun);
       for (const line of [
@@ -116,12 +155,14 @@ describe('the command itself', () => {
     }
   });
 
-  it('shows a deck and refuses `show` nu, through the real command', SLOW, () => {
+  it('shows a deck and refuses `show` nu, through the real command', SLOW, async () => {
     // Two verbs went through no real command at all, though the story says
     // "all of them do now" (minor 15, review 3.8.2).
     const home = sandbox();
+    const start = await aStartOfTheMate();
     try {
-      const id = idOf(run(home, 'start-from', 'checkmate-in-the-corner'));
+      const id = idOf(run(home, 'start-game-from', start));
+      written.matches.push(id);
 
       const deck = run(home, id, 'show', 'deck', 'lower');
       expect(deck.status, deck.stderr).toBe(0);
@@ -147,11 +188,13 @@ describe('the command itself', () => {
   it('says there is no such position, and sets the exit code to 1', SLOW, () => {
     const home = sandbox();
     try {
-      const said = run(home, 'start-from', 'nope');
+      const said = run(home, 'start-game-from', 'nope');
 
       expect(said.status).toBe(1);
-      expect(said.stderr).toContain('there is no position called nope: look in ');
-      expect(said.stderr).toContain(`${POSITIONS}/`);
+      expect(said.stderr).toContain('there is no start of a match called nope');
+      // ⚠️ **Et plus aucun dossier dans la phrase** (4.3) : un début de partie
+      // est une ligne de la base.
+      expect(said.stderr).not.toContain('positions');
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
@@ -162,7 +205,7 @@ describe('the command itself', () => {
     try {
       const mate =
         'a1:king@lower/move-1/hero a3:bow@upper/ray:1:s c3:pike@upper/star:1 h1:rook@upper/ray:7:n e8:queen@upper/move-1/hero';
-      const id = idOf(run(home, 'start', mate));
+      const id = idOf(run(home, 'start-game', mate));
       for (const line of [
         ['lower', 'consecrate:white'],
         ['lower', 'endTurn'],
@@ -185,7 +228,7 @@ describe('the command itself', () => {
     // and `deck` is the other one that writes a file.
     const home = sandbox();
     try {
-      const id = idOf(run(home, 'start', BARE));
+      const id = idOf(run(home, 'start-game', BARE));
       expect(run(home, id, 'lower', 'deck', 'snare,bolt,archer,pikeman,escort').status).toBe(0);
 
       // The deck was written and read back: the hand holds its first four.
@@ -202,61 +245,34 @@ describe('the command itself', () => {
     }
   });
 
-  it('exits 1 on a file it cannot read, naming it', SLOW, () => {
-    const home = sandbox();
-    try {
-      mkdirSync(join(home, MATCHES, 'broken'), { recursive: true });
-      writeFileSync(join(home, MATCHES, 'broken', LOG), '{ not json\n');
-      const { status, stderr } = run(home, 'broken', 'show', 'board');
-
-      expect(status).toBe(1);
-      expect(stderr).toContain(`${MATCHES}/broken/${LOG} is not readable`);
-    } finally {
-      rmSync(home, { recursive: true, force: true });
-    }
-  });
-
+  /**
+   * ⚠️ **Le test « un fichier illisible » a disparu avec les fichiers**
+   * *(4.3)*. Une partie est une ligne de la base, et ses colonnes sont tenues
+   * par des contraintes : il n'y a plus de journal à moitié écrit à lire. Ce
+   * qui reste — une partie que la base ne porte pas — a son test plus bas,
+   * « exits 1 and says so when the line names no match ».
+   */
   /**
    * **The rule the story is about, through the real command** (review 3.8.4,
    * M1): two matches on the disk, a move on the OLDER one by its name. A
    * command that went back to "the newest" turns this red.
    */
-  it('plays on the match named, while a newer one exists — and leaves the newer one alone', SLOW, () => {
+  it('plays on the match named, while a newer one exists — and leaves the newer one alone', SLOW, async () => {
     const home = sandbox();
     try {
-      const older = idOf(run(home, 'start', BARE));
-      const newer = idOf(run(home, 'start', BARE));
+      const older = idOf(run(home, 'start-game', BARE));
+      const newer = idOf(run(home, 'start-game', BARE));
+      written.matches.push(older, newer);
+      // Les identifiants sont des `uuid` de version 7 : ils se trient dans
+      // l'ordre des naissances, donc le second est bien « le plus récent ».
       expect(newer > older).toBe(true);
-      const newerLog = join(home, MATCHES, newer, LOG);
-      const before = readFileSync(newerLog);
+      const before = JSON.stringify(await base().read(newer));
 
       const moved = run(home, older, 'lower', 'consecrate:white');
       expect(moved.status, moved.stderr).toBe(0);
 
-      const log = (id: string) => JSON.parse(readFileSync(join(home, MATCHES, id, LOG), 'utf8')) as SavedMatch;
-      expect(log(older).played).toEqual([{ by: 'lower', action: 'consecrate:white' }]);
-      expect(readFileSync(newerLog).equals(before)).toBe(true);
-    } finally {
-      rmSync(home, { recursive: true, force: true });
-    }
-  });
-
-  /** A folder copied under another name (review 3.8.4, M2): the move lands in the copy. */
-  it('writes into the folder named, even when its log was copied from another', SLOW, () => {
-    const home = sandbox();
-    try {
-      const original = idOf(run(home, 'start', BARE));
-      const originalLog = join(home, MATCHES, original, LOG);
-      mkdirSync(join(home, MATCHES, 'copy'));
-      writeFileSync(join(home, MATCHES, 'copy', LOG), readFileSync(originalLog));
-      const before = readFileSync(originalLog);
-
-      expect(run(home, 'copy', 'lower', 'consecrate:white').status).toBe(0);
-
-      const copy = JSON.parse(readFileSync(join(home, MATCHES, 'copy', LOG), 'utf8')) as SavedMatch;
-      expect(copy.id).toBe('copy');
-      expect(copy.played).toHaveLength(1);
-      expect(readFileSync(originalLog).equals(before)).toBe(true);
+      expect((await base().read(older))?.played).toEqual([{ by: 'lower', action: 'consecrate:white' }]);
+      expect(JSON.stringify(await base().read(newer))).toBe(before);
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
@@ -272,7 +288,7 @@ describe('the command itself', () => {
 
       const nowhere = run(home, 'nowhere', 'show', 'board');
       expect(nowhere.status).toBe(1);
-      expect(nowhere.stderr).toContain(`there is no match called nowhere: look in ${MATCHES}/`);
+      expect(nowhere.stderr).toContain('there is no match called nowhere: look in the database — local');
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
@@ -289,13 +305,17 @@ describe('the command itself', () => {
  */
 describe('where the command looks for its files', () => {
   const run = (from: string, home: string, ...args: string[]) =>
-    spawnSync('npx', ['tsx', join(process.cwd(), 'scripts/match.ts'), ...args], {
+    spawnSync('npx', ['tsx', join(process.cwd(), 'scripts/match.ts'), '--scope', 'local', ...args], {
       encoding: 'utf8',
       cwd: from,
       env: { ...process.env, [HOME_VARIABLE]: home },
     });
 
-  const idOf = (said: { stdout: string }): string => (/saved (\S+)/.exec(said.stdout) as RegExpExecArray)[1] as string;
+  const idOf = (said: { stdout: string }): string => {
+    const id = (/saved (\S+)/.exec(said.stdout) as RegExpExecArray)[1] as string;
+    written.matches.push(id);
+    return id;
+  };
 
   /**
    * **La règle de la story, et la seule qui ne tient par rien d'autre.**
@@ -304,20 +324,20 @@ describe('where the command looks for its files', () => {
    * — et c'est la même partie. Avec des chemins relatifs au dossier courant, le
    * second appel ne trouvait rien du tout.
    */
-  it('plays on the same match from two different directories', SLOW, () => {
+  it('plays on the same match from two different directories', SLOW, async () => {
     const home = sandbox();
     const elsewhere = mkdtempSync(join(tmpdir(), 'from-'));
     try {
-      const id = idOf(run(home, home, 'start', BARE));
+      const id = idOf(run(home, home, 'start-game', BARE));
 
       // Le même `CARD_SIMULATION`, un dossier courant tout autre.
       const played = run(elsewhere, home, id, 'lower', 'consecrate:white');
       expect(played.status, played.stderr).toBe(0);
 
-      const log = JSON.parse(readFileSync(join(home, MATCHES, id, LOG), 'utf8')) as SavedMatch;
+      const log = (await base().read(id)) as SavedMatch;
       expect(log.played).toEqual([{ by: 'lower', action: 'consecrate:white' }]);
       // Et rien n'a été écrit dans le dossier d'où l'on a tapé.
-      expect(existsSync(join(elsewhere, MATCHES))).toBe(false);
+      expect(existsSync(join(elsewhere, 'matches'))).toBe(false);
     } finally {
       rmSync(home, { recursive: true, force: true });
       rmSync(elsewhere, { recursive: true, force: true });
@@ -328,14 +348,14 @@ describe('where the command looks for its files', () => {
    * **Et rien n'atterrit dans le paquet** — c'est tout ce qu'un agent demande,
    * et c'est ce que `.claude/rules/build-test-dev-commands.md` lui impose.
    */
-  it('writes nothing into the package when the variable diverts it', SLOW, () => {
+  it('writes nothing into the package when the variable diverts it', SLOW, async () => {
     const home = sandbox();
-    const inThePackage = join(process.cwd(), 'packages', 'simulation', MATCHES);
+    const inThePackage = join(process.cwd(), 'packages', 'simulation', 'matches');
     const before = existsSync(inThePackage) ? readdirSync(inThePackage).sort() : undefined;
     try {
-      const id = idOf(run(home, home, 'start', BARE));
+      const id = idOf(run(home, home, 'start-game', BARE));
 
-      expect(existsSync(join(home, MATCHES, id, LOG))).toBe(true);
+      expect(await base().read(id)).toBeDefined();
       const after = existsSync(inThePackage) ? readdirSync(inThePackage).sort() : undefined;
       expect(after).toEqual(before);
     } finally {
@@ -347,15 +367,15 @@ describe('where the command looks for its files', () => {
    * **Un dossier vide joue quand même** : ce qu'il ne contient pas est lu dans
    * le paquet. Il ne détourne que ce qu'on **écrit**.
    */
-  it('plays from an empty folder, reading the cards of the package', SLOW, () => {
+  it('plays from an empty folder, reading the cards of the package', SLOW, async () => {
     // Vide : pas même un `cards.json`. La commande en lit un à chaque appel,
     // donc si elle démarre, c'est qu'elle a lu celui du paquet.
     const home = mkdtempSync(join(tmpdir(), 'empty-'));
     try {
-      const begun = run(home, home, 'start', BARE);
+      const begun = run(home, home, 'start-game', BARE);
 
       expect(begun.status, begun.stderr).toBe(0);
-      expect(existsSync(join(home, MATCHES, idOf(begun), LOG))).toBe(true);
+      expect(await base().read(idOf(begun))).toBeDefined();
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
@@ -379,7 +399,7 @@ describe('where the command looks for its files', () => {
     try {
       // Une liste à laquelle il manque `escort` — que la vraie, elle, contient.
       writeFileSync(join(home, CARDS_IN_PLAY), `${JSON.stringify({ cards: ['snare', 'bolt'] })}\n`);
-      const id = idOf(run(home, home, 'start', BARE));
+      const id = idOf(run(home, home, 'start-game', BARE));
 
       const refused = run(home, home, id, 'lower', 'deck', 'escort');
       expect(refused.status, 'escort should be unknown to this folder').toBe(1);
@@ -393,23 +413,32 @@ describe('where the command looks for its files', () => {
   });
 
   /**
-   * **Et les positions aussi viennent du paquet** quand le détour n'en a pas.
+   * **Un début de partie vient de la BASE, et le dossier n'y change rien.**
+   * *(Récrit le 2026-12-03, constat 42 : ce commentaire disait « les positions
+   * aussi viennent du paquet », l'inverse de ce que son test vérifie.)* Depuis
+   * la 4.3 un début de partie est une ligne de `match_start` ; le détour
+   * `CARD_SIMULATION` ne détourne plus que le signet du rejeu, donc un dossier
+   * vide en ouvre un quand même — et la dernière assertion le montre.
    *
-   * ⚠️ Le dossier porte **sa propre** liste de cartes : la position commitée
+   * ⚠️ Le dossier porte **sa propre** liste de cartes : le début de partie
    * nomme `snare` et `bolt`, et dépendre de la vraie liste pour ça rougirait le
    * jour où quelqu'un en retire une ligne — ce que la relecture de la 3.8.2
    * interdit.
    */
-  it('starts from a committed position the diverted folder does not hold', SLOW, () => {
+  it('starts from a start of a match the base holds, whatever the folder holds', SLOW, async () => {
     const home = sandbox();
+    const start = await aStartOfTheMate();
     try {
-      const begun = run(home, home, 'start-from', 'checkmate-in-the-corner');
+      const begun = run(home, home, 'start-game-from', start);
 
       expect(begun.status, begun.stderr).toBe(0);
-      expect(begun.stdout).toContain('checkmate-in-the-corner.json');
+      expect(begun.stdout).toContain(start);
       expect(begun.stdout).toContain('hand snare, bolt · deck 0');
-      // Le dossier n'a jamais porté de positions, et il n'en porte toujours pas.
-      expect(existsSync(join(home, POSITIONS))).toBe(false);
+      written.matches.push(idOf(begun));
+      // ⚠️ **Et le dossier ne porte toujours aucune position** : depuis la
+      // 4.3 elles vivent en base, et plus personne ne les cherche sur le
+      // disque.
+      expect(existsSync(join(home, 'positions'))).toBe(false);
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
@@ -420,45 +449,49 @@ describe('where the command looks for its files', () => {
 
 describe('the three verbs of 4.1.3, run for real', () => {
   const run = (home: string, ...args: string[]) =>
-    spawnSync('npx', ['tsx', join(process.cwd(), 'scripts/match.ts'), ...args], {
+    spawnSync('npx', ['tsx', join(process.cwd(), 'scripts/match.ts'), '--scope', 'local', ...args], {
       encoding: 'utf8',
       cwd: home,
       env: { ...process.env, [HOME_VARIABLE]: home },
     });
 
-  const idOf = (said: { stdout: string }): string => (/saved (\S+)/.exec(said.stdout) as RegExpExecArray)[1] as string;
+  const idOf = (said: { stdout: string }): string => {
+    const id = (/saved (\S+)/.exec(said.stdout) as RegExpExecArray)[1] as string;
+    written.matches.push(id);
+    return id;
+  };
 
   /**
    * **Le dossier part pour de bon**, et c'est le point d'entrée qui l'efface :
    * `answer()` dit seulement ce qu'il faudrait faire. Aucune mesure de
    * couverture ne voit cette ligne-là.
    */
-  it('deletes a match, folder and all', SLOW, () => {
+  it('deletes a match, folder and all', SLOW, async () => {
     const home = sandbox();
     try {
-      const id = idOf(run(home, 'start', BARE));
-      expect(existsSync(join(home, MATCHES, id, LOG))).toBe(true);
+      const id = idOf(run(home, 'start-game', BARE));
+      expect(await base().read(id)).toBeDefined();
 
-      const said = run(home, id, 'delete');
+      const said = run(home, id, 'delete-game');
 
       expect(said.status).toBe(0);
       expect(said.stdout).toContain(`deleted ${id}`);
-      expect(existsSync(join(home, MATCHES, id))).toBe(false);
+      expect(await base().read(id)).toBeUndefined();
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
   });
 
-  it('writes a name into the log, and keeps the folder where it was', SLOW, () => {
+  it('writes a name into the log, and keeps the folder where it was', SLOW, async () => {
     const home = sandbox();
     try {
-      const id = idOf(run(home, 'start', BARE));
+      const id = idOf(run(home, 'start-game', BARE));
 
-      const said = run(home, id, 'rename', 'le mat du PRD');
+      const said = run(home, id, 'rename-game', 'le mat du PRD');
 
       expect(said.status).toBe(0);
       expect(said.stdout).toContain('renamed');
-      const held = JSON.parse(readFileSync(join(home, MATCHES, id, LOG), 'utf8')) as SavedMatch;
+      const held = (await base().read(id)) as SavedMatch;
       expect(held.name).toBe('le mat du PRD');
       expect(held.id).toBe(id);
     } finally {
@@ -466,27 +499,32 @@ describe('the three verbs of 4.1.3, run for real', () => {
     }
   });
 
-  /** **Et la situation gardée se rejoue** : c'est l'inverse exact de `start-from`. */
-  it('keeps a position, which start-from then plays back', SLOW, () => {
+  /** **Et la situation gardée se rejoue** : c'est l'inverse exact de `start-game-from`. */
+  it('keeps a position, which start-game-from then plays back', SLOW, async () => {
     const home = sandbox();
+    // ⚠️ **Un nom par test, jamais le même** *(2026-12-02)*. Les quatre tests
+    // de `save-as` partageaient `a-start-of-mine` dans la **vraie** base, et
+    // n'effaçaient qu'à la fin du fichier : chacun trouvait le nom pris par
+    // celui d'avant, et ils ne passaient que dans l'ordre. Une exécution
+    // interrompue laissait le nom en base et faisait rougir le premier au
+    // lancement suivant — vécu.
+    const mine = aNameOfItsOwn();
+    written.starts.push(mine);
     try {
-      const id = idOf(run(home, 'start', BARE));
+      const id = idOf(run(home, 'start-game', BARE));
 
-      const kept = run(home, id, 'save-as', 'a-start-of-mine');
+      const kept = run(home, id, 'save-position', mine);
       expect(kept.status).toBe(0);
-      expect(existsSync(join(home, POSITIONS, 'a-start-of-mine.json'))).toBe(true);
+      expect((await startsInBase().all()).map((one) => one.name)).toContain(mine);
 
-      // ⚠️ **La phrase doit nommer le fichier qui existe**, et non le dossier
-      // de LECTURE. Elle passait par `positionsNamed()`, bâti sur le chemin qui
-      // retombe sur le paquet tant que le détour n'a pas de `positions/` : la
-      // commande imprimait `packages/simulation/positions/…` pendant que le
-      // fichier partait dans le bac à sable — c'est-à-dire qu'elle nommait un
-      // dossier COMMITÉ dans git. Relevé à la relecture de la 4.1.3.
-      const printed = (/saved (\S+\.json)/.exec(kept.stdout) as RegExpExecArray)[1] as string;
-      expect(printed).not.toContain('packages/simulation');
-      expect(existsSync(resolve(home, printed)), `${printed} ne nomme aucun fichier`).toBe(true);
+      // ⚠️ **La phrase ne nomme plus aucun fichier** *(4.3)* : un début de
+      // partie vit en base, et imprimer un chemin enverrait fouiller un
+      // dossier vide. Elle nomme le début, qui est ce qu'on retapera.
+      expect(kept.stdout).toContain(`saved the start of a match called ${mine}`);
+      expect(kept.stdout).not.toContain('.json');
 
-      const again = run(home, 'start-from', 'a-start-of-mine');
+      const again = run(home, 'start-game-from', mine);
+      idOf(again);
 
       expect(again.status).toBe(0);
       expect(idOf(again)).not.toBe(id);
@@ -504,55 +542,61 @@ describe('the three verbs of 4.1.3, run for real', () => {
    * lancés en sous-processus ; celui-là ne l'était pas, et le point d'entrée
    * est **hors couverture** par construction.
    */
-  it('erases a kept position, file and all', SLOW, () => {
+  it('erases a kept position, file and all', SLOW, async () => {
     const home = sandbox();
+    const mine = aNameOfItsOwn();
+    written.starts.push(mine);
     try {
-      const id = idOf(run(home, 'start', BARE));
-      run(home, id, 'save-as', 'a-start-of-mine');
-      expect(existsSync(join(home, POSITIONS, 'a-start-of-mine.json'))).toBe(true);
+      const id = idOf(run(home, 'start-game', BARE));
+      expect(run(home, id, 'save-position', mine).status).toBe(0);
+      expect((await startsInBase().all()).map((one) => one.name)).toContain(mine);
 
-      const said = run(home, 'delete-position', 'a-start-of-mine');
+      const said = run(home, 'delete-position', mine);
 
       expect(said.status).toBe(0);
       expect(said.stdout).toContain('erased');
-      // **Le fichier, pas seulement la phrase.**
-      expect(existsSync(join(home, POSITIONS, 'a-start-of-mine.json'))).toBe(false);
-      // Et `start-from` ne la retrouve plus.
-      expect(run(home, 'start-from', 'a-start-of-mine').status).toBe(1);
+      // **La ligne, pas seulement la phrase.**
+      expect((await startsInBase().all()).map((one) => one.name)).not.toContain(mine);
+      // Et `start-game-from` ne la retrouve plus.
+      expect(run(home, 'start-game-from', mine).status).toBe(1);
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
   });
 
   /** **La porte étroite, depuis la commande** : un chemin n'efface rien. */
-  it('refuses a name the folder does not list, and erases nothing', SLOW, () => {
+  it('refuses a name the folder does not list, and erases nothing', SLOW, async () => {
     const home = sandbox();
+    const mine = aNameOfItsOwn();
+    written.starts.push(mine);
     try {
-      const id = idOf(run(home, 'start', BARE));
-      run(home, id, 'save-as', 'a-start-of-mine');
+      const id = idOf(run(home, 'start-game', BARE));
+      expect(run(home, id, 'save-position', mine).status).toBe(0);
 
       const said = run(home, 'delete-position', '../../etc');
 
       expect(said.status).toBe(1);
-      expect(said.stderr).toContain('there is no position to delete called ../../etc');
-      expect(existsSync(join(home, POSITIONS, 'a-start-of-mine.json'))).toBe(true);
+      expect(said.stderr).toContain('there is no start of a match to delete called ../../etc');
+      expect((await startsInBase().all()).map((one) => one.name)).toContain(mine);
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
   });
 
-  it('refuses a name already taken, and leaves the file untouched', SLOW, () => {
+  it('refuses a name already taken, and leaves the file untouched', SLOW, async () => {
     const home = sandbox();
+    const mine = aNameOfItsOwn();
+    written.starts.push(mine);
     try {
-      const id = idOf(run(home, 'start', BARE));
-      run(home, id, 'save-as', 'a-start-of-mine');
-      const before = readFileSync(join(home, POSITIONS, 'a-start-of-mine.json'), 'utf8');
+      const id = idOf(run(home, 'start-game', BARE));
+      expect(run(home, id, 'save-position', mine).status).toBe(0);
+      const before = JSON.stringify(await startsInBase().all());
 
-      const said = run(home, id, 'save-as', 'a-start-of-mine');
+      const said = run(home, id, 'save-position', mine);
 
       expect(said.status).toBe(1);
-      expect(said.stderr).toContain('there is already a position called a-start-of-mine');
-      expect(readFileSync(join(home, POSITIONS, 'a-start-of-mine.json'), 'utf8')).toBe(before);
+      expect(said.stderr).toContain(`there is already a start of a match called ${mine}`);
+      expect(JSON.stringify(await startsInBase().all())).toBe(before);
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
@@ -578,7 +622,7 @@ describe('the three verbs of 4.1.3, run for real', () => {
  * trop le satisfait toujours.
  *
  * ⚠️ **La comparaison est de MOT, jamais de sous-chaîne** : un en-tête qui
- * n'écrirait que `delete-position` ne couvre pas `delete`. Une expression
+ * n'écrirait que `delete-position` ne couvre pas `delete-game`. Une expression
  * `\bdelete\b` l'aurait trouvé **à l'intérieur** de `delete-position` — le
  * tiret est une frontière de mot — et le test aurait menti.
  */
@@ -626,10 +670,10 @@ describe('the header of scripts/match.ts', () => {
 
     expect(named.length).toBeGreaterThan(0);
     for (const word of named) {
-      // Les deux options de la story 4.2 ne sont pas des verbes : elles
-      // disent OÙ la partie est gardée, pas ce qu'on joue.
+      // L'option de la story 4.2 n'est pas un verbe : elle dit DANS QUEL
+      // environnement la partie est gardée, pas ce qu'on joue.
       if (word.startsWith('--')) {
-        expect([STORE_OPTION, SCOPE_OPTION], `the header shows the option ${word}`).toContain(word);
+        expect([SCOPE_OPTION], `the header shows the option ${word}`).toContain(word);
         continue;
       }
       // `consecrate:white` est une action avec ses arguments : le mot est devant les deux-points.
@@ -647,8 +691,15 @@ describe('the header of scripts/match.ts', () => {
  * est de lancer la commande et de lire ce qui sort.
  */
 describe('the technical log of the command', () => {
+  /** Toute partie créée ici est notée, pour être effacée à la fin. */
+  const idOf = (said: { stdout: string }): string => {
+    const id = (/saved (\S+)/.exec(said.stdout) as RegExpExecArray)[1] as string;
+    written.matches.push(id);
+    return id;
+  };
+
   const run = (home: string, ...args: string[]) =>
-    spawnSync('npx', ['tsx', join(process.cwd(), 'scripts/match.ts'), ...args], {
+    spawnSync('npx', ['tsx', join(process.cwd(), 'scripts/match.ts'), '--scope', 'local', ...args], {
       encoding: 'utf8',
       cwd: home,
       env: { ...process.env, [HOME_VARIABLE]: home },
@@ -671,8 +722,8 @@ describe('the technical log of the command', () => {
   it('writes one JSON line per fact on the error output, never on the answer', SLOW, () => {
     const home = sandbox();
     try {
-      const begun = run(home, 'start', BARE);
-      const id = (/saved (\S+)/.exec(begun.stdout) as RegExpExecArray)[1] as string;
+      const begun = run(home, 'start-game', BARE);
+      const id = idOf(begun);
 
       // ⚠️ **La réponse du joueur est intouchée.** C'est la raison du
       // descripteur 2 : une quinzaine de tests de ce fichier lisent `stdout`
@@ -682,10 +733,10 @@ describe('the technical log of the command', () => {
 
       const lines = linesOf(begun);
       expect(lines.length).toBe(1);
-      // `start` fait naître une partie : elle ne « joue » rien.
+      // `start-game` fait naître une partie : elle ne « joue » rien.
       expect(lines[0]?.says).toBe('match began');
       expect(lines[0]?.match).toBe(id);
-      expect(lines[0]?.typed).toBe(`start ${BARE}`);
+      expect(lines[0]?.typed).toBe(`start-game ${BARE}`);
       // Une seule gravité par ligne : pino écrit la sienne, et la nôtre
       // donnait un second `level` dans le même objet.
       expect(lines[0]?.level).toBe(30);
@@ -698,64 +749,58 @@ describe('the technical log of the command', () => {
   it('names the match on every line, whatever was typed', SLOW, () => {
     const home = sandbox();
     try {
-      const id = (/saved (\S+)/.exec(run(home, 'start', BARE).stdout) as RegExpExecArray)[1] as string;
+      const id = idOf(run(home, 'start-game', BARE));
 
       const played = run(home, id, 'lower', 'consecrate:white');
       const shown = run(home, id, 'show', 'board');
-      const kept = run(home, id, 'keep-as', 'a-match-of-mine');
-      const gone = run(home, id, 'delete');
+      const gone = run(home, id, 'delete-game');
 
       expect(linesOf(played).map((one) => [one.match, one.says])).toEqual([[id, 'match played']]);
       // **Un affichage ne laisse rien** : `show` est tapé dix fois pour un
       // coup joué, et une ligne par consultation noierait les autres.
       expect(shown.stderr).toBe('');
-      // `keep-as` ne joue rien : une seule ligne, et elle porte le nom de la
-      // référence, qui **est** son identifiant.
-      expect(linesOf(kept).map((one) => [one.match, one.says])).toEqual([
-        ['a-match-of-mine', 'match kept as a reference'],
-      ]);
       expect(linesOf(gone).map((one) => [one.match, one.says])).toEqual([[id, 'match forgotten']]);
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
   });
 
-  it('says which match could not be kept, and fails rather than going on', SLOW, () => {
+  /**
+   * **On n'efface pas un début de partie que le jeu livre, et c'est le verbe
+   * qui le dit** — *récrit à la recette du 2026-12-03*.
+   *
+   * ⚠️ **Ce test prouvait autre chose jusqu'à ce jour-là.** Le verbe laissait
+   * passer, la base refusait par son déclencheur, et le programme imprimait
+   * *« delete from match_start failed: … »* en posant une ligne `warn` au
+   * journal — c'est ce qui avait révélé, à la passe 1 de la relecture, que le
+   * journal était muet sur les débuts de partie. **La ligne `warn` et
+   * `startNotKept` restent**, pour une base qui tombe pendant une écriture ;
+   * ce qui change, c'est qu'**aucune ligne tapée ne mène plus là**, parce que
+   * la porte du programme arrête celle-ci avant toute écriture.
+   *
+   * Ce qu'on vérifie donc ici : la phrase est celle du jeu, le code de sortie
+   * dit que ça a raté, **rien n'a été tenté** — donc pas de ligne `warn` —, et
+   * le début est toujours en base.
+   */
+  it('refuses to erase a start of a match the game ships, in words of its own', SLOW, async () => {
     const home = sandbox();
     try {
-      const id = (/saved (\S+)/.exec(run(home, 'start', BARE).stdout) as RegExpExecArray)[1] as string;
-      // **Une vraie écriture qui échoue** : le fichier du témoin est remplacé
-      // par un DOSSIER du même nom. C'est le seul chemin que la ligne `warn`
-      // existe pour dire — un nom de référence déjà pris, lui, est refusé par
-      // `checkedToWrite` AVANT toute écriture, donc il ne passe jamais par là.
-      //
-      // ⚠️ **Un dossier, et pas un `chmod`** *(relecture du 2026-11-30)* : des
-      // permissions en lecture seule sont ignorées par un utilisateur
-      // privilégié — root dans un conteneur —, et le test passerait alors pour
-      // la mauvaise raison. Écrire dans un dossier échoue sur `EISDIR` quel que
-      // soit l'utilisateur.
-      //
-      // ⚠️ **Et c'est `moves.jsonl`, pas `match.json`** : mettre un dossier à
-      // la place du journal fait échouer la LECTURE, donc la commande casse
-      // avant d'écrire quoi que ce soit — et la ligne `warn`, qui est sur le
-      // chemin de l'écriture, ne serait jamais atteinte. Mesuré.
-      mkdirSync(join(home, MATCHES, id, MOVES));
-      const failed = run(home, id, 'lower', 'consecrate:white');
+      const refused = run(home, 'delete-position', 'armies-deployed');
 
-      // Le code de sortie dit quand même que ça a raté : un coup non écrit est
-      // un coup perdu, et la commande suivante ne le verrait pas.
-      expect(failed.status).toBe(1);
-      const warned = linesOf(failed).find((one) => one.says === 'match not kept');
-      expect(warned?.match).toBe(id);
-      expect(warned?.level).toBe(40);
-      expect(typeof warned?.why).toBe('string');
-      // Et aucune ligne « match played » : la partie n'a pas avancé.
-      expect(linesOf(failed).map((one) => one.says)).toEqual(['match not kept']);
-      // Le message en clair est là aussi, pour qu'un humain sache quoi faire.
-      // ⚠️ Node ne nomme pas le chemin dans un `EISDIR`, donc on lit ce qu'il
-      // dit, pas ce qu'on aurait aimé qu'il dise.
-      expect(failed.stderr).toContain('EISDIR');
-      expect(warned?.why).toContain('EISDIR');
+      // Le code de sortie dit que ça a raté.
+      expect(refused.status).toBe(1);
+      // **La phrase du jeu, pas celle de Postgres.**
+      expect(refused.stderr).toContain(
+        'armies-deployed is a start of a match shipped with the game: it can be started from, not erased',
+      );
+      expect(refused.stderr).not.toContain('delete from match_start failed');
+
+      // **Rien n'a été tenté**, donc le journal n'a aucune écriture ratée à dire.
+      expect(linesOf(refused).find((one) => one.says === 'start of a match not kept')).toBeUndefined();
+
+      // **Et il est toujours en base** : c'est la seule chose qui compte.
+      const names = (await startsInBase().all()).map((one) => one.name);
+      expect(names).toContain('armies-deployed');
     } finally {
       rmSync(home, { recursive: true, force: true });
     }

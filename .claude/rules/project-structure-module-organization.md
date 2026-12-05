@@ -18,27 +18,22 @@ packages/
     src/languages/en.ts   l'anglais · fr.ts le français — un modèle ICU par mot du moteur, un nom par carte
   simulation/             LA SIMULATION — une seule source, lue par la ligne de commande ET par le web (4.1.1)
     cards.json            les cartes qu'on veut dans la simulation — COMMITÉ
-    positions/            une situation de départ par fichier — COMMITÉ
-    replays/              LES PARTIES DE RÉFÉRENCE — COMMITÉES (4.1.7)
-      mate-in-nine/match.json   la partie du §11 du PRD, du déploiement au mat
-    replay.json           où le rejeu en est — UN fichier, jamais dans un dossier commité
+    replay.json           où le rejeu en est — LE SEUL fichier que la simulation écrive (4.3.1)
     src/
       index.ts            ce que le paquet expose
       home.ts             OÙ sont les fichiers, et le nom qu'on en imprime — CARD_SIMULATION les détourne
       card-store.ts       D'OÙ viennent les cartes (4.1.4, ADR-20) — un dossier aujourd'hui, une base demain
+      match-store.ts      OÙ sont les parties (4.2, ADR-21) — la base, et la mémoire pour une partie en cours
+      start-store.ts      OÙ sont les débuts de partie (4.3) — la base
       on-disk.ts          le disque lu et écrit, UNE seule fois pour les trois appelants
       saved-match.ts      la partie gardée, son rejeu, son dessin
       board-views.ts      ce que show-board dessine
       actions.ts          comment une action s'écrit sur une ligne de commande
-    matches/<id>/         le détail d'une partie — IGNORÉ par git :
-      match.json            le journal : la mise en place et les lignes tapées — LA SOURCE
-      full-replay.log       toute la partie à lire, un bloc par coup (3.8.3)
-      full-replay.json      les mêmes coups pour une machine, événements en objets (3.8.3)
 
 apps/
   web/                    l'application Next.js            (Epic 4)
     app/simulation/       LA SIMULATION dans le navigateur — les verbes de match et replay (4.1.1)
-    app/api/simulation/   la route qui lit le disque pour elle — le navigateur ne le lit pas
+    app/api/simulation/   la route qui lit la base et le disque pour elle — le navigateur ne les lit pas
     app/cards/            L'INDEX DES CARTES (4.1.5) — les 38 cartes, par classe, le fichier dedans
     lib/simulation.ts     ce qu'elle calcule : répondre à une ligne, garder — MESURÉ
     lib/cards.ts          ce que l'index décide : ranger, résumer un prix, colorer le JSON — MESURÉ
@@ -46,7 +41,7 @@ apps/
     components/simulation/  l'écran et ses six morceaux — screen.tsx assemble
     components/cards/     l'index, et le JSON coloré d'une carte — lus par les deux pages
     lib/game.ts           la frontière moteur → écran (4.1)
-  server/                 le serveur Colyseus              (phase 3)
+  server/                 le serveur Colyseus              (Epic 5)
 
 supabase/
   migrations/             le schéma de la base             (Epic 5)
@@ -66,6 +61,12 @@ Docs/                     PRD, architecture, audits — en français
 planning-artifacts/       les epics
 implementation-artifacts/ les stories techniques
 ```
+
+⚠️ **Une partie n'est plus un fichier, et le dossier `matches/` n'existe plus** *(stories 4.3 et 4.3.1)*. `matches/<id>/match.json` était « le journal, LA SOURCE » jusqu'au 2026-12-01 ; **une partie est une ligne de la table `match`**, et ses coups des lignes de `match_move`. Le verbe `npm run replay -- full`, qui écrivait deux affichages dans ce dossier, est supprimé à son tour.
+
+⚠️ **Et ce que le dépôt LIVRE n'est plus un fichier non plus** *(4.3.1)*. Les dossiers `positions/` et `replays/` sont supprimés : les deux débuts de partie et la partie du §11 du PRD sont écrits en SQL, dans **`supabase/migrations/20261129120100_seed_data_matches.sql`**, et `npm run db:reset` les pose en base avec les autres migrations. Il n'y a plus de commande de seed. Les mots de l'utilisateur, le 2026-12-02 : *« les fichiers locaux doivent disparaitre »*, et *« il faut un fichier de seed dédié »*.
+
+**Le seul fichier que la simulation écrive encore** est `packages/simulation/replay.json`, le signet qui dit où un rejeu en est.
 
 ## Dans le moteur : un dossier par domaine
 

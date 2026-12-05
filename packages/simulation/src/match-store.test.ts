@@ -6,7 +6,7 @@
  * devrait savoir derrière lequel il est, et c'est exactement ce que la porte
  * promet d'éviter.
  */
-import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -14,10 +14,10 @@ import type { Event } from '@card/engine';
 import type { MoveRecorded } from '@card/match-log';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { HOME_VARIABLE, MATCHES, matchesAt } from './home';
+import { HOME_VARIABLE } from './home';
 import { RULES } from './on-disk';
-import { LOG, type SavedMatch } from './saved-match';
-import { MOVES, type MatchStore, appendAll, matchesHeld, matchesInFiles, moveWritten, movesIn } from './match-store';
+import type { SavedMatch } from './saved-match';
+import { type MatchStore, appendAll, matchesHeld } from './match-store';
 
 const was = process.env[HOME_VARIABLE];
 let home = '';
@@ -54,11 +54,15 @@ const move = (n: number, typed: string): MoveRecorded => ({
   events: [moved],
 });
 
-/** Les deux supports, nommés, pour que l'échec dise lequel a menti. */
-const SUPPORTS: readonly (readonly [string, () => MatchStore])[] = [
-  ['files', matchesInFiles],
-  ['memory', matchesHeld],
-];
+/**
+ * Les supports qui se tiennent sans rien installer, nommés pour que l'échec
+ * dise lequel a menti.
+ *
+ * ⚠️ **Le support fichier a disparu le 2026-12-01** *(4.3)* : les parties
+ * vivent en base. Celle-ci est éprouvée dans `seed.test.ts` et
+ * `match-store-db.test.ts`.
+ */
+const SUPPORTS: readonly (readonly [string, () => MatchStore])[] = [['memory', matchesHeld]];
 
 describe.each(SUPPORTS)('a match store kept in %s', (_what, open) => {
   it('knows nothing of a match nobody kept', async () => {
@@ -148,83 +152,6 @@ describe.each(SUPPORTS)('a match store kept in %s', (_what, open) => {
 
     expect((await store.moves('one')).map((m) => m.typed)).toEqual(['lower endTurn']);
     expect((await store.moves('two')).map((m) => m.typed)).toEqual(['upper endTurn']);
-  });
-});
-
-describe('what the two supports must answer identically', () => {
-  it('gives the same match and the same moves, for the same match', async () => {
-    const files = matchesInFiles();
-    const memory = matchesHeld();
-    const saved = saveOne('one');
-
-    for (const store of [files, memory]) {
-      await store.keep(saved);
-      await store.append('one', move(1, 'lower consecrate:white'));
-      await store.append('one', move(2, 'lower move d2 d3'));
-    }
-
-    expect(await files.read('one')).toEqual(await memory.read('one'));
-    expect(await files.moves('one')).toEqual(await memory.moves('one'));
-    expect(await files.list()).toEqual(await memory.list());
-  });
-});
-
-describe('the file that holds the moves', () => {
-  it('writes one JSON object per line, and appends to it', async () => {
-    const store = matchesInFiles();
-    await store.keep(saveOne('one'));
-
-    await store.append('one', move(1, 'lower consecrate:white'));
-    const after = readFileSync(matchesAt('one', MOVES), 'utf8');
-    await store.append('one', move(2, 'lower endTurn'));
-    const later = readFileSync(matchesAt('one', MOVES), 'utf8');
-
-    // ⚠️ Le point du format : la seconde écriture n'a pas touché la première.
-    // C'est ce qui fait qu'un programme coupé en plein coup garde les
-    // précédents, et un tableau JSON réécrit en entier ne le donnerait pas.
-    expect(later.startsWith(after)).toBe(true);
-    expect(later.trimEnd().split('\n').length).toBe(2);
-    expect(JSON.parse(later.split('\n')[0] as string)).toEqual(move(1, 'lower consecrate:white'));
-  });
-
-  it('writes the match itself where every command already read it', async () => {
-    // Sans ça les parties écrites avant la 4.2 ne se liraient plus.
-    await matchesInFiles().keep(saveOne('one'));
-
-    expect(JSON.parse(readFileSync(matchesAt('one', LOG), 'utf8'))).toEqual(saveOne('one'));
-    expect(matchesAt('one', LOG)).toBe(join(home, MATCHES, 'one', LOG));
-  });
-
-  it('adds the first move to a match whose folder is not there yet', async () => {
-    // Le cas d'une partie qu'une base portait et qu'on rapatrie : le coup
-    // arrive avant que rien n'ait été écrit sur le disque.
-    await matchesInFiles().append('one', move(1, 'lower endTurn'));
-
-    expect((await matchesInFiles().moves('one')).length).toBe(1);
-  });
-});
-
-describe('reading a file of moves', () => {
-  it('gives nothing for a match that has none', () => {
-    expect(movesIn(undefined)).toEqual([]);
-    expect(movesIn('')).toEqual([]);
-  });
-
-  it('skips the blank lines a text file ends with', () => {
-    expect(movesIn(`${moveWritten(move(1, 'lower endTurn'))}\n  \n`)).toEqual([move(1, 'lower endTurn')]);
-  });
-
-  it('says which line is not a move, rather than giving a broken one', () => {
-    const text = `${moveWritten(move(1, 'lower endTurn'))}{ not json\n`;
-
-    expect(() => movesIn(text)).toThrow('line 2 of moves.jsonl is not a move');
-  });
-
-  it('is what the file support reads, so a broken line stops it too', async () => {
-    mkdirSync(matchesAt('one'), { recursive: true });
-    writeFileSync(matchesAt('one', MOVES), 'nope\n');
-
-    await expect(matchesInFiles().moves('one')).rejects.toThrow('line 1 of moves.jsonl is not a move');
   });
 });
 

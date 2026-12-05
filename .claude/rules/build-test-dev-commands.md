@@ -16,18 +16,37 @@
 | `npm run typecheck` | Vérifie les types de tout le dépôt |
 | `npm run typecheck:engine` | Vérifie l'isolation du moteur (ni DOM, ni Node) |
 | `npm run check-cards` | Lit les cartes de `packages/cards/` et **dit tout ce qui ne va pas** — une ligne par problème, code de sortie 1 s'il y en a un |
-| `npm run replay` | **Revoit une partie déjà jouée**, coup par coup, en avant et en arrière — sans jamais jouer. Verbes : `--from <partie>`, `next`, `back`, `end`, `show` *(`board`, `board <camp>` ou `deck <camp>`)*, `full <partie>` *(toute la partie dans deux fichiers)*. **Il cherche dans deux dossiers** *(4.1.7)* : `matches/`, les vôtres, puis `replays/`, les parties de référence que le dépôt livre — `mate-in-nine`, la partie du §11 du PRD |
-| `npm run match` | **Joue une partie** dans le terminal, un coup par commande, des deux camps. `start "<position>"` et `start-from <nom>` créent la partie et affichent son identifiant ; **toutes les autres commandes commencent par cet identifiant** *(3.8.4)* : `<partie> show …`, `<partie> <camp> deck …`, `<partie> <camp> where <carte>`, `<partie> <camp> <action>`, `<partie> at <coup> …`, et depuis la 4.1.3 `<partie> rename "<nom>"`, `<partie> save-as <nom>`, `<partie> delete` ; depuis la 4.1.7 `<partie> keep-as <nom>`, qui garde la partie **entière** comme partie de référence du dépôt. `delete-position <nom>` efface une situation de départ et ne nomme aucune partie *(2026-10-27)* |
-| `npm run dev` puis **`/simulation`** | **La simulation dans le navigateur** (4.1.1) — les mêmes verbes que `match` et `replay`, sur **les mêmes fichiers**. Une partie commencée au terminal s'y ouvre, et l'inverse |
+| `npm run replay -- --scope local` | **Revoit une partie déjà jouée**, coup par coup, en avant et en arrière — sans jamais jouer. Verbes : `--from <partie>`, `next`, `back`, `end`, `show` *(`board`, `board <camp>` ou `deck <camp>`)*. *(`full <partie>` écrivait la partie dans deux fichiers ; **supprimé à la 4.3.1**.)* **Il lit la base** *(4.3)* : les parties qu'on a jouées, et celles que le jeu livre — `--from mate-in-nine`, la partie du §11 du PRD. L'environnement **ne se devine pas**, `--scope local` ou `--scope prod` est obligatoire |
+| `npm run match -- --scope local` | **Joue une partie** dans le terminal, un coup par commande, des deux camps. `start-game "<position>"` et `start-game-from <nom>` créent la partie et affichent son identifiant ; **toutes les autres commandes commencent par cet identifiant** *(3.8.4)* : `<partie> show …`, `<partie> <camp> deck …`, `<partie> <camp> where <carte>`, `<partie> <camp> <action>`, `<partie> at <coup> …`, et depuis la 4.1.3 `<partie> rename-game "<nom>"`, `<partie> save-position <nom>`, `<partie> delete-game`. `delete-position <nom>` efface un début de partie et ne nomme aucune partie *(2026-10-27)*. ⚠️ **Les parties et les débuts vivent dans la base** *(4.3)*, donc `--scope local` ou `--scope prod` est obligatoire sur chaque ligne |
+| `npm run dev` puis **`/simulation`** | **La simulation dans le navigateur** (4.1.1) — les mêmes verbes que `match` et `replay`, sur **la même base** *(4.3)*. Une partie commencée au terminal s'y ouvre, et l'inverse, à condition que la page lise le même environnement : sa liste déroulante en haut à droite choisit `local` ou `prod` |
+| `npm run db:start` | **Démarre la base locale** et les services autour, dans Docker. La première fois, elle télécharge les images — quelques minutes |
+| `npm run db:stop` | Les arrête. Les données restent : un `db:start` les retrouve |
+| `npm run db:reset` | **Efface tout et rejoue les migrations depuis la première** — celle du seed comprise, qui pose les deux débuts de partie et la partie du §11. À lancer après avoir écrit ou modifié une migration |
+| `npm run db:test` | Les tests pgTAP de la base — **89** |
 | `npm run show-board` | Affiche le plateau dans le terminal — seize affichages : `numbers`, `names`, `set <cases>`, `neighbors <case>`, `between <a> <b>`, `ray <a> <b>`, `occupied`, `movement <lower|upper>`, `homeZone <lower|upper>`, `sight`, `coverage <case> <forme:portée[:orientation]>`, `control <case>`, `reach <case>`, `escapes <case>`, `play <camp> <action[,action,…]>`, `setup <camp bas> <camp haut>` |
 
-*(`npm run dev`, `npm run build`, `npm run lint` arrivent à l'Epic 4 ; les commandes Supabase à l'Epic 5.)*
+*(Cette ligne disait, jusqu'au 2026-12-02, que « les commandes Supabase arrivent à l'Epic 5 ». **Elles sont là depuis la story 4.2** : les cinq `db:*` ci-dessus tournent en local, dans Docker, et `npm test` en a besoin. La référence complète est [`Docs/commandes/base.md`](../../Docs/commandes/base.md).)*
 
 ## Les consignes
 
+- ### ⚠️ `npm test` a besoin de la base — depuis la story 4.3
+
+  Les tests de la simulation parlent à **la vraie base locale**, pas à une imitation. Donc avant `npm test` : **Docker démarré**, `npm run db:start`, et un `.env.local` à la racine qui porte `NEXT_PUBLIC_SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` — `supabase status -o env` les donne. Sans ça, **13 tests rouges**, et le message dit ce qui manque.
+
+  *(C'est la décision D de la story 4.3 : l'utilisateur ne voulait plus de deux endroits où une partie peut être, donc plus de support fichier à imiter. Le détail est dans [`Docs/commandes/base.md`](../../Docs/commandes/base.md).)*
+
 - **Après toute modification de `packages/engine`** : `npm test` **et** `npm run typecheck:engine`. Les tests sont la seule protection de cette logique et **aucune intégration continue ne les exécute** — ils doivent passer en local avant tout commit.
 - **Après toute modification de types** : `npm run typecheck`. Zéro erreur est obligatoire.
-- **Avant de proposer qu'une story soit terminée** : `npm run coverage`. Le seuil est à **100 %** sur `packages/`, `scripts/` **et `apps/web/lib/`** — une fonction non exécutée par un test fait échouer la commande, et c'est la seule mesure qui vaut. **Seuls les points d'entrée des commandes sont exclus** — `scripts/show-board.ts`, `scripts/check-cards.ts` *(ajouté le 2026-09-29)*, `scripts/match.ts` et `scripts/replay.ts` *(ajoutés le 2026-10-04)* —, parce qu'une commande lancée dans un sous-processus n'est pas mesurable ; leur comportement est prouvé autrement, en les lançant pour de vrai (`scripts/show-board-command.test.ts`, `scripts/match-command.test.ts`, `scripts/replay.test.ts`, `scripts/card-report.test.ts`). *(Les deux premiers s'appelaient `board-views.test.ts` et `saved-match.test.ts` ; ils ont été séparés de ce qu'ils testaient à la story 4.1.1, quand les fichiers mesurés ont déménagé dans `packages/simulation/`.)*
+- **Avant de proposer qu'une story soit terminée** : `npm run coverage`. Le seuil est à **100 %** sur `packages/`, `scripts/` **et `apps/web/lib/`** — une fonction non exécutée par un test fait échouer la commande, et c'est la seule mesure qui vaut. **Les seules exclusions sont les points d'entrée des commandes** — `scripts/show-board.ts`, `scripts/check-cards.ts` *(ajouté le 2026-09-29)*, `scripts/match.ts` et `scripts/replay.ts` *(ajoutés le 2026-10-04)* ; ils sont **quatre** *(un cinquième y est entré le 2026-12-01 et en est sorti le lendemain, supprimé avec la commande de seed par la story 4.3.1)* —, parce qu'une commande lancée dans un sous-processus n'est pas mesurable ; leur comportement est prouvé autrement, en les lançant pour de vrai (`scripts/show-board-command.test.ts`, `scripts/match-command.test.ts`, `scripts/replay.test.ts`, `scripts/card-report.test.ts`). *(Les deux premiers s'appelaient `board-views.test.ts` et `saved-match.test.ts` ; ils ont été séparés de ce qu'ils testaient à la story 4.1.1, quand les fichiers mesurés ont déménagé dans `packages/simulation/`.)*
+
+  ⚠️ **Et deux autres sortes de fichiers sont exclues, qu'il faut nommer ici** *(relevé le 2026-12-02 : cette règle écrivait « seuls les points d'entrée », et c'était faux)* :
+
+  | Ce qui est exclu, en plus | Pourquoi |
+  |---|---|
+  | `packages/simulation/src/db.testing.ts` *(4.3)* | **l'échafaudage des tests de la base** : il donne à un test de quoi parler à la vraie base et d'effacer ce qu'il a écrit. Ce n'est pas du code du jeu, et son nom le dit. ⚠️ **Le fichier, pas un motif** : un motif `*.testing.ts` s'élargirait tout seul |
+  | `apps/web/lib/utils.ts` · `apps/web/lib/supabase/**` | **les fichiers du modèle Supabase**, livrés par `create-next-app` et que nous n'avons pas écrits. Le jour où l'un d'eux est modifié, il sort de cette liste dans le même commit |
+
+  La liste qui fait foi est celle de `vitest.config.ts`, et [`Docs/commandes/coverage.md`](../../Docs/commandes/coverage.md) la recopie avec ses raisons.
 
   **Un point d'entrée de commande n'a pas à être couvert, et il n'y a plus à le demander** *(tranché le 2026-10-02 : « c'est du script, on ne couvre pas les scripts par du test »)*. Toute commande neuve y a droit du moment qu'elle remplit les trois conditions ci-dessous. La règle a d'abord dit *« un seul fichier exclu »*, puis *« deux, et une troisième demande un arbitrage »* : elle ne dit plus ni l'un ni l'autre.
 
@@ -99,25 +118,43 @@
   - **Quand le moteur et le récit divergent, le récit est réécrit sur le moteur** — et on dit **ce qui a changé et pourquoi**. Mais on vérifie d'abord qu'on n'efface pas une règle **actée** en passant : le §11 réécrit avait perdu la main de 4 et le mulligan.
 
   **Un test qui rejoue un récit du PRD porte son numéro de section dans son titre.** Sans ça, personne ne saura qu'il faut le rejouer le jour où le récit change.
-- ### ⚠️ Un agent ne laisse aucune partie dans `packages/simulation/matches/`
+- ### ⚠️ Un agent efface les parties qu'il a créées
 
   > Posée le 2026-10-21 : l'utilisateur a trouvé 24 parties laissées par des agents, et `npm run match -- show board` lui a montré l'une d'elles au lieu de la sienne. Ses mots : *« C'est aux agents qui travaillent de nettoyer leur merde !!! »*
   >
-  > ⚠️ **Récrite le 2026-10-25, story 4.1.1.** Le lien symbolique qu'elle décrivait ne marche plus : les chemins ne sont plus relatifs au dossier où l'on tape, ils sont ancrés sur `packages/simulation/`. **C'est `CARD_SIMULATION` qui les détourne.**
+  > ⚠️ **Récrite le 2026-12-01, story 4.3.** La version d'avant disait de travailler sous `CARD_SIMULATION`, dans un dossier temporaire. **Ça ne protège plus rien** : les parties et les débuts de partie sont des **lignes de la base**, et cette variable ne détourne pas la base. Un agent qui jouait sous détour écrivait quand même dans les parties de l'utilisateur.
 
-  `packages/simulation/matches/` appartient à l'utilisateur. Un agent qui joue avec `npm run match` ou `npm run replay` pour vérifier quelque chose le fait **dans un dossier temporaire** :
+  Les parties de l'utilisateur sont les lignes de la table `match` en `--scope local`, et un agent écrit dedans comme lui. Il n'y a **pas de bac à sable**. Donc la règle est devenue : **ce qu'on crée, on l'efface, avant de rendre la main.**
 
   ```bash
-  W=$(mktemp -d)
-  CARD_SIMULATION=$W npm run match -- start "d1:king@lower/move-1/hero d8:queen@upper/move-1/hero"
-  CARD_SIMULATION=$W npm run match -- <partie> lower consecrate:white
+  # on garde l'identifiant que `start-game` affiche
+  M=$(npm run match -- --scope local start-game "d1:king@lower/move-1/hero d8:queen@upper/move-1/hero" 2>/dev/null | grep '^saved ' | awk '{print $2}')
+  npm run match -- --scope local $M lower consecrate:white
+  # … et on l'efface
+  npm run match -- --scope local $M delete-game
   ```
 
-  **Un dossier vide suffit.** Ce que la variable ne contient pas est lu dans le paquet : les vraies cartes, les vraies positions **et les parties de référence** *(4.1.7)* sont là, et seules les **parties écrites** sont détournées. Pour jouer avec une autre liste de cartes, on pose un `cards.json` dans ce dossier — il passe devant.
+  **Ce que cela couvre aussi** : un `save-position` se défait par `delete-position <nom>`. Et il n'y a **plus rien d'autre à nettoyer** *(4.3.1)* : `keep-as` est supprimé, donc plus aucune commande n'écrit un dossier commité.
 
-  ⚠️ **Et `packages/simulation/replays/` est commité, lui.** Un `keep-as` sous `CARD_SIMULATION` écrit dans le bac à sable, et les parties de référence du dépôt **restent visibles** à côté — les deux dossiers sont lus, pas l'un à la place de l'autre. Le curseur de rejeu suit la même variable : il vit à la racine de la simulation, donc un rejeu lancé sous détour ne salit pas `git status`.
+  **Un agent ne tape jamais `--scope prod`.**
 
-  La page `/simulation` suit la même variable : `CARD_SIMULATION=$W npm run dev`.
+  ⚠️ **Et les tests le font déjà tout seuls.** `npm test` parle à la vraie base locale, crée des parties, et les efface : chaque identifiant créé est retenu et supprimé dans un `afterAll`. Pour compter ce qui reste, on ouvre la page `/simulation` en `local`, ou on demande à la base :
 
-  Si une partie a quand même été créée dans `packages/simulation/matches/`, l'agent la supprime avant de rendre la main.
+  ```bash
+  psql "$(supabase status -o env | grep DB_URL | cut -d= -f2- | tr -d '\"')" \
+    -c "select count(*) from public.match where scope = 'local' and not shipped;"
+  ```
+
+  La page `/simulation` suit le même `--scope`, choisi dans sa liste déroulante en haut à droite.
+
+  ⚠️ **Ce que `CARD_SIMULATION` détourne encore** *(récrit le 2026-12-04 : la phrase disait « `replay.json`, et **rien d'autre** », et c'est faux — mesuré sur `packages/simulation/src/home.ts`)* :
+
+  | Ce qui est détourné | Par quoi | Écrit ou lu |
+  |---|---|---|
+  | le signet du rejeu, `replay.json` | `simulationHome()` | **écrit** — et c'est le seul fichier que la simulation écrive |
+  | la liste des cartes en jeu, `cards.json` | `dataAt()` | lu |
+  | les cartes elles-mêmes, version par version | `cardRoots()` | lues — le détour passe devant le dépôt à numéro égal |
+
+  Trois fichiers de test s'appuient sur les deux derniers : `card-store.test.ts`, `versions.test.ts` et `on-disk.test.ts`.
+
 - **Toute nouvelle commande ajoutée au `package.json` reçoit son fichier dans [`Docs/commandes/`](../../Docs/commandes/README.md), et sa ligne dans le tableau de son `README.md`, dans le même commit.** Sans ça la liste rouille en trois semaines.

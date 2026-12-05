@@ -11,8 +11,8 @@
  *
  * | La ligne | Pourquoi aucun identifiant |
  * |---|---|
- * | `start <position>` | elle **crée** la partie ; il n'y en a pas encore |
- * | `start-from <nom>` | la même chose, depuis une situation commitée |
+ * | `start-game <position>` | elle **crée** la partie ; il n'y en a pas encore |
+ * | `start-game-from <nom>` | la même chose, depuis un début de partie |
  * | `replay …` | le rejeu **n'est pas une partie** : il porte son propre curseur, et `--from` dit lui-même de quelle partie il part |
  *
  * ⚠️ **Trouvé par une recette à la main, le 2026-10-25, et par rien d'autre.**
@@ -35,13 +35,13 @@
 export const REPLAY = 'replay';
 
 /** Commencer une partie sur une position écrite à la main. */
-export const START = 'start';
+export const START_GAME = 'start-game';
 
-/** Commencer une partie sur une situation commitée. */
-export const START_FROM = 'start-from';
+/** Commencer une partie sur un début de partie que la base garde. */
+export const START_GAME_FROM = 'start-game-from';
 
 /** Les deux verbes qui créent une partie. */
-export const beginsAMatch = (words: readonly string[]): boolean => words[0] === START || words[0] === START_FROM;
+export const beginsAMatch = (words: readonly string[]): boolean => words[0] === START_GAME || words[0] === START_GAME_FROM;
 
 /** Le mot que le mémo écrit là où la commande attend l'identifiant d'une partie. */
 export const A_MATCH = '<match>';
@@ -54,7 +54,7 @@ export const A_MATCH = '<match>';
  * `<partie> <match> show board`, et rien ne marche. Neuf des quinze exemples
  * étaient dans ce cas — trouvé en écrivant le test du clic, le 2026-10-26.
  *
- * ⚠️ **De tête seulement.** `--from <match>` et `full <match>` portent le mot
+ * ⚠️ **De tête seulement.** `--from <match>` porte le mot
  * comme **argument**, et le rejeu ne reçoit aucun identifiant devant lui : on
  * y touche pas.
  */
@@ -86,8 +86,8 @@ const WORD = /"[^"]*"|'[^']*'|\S+/g;
  *
  * ⚠️ **Sans ça, aucune position ne pouvait être tapée.** Une position porte
  * plusieurs pièces séparées par des espaces, donc
- * `start "a1:thief@lower/hero:thief e8:mage@upper/hero:mage"` arrivait en
- * **trois** mots : `start`, la première pièce, puis la seconde — que la
+ * `start-game "a1:thief@lower/hero:thief e8:mage@upper/hero:mage"` arrivait en
+ * **trois** mots : le verbe, la première pièce, puis la seconde — que la
  * commande lit comme le camp qui ouvre. Elle répondait *« not a side:
  * e8:mage@upper/hero:mage »*. Recette à la main du 2026-10-25.
  */
@@ -105,10 +105,10 @@ export const wordsOf = (line: string): readonly string[] => (line.match(WORD) ??
  * que le composant qui le lit tourne dans le navigateur. Une liste d'objets
  * qui portent un `id` suffit, et c'est exactement ce que la page a en main.
  */
-export const fromGroup = (references: readonly { readonly id: string }[], id: string): string =>
-  references.some((one) => one.id === id) ? A_REFERENCE : ONE_OF_YOURS;
+export const fromGroup = (shipped: readonly { readonly id: string }[], id: string): string =>
+  shipped.some((one) => one.id === id) ? A_SHIPPED_MATCH : ONE_OF_YOURS;
 
-/** Ce que la barre dit d'une partie commitée dans le dépôt. */
-export const A_REFERENCE = 'une partie de référence';
+/** Ce que la barre dit d'une partie que le jeu livre. */
+export const A_SHIPPED_MATCH = 'une partie livrée avec le jeu';
 /** Ce qu'elle dit d'une partie jouée sur cette machine. */
 export const ONE_OF_YOURS = 'une des vôtres';

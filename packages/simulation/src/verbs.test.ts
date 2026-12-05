@@ -24,6 +24,7 @@ import {
   MATCH_VERBS,
   REPLAY_VERBS,
   VERBS,
+  type Verb,
   orLast,
   orLastWithComma,
 } from './verbs';
@@ -32,7 +33,7 @@ const RULES = defaultRules as Rules;
 const STORE = cardsOnDisk();
 const inPlay = { cards: ['archer', 'snare', 'bolt', 'pikeman'] };
 
-/** Une situation de départ écrite à la main, pour que `start-from` ait un fichier. */
+/** Un début de partie écrit à la main, pour que `start-game-from` ait de quoi partir. */
 const A_START = JSON.stringify({
   position: 'a1:thief@lower/hero:thief e8:mage@upper/hero:mage',
   decks: { lower: ['snare', 'bolt'], upper: [] },
@@ -48,7 +49,7 @@ const A_START = JSON.stringify({
  */
 const aMatch = (): SavedMatch => {
   const base = context([]);
-  const begun = answer(['start', 'a1:thief@lower/hero:thief e8:mage@upper/hero:mage'], base).match as SavedMatch;
+  const begun = answer(['start-game', 'a1:thief@lower/hero:thief e8:mage@upper/hero:mage'], base).match as SavedMatch;
   return answer([begun.id, 'lower', 'deck', 'snare,bolt'], {
     ...base,
     read: () => JSON.stringify(begun),
@@ -63,7 +64,7 @@ const context = (held: readonly string[], saved?: SavedMatch): Context => ({
     if (name !== 'checkmate-in-the-corner') throw new Error('no such file');
     return A_START;
   },
-  positions: held,
+  positions: held, shippedPositions: [],
   read: (id: string) => {
     if (saved === undefined || id !== saved.id) throw new Error('no such file');
     return JSON.stringify(saved);
@@ -102,10 +103,12 @@ describe('the two ways of joining a list', () => {
 describe('the catalogue of verbs', () => {
   /** Une liste qui rétrécit en silence est une liste qui ment. */
   it('says how long it is', () => {
-    // 11 verbes de partie depuis la 4.1.7 : `keep-as` est entré.
-    expect(MATCH_VERBS).toHaveLength(11);
-    expect(REPLAY_VERBS).toHaveLength(6);
-    expect(VERBS).toHaveLength(17);
+    // 10 verbes de partie depuis la 4.3.1 : `keep-as` est sorti, et avec lui
+    // le dernier verbe qui écrivait une partie dans un dossier. 5 verbes de
+    // rejeu : `full` est sorti pour la même raison.
+    expect(MATCH_VERBS).toHaveLength(10);
+    expect(REPLAY_VERBS).toHaveLength(5);
+    expect(VERBS).toHaveLength(15);
   });
 
   /**
@@ -204,11 +207,11 @@ describe('every example of the memo', () => {
       const words = (line.match(/"[^"]*"|\S+/g) ?? []).map((word) =>
         word.startsWith('"') && word.endsWith('"') ? word.slice(1, -1) : word,
       );
-      // ⚠️ **Deux situations, et il en faut deux** : `save-as` refuse un nom
+      // ⚠️ **Deux situations, et il en faut deux** : `save-position` refuse un nom
       // déjà pris, `delete-position` refuse un nom qui n'existe pas. Un seul
       // nom ferait échouer l'un des deux exemples quoi qu'on fasse. Et aucun
-      // des deux n'est un fichier réel : un exemple cliquable qui efface une
-      // situation commitée serait un piège.
+      // des deux n'existe réellement en base : un exemple cliquable qui efface
+      // le début de partie de quelqu'un serait un piège.
       const done = ran(() => answer(words, context(['armies-deployed', 'an-old-start'], saved)));
       expect(done.threw, `« ${line} » does not work`).toBe('');
       expect(done.text, `« ${line} » is refused by the engine`).not.toMatch(REFUSED);
@@ -256,6 +259,103 @@ describe('every example of the memo', () => {
       }
     },
   );
+});
+
+/**
+ * **Le mémo ne nomme aucun verbe retiré** — story 4.3.2, relecture passe 1,
+ * constat 2.
+ *
+ * ⚠️ **Ce que ce test attrape, et que rien d'autre n'attrapait.** Le mémo est
+ * **affiché au joueur** : la page rend `verb.does` et le `says` de chaque
+ * paramètre. Après le renommage des cinq verbes, deux de ces phrases disaient
+ * encore *« réutilisable par `start-from` »* — un verbe refusé. Les exemples,
+ * eux, étaient justes et rejoués un par un : **la prose était le seul endroit
+ * sans garde-fou**, et c'est exactement là que la faute est restée.
+ *
+ * ⚠️ **Pourquoi une liste de morts, et non « tout mot qui ressemble à un
+ * verbe ».** C'est ce que la relecture recommandait, et je l'ai écrit :
+ * `/\b[a-z]+(?:-[a-z]+)+\b/` attrape `celle-ci` et `coup-là`, qui sont du
+ * français. Mesuré — deux verbes rouges pour cette seule raison. Une liste de
+ * mots morts, elle, ne se trompe jamais, et **elle s'allonge au prochain
+ * renommage**, dans le même commit que lui.
+ */
+/**
+ * **La décision C de la story 4.3.2, lue sur les données** — relecture passe
+ * 3, constat 28.
+ *
+ * ⛔ **Cette frontière a été écrite fausse trois fois** : *« tout verbe, sans
+ * exception »*, puis *« les autres se tapent après l'identifiant »* — faux
+ * pour les cinq verbes du rejeu —, puis la même dans un docblock. Chaque fois
+ * elle a été jugée à l'œil, parce que **rien ne la tenait**.
+ *
+ * Elle est une affirmation sur `MATCH_VERBS`, donc elle se vérifie :
+ *
+ * > Dans `npm run match`, un verbe qui s'écrit **en tête de ligne**
+ * > *(`needsMatch: false`)* nomme son objet — une partie, ou un début de
+ * > partie.
+ *
+ * ⚠️ **Et le cas témoin est dans le test** : les verbes du rejeu s'écrivent
+ * seuls eux aussi et ne nomment rien. C'est ce qui prouve que la règle est
+ * **bornée à `match`**, et non pas vraie partout — l'erreur des trois
+ * versions précédentes.
+ */
+describe('a verb that opens a line of `match` names what it acts on', () => {
+  /** Ce qu'un verbe peut viser : une partie, ou un début de partie. */
+  const names = (verb: Verb): boolean => /game|position/.test(verb.words);
+
+  const OPENS_A_LINE = MATCH_VERBS.filter((verb) => !verb.needsMatch);
+
+  it('is the rule for every verb of match that opens a line', () => {
+    expect(OPENS_A_LINE.map((verb) => verb.words)).toEqual(['start-game', 'start-game-from', 'delete-position']);
+    for (const verb of OPENS_A_LINE) {
+      expect(names(verb), `« ${verb.words} » opens a line and names nothing`).toBe(true);
+    }
+  });
+
+  /**
+   * **Le cas témoin.** Les cinq verbes du rejeu s'écrivent seuls et ne nomment
+   * rien : le nom de la commande, `npm run replay`, l'a déjà dit. Si ce test
+   * passait au vert en nommant leur objet, c'est que la règle aurait été
+   * élargie — et elle serait fausse une quatrième fois.
+   */
+  it('is NOT the rule for the verbs of replay, which name nothing', () => {
+    expect(REPLAY_VERBS.every((verb) => !verb.needsMatch)).toBe(true);
+    expect(REPLAY_VERBS.filter(names)).toEqual([]);
+  });
+
+  /** Et il y en a quinze en tout — le compte que la story écrit, mesuré ici. */
+  it('counts fifteen verbs, ten of match and five of replay', () => {
+    expect(MATCH_VERBS).toHaveLength(10);
+    expect(REPLAY_VERBS).toHaveLength(5);
+    expect(VERBS).toHaveLength(15);
+  });
+});
+
+describe('the prose of the memo', () => {
+  /**
+   * Les verbes retirés, et la story qui les a retirés. **Une ligne de plus à
+   * chaque renommage** : c'est le prix, et il est payé une fois.
+   */
+  const RETIRED = ['save-as', 'start-from', 'start', 'delete', 'rename'] as const; // 4.3.2
+
+  /** Tout ce que la page affiche d'un verbe : sa phrase, et celles de ses paramètres. */
+  const proseOf = (verb: Verb): readonly string[] => [
+    verb.words,
+    verb.does,
+    ...verb.forms.flatMap((form) => [form.words, form.does, ...form.needs.map((one) => one.says)]),
+  ];
+
+  it.each(VERBS.map((verb) => [verb.words, verb] as const))('names no verb that was retired: "%s"', (_words, verb) => {
+    for (const says of proseOf(verb)) {
+      for (const dead of RETIRED) {
+        // ⚠️ **Entouré de limites de mot** : le mot nu ne doit pas rougir à
+        // l'intérieur du verbe qui lui a succédé, ni dans delete-position.
+        expect(says, `« ${dead} » is written in the memo and is no verb any more`).not.toMatch(
+          new RegExp(`(^|[^a-z-])${dead}([^a-z-]|$)`),
+        );
+      }
+    }
+  });
 });
 
 describe('the words of the engine', () => {

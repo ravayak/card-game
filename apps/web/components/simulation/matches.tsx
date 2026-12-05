@@ -25,8 +25,9 @@
  * ⚠️ **Deux cartes, un seul composant** — story 4.1.7, demandée en ces mots :
  * *« attention la simulation dans l'interface doit faire la différence entre
  * "Vos parties" et les replay prêts à jouer »*. Les parties du dépôt sont
- * **commitées** : on les rejoue, on n'y joue pas, donc elles n'ont qu'un
- * bouton. Une seconde copie de ce fichier divergerait au premier correctif ;
+ * **livrées avec le jeu** : on les rejoue, on n'y joue pas — la base le
+ * refuse —, donc elles n'ont qu'un bouton. Une seconde copie de ce fichier
+ * divergerait au premier correctif ;
  * c'est `kind` qui décide, et **le composant porte les deux apparences**
  * plutôt que de recevoir six props qui peuvent se contredire.
  */
@@ -64,7 +65,7 @@ export const asClock = (id: string): string => {
 export const titleOf = (one: MatchListed): string => one.name ?? asClock(one.id);
 
 /** Laquelle des deux listes : les parties à soi, ou celles du dépôt. */
-export type MatchesKind = 'yours' | 'reference';
+export type MatchesKind = 'yours' | 'shipped';
 
 /** Ce que chaque carte porte — titre, phrase, et ce qu'elle dit quand elle est vide. */
 export const LOOKS: Readonly<Record<MatchesKind, { title: string; says: string; empty: string; label: string }>> = {
@@ -79,13 +80,13 @@ export const LOOKS: Readonly<Record<MatchesKind, { title: string; says: string; 
     // la phrase n'est plus trouvable par son texte et le test qui la tient
     // échoue quoi qu'on écrive — mesuré le 2026-10-27. Le mono sur un mot ne
     // vaut pas une phrase intenable.
-    empty: 'Vous n’en avez aucune pour l’instant. Choisissez un début de partie ci-dessus, ou tapez une ligne start dans le champ du bas.',
+    empty: 'Vous n’en avez aucune pour l’instant. Choisissez un début de partie ci-dessus, ou tapez une ligne start-game dans le champ du bas.',
   },
-  reference: {
+  shipped: {
     title: '3 · Regarder une partie de démonstration',
     says: 'Ces parties sont finies. Vous les regardez coup par coup, du premier au dernier. Vous ne pouvez pas y jouer.',
     empty: 'Il n’y en a aucune.',
-    label: 'a reference match to open',
+    label: 'a match shipped with the game to open',
   },
 };
 
@@ -158,7 +159,7 @@ export function SimulationMatches({
               >
                 rejouer
               </Button>
-              {kind === 'reference' ? null : (
+              {kind === 'shipped' ? null : (
                 <Button type="button" size="sm" variant="outline" onClick={() => setRenaming((was) => !was)}>
                   renommer
                 </Button>
@@ -168,7 +169,7 @@ export function SimulationMatches({
                   pas : l'utilisateur a demandé *« à quoi sert sauvegarder la
                   position dans une partie qu'on rejoue ? »*. À rien de
                   lisible — on le retire de là. */}
-              {kind === 'reference' ? null : (
+              {kind === 'shipped' ? null : (
                 <Button
                   type="button"
                   size="sm"
@@ -176,12 +177,12 @@ export function SimulationMatches({
                   title="Enregistre le plateau tel qu’il est en ce moment, pour pouvoir recommencer une partie à partir de là."
                   onClick={() => setKeeping((was) => !was)}
                 >
-                  en faire une partie modèle
+                  en faire un début de partie
                 </Button>
               )}
-              {kind === 'reference' ? null : (
+              {kind === 'shipped' ? null : (
                 <Button type="button" size="sm" variant="destructive" onClick={() => setAsking(true)}>
-                  supprimer
+                  supprimer cette partie
                 </Button>
               )}
             </>
@@ -195,7 +196,7 @@ export function SimulationMatches({
                 className="flex gap-2"
                 onSubmit={(event) => {
                   event.preventDefault();
-                  onLine([chosen.id, 'rename', name.trim()], `rename "${name.trim()}"`);
+                  onLine([chosen.id, 'rename-game', name.trim()], `rename-game "${name.trim()}"`);
                   setName('');
                   setRenaming(false);
                 }}
@@ -219,7 +220,7 @@ export function SimulationMatches({
                 onSubmit={(event) => {
                   event.preventDefault();
                   const name = kept.trim();
-                  onLine([chosen.id, 'save-as', name], `save-as ${name}`);
+                  onLine([chosen.id, 'save-position', name], `save-position ${name}`);
                   setKept('');
                   setKeeping(false);
                 }}
@@ -234,7 +235,7 @@ export function SimulationMatches({
                     onChange={(event) => setKept(event.target.value)}
                   />
                   <Button type="submit" size="sm">
-                    sauvegarder
+                    enregistrer ce début de partie
                   </Button>
                 </div>
                 <p className="text-xs text-muted-foreground">
@@ -246,16 +247,16 @@ export function SimulationMatches({
             <AlertDialog open={asking} onOpenChange={setAsking}>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Supprimer « {titleOf(chosen)} » ?</AlertDialogTitle>
+                  <AlertDialogTitle>Supprimer la partie « {titleOf(chosen)} » ?</AlertDialogTitle>
                   <AlertDialogDescription>
                     {howMany(chosen.played)} · {chosen.id}
                     <br />
-                    Son dossier entier s’en va, et rien ne le rattrape.
+                    Sa ligne et tous ses coups s’en vont, et rien ne les rattrape.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>annuler</AlertDialogCancel>
-                  <AlertDialogAction onClick={() => onLine([chosen.id, 'delete'], 'delete')}>
+                  <AlertDialogAction onClick={() => onLine([chosen.id, 'delete-game'], 'delete-game')}>
                     supprimer pour de bon
                   </AlertDialogAction>
                 </AlertDialogFooter>

@@ -1,9 +1,16 @@
 /**
  * **La simulation, côté serveur** — story 4.1.1.
  *
- * Le navigateur ne lit pas le disque, et les parties sont des fichiers. Donc
- * la page envoie la ligne qu'on a tapée, et ce fichier-ci fait pour elle ce
- * que `scripts/match.ts` fait pour le terminal : il répond, et il garde.
+ * Le navigateur ne parle pas à la base : la clé qui l'ouvre est la clé de
+ * service, et elle ne doit jamais partir au navigateur. Donc la page envoie la
+ * ligne qu'on a tapée, et ce fichier-ci fait pour elle ce que
+ * `scripts/match.ts` fait pour le terminal : il répond, et il garde.
+ *
+ * ⚠️ *(Récrit le 2026-12-04, constat 48 : le motif écrit était « le navigateur
+ * ne lit pas le disque, et les parties sont des fichiers ». La prémisse est
+ * fausse depuis la 4.3 — une partie est une ligne de `match` — et c'était elle
+ * qui servait de raison à tout le fichier. La conclusion, elle, ne change
+ * pas.)*
  *
  * ⚠️ **Il n'écrit aucun verbe et aucune règle.** `answer()` et
  * `replayAnswer()` sont dans `@card/simulation`, et c'est le même code que la
@@ -15,34 +22,30 @@
  */
 import { randomInt } from 'node:crypto';
 import {
+  answer,
+  appendAll,
+  checkedToWrite,
+  contextOnDisk,
+  heldInMatch,
+  idOfShipped,
+  keepCursor,
+  namedInLine,
+  overStore,
+  replayAnswer,
+  replayingOnDisk,
+  seenOf,
+  shippedAsTyped,
+  standingOf,
   type HeldInMatch,
   type MatchListed,
   type PositionSeen,
+  type Replaying,
   type SavedMatch,
   type Standing,
-  answer,
-  checkedToWrite,
-  contextOnDisk,
-  forgetPosition,
-  heldInMatch,
-  keepCursor,
-  keepFullReplay,
-  appendAll,
-  namedInLine,
-  overStore,
-  keepPosition,
-  keepReference,
-  matchesNamed,
-  nameForNow,
-  positionsSeenOnDisk,
-  referencesListedOnDisk,
-  replayAnswer,
-  replayingOnDisk,
-  replaysOnDisk,
-  standingOf,
-  type Replaying,
+  type StartStore,
+  type StartsInHand,
 } from '@card/simulation';
-import { type Chosen, type MatchStore, type Scope, DATABASE, FROM, FULL, keptInBase } from '@card/simulation';
+import { type Chosen, type MatchStore, FROM, keptInBase } from '@card/simulation';
 import { type LinePlayed, newMatchId } from '@card/match-log';
 import { REPLAY, beginsAMatch } from './simulation-line';
 
@@ -62,22 +65,22 @@ export type Simulation = {
    * panne, et elle arrive donc dans `text` comme toutes les autres.
    */
   readonly failed: boolean;
-  /** Les parties sur le disque, la plus récente en premier. */
+  /** Les parties de cet environnement, la plus récente en premier. */
   readonly matches: readonly MatchListed[];
   /**
-   * **Les parties de référence du dépôt**, par leur nom (4.1.7) — on les
-   * rejoue, on n'y joue pas.
+   * **Les parties que le jeu livre**, par leur nom (4.1.7) — on les rejoue, on
+   * n'y joue pas, et la base le refuse par deux déclencheurs.
    *
    * ⚠️ **Deux listes, et jamais un drapeau sur une liste commune.** La page en
    * fait deux cartes ; un drapeau obligerait chaque lecteur à refaire le tri,
    * et le premier qui l'oublierait montrerait les boutons d'écriture sur une
-   * partie commitée.
+   * partie livrée.
    */
-  readonly references: readonly MatchListed[];
+  readonly shipped: readonly MatchListed[];
   /**
-   * Les situations de départ commitées, **résumées** — ce que la page montre au
-   * survol. Tout y est calculé du fichier, rien n'y est écrit, et une situation
-   * illisible porte la phrase de la commande au lieu de faire tomber la page.
+   * Les débuts de partie, **résumés** — ce que la page montre au survol. Tout y
+   * est compté de leur ligne, rien n'y est écrit, et un début illisible porte
+   * la phrase de la commande au lieu de faire tomber la page.
    */
   readonly positions: readonly PositionSeen[];
   /**
@@ -112,6 +115,75 @@ export type Simulation = {
 };
 
 /**
+ * **L'état de la simulation à l'ouverture, ou la phrase qui dit pourquoi on ne
+ * l'a pas** *(4.3, relecture constat 15)*.
+ *
+ * ⚠️ **La base peut ne pas tourner**, et la page ne doit pas tomber pour
+ * autant : elle affiche alors ce que la commande imprimerait — par exemple
+ * qu'il manque une variable, ou qu'on ne joint personne.
+ *
+ * ⚠️ **Elle vit ici, et non dans `page.tsx`.** Une page Next est un point
+ * d'entrée : elle ne porte aucune logique, et rien ne la mesure. Ce `catch`
+ * est la seule chose qui tient la page debout quand la base est éteinte — donc
+ * il lui faut un test, et pour ça il lui faut être dans un fichier mesuré.
+ *
+ * `open` est passée en argument plutôt qu'appelée ici pour la même raison
+ * qu'ailleurs dans ce fichier : un test donne une fonction qui casse, et il
+ * n'a besoin ni de base ni d'environnement pour éprouver le repli.
+ */
+export async function openedOr(
+  open: () => Promise<{ store: MatchStore; starts: StartStore }>,
+  chosen: Chosen,
+): Promise<Simulation> {
+  try {
+    const { store, starts } = await open();
+    return await simulationNow(store, starts, chosen);
+  } catch (error) {
+    return {
+      text: (error as Error).message,
+      failed: true,
+      matches: [],
+      shipped: [],
+      positions: [],
+      where: whereMatchesLive(chosen),
+    };
+  }
+}
+
+/**
+ * **Une partie livrée avec le jeu, sous l'identifiant que la base lui donne**
+ * — *recette à la main du 2026-12-03, et rien d'autre ne l'a vue.*
+ *
+ * Une partie livrée a **deux noms qu'on peut taper** : `mate-in-nine`, et
+ * l'empreinte que `idOfShipped()` en calcule, qui est sa clé en base. Le
+ * signet du rejeu garde **ce qui a été tapé**. La page, elle, compare cet
+ * identifiant à la liste des parties livrées, qui ne porte que l'empreinte —
+ * donc, ouverte par son nom, la partie du §11 s'affichait *« mate-in-nine ·
+ * une des vôtres »*, et par son empreinte *« le mat du §11 du PRD · une
+ * partie livrée avec le jeu »*. **La même partie, deux étiquettes, dont une
+ * fausse** — et c'est précisément la distinction que la 4.3.1 a construite.
+ *
+ * ⚠️ **Ici, et pas dans le paquet.** Ce que le terminal imprime suit ce qu'on
+ * a tapé, et c'est bien : *« replaying mate-in-nine »* répond à la ligne. La
+ * page, elle, ne cherche pas à répéter la ligne — elle **désigne une partie**
+ * dans une liste, et il lui faut la clé de cette liste.
+ *
+ * ⚠️ **Et l'empreinte d'un identifiant qui n'est pas un nom livré ne figure
+ * dans aucune liste**, donc une partie à soi traverse sans rien changer.
+ */
+const asTheBaseKnowsThem = (said: Simulation): Simulation => {
+  const real = (id: string): string => {
+    const print = idOfShipped(id);
+    return said.shipped.some((one) => one.id === print) ? print : id;
+  };
+  return {
+    ...said,
+    ...(said.replay === undefined ? {} : { replay: { ...said.replay, id: real(said.replay.id) } }),
+    ...(said.inHand === undefined ? {} : { inHand: { ...said.inHand, id: real(said.inHand.id) } }),
+  };
+};
+
+/**
  * L'état de la simulation, sans rien jouer — ce que la page demande en s'ouvrant.
  *
  * ⚠️ **Il ne compte et ne résume plus rien lui-même** (4.1.3). Lire un journal
@@ -119,14 +191,14 @@ export type Simulation = {
  * du paquet, pas celui de l'application : la ligne de commande veut les mêmes
  * réponses.
  */
-export async function simulationNow(store: MatchStore, chosen: Chosen): Promise<Simulation> {
+export async function simulationNow(store: MatchStore, starts: StartStore, chosen: Chosen): Promise<Simulation> {
   // ⚠️ **Le rejeu se lit sur la porte choisie, lui aussi** (4.2.2). Le signet
   // reste un fichier — il n'y en a qu'un, et il ne porte qu'un identifiant —
   // mais **la partie qu'il montre** vit là où le choix dit. Sans ça, ouvrir un
   // rejeu sur une partie de la base n'affichait aucune barre de rejeu : la
   // page allait chercher un fichier qui n'existe pas.
   const replay = standingOf(await replayingOver(store, chosen));
-  return {
+  return asTheBaseKnowsThem({
     text: '',
     failed: false,
     // ⚠️ **Par la porte, pas par le disque** (4.2.2). C'est ce qui fait que
@@ -136,11 +208,14 @@ export async function simulationNow(store: MatchStore, chosen: Chosen): Promise<
     matches: [...(await store.listed())].reverse(),
     // **Par leur nom, pas à l'envers** : un nom n'est pas une horloge, donc le
     // plus récent ne veut rien dire ici.
-    references: [...referencesListedOnDisk()],
-    positions: [...positionsSeenOnDisk()],
+    // **Les parties livrées avec le jeu, et les débuts de partie** — lus en
+    // base depuis la 4.3, comme tout le reste. C'est la **migration de seed**
+    // qui les y pose, jouée par `npm run db:reset` *(4.3.1)*.
+    shipped: [...(await store.shipped())],
+    positions: [...seenOf(await starts.all())],
     ...(replay === undefined ? {} : { replay }),
     where: whereMatchesLive(chosen),
-  };
+  });
 }
 
 /**
@@ -150,21 +225,24 @@ export async function simulationNow(store: MatchStore, chosen: Chosen): Promise<
  * `replayAnswer` sont synchrones — c'est le même pli qu'au terminal.
  */
 async function replayingOver(store: MatchStore, chosen: Chosen): Promise<Replaying> {
+  // ⚠️ **Plus d'exception pour les parties livrées avec le jeu** (4.3) :
+  // elles sont en base comme les autres, donc la porte les rend comme les
+  // autres. C'est tout ce que « tout en base » voulait dire.
   const disk = replayingOnDisk();
-  const shipped = replaysOnDisk();
   const on = disk.cursor?.id;
-  const named = chosen.store === DATABASE && on !== undefined && !shipped.includes(on) ? on : undefined;
+  const named = on;
   const loaded = named === undefined ? undefined : await store.read(named);
-  return overStore(chosen, disk, named, loaded, shipped);
+  return overStore(chosen, disk, named, loaded);
 }
 
 /**
- * **Où les parties vivent, dit à la page** — un dossier, ou la base et son
- * environnement. La page l'imprime sous la liste, et elle disait « les
+ * **Où les parties vivent, dit à la page** — la base et son environnement, et
+ * rien d'autre *(corrigé le 2026-12-04, constat 49 : il annonçait « un
+ * dossier, ou la base », et la branche du dossier est morte avec le support
+ * fichier à la 4.3 — le corps n'est que `keptInBase(chosen.scope)`)*. La page l'imprime sous la liste, et elle disait « les
  * fichiers » quoi qu'il arrive avant la 4.2.2.
  */
-export const whereMatchesLive = (chosen: Chosen): string =>
-  chosen.store === DATABASE ? keptInBase(chosen.scope as Scope) : matchesNamed();
+export const whereMatchesLive = (chosen: Chosen): string => keptInBase(chosen.scope);
 
 /**
  * **Une ligne, jouée.**
@@ -173,15 +251,23 @@ export const whereMatchesLive = (chosen: Chosen): string =>
  * la commande casse par une exception, et on rend son message comme la commande
  * l'imprime sur sa sortie d'erreur.
  */
-export async function play(store: MatchStore, chosen: Chosen): Promise<Simulation> {
+export async function play(
+  store: MatchStore,
+  starts: StartStore,
+  held: StartsInHand,
+  chosen: Chosen,
+): Promise<Simulation> {
   const { words } = chosen;
-  const now = await simulationNow(store, chosen);
+  const now = await simulationNow(store, starts, chosen);
   if (words.length === 0) return { ...now, text: 'type a line, as in lower endTurn', failed: true };
 
   try {
+    const shipped = (await store.shipped()).map((one) => one.id);
     const done =
-      words[0] === REPLAY ? await onReplay(store, chosen, words.slice(1)) : await onMatch(store, chosen, words);
-    return { ...(await simulationNow(store, chosen)), ...done };
+      words[0] === REPLAY
+        ? await onReplay(store, chosen, words.slice(1))
+        : await onMatch(store, starts, held, shipped, chosen, words);
+    return asTheBaseKnowsThem({ ...(await simulationNow(store, starts, chosen)), ...done });
   } catch (error) {
     // ⚠️ **Pas de second cas, et c'est voulu.** Tout ce qui est jeté ici est
     // une `Error` : le paquet n'en jette pas d'autre, et `JSON.parse` jette une
@@ -190,7 +276,12 @@ export async function play(store: MatchStore, chosen: Chosen): Promise<Simulatio
     // à 100 %. Et `String(error)` ne ferait pas l'affaire : il rendrait
     // « Error: there is no match called… », là où la commande imprime le
     // message nu, et la page doit répondre **mot pour mot** comme elle.
-    return { ...now, text: (error as Error).message, failed: true, ...stillHeld(words, now) };
+    return asTheBaseKnowsThem({
+      ...now,
+      text: (error as Error).message,
+      failed: true,
+      ...(await stillHeld(store, chosen, words, now)),
+    });
   }
 }
 
@@ -205,7 +296,12 @@ export async function play(store: MatchStore, chosen: Chosen): Promise<Simulatio
  * La partie est celle que la ligne nomme, et pour une ligne de rejeu celle que
  * le rejeu montre.
  */
-function stillHeld(words: readonly string[], now: Simulation): { inHand?: HeldInMatch } {
+async function stillHeld(
+  store: MatchStore,
+  chosen: Chosen,
+  words: readonly string[],
+  now: Simulation,
+): Promise<{ inHand?: HeldInMatch }> {
   // **Et au coup où le rejeu s'est arrêté**, pas à la fin de la partie
   // *(2026-10-31)* : sans `at`, une faute de frappe pendant un rejeu faisait
   // sauter le panneau à la main de la dernière prise de main — treize cartes
@@ -213,7 +309,14 @@ function stillHeld(words: readonly string[], now: Simulation): { inHand?: HeldIn
   const replaying = words[0] === REPLAY ? now.replay : undefined;
   // `play` a déjà rendu la main sur une ligne sans aucun mot, donc il y en a un.
   const id = replaying?.id ?? (words[0] as string);
-  const inHand = heldInMatch(id, contextOnDisk(nameForNow(), randomInt(0, 2 ** 32)), replaying?.at);
+  // **La partie vient de la base** (4.3) : on la charge, puis on lit sa main.
+  // Elle peut ne pas exister — la ligne vient d'être refusée, après tout — et
+  // la porte répond alors « rien », sans casser : il n'y a pas de panneau à
+  // garder. ⚠️ **Et on n'attrape rien ici** : une base injoignable doit se
+  // voir, pas se perdre dans un panneau qui ne s'affiche pas.
+  const loaded = await store.read(id);
+  const context = overStore(chosen, contextOnDisk(id, randomInt(0, 2 ** 32)), id, loaded);
+  const inHand = loaded === undefined ? undefined : heldInMatch(id, context, replaying?.at);
   return inHand === undefined ? {} : { inHand };
 }
 
@@ -233,6 +336,9 @@ export { REPLAY } from './simulation-line';
  */
 async function onMatch(
   store: MatchStore,
+  starts: StartStore,
+  held: StartsInHand,
+  shipped: readonly string[],
   chosen: Chosen,
   words: readonly string[],
 ): Promise<{
@@ -241,37 +347,40 @@ async function onMatch(
   removed?: string;
   inHand?: HeldInMatch;
 }> {
-  // ⚠️ **L'identifiant d'une partie neuve dépend du support** (4.2.2), comme
-  // au terminal : la base le veut en `uuid`, les fichiers gardent le nom daté,
-  // qui est leur nom de dossier.
-  const now = chosen.store === DATABASE ? newMatchId() : nameForNow();
+  // **L'identifiant d'une partie neuve est un `uuid`**, comme au terminal.
+  const now = newMatchId();
 
-  // ⚠️ **La partie est chargée AVANT `answer()`**, qui est synchrone et doit
-  // le rester. `overStore` ne change rien avec les fichiers.
-  const shipped = replaysOnDisk();
-  const named = chosen.store === DATABASE ? namedInLine(words, shipped) : undefined;
+  // ⚠️ **La partie ET les débuts de partie sont chargés AVANT `answer()`**,
+  // qui est synchrone et doit le rester. Lire la base ne l'est pas.
+  const named = namedInLine(words);
   const loaded = named === undefined ? undefined : await store.read(named);
-  const context = overStore(chosen, contextOnDisk(now, randomInt(0, 2 ** 32)), named, loaded, shipped);
+  const disk = contextOnDisk(now, randomInt(0, 2 ** 32));
+  const context = {
+    ...overStore(chosen, disk, named, loaded),
+    // **Les débuts de partie viennent de la base** (4.3), plus d'aucun dossier.
+    readPosition: held.read,
+    positions: held.names,
+    shippedPositions: held.shipped,
+  };
   const done = answer(words, context);
 
   // **La même porte que `scripts/match.ts`, au même endroit** (4.1.7) : avant
   // la première écriture. En oublier une des deux laisserait le défaut
   // silencieux dans la moitié de l'application.
-  checkedToWrite(words, done, replaysOnDisk());
+  checkedToWrite(words, done, shippedAsTyped(words, shipped));
 
   // ⚠️ **PAR LA PORTE, comme le terminal** (4.2, relecture du 2026-11-30,
   // constat 4). Avant, cette page écrivait la partie avec `keepMatch` et
   // n'ajoutait **aucun coup au témoin** : une partie commencée au terminal puis
-  // continuée ici voyait son `moves.jsonl` décrocher en silence de
-  // `match.json`, et le rejeu aurait crié au loup sur une partie saine.
+  // continuée ici voyait son témoin décrocher en silence de ses lignes tapées,
+  // et le rejeu aurait crié au loup sur une partie saine.
   await keptBy(store, done);
   if (done.removed !== undefined) await store.forget(done.removed);
-  if (done.wrote !== undefined) keepPosition(done.wrote.name, done.wrote.written);
-  if (done.erased !== undefined) forgetPosition(done.erased);
-  if (done.kept !== undefined) keepReference(done.kept);
+  if (done.wrote !== undefined) await starts.keep({ name: done.wrote.name, written: done.wrote.written });
+  if (done.erased !== undefined) await starts.forget(done.erased);
 
-  // Une partie neuve est celle que la ligne a nommée elle-même : `start` et
-  // `start-from` sont les deux seuls verbes qui en créent une.
+  // Une partie neuve est celle que la ligne a nommée elle-même : `start-game` et
+  // `start-game-from` sont les deux seuls verbes qui en créent une.
   const began = done.match !== undefined && beginsAMatch(words) ? done.match.id : undefined;
   return {
     text: done.text,
@@ -308,23 +417,15 @@ async function onReplay(
   // **La partie que la ligne revoit** : celle que `--from` nomme, sinon celle
   // où le signet en est — chargée avant, pour la même raison que ci-dessus.
   const disk = await replayingOver(store, chosen);
-  // ⚠️ **`FULL` autant que `FROM`** *(relecture du 2026-12-01, constat 2)*. Le
-  // terminal lit les deux ; la page n'en lisait qu'un, donc `replay full` sur
-  // une partie de la base répondait *« there is no match called … »* alors que
-  // la partie est là et que l'identifiant est juste. Ça ne se voyait pas quand
-  // un `--from` avait précédé, parce que le signet chargeait la même partie.
-  //
-  // ⚠️ **Et une partie livrée avec le jeu ne se demande jamais à la base** :
-  // son nom n'est pas un identifiant de base, et l'y chercher donnait une
-  // erreur brute de Postgres à l'écran — vu le 2026-12-01.
-  const shipped = replaysOnDisk();
-  const asked = words[0] === FROM || words[0] === FULL ? words[1] : undefined;
-  const named = chosen.store === DATABASE && asked !== undefined && !shipped.includes(asked) ? asked : undefined;
-  const loaded = named === undefined ? undefined : await store.read(named);
-  const done = replayAnswer(words, named === undefined ? disk : overStore(chosen, disk, named, loaded, shipped));
-  if (done.wrote !== undefined) keepFullReplay(done.wrote.id, done.wrote.log, done.wrote.data);
+  // ⚠️ **Le seul verbe du rejeu qui NOMME une partie** : `--from`. Les autres
+  // repartent du signet.
+  const asked = words[0] === FROM ? words[1] : undefined;
+  const loaded = asked === undefined ? undefined : await store.read(asked);
+  const done = replayAnswer(words, asked === undefined ? disk : overStore(chosen, disk, asked, loaded));
   if (done.cursor !== undefined) keepCursor(done.cursor.id, done.cursor.at);
-  return { text: done.text, ...(done.held === undefined ? {} : { inHand: done.held }) };
+  // ⚠️ **Toujours une main** *(4.3.1)* : toute ligne du rejeu se lit sur un
+  // rejeu ouvert, donc `Replayed.held` n'est plus facultative.
+  return { text: done.text, inHand: done.held };
 }
 
 /**
@@ -333,7 +434,7 @@ async function onReplay(
  * ⚠️ **Aucun n'est redéfini ici.** `MatchListed` portait un second nom —
  * `MatchOnTable` — jusqu'au renommage du 2026-10-27 : deux noms pour une
  * partie telle que la liste la montre, alors que `listedMatch` est le seul
- * lecteur et qu'il sert trois appelants, la liste, le compte que `delete`
+ * lecteur et qu'il sert trois appelants, la liste, le compte que `delete-game`
  * imprime, et la page.
  */
 export type { HeldInMatch, MatchListed, PositionSeen, SavedMatch, Standing };

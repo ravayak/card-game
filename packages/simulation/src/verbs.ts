@@ -45,22 +45,47 @@ import {
 
 // ------------------------------------------------------------------ les mots
 
-/** Commencer une partie sur un plateau écrit à la main. */
-export const START = 'start';
-/** Commencer une partie sur une situation sauvegardée dans le dépôt. */
-export const START_FROM = 'start-from';
+/**
+ * Commencer une partie sur un plateau écrit à la main.
+ *
+ * ⚠️ **Il s'appelait `start` jusqu'à la 4.3.2.** Dans `npm run match`, un
+ * verbe qui s'écrit **en tête de ligne** nomme son objet — là, et là
+ * seulement, deux choses différentes peuvent être visées : une partie, ou un
+ * début de partie. Les cinq verbes du rejeu, eux, ne nomment rien : le nom de
+ * la commande l'a déjà dit. La décision et les mots de l'utilisateur sont
+ * dans STORY-4.3.2 §« Les décisions de l'utilisateur ».
+ */
+export const START_GAME = 'start-game';
+/** Commencer une partie sur un début de partie que la base garde. */
+export const START_GAME_FROM = 'start-game-from';
 export const SHOW = 'show';
 export const BOARD = 'board';
 export const DECK = 'deck';
 export const WHERE = 'where';
 /** `<match> at <n> …` — la ligne tombe après le coup n, pas à la fin (3.8.4). */
 export const AT = 'at';
-/** Effacer une partie, son dossier entier (4.1.3). */
-export const DELETE = 'delete';
+/**
+ * Effacer une partie : sa ligne et tous ses coups (4.1.3, en base depuis la 4.3).
+ *
+ * ⚠️ **`delete-game` depuis la 4.3.2.** Il fait paire avec `delete-position`,
+ * qui disait son objet quand lui ne le disait pas.
+ */
+export const DELETE_GAME = 'delete-game';
 /** Poser un nom libre sur une partie (4.1.3). */
-export const RENAME = 'rename';
-/** Sauvegarder la position d'une partie comme situation de départ (4.1.3). */
-export const SAVE_AS = 'save-as';
+export const RENAME_GAME = 'rename-game';
+/**
+ * **Faire un début de partie de la position où une partie en est** (4.1.3).
+ *
+ * ⚠️ **Il s'appelait `save-as` jusqu'à la 4.3.2, et personne ne pouvait
+ * deviner ce qu'il faisait.** Les mots de l'utilisateur, le 2026-12-04 : *« elle
+ * sauvegarde la partie ou elle sauvegarde une position de départ à partir
+ * d'une partie ? les nuances sont importantes et ça t'échappe
+ * complètement »*. « Save as » se lit
+ * « enregistrer sous » — **exactement ce que ce verbe ne fait pas** : une
+ * partie se garde toute seule à chaque coup, et celui-ci ne la sauvegarde
+ * pas. Il **produit autre chose** : un début de partie.
+ */
+export const SAVE_POSITION = 'save-position';
 /**
  * **Effacer une situation de départ** (recette du 2026-10-27).
  *
@@ -69,32 +94,25 @@ export const SAVE_AS = 'save-as';
  * *« non — git s'en occupe »* ; une fois la page utilisée, il a demandé *« une
  * liste déroulante qu'on doit également pouvoir supprimer »*.
  *
- * ⚠️ **Le mot est long exprès.** `delete` est déjà pris par la partie, et il
- * se tape **après** l'identifiant : `<match> delete`. Deux verbes `delete`
- * dont seule la place distinguerait l'effet, sur deux choses dont l'une est
- * commitée dans git et l'autre non, est exactement la confusion qu'on ne veut
- * pas sur un verbe qui efface.
+ * ⚠️ **Le mot est long exprès**, et son jumeau l'est devenu *(4.3.2)* :
+ * effacer une partie s'écrit `delete-game`, effacer un début de partie
+ * `delete-position`. Deux verbes dont seule la place distinguerait l'effet,
+ * sur deux choses différentes, est exactement la confusion qu'on ne veut pas
+ * sur un verbe qui efface.
+ *
+ * ⚠️ *(Récrit le 2026-12-03, constat 44 : cet argument opposait « l'une est
+ * commitée dans git et l'autre non ». Les deux vivent en base depuis la 4.3 —
+ * une partie dans `match`, un début dans `match_start` —, donc ce qui les
+ * sépare n'est plus leur support. Ce qui reste, et qui suffit : ce ne sont pas
+ * les mêmes choses, et l'une s'efface par son identifiant, l'autre par son
+ * nom.)*
  */
 export const DELETE_POSITION = 'delete-position';
-/**
- * **Garder une partie comme partie de référence** (4.1.7).
- *
- * ⚠️ **`keep-as`, et surtout pas `keep`.** `keep` est **une action du moteur** —
- * la réponse au Chambellan, `<partie> <camp> keep`. Le trait d'union le range
- * avec `save-as`, `start-from` et `delete-position`, qui sont tous des verbes
- * de la simulation et non des actions.
- *
- * ⚠️ **Pourquoi un verbe plutôt qu'un `cp -r`.** Le dossier porte le nom, et
- * `match.json` porte **aussi** la clé `id`. Copier à la main laisse les deux en
- * désaccord, et la partie ne se lit plus. Le verbe les pose ensemble.
- */
-export const KEEP_AS = 'keep-as';
 
 export const FROM = '--from';
 export const NEXT = 'next';
 export const BACK = 'back';
 export const END = 'end';
-export const FULL = 'full';
 
 // ------------------------------------------------------------------ la forme
 
@@ -168,30 +186,30 @@ export const AN_EXAMPLE_BOARD = 'a1:thief@lower/hero:thief e8:mage@upper/hero:ma
 
 export const MATCH_VERBS: readonly Verb[] = [
   {
-    words: START,
+    words: START_GAME,
     needsMatch: false,
     does: 'commence une partie sur un plateau écrit à la main, et dit son identifiant',
     forms: [
       {
-        words: `${START} "<position>" [<camp>]`,
+        words: `${START_GAME} "<position>" [<camp>]`,
         needs: [{ written: '"<position>"', says: 'huit rangées, écrites sur une seule ligne, entre guillemets' }],
         takes: [{ written: '[<camp>]', says: 'qui ouvre — le bas, si on ne dit rien' }],
         does: 'commence une partie à partir de ce plateau',
-        example: `${START} "${AN_EXAMPLE_BOARD}"`,
+        example: `${START_GAME} "${AN_EXAMPLE_BOARD}"`,
       },
     ],
   },
   {
-    words: START_FROM,
+    words: START_GAME_FROM,
     needsMatch: false,
-    does: 'commence une partie à partir d’une situation sauvegardée dans le dépôt',
+    does: 'commence une partie à partir d’un début de partie que la base garde',
     forms: [
       {
-        words: `${START_FROM} <nom>`,
-        needs: [{ written: '<nom>', says: "le nom d'une situation, sans son .json" }],
+        words: `${START_GAME_FROM} <nom>`,
+        needs: [{ written: '<nom>', says: 'le nom d’un début de partie, tel que la liste le montre' }],
         takes: [],
         does: 'commence une partie à partir de cette situation, en donnant à chaque camp la pioche qu’elle garde',
-        example: `${START_FROM} checkmate-in-the-corner`,
+        example: `${START_GAME_FROM} checkmate-in-the-corner`,
       },
     ],
   },
@@ -224,71 +242,57 @@ export const MATCH_VERBS: readonly Verb[] = [
     ],
   },
   {
-    words: DELETE,
+    words: DELETE_GAME,
     needsMatch: true,
-    does: 'efface une partie — son dossier entier, et sans retour',
+    does: 'efface une partie — sa ligne et tous ses coups, et sans retour',
     forms: [
       {
-        words: DELETE,
+        words: DELETE_GAME,
         needs: [A_MATCH],
         takes: [],
-        does: 'efface le journal et les fichiers de rejeu complet ; le rejeu ouvert s’arrête avec elle',
-        example: `<match> ${DELETE}`,
+        does: 'efface la partie et tous ses coups ; le rejeu ouvert s’arrête avec elle',
+        example: `<match> ${DELETE_GAME}`,
       },
     ],
   },
   {
-    words: RENAME,
+    words: RENAME_GAME,
     needsMatch: true,
     does: "pose un nom libre sur une partie — l'identifiant, lui, ne bouge jamais",
     forms: [
       {
-        words: `${RENAME} "<nom>"`,
+        words: `${RENAME_GAME} "<nom>"`,
         needs: [A_MATCH, { written: '"<nom>"', says: 'ce que vous voulez, entre guillemets' }],
         takes: [],
-        does: 'renomme la partie, sans toucher à son dossier',
-        example: `<match> ${RENAME} "the mate of the PRD"`,
+        does: 'renomme la partie, sans toucher à son identifiant',
+        example: `<match> ${RENAME_GAME} "the mate of the PRD"`,
       },
     ],
   },
   {
-    words: SAVE_AS,
+    words: SAVE_POSITION,
     needsMatch: true,
-    does: "sauvegarde la position d'une partie comme situation de départ, réutilisable par start-from",
+    does: `fait un début de partie de la position où une partie en est — on y revient par ${START_GAME_FROM}`,
     forms: [
       {
-        words: `${SAVE_AS} <nom>`,
-        needs: [A_MATCH, { written: '<nom>', says: 'minuscules, chiffres et tirets — ce sera un nom de fichier' }],
+        words: `${SAVE_POSITION} <nom>`,
+        needs: [A_MATCH, { written: '<nom>', says: `minuscules, chiffres et tirets — c’est ce qu’on tapera après ${START_GAME_FROM}` }],
         takes: [AT_A_MOVE],
         does: 'écrit la position, le camp au trait, les pioches et la graine',
-        example: `<match> ${SAVE_AS} a-start-of-mine`,
-      },
-    ],
-  },
-  {
-    words: KEEP_AS,
-    needsMatch: true,
-    does: 'garde une partie comme partie de référence du dépôt — on la rejouera, on n’y jouera pas',
-    forms: [
-      {
-        words: `${KEEP_AS} <nom>`,
-        needs: [A_MATCH, { written: '<nom>', says: 'minuscules, chiffres et tirets — ce sera un nom de dossier' }],
-        takes: [],
-        does: 'écrit replays/<nom>/match.json, la partie entière ; il reste à la committer',
-        example: `<match> ${KEEP_AS} a-match-of-mine`,
+        example: `<match> ${SAVE_POSITION} a-start-of-mine`,
       },
     ],
   },
   {
     words: DELETE_POSITION,
     needsMatch: false,
-    does: 'efface une situation de départ — le fichier s’en va, et sans retour',
+    does: 'efface une situation de départ — sa ligne s’en va, et sans retour',
     forms: [
       {
         words: `${DELETE_POSITION} <nom>`,
-        needs: [{ written: '<nom>', says: 'le nom d’une situation, sans son .json' }],
+        needs: [{ written: '<nom>', says: 'le nom d’un début de partie, tel que la liste le montre' }],
         takes: [],
-        does: 'efface positions/<nom>.json ; aucune partie déjà commencée n’en souffre',
+        does: 'efface sa ligne ; aucune partie déjà commencée n’en souffre, et un début livré avec le jeu est refusé',
         example: `${DELETE_POSITION} an-old-start`,
       },
     ],
@@ -393,20 +397,6 @@ export const REPLAY_VERBS: readonly Verb[] = [
         takes: [],
         does: 'la main et la pioche de ce camp, à ce coup-là',
         example: `${SHOW} ${DECK} lower`,
-      },
-    ],
-  },
-  {
-    words: `${FULL} <match>`,
-    needsMatch: false,
-    does: 'écrit toute la partie dans deux fichiers — un à lire, un pour une machine',
-    forms: [
-      {
-        words: `${FULL} <match>`,
-        needs: [A_MATCH],
-        takes: [],
-        does: 'écrit full-replay.log et full-replay.json, sans bouger le rejeu',
-        example: `${FULL} <match>`,
       },
     ],
   },
