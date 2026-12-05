@@ -2,7 +2,7 @@
 
 > **But de ce document** : comprendre ce qu'est Colyseus, comment il est bâti, et ce qu'on en utilisera. Une présentation, pas un manuel.
 > Contexte : [architecture.md](../architecture.md) ADR-09 (Colyseus acté), ADR-02 (le moteur pur), ADR-16 (Legend State).
-> Statut : **premier audit**. Colyseus arrive en **phase 3**, après que les règles seront figées — rien n'est à écrire maintenant.
+> Statut : **premier audit**. Colyseus arrive **dans l'Epic 5** *(avancé le 2026-12-01 : il n'y a pas de mode « deux joueurs sur un écran », tout passe par le réseau)*. Les règles sont figées : le moteur et les cartes sont finis.
 > Version au moment de l'audit : **0.18.5**, licence **MIT**.
 
 ---
@@ -223,7 +223,7 @@ Et pour passer à **plusieurs processus** Node : chacun ne connaît que ses prop
 
 ---
 
-## 9. La question qu'il faudra trancher en phase 3
+## 9. La question à trancher au début de l'Epic 5
 
 Notre moteur produit un **état complet et figé** à chaque action (ADR-02). Colyseus, lui, veut un état décrit en classes `Schema` qu'on modifie sur place. Les deux ne se recouvrent pas exactement. Deux façons de les marier :
 

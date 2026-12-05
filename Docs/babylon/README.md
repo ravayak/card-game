@@ -54,7 +54,7 @@ graph TD
     S --> N1["Camera<br/>d'où on regarde"]
     S --> N2["Light<br/>ce qui éclaire"]
     S --> N3["Mesh<br/>les objets"]
-    S --> N4["Sprite<br/>les images dressées"]
+    S --> N4["Sprite<br/>les figurines :<br/>des images plates<br/>tournées vers la caméra"]
 ```
 
 **`Engine`** — le pilote de la carte graphique. On en crée **un**, attaché à un `<canvas>` de la page. C'est lui qui tient la boucle de rendu.

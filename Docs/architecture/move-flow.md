@@ -1,7 +1,7 @@
 # Le chemin d'un coup, du clic à l'écran
 
 > Écrit le 2026-10-27, pendant la rédaction de la [story 4.2.0](../../implementation-artifacts/STORY-4.2.0-le-journal-de-chaque-partie-en-local.md).
-> ⚠️ **Rien de ceci n'est construit.** C'est la phase 3, décidée par l'**ADR-09** ([`architecture.md`](../architecture.md)). Aujourd'hui, les deux joueurs jouent sur le même écran, et le navigateur appelle le moteur lui-même.
+> ⚠️ **Rien de ceci n'est construit.** C'est l'Epic 5, décidé par l'**ADR-09** ([`architecture.md`](../architecture.md)) et avancé le 2026-12-01 : il n'y a pas de mode « deux joueurs sur le même écran », tout passe par la salle. Aujourd'hui, seule la simulation (`/simulation`) appelle le moteur depuis le navigateur.
 
 ## Les six étapes
 
