@@ -96,7 +96,7 @@ const LEGEND_ORDER = [BARE_YES, UNIT_YES, TERRAIN_YES, UNIT_NO, TERRAIN_NO, BARE
 
 /**
  * The position the examples are shown on: one thing of each kind, on five
- * squares. Exported so the tests pin **this** text — `Docs/commandes/show-board.md`
+ * squares. Exported so the tests pin **this** text — `Docs/commandes/README.md`
  * reproduces it character for character, and a copy in the test file would let
  * the two drift apart without anything going red.
  */

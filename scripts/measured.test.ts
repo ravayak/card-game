@@ -13,7 +13,7 @@
  * ⚠️ **Ce test ne lit pas `coverage/coverage-summary.json`**, et c'est
  * volontaire : ce fichier n'existe qu'après `npm run coverage`, donc un test
  * qui en dépend passerait trivialement le reste du temps. La vérification par
- * le résumé reste à la main, et [`Docs/commandes/coverage.md`](../Docs/commandes/coverage.md)
+ * le résumé reste à la main, et [`Docs/commandes/README.md`](../Docs/commandes/README.md)
  * dit comment la faire.
  */
 import { existsSync, readFileSync } from 'node:fs';

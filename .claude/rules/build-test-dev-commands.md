@@ -25,7 +25,7 @@
 | `npm run db:test` | Les tests pgTAP de la base — **89** |
 | `npm run show-board` | Affiche le plateau dans le terminal — seize affichages : `numbers`, `names`, `set <cases>`, `neighbors <case>`, `between <a> <b>`, `ray <a> <b>`, `occupied`, `movement <lower|upper>`, `homeZone <lower|upper>`, `sight`, `coverage <case> <forme:portée[:orientation]>`, `control <case>`, `reach <case>`, `escapes <case>`, `play <camp> <action[,action,…]>`, `setup <camp bas> <camp haut>` |
 
-*(Cette ligne disait, jusqu'au 2026-12-02, que « les commandes Supabase arrivent à l'Epic 5 ». **Elles sont là depuis la story 4.2** : les cinq `db:*` ci-dessus tournent en local, dans Docker, et `npm test` en a besoin. La référence complète est [`Docs/commandes/base.md`](../../Docs/commandes/base.md).)*
+*(Cette ligne disait, jusqu'au 2026-12-02, que « les commandes Supabase arrivent à l'Epic 5 ». **Elles sont là depuis la story 4.2** : les cinq `db:*` ci-dessus tournent en local, dans Docker, et `npm test` en a besoin. La référence complète est [`Docs/commandes/README.md`](../../Docs/commandes/README.md#les-cinq-commandes-db).)*
 
 ## Les consignes
 
@@ -33,7 +33,7 @@
 
   Les tests de la simulation parlent à **la vraie base locale**, pas à une imitation. Donc avant `npm test` : **Docker démarré**, `npm run db:start`, et un `.env.local` à la racine qui porte `NEXT_PUBLIC_SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` — `supabase status -o env` les donne. Sans ça, **13 tests rouges**, et le message dit ce qui manque.
 
-  *(C'est la décision D de la story 4.3 : l'utilisateur ne voulait plus de deux endroits où une partie peut être, donc plus de support fichier à imiter. Le détail est dans [`Docs/commandes/base.md`](../../Docs/commandes/base.md).)*
+  *(C'est la décision D de la story 4.3 : l'utilisateur ne voulait plus de deux endroits où une partie peut être, donc plus de support fichier à imiter. Le détail est dans [`Docs/commandes/README.md`](../../Docs/commandes/README.md#les-cinq-commandes-db).)*
 
 - **Après toute modification de `packages/engine`** : `npm test` **et** `npm run typecheck:engine`. Les tests sont la seule protection de cette logique et **aucune intégration continue ne les exécute** — ils doivent passer en local avant tout commit.
 - **Après toute modification de types** : `npm run typecheck`. Zéro erreur est obligatoire.
@@ -46,7 +46,7 @@
   | `packages/simulation/src/db.testing.ts` *(4.3)* | **l'échafaudage des tests de la base** : il donne à un test de quoi parler à la vraie base et d'effacer ce qu'il a écrit. Ce n'est pas du code du jeu, et son nom le dit. ⚠️ **Le fichier, pas un motif** : un motif `*.testing.ts` s'élargirait tout seul |
   | `apps/web/lib/utils.ts` · `apps/web/lib/supabase/**` | **les fichiers du modèle Supabase**, livrés par `create-next-app` et que nous n'avons pas écrits. Le jour où l'un d'eux est modifié, il sort de cette liste dans le même commit |
 
-  La liste qui fait foi est celle de `vitest.config.ts`, et [`Docs/commandes/coverage.md`](../../Docs/commandes/coverage.md) la recopie avec ses raisons.
+  La liste qui fait foi est celle de `vitest.config.ts`, et [`Docs/commandes/README.md`](../../Docs/commandes/README.md#npm-run-coverage) la recopie avec ses raisons.
 
   **Un point d'entrée de commande n'a pas à être couvert, et il n'y a plus à le demander** *(tranché le 2026-10-02 : « c'est du script, on ne couvre pas les scripts par du test »)*. Toute commande neuve y a droit du moment qu'elle remplit les trois conditions ci-dessous. La règle a d'abord dit *« un seul fichier exclu »*, puis *« deux, et une troisième demande un arbitrage »* : elle ne dit plus ni l'un ni l'autre.
 
@@ -157,4 +157,4 @@
 
   Trois fichiers de test s'appuient sur les deux derniers : `card-store.test.ts`, `versions.test.ts` et `on-disk.test.ts`.
 
-- **Toute nouvelle commande ajoutée au `package.json` reçoit son fichier dans [`Docs/commandes/`](../../Docs/commandes/README.md), et sa ligne dans le tableau de son `README.md`, dans le même commit.** Sans ça la liste rouille en trois semaines.
+- **Toute nouvelle commande ajoutée au `package.json` reçoit sa section dans [`Docs/commandes/README.md`](../../Docs/commandes/README.md), et sa ligne dans la table des matières, dans le même commit.** Sans ça la liste rouille en trois semaines. *(C'était « son fichier » jusqu'au 2026-12-06 : il y en avait seize, dont dix de vingt lignes, et les six qui comptent s'y perdaient — « je n'y comprends plus grand chose ». Tout est fondu en un seul fichier.)*

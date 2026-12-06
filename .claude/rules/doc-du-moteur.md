@@ -57,7 +57,7 @@ Les **champs** d'une action ou d'un événement se lisent sur leur type — `mat
 
 *(C'est la faute relevée le 2026-10-04 : un exemple montrait une `queen`, et le jeu n'a pas de reine.)*
 
-⚠️ **Où ça n'est pas encore vrai.** `Docs/moteur/reference.md` et `Docs/moteur/simulation.md` sont propres. `Docs/commandes/match.md` et `Docs/commandes/replay.md` le sont depuis le 2026-10-04. **`Docs/commandes/show-board.md`, lui, emploient encore `king`, `queen` et `pike` 106 fois (compté le 2026-10-21)** — des exemples antérieurs à cette règle, chacun recopié d'un vrai terminal. Les reprendre veut dire rejouer chaque bloc ; c'est un chantier à part, déclaré ici pour qu'il ne passe pas pour un oubli.
+⚠️ **Où ça n'est pas encore vrai.** `Docs/moteur/reference.md` et `Docs/moteur/simulation.md` sont propres. `Docs/commandes/README.md` et `Docs/commandes/README.md` le sont depuis le 2026-10-04. **`Docs/commandes/README.md`, lui, emploient encore `king`, `queen` et `pike` 106 fois (compté le 2026-10-21)** — des exemples antérieurs à cette règle, chacun recopié d'un vrai terminal. Les reprendre veut dire rejouer chaque bloc ; c'est un chantier à part, déclaré ici pour qu'il ne passe pas pour un oubli.
 
 ## Avant de committer un changement du moteur
 

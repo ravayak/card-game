@@ -44,12 +44,8 @@ const ROOT = join(import.meta.dirname, '..');
  * qu'un agent lit avant de travailler.
  */
 const PAGES = [
-  'Docs/commandes/match.md',
-  'Docs/commandes/replay.md',
-  'Docs/commandes/simulation.md',
-  'Docs/commandes/base.md',
-  'Docs/commandes/test.md',
-  'Docs/commandes/coverage.md',
+  // ⚠️ **Un seul fichier depuis le 2026-12-06** : les seize de `Docs/commandes/`
+  // ont été fondus, et il porte une table des matières. Il valait six lignes ici.
   'Docs/commandes/README.md',
   'Docs/moteur/simulation.md',
   '.claude/rules/build-test-dev-commands.md',
@@ -472,7 +468,7 @@ describe('the paths the documentation and the rules name', () => {
   }
 
   it('says where a match lives, and says it is the base', () => {
-    const match = linesOf('Docs/commandes/match.md').join('\n');
+    const match = linesOf('Docs/commandes/README.md').join('\n');
 
     expect(match).toContain('une ligne de la table `match`');
     expect(match).toContain('une ligne de `match_start`');

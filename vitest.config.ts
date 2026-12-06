@@ -17,7 +17,7 @@ export default defineConfig({
       // nothing is missing, so a file that silently dropped OUT of the
       // measurement would not show. `json-summary` writes the per-file
       // numbers to coverage/coverage-summary.json, which is how you check
-      // that a given file was measured at all (see Docs/commandes/coverage.md).
+      // that a given file was measured at all (see Docs/commandes/README.md).
       reporter: ['text', 'html', 'json-summary'],
       reportsDirectory: 'coverage',
       // The engine AND the scripts. Leaving scripts out cost us a real bug in

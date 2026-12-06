@@ -1077,7 +1077,7 @@ describe('the two lists of matches', () => {
     draw();
 
     expect(screen.getByText('2 · Jouer vos parties')).toBeInTheDocument();
-    expect(screen.getByText(/Ce sont les vôtres/)).toBeInTheDocument();
+    expect(screen.getByText(/Une partie commencée ici se continue dans le terminal/)).toBeInTheDocument();
     expect(screen.getByText('3 · Regarder une partie de démonstration')).toBeInTheDocument();
     expect(screen.getByText(/Vous les regardez coup par coup/)).toBeInTheDocument();
     // Deux listes déroulantes, chacune avec son étiquette : une étiquette

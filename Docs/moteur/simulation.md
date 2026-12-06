@@ -6,7 +6,7 @@
 >
 > ### 🖱 Les mêmes verbes, à la souris
 >
-> Depuis le 2026-10-25, tout ce qui est écrit ici se fait aussi dans une page : `npm run dev`, puis **<http://localhost:3000/simulation>**. **La même base, les mêmes mots** — une partie commencée ici s'y ouvre, et l'inverse. Ce qu'elle ajoute, et ce n'est que ça : l'identifiant se donne une fois, le plateau ne défile pas, et la flèche haut rappelle les lignes tapées. Voir [`Docs/commandes/simulation.md`](../commandes/simulation.md).
+> Depuis le 2026-10-25, tout ce qui est écrit ici se fait aussi dans une page : `npm run dev`, puis **<http://localhost:3000/simulation>**. **La même base, les mêmes mots** — une partie commencée ici s'y ouvre, et l'inverse. Ce qu'elle ajoute, et ce n'est que ça : l'identifiant se donne une fois, le plateau ne défile pas, et la flèche haut rappelle les lignes tapées. Voir [`Docs/commandes/README.md`](../commandes/README.md#la-simulation-dans-le-navigateur).
 >
 > ### 📁 Où vivent les choses
 >
@@ -296,7 +296,7 @@ over — upper wins by checkmate
 | **les cartes que la simulation joue** | `packages/simulation/cards.json`, commité |
 | **ce que le dépôt livre** — les deux débuts de partie et la partie du §11 | `supabase/migrations/20261129120100_seed_data_matches.sql`, joué par `npm run db:reset` *(4.3.1)* |
 
-*(Avant la 4.3, une partie était un dossier de fichiers sous `packages/simulation/matches/`. L'utilisateur l'a tranché le 2026-12-01 : « on va transférer les parties dans la base je ne veux plus de fichier en local ». **Et à la 4.3.1 le dossier a disparu pour de bon**, avec le verbe `full` qui y écrivait encore deux affichages. Le détail de la base est dans [`Docs/commandes/base.md`](../commandes/base.md).)*
+*(Avant la 4.3, une partie était un dossier de fichiers sous `packages/simulation/matches/`. L'utilisateur l'a tranché le 2026-12-01 : « on va transférer les parties dans la base je ne veux plus de fichier en local ». **Et à la 4.3.1 le dossier a disparu pour de bon**, avec le verbe `full` qui y écrivait encore deux affichages. Le détail de la base est dans [`Docs/commandes/README.md`](../commandes/README.md#les-cinq-commandes-db).)*
 
 Voici ce que la ligne d'une partie porte :
 
@@ -370,7 +370,7 @@ $ npm run match -- --scope local 2026-10-04T12-01-16-806Z at 3 upper consecrate:
 
 On revoit la partie avec `replay` pour choisir le coup, puis on repart de là sans rien perdre. La nouvelle partie dit d'où elle vient, dans son journal : `derivedFrom: { "id": …, "atMove": 3 }`. Ce que `replay` montre ne change rien à l'endroit où `match` joue.
 
-Le détail de chaque verbe est dans [`Docs/commandes/replay.md`](../commandes/replay.md).
+Le détail de chaque verbe est dans [`Docs/commandes/README.md`](../commandes/README.md#npm-run-replay).
 
 ### ⚠️ `full` n'existe plus — story 4.3.1
 
@@ -382,6 +382,6 @@ Le verbe écrivait la partie entière dans deux fichiers d'un dossier `matches/`
 - **rejouer deux parties à la fois.** Un curseur, un rejeu ;
 - **cacher quoi que ce soit.** Tout est visible des deux camps, pièges compris.
 
-> **L'autre commande, `npm run show-board`**, répond à **une question sur une position** sans rien garder — « quelles cases cet archer tient-il ? », « où ce héros peut-il fuir ? ». Seize affichages, dans [`Docs/commandes/show-board.md`](../commandes/show-board.md).
+> **L'autre commande, `npm run show-board`**, répond à **une question sur une position** sans rien garder — « quelles cases cet archer tient-il ? », « où ce héros peut-il fuir ? ». Seize affichages, dans [`Docs/commandes/README.md`](../commandes/README.md#npm-run-show-board).
 >
 > Une question sur une position : `show-board`. Une partie qu'on joue : `match`.

@@ -22,7 +22,7 @@
  *   npm run show-board setup "<lower>" "<upper>"
  *                                           the match the two deployments make
  *
- * Sixteen displays in all — the same list as `Docs/commandes/show-board.md`, which holds
+ * Sixteen displays in all — the same list as `Docs/commandes/README.md`, which holds
  * every option and its output.
  *
  * A position is written in the notation of story 1.5, one placement per square:

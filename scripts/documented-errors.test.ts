@@ -67,24 +67,31 @@ const inPlay = {
   ],
 };
 
-/** The files that carry an error section — one per command that refuses something. */
-const DOCS = [
-  'Docs/commandes/show-board.md',
-  'Docs/commandes/match.md',
-  'Docs/commandes/replay.md',
-  'Docs/commandes/check-cards.md',
+/**
+ * The error sections — one per command that refuses something.
+ *
+ * ⚠️ **One file since 2026-12-06.** The sixteen files of `Docs/commandes/`
+ * were folded into a single one with a table of contents; each heading now
+ * names its command, because four of them read `Tous les messages d'erreur`
+ * and their anchors would have collided.
+ */
+const DOC = 'Docs/commandes/README.md';
+const HEADINGS = [
+  "### Tous les messages d'erreur de `show-board`",
+  "### Tous les messages d'erreur de `match`",
+  "### Tous les messages d'erreur de `replay`",
+  "### Tous les messages d'erreur de `check-cards`",
 ];
-const DOC = 'Docs/commandes/';
-const HEADING = "## Tous les messages d'erreur";
 
 /** Those sections alone, each from its heading to the next one, joined. */
-const errorSection = (): string =>
-  DOCS.map((file) => {
-    const text = readFileSync(file, 'utf8');
-    const start = text.indexOf(HEADING);
-    if (start < 0) throw new Error(`${file} has no section titled "${HEADING}"`);
-    return text.slice(start).split('\n## ')[0] ?? '';
+const errorSection = (): string => {
+  const text = readFileSync(DOC, 'utf8');
+  return HEADINGS.map((heading) => {
+    const start = text.indexOf(heading);
+    if (start < 0) throw new Error(`${DOC} has no section titled "${heading}"`);
+    return text.slice(start + heading.length).split(/\n#{1,3} /)[0] ?? '';
   }).join('\n');
+};
 
 /** The rows of that section: the command typed, and the message expected. */
 const documentedErrors = (): Array<[string, string]> => {
