@@ -9,15 +9,18 @@
 > Pour apprendre à jouer une partie dans le terminal, du début à la fin : [`Docs/moteur/simulation.md`](../moteur/simulation.md). Les mots d'une position, les actions, les refus et les événements du moteur : [`Docs/moteur/reference.md`](../moteur/reference.md).
 
 ## Table des matières
-
-**Pour jouer et regarder des parties**
+### Pour jouer et regarder des parties
 
 - [La simulation dans le navigateur](#la-simulation-dans-le-navigateur) — la page `/simulation`, et l’index des cartes `/cards`
   - [Ce qu'on y voit](#ce-quon-y-voit)
+    - [⚠️ Deux choses différentes, et il faut les distinguer](#-deux-choses-différentes-et-il-faut-les-distinguer)
   - [Ce qu'on y tape](#ce-quon-y-tape)
+    - [⚠️ Une seule fenêtre — corrigé le 2026-10-27](#-une-seule-fenêtre--corrigé-le-2026-10-27)
+    - [⚠️ Un seul champ, et il prend tout — corrigé le 2026-10-27](#-un-seul-champ-et-il-prend-tout--corrigé-le-2026-10-27)
   - [Sept choses que le terminal ne fait pas](#sept-choses-que-le-terminal-ne-fait-pas)
   - [La même base que le terminal](#la-même-base-que-le-terminal)
   - [L'environnement de la base — le choix se fait sur la page](#lenvironnement-de-la-base--le-choix-se-fait-sur-la-page)
+    - [Les deux variables, dans `.env.local` à la racine](#les-deux-variables-dans-envlocal-à-la-racine)
   - [Ailleurs que dans le dépôt — `CARD_SIMULATION`](#ailleurs-que-dans-le-dépôt--cardsimulation)
   - [Deux limites, dites franchement](#deux-limites-dites-franchement)
   - [L'index des cartes — `/cards`](#lindex-des-cartes--cards)
@@ -25,13 +28,34 @@
 - [`npm run match`](#npm-run-match) — jouer une partie dans le terminal
   - [Toutes les commandes de `match`](#toutes-les-commandes-de-match)
   - [Chaque commande de `match`, avec un exemple](#chaque-commande-de-match-avec-un-exemple)
+    - [Commencer une partie — `start-game`](#commencer-une-partie--start-game)
+    - [Partir d'un début de partie — `start-game-from`](#partir-dun-début-de-partie--start-game-from)
+    - [Donner sa pioche à un camp — `<camp> deck`](#donner-sa-pioche-à-un-camp--camp-deck)
+    - [Revoir le plateau — `show board`](#revoir-le-plateau--show-board)
+    - [Revoir le plateau tel qu'un camp le voit — `show board <camp>`](#revoir-le-plateau-tel-quun-camp-le-voit--show-board-camp)
+    - [Voir la main et la pioche d'un camp — `show deck <camp>`, en jouant](#voir-la-main-et-la-pioche-dun-camp--show-deck-camp-en-jouant)
+    - [Voir où une carte peut être jouée — `<camp> where <carte>`](#voir-où-une-carte-peut-être-jouée--camp-where-carte)
+    - [Jouer — `<camp> <action>`](#jouer--camp-action)
+    - [Nommer une partie — `rename-game`](#nommer-une-partie--rename-game)
+    - [Sauvegarder une position comme situation de départ — `save-position`](#sauvegarder-une-position-comme-situation-de-départ--save-position)
+    - [La partie que le dépôt livre](#la-partie-que-le-dépôt-livre)
+    - [Effacer une partie — `delete-game`](#effacer-une-partie--delete-game)
+    - [Effacer une situation de départ — `delete-position`](#effacer-une-situation-de-départ--delete-position)
   - [Reprendre une partie inachevée](#reprendre-une-partie-inachevée)
   - [Repartir d'un coup plus ancien — `at`](#repartir-dun-coup-plus-ancien--at)
   - [Les débuts de partie](#les-débuts-de-partie)
   - [La pioche, et la main qui en vient](#la-pioche-et-la-main-qui-en-vient)
   - [Les cartes de la simulation](#les-cartes-de-la-simulation)
   - [Les parties vivent dans la base — `--scope`](#les-parties-vivent-dans-la-base----scope)
+    - [⚠️ L'environnement ne se devine jamais](#-lenvironnement-ne-se-devine-jamais)
+    - [⚠️ Ce qu'on y perd, dit franchement](#-ce-quon-y-perd-dit-franchement)
+    - [De quoi la base a besoin](#de-quoi-la-base-a-besoin)
+      - [On ne les retape pas — elles vivent dans `.env.local`](#on-ne-les-retape-pas--elles-vivent-dans-envlocal)
   - [Où chaque chose est gardée](#où-chaque-chose-est-gardée)
+    - [Le témoin d'un coup](#le-témoin-dun-coup)
+    - [Ce qu'une partie porte](#ce-quune-partie-porte)
+    - [`rules` — les chiffres de **cette** partie](#rules--les-chiffres-de-cette-partie)
+    - [`cards` — ce que la partie fige, et quand](#cards--ce-que-la-partie-fige-et-quand)
   - [Ce que chaque commande affiche](#ce-que-chaque-commande-affiche)
   - [`where` — les cases où une carte peut être jouée](#where--les-cases-où-une-carte-peut-être-jouée)
   - [Un mat, du début à la fin](#un-mat-du-début-à-la-fin)
@@ -39,6 +63,12 @@
 - [`npm run replay`](#npm-run-replay) — revoir une partie déjà jouée, coup par coup
   - [Toutes les commandes de `replay`](#toutes-les-commandes-de-replay)
   - [Chaque commande de `replay`, avec un exemple](#chaque-commande-de-replay-avec-un-exemple)
+    - [Ouvrir une partie — `--from <partie>`](#ouvrir-une-partie----from-partie)
+    - [Avancer d'un coup — `next`](#avancer-dun-coup--next)
+    - [Reculer d'un coup — `back`](#reculer-dun-coup--back)
+    - [Aller au dernier coup — `end`](#aller-au-dernier-coup--end)
+    - [Revoir le plateau — `show board` et `show board <camp>`](#revoir-le-plateau--show-board-et-show-board-camp)
+    - [Voir la main et la pioche d'un camp — `show deck <camp>`, au rejeu](#voir-la-main-et-la-pioche-dun-camp--show-deck-camp-au-rejeu)
   - [`replay` ne joue jamais](#replay-ne-joue-jamais)
   - [⚠️ `full` n'existe plus — story 4.3.1](#-full-nexiste-plus--story-431)
   - [L'environnement de la base — `--scope`](#lenvironnement-de-la-base----scope)
@@ -50,27 +80,67 @@
   - [Comment on écrit la commande](#comment-on-écrit-la-commande)
   - [Les affichages qui ne demandent aucune position](#les-affichages-qui-ne-demandent-aucune-position)
   - [Écrire une position](#écrire-une-position)
+    - [Lire la sortie](#lire-la-sortie)
+    - [Une case](#une-case)
+    - [Une unité : `case:nom@camp`](#une-unité--casenomcamp)
+      - [Les cases qu'elle atteint : `forme:portée` ou `forme:portée:direction`](#les-cases-quelle-atteint--formeportée-ou-formeportéedirection)
+      - [Jusqu'où elle marche : `move-<points>`](#jusquoù-elle-marche--move-points)
+      - [L'armure qu'elle porte : `armor-<nombre>`](#larmure-quelle-porte--armor-nombre)
+      - [Comment elle se déplace, et ce qu'elle fait pour son héros](#comment-elle-se-déplace-et-ce-quelle-fait-pour-son-héros)
+      - [Le héros : `hero` ou `hero:<classe>`](#le-héros--hero-ou-heroclasse)
+    - [Les deux camps : `lower` et `upper`](#les-deux-camps--lower-et-upper)
+    - [Du terrain : une case sans `@`](#du-terrain--une-case-sans-)
+      - [Les objets cachés sur une case](#les-objets-cachés-sur-une-case)
+      - [Chaque mot de terrain se voit avec un affichage précis](#chaque-mot-de-terrain-se-voit-avec-un-affichage-précis)
+      - [Unités et terrain sur le même plateau](#unités-et-terrain-sur-le-même-plateau)
+    - [Les règles d'écriture](#les-règles-décriture)
   - [Trois questions sur une position](#trois-questions-sur-une-position)
   - [Les cases qu'une forme atteint — `coverage`](#les-cases-quune-forme-atteint--coverage)
+    - [Les huit directions](#les-huit-directions)
+    - [Les six formes](#les-six-formes)
+    - [Un exemple complet](#un-exemple-complet)
+    - [Un tir s'arrête sur la première unité, et l'atteint](#un-tir-sarrête-sur-la-première-unité-et-latteint)
+    - [Une forêt arrête le tir avant elle](#une-forêt-arrête-le-tir-avant-elle)
   - [Les cases qu'une unité tient — `control`](#les-cases-quune-unité-tient--control)
   - [Les cases où une unité peut marcher — `reach`](#les-cases-où-une-unité-peut-marcher--reach)
+    - [Le Cavalier passe par-dessus les pièces — `line`](#le-cavalier-passe-par-dessus-les-pièces--line)
   - [Les cases où le héros peut fuir — `escapes`](#les-cases-où-le-héros-peut-fuir--escapes)
+    - [Acculé : aucune case pour fuir, sans être en échec](#acculé--aucune-case-pour-fuir-sans-être-en-échec)
+    - [Une Escorte laisse passer son héros](#une-escorte-laisse-passer-son-héros)
+    - [La classe du héros change les cases où il peut fuir](#la-classe-du-héros-change-les-cases-où-il-peut-fuir)
   - [Les cases où un camp déploie — `homeZone`](#les-cases-où-un-camp-déploie--homezone)
   - [Jouer des actions sur une partie — `play`](#jouer-des-actions-sur-une-partie--play)
+    - [Le début d'un tour attend des réponses](#le-début-dun-tour-attend-des-réponses)
+    - [Les dix actions](#les-dix-actions)
+    - [Les cartes et les réglages de cette commande](#les-cartes-et-les-réglages-de-cette-commande)
+    - [Une partie complète, ligne par ligne](#une-partie-complète-ligne-par-ligne)
+    - [Une seule action par tour](#une-seule-action-par-tour)
+    - [Une case difficile à quitter retient l'unité plusieurs tours](#une-case-difficile-à-quitter-retient-lunité-plusieurs-tours)
+    - [Un refus n'est pas une erreur](#un-refus-nest-pas-une-erreur)
+    - [Tourner un tireur](#tourner-un-tireur)
+    - [Jouer une carte](#jouer-une-carte)
+    - [Une carte dont l'effet dure](#une-carte-dont-leffet-dure)
+    - [Une Escorte qui suit son héros](#une-escorte-qui-suit-son-héros)
+    - [La fin du tour : le mat, la mort du héros, le héros acculé](#la-fin-du-tour--le-mat-la-mort-du-héros-le-héros-acculé)
+    - [D'autres règles qu'on peut observer avec `play`](#dautres-règles-quon-peut-observer-avec-play)
   - [Le déploiement, avant le premier tour — `setup`](#le-déploiement-avant-le-premier-tour--setup)
   - [Tous les messages d'erreur de `show-board`](#tous-les-messages-derreur-de-show-board)
 
-**La base de données**
+### La base de données
 
 - [Les cinq commandes `db:*`](#les-cinq-commandes-db) — démarrer, arrêter, remettre à zéro et tester la base locale
   - [Les cinq commandes](#les-cinq-commandes)
   - [⚠️ Nos ports ne sont pas ceux de Supabase par défaut](#-nos-ports-ne-sont-pas-ceux-de-supabase-par-défaut)
   - [Écrire une migration](#écrire-une-migration)
   - [Les tests de la base](#les-tests-de-la-base)
+    - [Mesurer, puis corriger le plan](#mesurer-puis-corriger-le-plan)
   - [Ce qui n'existe pas encore](#ce-qui-nexiste-pas-encore)
   - [Le fichier de seed — ce que le dépôt livre](#le-fichier-de-seed--ce-que-le-dépôt-livre)
+    - [⚠️ Pourquoi une migration, et pas `supabase/seed.sql`](#-pourquoi-une-migration-et-pas-supabaseseedsql)
+    - [⚠️ Rien de ce que vous avez écrit n'est touché](#-rien-de-ce-que-vous-avez-écrit-nest-touché)
+    - [⚠️ L'identifiant d'une partie de démonstration est calculé depuis son nom](#-lidentifiant-dune-partie-de-démonstration-est-calculé-depuis-son-nom)
 
-**Les cartes**
+### Les cartes
 
 - [`npm run check-cards`](#npm-run-check-cards) — dire tout ce qui ne va pas dans les cartes
   - [Ce qu'elle lit](#ce-quelle-lit)
@@ -79,13 +149,16 @@
   - [Pourquoi vérifier les cartes avant de jouer](#pourquoi-vérifier-les-cartes-avant-de-jouer)
   - [Tous les messages d'erreur de `check-cards`](#tous-les-messages-derreur-de-check-cards)
 
-**Pour fabriquer et relire l’application**
+### Pour fabriquer et relire l’application
 
 - [`npm run dev`](#npm-run-dev) — lancer le site en local
   - [Sur un autre port](#sur-un-autre-port)
+    - [⚠️ Pourquoi un script, et pas une option](#-pourquoi-un-script-et-pas-une-option)
   - [Ce qu'on voit aujourd'hui *(story 4.1)*](#ce-quon-voit-aujourdhui-story-41)
   - [D'où vient le numéro de version](#doù-vient-le-numéro-de-version)
   - [⚠️ Il faut la pile Supabase en marche](#-il-faut-la-pile-supabase-en-marche)
+    - [Les clés](#les-clés)
+    - [Arrêter la pile](#arrêter-la-pile)
   - [Les erreurs de `dev`](#les-erreurs-de-dev)
 - [`npm run build`](#npm-run-build) — fabriquer la version de production
   - [Elle vérifie aussi les types](#elle-vérifie-aussi-les-types)
@@ -95,7 +168,7 @@
   - [Ce qu'elle refuse, et ce qu'elle tolère](#ce-quelle-refuse-et-ce-quelle-tolère)
   - [Pourquoi sa configuration ne ressemble pas à celle du modèle](#pourquoi-sa-configuration-ne-ressemble-pas-à-celle-du-modèle)
 
-**Pour vérifier le code**
+### Pour vérifier le code
 
 - [`npm test`](#npm-test) — lancer tous les tests, une fois
   - [Les options de `npm test`](#les-options-de-npm-test)
@@ -107,6 +180,7 @@
   - [Ce que `coverage` affiche](#ce-que-coverage-affiche)
   - [Vérifier qu'aucun fichier n'a échappé à la mesure](#vérifier-quaucun-fichier-na-échappé-à-la-mesure)
   - [Ce qui est mesuré](#ce-qui-est-mesuré)
+    - [L'application est mesurée elle aussi — **tranché par l'utilisateur le 2026-10-25**](#lapplication-est-mesurée-elle-aussi--tranché-par-lutilisateur-le-2026-10-25)
   - [Pourquoi les points d'entrée des commandes sont exclus](#pourquoi-les-points-dentrée-des-commandes-sont-exclus)
   - [Les options de `coverage`](#les-options-de-coverage)
 - [`npm run typecheck`](#npm-run-typecheck) — vérifier les types de tout le dépôt
