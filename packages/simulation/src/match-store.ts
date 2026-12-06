@@ -90,9 +90,40 @@ export type MatchStore = {
    * partie qu'on ne joue pas.
    */
   shipped(): Promise<readonly MatchListed[]>;
+  /**
+   * **Les parties de démonstration** — story 4.3.3. Marquées depuis la page,
+   * dans cet environnement : on les regarde, on n'y joue plus.
+   *
+   * ⚠️ **Une question à elle, et pas `shipped()`.** Les deux listes se
+   * montrent dans la même carte, mais ce qu'on en fait diffère : une
+   * démonstration se démarque, se renomme et s'efface ; une partie livrée,
+   * non. Les mélanger dans la porte obligerait chaque appelant à refaire le
+   * tri — et le premier qui l'oublierait proposerait d'effacer la partie du
+   * §11 du PRD.
+   */
+  demos(): Promise<readonly MatchListed[]>;
   /** **Efface une partie, et ses coups avec elle.** */
   forget(id: string): Promise<void>;
 };
+
+/**
+ * **Tous les noms déjà portés** — les parties qu'on joue **et** les
+ * démonstrations.
+ *
+ * ⚠️ **Elle existe à cause d'une régression** *(4.3.3, relecture passe 2,
+ * constat 10)*. `listed()` écarte les démonstrations depuis cette story, et
+ * c'est elle que `checkedToRename` recevait : le refus de nom en double,
+ * posé à la 4.3.4, était devenu **aveugle aux démonstrations** — renommer une
+ * partie du nom d'une démonstration passait. Mesuré sur la vraie base.
+ *
+ * ⚠️ **Deux requêtes, et seulement pour `rename-game`** : les deux points
+ * d'entrée ne l'appellent que là, comme avant, parce que `show board` n'a que
+ * faire de la liste.
+ */
+export async function everyNameTaken(store: MatchStore): Promise<readonly MatchListed[]> {
+  const [yours, shown] = await Promise.all([store.listed(), store.demos()]);
+  return [...yours, ...shown];
+}
 
 /**
  * ### ⚠️ **`MOVES`, `movesIn` et `moveWritten` sont partis le 2026-12-01**
@@ -183,7 +214,16 @@ export function matchesHeld(
       return [...kept.keys()].sort();
     },
     async listed() {
+      // ⚠️ **Les démonstrations n'y sont pas** (4.3.3) : elles ont leur
+      // question, comme les parties livrées ont la leur.
       return [...kept.keys()]
+        .filter((id) => kept.get(id)?.demo !== true)
+        .sort()
+        .map((id) => listedMatch(id, JSON.stringify({ ...kept.get(id), born: born.get(id) })));
+    },
+    async demos() {
+      return [...kept.keys()]
+        .filter((id) => kept.get(id)?.demo === true)
         .sort()
         .map((id) => listedMatch(id, JSON.stringify({ ...kept.get(id), born: born.get(id) })));
     },

@@ -11,7 +11,7 @@ import { START_TABLE, startWritten } from './start-store';
 import { theBase } from './db.testing';
 import { LOCAL } from './store-chosen';
 import { RENAME_GAME } from './verbs';
-import { type Answer, type SavedMatch, answer, cardsOf, cardsOfMatch, checkedLog, checkedToWrite, checkedToEraseShipped, checkedToRename, listedMatch, openCursor, cardsInPlay, drawMatch, freshMatch, matchOf, playOn, seenPosition, standingIn, standingOf, whereFor, withDeck } from './saved-match';
+import { type Answer, type SavedMatch, answer, cardsOf, cardsOfMatch, checkedLog, checkedToWrite, checkedToEraseShipped, checkedToRename, listedMatch, markedApart, openCursor, cardsInPlay, drawMatch, freshMatch, matchOf, playOn, seenPosition, standingIn, standingOf, whereFor, withDeck } from './saved-match';
 
 /**
  * The match saved, played on.
@@ -1131,7 +1131,7 @@ describe('every line names its match', () => {
     );
     // La phrase lit la liste des verbes : `keep-as` en est sorti à la 4.3.1.
     expect(() => answer([OLDEST], context)).toThrow(
-      `${OLDEST} what? show, delete-game, rename-game, save-position, or a camp followed by deck, where or an action`,
+      `${OLDEST} what? show, delete-game, rename-game, save-position, demo-game, undemo-game, or a camp followed by deck, where or an action`,
     );
   });
 
@@ -1328,6 +1328,154 @@ describe('naming a match', () => {
     expect(() => checkedLog('somewhere', { ...freshOne(), name: 3 })).toThrow(
       'somewhere is not a match: its name is not a line of text',
     );
+  });
+});
+
+/**
+ * **Une partie de démonstration** — story 4.3.3.
+ *
+ * ⚠️ **Ce que ces tests tiennent, et qu'aucun autre ne tenait** : marquer une
+ * partie l'empêche de recevoir un coup. Le déclencheur de la base le refuse
+ * aussi, mais un test de la base ne dit rien de la phrase que le joueur lit,
+ * et la page n'appelle jamais la base dans ses tests.
+ */
+describe('a match kept as a demonstration', () => {
+  it('marks it, names it, and says so', () => {
+    const begun = freshOne();
+
+    const done = answer([begun.id, 'demo-game', 'the mate of the PRD'], on(begun));
+
+    expect((done.match as SavedMatch).demo).toBe(true);
+    expect((done.match as SavedMatch).name).toBe('the mate of the PRD');
+    expect(done.text).toBe(`${begun.id} is a demonstration match now — the mate of the PRD`);
+  });
+
+  /** Le nom est obligatoire — décision B du 2026-12-06. */
+  it('refuses an empty name, and refuses at', () => {
+    const begun = freshOne();
+    const moved = playedOn(begun);
+
+    expect(() => answer([begun.id, 'demo-game'], on(begun))).toThrow(
+      'demo-game needs a name, as in demo-game "the mate of the PRD"',
+    );
+    expect(() => answer([begun.id, 'demo-game', '  '], on(begun))).toThrow('demo-game needs a name');
+    expect(() => answer([moved.id, 'at', '0', 'demo-game', 'x'], on(moved))).toThrow(
+      'demo-game takes no at: a match is marked whole',
+    );
+    expect(() => answer([moved.id, 'at', '0', 'undemo-game'], on(moved))).toThrow(
+      'undemo-game takes no at: a match is unmarked whole',
+    );
+  });
+
+  /**
+   * ⚠️ **LE CAS TÉMOIN EST DANS LE MÊME TEST** : la même ligne, sur la même
+   * partie, passe avant la marque et est refusée après. Sans lui, un refus
+   * qui tomberait pour une autre raison passerait pour une réussite.
+   */
+  it('is not played on — and the same line passes before it is marked', () => {
+    const begun = freshOne();
+    const played = answer([begun.id, 'lower', 'consecrate:white'], on(begun));
+    expect(played.match).toBeDefined();
+
+    const shown = answer([begun.id, 'demo-game', 'the mate'], on(begun)).match as SavedMatch;
+
+    expect(() => answer([shown.id, 'lower', 'consecrate:white'], on(shown))).toThrow(
+      `${shown.id} is a demonstration match: undemo-game it first, or play from a move with at`,
+    );
+  });
+
+  /** Et la pioche non plus : la donner écrirait sur la partie. */
+  it('takes no deck either', () => {
+    const begun = freshOne();
+    const shown = answer([begun.id, 'demo-game', 'the mate'], on(begun)).match as SavedMatch;
+
+    expect(() => answer([shown.id, 'lower', 'deck', 'snare'], on(shown))).toThrow('is a demonstration match');
+  });
+
+  /**
+   * **Mais on en DÉRIVE une partie neuve**, et c'est la seconde moitié de la
+   * phrase du refus. La démonstration n'est pas touchée, et la partie qui en
+   * sort n'en est pas une — sinon le coup qu'on vient de taper serait refusé
+   * sur elle, par la base, après que l'écran a dit oui.
+   */
+  it('derives a playable match, which is no demonstration', () => {
+    const moved = playedOn(freshOne());
+    const shown = answer([moved.id, 'demo-game', 'the mate'], on(moved)).match as SavedMatch;
+
+    const derived = answer([shown.id, 'at', '0', 'lower', 'consecrate:black'], {
+      ...on(shown),
+      now: 'the-branch',
+    }).match as SavedMatch;
+
+    expect(derived.demo).toBe(false);
+    expect(derived.id).not.toBe(shown.id);
+  });
+
+  /**
+   * **Le nom d'une partie dérivée** — décision de l'utilisateur du 2026-12-06,
+   * écrite dans la story : *« elle prend le nom suivi d'une marque (« le mat
+   * du PRD (2) ») oui »*.
+   *
+   * ⚠️ **La chaîne est éprouvée, pas seulement le premier saut** : dériver de
+   * la dérivée donne `(3)`. Un test qui s'arrêterait à `(2)` passerait avec un
+   * code qui écrit toujours `(2)`.
+   */
+  it('gives a derived match the name of the demonstration, marked apart', () => {
+    const moved = playedOn(freshOne());
+    const shown = answer([moved.id, 'demo-game', 'le mat du PRD'], on(moved)).match as SavedMatch;
+
+    const once = answer([shown.id, 'at', '0', 'lower', 'consecrate:black'], { ...on(shown), now: 'the-branch' })
+      .match as SavedMatch;
+    const twice = answer([once.id, 'demo-game', 'le mat du PRD (2)'], on(once)).match as SavedMatch;
+    const again = answer([twice.id, 'at', '0', 'lower', 'consecrate:white'], { ...on(twice), now: 'the-second' })
+      .match as SavedMatch;
+
+    expect(once.name).toBe('le mat du PRD (2)');
+    // La chaîne se numérote toute seule : la dérivée de la dérivée est (3).
+    expect(again.name).toBe('le mat du PRD (3)');
+    expect(markedApart('sans marque')).toBe('sans marque (2)');
+  });
+
+  /**
+   * ⚠️ **Le cas témoin : une partie ORDINAIRE passe son nom tel quel.** C'est
+   * la décision de la 4.1.3, et la marque ne doit pas la toucher — sans ce
+   * test, marquer toutes les dérivations passerait.
+   */
+  it('leaves the name of a derived match alone when the source is no demonstration', () => {
+    const moved = playedOn(freshOne());
+    const named = answer([moved.id, 'rename-game', 'mine'], on(moved)).match as SavedMatch;
+
+    const derived = answer([named.id, 'at', '0', 'lower', 'consecrate:black'], { ...on(named), now: 'the-branch' })
+      .match as SavedMatch;
+
+    expect(derived.name).toBe('mine');
+  });
+
+  it('is played on again once unmarked', () => {
+    const begun = freshOne();
+    const shown = answer([begun.id, 'demo-game', 'the mate'], on(begun)).match as SavedMatch;
+
+    const back = answer([shown.id, 'undemo-game'], on(shown));
+
+    expect((back.match as SavedMatch).demo).toBe(false);
+    expect(back.text).toBe(`${shown.id} is played on again`);
+    expect(answer([(back.match as SavedMatch).id, 'lower', 'consecrate:white'], on(back.match as SavedMatch)).match)
+      .toBeDefined();
+  });
+
+  /** Elle garde son nom en redevenant jouable : on l'a nommée pour la reconnaître. */
+  it('keeps its name when it becomes playable again', () => {
+    const begun = freshOne();
+    const shown = answer([begun.id, 'demo-game', 'the mate'], on(begun)).match as SavedMatch;
+
+    expect(((answer([shown.id, 'undemo-game'], on(shown)).match) as SavedMatch).name).toBe('the mate');
+  });
+
+  /** Sur une partie qui n'en est pas une, démarquer passe : l'état demandé est déjà le bon. */
+  it('passes on a match that was never marked', () => {
+    const begun = freshOne();
+
+    expect(answer([begun.id, 'undemo-game'], on(begun)).text).toBe(`${begun.id} is played on again`);
   });
 });
 

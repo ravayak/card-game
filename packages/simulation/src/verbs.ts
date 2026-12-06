@@ -74,6 +74,20 @@ export const DELETE_GAME = 'delete-game';
 /** Poser un nom libre sur une partie (4.1.3). */
 export const RENAME_GAME = 'rename-game';
 /**
+ * **Marquer une partie comme partie de démonstration** (4.3.3).
+ *
+ * Elle quitte la liste des parties qu'on joue, rejoint celle des
+ * démonstrations, et plus aucun coup ne s'y ajoute : un déclencheur de la base
+ * le refuse, et `answer()` le refuse avant lui, en français.
+ *
+ * ⚠️ **Le suffixe `-game` dit l'objet**, comme `rename-game` et `delete-game`
+ * — règle de la story 4.3.2. Un début de partie ne se marque pas : il n'a pas
+ * de coups à regarder.
+ */
+export const DEMO_GAME = 'demo-game';
+/** **La démarquer** (4.3.3, décision A) — un clic de trop n'est pas définitif. */
+export const UNDEMO_GAME = 'undemo-game';
+/**
  * **Faire un début de partie de la position où une partie en est** (4.1.3).
  *
  * ⚠️ **Il s'appelait `save-as` jusqu'à la 4.3.2, et personne ne pouvait
@@ -277,6 +291,35 @@ export const MATCH_VERBS: readonly Verb[] = [
         takes: [AT_A_MOVE],
         does: 'enregistre la position, le camp au trait, les pioches et le seed',
         example: `<match> ${SAVE_POSITION} a-start-of-mine`,
+      },
+    ],
+  },
+  {
+    words: DEMO_GAME,
+    needsMatch: true,
+    does: 'marque une partie comme partie de démonstration : on la regarde, on n’y joue plus',
+    forms: [
+      {
+        words: `${DEMO_GAME} "<nom>"`,
+        needs: [A_MATCH, { written: '"<nom>"', says: 'le nom sous lequel elle sera montrée, entre guillemets' }],
+        takes: [],
+        does:
+          'la marque et la renomme ; elle passe dans la liste des démonstrations, et tout coup qu’on tenterait d’y jouer est refusé',
+        example: `<match> ${DEMO_GAME} "the mate of the PRD"`,
+      },
+    ],
+  },
+  {
+    words: UNDEMO_GAME,
+    needsMatch: true,
+    does: 'rend une partie de démonstration jouable de nouveau',
+    forms: [
+      {
+        words: UNDEMO_GAME,
+        needs: [A_MATCH],
+        takes: [],
+        does: 'retire la marque ; la partie revient dans vos parties, avec le nom qu’elle porte',
+        example: `<match> ${UNDEMO_GAME}`,
       },
     ],
   },

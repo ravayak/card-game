@@ -10,7 +10,7 @@
 -- publique sur S3.
 
 begin;
-select plan(89);
+select plan(98);
 
 -- ---------------------------------------------------------------------------
 -- Les deux tables sont là, avec leurs colonnes
@@ -22,7 +22,7 @@ select columns_are(
   'public', 'match',
   array['id', 'scope', 'name', 'position', 'opening', 'seed', 'rules', 'cards',
         'decks', 'played', 'engine', 'derived_from', 'derived_from_move',
-        'shipped', 'created_at', 'updated_at'],
+        'shipped', 'demo', 'created_at', 'updated_at'],
   'une partie porte exactement ces colonnes'
 );
 
@@ -497,6 +497,85 @@ select is(
 select lives_ok(
   $$ delete from public.match where id = (select mine from given) $$,
   'une partie qu''on joue s''efface'
+);
+
+
+-- ---------------------------------------------------------------------------
+-- Une partie de démonstration — story 4.3.3
+--
+-- ⚠️ **Elle n'est pas une partie livrée, et c'est TOUT l'enjeu de ces huit
+-- tests** : on ne joue pas dessus, mais on la renomme, on la démarque et on
+-- l'efface. Un seul déclencheur partagé avec `shipped` ferait les deux faux.
+-- ---------------------------------------------------------------------------
+do $$
+declare shown uuid;
+begin
+  shown := pg_temp.a_match();
+  update public.match set demo = true, name = 'le mat du PRD' where id = shown;
+  create temporary table given_demo (id uuid) on commit drop;
+  insert into given_demo values (shown);
+end $$;
+
+select throws_ok(
+  $$ insert into public.match_move (match_id, n, scope, at, side, typed, events)
+     values ((select id from given_demo), 1, 'local', now(), 'lower', 'lower endTurn', '[]'::jsonb) $$,
+  '23514', null,
+  'un coup ajouté à une partie de démonstration est refusé'
+);
+
+select lives_ok(
+  $$ update public.match set name = 'un autre nom' where id = (select id from given_demo) $$,
+  'mais on la renomme — ce qu''une partie livrée ne permet pas'
+);
+
+select lives_ok(
+  $$ update public.match set demo = false where id = (select id from given_demo) $$,
+  'et on la démarque — décision A du 2026-12-06'
+);
+
+select lives_ok(
+  $$ insert into public.match_move (match_id, n, scope, at, side, typed, events)
+     values ((select id from given_demo), 1, 'local', now(), 'lower', 'lower endTurn', '[]'::jsonb) $$,
+  'démarquée, elle se joue de nouveau'
+);
+
+select lives_ok(
+  $$ delete from public.match where id = (select id from given_demo) $$,
+  'et elle s''efface — décision D'
+);
+
+-- ⚠️ **Le nom est obligatoire** *(décision B)*, et c'est la base qui le tient,
+-- pas seulement le verbe : marquer une partie sans nom est refusé, dans les
+-- deux sens — en posant la marque, et en retirant le nom d'une démonstration.
+do $$
+declare nameless uuid;
+begin
+  nameless := pg_temp.a_match();
+  create temporary table given_nameless (id uuid) on commit drop;
+  insert into given_nameless values (nameless);
+end $$;
+
+select is(
+  (select name from public.match where id = (select id from given_nameless)),
+  null,
+  'le cas témoin : cette partie-là n''a pas de nom'
+);
+
+select throws_ok(
+  $$ update public.match set demo = true where id = (select id from given_nameless) $$,
+  '23514', null,
+  'marquer comme démonstration une partie sans nom est refusé'
+);
+
+select lives_ok(
+  $$ update public.match set demo = true, name = 'avec un nom' where id = (select id from given_nameless) $$,
+  'avec un nom, la même marque passe'
+);
+
+select throws_ok(
+  $$ update public.match set name = null where id = (select id from given_nameless) $$,
+  '23514', null,
+  'et on ne retire pas son nom à une démonstration'
 );
 
 -- ---------------------------------------------------------------------------

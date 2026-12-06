@@ -51,6 +51,15 @@ export const DELETE_GAME = 'delete-game';
 /** Commencer une partie sur un début de partie que la base garde. */
 export const START_GAME_FROM = 'start-game-from';
 
+/**
+ * **Marquer une partie comme partie de démonstration**, et la démarquer
+ * *(4.3.3)*. Les deux verbes que la fenêtre envoie, écrits ici pour la même
+ * raison que `delete-game` : le navigateur ne lit pas `@card/simulation`, et
+ * un test confronte ces mots à ceux du paquet.
+ */
+export const DEMO_GAME = 'demo-game';
+export const UNDEMO_GAME = 'undemo-game';
+
 /** Les deux verbes qui créent une partie. */
 export const beginsAMatch = (words: readonly string[]): boolean => words[0] === START_GAME || words[0] === START_GAME_FROM;
 

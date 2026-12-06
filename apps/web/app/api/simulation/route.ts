@@ -68,6 +68,7 @@ const refused = (error: unknown): Simulation => ({
   failed: true,
   matches: [],
   shipped: [],
+  demos: [],
   positions: [],
   where: '',
 });

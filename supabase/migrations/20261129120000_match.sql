@@ -150,6 +150,22 @@ create table public.match (
   -- « on n'y joue pas » ne serait qu'une politesse de l'écran.
   shipped      boolean      not null default false,
 
+  -- ⚠️ UNE PARTIE DE DÉMONSTRATION (story 4.3.3) — marquée depuis la page, pas
+  -- livrée par le dépôt. Elle est finie, on la regarde, et le déclencheur
+  -- ci-dessous refuse qu'on lui ajoute un coup, exactement comme pour une
+  -- partie livrée.
+  --
+  -- ⚠️ **Ce n'est PAS `shipped`, et les deux colonnes ne se confondent pas** :
+  -- une partie livrée est écrite en SQL, la même pour tout le monde, et rien
+  -- ne peut la changer ; une démonstration est marquée par un joueur, dans son
+  -- environnement, et il peut la démarquer, la renommer et l'effacer —
+  -- décisions A et D de la story, tranchées par l'utilisateur le 2026-12-06.
+  -- C'est pour ça que `refuse_to_change_a_shipped_match` ne la regarde pas.
+  --
+  -- ⚠️ **Et une partie EN COURS peut être marquée** *(décision C)* : marquer
+  -- la gèle là où elle en est. Aucune contrainte ne demande qu'elle soit finie.
+  demo         boolean      not null default false,
+
   created_at   timestamptz  not null default now(),
   updated_at   timestamptz,
 
@@ -157,6 +173,11 @@ create table public.match (
   constraint match_played_is_array    check (jsonb_typeof(played) = 'array'),
   constraint match_engine_not_empty   check (length(engine) > 0),
   constraint match_name_not_empty     check (name is null or length(name) > 0),
+  -- **Une démonstration porte un nom** *(décision B du 2026-12-06)* : une liste
+  -- de démonstrations qui n'afficherait que des uuid ne servirait à rien. Le
+  -- verbe `demo-game` l'exige déjà et dit pourquoi en français ; cette
+  -- contrainte est le second rempart, celui que rien ne contourne.
+  constraint match_demo_is_named      check (not demo or name is not null),
   -- Une partie ne peut pas être tirée d'elle-même.
   constraint match_not_derived_from_itself check (derived_from is distinct from id),
   -- Les deux colonnes de la dérivation vont ensemble, ou aucune des deux.
@@ -321,16 +342,30 @@ create function public.refuse_to_play_a_shipped_match() returns trigger
   language plpgsql
   set search_path = ''
 as $$
+declare
+  watched record;
 begin
-  if (select m.shipped from public.match m where m.id = new.match_id and m.scope = new.scope) then
+  select m.shipped, m.demo into watched
+    from public.match m where m.id = new.match_id and m.scope = new.scope;
+
+  if watched.shipped then
     raise exception 'a match shipped with the game is not played on: %', new.match_id
       using errcode = 'check_violation';
   end if;
+
+  -- **Et une partie de démonstration non plus** (story 4.3.3). Deux messages,
+  -- parce que ce qu'on en fait diffère : une partie livrée, on ne peut rien en
+  -- faire ; une démonstration, on la démarque et on y rejoue.
+  if watched.demo then
+    raise exception 'a demonstration match is not played on: %', new.match_id
+      using errcode = 'check_violation';
+  end if;
+
   return new;
 end $$;
 
 comment on function public.refuse_to_play_a_shipped_match() is
-  'Refuse un coup ajouté à une partie livrée avec le jeu. Story 4.3.';
+  'Refuse un coup ajouté à une partie livrée avec le jeu, ou à une partie de démonstration. Stories 4.3 et 4.3.3.';
 
 create trigger match_move_refuses_a_shipped_match
   before insert or update on public.match_move

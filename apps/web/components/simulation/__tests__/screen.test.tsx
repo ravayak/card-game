@@ -62,6 +62,7 @@ const OPENING: Simulation = {
     { id: OLDER, played: 1, name: 'le mat du PRD' },
   ],
   shipped: [{ id: REFERENCE, played: 54, name: 'le mat du §11' }],
+  demos: [],
   positions: [
     {
       name: 'checkmate-in-the-corner',
@@ -556,6 +557,131 @@ describe('the list of matches', () => {
     });
   });
 
+  /**
+   * ### Une partie de démonstration — story 4.3.3
+   *
+   * **Marquée depuis la fenêtre**, elle quitte vos parties pour la carte du
+   * dessous, et plus aucun coup ne s'y ajoute. Ce que ces trois tests
+   * tiennent : le verbe envoyé, le nom qu'on tape, et les boutons que chaque
+   * ligne porte — une démonstration les a, une partie livrée avec le jeu non.
+   */
+  describe('a match kept as a demonstration', () => {
+    const SHOWN = { id: OLDER, played: 1, name: 'le mat du PRD', demo: true as const };
+
+    /**
+     * **Sur la partie ouverte, sans ouvrir la fenêtre** — demandé le
+     * 2026-12-06 : *« Aucun bouton pour mettre la partie en cours en
+     * démonstration ? »*. On vient de jouer le mat, c'est là qu'on le garde.
+     */
+    it('is kept from the open match itself, without opening the window', async () => {
+      const user = userEvent.setup();
+      draw();
+
+      await user.click(screen.getByRole('button', { name: /en faire une démonstration/ }));
+      await user.type(await screen.findByLabelText('a name to show the open match under'), 'le mat du PRD');
+      await user.click(await screen.findByRole('button', { name: 'enregistrer' }));
+
+      await waitFor(() => expect(asked.length).toBeGreaterThan(0));
+      expect(asked[0]).toEqual([NEWEST, 'demo-game', 'le mat du PRD']);
+    });
+
+    /**
+     * **Un refus se lit devant le joueur, pas au bas de la page** — relevé le
+     * 2026-12-06 : *« Le message "there is already a match called test" […]
+     * devrait être dans une modale qui s'affiche »*.
+     *
+     * ⚠️ **Et le champ reste ouvert, avec le nom tapé** : il n'y a qu'un mot
+     * à changer. Un formulaire qui se referme ferait retaper le reste.
+     */
+    it('says a refused name in a window, and keeps the field open', async () => {
+      const user = userEvent.setup();
+      answers = [{ text: 'there is already a match called test: pick another name', failed: true }];
+      draw();
+
+      await user.click(screen.getByRole('button', { name: /en faire une démonstration/ }));
+      await user.type(await screen.findByLabelText('a name to show the open match under'), 'test');
+      await user.click(await screen.findByRole('button', { name: 'enregistrer' }));
+
+      expect(
+        await screen.findByText('there is already a match called test: pick another name', { selector: 'p' }),
+      ).toBeInTheDocument();
+      expect(screen.getByLabelText('a name to show the open match under')).toHaveValue('test');
+    });
+
+    it('asks for a name, then sends demo-game with it', async () => {
+      const user = userEvent.setup();
+      draw();
+
+      await user.click(screen.getByLabelText('a match to open'));
+      await user.click((await screen.findAllByRole('button', { name: 'en faire une partie de démonstration' }))[0] as HTMLElement);
+      await user.type(await screen.findByLabelText('a name to show this match under'), 'le mat du PRD');
+      await user.click(screen.getByRole('button', { name: 'enregistrer' }));
+
+      await waitFor(() => expect(asked.length).toBeGreaterThan(0));
+      expect(asked[0]).toEqual([NEWEST, 'demo-game', 'le mat du PRD']);
+    });
+
+    /**
+     * ⚠️ **Le cas témoin est dans le même test** : la partie livrée avec le
+     * jeu est dans la même fenêtre, et elle ne porte aucun de ces boutons.
+     * Sans lui, un bouton dessiné partout passerait.
+     */
+    it('carries four buttons, where a match shipped with the game carries none', async () => {
+      const user = userEvent.setup();
+      draw({ ...OPENING, demos: [SHOWN] });
+
+      await user.click(screen.getByLabelText('a match shipped with the game to open'));
+
+      await waitFor(() => expect(screen.getByText('le mat du PRD')).toBeInTheDocument());
+      // ⚠️ **Les QUATRE**, comptés en rendant la page — *relecture passe 1,
+      // constat 3* : le titre disait trois, et ⊞ « en faire un début de
+      // partie » n'était déclaré nulle part. Elle le garde, parce qu'il
+      // n'écrit rien sur elle : il enregistre sa position dans `match_start`.
+      expect(screen.getAllByRole('button', { name: 'ne plus en faire une démonstration' })).toHaveLength(1);
+      expect(screen.getAllByRole('button', { name: 'renommer' })).toHaveLength(1);
+      expect(screen.getAllByRole('button', { name: 'en faire un début de partie' })).toHaveLength(1);
+      expect(screen.getAllByRole('button', { name: 'supprimer cette partie' })).toHaveLength(1);
+      // Et la partie livrée avec le jeu, dans la même fenêtre, n'en a aucun.
+      expect(screen.getByText('le mat du §11')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'en faire une partie de démonstration' })).toBeNull();
+    });
+
+    /**
+     * ⚠️ **Et le bouton de la carte 2 n'est PAS sur la carte 3** — relevé à
+     * l'œil le 2026-12-06 : *« dans le card regarder une partie de
+     * démonstration […] j'ai ce bouton "en faire une démonstration" ? »*. Les
+     * deux cartes dessinent la même ligne pour la partie ouverte ; sans
+     * garde, elle proposait de marquer une partie déjà marquée.
+     */
+    it('offers no marking on the card one only watches', async () => {
+      const user = userEvent.setup();
+      // ⚠️ **La réponse garde les mêmes listes** : sans ça, la réponse par
+      // défaut remet les parties de `OPENING`, la carte 2 se redessine, et le
+      // bouton qu'on cherche réapparaît pour une autre partie que celle-ci.
+      answers = [{ matches: [], demos: [SHOWN] }];
+      draw({ ...OPENING, matches: [], demos: [SHOWN] });
+
+      // La démonstration s'ouvre depuis sa fenêtre : la carte 2 est vide,
+      // donc rien n'est ouvert au départ.
+      await user.click(screen.getByLabelText('a match shipped with the game to open'));
+      await user.click(await screen.findByText('le mat du PRD'));
+
+      await waitFor(() => expect(screen.getByRole('button', { name: 'rejouer' })).toBeInTheDocument());
+      expect(screen.queryByRole('button', { name: /en faire une démonstration/ })).toBeNull();
+    });
+
+    it('is made playable again in one click', async () => {
+      const user = userEvent.setup();
+      draw({ ...OPENING, demos: [SHOWN] });
+
+      await user.click(screen.getByLabelText('a match shipped with the game to open'));
+      await user.click(await screen.findByRole('button', { name: 'ne plus en faire une démonstration' }));
+
+      await waitFor(() => expect(asked.length).toBeGreaterThan(0));
+      expect(asked[0]).toEqual([OLDER, 'undemo-game']);
+    });
+  });
+
   it('deletes once confirmed, and closes the match it just erased', async () => {
     const user = userEvent.setup();
     answers = [{ removed: NEWEST, matches: [{ id: OLDER, played: 1 }] }];
@@ -1028,7 +1154,7 @@ describe('the words the page is not allowed to know', () => {
   it('still carries its prompts', () => {
     const all = FILES.map(code).join('\n');
     // Elles existent — le test ci-dessus passerait aussi si on les supprimait.
-    expect(all.match(/placeholder=/g)).toHaveLength(4);
+    expect(all.match(/placeholder=/g)).toHaveLength(6);
   });
 
   /**
@@ -1079,7 +1205,15 @@ describe('the two lists of matches', () => {
     expect(screen.getByText('2 · Jouer vos parties')).toBeInTheDocument();
     expect(screen.getByText(/Une partie commencée ici se continue dans le terminal/)).toBeInTheDocument();
     expect(screen.getByText('3 · Regarder une partie de démonstration')).toBeInTheDocument();
-    expect(screen.getByText(/Vous les regardez coup par coup/)).toBeInTheDocument();
+    // ⚠️ **La phrase ENTIÈRE** *(relecture passe 2, constat 11)* : le motif
+    // s'arrêtait à « Vous les regardez coup par coup », donc la queue — celle
+    // qui dit au joueur ce que la carte contient depuis la 4.3.3 — pouvait
+    // être cassée sans qu'un test rougisse. Mesuré : 0 rouge.
+    expect(
+      screen.getByText(
+        'Vous les regardez coup par coup, du premier au dernier, et personne n’y joue : celles que le jeu livre, jamais ; celles que vous avez marquées, tant qu’elles le sont.',
+      ),
+    ).toBeInTheDocument();
     // Deux listes déroulantes, chacune avec son étiquette : une étiquette
     // partagée en désignerait deux, et plus rien ne pourrait cliquer l'une.
     expect(screen.getByLabelText('a match to open')).toBeInTheDocument();

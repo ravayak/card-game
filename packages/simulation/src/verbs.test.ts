@@ -103,12 +103,13 @@ describe('the two ways of joining a list', () => {
 describe('the catalogue of verbs', () => {
   /** Une liste qui rétrécit en silence est une liste qui ment. */
   it('says how long it is', () => {
-    // 10 verbes de partie depuis la 4.3.1 : `keep-as` est sorti, et avec lui
-    // le dernier verbe qui écrivait une partie dans un dossier. 5 verbes de
-    // rejeu : `full` est sorti pour la même raison.
-    expect(MATCH_VERBS).toHaveLength(10);
+    // 12 verbes de partie depuis la 4.3.3, qui ajoute `demo-game` et
+    // `undemo-game`. Ils étaient 10 depuis la 4.3.1 : `keep-as` était sorti,
+    // et avec lui le dernier verbe qui écrivait une partie dans un dossier.
+    // 5 verbes de rejeu : `full` est sorti pour la même raison.
+    expect(MATCH_VERBS).toHaveLength(12);
     expect(REPLAY_VERBS).toHaveLength(5);
-    expect(VERBS).toHaveLength(15);
+    expect(VERBS).toHaveLength(17);
   });
 
   /**
@@ -323,11 +324,11 @@ describe('a verb that opens a line of `match` names what it acts on', () => {
     expect(REPLAY_VERBS.filter(names)).toEqual([]);
   });
 
-  /** Et il y en a quinze en tout — le compte que la story écrit, mesuré ici. */
-  it('counts fifteen verbs, ten of match and five of replay', () => {
-    expect(MATCH_VERBS).toHaveLength(10);
+  /** Et il y en a dix-sept en tout depuis la 4.3.3 — le compte mesuré ici, pas recopié. */
+  it('counts seventeen verbs, twelve of match and five of replay', () => {
+    expect(MATCH_VERBS).toHaveLength(12);
     expect(REPLAY_VERBS).toHaveLength(5);
-    expect(VERBS).toHaveLength(15);
+    expect(VERBS).toHaveLength(17);
   });
 });
 

@@ -316,9 +316,15 @@ describe('the matches, as a list shows them', () => {
       { id: '01a23000-0000-7000-8000-000000000002', played: 0, born: BORN },
     ]);
     expect(db.asked).toEqual([
-      // ⚠️ **`shipped: false`** (4.3) : cette liste est celle de VOS parties,
-      // et les parties livrées avec le jeu ont la leur.
-      { what: 'select', table: MATCH_TABLE, where: { scope: LOCAL, shipped: false }, order: 'created_at' },
+      // ⚠️ **`shipped: false` et `demo: false`** (4.3, puis 4.3.3) : cette
+      // liste est celle de VOS parties — celles qu'on joue. Les parties
+      // livrées avec le jeu et les démonstrations ont chacune la leur.
+      {
+        what: 'select',
+        table: MATCH_TABLE,
+        where: { scope: LOCAL, shipped: false, demo: false },
+        order: 'created_at',
+      },
     ]);
   });
 
@@ -382,8 +388,10 @@ describe('a match and a row, one turned into the other', () => {
       derived_from: null,
       derived_from_move: null,
       played: [],
-      // **Une partie qu'on joue ne vient pas avec le jeu** (4.3).
+      // **Une partie qu'on joue ne vient pas avec le jeu** (4.3), et ce n'est
+      // pas une démonstration tant que personne ne l'a marquée (4.3.3).
       shipped: false,
+      demo: false,
     });
   });
 
@@ -406,6 +414,20 @@ describe('a match and a row, one turned into the other', () => {
     const one = saved('01a23000-0000-7000-8000-000000000001', { name: 'a name' });
 
     expect(matchOfRow({ ...rowOfMatch(one, LOCAL, ENGINE), played: one.played })).toEqual(one);
+  });
+
+  /**
+   * **L'aller-retour d'une démonstration** *(4.3.3)* — et le cas témoin avec,
+   * dans le même test : une partie ordinaire ne porte pas la marque du tout,
+   * elle ne la porte pas « à `false` ». C'est ce qui permet au reste du code
+   * d'écrire `demo === true` sans jamais se demander si la clé existe.
+   */
+  it('reads the demonstration mark back, and leaves it off a match that has none', () => {
+    const shown = saved('01a23000-0000-7000-8000-000000000001', { name: 'a name', demo: true });
+    const plain = saved('01a23000-0000-7000-8000-000000000002', { name: 'a name' });
+
+    expect(matchOfRow({ ...rowOfMatch(shown, LOCAL, ENGINE), played: shown.played }).demo).toBe(true);
+    expect('demo' in matchOfRow({ ...rowOfMatch(plain, LOCAL, ENGINE), played: plain.played })).toBe(false);
   });
 
   it('leaves the environment and the engine version off the match', () => {
@@ -519,6 +541,9 @@ describe('what the TWO supports must answer identically', () => {
           // constat 2)* : l'un la lit dans `created_at`, l'autre la pose à la
           // première écriture, et les deux doivent en dire la même chose.
           listed: await store.listed(),
+          // **Et les démonstrations** *(4.3.3)* : une huitième question, qui
+          // doit répondre pareil des deux côtés comme les sept autres.
+          demos: await store.demos(),
         },
       ] as const),
     );
@@ -530,6 +555,57 @@ describe('what the TWO supports must answer identically', () => {
     // la liste porte le nom libre de la partie avec son nombre de lignes.
     expect(first?.[1].moves.map((m) => m.n)).toEqual([1, 2]);
     expect(first?.[1].listed).toEqual([{ id: one.id, played: 2, name: 'a name', born: BORN }]);
+    expect(first?.[1].demos).toEqual([]);
+  });
+
+  /**
+   * **Une partie marquée quitte vos parties pour les démonstrations** — story
+   * 4.3.3, et les deux supports doivent le dire de la même façon.
+   *
+   * ⚠️ **Les deux listes sont lues, pas seulement celle qui gagne** : une
+   * implémentation qui mettrait la partie dans les deux passerait un test qui
+   * ne lirait que `demos()`.
+   */
+  it('moves a marked match out of your matches and into the demonstrations, the same way on both doors', async () => {
+    const db = aDatabase(() => BORN);
+    const stores = [
+      ['la mémoire', matchesHeld([], () => BORN)],
+      ['la base', matchesInDatabase(db.rows, LOCAL, ENGINE)],
+    ] as const;
+    const one = saved('01a23000-0000-7000-8000-00000000dec0', { name: 'le mat du PRD' });
+
+    for (const [, store] of stores) await store.keep(one);
+    const before = await Promise.all(stores.map(async ([what, s]) => [what, await s.listed(), await s.demos()] as const));
+    for (const [, store] of stores) await store.keep({ ...one, demo: true });
+    const after = await Promise.all(stores.map(async ([what, s]) => [what, await s.listed(), await s.demos()] as const));
+
+    const row = { id: one.id, played: 0, name: 'le mat du PRD', born: BORN };
+    for (const [what, listed, demos] of before) {
+      expect(listed, `${what}, avant la marque`).toEqual([row]);
+      expect(demos, `${what}, avant la marque`).toEqual([]);
+    }
+    for (const [what, listed, demos] of after) {
+      expect(listed, `${what}, après la marque`).toEqual([]);
+      expect(demos, `${what}, après la marque`).toEqual([{ ...row, demo: true }]);
+    }
+  });
+
+  /** La question que la base pose pour les démonstrations — une requête, deux filtres. */
+  it('asks for the demonstrations of this environment alone', async () => {
+    const db = aDatabase(() => BORN);
+    const store = matchesInDatabase(db.rows, LOCAL, ENGINE);
+    db.asked.length = 0;
+
+    await store.demos();
+
+    expect(db.asked).toEqual([
+      {
+        what: 'select',
+        table: MATCH_TABLE,
+        where: { scope: LOCAL, shipped: false, demo: true },
+        order: 'created_at',
+      },
+    ]);
   });
 
   /**

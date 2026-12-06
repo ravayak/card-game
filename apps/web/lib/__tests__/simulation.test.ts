@@ -230,6 +230,28 @@ describe('a line played on the simulation', () => {
   });
 
   /**
+   * **Et les démonstrations aussi, le plus récemment marquée en premier** —
+   * story 4.3.3, *relecture passe 1, constat 1*. L'ordre était écrit en
+   * commentaire et tenu par **rien** : le `.reverse()` retiré, zéro test
+   * rouge. Le témoin était ce test-ci, sept lignes plus haut.
+   *
+   * ⚠️ **Les deux listes sont lues dans le même test**, parce que marquer une
+   * partie la fait passer de l'une à l'autre : une implémentation qui la
+   * laisserait dans les deux passerait un test qui n'en lirait qu'une.
+   */
+  it('lists the newest demonstration first too, and takes it out of your matches', async () => {
+    const older = await begin();
+    const newer = await begin();
+    await play([older, 'demo-game', 'la première']);
+    await play([newer, 'demo-game', 'la seconde']);
+
+    const said = await simulationNow();
+
+    expect(said.demos.map((one) => one.id)).toEqual([newer, older]);
+    expect(said.matches).toEqual([]);
+  });
+
+  /**
    * **Une partie dont les lignes ne sont pas une liste se compte à zéro**, et
    * reste dans la liste : c'est en l'ouvrant qu'on veut le message.
    */
@@ -457,6 +479,49 @@ describe('a match named from the page', () => {
     expect(done.text).toBe('there is already a match called essai: pick another name');
     // Et la seconde partie n'a pas pris le nom au passage.
     expect((await store.read(second))?.name).toBeUndefined();
+  });
+
+  /**
+   * **Et le nom d'une partie de DÉMONSTRATION est pris aussi** — story 4.3.3,
+   * *relecture passe 2, constat 10*.
+   *
+   * ⛔ **C'était une régression sur la 4.3.4, close la veille.** `listed()`
+   * écarte les démonstrations depuis cette story, et c'est elle que
+   * `checkedToRename` recevait : le refus était devenu aveugle à la moitié
+   * des parties. Mesuré sur la vraie base par le relecteur.
+   */
+  it('refuses a name a demonstration carries, as much as one of your matches', async () => {
+    const shown = await begin();
+    await play([shown, 'demo-game', 'la démonstration']);
+    const mine = await begin();
+
+    const done = await play([mine, 'rename-game', 'la démonstration']);
+
+    expect(done.failed).toBe(true);
+    expect(done.text).toBe('there is already a match called la démonstration: pick another name');
+    expect((await store.read(mine))?.name).toBeUndefined();
+  });
+
+  /**
+   * **Et on ne marque pas deux démonstrations du même nom** — tranché par
+   * l'utilisateur le 2026-12-06 : *« Ça ne doit pas être possible… »*.
+   *
+   * ⚠️ **Le cas témoin est dans le même test** : le même `demo-game`, sous un
+   * nom libre, passe. Sans lui, un refus qui tomberait pour une autre raison
+   * — la partie déjà marquée, par exemple — passerait pour une réussite.
+   */
+  it('refuses to keep a second demonstration under a name already taken', async () => {
+    const first = await begin();
+    await play([first, 'demo-game', 'le mat du PRD']);
+    const second = await begin();
+
+    const done = await play([second, 'demo-game', 'le mat du PRD']);
+
+    expect(done.failed).toBe(true);
+    expect(done.text).toBe('there is already a match called le mat du PRD: pick another name');
+    expect((await store.read(second))?.demo).not.toBe(true);
+    // Le témoin : sous un autre nom, la même ligne passe.
+    expect((await play([second, 'demo-game', 'un autre nom'])).failed).toBe(false);
   });
 });
 

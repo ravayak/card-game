@@ -139,15 +139,25 @@ export function SimulationScreen({
    * Tout passe par là — ce qu'on tape comme ce qu'on clique —, donc il n'y a
    * qu'un seul endroit où une ligne part.
    */
-  const run = async (words: readonly string[], typed: string): Promise<void> => {
-    if (words.length === 0) return;
+  /**
+   * ⚠️ **Elle rend le refus** *(2026-12-06)* — la phrase quand la ligne a été
+   * refusée, rien quand elle est passée. Le journal la porte comme avant ; ce
+   * qui change, c'est qu'un bouton qui a ouvert un champ peut la **montrer
+   * là où le joueur regarde**, au lieu de la laisser au bas de l'écran : *« ça
+   * devrait être dans une modale qui s'affiche »*.
+   */
+  const run = async (words: readonly string[], typed: string): Promise<string | undefined> => {
+    if (words.length === 0) return undefined;
     const said = await ask(scope, words);
     setSimulation(said);
     setJournal((was) => [...was, { typed, text: said.text, failed: said.failed }]);
     // **Chaque réponse porte déjà le plateau** — c'est ce que la commande
     // imprime, et c'est pour ça qu'il n'y a plus de second affichage : la
     // page ne redemande rien, elle montre la réponse telle quelle.
-    if (said.began !== undefined) return setOpen(said.began);
+    if (said.began !== undefined) {
+      setOpen(said.began);
+      return undefined;
+    }
     // Une partie effacée n'est plus ouverte : la page la referme, et ouvre ce
     // qui reste.
     if (said.removed !== undefined && said.removed === open) {
@@ -155,6 +165,7 @@ export function SimulationScreen({
       setOpen(left);
       if (left !== undefined) await draw(left);
     }
+    return said.failed ? said.text : undefined;
   };
 
   /**
@@ -194,7 +205,10 @@ export function SimulationScreen({
     // qu'un champ, donc plus de question sur lequel sert. `takesNoMatchId`
     // reconnaît `start-game`, `start-game-from` et le rejeu, qui partent sans
     // identifiant devant.
-    if (takesNoMatchId(said)) return run(said, typed);
+    if (takesNoMatchId(said)) {
+      await run(said, typed);
+      return;
+    }
     // **Sans partie ouverte, la page ne devine rien** — elle le dit, comme la
     // ligne de commande le refuse.
     if (open === undefined) {
@@ -252,7 +266,7 @@ export function SimulationScreen({
    * `mate-in-nine` ne ressemble à rien de ce qu'on vient de cliquer.
    */
   const nameOf = (said: Simulation, id: string): string =>
-    titleOf([...said.matches, ...said.shipped].find((one) => one.id === id) ?? { id, played: 0 });
+    titleOf([...said.matches, ...said.demos, ...said.shipped].find((one) => one.id === id) ?? { id, played: 0 });
 
   return (
     <main className="mx-auto flex max-w-[96rem] flex-col gap-4 p-6 text-sm">
@@ -295,9 +309,15 @@ export function SimulationScreen({
             onLine={run}
           />
 
+          {/* ⚠️ **Les démonstrations ET les parties livrées, dans la même
+              carte** *(4.3.3)* : on ne fait que les regarder, les deux. Ce qui
+              les sépare est ce qu'on peut en faire, et chaque ligne le porte —
+              une démonstration a ses quatre boutons, une partie livrée aucun.
+              Les vôtres d'abord : c'est celle qu'on vient de marquer qu'on
+              veut montrer. */}
           <SimulationMatches
             kind="shipped"
-            matches={simulation.shipped}
+            matches={[...simulation.demos, ...simulation.shipped]}
             open={open}
             onChoose={(id) => void choose(id)}
             onLine={run}

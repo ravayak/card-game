@@ -9,6 +9,14 @@
 > Pour apprendre à jouer une partie dans le terminal, du début à la fin : [`Docs/moteur/simulation.md`](../moteur/simulation.md). Les mots d'une position, les actions, les refus et les événements du moteur : [`Docs/moteur/reference.md`](../moteur/reference.md).
 
 ## Table des matières
+  - [Pour jouer et regarder des parties](#pour-jouer-et-regarder-des-parties)
+  - [La base de données](#la-base-de-données)
+  - [Les cartes](#les-cartes)
+  - [Pour fabriquer et relire l’application](#pour-fabriquer-et-relire-lapplication)
+  - [Pour vérifier le code](#pour-vérifier-le-code)
+- [Donner des options à une commande](#donner-des-options-à-une-commande)
+- [Les commandes prévues](#les-commandes-prévues)
+
 ### Pour jouer et regarder des parties
 
 - [La simulation dans le navigateur](#la-simulation-dans-le-navigateur) — la page `/simulation`, et l’index des cartes `/cards`
@@ -37,6 +45,7 @@
     - [Voir où une carte peut être jouée — `<camp> where <carte>`](#voir-où-une-carte-peut-être-jouée--camp-where-carte)
     - [Jouer — `<camp> <action>`](#jouer--camp-action)
     - [Nommer une partie — `rename-game`](#nommer-une-partie--rename-game)
+    - [En faire une partie de démonstration — `demo-game` et `undemo-game`](#en-faire-une-partie-de-démonstration--demo-game-et-undemo-game)
     - [Sauvegarder une position comme situation de départ — `save-position`](#sauvegarder-une-position-comme-situation-de-départ--save-position)
     - [La partie que le dépôt livre](#la-partie-que-le-dépôt-livre)
     - [Effacer une partie — `delete-game`](#effacer-une-partie--delete-game)
@@ -260,14 +269,17 @@ La simulation                                              --scope [ local ▾ ]
    la fenêtre :
    ┌─ Toutes vos parties ───────────────────────────────────────────────┐
    │ Cliquez une partie pour l’ouvrir.                                  │
-   │ ☐  le mat du PRD  01a24585-d150   05/12 10:25   5 coups  ✎  ⊞  🗑  │
-   │ ☑  01994f12-7a01                  04/12 18:02   0 coups  ✎  ⊞  🗑  │
+   │ ☐  le mat du PRD  01a24585-d150   05/12 10:25   5 coups  ✎  ⊞  🎬 🗑│
+   │ ☑  01994f12-7a01                  04/12 18:02   0 coups  ✎  ⊞  🎬 🗑│
    │ [ 🗑 supprimer 1 partie ]                                          │
+   │                       ✎ renommer · ⊞ en faire un début de partie   │
+   │                       🎬 en faire une démonstration · 🗑 supprimer │
    └────────────────────────────────────────────────────────────────────┘
 
 ┌─ 3 · Regarder une partie de démonstration ───────────────────────────────┐
-│ Ces parties sont finies. Vous ne pouvez pas y jouer.                     │
-│ [ les démonstrations · 1 ]   ← la même fenêtre, sans case ni bouton      │
+│ Vous les regardez coup par coup. Personne n’y joue : celles que le jeu   │
+│ livre, jamais ; celles que vous avez marquées, tant qu’elles le sont.    │
+│ [ les démonstrations · 2 ]   ← vos démonstrations, puis celles du jeu    │
 └──────────────────────────────────────────────────────────────────────────┘
 
 ┌─ Revoir « le mat du §11 du PRD » ────────────────────────┐
@@ -301,7 +313,8 @@ La simulation                                              --scope [ local ▾ ]
 |---|---|---|
 | **une partie** | une ligne de la table `match` | elle porte des coups, elle change, on peut l'effacer |
 | **un début de partie** | une ligne de la table `match_start` | il ne se joue jamais : on en **commence** une partie |
-| **une partie de démonstration** | une ligne de `match` avec `shipped = true`, posée par le fichier de seed | **on la regarde, on n'y joue pas** : un déclencheur de la base refuse tout coup |
+| **une partie livrée avec le jeu** | une ligne de `match` avec `shipped = true`, posée par le fichier de seed | **on la regarde, on n'y joue pas** : deux déclencheurs de la base refusent le moindre coup, et la moindre écriture |
+| **une partie de démonstration** *(4.3.3)* | une ligne de `match` avec `demo = true`, marquée par un joueur | **on la regarde** aussi, un déclencheur refuse les coups — mais son joueur la démarque, la renomme et l'efface |
 
 C'est pour ça qu'elles sont dans **deux cartes séparées** : *« Pourquoi différencier checkmate-in-the-corner des autres matchs affichés au-dessus ? On n'en comprend pas »* — l'utilisateur, le 2026-10-25, quand elles étaient collées l'une sous l'autre.
 
@@ -312,9 +325,9 @@ C'est pour ça qu'elles sont dans **deux cartes séparées** : *« Pourquoi diff
 | **1 · choisir un début de partie** | une liste déroulante. Celle qu'on choisit montre **ce qu'elle contient** : les pièces, le camp qui ouvre, le terrain, les objets, les pioches, et **`seed`**, le nombre dont partent tous les tirages *(le mot du code, et c'est voulu : cette page n'a pas de joueur, elle a un testeur, qui lit aussi la colonne `seed` de `match_start` — tranché le 2026-12-06, après « graine 2026 » et « les tirages partent de 2026 », refusés tous les deux)* — tout **compté dans ce qui est enregistré**, rien n'y est écrit. Elle **ne commence rien** : un bouton **écrit** `start-game-from <nom>` dans le champ du bas, et c'est vous qui l'envoyez |
 | **supprimer ce début de partie** | un bouton, et une confirmation. Sa ligne s'en va ; les parties déjà commencées depuis elle n'en souffrent pas, chacune en porte sa propre copie ; et un début **livré avec le jeu** ne s'efface pas du tout — la base le refuse *(4.3.1)* |
 | **2 · jouer vos parties** *(redessinée le 2026-12-06)* | **la partie ouverte**, en clair — son nom, son identifiant, sa date, ses coups — et le seul bouton qui s'y joue, **rejouer**, grisé quand elle ne porte aucun coup, avec la raison au survol. Il n'y a **plus de liste déroulante** : *« pourquoi on a encore cette liste déroulante de merde ? »* |
-| **la fenêtre, `mes parties · N`** | **toutes** les parties, une par ligne. On clique une ligne pour l'ouvrir, et chacune porte **trois boutons** : ✎ renommer, ⊞ en faire un début de partie, 🗑 supprimer. **« en faire un début de partie »** écrit la position **en base**, dans `match_start`, sous un nom qu'on tape, et elle apparaît aussitôt dans la carte du dessus |
+| **la fenêtre, `mes parties · N`** | **toutes** les parties, une par ligne. On clique une ligne pour l'ouvrir, et chacune porte **quatre boutons** : ✎ renommer, ⊞ en faire un début de partie, 🎬 en faire une démonstration *(4.3.3)*, 🗑 supprimer. **« en faire un début de partie »** écrit la position **en base**, dans `match_start`, sous un nom qu'on tape, et elle apparaît aussitôt dans la carte du dessus |
 | **les cases à cocher** *(4.3.4)* | pour en supprimer **plusieurs d'un coup** : un bouton apparaît, la confirmation **les nomme une par une**, et autant de `delete-game` partent que de parties cochées |
-| **3 · regarder une partie de démonstration** *(4.1.7)* | **une troisième carte**, et c'est demandé en ces mots : *« attention la simulation dans l'interface doit faire la différence entre "Vos parties" et les replay prêts à jouer »*. Celles-ci sont **livrées avec le jeu** — `mate-in-nine`, la partie du §11 du [PRD](../PRD.md), du déploiement au mat. **Sa fenêtre n'a ni case à cocher ni bouton** : un seul geste, ouvrir la partie, puis « rejouer ». Renommer et supprimer ne sont même pas dessinés : le paquet les refuserait, et montrer un bouton qu'on refusera est une promesse qu'on ne tient pas |
+| **3 · regarder une partie de démonstration** *(4.1.7, élargie à la 4.3.3)* | **une troisième carte**, et c'est demandé en ces mots : *« attention la simulation dans l'interface doit faire la différence entre "Vos parties" et les replay prêts à jouer »*. Elle porte **deux sortes de parties**, et on ne fait que les regarder : celles que le jeu **livre** — `mate-in-nine`, la partie du §11 du [PRD](../PRD.md), du déploiement au mat —, qui ne portent **aucun bouton**, et **vos démonstrations**, marquées depuis la fenêtre du dessus, qui en portent trois : renommer, démarquer, supprimer. Sur une partie livrée, renommer et supprimer ne sont même pas dessinés : le paquet les refuserait, et montrer un bouton qu'on refusera est une promesse qu'on ne tient pas |
 | **les cartes en jeu** *(4.1.5)* | la main et la pioche de chaque camp, **une pastille par carte**, et **cliquer une pastille ouvre la carte** — son fichier, tel qu'il est écrit dans le dépôt. **Le panneau est replié au départ**, et se déplie d'un clic sur son titre. Demandé en ces mots le 2026-10-28 : *« rajouter un lien par carte dans l'affichage (ou on voir snare, bolt etc) qui ouvre une popup et affiche les caractéristiques de la carte »*. ⚠️ **Les noms ne sont pas cherchés dans le texte affiché** : la page les reçoit en données, sinon `bolt` se ferait attraper au milieu d'un refus et les pastilles disparaîtraient en silence le jour où une phrase change. Le panneau **dit de quelle partie il parle**, parce qu'un rejeu ne parle pas de celle qui est ouverte — et pendant un rejeu, il montre la main **au coup atteint** |
 | **la barre du rejeu** | elle n'apparaît que pendant un rejeu, **porte le nom de la partie dans son titre**, et dit **où l'on en est** : `coup 3 sur 54`, **et de quel groupe la partie vient** — « une partie de démonstration », « une des vôtres ». Quatre boutons : début, back, next, end. Flèches ← et → au clavier, hors des champs de saisie |
 | **la partie** | **une seule fenêtre**, et tout y passe : la ligne tapée, puis **la réponse entière**, plateau compris, exactement comme au terminal. Elle suit le bas et se remonte pour relire. **Le bouton « vider »** la remet à zéro — c'est de l'affichage : **rien n'est effacé de la base**, la partie garde sa ligne et tous ses coups, et elle reste ouverte |
@@ -662,6 +675,38 @@ npm run match -- --scope local 01a236b4-d344-7e64-9c42-0a029cb48228 rename-game 
 **L'identifiant ne bouge jamais** : c'est toujours lui qu'on tape, et c'est lui qui est la clé de la ligne. Le nom est là pour s'y retrouver — la page `/simulation` l'affiche en gros, et l'identifiant en petit dessous.
 
 Les guillemets sont ceux du shell : sans eux, `rename-game le mat du PRD` marche aussi, les mots sont recollés.
+
+#### En faire une partie de démonstration — `demo-game` et `undemo-game`
+
+*(Story 4.3.3, demandée en ces mots le 2026-12-04 : « est-ce qu'il y a une manière — toujours à partir de l'interface — de sauvegarder une partie comme "partie de démonstration" », puis « on devrait pouvoir le faire ».)*
+
+Une partie marquée **quitte vos parties** pour la carte « Regarder une partie de démonstration ». On la rejoue coup par coup, et **plus aucun coup ne s'y ajoute** :
+
+```bash
+npm run match -- --scope local 01a236b4-d344-7e64-9c42-0a029cb48228 demo-game "le mat du PRD"
+# → 01a236b4-d344-7e64-9c42-0a029cb48228 is a demonstration match now — le mat du PRD
+
+npm run match -- --scope local 01a236b4-d344-7e64-9c42-0a029cb48228 lower endTurn
+# → 01a236b4-d344-7e64-9c42-0a029cb48228 is a demonstration match:
+#   undemo-game it first, or play from a move with at
+```
+
+| | |
+|---|---|
+| **le nom est obligatoire** | une liste de démonstrations qui n'afficherait que des uuid ne servirait à rien. La commande le refuse, et la base aussi, par une contrainte |
+| **une partie en cours se marque** | c'est le cas courant : on vient de jouer le mat, on le garde. Marquer la gèle là où elle en est |
+| **on la démarque** | `undemo-game`, et elle revient dans vos parties sous le même nom. Un clic de trop n'est pas définitif |
+| **on l'efface** | par `delete-game`, comme les autres. Pas besoin de la démarquer d'abord |
+| **on en dérive une partie neuve** | `at <n>` écrit dans une partie **nouvelle**, qui n'est pas une démonstration : c'est la façon de repartir d'une position qu'on montre, sans l'abîmer. Elle prend le nom de la démonstration **suivi d'un numéro** — `le mat du PRD (2)`, puis `(3)` si on dérive encore — pour qu'aucune liste ne montre deux lignes du même nom *(tranché le 2026-12-06)* |
+
+> ### ⚠️ Ce n'est pas une partie livrée avec le jeu
+>
+> | | Qui l'écrit | Ce qu'on peut en faire |
+> |---|---|---|
+> | **une partie de démonstration** | un joueur, depuis la page ou le terminal, dans **son** environnement | la démarquer, la renommer, l'effacer |
+> | **une partie livrée avec le jeu** | le [fichier de seed](#le-fichier-de-seed--ce-que-le-dépôt-livre), en SQL, la même pour tout le monde | rien : deux déclencheurs refusent toute écriture |
+>
+> Les deux sont dans la même carte de la page, parce qu'on ne fait que les regarder. C'est ce qu'on peut en faire qui les sépare, et chaque ligne porte ses boutons.
 
 #### Sauvegarder une position comme situation de départ — `save-position`
 
@@ -1112,7 +1157,7 @@ Chacun de ces messages fait sortir la commande en **code 1**.
 
 | Ce qu'on tape | Ce qu'elle dit |
 |---|---|
-| `npm run match -- --scope local` | a verb is needed: start-game, start-game-from, delete-position, or a match followed by show, delete-game, rename-game, save-position, <camp> deck, <camp> where or <camp> <action> |
+| `npm run match -- --scope local` | a verb is needed: start-game, start-game-from, delete-position, or a match followed by show, delete-game, rename-game, save-position, demo-game, undemo-game, <camp> deck, <camp> where or <camp> <action> |
 | `npm run match -- --scope local start-game` | start-game needs a position, as in start-game "a1:thief@lower/hero:thief e8:mage@upper/hero:mage" |
 | `npm run match -- --scope local start-game "…" middle` | not a side: middle (expected lower or upper) |
 | `npm run match -- --scope local start-game-from` | start-game-from needs a name, as in start-game-from checkmate-in-the-corner |
@@ -1120,7 +1165,7 @@ Chacun de ces messages fait sortir la commande en **code 1**.
 | `npm run match -- --scope local show board` | name the match first, as in <match> show … — start-game prints its name |
 | `npm run match -- --scope local lower endTurn` | name the match first, as in <match> lower … — start-game prints its name |
 | `npm run match -- --scope local nowhere show board` | there is no match called nowhere: look in the database — local |
-| `npm run match -- --scope local 01a236b4-d344-7e64-9c42-0a029cb48228` | 01a236b4-d344-7e64-9c42-0a029cb48228 what? show, delete-game, rename-game, save-position, or a camp followed by deck, where or an action |
+| `npm run match -- --scope local 01a236b4-d344-7e64-9c42-0a029cb48228` | 01a236b4-d344-7e64-9c42-0a029cb48228 what? show, delete-game, rename-game, save-position, demo-game, undemo-game, or a camp followed by deck, where or an action |
 | `npm run match -- --scope local 01a236b4-d344-7e64-9c42-0a029cb48228 show` | show knows board and deck: say which, as in show board |
 | `npm run match -- --scope local 01a236b4-d344-7e64-9c42-0a029cb48228 at 9 show board` | at needs a move from 0 to 1, as in at 1 |
 | `npm run match -- --scope local 01a236b4-d344-7e64-9c42-0a029cb48228 lower` | lower what? a deck, a where, or an action |
@@ -1139,6 +1184,9 @@ Chacun de ces messages fait sortir la commande en **code 1**.
 | `npm run match -- --scope local 01a236b4-d344-7e64-9c42-0a029cb48228 save-position a b` | save-position takes one name |
 | `npm run match -- --scope local 01a236b4-d344-7e64-9c42-0a029cb48228 save-position Mon_Essai` | the name of a start of a match holds lowercase letters, digits and hyphens, as in a-start-of-mine |
 | `npm run match -- --scope local 01a236b4-d344-7e64-9c42-0a029cb48228 save-position armies-deployed` | there is already a start of a match called armies-deployed: pick another name |
+| `npm run match -- --scope local 01a236b4-d344-7e64-9c42-0a029cb48228 demo-game` | demo-game needs a name, as in demo-game "the mate of the PRD" |
+| `npm run match -- --scope local 01a236b4-d344-7e64-9c42-0a029cb48228 at 0 demo-game x` | demo-game takes no at: a match is marked whole |
+| `npm run match -- --scope local 01a236b4-d344-7e64-9c42-0a029cb48228 at 0 undemo-game` | undemo-game takes no at: a match is unmarked whole |
 | `npm run match -- --scope local delete-position` | delete-position needs a name, as in delete-position checkmate-in-the-corner |
 | `npm run match -- --scope local delete-position armies-deployed et-encore` | delete-position takes nothing after a name |
 | `npm run match -- --scope local delete-position nowhere` | there is no start of a match to delete called nowhere |
@@ -1154,6 +1202,7 @@ Une action mal écrite — `move:e1`, `consecrate` sans couleur — donne les m�
 | il nomme une carte qu'aucun fichier de `packages/cards/` ne contient | packages/simulation/cards.json names cards no kit holds: wyvern |
 | **la ligne nomme une partie livrée avec le jeu et veut l'écrire** *(4.1.7, récrit à la 4.3.1)* — jouer un coup dessus, la renommer, l'effacer. ⚠️ **Et la raison a changé** : c'était *« une référence est commitée »*, et c'est faux depuis la 4.3 — une partie livrée est une **ligne de la base**, aucun fichier ne bouge. La base refuse la même chose, par deux déclencheurs ; ce refus-ci existe pour que le joueur lise une phrase qui parle de son jeu au lieu d'une erreur de Postgres. Pas de ligne de commande ici parce que le tableau se joue sur une partie ordinaire | mate-in-nine is a match shipped with the game: nothing changes it — watch it with --from mate-in-nine |
 | **la ligne donne à une partie le nom d'une autre** *(4.3.4)* — l'utilisateur, le 2026-12-05 : *« on va se retrouver avec 36 parties du meme nom donc »*. Se renommer de son propre nom passe, et jouer un coup sur une partie dont une autre porte le nom aussi : seul `rename-game` est regardé | there is already a match called test: pick another name |
+| **la ligne joue sur une partie de démonstration** *(4.3.3)* — marquée depuis la page, elle se regarde. La base le refuse aussi, par un déclencheur ; ce refus-ci existe pour la phrase. **Pas de ligne de commande ici** parce que le tableau se joue sur une partie ordinaire, et que marquer celle-ci la retirerait aux lignes suivantes | 01a236b4-d344-7e64-9c42-0a029cb48228 is a demonstration match: undemo-game it first, or play from a move with at |
 | la ligne d'une partie est abîmée — ce n'est pas du JSON | the match called x is not readable: delete it, or begin a new match with start-game |
 | **c'est du JSON, mais pas une partie** — sept cas : ce n'est pas un objet, il manque la position, il manque le camp qui ouvre, les pioches sont mal écrites, **son nom n'est pas du texte** *(4.1.3)*, il manque les cartes, les lignes jouées sont mal écrites | the match called x is not a match: it has no position. Delete it, or begin a new one with start-game |
 | une situation de départ n'est pas du JSON | the start of a match called x is not readable JSON |

@@ -14,6 +14,8 @@
  *     npm run match -- <match> at 3 lower move:c2:c3
  *     npm run match -- <match> rename-game "the mate of the PRD"
  *     npm run match -- <match> save-position a-start-of-mine
+ *     npm run match -- <match> demo-game "the mate of the PRD"
+ *     npm run match -- <match> undemo-game
  *     npm run match -- <match> delete-game
  *
  * **L'environnement se tape, il ne se devine pas** (story 4.2) :
@@ -35,10 +37,13 @@ import { newMatchId } from '@card/match-log';
 import {
   answer,
   appendAll,
+  DEMO_GAME,
   RENAME_GAME,
+  checkedToKeepAsDemo,
   checkedToRename,
   checkedToWrite,
   contextOnDisk,
+  everyNameTaken,
   namedInLine,
   notKept,
   startNotKept,
@@ -134,7 +139,13 @@ try {
   // **Et on ne donne pas à une partie le nom d'une autre** (4.3.4). La liste
   // n'est demandée que pour `rename-game` : la charger à chaque ligne ferait
   // une requête de plus pour `show board`, qui n'en a que faire.
-  checkedToRename(words, done, words[1] === RENAME_GAME ? await store.listed() : []);
+  // ⚠️ **Et les deux verbes qui posent un nom** *(4.3.3)* : `demo-game` en
+  // pose un lui aussi, et deux démonstrations du même nom rendent leur liste
+  // illisible — l'utilisateur l'a tranché le 2026-12-06. La liste n'est
+  // demandée que pour ces deux lignes-là.
+  const naming = words[1] === RENAME_GAME || words[1] === DEMO_GAME ? await everyNameTaken(store) : [];
+  checkedToRename(words, done, naming);
+  checkedToKeepAsDemo(words, done, naming);
 
   // **Everything that touches the disk is here**, never in `answer()`, which
   // only says what should be done there (4.1.3).

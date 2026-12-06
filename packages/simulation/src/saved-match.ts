@@ -69,7 +69,9 @@ import {
   END,
   FROM,
   NEXT,
+  DEMO_GAME,
   RENAME_GAME,
+  UNDEMO_GAME,
   REPLAY_BARE_WORDS,
   REPLAY_WORDS,
   SAVE_POSITION,
@@ -103,6 +105,17 @@ export type SavedMatch = {
    * is what 3.8.4 forbids by another door: a line names its match by its id.
    */
   readonly name?: string;
+  /**
+   * **Cette partie est une partie de démonstration** (4.3.3) — on la regarde,
+   * on n'y joue plus. Absent veut dire « une partie comme les autres », et
+   * c'est le cas de toutes celles écrites avant cette story.
+   *
+   * ⚠️ **Ce n'est pas `shipped`.** Une partie livrée avec le jeu est écrite en
+   * SQL, la même pour tout le monde, et rien ne peut la changer. Une
+   * démonstration est marquée par un joueur : il la démarque, la renomme et
+   * l'efface quand il veut *(décisions A et D, tranchées le 2026-12-06)*.
+   */
+  readonly demo?: boolean;
   readonly position: string;
   readonly opening: Side;
   /**
@@ -1034,6 +1047,8 @@ function answered(args: readonly string[], context: Context): Answer {
   if (word === DELETE_GAME) throw new Error(`${DELETE_GAME} takes no ${AT}: a match is deleted whole`);
   if (word === SHOW) return { text: shown(saved, cardsOfMatch(saved, context.store), upTo, more) };
   if (word === RENAME_GAME) return renamed(saved, more, upTo);
+  if (word === DEMO_GAME) return keptAsDemo(saved, more, upTo);
+  if (word === UNDEMO_GAME) return playableAgain(saved, upTo);
   if (word === SAVE_POSITION) return savedAs(saved, more, context, upTo);
 
   const side = sideOf(word);
@@ -1042,6 +1057,7 @@ function answered(args: readonly string[], context: Context): Answer {
 
   if (verb === DECK) {
     if (upTo < saved.played.length) throw new Error(`${DECK} takes no ${AT}: a deck is given before the first move`);
+    playable(saved);
     const [list] = parts;
     if (list === undefined) throw new Error(`${DECK} needs its cards, as in ${side} ${DECK} snare,bolt,archer`);
     const given = list.split(ACTION_SEPARATOR).filter((id) => id.length > 0);
@@ -1083,6 +1099,16 @@ function answered(args: readonly string[], context: Context): Answer {
     const branch: SavedMatch = {
       ...saved,
       id: context.now,
+      // ⚠️ **Une partie tirée d'une démonstration n'en est pas une** (4.3.3) :
+      // c'est une partie neuve, qu'on joue. Sans cette ligne elle héritait de
+      // la marque, et le coup qu'on vient de taper aurait été refusé sur
+      // elle — par le déclencheur de la base, après que l'écran a dit oui.
+      demo: false,
+      // **Et elle ne porte pas le même nom qu'elle** — décision du 2026-12-06,
+      // écrite dans la story. Une partie ordinaire, elle, passe son nom tel
+      // quel : c'est la décision de la 4.1.3, et personne n'a demandé à la
+      // changer.
+      ...(saved.demo === true && saved.name !== undefined ? { name: markedApart(saved.name) } : {}),
       played: saved.played.slice(0, upTo),
       derivedFrom: { id: saved.id, atMove: upTo },
     };
@@ -1107,6 +1133,7 @@ function answered(args: readonly string[], context: Context): Answer {
     };
   }
 
+  playable(saved);
   return playOn(saved, side, verb, cardsOfMatch(saved, context.store));
 }
 
@@ -1307,6 +1334,75 @@ export function checkedToWrite(words: readonly string[], done: Answer, shipped: 
 }
 
 /**
+ * **Le nom d'une partie tirée d'une démonstration** — story 4.3.3, décision de
+ * l'utilisateur du 2026-12-06 : *« elle prend le nom suivi d'une marque (« le
+ * mat du PRD (2) ») oui »*.
+ *
+ * Une démonstration porte **toujours** un nom *(décision B)*, donc sans cette
+ * marque chaque dérivation fabriquait deux lignes du même nom — ce que
+ * `rename-game` refuse par ailleurs.
+ *
+ * ⚠️ **Le numéro est celui de la source, augmenté de un**, et c'est ma lecture
+ * de « une marque », écrite dans la story : une chaîne de dérivations se
+ * numérote toute seule, et rien n'a besoin de la liste des parties, que cette
+ * fonction n'a pas. **Ce que ça laisse passer** : dériver deux fois de la même
+ * partie donne deux `(2)`.
+ */
+export function markedApart(name: string): string {
+  const found = /^(.*) \((\d+)\)$/.exec(name);
+  return found === null ? `${name} (2)` : `${found[1] as string} (${Number(found[2]) + 1})`;
+}
+
+/**
+ * **On ne joue pas sur une partie de démonstration** (4.3.3).
+ *
+ * ⚠️ **Le refus est ici ET dans la base**, et c'est voulu : le déclencheur est
+ * le rempart, celui-ci est la phrase. Sans lui le joueur lirait une violation
+ * de contrainte Postgres avec une empreinte hexadécimale dedans.
+ *
+ * ⚠️ **Et il ne couvre que ce qui écrit SUR ELLE.** Avec `at <n>`, le coup
+ * part dans une partie neuve et la démonstration n'est pas touchée : c'est
+ * même la façon de repartir d'une position qu'on montre.
+ */
+function playable(saved: SavedMatch): void {
+  if (saved.demo !== true) return;
+  throw new Error(
+    `${saved.id} is a demonstration match: ${UNDEMO_GAME} it first, or play from a move with ${AT}`,
+  );
+}
+
+/**
+ * `<match> demo-game "<nom>"` — **elle quitte vos parties pour les
+ * démonstrations**, et elle prend ce nom.
+ *
+ * ⚠️ **Le nom est obligatoire** *(décision B du 2026-12-06)* : une liste de
+ * démonstrations qui n'afficherait que des uuid ne servirait à rien. La base
+ * l'exige aussi, par une contrainte — ici c'est la phrase qu'on lit.
+ */
+function keptAsDemo(saved: SavedMatch, parts: readonly string[], upTo: number): Answer {
+  if (upTo < saved.played.length) throw new Error(`${DEMO_GAME} takes no ${AT}: a match is marked whole`);
+  const name = parts.join(' ').trim();
+  if (name.length === 0) {
+    throw new Error(`${DEMO_GAME} needs a name, as in ${DEMO_GAME} "the mate of the PRD"`);
+  }
+  return { match: { ...saved, demo: true, name }, text: `${saved.id} is a demonstration match now — ${name}` };
+}
+
+/**
+ * `<match> undemo-game` — **elle redevient une partie qu'on joue**, sous le
+ * même nom.
+ *
+ * ⚠️ **Sur une partie qui n'est pas une démonstration, elle passe quand même**
+ * : ce que la ligne demande est un état, pas un changement, et cet état est
+ * déjà le bon. Refuser n'apprendrait rien à personne — et le bouton de la page
+ * n'existe que sur une démonstration.
+ */
+function playableAgain(saved: SavedMatch, upTo: number): Answer {
+  if (upTo < saved.played.length) throw new Error(`${UNDEMO_GAME} takes no ${AT}: a match is unmarked whole`);
+  return { match: { ...saved, demo: false }, text: `${saved.id} is played on again` };
+}
+
+/**
  * `<match> rename "<name>"` — a free name, and the id does not move.
  *
  * The name is the rest of the line joined back together. Both quoting paths
@@ -1346,6 +1442,26 @@ function renamed(saved: SavedMatch, parts: readonly string[], upTo: number): Ans
  */
 export function checkedToRename(words: readonly string[], done: Answer, taken: readonly MatchListed[]): void {
   if (words[1] !== RENAME_GAME) return;
+  refusedIfTaken(done, taken);
+}
+
+/**
+ * **Et on ne marque pas deux démonstrations du même nom** — story 4.3.3,
+ * tranché par l'utilisateur le 2026-12-06 : *« Ça ne doit pas être
+ * possible… »*.
+ *
+ * ⚠️ **Une porte à elle, et pas une condition de plus dans `checkedToRename`**
+ * : les deux verbes posent un nom, mais ils ne le posent pas pour la même
+ * raison, et une porte qui lirait deux verbes se lirait deux fois moins bien.
+ * Le corps, lui, est partagé — c'est la même question.
+ */
+export function checkedToKeepAsDemo(words: readonly string[], done: Answer, taken: readonly MatchListed[]): void {
+  if (words[1] !== DEMO_GAME) return;
+  refusedIfTaken(done, taken);
+}
+
+/** Le nom que la ligne vient de poser est-il déjà porté par une AUTRE partie ? */
+function refusedIfTaken(done: Answer, taken: readonly MatchListed[]): void {
   const name = done.match?.name;
   if (name === undefined) return;
   if (taken.some((one) => one.name === name && one.id !== done.match?.id)) {
@@ -1740,6 +1856,13 @@ export type MatchListed = {
   readonly played: number;
   readonly name?: string;
   readonly born?: string;
+  /**
+   * **C'est une partie de démonstration** (4.3.3). La page en a besoin sur la
+   * ligne elle-même : les démonstrations et les parties livrées avec le jeu
+   * sont dans la même carte — on ne fait que les regarder — mais une
+   * démonstration porte quatre boutons de plus, et une partie livrée aucun.
+   */
+  readonly demo?: boolean;
 };
 
 /**
@@ -1751,12 +1874,18 @@ export type MatchListed = {
  */
 export function listedMatch(id: string, text: string | undefined): MatchListed {
   try {
-    const held = JSON.parse(text as string) as { played?: unknown; name?: unknown; born?: unknown };
+    const held = JSON.parse(text as string) as {
+      played?: unknown;
+      name?: unknown;
+      born?: unknown;
+      demo?: unknown;
+    };
     const played = Array.isArray(held.played) ? held.played.length : 0;
     const born = typeof held.born === 'string' && held.born.length > 0 ? { born: held.born } : {};
+    const demo = held.demo === true ? { demo: true as const } : {};
     return typeof held.name === 'string' && held.name.length > 0
-      ? { id, played, name: held.name, ...born }
-      : { id, played, ...born };
+      ? { id, played, name: held.name, ...born, ...demo }
+      : { id, played, ...born, ...demo };
   } catch {
     return { id, played: 0 };
   }

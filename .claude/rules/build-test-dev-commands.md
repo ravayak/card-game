@@ -22,7 +22,7 @@
 | `npm run db:start` | **Démarre la base locale** et les services autour, dans Docker. La première fois, elle télécharge les images — quelques minutes |
 | `npm run db:stop` | Les arrête. Les données restent : un `db:start` les retrouve |
 | `npm run db:reset` | **Efface tout et rejoue les migrations depuis la première** — celle du seed comprise, qui pose les deux débuts de partie et la partie du §11. À lancer après avoir écrit ou modifié une migration |
-| `npm run db:test` | Les tests pgTAP de la base — **89** |
+| `npm run db:test` | Les tests pgTAP de la base — **98** |
 | `npm run show-board` | Affiche le plateau dans le terminal — seize affichages : `numbers`, `names`, `set <cases>`, `neighbors <case>`, `between <a> <b>`, `ray <a> <b>`, `occupied`, `movement <lower|upper>`, `homeZone <lower|upper>`, `sight`, `coverage <case> <forme:portée[:orientation]>`, `control <case>`, `reach <case>`, `escapes <case>`, `play <camp> <action[,action,…]>`, `setup <camp bas> <camp haut>` |
 
 *(Cette ligne disait, jusqu'au 2026-12-02, que « les commandes Supabase arrivent à l'Epic 5 ». **Elles sont là depuis la story 4.2** : les cinq `db:*` ci-dessus tournent en local, dans Docker, et `npm test` en a besoin. La référence complète est [`Docs/commandes/README.md`](../../Docs/commandes/README.md#les-cinq-commandes-db).)*

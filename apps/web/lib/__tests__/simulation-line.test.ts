@@ -10,11 +10,13 @@ import { describe, expect, it } from 'vitest';
 import {
   A_SHIPPED_MATCH,
   ONE_OF_YOURS,
-  fromGroup, DELETE_GAME, REPLAY, START_GAME, START_GAME_FROM, beginsAMatch, takesNoMatchId, unquoted, wordsOf } from '../simulation-line';
+  fromGroup, DELETE_GAME, DEMO_GAME, REPLAY, START_GAME, START_GAME_FROM, UNDEMO_GAME, beginsAMatch, takesNoMatchId, unquoted, wordsOf } from '../simulation-line';
 import {
   DELETE_GAME as DELETE_GAME_OF_THE_PACKAGE,
+  DEMO_GAME as DEMO_GAME_OF_THE_PACKAGE,
   START_GAME as START_GAME_OF_THE_PACKAGE,
   START_GAME_FROM as START_GAME_FROM_OF_THE_PACKAGE,
+  UNDEMO_GAME as UNDEMO_GAME_OF_THE_PACKAGE,
 } from '@card/simulation';
 
 /**
@@ -31,6 +33,8 @@ describe('the verbs the browser copies', () => {
     expect(START_GAME).toBe(START_GAME_OF_THE_PACKAGE);
     expect(START_GAME_FROM).toBe(START_GAME_FROM_OF_THE_PACKAGE);
     expect(DELETE_GAME).toBe(DELETE_GAME_OF_THE_PACKAGE);
+    expect(DEMO_GAME).toBe(DEMO_GAME_OF_THE_PACKAGE);
+    expect(UNDEMO_GAME).toBe(UNDEMO_GAME_OF_THE_PACKAGE);
   });
 });
 

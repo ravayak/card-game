@@ -113,6 +113,10 @@ export const rowOfMatch = (saved: SavedMatch, scope: Scope, engine: string): Rea
  */
 export const changingIn = (saved: SavedMatch): Readonly<Record<string, unknown>> => ({
   name: saved.name ?? null,
+  // **La marque de démonstration bouge** (4.3.3) : on la pose, on la retire.
+  // Écrite à chaque fois, comme le nom — sans quoi `undemo-game` répondrait
+  // oui et ne changerait rien en base.
+  demo: saved.demo === true,
   played: saved.played,
   position: saved.position,
   opening: saved.opening,
@@ -139,6 +143,7 @@ export const changingIn = (saved: SavedMatch): Readonly<Record<string, unknown>>
 export const matchOfRow = (row: Readonly<Record<string, unknown>>): SavedMatch => ({
   id: row.id as string,
   ...(row.name === null || row.name === undefined ? {} : { name: row.name as string }),
+  ...(row.demo === true ? { demo: true } : {}),
   ...(row.derived_from === null || row.derived_from === undefined
     ? {}
     : { derivedFrom: { id: row.derived_from as string, atMove: Number(row.derived_from_move) } }),
@@ -281,8 +286,28 @@ export function matchesInDatabase(rows: Rows, scope: Scope, engine: string): Mat
       // commentaire promettait « trois colonnes » jusqu'au 2026-12-01, ce qui
       // était faux — relecture, constat 7. Le jour où ça pèsera, c'est la
       // porte `Rows` qu'il faudra élargir, pas cette ligne.
-      const found = await rows.select(MATCH_TABLE, { scope, shipped: false }, { by: 'created_at', ascending: true });
+      const found = await rows.select(
+        MATCH_TABLE,
+        { scope, shipped: false, demo: false },
+        { by: 'created_at', ascending: true },
+      );
       return found.map((row) => listedMatch(row.id as string, JSON.stringify({ played: row.played, name: row.name, born: row.created_at })));
+    },
+    async demos() {
+      // **Les parties de démonstration** (4.3.3) — marquées depuis la page,
+      // jamais livrées par le dépôt : `shipped` et `demo` sont deux colonnes,
+      // et une ligne ne porte jamais les deux.
+      const found = await rows.select(
+        MATCH_TABLE,
+        { scope, shipped: false, demo: true },
+        { by: 'created_at', ascending: true },
+      );
+      return found.map((row) =>
+        listedMatch(
+          row.id as string,
+          JSON.stringify({ played: row.played, name: row.name, born: row.created_at, demo: true }),
+        ),
+      );
     },
     async forget(id) {
       // Les coups partent avec elle, par `on delete cascade`. Les effacer ici

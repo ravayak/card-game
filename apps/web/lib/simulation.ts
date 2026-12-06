@@ -25,7 +25,9 @@ import {
   answer,
   appendAll,
   RENAME_GAME,
+  checkedToKeepAsDemo,
   checkedToRename,
+  everyNameTaken,
   checkedToWrite,
   contextOnDisk,
   heldInMatch,
@@ -49,7 +51,7 @@ import {
 } from '@card/simulation';
 import { type Chosen, type MatchStore, FROM, keptInBase } from '@card/simulation';
 import { type LinePlayed, newMatchId } from '@card/match-log';
-import { REPLAY, beginsAMatch } from './simulation-line';
+import { DEMO_GAME, REPLAY, beginsAMatch } from './simulation-line';
 
 /** Ce que la page reçoit à chaque échange : le texte, et de quoi se redessiner. */
 export type Simulation = {
@@ -79,6 +81,14 @@ export type Simulation = {
    * partie livrée.
    */
   readonly shipped: readonly MatchListed[];
+  /**
+   * **Les parties de démonstration** (4.3.3) — marquées depuis la page, dans
+   * cet environnement. La carte « Regarder une partie de démonstration » les
+   * montre avec celles que le jeu livre : on ne fait que les regarder, les
+   * deux. Ce qui les sépare, c'est ce qu'on peut en faire — et chaque ligne
+   * le porte, par `MatchListed.demo`.
+   */
+  readonly demos: readonly MatchListed[];
   /**
    * Les débuts de partie, **résumés** — ce que la page montre au survol. Tout y
    * est compté de leur ligne, rien n'y est écrit, et un début illisible porte
@@ -146,6 +156,7 @@ export async function openedOr(
       failed: true,
       matches: [],
       shipped: [],
+      demos: [],
       positions: [],
       where: whereMatchesLive(chosen),
     };
@@ -214,6 +225,10 @@ export async function simulationNow(store: MatchStore, starts: StartStore, chose
     // base depuis la 4.3, comme tout le reste. C'est la **migration de seed**
     // qui les y pose, jouée par `npm run db:reset` *(4.3.1)*.
     shipped: [...(await store.shipped())],
+    // **Les démonstrations, les plus récentes en premier** — comme vos
+    // parties, et pour la même raison : c'est celle qu'on vient de marquer
+    // qu'on veut montrer.
+    demos: [...(await store.demos())].reverse(),
     positions: [...seenOf(await starts.all())],
     ...(replay === undefined ? {} : { replay }),
     where: whereMatchesLive(chosen),
@@ -371,10 +386,19 @@ async function onMatch(
   // silencieux dans la moitié de l'application.
   checkedToWrite(words, done, shippedAsTyped(words, shipped));
 
-  // **Et on ne donne pas à une partie le nom d'une autre** (4.3.4). La page a
-  // déjà la liste sous la main — c'est ce qu'elle affiche —, donc elle ne
-  // redemande rien à la base.
-  checkedToRename(words, done, words[1] === RENAME_GAME ? await store.listed() : []);
+  // **Et on ne donne pas à une partie le nom d'une autre** (4.3.4).
+  //
+  // ⚠️ **Deux requêtes, et seulement pour `rename-game`** *(4.3.3, relecture
+  // passe 2, constat 10)*. Ce commentaire disait *« la page a déjà la liste
+  // sous la main, donc elle ne redemande rien à la base »* — et c'était vrai
+  // tant que `listed()` portait toutes les parties. Depuis que les
+  // démonstrations en sont sorties, la liste affichée n'en est plus que la
+  // moitié : `everyNameTaken()` lit les deux, sans quoi le refus est aveugle
+  // à l'autre moitié. Mesuré sur la vraie base par la relecture.
+  const naming = words[1] === RENAME_GAME || words[1] === DEMO_GAME ? await everyNameTaken(store) : [];
+  checkedToRename(words, done, naming);
+  // **Et `demo-game` pose un nom lui aussi** *(4.3.3, tranché le 2026-12-06)*.
+  checkedToKeepAsDemo(words, done, naming);
 
   // ⚠️ **PAR LA PORTE, comme le terminal** (4.2, relecture du 2026-11-30,
   // constat 4). Avant, cette page écrivait la partie avec `keepMatch` et
