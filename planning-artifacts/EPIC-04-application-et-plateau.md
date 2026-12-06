@@ -124,6 +124,7 @@ Décisions : **ADR-04** (aucun nombre en dur), **ADR-06** (le plateau ne connaî
 - **4.3.1** — **Un seul fichier de seed, et plus aucun dossier de données** — `packages/simulation/positions/` et `replays/` supprimés, la commande `npm run db:seed` supprimée, les verbes `keep-as` et `full` supprimés ; ce que le dépôt livre est écrit dans `supabase/migrations/20261129120100_seed_data_matches.sql`, et `npm run db:reset` le pose *(✅ done le 2026-12-03)*
 - **4.3.2** — **Des verbes qui disent sur quoi ils portent** — `start-game`, `start-game-from`, `save-position`, `delete-game`, `rename-game` ; les trois boutons de la page nomment leur objet ; et trois garde-fous lisent le code, la documentation et le SQL pour qu'un verbe mort ne survive nulle part *(✅ done le 2026-12-04)*
 - **4.3.3** — **Une partie de démonstration** — garder une partie jouée comme partie de démonstration, depuis la page *(⏳ à valider)*
+- **4.3.4** — **La liste des parties, qu'on peut lire et où on peut faire le ménage** — l'identifiant à côté du nom, la date, des cases à cocher pour supprimer plusieurs parties d'un coup, et une fenêtre qui **remplace** la liste déroulante *(✅ done le 2026-12-05)*
 - **4.4** — **Les cartes en base** — la dernière chose encore lue dans un fichier. ⚠️ Elle s'appelait « story 5.1 » quand il n'y avait pas encore de base ; renumérotée et réécrite le 2026-12-01 *(⏳ à valider)*
 
 **L'epic se ferme après la 4.4.**
