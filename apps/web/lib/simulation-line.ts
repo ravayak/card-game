@@ -37,6 +37,17 @@ export const REPLAY = 'replay';
 /** Commencer une partie sur une position écrite à la main. */
 export const START_GAME = 'start-game';
 
+/**
+ * **Effacer une partie** — le verbe que la fenêtre de toutes vos parties
+ * envoie, une fois par partie cochée *(4.3.4)*.
+ *
+ * ⚠️ **Écrit ici et pas importé du paquet** : ce fichier est le seul que le
+ * navigateur puisse lire, et `@card/simulation` touche au disque et à la
+ * base. Un test confronte ces mots à ceux du paquet, pour que les deux
+ * listes ne puissent pas se séparer.
+ */
+export const DELETE_GAME = 'delete-game';
+
 /** Commencer une partie sur un début de partie que la base garde. */
 export const START_GAME_FROM = 'start-game-from';
 

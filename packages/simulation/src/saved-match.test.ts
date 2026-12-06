@@ -10,7 +10,8 @@ import { cardsInPlayAt } from './home';
 import { START_TABLE, startWritten } from './start-store';
 import { theBase } from './db.testing';
 import { LOCAL } from './store-chosen';
-import { type Answer, type SavedMatch, answer, cardsOf, cardsOfMatch, checkedLog, checkedToWrite, checkedToEraseShipped, listedMatch, openCursor, cardsInPlay, drawMatch, freshMatch, matchOf, playOn, seenPosition, standingIn, standingOf, whereFor, withDeck } from './saved-match';
+import { RENAME_GAME } from './verbs';
+import { type Answer, type SavedMatch, answer, cardsOf, cardsOfMatch, checkedLog, checkedToWrite, checkedToEraseShipped, checkedToRename, listedMatch, openCursor, cardsInPlay, drawMatch, freshMatch, matchOf, playOn, seenPosition, standingIn, standingOf, whereFor, withDeck } from './saved-match';
 
 /**
  * The match saved, played on.
@@ -1652,6 +1653,55 @@ describe('the gate that keeps a match shipped with the game from being written',
 
   it('is not troubled by a line with no words at all', () => {
     expect(() => checkedToWrite([], nothing, SHIPPED)).not.toThrow();
+  });
+});
+
+/**
+ * **On ne donne pas à une partie le nom d'une autre** — story 4.3.4.
+ *
+ * L'utilisateur, le 2026-12-05 : *« on va se retrouver avec 36 parties du
+ * meme nom donc »*. L'identifiant affiché à côté du nom sert à **vérifier**
+ * qu'on tient la bonne partie, pas à **trouver** laquelle.
+ */
+describe('the gate that keeps two matches from sharing a name', () => {
+  const TAKEN = [
+    { id: '01a24105-ca05-7a6f-bb2a-cce01c90024b', played: 0, name: 'test' },
+    { id: '01a2457b-a4e2-7665-92be-707e1e01cac2', played: 3 },
+  ];
+  const renaming = (id: string, name: string): Answer => ({ text: 'renamed', match: { id, name } as SavedMatch });
+
+  it('refuses a name another match already carries', () => {
+    expect(() =>
+      checkedToRename(['01a2457b-a4e2-7665-92be-707e1e01cac2', RENAME_GAME, 'test'], renaming('01a2457b-a4e2-7665-92be-707e1e01cac2', 'test'), TAKEN),
+    ).toThrow('there is already a match called test: pick another name');
+  });
+
+  /** **Se renommer de son propre nom passe** : rien ne change, donc rien ne gêne. */
+  it('lets a match keep the name it already has', () => {
+    expect(() =>
+      checkedToRename(['01a24105-ca05-7a6f-bb2a-cce01c90024b', RENAME_GAME, 'test'], renaming('01a24105-ca05-7a6f-bb2a-cce01c90024b', 'test'), TAKEN),
+    ).not.toThrow();
+  });
+
+  it('lets a free name through', () => {
+    expect(() =>
+      checkedToRename(['01a2457b-a4e2-7665-92be-707e1e01cac2', RENAME_GAME, 'le mat'], renaming('01a2457b-a4e2-7665-92be-707e1e01cac2', 'le mat'), TAKEN),
+    ).not.toThrow();
+  });
+
+  /**
+   * ⛔ **Le cas témoin, et c'est lui qui compte.** Une partie garde son nom à
+   * chaque coup joué : sans le regard sur le verbe, **jouer** sur une partie
+   * dont une autre porte le nom serait refusé.
+   */
+  it('says nothing of a move played on a match that shares a name', () => {
+    expect(() =>
+      checkedToRename(['01a2457b-a4e2-7665-92be-707e1e01cac2', 'lower', 'endTurn'], renaming('01a2457b-a4e2-7665-92be-707e1e01cac2', 'test'), TAKEN),
+    ).not.toThrow();
+  });
+
+  it('is not troubled by a line that renames nothing', () => {
+    expect(() => checkedToRename(['x', RENAME_GAME, 'y'], { text: 'nothing' }, TAKEN)).not.toThrow();
   });
 });
 

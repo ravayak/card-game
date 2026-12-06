@@ -267,7 +267,7 @@ export function matchesInDatabase(rows: Rows, scope: Scope, engine: string): Mat
       // la page en fait deux listes, et un drapeau sur une liste commune
       // obligerait chaque lecteur à refaire le tri.
       const found = await rows.select(MATCH_TABLE, { scope, shipped: true }, { by: 'created_at', ascending: true });
-      return found.map((row) => listedMatch(row.id as string, JSON.stringify({ played: row.played, name: row.name })));
+      return found.map((row) => listedMatch(row.id as string, JSON.stringify({ played: row.played, name: row.name, born: row.created_at })));
     },
     async listed() {
       // ⚠️ **Les parties livrées avec le jeu n'y sont pas** (4.3) : elles ont
@@ -282,7 +282,7 @@ export function matchesInDatabase(rows: Rows, scope: Scope, engine: string): Mat
       // était faux — relecture, constat 7. Le jour où ça pèsera, c'est la
       // porte `Rows` qu'il faudra élargir, pas cette ligne.
       const found = await rows.select(MATCH_TABLE, { scope, shipped: false }, { by: 'created_at', ascending: true });
-      return found.map((row) => listedMatch(row.id as string, JSON.stringify({ played: row.played, name: row.name })));
+      return found.map((row) => listedMatch(row.id as string, JSON.stringify({ played: row.played, name: row.name, born: row.created_at })));
     },
     async forget(id) {
       // Les coups partent avec elle, par `on delete cascade`. Les effacer ici

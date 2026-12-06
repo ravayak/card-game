@@ -38,17 +38,19 @@ import {
 import type { Card } from '@card/engine';
 import { jsonOf, shownCards } from '@/lib/cards';
 import type { PositionSeen, Simulation } from '@/lib/simulation';
-import { asClock } from '../matches';
+import { titleOf } from '@/lib/matches';
 import { SimulationScreen } from '../screen';
 
 const NEWEST = '2026-10-25T10-00-00-000Z';
 const OLDER = '2026-10-24T09-00-00-000Z';
 /**
- * **Ce que l'écran écrit pour une partie sans nom** — l'heure, pas
- * l'identifiant *(2026-12-01)*. `asClock` est la seule fabrique de cette
- * phrase, et c'est elle que la page et ces tests lisent tous les deux.
+ * **Ce que l'écran écrit pour une partie sans nom** — son identifiant court,
+ * pas les trente-six caractères *(relecture du 2026-12-05, constat 11 : un
+ * `asClock` ne savait lire que l'ancien identifiant d'horloge et rendait un
+ * `uuid` brut)*. `titleOf` est la seule fabrique de cette phrase, et c'est
+ * elle que la page et ces tests lisent tous les deux.
  */
-const CLOCK_OF = (id: string): string => asClock(id);
+const CALLED = (id: string): string => titleOf({ id, played: 0 });
 /** La partie de référence que le dépôt livre — story 4.1.7. */
 const REFERENCE = 'mate-in-nine';
 
@@ -85,11 +87,22 @@ let asked: (readonly string[])[] = [];
 let sent: { url: string; store?: string; scope?: string }[] = [];
 /** Ce que le faux serveur répond : rempli par chaque test qui en a besoin. */
 let answers: Partial<Simulation>[] = [];
+/**
+ * **Combien de millisecondes chaque réponse met à arriver** *(relecture du
+ * 2026-12-05, constat 3)*.
+ *
+ * Par défaut zéro : tout arrive dans l'ordre, et c'est le cas facile. Un test
+ * qui envoie **plusieurs** lignes a besoin du cas difficile — la première
+ * réponse qui arrive après la seconde —, sans quoi il ne peut pas voir une
+ * page qui n'attend pas ce qu'elle a demandé.
+ */
+let lateness: number[] = [];
 
 beforeEach(() => {
   asked = [];
   sent = [];
   answers = [];
+  lateness = [];
   vi.stubGlobal('fetch', (url: string, init?: { body: string }) => {
     // **Sans corps, c'est l'état qu'on redemande** — la page change d'endroit.
     type Sent = { words?: readonly string[]; store?: string; scope?: string };
@@ -100,7 +113,14 @@ beforeEach(() => {
     sent.push({ url, ...(store === undefined ? {} : { store }), ...(scope === undefined ? {} : { scope }) });
     if (body.words !== undefined) asked.push(body.words);
     const next = answers.shift() ?? {};
-    return Promise.resolve({ json: () => Promise.resolve({ ...OPENING, text: 'said', ...next }) });
+    const said = { ...OPENING, text: 'said', ...next };
+    const waits = lateness.shift() ?? 0;
+    return Promise.resolve({
+      json: async () => {
+        if (waits > 0) await new Promise((done) => setTimeout(done, waits));
+        return said;
+      },
+    });
   });
 });
 
@@ -371,9 +391,11 @@ describe('the list of matches', () => {
     const user = userEvent.setup();
     draw();
 
-    await user.click(screen.getByRole('button', { name: 'renommer' }));
-    await user.type(screen.getByLabelText('a name for this match'), 'le mat du PRD');
-    await user.click(screen.getAllByRole('button', { name: 'renommer' })[1] as HTMLElement);
+    await user.click(screen.getByLabelText('a match to open'));
+    await user.click((await screen.findAllByRole('button', { name: 'renommer' }))[0] as HTMLElement);
+    const field = screen.getByLabelText('a name for this match');
+    await user.type(field, 'le mat du PRD');
+    await user.click(within(field.closest('form') as HTMLElement).getByRole('button', { name: 'renommer' }));
 
     await waitFor(() => expect(asked.length).toBeGreaterThan(0));
     expect(asked[0]).toEqual([NEWEST, 'rename-game', 'le mat du PRD']);
@@ -384,17 +406,154 @@ describe('the list of matches', () => {
     const user = userEvent.setup();
     draw();
 
-    await user.click(screen.getByRole('button', { name: 'supprimer cette partie' }));
+    await user.click(screen.getByLabelText('a match to open'));
+    await user.click((await screen.findAllByRole('button', { name: 'supprimer cette partie' }))[0] as HTMLElement);
 
     // ⚠️ **La question nomme CE QU'ELLE efface** *(4.3.2, relecture passe 2,
     // constat 22)* : elle disait « Supprimer « x » ? », sans dire de quoi,
     // là où son jumeau de la section 1 dit « le début de partie ». Épinglé
     // ici parce que la correction n'était tenue par rien : remise fautive,
     // les 102 tests du fichier restaient verts.
-    await waitFor(() => expect(screen.getByText(`Supprimer la partie « ${CLOCK_OF(NEWEST)} » ?`)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(`Supprimer la partie « ${CALLED(NEWEST)} » ?`)).toBeInTheDocument());
     expect(screen.getByText(new RegExp(`3 coups · ${NEWEST}`))).toBeInTheDocument();
     // Rien n'est parti tant qu'on n'a pas confirmé.
     expect(asked).toEqual([]);
+  });
+
+  /**
+   * ### ⚠️ La fenêtre de toutes vos parties — story 4.3.4
+   *
+   * ⛔ **Elle n'était tenue par rien** *(relecture du 2026-12-05, constat 3)*.
+   * Seule `aboutToErase` l'était, dans `lib/`, et c'est le cœur de la story :
+   * cocher plusieurs parties, une seule confirmation qui les nomme, et toutes
+   * s'en vont. Les trois promesses sont ici.
+   */
+  describe('the window that holds every match', () => {
+    const THIRD = '2026-10-23T08-00-00-000Z';
+    const THREE: Simulation = {
+      ...OPENING,
+      matches: [{ id: NEWEST, played: 3 }, { id: OLDER, played: 1, name: 'le mat du PRD' }, { id: THIRD, played: 0 }],
+    };
+
+    /** Ouvre la fenêtre et coche les deux parties qui ne sont pas ouvertes. */
+    const tickTwo = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
+      await user.click(screen.getByLabelText('a match to open'));
+      await user.click(await screen.findByLabelText(`choose ${OLDER}`));
+      await user.click(screen.getByLabelText(`choose ${THIRD}`));
+    };
+
+    it('counts what is ticked, names it, and sends one delete-game per match', async () => {
+      const user = userEvent.setup();
+      answers = [
+        { removed: OLDER, matches: [{ id: NEWEST, played: 3 }, { id: THIRD, played: 0 }] },
+        { removed: THIRD, matches: [{ id: NEWEST, played: 3 }] },
+      ];
+      draw(THREE);
+
+      await tickTwo(user);
+
+      // Le bouton COMPTE ce qui est coché, et le pluriel est celui de « partie ».
+      const erase = await screen.findByRole('button', { name: 'supprimer 2 parties' });
+      // Et la confirmation **les nomme**, une par ligne : un compte ne dirait
+      // pas lesquelles, et une case cochée par erreur ne se verrait jamais.
+      await user.click(erase);
+      // ⚠️ **Lu sur l'élément, pas par son texte** : `getByText` écrase les
+      // retours à la ligne, et c'est justement « une par ligne » qu'on vérifie.
+      const says = await waitFor(() => {
+        const found = document.querySelector('[data-slot="alert-dialog-description"]');
+        expect(found).not.toBeNull();
+        return found as HTMLElement;
+      });
+      expect(says.textContent?.split('\n')).toEqual([
+        `le mat du PRD · ${OLDER.slice(0, 13)} · 1 coup`,
+        `${THIRD.slice(0, 13)} · 0 coups`,
+      ]);
+      // Rien n'est parti tant qu'on n'a pas confirmé.
+      expect(asked).toEqual([]);
+
+      await user.click(await screen.findByRole('button', { name: 'supprimer pour de bon', hidden: true }));
+
+      // **Une ligne par partie, dans l'ordre, et aucun verbe neuf.**
+      await waitFor(() => expect(asked).toHaveLength(2));
+      expect(asked[0]).toEqual([OLDER, 'delete-game']);
+      expect(asked[1]).toEqual([THIRD, 'delete-game']);
+    });
+
+    /**
+     * ⚠️ **Et la page ne montre plus ce qu'elle vient d'effacer.** Les lignes
+     * partaient sans être attendues, donc la dernière réponse arrivée écrasait
+     * les autres et la liste gardait des parties mortes. Cassé — le `await`
+     * retiré de la boucle — ce test rougit seul.
+     */
+    it('shows none of the matches it has just erased', async () => {
+      const user = userEvent.setup();
+      // ⚠️ **La première réponse arrive APRÈS la seconde.** C'est le cas qui
+      // compte : une page qui envoie ses lignes sans les attendre affiche
+      // alors la plus vieille des deux listes, celle où une partie effacée est
+      // encore là.
+      lateness = [60, 0];
+      answers = [
+        { removed: OLDER, matches: [{ id: NEWEST, played: 3 }, { id: THIRD, played: 0 }] },
+        { removed: THIRD, matches: [{ id: NEWEST, played: 3 }] },
+      ];
+      draw(THREE);
+
+      await tickTwo(user);
+      await user.click(await screen.findByRole('button', { name: 'supprimer 2 parties' }));
+      await user.click(await screen.findByRole('button', { name: 'supprimer pour de bon', hidden: true }));
+
+      // ⚠️ **On attend que les DEUX réponses soient arrivées** — une par
+      // entrée du journal. Sans ça le test finirait avant la plus lente, et
+      // il serait vert quoi que la page fasse.
+      await waitFor(() =>
+        expect(screen.getByLabelText('the journal').querySelectorAll('li')).toHaveLength(2),
+      );
+
+      // ⚠️ **On relit la liste DANS la fenêtre**, pas dans la liste
+      // déroulante : celle-ci ne met ses lignes dans la page que pendant
+      // qu'elle est ouverte, donc y chercher une partie effacée répondrait
+      // toujours « absente », quoi que la page garde.
+      await user.click(screen.getByLabelText('a match to open'));
+
+      expect(await screen.findByLabelText(`choose ${NEWEST}`)).toBeInTheDocument();
+      expect(screen.queryByLabelText(`choose ${OLDER}`)).toBeNull();
+      expect(screen.queryByLabelText(`choose ${THIRD}`)).toBeNull();
+    });
+
+    /**
+     * ⚠️ **Elle s'ouvre sans qu'aucune partie soit choisie** *(relecture du
+     * 2026-12-05, constat 10)*. Le bouton était dans le bloc qui attend une
+     * partie ouverte, donc il n'existait pas tant qu'on n'avait rien cliqué —
+     * alors que faire le ménage ne demande aucune sélection.
+     */
+    it('opens when no match is chosen, right after a change of environment', async () => {
+      const user = userEvent.setup();
+      // ⚠️ **Le cas réel, et il est atteignable** : changer d'environnement
+      // **referme la partie ouverte** — `setOpen(undefined)` — et redemande la
+      // liste, qui en porte trois. Aucune n'est choisie, et c'est précisément
+      // là qu'on veut faire le ménage.
+      answers = [{ matches: THREE.matches }];
+      draw(THREE);
+
+      await user.selectOptions(screen.getByLabelText('--scope'), 'prod');
+      await waitFor(() => expect(screen.queryByRole('button', { name: 'rejouer' })).toBeNull());
+
+      await user.click(screen.getByLabelText('a match to open'));
+
+      expect(await screen.findByText('Toutes vos parties')).toBeInTheDocument();
+      expect(await screen.findByLabelText(`choose ${OLDER}`)).toBeInTheDocument();
+    });
+
+    /** **Aucune case sur les parties de démonstration** : on ne les efface pas. */
+    it('offers no checkbox for a match shipped with the game', async () => {
+      const user = userEvent.setup();
+      draw(THREE);
+
+      await user.click(screen.getByLabelText('a match to open'));
+
+      await waitFor(() => expect(screen.getByLabelText(`choose ${OLDER}`)).toBeInTheDocument());
+      expect(screen.queryByLabelText(`choose ${REFERENCE}`)).toBeNull();
+    });
   });
 
   it('deletes once confirmed, and closes the match it just erased', async () => {
@@ -402,7 +561,8 @@ describe('the list of matches', () => {
     answers = [{ removed: NEWEST, matches: [{ id: OLDER, played: 1 }] }];
     draw();
 
-    await user.click(screen.getByRole('button', { name: 'supprimer cette partie' }));
+    await user.click(screen.getByLabelText('a match to open'));
+    await user.click((await screen.findAllByRole('button', { name: 'supprimer cette partie' }))[0] as HTMLElement);
     await user.click(await screen.findByRole('button', { name: 'supprimer pour de bon', hidden: true }));
 
     await waitFor(() => expect(asked.length).toBeGreaterThan(1));
@@ -558,7 +718,8 @@ describe('the one window of the simulation', () => {
     answers = [{ removed: NEWEST, matches: [], text: `deleted ${NEWEST}` }];
     draw({ ...OPENING, matches: [{ id: NEWEST, played: 3 }] });
 
-    await user.click(screen.getByRole('button', { name: 'supprimer cette partie' }));
+    await user.click(screen.getByLabelText('a match to open'));
+    await user.click((await screen.findAllByRole('button', { name: 'supprimer cette partie' }))[0] as HTMLElement);
     await user.click(await screen.findByRole('button', { name: 'supprimer pour de bon', hidden: true }));
 
     await waitFor(() => expect(screen.getByText(`deleted ${NEWEST}`)).toBeInTheDocument());
@@ -625,8 +786,11 @@ describe('emptying what is on screen', () => {
     await user.click(screen.getByRole('button', { name: 'vider' }));
 
     expect(asked).toHaveLength(before);
-    // Et la partie reste ouverte : la liste la montre toujours, par son nom.
-    expect(screen.getAllByText(new RegExp(CLOCK_OF(NEWEST))).length).toBeGreaterThan(0);
+    // Et la partie reste ouverte : **l'invite du champ du bas** la nomme
+    // toujours. ⚠️ Ce n'est pas la liste : depuis la 4.3.4 elle imprime
+    // `rowSays`, qui porte en plus la date et les coups — relecture du
+    // 2026-12-05, constat 12.
+    expect(screen.getAllByText(new RegExp(`${CALLED(NEWEST)} >`)).length).toBeGreaterThan(0);
   });
 });
 
@@ -640,7 +804,8 @@ describe('keeping the position of a match', () => {
     const user = userEvent.setup();
     draw();
 
-    await user.click(screen.getByRole('button', { name: 'en faire un début de partie' }));
+    await user.click(screen.getByLabelText('a match to open'));
+    await user.click((await screen.findAllByRole('button', { name: 'en faire un début de partie' }))[0] as HTMLElement);
     await user.type(await screen.findByLabelText('a name to keep this position under'), 'mon-essai');
     await user.click(screen.getByRole('button', { name: 'enregistrer ce début de partie' }));
 
@@ -663,7 +828,8 @@ describe('keeping the position of a match', () => {
     ];
     draw();
 
-    await user.click(screen.getByRole('button', { name: 'en faire un début de partie' }));
+    await user.click(screen.getByLabelText('a match to open'));
+    await user.click((await screen.findAllByRole('button', { name: 'en faire un début de partie' }))[0] as HTMLElement);
     await user.type(await screen.findByLabelText('a name to keep this position under'), 'mon-essai');
     await user.click(screen.getByRole('button', { name: 'enregistrer ce début de partie' }));
 
@@ -715,11 +881,22 @@ describe('the lines already typed', () => {
 });
 
 describe('the memo of the commands', () => {
+  /**
+   * **Les deux cartes du mémo sont repliées au départ** *(2026-12-06)* : elles
+   * sont passées en tête de page, et ouvertes elles repousseraient le jeu
+   * hors de l'écran. On les déplie donc avant de cliquer quoi que ce soit
+   * dedans.
+   */
+  const unfoldMemo = async (user: ReturnType<typeof userEvent.setup>, title: string): Promise<void> => {
+    await user.click(screen.getByRole('button', { name: new RegExp(title) }));
+  };
+
   /** *« j'ai pas envie de me rappeler exactement ce qu'il faut taper »* */
   it('unfolds a verb, and clicking its example fills the line', async () => {
     const user = userEvent.setup();
     draw();
 
+    await unfoldMemo(user, 'Les commandes');
     await user.click(screen.getByRole('button', { name: 'show' }));
     await user.click(await screen.findByRole('button', { name: '<match> show board' }));
 
@@ -734,6 +911,7 @@ describe('the memo of the commands', () => {
     const user = userEvent.setup();
     draw();
 
+    await unfoldMemo(user, 'Les commandes');
     await user.click(screen.getByRole('button', { name: 'show' }));
     await user.click(await screen.findByRole('button', { name: '<match> show board' }));
     await user.type(screen.getByLabelText('a line to play'), '{Enter}');
@@ -752,6 +930,7 @@ describe('the memo of the commands', () => {
     const user = userEvent.setup();
     draw();
 
+    await unfoldMemo(user, 'Les commandes');
     await user.click(screen.getByRole('button', { name: /^start-game-from/ }));
     await user.click(await screen.findByRole('button', { name: 'start-game-from checkmate-in-the-corner' }));
 
@@ -764,6 +943,7 @@ describe('the memo of the commands', () => {
     draw();
 
     // Le dépliant et son exemple portent le même texte : le second est l'exemple.
+    await unfoldMemo(user, 'Les commandes');
     await user.click(screen.getAllByRole('button', { name: 'replay next' })[0] as HTMLElement);
     await waitFor(() => expect(screen.getAllByRole('button', { name: 'replay next' })).toHaveLength(2));
     await user.click(screen.getAllByRole('button', { name: 'replay next' })[1] as HTMLElement);
@@ -848,7 +1028,7 @@ describe('the words the page is not allowed to know', () => {
   it('still carries its prompts', () => {
     const all = FILES.map(code).join('\n');
     // Elles existent — le test ci-dessus passerait aussi si on les supprimait.
-    expect(all.match(/placeholder=/g)).toHaveLength(5);
+    expect(all.match(/placeholder=/g)).toHaveLength(4);
   });
 
   /**
@@ -999,7 +1179,7 @@ describe('the cards each camp holds, on the page', () => {
     // Et il dit de quelle partie il parle — un rejeu ne parle pas de celle que
     // la page a ouverte. **Dans le panneau**, pas n'importe où : la liste des
     // parties affiche le même identifiant de son côté.
-    expect(document.querySelector('[data-slot="in-hand-match"]')?.textContent).toBe(CLOCK_OF(NEWEST));
+    expect(document.querySelector('[data-slot="in-hand-match"]')?.textContent).toBe(CALLED(NEWEST));
   });
 
   /**
@@ -1162,7 +1342,7 @@ describe('the cards panel, as one moves from match to match', () => {
     const user = userEvent.setup();
     draw({ ...OPENING, inHand: OF_NEWEST });
 
-    expect(document.querySelector('[data-slot="in-hand-match"]')?.textContent).toBe(CLOCK_OF(NEWEST));
+    expect(document.querySelector('[data-slot="in-hand-match"]')?.textContent).toBe(CALLED(NEWEST));
 
     answers = [{ inHand: OF_OLDER }];
     await user.click(screen.getByLabelText('a match to open'));

@@ -33,6 +33,8 @@ import { HOME_VARIABLE } from './home';
 import type { SavedMatch } from './saved-match';
 
 const ENGINE = '0.36.0';
+/** Une heure de naissance **écrite en clair** : la date se compare, elle ne se devine pas. */
+const BORN = '2026-12-05T09:14:20.778Z';
 const MOTHER = '01a23000-0000-7000-8000-00000000a0a0';
 const CHILD = '01a23000-0000-7000-8000-00000000c41d';
 const MINE = '01a23000-0000-7000-8000-00000000m1ne'.replace(/[mn]/g, 'd');
@@ -99,7 +101,10 @@ const move = (n: number, typed: string): MoveRecorded => ({
  * **Le dépôt portait les deux moitiés de la preuve, dans deux langages, et
  * personne ne les avait mises face à face.**
  */
-const aDatabase = () => {
+const aDatabase = (
+  /** L'horloge de `created_at` — donnée, pour qu'une date se compare *(4.3.4, relecture)*. */
+  now: () => string = () => new Date().toISOString(),
+) => {
   const tables = new Map<string, Record<string, unknown>[]>();
   const asked: { what: string; table: string; where?: Record<string, unknown> | undefined; order?: string | undefined }[] = [];
   const matches = (row: Record<string, unknown>, where: Record<string, unknown>) =>
@@ -108,7 +113,13 @@ const aDatabase = () => {
   const rows: Rows = {
     async insert(table, given) {
       asked.push({ what: 'insert', table });
-      tables.set(table, [...(tables.get(table) ?? []), ...(given as Record<string, unknown>[])]);
+      // ⚠️ **`created_at` se pose à l'insertion** *(4.3.4)*, comme le `default
+      // now()` de la vraie table : sans lui, cette imitation répondrait sans
+      // date là où Postgres en donne une, et la comparaison des deux supports
+      // ne vaudrait rien.
+      const born = now();
+      const rows = (given as Record<string, unknown>[]).map((row) => ({ created_at: born, ...row }));
+      tables.set(table, [...(tables.get(table) ?? []), ...rows]);
     },
     async select(table, where, order) {
       asked.push({ what: 'select', table, where, order: order?.by });
@@ -288,7 +299,7 @@ describe('the matches, as a list shows them', () => {
     // ⚠️ **Une requête, pas une par partie** (4.2.2) : lire chaque partie
     // entière pour n'en compter que les lignes ramènerait ses cartes et ses
     // réglages pour rien.
-    const db = aDatabase();
+    const db = aDatabase(() => BORN);
     const store = matchesInDatabase(db.rows, LOCAL, ENGINE);
     await store.keep({ ...saved('01a23000-0000-7000-8000-000000000001'), name: 'the mate of the PRD', played: [{ by: 'lower', action: 'endTurn' }] });
     await store.keep(saved('01a23000-0000-7000-8000-000000000002'));
@@ -296,9 +307,13 @@ describe('the matches, as a list shows them', () => {
 
     const listed = await store.listed();
 
+    // ⚠️ **La date de naissance se compare comme le reste** *(relecture du
+    // 2026-12-05, R1)*. Ce commentaire disait l'inverse — *« c'est une
+    // horloge, on vérifie qu'elle y est puis on l'écarte »* — et c'est le
+    // raisonnement que la passe 1 avait démonté : l'horloge se donne.
     expect(listed).toEqual([
-      { id: '01a23000-0000-7000-8000-000000000001', played: 1, name: 'the mate of the PRD' },
-      { id: '01a23000-0000-7000-8000-000000000002', played: 0 },
+      { id: '01a23000-0000-7000-8000-000000000001', played: 1, name: 'the mate of the PRD', born: BORN },
+      { id: '01a23000-0000-7000-8000-000000000002', played: 0, born: BORN },
     ]);
     expect(db.asked).toEqual([
       // ⚠️ **`shipped: false`** (4.3) : cette liste est celle de VOS parties,
@@ -470,9 +485,14 @@ describe('what the TWO supports must answer identically', () => {
   const line = (typed: string) => ({ side: 'lower' as const, typed, events: [{ type: 'moved' } as never] });
 
   it('gives the same match, the same moves, the same list AND the same listing', async () => {
+    // ⚠️ **Une seule horloge, donnée aux deux** *(relecture du 2026-12-05,
+    // constat 2)*. C'est ce qui met la date de naissance **dans** la
+    // comparaison : avant, elle en était retirée au motif que deux horloges ne
+    // tombent pas à la même milliseconde — vrai, et c'était une raison de
+    // donner l'horloge, pas d'écarter la valeur.
     const stores: readonly (readonly [string, MatchStore])[] = [
-      ['memory', matchesHeld()],
-      ['database', matchesInDatabase(aDatabase().rows, LOCAL, ENGINE)],
+      ['memory', matchesHeld([], () => BORN)],
+      ['database', matchesInDatabase(aDatabase(() => BORN).rows, LOCAL, ENGINE)],
     ];
     const one = saved('01a22806-e06e-7ccb-b84a-e83665923523', { name: 'a name' });
 
@@ -495,6 +515,9 @@ describe('what the TWO supports must answer identically', () => {
           // *(relecture du 2026-12-01, constat 4)*. Elle manquait ici, et
           // c'est pourtant cette comparaison qui autorise les tests de la page
           // à remplacer la base par la mémoire.
+          // ⚠️ **La date de naissance comprise** *(relecture du 2026-12-05,
+          // constat 2)* : l'un la lit dans `created_at`, l'autre la pose à la
+          // première écriture, et les deux doivent en dire la même chose.
           listed: await store.listed(),
         },
       ] as const),
@@ -506,7 +529,29 @@ describe('what the TWO supports must answer identically', () => {
     // Et ce n'est pas une égalité de riens : les deux coups sont bien là, et
     // la liste porte le nom libre de la partie avec son nombre de lignes.
     expect(first?.[1].moves.map((m) => m.n)).toEqual([1, 2]);
-    expect(first?.[1].listed).toEqual([{ id: one.id, played: 2, name: 'a name' }]);
+    expect(first?.[1].listed).toEqual([{ id: one.id, played: 2, name: 'a name', born: BORN }]);
+  });
+
+  /**
+   * ⚠️ **Les parties livrées avec le jeu aussi** *(relecture du 2026-12-05,
+   * constat 8)*. La comparaison ci-dessus ne porte que sur **vos** parties, et
+   * la mémoire répondait sans date là où la base en lit une dans `created_at` :
+   * la carte « partie de démonstration » montrait donc une date avec l'une et
+   * rien avec l'autre, sans qu'aucun test ne le dise.
+   */
+  it('gives a shipped match the same way, birth date included', async () => {
+    const demo = saved('01a22806-e06e-7ccb-b84a-e8366592ffff', { name: 'le mat du §11 du PRD' });
+    const db = aDatabase(() => BORN);
+    await db.rows.insert(MATCH_TABLE, [
+      { id: demo.id, scope: LOCAL, shipped: true, name: demo.name, played: 0, engine: ENGINE, match: demo },
+    ]);
+
+    const answers = await Promise.all(
+      [matchesHeld([demo], () => BORN), matchesInDatabase(db.rows, LOCAL, ENGINE)].map((store) => store.shipped()),
+    );
+
+    expect(answers[0]).toEqual([{ id: demo.id, played: 0, name: 'le mat du §11 du PRD', born: BORN }]);
+    expect(answers[1]).toEqual(answers[0]);
   });
 
   it('puts the matches in the same ORDER, whatever holds them', async () => {

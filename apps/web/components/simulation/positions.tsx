@@ -23,6 +23,7 @@
  * Les deux phrases sont dans la story, annexe 3.
  */
 import { useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import type { PositionSeen } from '@/lib/simulation';
 import {
   AlertDialog,
@@ -36,6 +37,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 /** Ce qu'on sait d'un début de partie, écrit en clair — tout est compté de sa ligne. */
@@ -57,9 +59,36 @@ function Facts({ seen }: { readonly seen: PositionSeen }) {
         {Object.entries(facts.decks)
           .map(([side, count]) => `${count} cartes ${side}`)
           .join(' · ')}
-        {facts.seed === undefined ? '' : ` · graine ${facts.seed}`}
+        {facts.seed === undefined ? null : (
+          // ⚠️ **Le mot du code, pas une périphrase** *(2026-12-06)*. « graine
+          // 2026 » puis « les tirages partent de 2026 » ont été refusés tous
+          // les deux ; et à la question « quel est l'intérêt produit ? », la
+          // réponse est : **cette page n'a pas de joueur**. *« on ne parle pas
+          // de joueur ici, on parle de quelqu'un qui réalise une simulation,
+          // c'est-à-dire un testeur ; les joueurs n'auront pas accès à ça,
+          // donc typiquement moi seul pour le moment »*. Celui qui lit cette
+          // ligne lit aussi la colonne `seed` de `match_start` : c'est donc ce
+          // mot-là qu'il faut écrire, et lui seul permet de faire le lien.
+          <span title="Le nombre dont partent tous les tirages de la partie — les pioches, les deux forteresses, les cibles d’un balayage. Même seed, mêmes tirages. Absent : les tirages ne se reproduisent pas.">
+            {' '}
+            · <span className="font-mono">seed {facts.seed}</span>
+          </span>
+        )}
       </p>
-      <p className="break-all font-mono text-[11px] text-muted-foreground">{facts.position}</p>
+      {/* ⚠️ **Repliée au départ** *(2026-12-06)* : une position tient trois
+          lignes de mots collés, et l'utilisateur l'a dit — *« ça nuit à la
+          lisibilité du card d'emblée »*. Ce qu'on lit d'un coup d'œil, ce
+          sont les deux lignes au-dessus ; la position, on la déplie quand on
+          la veut. */}
+      <Collapsible>
+        <CollapsibleTrigger className="group flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
+          <ChevronDown className="size-3 transition-transform group-data-[state=open]:rotate-180" />
+          <span>la position, en toutes lettres</span>
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <p className="break-all pt-1 font-mono text-[11px] text-muted-foreground">{facts.position}</p>
+        </CollapsibleContent>
+      </Collapsible>
     </div>
   );
 }

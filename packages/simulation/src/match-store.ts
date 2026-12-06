@@ -131,15 +131,34 @@ export type MatchStore = {
  * Elle refuse exactement ce que les deux autres refusent, et c'est le point :
  * trois supports qui se comportent pareil, ou la porte ne sert à rien.
  */
-export function matchesHeld(comesWithTheGame: readonly SavedMatch[] = []): MatchStore {
+export function matchesHeld(
+  comesWithTheGame: readonly SavedMatch[] = [],
+  /**
+   * **L'horloge, et on peut la donner** *(relecture du 2026-12-05, constat
+   * 2)*. Sans ce paramètre, la date de naissance ne pouvait être comparée à
+   * aucune valeur écrite en clair : la comparaison des deux supports l'écartait
+   * donc, et plus rien ne disait qu'ils y mettent la même chose. Une horloge
+   * donnée rend la date comparable, et les deux supports se confrontent entier.
+   */
+  now: () => string = () => new Date().toISOString(),
+): MatchStore {
   const kept = new Map<string, SavedMatch>();
+  // **Quand chaque partie est née** — la base le sait par `created_at`, et
+  // cette porte doit répondre comme elle *(4.3.4)*.
+  const born = new Map<string, string>();
   // **Ce que le jeu apporte** (4.3) : gardé à part, comme la base le garde à
   // part — `listed()` montre vos parties, `shipped()` celles-là.
   const given = new Map(comesWithTheGame.map((one) => [one.id, one]));
+  // ⚠️ **Une partie livrée porte une date aussi** *(relecture du 2026-12-05,
+  // constat 8)* : la base la lit dans `created_at` de sa ligne, et cette porte
+  // répondait sans date — donc la carte « partie de démonstration » montrait
+  // une date avec la base et aucune avec la mémoire.
+  for (const one of comesWithTheGame) born.set(one.id, now());
   const played = new Map<string, MoveRecorded[]>();
 
   return {
     async keep(saved) {
+      if (!born.has(saved.id)) born.set(saved.id, now());
       kept.set(saved.id, saved);
     },
     async append(id, move) {
@@ -164,14 +183,17 @@ export function matchesHeld(comesWithTheGame: readonly SavedMatch[] = []): Match
       return [...kept.keys()].sort();
     },
     async listed() {
-      return [...kept.keys()].sort().map((id) => listedMatch(id, JSON.stringify(kept.get(id))));
+      return [...kept.keys()]
+        .sort()
+        .map((id) => listedMatch(id, JSON.stringify({ ...kept.get(id), born: born.get(id) })));
     },
     async shipped() {
-      return [...given.values()].map((one) => listedMatch(one.id, JSON.stringify(one)));
+      return [...given.values()].map((one) => listedMatch(one.id, JSON.stringify({ ...one, born: born.get(one.id) })));
     },
     async forget(id) {
       if (!kept.has(id)) throw new Error(`no match is called ${id}`);
       kept.delete(id);
+      born.delete(id);
       played.delete(id);
     },
   };

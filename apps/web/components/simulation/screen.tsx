@@ -37,6 +37,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { EngineWords } from '@card/simulation';
 import type { CardShown } from '@/lib/cards';
+// **Un seul chemin vers `titleOf`** *(relecture du 2026-12-05, R2)* : il
+// passait par le composant, qui le réexportait — donc à travers un fichier que
+// la couverture ne mesure pas.
+import { titleOf } from '@/lib/matches';
 import type { Simulation } from '@/lib/simulation';
 import { fromGroup, takesNoMatchId, wordsOf } from '@/lib/simulation-line';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -44,7 +48,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { SimulationPositions } from '@/components/simulation/positions';
 import { SimulationInHand } from '@/components/simulation/in-hand';
-import { SimulationMatches, titleOf } from '@/components/simulation/matches';
+import { SimulationMatches } from '@/components/simulation/matches';
 import { type Memo, SimulationMemo } from '@/components/simulation/memo';
 import { SimulationReplayBar } from '@/components/simulation/replay-bar';
 import { SimulationWhere } from '@/components/simulation/where';
@@ -251,16 +255,28 @@ export function SimulationScreen({
     titleOf([...said.matches, ...said.shipped].find((one) => one.id === id) ?? { id, played: 0 });
 
   return (
-    <main className="mx-auto flex max-w-7xl flex-col gap-4 p-6 text-sm">
+    <main className="mx-auto flex max-w-[96rem] flex-col gap-4 p-6 text-sm">
       {/* ⚠️ **Le titre ne dit plus où les parties sont gardées**
-          *(2026-12-01)*. Il l'écrivait en anglais, et le cadre juste en
-          dessous le dit déjà : deux fois la même chose, dont une incompréhensible. */}
-      <h1 className="text-lg font-bold">La simulation</h1>
+          *(2026-12-01)*. Il l'écrivait en anglais, et le choix de
+          l'environnement est juste à côté : deux fois la même chose.
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+          ⚠️ **Et l'environnement n'a plus sa carte** *(2026-12-06)* : *« rend
+          le card environnement de base beaucoup plus discret, d'ailleurs vire
+          le et conserve la sélection du scope discrète dans un coin, ça
+          bouffe un espace totalement déraisonnable »*. Une liste déroulante
+          dans le coin du titre, et rien de plus. */}
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="text-lg font-bold">La simulation</h1>
+        <SimulationWhere scopes={scopes} scope={scope} onPick={(picked) => void pick(picked)} />
+      </div>
+
+      {/* **Le mémo est passé en tête de page, replié** *(2026-12-06)* : il
+          tenait une colonne de 22 rem sur la droite, et c'est elle qui
+          serrait tout le reste. */}
+      <SimulationMemo memo={memo} words={words} onPick={(said) => setLine(said)} />
+
+      <div className="grid gap-4">
         <div className="flex flex-col gap-4">
-          <SimulationWhere scopes={scopes} scope={scope} onPick={(picked) => void pick(picked)} />
-
           <SimulationPositions
             positions={simulation.positions}
             startFrom={startFrom}
@@ -269,11 +285,14 @@ export function SimulationScreen({
             onLine={(said, typed) => void run(said, typed)}
           />
 
+          {/* ⚠️ **`run` tel quel, sans `void` devant** *(relecture du
+              2026-12-05, constat 3)* : la suppression groupée attend chaque
+              ligne, donc il lui faut la promesse. */}
           <SimulationMatches
             matches={simulation.matches}
             open={open}
             onChoose={(id) => void choose(id)}
-            onLine={(said, typed) => void run(said, typed)}
+            onLine={run}
           />
 
           <SimulationMatches
@@ -281,7 +300,7 @@ export function SimulationScreen({
             matches={simulation.shipped}
             open={open}
             onChoose={(id) => void choose(id)}
-            onLine={(said, typed) => void run(said, typed)}
+            onLine={run}
           />
 
           {simulation.replay === undefined ? null : (
@@ -356,14 +375,8 @@ export function SimulationScreen({
                 jouer
               </Button>
             </div>
-            <p className="text-xs text-muted-foreground">
-              <strong>C’est ici que vous tapez vos lignes</strong>, et nulle part ailleurs. La liste complète des
-              commandes est à droite. La flèche du haut rappelle les lignes déjà tapées.
-            </p>
           </form>
         </div>
-
-        <SimulationMemo memo={memo} words={words} onPick={(said) => setLine(said)} />
       </div>
     </main>
   );

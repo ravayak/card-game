@@ -24,6 +24,8 @@ import { randomInt } from 'node:crypto';
 import {
   answer,
   appendAll,
+  RENAME_GAME,
+  checkedToRename,
   checkedToWrite,
   contextOnDisk,
   heldInMatch,
@@ -368,6 +370,11 @@ async function onMatch(
   // la première écriture. En oublier une des deux laisserait le défaut
   // silencieux dans la moitié de l'application.
   checkedToWrite(words, done, shippedAsTyped(words, shipped));
+
+  // **Et on ne donne pas à une partie le nom d'une autre** (4.3.4). La page a
+  // déjà la liste sous la main — c'est ce qu'elle affiche —, donc elle ne
+  // redemande rien à la base.
+  checkedToRename(words, done, words[1] === RENAME_GAME ? await store.listed() : []);
 
   // ⚠️ **PAR LA PORTE, comme le terminal** (4.2, relecture du 2026-11-30,
   // constat 4). Avant, cette page écrivait la partie avec `keepMatch` et

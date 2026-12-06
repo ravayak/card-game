@@ -150,7 +150,7 @@ const REFUSING = [
  * Raise them when a file or a refusal is added — and say so, as this line asks.
  */
 const FILES_WATCHED = 5; // 5 since 4.1.4: card-store.ts joined, with its four sentences
-const SENTENCES_WATCHED = 75; // 75 depuis la recette du 2026-12-03 : `checkedToEraseShipped` en ajoute une — mesuré
+const SENTENCES_WATCHED = 76; // 76 depuis la 4.3.4 : `checkedToRename` en ajoute une — mesuré
 
 /**
  * The fixed halves of every `new Error(...)` in those files: a template string
@@ -175,7 +175,7 @@ const messageFragmentsOfTheViews = (): string[] => {
 };
 
 /** How many rows the document carries. Written down so one cannot vanish. */
-const ROWS_WRITTEN_DOWN = 94; // 94 depuis la recette du 2026-12-03 : le refus d'effacer un début de partie livré — mesuré
+const ROWS_WRITTEN_DOWN = 94; // 94 depuis la 4.3.1 — mesuré. ⚠️ Il compte les lignes QU'ON PEUT JOUER : le refus de la 4.3.4, comme celui d'une partie livrée, est tenu par une porte que l'entrée appelle, donc sa ligne n'a pas de commande et n'entre pas dans ce compte
 
 describe(`every error message written in ${DOC}`, () => {
   const rows = documentedErrors();

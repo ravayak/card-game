@@ -37,6 +37,7 @@ import {
 } from '@card/simulation';
 import { aNameOfItsOwn, forgetWhatWasWritten, theBase } from '@card/simulation/testing';
 import { newMatchId } from '@card/match-log';
+import type { MatchStore } from '@card/simulation';
 import { REPLAY, openedOr, play as playOn, simulationNow as nowOn } from '../simulation';
 
 /**
@@ -53,7 +54,14 @@ import { REPLAY, openedOr, play as playOn, simulationNow as nowOn } from '../sim
  *
  * Les deux enveloppes gardent les soixante-dix appels tels qu'ils étaient.
  */
-let store = matchesHeld();
+/**
+ * **Une heure de naissance écrite en clair** *(relecture du 2026-12-05,
+ * constat 2)*. L'horloge de `matchesHeld` se donne, donc la date qu'une liste
+ * porte se compare comme le reste au lieu d'être retirée de la comparaison.
+ */
+const BORN = '2026-12-05T09:14:20.778Z';
+const held = (): MatchStore => matchesHeld([], () => BORN);
+let store = held();
 let starts = startsHeld();
 
 const here = () => ({ scope: LOCAL, words: [] }) as const;
@@ -71,7 +79,7 @@ let home = '';
 beforeEach(() => {
   home = mkdtempSync(join(tmpdir(), 'simulation-'));
   process.env[HOME_VARIABLE] = home;
-  store = matchesHeld();
+  store = held();
   starts = startsHeld();
   writeFileSync(join(home, CARDS_IN_PLAY), `${JSON.stringify({ cards: ['snare', 'bolt'] })}\n`);
 });
@@ -88,6 +96,7 @@ const begin = async (): Promise<string> => {
   expect(begun.failed, begun.text).toBe(false);
   return begun.began as string;
 };
+
 
 describe('the simulation before anything is typed', () => {
   it('holds no match, the starts the store carries, and where the matches live', async () => {
@@ -120,7 +129,7 @@ describe('a line played on the simulation', () => {
     // trie dans l'ordre des naissances.
     expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     expect((await store.read(id))?.position).toBe(BARE);
-    expect((await simulationNow()).matches).toEqual([{ id, played: 0 }]);
+    expect((await simulationNow()).matches).toEqual([{ id, played: 0, born: BORN }]);
   });
 
   it('begins one from a start the store carries', async () => {
@@ -145,9 +154,9 @@ describe('a line played on the simulation', () => {
     // constat 53 : le fait est vrai, le motif était faux, et ce fichier dit
     // juste un peu plus haut « les parties vivent en base ».)*
     expect(played.began).toBeUndefined();
-    expect((await simulationNow()).matches).toEqual([{ id, played: 1 }]);
+    expect((await simulationNow()).matches).toEqual([{ id, played: 1, born: BORN }]);
     expect((await play([id, 'lower', 'endTurn'])).failed).toBe(false);
-    expect((await simulationNow()).matches).toEqual([{ id, played: 2 }]);
+    expect((await simulationNow()).matches).toEqual([{ id, played: 2, born: BORN }]);
   });
 
   it('shows the board without playing anything', async () => {
@@ -158,7 +167,7 @@ describe('a line played on the simulation', () => {
     expect(shown.failed, shown.text).toBe(false);
     expect(shown.text).toContain('a  b  c  d  e  f  g  h');
     // `show` ne joue rien : le compte des lignes n'a pas bougé.
-    expect((await simulationNow()).matches).toEqual([{ id, played: 0 }]);
+    expect((await simulationNow()).matches).toEqual([{ id, played: 0, born: BORN }]);
   });
 
   /**
@@ -180,7 +189,7 @@ describe('a line played on the simulation', () => {
     // Le plateau est là, sous le refus — comme au terminal.
     expect(said.text).toContain('a  b  c  d  e  f  g  h');
     // Et la ligne est au journal : c'est ce que fait la commande.
-    expect((await simulationNow()).matches).toEqual([{ id, played: 1 }]);
+    expect((await simulationNow()).matches).toEqual([{ id, played: 1, born: BORN }]);
   });
 
   /**
@@ -195,7 +204,7 @@ describe('a line played on the simulation', () => {
 
     expect(said.failed).toBe(true);
     expect(JSON.stringify(await store.read(id))).toBe(before);
-    expect((await simulationNow()).matches).toEqual([{ id, played: 0 }]);
+    expect((await simulationNow()).matches).toEqual([{ id, played: 0, born: BORN }]);
   });
 
   it('refuses a match that does not exist, naming the folder', async () => {
@@ -227,7 +236,7 @@ describe('a line played on the simulation', () => {
   it('counts no line for a match whose lines are not a list, and still lists it', async () => {
     await store.keep({ id: 'broken', played: 'nope' } as unknown as Parameters<typeof store.keep>[0]);
 
-    expect((await simulationNow()).matches).toEqual([{ id: 'broken', played: 0 }]);
+    expect((await simulationNow()).matches).toEqual([{ id: 'broken', played: 0, born: BORN }]);
   });
 });
 
@@ -418,7 +427,7 @@ describe('a match named from the page', () => {
     const done = await play([id, 'rename-game', 'le mat du PRD']);
 
     expect(done.failed, done.text).toBe(false);
-    expect(done.matches).toEqual([{ id, played: 0, name: 'le mat du PRD' }]);
+    expect(done.matches).toEqual([{ id, played: 0, name: 'le mat du PRD', born: BORN }]);
     // Et le nom est sur le disque, pas seulement dans la réponse.
     expect((await store.read(id))?.name).toBe('le mat du PRD');
   });
@@ -429,6 +438,25 @@ describe('a match named from the page', () => {
     await play([id, 'rename-game', 'mine']);
 
     expect(await store.read(id)).toBeDefined();
+  });
+
+  /**
+   * ⚠️ **C'est l'APPEL de la porte que ce test tient** *(relecture du
+   * 2026-12-05, constat 4)*. `checkedToRename` était éprouvée dans le paquet,
+   * et son appel ici ne l'était par rien : on pouvait la rendre aveugle —
+   * `words[1] === RENAME_GAME ? [] : []` — sans qu'un seul test rougisse.
+   */
+  it('refuses a name another match already carries', async () => {
+    const first = await begin();
+    await play([first, 'rename-game', 'essai']);
+    const second = await begin();
+
+    const done = await play([second, 'rename-game', 'essai']);
+
+    expect(done.failed).toBe(true);
+    expect(done.text).toBe('there is already a match called essai: pick another name');
+    // Et la seconde partie n'a pas pris le nom au passage.
+    expect((await store.read(second))?.name).toBeUndefined();
   });
 });
 
@@ -521,7 +549,7 @@ describe('the matches shipped with the game, from the page', () => {
   } as unknown as SavedMatch;
 
   beforeEach(() => {
-    store = matchesHeld([DEMO]);
+    store = matchesHeld([DEMO], () => BORN);
   });
 
   it('shows them in a list of their own, never mixed with yours', async () => {
@@ -651,7 +679,7 @@ describe('the cards each camp holds, as the page receives them', () => {
       played: [{ by: 'lower', action: 'consecrate:white' }],
       seed: 7,
     } as unknown as SavedMatch;
-    store = matchesHeld([demo]);
+    store = matchesHeld([demo], () => BORN);
 
     const done = await play([REPLAY, '--from', demo.id]);
 
@@ -696,7 +724,7 @@ describe('the cards each camp holds, as the page receives them', () => {
       played: [{ by: 'lower', action: 'consecrate:white' }],
       seed: 7,
     } as unknown as SavedMatch;
-    store = matchesHeld([demo]);
+    store = matchesHeld([demo], () => BORN);
     await play([REPLAY, '--from', demo.id]);
 
     const wrong = await play([REPLAY, 'show']);

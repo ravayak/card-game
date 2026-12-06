@@ -1322,6 +1322,38 @@ function renamed(saved: SavedMatch, parts: readonly string[], upTo: number): Ans
 }
 
 /**
+ * **On ne donne pas à une partie le nom d'une autre** — story 4.3.4, tranché
+ * par l'utilisateur le 2026-12-05.
+ *
+ * ⛔ **Pourquoi, et pourquoi j'avais recommandé le contraire.** J'avais dit de
+ * laisser faire : une fois l'identifiant affiché à côté du nom, deux lignes
+ * `test` se distinguent. L'utilisateur a répondu *« on va se retrouver avec 36
+ * parties du meme nom donc »*, et il a raison — **l'identifiant sert à
+ * vérifier qu'on tient la bonne partie, pas à trouver laquelle**. Trente-six
+ * lignes du même nom sont illisibles quoi qu'on écrive à côté.
+ *
+ * ⚠️ **C'est le verbe qui refuse, pas la base.** L'index de `match` sur
+ * `(scope, name)` n'est pas unique et ne le devient pas : le joueur doit lire
+ * une phrase qui parle de son jeu, pas une violation de contrainte. Même
+ * raisonnement que `checkedToWrite` pour une partie livrée *(4.3.1)*.
+ *
+ * ⚠️ **Et seulement sur `rename-game`.** Une partie garde son nom à chaque
+ * coup joué : regarder `done.match.name` sans regarder le verbe refuserait de
+ * **jouer** sur une partie dont une autre porte déjà le nom.
+ *
+ * ⚠️ **Se renommer de son propre nom passe** : ce n'est pas un conflit, c'est
+ * une ligne qui ne change rien.
+ */
+export function checkedToRename(words: readonly string[], done: Answer, taken: readonly MatchListed[]): void {
+  if (words[1] !== RENAME_GAME) return;
+  const name = done.match?.name;
+  if (name === undefined) return;
+  if (taken.some((one) => one.name === name && one.id !== done.match?.id)) {
+    throw new Error(`there is already a match called ${name}: pick another name`);
+  }
+}
+
+/**
  * **What the name of a start of a match may hold.** It is **the key of its
  * row** AND an argument one types back after `start-game-from`, so it holds nothing
  * a shell would eat and nothing a `uuid` holds.
@@ -1693,11 +1725,21 @@ function replayOpen(context: Replaying): { cursor: Cursor; saved: SavedMatch } |
   }
 }
 
-/** A match as a list shows it: its id, how far it was played, and its free name. */
+/**
+ * A match as a list shows it: its id, how far it was played, its free name,
+ * and when it was born.
+ *
+ * ⚠️ **`born` est arrivé à la 4.3.4** : sans lui, deux parties à zéro coup
+ * sont indiscernables dans la liste, et l'utilisateur a cru qu'un renommage
+ * fabriquait un doublon. C'est la colonne `created_at` de la base, lue telle
+ * quelle — **pas** l'heure décodée de l'identifiant, qui dirait la même chose
+ * d'une façon que personne ne peut vérifier.
+ */
 export type MatchListed = {
   readonly id: string;
   readonly played: number;
   readonly name?: string;
+  readonly born?: string;
 };
 
 /**
@@ -1709,9 +1751,12 @@ export type MatchListed = {
  */
 export function listedMatch(id: string, text: string | undefined): MatchListed {
   try {
-    const held = JSON.parse(text as string) as { played?: unknown; name?: unknown };
+    const held = JSON.parse(text as string) as { played?: unknown; name?: unknown; born?: unknown };
     const played = Array.isArray(held.played) ? held.played.length : 0;
-    return typeof held.name === 'string' && held.name.length > 0 ? { id, played, name: held.name } : { id, played };
+    const born = typeof held.born === 'string' && held.born.length > 0 ? { born: held.born } : {};
+    return typeof held.name === 'string' && held.name.length > 0
+      ? { id, played, name: held.name, ...born }
+      : { id, played, ...born };
   } catch {
     return { id, played: 0 };
   }

@@ -35,6 +35,8 @@ import { newMatchId } from '@card/match-log';
 import {
   answer,
   appendAll,
+  RENAME_GAME,
+  checkedToRename,
   checkedToWrite,
   contextOnDisk,
   namedInLine,
@@ -128,6 +130,11 @@ try {
   // **Rien n'écrit jamais une partie livrée avec le jeu** (4.1.7) — la porte
   // est passée AVANT la première écriture, et c'est le paquet qui la tient.
   checkedToWrite(words, done, shippedAsTyped(words, (await store.shipped()).map((one) => one.id)));
+
+  // **Et on ne donne pas à une partie le nom d'une autre** (4.3.4). La liste
+  // n'est demandée que pour `rename-game` : la charger à chaque ligne ferait
+  // une requête de plus pour `show board`, qui n'en a que faire.
+  checkedToRename(words, done, words[1] === RENAME_GAME ? await store.listed() : []);
 
   // **Everything that touches the disk is here**, never in `answer()`, which
   // only says what should be done there (4.1.3).

@@ -10,7 +10,29 @@ import { describe, expect, it } from 'vitest';
 import {
   A_SHIPPED_MATCH,
   ONE_OF_YOURS,
-  fromGroup, REPLAY, START_GAME, START_GAME_FROM, beginsAMatch, takesNoMatchId, unquoted, wordsOf } from '../simulation-line';
+  fromGroup, DELETE_GAME, REPLAY, START_GAME, START_GAME_FROM, beginsAMatch, takesNoMatchId, unquoted, wordsOf } from '../simulation-line';
+import {
+  DELETE_GAME as DELETE_GAME_OF_THE_PACKAGE,
+  START_GAME as START_GAME_OF_THE_PACKAGE,
+  START_GAME_FROM as START_GAME_FROM_OF_THE_PACKAGE,
+} from '@card/simulation';
+
+/**
+ * **Les mots du navigateur et ceux du paquet sont les mêmes** — story 4.3.4.
+ *
+ * ⛔ **Ce fichier RECOPIE les verbes**, parce qu'il est le seul que le
+ * navigateur puisse lire : `@card/simulation` touche au disque et à la base.
+ * Une copie qui dérive est une page qui envoie un verbe refusé, et **rien ne
+ * le disait** avant ce test — le docblock de `DELETE_GAME` en promettait un
+ * qui n'existait pas, écrit le même jour.
+ */
+describe('the verbs the browser copies', () => {
+  it('say exactly what the package says', () => {
+    expect(START_GAME).toBe(START_GAME_OF_THE_PACKAGE);
+    expect(START_GAME_FROM).toBe(START_GAME_FROM_OF_THE_PACKAGE);
+    expect(DELETE_GAME).toBe(DELETE_GAME_OF_THE_PACKAGE);
+  });
+});
 
 describe('the three words a line may begin with', () => {
   it('are the ones the command itself uses', () => {

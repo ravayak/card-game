@@ -482,6 +482,29 @@ describe('the three verbs of 4.1.3, run for real', () => {
     }
   });
 
+  /**
+   * ⚠️ **C'est l'APPEL de la porte que ce test tient** *(relecture du
+   * 2026-12-05, constat 4)*. `checkedToRename` était éprouvée dans le paquet,
+   * et son appel ici ne l'était par rien : on pouvait la rendre aveugle —
+   * `words[1] === RENAME_GAME ? [] : []` — sans qu'un seul test rougisse.
+   */
+  it('refuses to give a match the name another one already carries', SLOW, async () => {
+    const home = sandbox();
+    try {
+      const first = idOf(run(home, 'start-game', BARE));
+      run(home, first, 'rename-game', 'essai');
+      const second = idOf(run(home, 'start-game', BARE));
+
+      const said = run(home, second, 'rename-game', 'essai');
+
+      expect(said.status).not.toBe(0);
+      expect(`${said.stdout}${said.stderr}`).toContain('there is already a match called essai: pick another name');
+      expect(((await base().read(second)) as SavedMatch).name).toBeUndefined();
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+
   it('writes a name into the log, and keeps the folder where it was', SLOW, async () => {
     const home = sandbox();
     try {

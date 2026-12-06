@@ -15,44 +15,46 @@ puis **<http://localhost:3000/simulation>**.
 > Refaite à la [story 4.1.3](../../implementation-artifacts/STORY-4.1.3-la-simulation-qu-on-peut-utiliser.md), après la recette à la main du 2026-10-25, puis **reprise le 2026-10-26** — voir l'annexe de cette story.
 
 ```
-La simulation                        L’environnement de la base
-C’est ici que vous tapez vos lignes  ┌──────────┐
-                                     │ local  ▾ │
-                                     └──────────┘
+La simulation                                              --scope [ local ▾ ]
 
-┌─ 1 · Choisir un début de partie ──────┐  ┌─ Les commandes ──────────┐
-│ Les pièces sont posées et les cartes  │  │ ▸ start-game                  │
-│ sont données. Personne n’a encore     │  │ ▾ start-game-from             │
-│ joué.                                 │  │    <nom> le nom d’un     │
-│ ┌──────────────────────────────┐      │  │      début de partie     │
-│ │ checkmate-in-the-corner    ▾ │      │  │  ┌────────────────────┐  │
-│ └──────────────────────────────┘      │  │  │ start-game-from checkma…│  │
-│ 1 lower · 1 upper · lower commence    │  │  └────────────────────┘  │
-│ 0 terrain · 0 objets · 2 cartes…      │  │     ↑ clic : remplit la  │
-│ a1:thief@lower/hero:thief e8:…        │  │       ligne du bas       │
-│ [ écrire la ligne start-game-from ]        │  │ ▸ delete-position        │
-│ [ supprimer ce début de partie ]     │  │ ▸ show · delete-game · rename-game │
-└───────────────────────────────────────┘  ├─ Les mots du moteur ─────┤
-                                           │ ▸ les actions        10  │
-┌─ 2 · Jouer vos parties ───────────────┐  │ ▸ les refus          30  │
-│ Ce sont les vôtres, et vous seul les  │  │ ▸ les événements     48  │
-│ jouez. Une partie commencée ici se    │  │ … 17 listes · 181 mots   │
-│ continue dans le terminal, et une     │  └──────────────────────────┘
-│ partie commencée dans le terminal se  │
-│ continue ici.                         │
-│ ┌──────────────────────────────┐      │
-│ │ le mat du PRD · 5 coups    ▾ │  [ rejouer ] [ renommer ]
-│ └──────────────────────────────┘  [ en faire un début de partie ]
-│                            [ supprimer cette partie ]
-└───────────────────────────────────────┘
+┌─ Les commandes                    ▾ ─┐  ┌─ Les mots du moteur          ▾ ─┐
+│ Cliquez sur un exemple : il s’écrit  │  │ 17 listes · 181 mots · le détail │
+│ dans le champ du bas.                │  │ est dans Docs/moteur/reference.md│
+└──────────────────────────────────────┘  └──────────────────────────────────┘
+        ↑ repliées au départ ; dépliées, un dépliant par verbe
 
-┌─ 3 · Regarder une partie de démonstration ─────────────────┐
-│ Ces parties sont finies. Vous les regardez coup par coup,  │
-│ du premier au dernier. Vous ne pouvez pas y jouer.         │
-│ ┌──────────────────────────────┐                           │
-│ │ le mat du §11 du PRD · 54  ▾ │  [ rejouer ]              │
-│ └──────────────────────────────┘  [ en faire un début de partie ]
-└────────────────────────────────────────────────────────────┘
+┌─ 1 · Choisir un début de partie ─────────────────────────────────────────┐
+│ Les pièces sont posées et les cartes sont données. Personne n’a joué.    │
+│ ┌────────────────────────────┐                                           │
+│ │ checkmate-in-the-corner  ▾ │                                           │
+│ └────────────────────────────┘                                           │
+│ 1 lower · 1 upper · lower commence · 0 terrain · 2 cartes…               │
+│ … · seed 2026                                                            │
+│ ▸ la position, en toutes lettres        ← repliée : trois lignes de mots │
+│ [ écrire la ligne start-game-from ]  [ supprimer ce début de partie ]    │
+└──────────────────────────────────────────────────────────────────────────┘
+
+┌─ 2 · Jouer vos parties ──────────────────────────────────────────────────┐
+│ Ce sont les vôtres, et vous seul les jouez.                              │
+│ ┌──────────────────────────────────────────────────────┐                 │
+│ │ le mat du PRD                             [ rejouer ]│                 │
+│ │ 01a24585-d150 · 05/12 10:25 · 5 coups                │                 │
+│ └──────────────────────────────────────────────────────┘                 │
+│ [ mes parties · 3 ]   ← ouvre la fenêtre                                 │
+└──────────────────────────────────────────────────────────────────────────┘
+
+   la fenêtre :
+   ┌─ Toutes vos parties ───────────────────────────────────────────────┐
+   │ Cliquez une partie pour l’ouvrir.                                  │
+   │ ☐  le mat du PRD  01a24585-d150   05/12 10:25   5 coups  ✎  ⊞  🗑  │
+   │ ☑  01994f12-7a01                  04/12 18:02   0 coups  ✎  ⊞  🗑  │
+   │ [ 🗑 supprimer 1 partie ]                                          │
+   └────────────────────────────────────────────────────────────────────┘
+
+┌─ 3 · Regarder une partie de démonstration ───────────────────────────────┐
+│ Ces parties sont finies. Vous ne pouvez pas y jouer.                     │
+│ [ les démonstrations · 1 ]   ← la même fenêtre, sans case ni bouton      │
+└──────────────────────────────────────────────────────────────────────────┘
 
 ┌─ Revoir « le mat du §11 du PRD » ────────────────────────┐
 │ coup 3 sur 54 · une partie de démonstration              │
@@ -93,11 +95,12 @@ C'est pour ça qu'elles sont dans **deux cartes séparées** : *« Pourquoi diff
 
 | | |
 |---|---|
-| **1 · choisir un début de partie** | une liste déroulante. Celle qu'on choisit montre **ce qu'elle contient** : les pièces, le camp qui ouvre, le terrain, les objets, les pioches, la graine — tout **compté dans ce qui est enregistré**, rien n'y est écrit. Elle **ne commence rien** : un bouton **écrit** `start-game-from <nom>` dans le champ du bas, et c'est vous qui l'envoyez |
+| **1 · choisir un début de partie** | une liste déroulante. Celle qu'on choisit montre **ce qu'elle contient** : les pièces, le camp qui ouvre, le terrain, les objets, les pioches, et **`seed`**, le nombre dont partent tous les tirages *(le mot du code, et c'est voulu : cette page n'a pas de joueur, elle a un testeur, qui lit aussi la colonne `seed` de `match_start` — tranché le 2026-12-06, après « graine 2026 » et « les tirages partent de 2026 », refusés tous les deux)* — tout **compté dans ce qui est enregistré**, rien n'y est écrit. Elle **ne commence rien** : un bouton **écrit** `start-game-from <nom>` dans le champ du bas, et c'est vous qui l'envoyez |
 | **supprimer ce début de partie** | un bouton, et une confirmation. Sa ligne s'en va ; les parties déjà commencées depuis elle n'en souffrent pas, chacune en porte sa propre copie ; et un début **livré avec le jeu** ne s'efface pas du tout — la base le refuse *(4.3.1)* |
-| **2 · jouer vos parties** | une liste déroulante. Le **nom** d'abord, et l'identifiant — c'est lui qu'on tape au terminal |
-| **rejouer · renommer · en faire un début de partie · supprimer cette partie** | quatre boutons sur la partie choisie. **« rejouer » est grisé** quand elle ne porte aucun coup, et dit pourquoi au survol. **« en faire un début de partie »** écrit la position de cette partie **en base**, dans `match_start`, sous un nom qu'on tape, et elle apparaît aussitôt dans la liste du dessus |
-| **3 · regarder une partie de démonstration** *(4.1.7)* | **une troisième carte**, et c'est demandé en ces mots : *« attention la simulation dans l'interface doit faire la différence entre "Vos parties" et les replay prêts à jouer »*. Celles-ci sont **livrées avec le jeu** — `mate-in-nine`, la partie du §11 du [PRD](../PRD.md), du déploiement au mat. **Deux boutons seulement** : « rejouer », et « en faire un début de partie », qui écrit une **situation** et non la partie. Renommer et supprimer ne sont même pas dessinés : le paquet les refuserait, et montrer un bouton qu'on refusera est une promesse qu'on ne tient pas |
+| **2 · jouer vos parties** *(redessinée le 2026-12-06)* | **la partie ouverte**, en clair — son nom, son identifiant, sa date, ses coups — et le seul bouton qui s'y joue, **rejouer**, grisé quand elle ne porte aucun coup, avec la raison au survol. Il n'y a **plus de liste déroulante** : *« pourquoi on a encore cette liste déroulante de merde ? »* |
+| **la fenêtre, `mes parties · N`** | **toutes** les parties, une par ligne. On clique une ligne pour l'ouvrir, et chacune porte **trois boutons** : ✎ renommer, ⊞ en faire un début de partie, 🗑 supprimer. **« en faire un début de partie »** écrit la position **en base**, dans `match_start`, sous un nom qu'on tape, et elle apparaît aussitôt dans la carte du dessus |
+| **les cases à cocher** *(4.3.4)* | pour en supprimer **plusieurs d'un coup** : un bouton apparaît, la confirmation **les nomme une par une**, et autant de `delete-game` partent que de parties cochées |
+| **3 · regarder une partie de démonstration** *(4.1.7)* | **une troisième carte**, et c'est demandé en ces mots : *« attention la simulation dans l'interface doit faire la différence entre "Vos parties" et les replay prêts à jouer »*. Celles-ci sont **livrées avec le jeu** — `mate-in-nine`, la partie du §11 du [PRD](../PRD.md), du déploiement au mat. **Sa fenêtre n'a ni case à cocher ni bouton** : un seul geste, ouvrir la partie, puis « rejouer ». Renommer et supprimer ne sont même pas dessinés : le paquet les refuserait, et montrer un bouton qu'on refusera est une promesse qu'on ne tient pas |
 | **les cartes en jeu** *(4.1.5)* | la main et la pioche de chaque camp, **une pastille par carte**, et **cliquer une pastille ouvre la carte** — son fichier, tel qu'il est écrit dans le dépôt. **Le panneau est replié au départ**, et se déplie d'un clic sur son titre. Demandé en ces mots le 2026-10-28 : *« rajouter un lien par carte dans l'affichage (ou on voir snare, bolt etc) qui ouvre une popup et affiche les caractéristiques de la carte »*. ⚠️ **Les noms ne sont pas cherchés dans le texte affiché** : la page les reçoit en données, sinon `bolt` se ferait attraper au milieu d'un refus et les pastilles disparaîtraient en silence le jour où une phrase change. Le panneau **dit de quelle partie il parle**, parce qu'un rejeu ne parle pas de celle qui est ouverte — et pendant un rejeu, il montre la main **au coup atteint** |
 | **la barre du rejeu** | elle n'apparaît que pendant un rejeu, **porte le nom de la partie dans son titre**, et dit **où l'on en est** : `coup 3 sur 54`, **et de quel groupe la partie vient** — « une partie de démonstration », « une des vôtres ». Quatre boutons : début, back, next, end. Flèches ← et → au clavier, hors des champs de saisie |
 | **la partie** | **une seule fenêtre**, et tout y passe : la ligne tapée, puis **la réponse entière**, plateau compris, exactement comme au terminal. Elle suit le bas et se remonte pour relire. **Le bouton « vider »** la remet à zéro — c'est de l'affichage : **rien n'est effacé de la base**, la partie garde sa ligne et tous ses coups, et elle reste ouverte |
@@ -173,7 +176,7 @@ Les deux lisent et écrivent **la même base**, dans le même environnement, et 
 
 *(Story 4.2.2, réduite à la 4.3 : il y avait deux listes déroulantes, `--store` et `--scope`. L'utilisateur a retiré la première — « tu me vires cette merde puisque la base est le choix par défaut ».)*
 
-En haut à droite, **une** liste déroulante porte le mot du terminal :
+En haut à droite, **à côté du titre**, une liste déroulante porte le mot du terminal. *(Elle avait une carte à elle jusqu'au 2026-12-06 : *« ça bouffe un espace totalement déraisonnable »*.)*
 
 | | |
 |---|---|
