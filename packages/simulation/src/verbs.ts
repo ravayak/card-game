@@ -161,15 +161,12 @@ export type Verb = {
 
 // ------------------------------------------------------------- les paramètres
 
-const A_MATCH: Parameter = {
-  written: '<match>',
-  says: "l'identifiant d'une partie — celui qui s'écrit sous son nom",
-};
+const A_MATCH: Parameter = { written: '<match>', says: "l'uuid de la partie" };
 const A_SIDE: Parameter = { written: '<camp>', says: 'lower ou upper' };
-const A_MOVE: Parameter = { written: '<n>', says: 'un numéro de coup, de 0 au dernier joué' };
+const A_MOVE: Parameter = { written: '<n>', says: 'un numéro de coup, entre 0 et le dernier joué' };
 const AT_A_MOVE: Parameter = {
   written: `${AT} <n>`,
-  says: "la ligne est lue à ce coup-là, et non à la fin de la partie",
+  says: 'revient au coup <n> au lieu de la fin de la partie',
 };
 
 /**
@@ -188,13 +185,13 @@ export const MATCH_VERBS: readonly Verb[] = [
   {
     words: START_GAME,
     needsMatch: false,
-    does: 'commence une partie sur un plateau écrit à la main, et dit son identifiant',
+    does: 'commence une partie sur une position écrite à la main, et affiche son uuid',
     forms: [
       {
         words: `${START_GAME} "<position>" [<camp>]`,
-        needs: [{ written: '"<position>"', says: 'huit rangées, écrites sur une seule ligne, entre guillemets' }],
-        takes: [{ written: '[<camp>]', says: 'qui ouvre — le bas, si on ne dit rien' }],
-        does: 'commence une partie à partir de ce plateau',
+        needs: [{ written: '"<position>"', says: 'les pièces et le terrain, sur une seule ligne, entre guillemets' }],
+        takes: [{ written: '[<camp>]', says: 'le camp qui joue le premier coup ; lower par défaut' }],
+        does: 'commence une partie sur cette position',
         example: `${START_GAME} "${AN_EXAMPLE_BOARD}"`,
       },
     ],
@@ -202,13 +199,13 @@ export const MATCH_VERBS: readonly Verb[] = [
   {
     words: START_GAME_FROM,
     needsMatch: false,
-    does: 'commence une partie à partir d’un début de partie que la base garde',
+    does: 'commence une partie à partir d’un début de partie enregistré en base',
     forms: [
       {
         words: `${START_GAME_FROM} <nom>`,
         needs: [{ written: '<nom>', says: 'le nom d’un début de partie, tel que la liste le montre' }],
         takes: [],
-        does: 'commence une partie à partir de cette situation, en donnant à chaque camp la pioche qu’elle garde',
+        does: 'commence une partie sur ce début de partie, chaque camp recevant la pioche qui y est enregistrée',
         example: `${START_GAME_FROM} checkmate-in-the-corner`,
       },
     ],
@@ -222,21 +219,21 @@ export const MATCH_VERBS: readonly Verb[] = [
         words: `${SHOW} ${BOARD}`,
         needs: [A_MATCH],
         takes: [AT_A_MOVE],
-        does: 'le plateau, la vérité entière',
+        does: 'le plateau entier, objets cachés compris',
         example: `<match> ${SHOW} ${BOARD}`,
       },
       {
         words: `${SHOW} ${BOARD} <camp>`,
         needs: [A_MATCH, A_SIDE],
         takes: [AT_A_MOVE],
-        does: "le plateau tel que ce camp le voit — ce que l'autre cache disparaît",
+        does: 'le plateau tel que ce camp le voit : les objets cachés de l’autre camp n’y figurent pas',
         example: `<match> ${SHOW} ${BOARD} lower`,
       },
       {
         words: `${SHOW} ${DECK} <camp>`,
         needs: [A_MATCH, A_SIDE],
         takes: [AT_A_MOVE],
-        does: 'la main et la pioche de ce camp, cartes nommées',
+        does: 'la main et la pioche de ce camp, carte par carte',
         example: `<match> ${SHOW} ${DECK} lower`,
       },
     ],
@@ -244,13 +241,13 @@ export const MATCH_VERBS: readonly Verb[] = [
   {
     words: DELETE_GAME,
     needsMatch: true,
-    does: 'efface une partie — sa ligne et tous ses coups, et sans retour',
+    does: 'efface une partie : sa ligne et tous ses coups, sans retour possible',
     forms: [
       {
         words: DELETE_GAME,
         needs: [A_MATCH],
         takes: [],
-        does: 'efface la partie et tous ses coups ; le rejeu ouvert s’arrête avec elle',
+        does: 'efface la partie et tous ses coups ; un rejeu ouvert sur elle s’arrête',
         example: `<match> ${DELETE_GAME}`,
       },
     ],
@@ -258,13 +255,13 @@ export const MATCH_VERBS: readonly Verb[] = [
   {
     words: RENAME_GAME,
     needsMatch: true,
-    does: "pose un nom libre sur une partie — l'identifiant, lui, ne bouge jamais",
+    does: 'donne un nom à une partie ; son uuid, lui, ne change pas',
     forms: [
       {
         words: `${RENAME_GAME} "<nom>"`,
         needs: [A_MATCH, { written: '"<nom>"', says: 'ce que vous voulez, entre guillemets' }],
         takes: [],
-        does: 'renomme la partie, sans toucher à son identifiant',
+        does: 'renomme la partie ; un nom déjà porté par une autre est refusé',
         example: `<match> ${RENAME_GAME} "the mate of the PRD"`,
       },
     ],
@@ -272,13 +269,13 @@ export const MATCH_VERBS: readonly Verb[] = [
   {
     words: SAVE_POSITION,
     needsMatch: true,
-    does: `fait un début de partie de la position où une partie en est — on y revient par ${START_GAME_FROM}`,
+    does: `enregistre la position où une partie en est, comme début de partie ; on y rejoue par ${START_GAME_FROM}`,
     forms: [
       {
         words: `${SAVE_POSITION} <nom>`,
         needs: [A_MATCH, { written: '<nom>', says: `minuscules, chiffres et tirets — c’est ce qu’on tapera après ${START_GAME_FROM}` }],
         takes: [AT_A_MOVE],
-        does: 'écrit la position, le camp au trait, les pioches et la graine',
+        does: 'enregistre la position, le camp au trait, les pioches et le seed',
         example: `<match> ${SAVE_POSITION} a-start-of-mine`,
       },
     ],
@@ -286,13 +283,13 @@ export const MATCH_VERBS: readonly Verb[] = [
   {
     words: DELETE_POSITION,
     needsMatch: false,
-    does: 'efface une situation de départ — sa ligne s’en va, et sans retour',
+    does: 'efface un début de partie, sans retour possible',
     forms: [
       {
         words: `${DELETE_POSITION} <nom>`,
         needs: [{ written: '<nom>', says: 'le nom d’un début de partie, tel que la liste le montre' }],
         takes: [],
-        does: 'efface sa ligne ; aucune partie déjà commencée n’en souffre, et un début livré avec le jeu est refusé',
+        does: 'efface ce début de partie ; les parties commencées depuis lui ne changent pas, et un début livré avec le jeu est refusé',
         example: `${DELETE_POSITION} an-old-start`,
       },
     ],
@@ -301,13 +298,13 @@ export const MATCH_VERBS: readonly Verb[] = [
     words: `<camp> ${DECK}`,
     needsMatch: true,
     after: DECK,
-    does: 'donne sa pioche à un camp — avant le premier coup, et seulement là',
+    does: 'donne sa pioche à un camp ; refusé dès que le premier coup est joué',
     forms: [
       {
         words: `<camp> ${DECK} <cartes>`,
         needs: [A_MATCH, A_SIDE, { written: '<cartes>', says: 'des identifiants de cartes, séparés par des virgules' }],
         takes: [],
-        does: 'pose cette pioche ; les premières cartes partent en main',
+        does: 'pose cette pioche ; les premières cartes vont en main',
         example: `<match> lower ${DECK} snare,bolt`,
       },
     ],
@@ -316,13 +313,18 @@ export const MATCH_VERBS: readonly Verb[] = [
     words: `<camp> ${WHERE}`,
     needsMatch: true,
     after: WHERE,
-    does: 'montre où une carte peut être jouée, sans la jouer',
+    does: 'affiche les cases où une carte peut être jouée',
     forms: [
       {
         words: `<camp> ${WHERE} <carte> [cases…]`,
         needs: [A_MATCH, A_SIDE, { written: '<carte>', says: "l'identifiant d'une carte de la partie" }],
-        takes: [{ written: '[cases…]', says: 'les cases déjà cliquées, pour voir ce que la carte propose ensuite' }],
-        does: 'allume les cases que la carte accepte',
+        takes: [
+          {
+            written: '[cases…]',
+            says: 'les cases déjà choisies, quand la carte en demande plusieurs : la commande affiche alors les cases permises pour le choix suivant',
+          },
+        ],
+        does: 'affiche les cases que la carte accepte',
         example: `<match> lower ${WHERE} snare`,
       },
     ],
@@ -335,9 +337,10 @@ export const MATCH_VERBS: readonly Verb[] = [
     forms: [
       {
         words: '<camp> <action>',
-        needs: [A_MATCH, A_SIDE, { written: '<action>', says: `une des ${ACTIONS.length} actions du moteur` }],
+        needs: [A_MATCH, A_SIDE, { written: '<action>', says: 'une action du moteur' }],
         takes: [AT_A_MOVE, A_MOVE],
-        does: "joue l'action ; avec at, elle fait DÉRIVER une partie neuve au lieu de celle-ci",
+        does:
+          'joue l’action. Avec at <n>, l’action n’est pas jouée sur cette partie : le moteur en crée une nouvelle, qui reprend les coups jusqu’au coup <n>, et y joue l’action. La partie source n’est pas modifiée',
         example: '<match> lower consecrate:white',
       },
     ],
@@ -356,7 +359,7 @@ export const REPLAY_VERBS: readonly Verb[] = [
         words: `${FROM} <match>`,
         needs: [A_MATCH],
         takes: [],
-        does: 'commence un rejeu — un seul à la fois',
+        does: 'ouvre cette partie au coup 0 ; le rejeu en cours, s’il y en a un, est abandonné',
         example: `${FROM} <match>`,
       },
     ],

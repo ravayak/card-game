@@ -2,7 +2,7 @@
 
 > **Un seul fichier, et une table des matières.** Il y en avait seize, un par commande, et dix d'entre eux tenaient en vingt lignes : on ne retrouvait plus les six qui comptent. Fondu le 2026-12-06, sur ces mots : *« le dossier Docs/commandes commence à être surchargé, je n'y comprends plus grand chose »*, puis *« tu fonds tout en un seul fichier et tu fais une table des matières »*.
 >
-> **Règle :** une commande ajoutée au `package.json` reçoit **sa section ici**, dans le même commit, et sa ligne dans la table des matières. Chaque option écrite ici a été essayée dans un terminal.
+> **Règle :** une commande ajoutée au `package.json` reçoit **sa section ici**, dans le même commit, et ses lignes dans la table des matières. Chaque option écrite ici a été essayée dans un terminal.
 >
 > Les consignes pour les agents — quelle commande lancer, et à quel moment — sont dans [`.claude/rules/build-test-dev-commands.md`](../../.claude/rules/build-test-dev-commands.md).
 >
@@ -13,32 +13,110 @@
 **Pour jouer et regarder des parties**
 
 - [La simulation dans le navigateur](#la-simulation-dans-le-navigateur) — la page `/simulation`, et l’index des cartes `/cards`
+  - [Ce qu'on y voit](#ce-quon-y-voit)
+  - [Ce qu'on y tape](#ce-quon-y-tape)
+  - [Sept choses que le terminal ne fait pas](#sept-choses-que-le-terminal-ne-fait-pas)
+  - [La même base que le terminal](#la-même-base-que-le-terminal)
+  - [L'environnement de la base — le choix se fait sur la page](#lenvironnement-de-la-base--le-choix-se-fait-sur-la-page)
+  - [Ailleurs que dans le dépôt — `CARD_SIMULATION`](#ailleurs-que-dans-le-dépôt--cardsimulation)
+  - [Deux limites, dites franchement](#deux-limites-dites-franchement)
+  - [L'index des cartes — `/cards`](#lindex-des-cartes--cards)
+  - [Et le vrai plateau ?](#et-le-vrai-plateau-)
 - [`npm run match`](#npm-run-match) — jouer une partie dans le terminal
+  - [Toutes les commandes de `match`](#toutes-les-commandes-de-match)
+  - [Chaque commande de `match`, avec un exemple](#chaque-commande-de-match-avec-un-exemple)
+  - [Reprendre une partie inachevée](#reprendre-une-partie-inachevée)
+  - [Repartir d'un coup plus ancien — `at`](#repartir-dun-coup-plus-ancien--at)
+  - [Les débuts de partie](#les-débuts-de-partie)
+  - [La pioche, et la main qui en vient](#la-pioche-et-la-main-qui-en-vient)
+  - [Les cartes de la simulation](#les-cartes-de-la-simulation)
+  - [Les parties vivent dans la base — `--scope`](#les-parties-vivent-dans-la-base----scope)
+  - [Où chaque chose est gardée](#où-chaque-chose-est-gardée)
+  - [Ce que chaque commande affiche](#ce-que-chaque-commande-affiche)
+  - [`where` — les cases où une carte peut être jouée](#where--les-cases-où-une-carte-peut-être-jouée)
+  - [Un mat, du début à la fin](#un-mat-du-début-à-la-fin)
+  - [Tous les messages d'erreur de `match`](#tous-les-messages-derreur-de-match)
 - [`npm run replay`](#npm-run-replay) — revoir une partie déjà jouée, coup par coup
+  - [Toutes les commandes de `replay`](#toutes-les-commandes-de-replay)
+  - [Chaque commande de `replay`, avec un exemple](#chaque-commande-de-replay-avec-un-exemple)
+  - [`replay` ne joue jamais](#replay-ne-joue-jamais)
+  - [⚠️ `full` n'existe plus — story 4.3.1](#-full-nexiste-plus--story-431)
+  - [L'environnement de la base — `--scope`](#lenvironnement-de-la-base----scope)
+  - [Les parties dérivées](#les-parties-dérivées)
+  - [Les parties qu'on rejoue — les vôtres, et celles que le jeu livre](#les-parties-quon-rejoue--les-vôtres-et-celles-que-le-jeu-livre)
+  - [Où le rejeu est enregistré](#où-le-rejeu-est-enregistré)
+  - [Tous les messages d'erreur de `replay`](#tous-les-messages-derreur-de-replay)
 - [`npm run show-board`](#npm-run-show-board) — poser une question sur une position, sans jouer de partie
+  - [Comment on écrit la commande](#comment-on-écrit-la-commande)
+  - [Les affichages qui ne demandent aucune position](#les-affichages-qui-ne-demandent-aucune-position)
+  - [Écrire une position](#écrire-une-position)
+  - [Trois questions sur une position](#trois-questions-sur-une-position)
+  - [Les cases qu'une forme atteint — `coverage`](#les-cases-quune-forme-atteint--coverage)
+  - [Les cases qu'une unité tient — `control`](#les-cases-quune-unité-tient--control)
+  - [Les cases où une unité peut marcher — `reach`](#les-cases-où-une-unité-peut-marcher--reach)
+  - [Les cases où le héros peut fuir — `escapes`](#les-cases-où-le-héros-peut-fuir--escapes)
+  - [Les cases où un camp déploie — `homeZone`](#les-cases-où-un-camp-déploie--homezone)
+  - [Jouer des actions sur une partie — `play`](#jouer-des-actions-sur-une-partie--play)
+  - [Le déploiement, avant le premier tour — `setup`](#le-déploiement-avant-le-premier-tour--setup)
+  - [Tous les messages d'erreur de `show-board`](#tous-les-messages-derreur-de-show-board)
 
 **La base de données**
 
 - [Les cinq commandes `db:*`](#les-cinq-commandes-db) — démarrer, arrêter, remettre à zéro et tester la base locale
+  - [Les cinq commandes](#les-cinq-commandes)
+  - [⚠️ Nos ports ne sont pas ceux de Supabase par défaut](#-nos-ports-ne-sont-pas-ceux-de-supabase-par-défaut)
+  - [Écrire une migration](#écrire-une-migration)
+  - [Les tests de la base](#les-tests-de-la-base)
+  - [Ce qui n'existe pas encore](#ce-qui-nexiste-pas-encore)
+  - [Le fichier de seed — ce que le dépôt livre](#le-fichier-de-seed--ce-que-le-dépôt-livre)
 
 **Les cartes**
 
 - [`npm run check-cards`](#npm-run-check-cards) — dire tout ce qui ne va pas dans les cartes
+  - [Ce qu'elle lit](#ce-quelle-lit)
+  - [Ce que `check-cards` affiche](#ce-que-check-cards-affiche)
+  - [Ce qu'elle vérifie](#ce-quelle-vérifie)
+  - [Pourquoi vérifier les cartes avant de jouer](#pourquoi-vérifier-les-cartes-avant-de-jouer)
+  - [Tous les messages d'erreur de `check-cards`](#tous-les-messages-derreur-de-check-cards)
 
 **Pour fabriquer et relire l’application**
 
 - [`npm run dev`](#npm-run-dev) — lancer le site en local
+  - [Sur un autre port](#sur-un-autre-port)
+  - [Ce qu'on voit aujourd'hui *(story 4.1)*](#ce-quon-voit-aujourdhui-story-41)
+  - [D'où vient le numéro de version](#doù-vient-le-numéro-de-version)
+  - [⚠️ Il faut la pile Supabase en marche](#-il-faut-la-pile-supabase-en-marche)
+  - [Les erreurs de `dev`](#les-erreurs-de-dev)
 - [`npm run build`](#npm-run-build) — fabriquer la version de production
+  - [Elle vérifie aussi les types](#elle-vérifie-aussi-les-types)
+  - [Quand la lancer](#quand-la-lancer)
+  - [Les erreurs de `build`](#les-erreurs-de-build)
 - [`npm run lint`](#npm-run-lint) — relire le code de l’application
+  - [Ce qu'elle refuse, et ce qu'elle tolère](#ce-quelle-refuse-et-ce-quelle-tolère)
+  - [Pourquoi sa configuration ne ressemble pas à celle du modèle](#pourquoi-sa-configuration-ne-ressemble-pas-à-celle-du-modèle)
 
 **Pour vérifier le code**
 
 - [`npm test`](#npm-test) — lancer tous les tests, une fois
+  - [Les options de `npm test`](#les-options-de-npm-test)
+  - [Compter les tests](#compter-les-tests)
+  - [Et la couverture ?](#et-la-couverture-)
 - [`npm run test:watch`](#npm-run-testwatch) — les relancer à chaque enregistrement
+  - [Les touches](#les-touches)
 - [`npm run coverage`](#npm-run-coverage) — mesurer la couverture des tests, seuil à 100 %
+  - [Ce que `coverage` affiche](#ce-que-coverage-affiche)
+  - [Vérifier qu'aucun fichier n'a échappé à la mesure](#vérifier-quaucun-fichier-na-échappé-à-la-mesure)
+  - [Ce qui est mesuré](#ce-qui-est-mesuré)
+  - [Pourquoi les points d'entrée des commandes sont exclus](#pourquoi-les-points-dentrée-des-commandes-sont-exclus)
+  - [Les options de `coverage`](#les-options-de-coverage)
 - [`npm run typecheck`](#npm-run-typecheck) — vérifier les types de tout le dépôt
+  - [Pourquoi elle ne suffit pas pour le moteur](#pourquoi-elle-ne-suffit-pas-pour-le-moteur)
 - [`npm run typecheck:web`](#npm-run-typecheckweb) — ceux de l’application seule
+  - [Pourquoi elle existe à côté de `npm run typecheck`](#pourquoi-elle-existe-à-côté-de-npm-run-typecheck)
+  - [Elle n'assouplit rien](#elle-nassouplit-rien)
 - [`npm run typecheck:engine`](#npm-run-typecheckengine) — l’isolation du moteur
+  - [Ce qu'elle protège](#ce-quelle-protège)
+  - [Afficher quelque chose depuis le moteur](#afficher-quelque-chose-depuis-le-moteur)
 
 ## Donner des options à une commande
 
@@ -228,7 +306,7 @@ Une partie commencée au terminal **s'ouvre dans la page**, et l'inverse :
 
 ```bash
 npm run match -- --scope local start-game-from checkmate-in-the-corner   # au terminal
-##   … on la joue dans la page, jusqu'au mat …
+#   … on la joue dans la page, jusqu'au mat …
 npm run replay -- --scope local --from <partie>                     # et on la relit au terminal
 ```
 
@@ -504,7 +582,7 @@ Une partie s'appelle par l'heure de sa création, et c'est illisible. On lui pos
 
 ```bash
 npm run match -- --scope local 01a236b4-d344-7e64-9c42-0a029cb48228 rename-game "le mat du PRD"
-## → renamed 01a236b4-d344-7e64-9c42-0a029cb48228 — le mat du PRD
+# → renamed 01a236b4-d344-7e64-9c42-0a029cb48228 — le mat du PRD
 ```
 
 **L'identifiant ne bouge jamais** : c'est toujours lui qu'on tape, et c'est lui qui est la clé de la ligne. Le nom est là pour s'y retrouver — la page `/simulation` l'affiche en gros, et l'identifiant en petit dessous.
@@ -517,9 +595,9 @@ L'inverse exact de `start-game-from` : l'un lit un début de partie, l'autre en 
 
 ```bash
 npm run match -- --scope local 01a236b4-d344-7e64-9c42-0a029cb48228 save-position mon-essai
-## → saved the start of a match called mon-essai — 2 pieces, upper opens, seed 210780621
-##   start again with: start-game-from mon-essai
-##   crystals and the turn are not kept: a situation is a start-game
+# → saved the start of a match called mon-essai — 2 pieces, upper opens, seed 210780621
+#   start again with: start-game-from mon-essai
+#   crystals and the turn are not kept: a situation is a start-game
 ```
 
 Ce qu'il écrit : **le plateau**, le **camp au trait** (pour que la partie continue au lieu de recommencer), ce que chaque camp **possède** — sa main puis sa pioche —, et la **graine**, pour que la situation se rejoue pareil.
@@ -556,7 +634,7 @@ Ses coups ne s'inventent pas : ils viennent de `packages/cards/armies-deployed.t
 
 ```bash
 npm run match -- --scope local 01a236b4-d344-7e64-9c42-0a029cb48228 delete-game
-## → deleted 01a236b4-d344-7e64-9c42-0a029cb48228 — 1 move, and everything that was kept of it
+# → deleted 01a236b4-d344-7e64-9c42-0a029cb48228 — 1 move, and everything that was kept of it
 ```
 
 **Tout ce qui était gardé d'elle** s'en va : sa ligne, et ses coups un par un. Un rejeu ouvert sur elle s'arrête avec elle — son signet, lui, est un fichier à la racine de la simulation *(4.1.7)*, et c'est le seul fichier que la simulation écrive encore.
@@ -569,7 +647,7 @@ npm run match -- --scope local 01a236b4-d344-7e64-9c42-0a029cb48228 delete-game
 
 ```bash
 npm run match -- --scope local delete-position a-start-of-mine
-## → erased the start of a match called a-start-of-mine
+# → erased the start of a match called a-start-of-mine
 ```
 
 **Sa ligne s'en va, et rien d'autre** — aucun fichier n'est touché. Trois choses à savoir :
@@ -692,7 +770,7 @@ Un identifiant qu'on ne trouve dans aucun fichier de `packages/cards/` arrête l
 
 ```bash
 npm run match -- --scope local start-game "d1:king@lower/move-1/hero d8:queen@upper/move-1/hero"
-## → saved 01a22806-e06e-7ccb-b84a-e83665923523
+# → saved 01a22806-e06e-7ccb-b84a-e83665923523
 
 npm run match -- --scope local 01a22806-e06e-7ccb-b84a-e83665923523 lower consecrate:white
 npm run match -- --scope local 01a22806-e06e-7ccb-b84a-e83665923523 show board
@@ -706,7 +784,7 @@ npm run match -- --scope local 01a22806-e06e-7ccb-b84a-e83665923523 show board
 
 ```bash
 npm run match -- show board
-## → --scope local or prod is needed: it is never guessed
+# → --scope local or prod is needed: it is never guessed
 ```
 
 **La même base porte les deux environnements** — c'est tout l'intérêt de la colonne `scope`. Une valeur devinée ferait lire `local` à qui voulait `prod`, ou, dans l'autre sens, **écrire dans les vraies parties**. Donc la commande refuse et nomme les deux valeurs.
@@ -726,7 +804,7 @@ npm run match -- show board
 
 ```bash
 npm run match -- --scope local show board
-## → the database needs SUPABASE_SERVICE_ROLE_KEY: set it and try again
+# → the database needs SUPABASE_SERVICE_ROLE_KEY: set it and try again
 ```
 
 ##### On ne les retape pas — elles vivent dans `.env.local`
@@ -734,7 +812,7 @@ npm run match -- --scope local show board
 `npm run match -- --scope local` et `npm run replay -- --scope local` **lisent `.env.local` à la racine du dépôt** avant tout le reste, donc les deux variables se posent **une fois** :
 
 ```bash
-## .env.local — ignoré par git, parce que la clé est un secret
+# .env.local — ignoré par git, parce que la clé est un secret
 NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54421
 SUPABASE_SERVICE_ROLE_KEY=<ce que supabase status affiche>
 ```
@@ -843,7 +921,7 @@ Voici quatre commandes — un piquier marche sur le piège du camp haut :
 
 ```bash
 npm run match -- --scope local start-game "e1:thief@lower/move-1/hero:thief c2:pikeman@lower/cross:1/move-2 c3:killer@upper e8:mage@upper/move-1/hero:mage"
-## → saved 2026-10-21T15-31-11-470Z
+# → saved 2026-10-21T15-31-11-470Z
 npm run match -- --scope local 2026-10-21T15-31-11-470Z lower deck snare,bolt,archer
 npm run match -- --scope local 2026-10-21T15-31-11-470Z lower consecrate:white
 npm run match -- --scope local 2026-10-21T15-31-11-470Z lower move:c2:c3
@@ -891,7 +969,7 @@ Tant qu'aucun effet ne dure, les deux sont identiques.
 
 ```bash
 npm run match -- --scope local start-game "e1:thief@lower/move-1/hero:thief e8:mage@upper/move-1/hero:mage"
-## → saved 2026-10-21T15-31-10-431Z
+# → saved 2026-10-21T15-31-10-431Z
 npm run match -- --scope local 2026-10-21T15-31-10-431Z lower deck snare,bolt,force-wall
 ```
 
@@ -925,7 +1003,7 @@ force-wall — choice 2 of 2: a square — within 1 of choice 1, empty
 
 ```bash
 npm run match -- --scope local start-game-from checkmate-in-the-corner
-## → saved 01a2366c-123d-7632-9e4e-5fc6f89ae4e4
+# → saved 01a2366c-123d-7632-9e4e-5fc6f89ae4e4
 npm run match -- --scope local 01a2366c-123d-7632-9e4e-5fc6f89ae4e4 lower consecrate:white
 npm run match -- --scope local 01a2366c-123d-7632-9e4e-5fc6f89ae4e4 lower endTurn
 npm run match -- --scope local 01a2366c-123d-7632-9e4e-5fc6f89ae4e4 upper consecrate:white
@@ -1157,11 +1235,11 @@ Il est **supprimé**, de la commande comme de la page. Ce qui le remplace : les 
 
 ```bash
 npm run replay -- --scope local --from 01a2280b-529a-77bf-90a9-92b6a4a7c11e
-## → replaying 01a2280b-529a-77bf-90a9-92b6a4a7c11e — 2 moves
+# → replaying 01a2280b-529a-77bf-90a9-92b6a4a7c11e — 2 moves
 
 npm run replay -- --scope local next
-## → > 1/2   lower consecrate:white
-##   lower consecrates it white
+# → > 1/2   lower consecrate:white
+#   lower consecrates it white
 ```
 
 | L'option | Ce qu'elle dit | Sa valeur par défaut |
