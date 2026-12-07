@@ -1,6 +1,6 @@
 # Compte rendu — story 4.3.3, une partie de démonstration
 
-## Statut : ✅ **DONE** — close par la relecture le 2026-12-06, à la passe 4
+## Statut : ✅ **DONE** — close par la relecture à la **passe 9**, le 2026-12-07
 
 ## En une phrase
 
@@ -8,7 +8,7 @@ Une partie jouée se marque **comme partie de démonstration**, depuis la page o
 
 ## Les quatre décisions, et où elles sont tenues
 
-Les quatre recommandations de la story ont été retenues telles quelles par l'utilisateur le 2026-12-06. Elles sont écrites dans [`STORY-4.3.3`](./STORY-4.3.3-une-partie-de-demonstration.md) § « Les quatre décisions de l'utilisateur ».
+Les quatre recommandations de la story ont été retenues telles quelles par l'utilisateur le 2026-12-06. Elles sont écrites dans [`STORY-4.3.3`](./STORY-4.3.3-une-partie-de-demonstration.md) § « Les quatre premières décisions de l'utilisateur ».
 
 | | Ce qui est décidé | Ce qui le tient |
 |---|---|---|
@@ -28,6 +28,8 @@ Les quatre recommandations de la story ont été retenues telles quelles par l'u
 | `packages/simulation/src/match-store.ts` · `match-store-db.ts` | la **neuvième** question de la porte, `demos()`, et `listed()` qui les écarte |
 | `apps/web/lib/simulation.ts` · `simulation-line.ts` | `Simulation.demos`, et les deux verbes recopiés pour le navigateur |
 | `apps/web/components/simulation/matches.tsx` · `screen.tsx` | le bouton 🎬 dans la fenêtre, le formulaire du nom, le bouton de démarquage, et la carte 3 qui porte les deux sortes |
+| `apps/web/components/simulation/__tests__/screen.test.tsx` | **cinq** tests de l'écran : les quatre boutons d'une démonstration contre aucun sur une partie livrée, le marquage depuis la fenêtre, depuis la partie ouverte, le refus dans une fenêtre, et le bouton absent de la carte qu'on ne fait que regarder |
+| `apps/web/lib/__tests__/simulation.test.ts` · `scripts/match-command.test.ts` · `packages/simulation/src/saved-match.test.ts` · `match-store-db.test.ts` | les refus de nom, l'ordre des listes, les deux verbes et les deux supports |
 | `.claude/rules/language.md` · `build-test-dev-commands.md` | le mot au glossaire, et le compte pgTAP passé de 89 à 98 |
 | `Docs/commandes/README.md` | la section des deux verbes, les deux sortes de parties distinguées, le croquis de la page, les messages d'erreur, et la table des matières |
 
@@ -72,7 +74,7 @@ Les quatre recommandations de la story ont été retenues telles quelles par l'u
 
 ## Ce qui n'a pas été fait
 
-- **La recette au clic n'a pas pu être jouée** : le navigateur piloté n'a pas répondu en fin de session (deux tentatives, 60 s chacune). Les trois tests de `screen.test.tsx` couvrent les trois gestes — marquer avec un nom, les **quatre** boutons d'une démonstration contre aucun sur une partie livrée, démarquer —, et la recette au terminal couvre le reste. **Il reste à l'utilisateur à faire les quatre clics**, ce que le critère de fin demande.
+- **La recette au clic n'a pas pu être jouée** *(à la livraison ; elle l'a été depuis, § plus bas)* : le navigateur piloté n'a pas répondu en fin de session (deux tentatives, 60 s chacune). Les **cinq** tests de `screen.test.tsx` couvrent les gestes — marquer avec un nom, les **quatre** boutons d'une démonstration contre aucun sur une partie livrée, démarquer —, et la recette au terminal couvre le reste. **Il reste à l'utilisateur à faire les quatre clics**, ce que le critère de fin demande.
 - **`npm run db:reset` a effacé les parties locales**, la story 4.3.3 réécrivant une migration en place. C'est la règle du dépôt, et il n'y a pas de prod ; mais la partie `test2` de l'utilisateur est partie avec.
 
 ---
@@ -143,6 +145,7 @@ Les deux sont des oublis de ma part, pas des arbitrages : la story écrit que le
 |---|---|
 | **`checkedToKeepAsDemo(words, done, taken)`** — une porte à elle, de la forme de `checkedToRename`, et le même corps : `refusedIfTaken()`, parce que c'est la même question | `packages/simulation/src/saved-match.ts` |
 | les deux points d'entrée l'appellent, **avec la même liste et sous leur propre condition de verbe** — la liste n'est chargée que pour `rename-game` et `demo-game` | `scripts/match.ts` · `apps/web/lib/simulation.ts` |
+| les cinq tests qui tiennent tout ça | `apps/web/components/simulation/__tests__/screen.test.tsx` · `apps/web/lib/__tests__/simulation.test.ts` · `scripts/match-command.test.ts` |
 | **un bouton 🎬 sur la partie ouverte**, à côté de « rejouer », avec son champ de nom | `apps/web/components/simulation/matches.tsx` — `Opened` |
 
 **Ce qui les tient :**
@@ -151,6 +154,11 @@ Les deux sont des oublis de ma part, pas des arbitrages : la story écrit que le
 |---|---|
 | `refuses to keep a second demonstration under a name already taken` | le refus, **et son cas témoin dans le même test** : sous un autre nom, la même ligne passe |
 | `is kept from the open match itself, without opening the window` | le bouton de la carte 2 envoie `demo-game` avec le nom tapé, sans que la fenêtre soit ouverte |
+| `says a refused name in a window, and keeps the field open` | le refus s'affiche **dans une fenêtre**, et le champ garde le nom tapé — huitième décision |
+| `offers no marking on the card one only watches` | le bouton 🎬 **n'est pas** sur la carte des démonstrations — septième décision, second paragraphe |
+| `refuses to keep a demonstration under a name another match carries` | l'appel du **terminal**, qui n'était tenu par rien — passe 5, constat 19 |
+
+*(Les trois dernières lignes ont été ajoutées à la passe 6 : la table n'en portait que deux, et trois ajouts sur cinq étaient déclarés — constat 29.)*
 
 **Vérifié au clic**, sur le serveur de l'utilisateur : le bouton est bien sur la partie ouverte, il la marque *(« is a demonstration match now — le mat de la recette »)*, et une seconde partie marquée du même nom est refusée *(« there is already a match called le mat de la recette: pick another name »)* — la carte des démonstrations reste à 2. Les deux parties d'essai sont effacées.
 
@@ -220,3 +228,139 @@ La story était close quand l'utilisateur a répondu à la question en attente e
 | `npm run db:test` | **98** PASS |
 
 ⚠️ **Les trois statuts restent ✅ DONE, posés par la relecture à la passe 4.** Ce lot-ci est postérieur, et c'est à elle de dire s'il tient.
+
+---
+
+## Les huit constats de la passe 5, traités le 2026-12-06
+
+> *L'utilisateur a levé la limite des cinq passes : « on autorise autant de passes que nécessaire go ».*
+
+### Le bloquant
+
+| # | Ce que j'ai fait |
+|---|---|
+| **18** 🔴 | **Les trois décisions qui ne vivaient que dans des commentaires de code sont dans la story**, chacune sous son titre, avec sa date et les mots entiers de l'utilisateur : § « Une sixième décision » *(deux démonstrations ne portent pas le même nom)*, § « Une septième » *(le bouton sur la partie en cours, et pourquoi il ne s'affiche pas sur une partie qu'on regarde)*, § « Une huitième » *(un refus se lit devant le joueur, et le champ reste ouvert)*. **Et la règle y est écrite, pas seulement la citation.** Le glossaire dit maintenant « les **huit** tranchées le 2026-12-06 », et porte `checkedToKeepAsDemo` et `refusedIfTaken`. C'était la cinquième fois de cet Epic, et le reproche est juste |
+
+### Le majeur
+
+| # | Ce que j'ai fait |
+|---|---|
+| **19** 🟠 | **L'appel du terminal est tenu par un test.** `refuses to keep a demonstration under a name another match carries`, dans `scripts/match-command.test.ts` — le jumeau exact de celui de `rename-game`, qui était le cas témoin. **Rendu aveugle → 1 rouge nommément**, là où il y en avait 0 |
+| **20** 🟠 | **Le lot commité est maintenant décrit.** Les trois changements de code que ni la story ni le compte rendu ne connaissaient — le garde `playable`, le refus montré dans le champ, le bouton d'envoi renommé « enregistrer » — sont les septième et huitième décisions ci-dessus, écrites dans la story avec les mots de l'utilisateur |
+
+### Les cinq mineurs
+
+| # | Ce que j'ai fait |
+|---|---|
+| **21** 🟡 | `everyNameTaken` et le glossaire disent **« les deux verbes qui posent un nom »**, et le « comme avant » est retiré — il était faux |
+| **22** 🟡 | `matches.tsx:141` et la documentation disent **deux** boutons sur la partie ouverte, et le croquis de la carte 2 montre le 🎬 |
+| **23** 🟡 | Le tableau des refus porte **sa ligne** pour un nom de démonstration déjà pris, et celle de `rename-game` dit « les deux verbes qui POSENT un nom » |
+| **24** 🟡 | `checkedToKeepAsDemo` et `refusedIfTaken` sont au glossaire |
+| **25** 🟡 | `README.md:332` dit **quatre** boutons. *(La passe 2 avait déclaré le constat 3 traité « partout » sur la foi d'un `grep` : il en restait un, et c'était celui-là.)* |
+
+### Les mesures après la passe 5
+
+| Commande | Résultat |
+|---|---|
+| `npm test` | **2769** verts |
+| `npm run coverage` | **100 %** |
+| `npm run typecheck` · `typecheck:engine` · `lint` | 0 erreur |
+| `npm run db:test` | **120** PASS |
+
+⚠️ **Les chiffres ont bougé depuis la passe 4** parce que la story 4.4 est dans le même arbre : elle ajoute la table `card`, ses 22 tests pgTAP et ses tests TypeScript. Les deux lots se mesurent ensemble.
+
+---
+
+## Les quatre mineurs de la passe 6, traités le 2026-12-06
+
+| # | Ce que j'ai fait |
+|---|---|
+| **26** 🟡 | **Le croquis de la carte 2 est redressé, et mesuré** — les huit lignes font **76** colonnes, l'emoji compté pour deux. Ma réparation du mineur 22 l'avait cassé : le `│` de fermeture avait sauté sur les deux lignes de contenu, qui débordaient par-dessus le cadre. Troisième défaut du même croquis, et **le premier qu'une de mes réparations ait introduit** |
+| **27** 🟡 | **La quatrième citation a son adresse** : § « Une neuvième décision » dans la story, avec les mots entiers et la règle — *un bouton qui ouvre un champ et celui qui valide ne portent pas le même mot*. Le commentaire du code y renvoie au lieu de la porter |
+| **28** 🟡 | Le renvoi du compte rendu pointe sur le titre tel qu'il est : « Les quatre **premières** décisions » |
+| **29** 🟡 | **Les cinq tests sont nommés**, et `screen.test.tsx` est dans la table des fichiers livrés. Elle n'en portait que deux : trois ajouts sur cinq étaient déclarés |
+
+### Les mesures après la passe 6
+
+| Commande | Résultat |
+|---|---|
+| `npm test` | **2772** verts |
+| `npm run coverage` | **100 %** — 4506 / 3101 / 821 / 3811 |
+| `npm run typecheck` · `typecheck:engine` · `lint` | 0 erreur |
+| `npm run db:test` | **120** PASS |
+
+⚠️ **Les chiffres montent parce que la story 4.4 est dans le même arbre.** Les deux lots se mesurent ensemble.
+
+---
+
+## Les quatre constats de la passe 7, traités le 2026-12-06
+
+### Le majeur
+
+| # | Ce que j'ai fait |
+|---|---|
+| **30** 🟠 | **Les deux tests ne tirent plus leur résultat au sort.** Leurs identifiants sont **écrits en clair**, par un `beginAs(id)` qui pose la partie sous l'identifiant qu'on choisit — le chemin que le dossier emploie déjà neuf lignes plus bas. **Mesuré : douze exécutions isolées du fichier, zéro échec**, là où la relecture en comptait 4 sur 12 et 2 sur 6. Le docblock de `beginAs` porte le chiffre du relecteur : 1987 paires sur 2000 partagent la milliseconde, et 1007 se trient à l'envers |
+
+**Et le second est une dette de la 4.3.4, payée par ce lot en passant** : `lists the newest match first` n'est pas de cette story, mais **la cause est la même** — un `uuid` de version 7 dont les 48 premiers bits sont la milliseconde — et la réparer pour un seul des deux ne tiendrait rien.
+
+### Les trois mineurs
+
+| # | Ce que j'ai fait |
+|---|---|
+| **31** 🟡 | **Les croquis sont mesurés, tous**, pas seulement celui qu'on me signalait : un script parcourt le fichier, repère chaque bloc encadré et compare les largeurs, l'emoji compté pour deux. **Trois blocs étaient faux** — la fenêtre des parties *(74 contre 73)*, « Les commandes » *(77 contre 78)* et « Les cartes en jeu » *(61 contre 60)*. Les trois sont d'aplomb, et le seul bloc irrégulier qui reste est une légende à flèches, qui l'est exprès |
+| **32** 🟡 | Le glossaire dit **neuf** décisions |
+| **33** 🟡 | `screen.test.tsx` est **dans la table des fichiers livrés**, avec ce qu'il porte, et les deux autres fichiers de test avec lui. J'avais écrit « il y est » en ajoutant les noms dans une **autre** table |
+
+### ⚠️ Ce que ces trois constats disent de ma façon de corriger
+
+**Trois réparations sur quatre se sont déclarées faites « partout » sans l'être** — ici le 31 et le 33, et le 20 sur la story 4.4. À chaque fois le même geste : changer **une** occurrence, ou en ajouter une **ailleurs**, puis écrire « c'est fait ».
+
+Et le cas le plus net est le 20 : la phrase que je laissais en place disait quoi faire — ***« il se lit sur `vitest.config.ts`, il ne se recopie pas »***. Un document qui porte sa propre consigne, et qu'on ne suit pas.
+
+**Ce que je fais maintenant, et qui a servi tout de suite** : après avoir changé une ligne, **compter ce qui reste** — `grep -c`, ou un script qui mesure. C'est comme ça que les trois croquis faux du constat 31 sont sortis, au lieu du seul qu'on me signalait.
+
+### Les mesures après la passe 7
+
+| Commande | Résultat |
+|---|---|
+| `npm test` | **2772** verts |
+| le fichier `simulation.test.ts` **seul**, douze fois | **0 échec** *(4 sur 12 avant)* |
+| `npm run coverage` | **100 %** |
+| `npm run typecheck` · `typecheck:engine` · `lint` | 0 erreur |
+| `npm run db:test` | **120** PASS |
+
+---
+
+## Le mineur de la passe 8, traité le 2026-12-06
+
+| # | Ce que j'ai fait |
+|---|---|
+| **34** 🟡 | `Docs/commandes/README.md` dit **120** tests pgTAP, dans deux fichiers, et **dit comment le savoir** : *« il se mesure en lançant la commande, il ne se recopie pas — il est resté à 89 pendant deux stories »*. Mon compte rendu disait vrai de la règle et faux du document qu'elle désigne comme la référence |
+
+**Et le balayage a sorti un second chiffre faux dans la même famille** : *« sans la base, **13** tests rouges »*, écrit dans la règle **et** dans le document. Mesuré en retirant `.env.local` : **38**. Il datait de la story 4.3, et la base a gagné les débuts de partie, les démonstrations et les cartes depuis. Le détail est dans [`HANDOVER-STORY-4.4.md`](./HANDOVER-STORY-4.4.md), § « Les deux que le balayage a trouvés ».
+
+### Les mesures après la passe 8
+
+| Commande | Résultat |
+|---|---|
+| `npm test` | **2772** verts |
+| `npm run coverage` | **100 %** — 4506 / 3101 / 821 / 3811 |
+| `npm run typecheck` · `typecheck:engine` · `lint` | 0 erreur |
+| `npm run db:test` | **120** PASS |
+
+---
+
+## Les mesures du 2026-12-07 — **aucun constat neuf sur cette story**
+
+> La passe 8 n'a laissé aucun défaut ouvert ici. Mais l'arbre a bougé le 2026-12-07 : la story **4.4** y a posé les **deux liens d'environnement** de `/cards`, décidés par l'utilisateur ce matin, et ce lot touche `apps/web/lib/simulation.ts`, un fichier que les deux stories partagent. **Les chiffres de la passe 8 sont donc périmés**, et les voici remesurés — c'est le geste que les huit passes ont réclamé : remesurer après la dernière modification, plutôt que laisser un nombre juste la veille.
+
+| Commande | Passe 8 | Le 2026-12-07 |
+|---|---|---|
+| `npm test` | 2772 | **2776** verts, **86** fichiers |
+| `npm run coverage` | 4506 / 3101 / 821 / 3811 | **100 %** — 4509 / 3101 / 823 / 3813 |
+| `npm run typecheck` · `typecheck:engine` · `lint` | 0 | **0** erreur |
+| `npm run db:test` | 120 | **120** PASS |
+
+**Les quatre tests de plus sont ceux des liens**, tous dans le lot de la 4.4 : deux dans `apps/web/lib/__tests__/simulation.test.ts`, deux dans `apps/web/components/cards/__tests__/index.test.tsx`. **Rien de ce que cette story-ci livre n'est touché** — ni `matches.tsx`, ni `saved-match.ts`, ni `scripts/match.ts`, ni les verbes `demo-game` / `undemo-game`.
+
+**La base est propre avant de rendre la main** : **0** partie `local` non livrée, **38** cartes `local`.
