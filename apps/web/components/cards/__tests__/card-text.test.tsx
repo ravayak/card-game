@@ -100,7 +100,7 @@ describe('the same card, on both screens', () => {
   /** Ce que `/cards` écrit, dépliant ouvert. */
   const fromTheIndex = async (): Promise<readonly { says: string | null; pad: string }[]> => {
     const user = userEvent.setup();
-    render(<CardsIndex sections={SECTIONS} />);
+    render(<CardsIndex sections={SECTIONS} scopes={[]} />);
     await user.click(screen.getByRole('button', { name: /^Cycle/ }));
     await screen.findByText(/nouveau Cycle/);
     return lines();

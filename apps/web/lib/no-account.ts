@@ -4,7 +4,7 @@
  *
  * Le modèle Supabase renvoie vers la page de connexion **tout** ce qui n'est ni
  * `/`, ni `/login`, ni `/auth` (`lib/supabase/proxy.ts`, ligne 51). Ce sont des
- * outils de développement local, sur les fichiers du disque : ils n'ont pas
+ * outils de développement local — ils n'ont pas
  * d'utilisateur, et il n'y a rien à protéger.
  *
  * ⚠️ **Dans un module à part, et sans une ligne qui touche au disque.** Le

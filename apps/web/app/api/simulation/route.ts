@@ -14,8 +14,8 @@
  * l'autre côté. Le navigateur n'envoie que deux mots, `db` et `local`, qui ne
  * sont pas des secrets.
  */
-import { type Chosen, simulationOpened, storeChosen } from '@card/simulation';
-import { type Simulation, play, simulationNow } from '@/lib/simulation';
+import { simulationOpened } from '@card/simulation';
+import { type Simulation, chosenIn, play, simulationNow } from '@/lib/simulation';
 
 /**
  * **Les deux choix, relus comme la ligne de commande les lit.**
@@ -25,9 +25,6 @@ import { type Simulation, play, simulationNow } from '@/lib/simulation';
  * **les deux refusent exactement la même chose** — un environnement qu'on ne
  * connaît pas, ou pas d'environnement du tout.
  */
-const chosenIn = (scope: string | undefined, words: readonly string[]): Chosen =>
-  storeChosen([...(scope === undefined ? [] : ['--scope', scope]), ...words]);
-
 /** La version du jeu, posée au build — elle est écrite sur toute partie neuve. */
 const VERSION = process.env.NEXT_PUBLIC_GAME_VERSION ?? 'unknown';
 
@@ -36,8 +33,8 @@ export async function GET(request: Request): Promise<Response> {
   const asked = new URL(request.url).searchParams;
   try {
     const chosen = chosenIn(asked.get('scope') ?? undefined, []);
-    const { store, starts } = await simulationOpened(chosen, process.env, VERSION);
-    return Response.json((await simulationNow(store, starts, chosen)) satisfies Simulation);
+    const { store, starts, cards } = await simulationOpened(chosen, process.env, VERSION);
+    return Response.json((await simulationNow(store, starts, chosen, cards)) satisfies Simulation);
   } catch (error) {
     return Response.json(refused(error));
   }
@@ -48,8 +45,8 @@ export async function POST(request: Request): Promise<Response> {
   const asked = (await request.json()) as { words?: readonly string[]; scope?: string };
   try {
     const chosen = chosenIn(asked.scope, asked.words ?? []);
-    const { store, starts, held } = await simulationOpened(chosen, process.env, VERSION);
-    return Response.json((await play(store, starts, held, chosen)) satisfies Simulation);
+    const { store, starts, held, cards } = await simulationOpened(chosen, process.env, VERSION);
+    return Response.json((await play(store, starts, held, chosen, cards)) satisfies Simulation);
   } catch (error) {
     return Response.json(refused(error));
   }

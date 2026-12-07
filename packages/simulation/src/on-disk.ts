@@ -20,7 +20,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import defaultRules from '@card/rules/default.json';
 import type { Rules } from '@card/engine';
-import { type CardStore, cardsOnDisk } from './card-store';
+import type { CardStore } from './card-store';
 import { cardsInPlayAt, simulationHome } from './home';
 import {
   CURSOR,
@@ -31,19 +31,6 @@ import {
 
 /** Les réglages d'une partie de simulation : ceux du PRD, en données. */
 export const RULES = defaultRules as Rules;
-
-/**
- * **Toutes les cartes, lues du disque** — `packages/cards/<carte>/<version>.json`.
- *
- * ⚠️ **Relu à chaque appel, et ce n'est pas un oubli.** La décision D8 dit
- * « chargé au démarrage », et ce qu'elle règle est que les trois méthodes du
- * store rendent des **valeurs** : `answer()` reste synchrone. Garder le
- * catalogue dans une variable de module serait faux ici pour deux raisons —
- * `CARD_SIMULATION` change d'un test à l'autre, et la recette de la story écrit
- * un `archer/2.json` **pendant** la session et attend qu'il soit vu. Trente-huit
- * petits fichiers, à côté des fichiers de partie qu'une ligne lit déjà.
- */
-export const theCards = (): CardStore => cardsOnDisk();
 
 /**
  * **Le curseur du rejeu : UN fichier, à la racine de la simulation** (4.1.7).
@@ -72,9 +59,15 @@ export const cursorAt = (): string => join(simulationHome(), CURSOR);
  * La graine est **donnée**, jamais tirée ici : le moteur n'importe rien, pas
  * même `crypto` (ADR-18), et c'est celui qui commence la partie qui la fournit.
  */
-export const contextOnDisk = (now: string, seed: number): Context => ({
+export const contextOnDisk = (now: string, seed: number, cards: CardStore): Context => ({
   rules: RULES,
-  store: theCards(),
+  // ⚠️ **Les cartes sont DONNÉES, elles ne sont plus lues ici** *(4.4)*. Elles
+  // viennent de la base, et une lecture en base est asynchrone là où ce
+  // contexte est synchrone : c'est l'appelant qui l'attend, comme il attend
+  // déjà la partie nommée et les débuts de partie. Sans ce paramètre, une
+  // seule ligne de ce fichier suffisait à rouvrir `packages/cards/` à
+  // l'exécution, et le critère 2 de la story ne se prouvait plus.
+  store: cards,
   inPlay: JSON.parse(readFileSync(cardsInPlayAt(), 'utf8')),
   // ⚠️ **Trois choses que l'APPELANT pose** *(4.3)* : les débuts de partie et
   // la partie nommée viennent de la base, chargés avant d'appeler `answer()`,
@@ -94,13 +87,13 @@ export const contextOnDisk = (now: string, seed: number): Context => ({
 });
 
 /** Le contexte que `replayAnswer()` attend, rempli depuis le disque. */
-export const replayingOnDisk = (): Replaying => ({
+export const replayingOnDisk = (cards: CardStore): Replaying => ({
   rules: RULES,
   cursor: openCursor(existsSync(cursorAt()) ? readFileSync(cursorAt(), 'utf8') : undefined),
   read: (id: string) => {
     throw new Error(`the match ${id} is handed in by the caller, never read here`);
   },
-  store: theCards(),
+  store: cards,
 });
 
 

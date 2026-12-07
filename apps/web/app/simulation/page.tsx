@@ -5,7 +5,6 @@ import {
   REPLAY_VERBS,
   SCOPES,
   START_GAME_FROM,
-  cardsOnDisk,
   LOCAL,
   simulationOpened,
 } from '@card/simulation';
@@ -54,13 +53,21 @@ const VERSION = process.env.NEXT_PUBLIC_GAME_VERSION ?? 'unknown';
 const AT_FIRST = { scope: LOCAL, words: [] } as const;
 
 export default async function Simulation() {
+  // ⚠️ **Les cartes viennent de la base** *(4.4)*, et la page les ouvre une
+  // fois pour les deux usages : le mémo des cartes en main, et ce que la
+  // simulation joue. Lue avec la clé de service, comme tout ce que cette
+  // page lit — elle passe sans compte.
+  // ⚠️ **UNE ouverture, pas deux** *(relecture passe 1, constat 12)* : elle
+  // appelait `cardsOpened` en plus, donc la table était lue deux fois par
+  // affichage, par deux clients Supabase différents.
+  const { opening, cards } = await openedOr(() => simulationOpened(AT_FIRST, process.env, VERSION), AT_FIRST);
   return (
     <SimulationScreen
-      opening={await openedOr(() => simulationOpened(AT_FIRST, process.env, VERSION), AT_FIRST)}
+      opening={opening}
       scopes={SCOPES}
       memo={{ match: MATCH_VERBS, replay: REPLAY_VERBS }}
       words={ENGINE_WORDS}
-      cards={shownCards(cardsOnDisk())}
+      cards={shownCards(cards)}
       startFrom={START_GAME_FROM}
       deletePosition={DELETE_POSITION}
     />

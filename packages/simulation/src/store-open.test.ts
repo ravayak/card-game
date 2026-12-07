@@ -11,7 +11,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { KEY_VARIABLE, URL_VARIABLE } from './connection';
-import { keptInBase, namedInLine, overStore, storeOpened } from './store-open';
+import { cardsOpened, keptInBase, namedInLine, overStore, storeOpened } from './store-open';
 import { LOCAL } from './store-chosen';
 import type { SavedMatch } from './saved-match';
 
@@ -31,6 +31,23 @@ describe('the store a command opens', () => {
 
   it('refuses, naming what is missing, when the base cannot be reached', () => {
     expect(() => storeOpened({ scope: LOCAL, words: [] }, {}, ENGINE)).toThrow(URL_VARIABLE);
+  });
+});
+
+/**
+ * **Les cartes s'ouvrent par la même porte** — story 4.4.
+ *
+ * ⚠️ **Et elles vont vraiment sur le réseau** : c'est tout ce que ce test
+ * peut dire sans base, et c'est ce qui compte — une fabrique qui lirait
+ * encore le disque répondrait sans casser, et personne ne le verrait.
+ */
+describe('the cards a command opens', () => {
+  it('goes out on the network, because the cards live in the base too', async () => {
+    await expect(cardsOpened({ scope: LOCAL, words: [] }, NOWHERE)).rejects.toThrow(/select from card failed/);
+  });
+
+  it('refuses, naming what is missing, when the base cannot be reached', async () => {
+    await expect(cardsOpened({ scope: LOCAL, words: [] }, {})).rejects.toThrow(URL_VARIABLE);
   });
 });
 

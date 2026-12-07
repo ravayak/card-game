@@ -28,7 +28,42 @@ const SECTIONS = cardsByClass(SHOWN, HERO_CLASSES);
 
 afterEach(cleanup);
 
-const draw = () => render(<CardsIndex sections={SECTIONS} />);
+const SCOPES = [
+  { scope: 'local', href: '/cards?scope=local', active: true },
+  { scope: 'prod', href: '/cards?scope=prod', active: false },
+] as const;
+
+const draw = () => render(<CardsIndex sections={SECTIONS} scopes={SCOPES} />);
+
+/**
+ * **Les deux liens, à l'écran** — story 4.4, tranché le 2026-12-07.
+ *
+ * ⚠️ **Ce qui est jugé ici est le DESSIN**, pas la décision : `cardsScopes()`
+ * décide lequel est actif, et il est mesuré dans `apps/web/lib/`. Ce test dit
+ * que la page les montre, qu'ils mènent où il faut, et que l'actif se
+ * reconnaît — sans quoi « elle dit sur quel environnement elle est » ne
+ * serait tenu par rien.
+ */
+describe('the environment the cards page says it is on', () => {
+  it('shows one link per environment, pointing at it', () => {
+    draw();
+
+    const links = within(screen.getByRole('navigation', { name: 'the environment' })).getAllByRole('link');
+
+    expect(links.map((one) => one.textContent)).toEqual(['local', 'prod']);
+    expect(links.map((one) => one.getAttribute('href'))).toEqual(['/cards?scope=local', '/cards?scope=prod']);
+  });
+
+  /** L'actif se reconnaît — et le témoin est dans le même test : l'autre, non. */
+  it('marks the one being read, and leaves the other plain', () => {
+    draw();
+
+    const links = within(screen.getByRole('navigation', { name: 'the environment' })).getAllByRole('link');
+
+    expect(links[0]?.getAttribute('aria-current')).toBe('page');
+    expect(links[1]?.getAttribute('aria-current')).toBeNull();
+  });
+});
 
 describe('the index of the cards', () => {
   it('names the common cards and every class, the ones with no card included', () => {

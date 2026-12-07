@@ -13,9 +13,10 @@ import { describe, expect, it } from 'vitest';
 
 import { NO_HOUR, driftIn, replayedMoves } from './drift';
 import { cardsOfMatch, type SavedMatch } from './saved-match';
-import { RULES, theCards } from './on-disk';
+import { cardsOnDisk } from './card-store';
+import { RULES } from './on-disk';
 
-const STORE = theCards();
+const STORE = cardsOnDisk();
 
 /** Une partie de deux coups, jouée pour de vrai sur le moteur. */
 const PLAYED: SavedMatch = {

@@ -68,6 +68,10 @@ export default defineConfig({
         'scripts/check-cards.ts',
         'scripts/match.ts',
         'scripts/replay.ts',
+        // Story 4.4. Il lit sa branche, écrit un fichier, imprime où. Le SQL
+        // qu'il écrit est dans `scripts/card-seed.ts`, qui EST mesuré, et il
+        // est lancé pour de vrai par `write-card-seed-command.test.ts`.
+        'scripts/write-card-seed.ts',
         // The Supabase template's own files, shipped by `create-next-app` and
         // untouched by us. We do not measure code we did not write and do not
         // exercise — and the day we do touch one of them, it comes off this

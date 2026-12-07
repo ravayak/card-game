@@ -22,13 +22,20 @@
  */
 import { randomInt } from 'node:crypto';
 import {
+  type CardStore,
+  type Scope,
+  LOCAL,
+  SCOPES,
   answer,
+  cardStore,
+  catalogueOf,
   appendAll,
   RENAME_GAME,
   checkedToKeepAsDemo,
   checkedToRename,
   everyNameTaken,
   checkedToWrite,
+  storeChosen,
   contextOnDisk,
   heldInMatch,
   idOfShipped,
@@ -51,6 +58,7 @@ import {
 } from '@card/simulation';
 import { type Chosen, type MatchStore, FROM, keptInBase } from '@card/simulation';
 import { type LinePlayed, newMatchId } from '@card/match-log';
+import type { ScopeLink } from './cards';
 import { DEMO_GAME, REPLAY, beginsAMatch } from './simulation-line';
 
 /** Ce que la page reçoit à chaque échange : le texte, et de quoi se redessiner. */
@@ -144,21 +152,28 @@ export type Simulation = {
  * n'a besoin ni de base ni d'environnement pour éprouver le repli.
  */
 export async function openedOr(
-  open: () => Promise<{ store: MatchStore; starts: StartStore }>,
+  open: () => Promise<{ store: MatchStore; starts: StartStore; cards: CardStore }>,
   chosen: Chosen,
-): Promise<Simulation> {
+): Promise<{ opening: Simulation; cards: CardStore }> {
   try {
-    const { store, starts } = await open();
-    return await simulationNow(store, starts, chosen);
+    const { store, starts, cards } = await open();
+    return { opening: await simulationNow(store, starts, chosen, cards), cards };
   } catch (error) {
+    // ⚠️ **Et un catalogue vide, pas rien** *(4.4, relecture passe 1, constat
+    // 12)* : la page montre les cartes de la même ouverture, donc elle a
+    // besoin d'un store même quand la base n'a pas répondu. Sans ça elle
+    // relisait la table une seconde fois, par un second client.
     return {
-      text: (error as Error).message,
-      failed: true,
-      matches: [],
-      shipped: [],
-      demos: [],
-      positions: [],
-      where: whereMatchesLive(chosen),
+      opening: {
+        text: (error as Error).message,
+        failed: true,
+        matches: [],
+        shipped: [],
+        demos: [],
+        positions: [],
+        where: whereMatchesLive(chosen),
+      },
+      cards: cardStore(catalogueOf([])),
     };
   }
 }
@@ -197,6 +212,22 @@ const asTheBaseKnowsThem = (said: Simulation): Simulation => {
 };
 
 /**
+ * **L'environnement, relu comme le terminal le relit.**
+ *
+ * Il arrive en un champ — un paramètre de requête, un champ de formulaire —
+ * et on le remet en option pour le passer à `storeChosen` : **une seule
+ * relecture** pour le terminal et pour la page, donc les deux refusent
+ * exactement la même chose — un environnement qu'on ne connaît pas, ou pas
+ * d'environnement du tout.
+ *
+ * ⚠️ **Ici, et plus dans la route** *(4.4, relecture passe 1, constat 4)* :
+ * la page des cartes en a besoin elle aussi, et elle écrivait `local` en dur
+ * — donc les lignes `prod` que le seed pose n'étaient lues par personne.
+ */
+export const chosenIn = (scope: string | undefined, words: readonly string[]): Chosen =>
+  storeChosen([...(scope === undefined ? [] : ['--scope', scope]), ...words]);
+
+/**
  * L'état de la simulation, sans rien jouer — ce que la page demande en s'ouvrant.
  *
  * ⚠️ **Il ne compte et ne résume plus rien lui-même** (4.1.3). Lire un journal
@@ -204,13 +235,18 @@ const asTheBaseKnowsThem = (said: Simulation): Simulation => {
  * du paquet, pas celui de l'application : la ligne de commande veut les mêmes
  * réponses.
  */
-export async function simulationNow(store: MatchStore, starts: StartStore, chosen: Chosen): Promise<Simulation> {
+export async function simulationNow(
+  store: MatchStore,
+  starts: StartStore,
+  chosen: Chosen,
+  cards: CardStore,
+): Promise<Simulation> {
   // ⚠️ **Le rejeu se lit sur la porte choisie, lui aussi** (4.2.2). Le signet
   // reste un fichier — il n'y en a qu'un, et il ne porte qu'un identifiant —
   // mais **la partie qu'il montre** vit là où le choix dit. Sans ça, ouvrir un
   // rejeu sur une partie de la base n'affichait aucune barre de rejeu : la
   // page allait chercher un fichier qui n'existe pas.
-  const replay = standingOf(await replayingOver(store, chosen));
+  const replay = standingOf(await replayingOver(store, chosen, cards));
   return asTheBaseKnowsThem({
     text: '',
     failed: false,
@@ -241,11 +277,11 @@ export async function simulationNow(store: MatchStore, starts: StartStore, chose
  * La partie que le signet montre est chargée avant, parce que `standingOf` et
  * `replayAnswer` sont synchrones — c'est le même pli qu'au terminal.
  */
-async function replayingOver(store: MatchStore, chosen: Chosen): Promise<Replaying> {
+async function replayingOver(store: MatchStore, chosen: Chosen, cards: CardStore): Promise<Replaying> {
   // ⚠️ **Plus d'exception pour les parties livrées avec le jeu** (4.3) :
   // elles sont en base comme les autres, donc la porte les rend comme les
   // autres. C'est tout ce que « tout en base » voulait dire.
-  const disk = replayingOnDisk();
+  const disk = replayingOnDisk(cards);
   const on = disk.cursor?.id;
   const named = on;
   const loaded = named === undefined ? undefined : await store.read(named);
@@ -273,18 +309,19 @@ export async function play(
   starts: StartStore,
   held: StartsInHand,
   chosen: Chosen,
+  cards: CardStore,
 ): Promise<Simulation> {
   const { words } = chosen;
-  const now = await simulationNow(store, starts, chosen);
+  const now = await simulationNow(store, starts, chosen, cards);
   if (words.length === 0) return { ...now, text: 'type a line, as in lower endTurn', failed: true };
 
   try {
     const shipped = (await store.shipped()).map((one) => one.id);
     const done =
       words[0] === REPLAY
-        ? await onReplay(store, chosen, words.slice(1))
-        : await onMatch(store, starts, held, shipped, chosen, words);
-    return asTheBaseKnowsThem({ ...(await simulationNow(store, starts, chosen)), ...done });
+        ? await onReplay(store, chosen, cards, words.slice(1))
+        : await onMatch(store, starts, held, shipped, chosen, cards, words);
+    return asTheBaseKnowsThem({ ...(await simulationNow(store, starts, chosen, cards)), ...done });
   } catch (error) {
     // ⚠️ **Pas de second cas, et c'est voulu.** Tout ce qui est jeté ici est
     // une `Error` : le paquet n'en jette pas d'autre, et `JSON.parse` jette une
@@ -297,7 +334,7 @@ export async function play(
       ...now,
       text: (error as Error).message,
       failed: true,
-      ...(await stillHeld(store, chosen, words, now)),
+      ...(await stillHeld(store, chosen, cards, words, now)),
     });
   }
 }
@@ -316,6 +353,7 @@ export async function play(
 async function stillHeld(
   store: MatchStore,
   chosen: Chosen,
+  cards: CardStore,
   words: readonly string[],
   now: Simulation,
 ): Promise<{ inHand?: HeldInMatch }> {
@@ -332,7 +370,7 @@ async function stillHeld(
   // garder. ⚠️ **Et on n'attrape rien ici** : une base injoignable doit se
   // voir, pas se perdre dans un panneau qui ne s'affiche pas.
   const loaded = await store.read(id);
-  const context = overStore(chosen, contextOnDisk(id, randomInt(0, 2 ** 32)), id, loaded);
+  const context = overStore(chosen, contextOnDisk(id, randomInt(0, 2 ** 32), cards), id, loaded);
   const inHand = loaded === undefined ? undefined : heldInMatch(id, context, replaying?.at);
   return inHand === undefined ? {} : { inHand };
 }
@@ -357,6 +395,7 @@ async function onMatch(
   held: StartsInHand,
   shipped: readonly string[],
   chosen: Chosen,
+  cards: CardStore,
   words: readonly string[],
 ): Promise<{
   text: string;
@@ -371,7 +410,7 @@ async function onMatch(
   // qui est synchrone et doit le rester. Lire la base ne l'est pas.
   const named = namedInLine(words);
   const loaded = named === undefined ? undefined : await store.read(named);
-  const disk = contextOnDisk(now, randomInt(0, 2 ** 32));
+  const disk = contextOnDisk(now, randomInt(0, 2 ** 32), cards);
   const context = {
     ...overStore(chosen, disk, named, loaded),
     // **Les débuts de partie viennent de la base** (4.3), plus d'aucun dossier.
@@ -388,7 +427,8 @@ async function onMatch(
 
   // **Et on ne donne pas à une partie le nom d'une autre** (4.3.4).
   //
-  // ⚠️ **Deux requêtes, et seulement pour `rename-game`** *(4.3.3, relecture
+  // ⚠️ **Deux requêtes, et seulement pour les deux verbes qui posent un nom**
+  // — `rename-game` et `demo-game` *(4.3.3, relecture
   // passe 2, constat 10)*. Ce commentaire disait *« la page a déjà la liste
   // sous la main, donc elle ne redemande rien à la base »* — et c'était vrai
   // tant que `listed()` portait toutes les parties. Depuis que les
@@ -443,11 +483,12 @@ async function keptBy(
 async function onReplay(
   store: MatchStore,
   chosen: Chosen,
+  cards: CardStore,
   words: readonly string[],
 ): Promise<{ text: string; inHand?: HeldInMatch }> {
   // **La partie que la ligne revoit** : celle que `--from` nomme, sinon celle
   // où le signet en est — chargée avant, pour la même raison que ci-dessus.
-  const disk = await replayingOver(store, chosen);
+  const disk = await replayingOver(store, chosen, cards);
   // ⚠️ **Le seul verbe du rejeu qui NOMME une partie** : `--from`. Les autres
   // repartent du signet.
   const asked = words[0] === FROM ? words[1] : undefined;
@@ -469,3 +510,65 @@ async function onReplay(
  * imprime, et la page.
  */
 export type { HeldInMatch, MatchListed, PositionSeen, SavedMatch, Standing };
+
+/**
+ * **L'environnement que la page des cartes ouvre** — story 4.4, *relecture
+ * passe 2, bloquant 14*.
+ *
+ * ⚠️ **Ici, et pas dans le `.tsx`.** La couverture ne mesure pas les `.tsx` ;
+ * ce qui décide vit donc dans `apps/web/lib/`, qui est à 100 %. C'est la règle
+ * qui a déjà servi deux fois cette semaine.
+ *
+ * ⚠️ **Et dans CE fichier-ci, pas dans `lib/cards.ts`.** Je l'y avais mise, et
+ * le serveur de développement est tombé au premier affichage : *« the chunking
+ * context does not support external modules (request: node:fs) »*.
+ * `lib/cards.ts` est lu par un composant **client**, donc il ne peut pas
+ * importer `@card/simulation`, qui touche au disque. Ce fichier-ci, lui, ne
+ * tourne que sur le serveur — c'est écrit en tête.
+ *
+ * ⚠️ **`local` par défaut, et il le faut.** La page a répondu **500** une
+ * journée parce qu'elle passait le paramètre tel quel à la relecture du
+ * terminal, qui refuse un environnement absent — *« --scope local or prod is
+ * needed: it is never guessed »*. Or **une adresse sans paramètre doit
+ * ouvrir quelque chose** : tapée à la main, mise en signet, recopiée d'un
+ * compte rendu.
+ *
+ * *(Cette raison disait « la page d'accueil met `/cards` en lien tout
+ * court » jusqu'au 2026-12-07 ; l'accueil porte `?scope=local` depuis les
+ * deux liens, et le défaut reste nécessaire pour tous les autres chemins.)*
+ *
+ * **Pourquoi `local` et pas `prod`** : c'est l'environnement où l'on essaie,
+ * jamais celui des vraies données — la même raison qu'`AT_FIRST` sur
+ * `/simulation`. Et `?scope=prod` ouvre l'autre, ce qui était tout l'objet du
+ * constat 4 : les lignes `prod` que le seed pose sont lisibles.
+ *
+ * ⚠️ **Un mot inconnu rend une PHRASE, pas un 500** : celle du terminal,
+ * mot pour mot, et la page la montre à la place des cartes.
+ */
+export function cardsScope(asked: string | undefined): { readonly scope: Scope } | { readonly wrong: string } {
+  if (asked === undefined) return { scope: LOCAL };
+  try {
+    return { scope: storeChosen(['--scope', asked]).scope };
+  } catch (error) {
+    return { wrong: (error as Error).message };
+  }
+}
+
+/**
+ * **Les deux liens que la page des cartes montre** — story 4.4, tranché par
+ * l'utilisateur le 2026-12-07 : *« Deux liens en haut »*.
+ *
+ * **La règle que ça pose** : *une page qui lit un environnement dit lequel, et
+ * on en change depuis la page.* `/cards` s'ouvrait sur `local` **sans le
+ * dire**, et on n'en changeait qu'en tapant une adresse — donc les lignes
+ * `prod` que le seed pose n'étaient lues par personne.
+ *
+ * ⚠️ **Des liens, pas une liste déroulante** : la page est un composant
+ * serveur, et un lien ne demande aucun JavaScript. La liste déroulante de
+ * `/simulation`, elle, en a besoin — elle rejoue une ligne à chaque choix.
+ *
+ * ⚠️ **Et ici, pas dans le `.tsx`** : la couverture ne mesure pas les `.tsx`.
+ * Le composant reçoit trois faits par lien et n'a rien à décider.
+ */
+export const cardsScopes = (active: Scope): readonly ScopeLink[] =>
+  SCOPES.map((scope) => ({ scope, href: `/cards?scope=${scope}`, active: scope === active }));

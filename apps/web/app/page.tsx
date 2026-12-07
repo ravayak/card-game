@@ -41,7 +41,7 @@ export default function Home() {
           <Link href="/simulation">Ouvrir la simulation</Link>
         </Button>
         <Button asChild variant="outline" className="w-fit">
-          <Link href="/cards">Voir les cartes</Link>
+          <Link href="/cards?scope=local">Voir les cartes</Link>
         </Button>
       </div>
     </main>

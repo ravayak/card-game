@@ -14,8 +14,8 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { CARDS_IN_PLAY, HOME_VARIABLE, cardsInPlayAt } from './home';
 import { CURSOR, type SavedMatch, answer } from './saved-match';
+import { cardsOnDisk } from './card-store';
 import {
-  theCards,
   RULES,
   contextOnDisk,
   keepCursor,
@@ -67,7 +67,10 @@ describe('the settings and the cards a simulation plays with', () => {
   it('are the PRD’s numbers and every card of the packages', () => {
     // Pas de recalcul : des faits qu'on lit. 10 est le plafond du PRD §6.3.
     expect(RULES.crystalCap).toBe(10);
-    const held = theCards().everything();
+    // ⚠️ **`theCards()` est parti** *(4.4)* : plus rien ne lit `packages/cards/`
+    // à l'exécution, les cartes viennent de la base. Ce test lit donc le
+    // disque en le nommant, parce que c'est le disque qu'il juge.
+    const held = cardsOnDisk().everything();
     expect(held.map((card) => card.id)).toContain('archer');
     expect(held.map((card) => card.id)).toContain('bolt');
     // Aucun identifiant deux fois : un dossier par carte, donc un id par carte.
@@ -87,7 +90,7 @@ describe('the context a line is answered with', () => {
     writeFileSync(join(home, CARDS_IN_PLAY), `${JSON.stringify({ cards: ['snare'] })}\n`);
     saveOne('a-match');
 
-    const context = contextOnDisk('a-name', 7);
+    const context = contextOnDisk('a-name', 7, cardsOnDisk());
 
     expect(context.now).toBe('a-name');
     expect(context.seed).toBe(7);
@@ -103,14 +106,14 @@ describe('the context a line is answered with', () => {
   it('answers a real line, end to end', () => {
     writeFileSync(join(home, CARDS_IN_PLAY), `${JSON.stringify({ cards: [] })}\n`);
 
-    const begun = answer(['start-game', BARE], contextOnDisk('a-match', 1));
+    const begun = answer(['start-game', BARE], contextOnDisk('a-match', 1, cardsOnDisk()));
     expect(begun.match?.id).toBe('a-match');
 
     // ⚠️ **La partie revient par le CONTEXTE**, pas par le disque *(4.3)* :
     // c'est le point d'entrée qui la charge, depuis la base, et la donne.
     const held = JSON.stringify(begun.match);
     const played = answer(['a-match', 'lower', 'consecrate:white'], {
-      ...contextOnDisk('ignored', 1),
+      ...contextOnDisk('ignored', 1, cardsOnDisk()),
       read: () => held,
     });
     expect(played.match?.played).toEqual([{ by: 'lower', action: 'consecrate:white' }]);
@@ -120,14 +123,14 @@ describe('the context a line is answered with', () => {
 describe('a replay on the disk', () => {
   it('shows no cursor before the first one, and the one written after', () => {
     saveOne('a-match');
-    expect(replayingOnDisk().cursor).toBeUndefined();
+    expect(replayingOnDisk(cardsOnDisk()).cursor).toBeUndefined();
 
     keepCursor('a-match', 2);
 
-    expect(replayingOnDisk().cursor).toEqual({ id: 'a-match', at: 2 });
+    expect(replayingOnDisk(cardsOnDisk()).cursor).toEqual({ id: 'a-match', at: 2 });
     // La partie, elle, est posée par l'appelant depuis la base (4.3).
-    expect(() => replayingOnDisk().read('a-match')).toThrow('handed in by the caller');
-    expect(replayingOnDisk().rules.crystalCap).toBe(10);
+    expect(() => replayingOnDisk(cardsOnDisk()).read('a-match')).toThrow('handed in by the caller');
+    expect(replayingOnDisk(cardsOnDisk()).rules.crystalCap).toBe(10);
   });
 
   /**
@@ -147,7 +150,7 @@ describe('a replay on the disk', () => {
 
     keepCursor('two', 3);
 
-    expect(replayingOnDisk().cursor).toEqual({ id: 'two', at: 3 });
+    expect(replayingOnDisk(cardsOnDisk()).cursor).toEqual({ id: 'two', at: 3 });
   });
 
 });

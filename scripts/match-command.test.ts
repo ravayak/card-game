@@ -505,6 +505,35 @@ describe('the three verbs of 4.1.3, run for real', () => {
     }
   });
 
+  /**
+   * **Et `demo-game` pose un nom lui aussi** — story 4.3.3, tranché par
+   * l'utilisateur le 2026-12-06 : *« Ça ne doit pas être possible… »*.
+   *
+   * ⛔ **L'appel du terminal n'était tenu par rien** *(relecture 4.3.3, passe
+   * 5, constat 19)* : rendu aveugle — `checkedToKeepAsDemo(words, done, [])`
+   * — les quatre fichiers qui pouvaient le voir donnaient **0 rouge**, et on
+   * pouvait supprimer la ligne sans qu'un seul test bronche. Le cas témoin
+   * était la ligne du dessus, `checkedToRename`, tenue par le test
+   * ci-dessus : c'est le même, pour le second verbe.
+   */
+  it('refuses to keep a demonstration under a name another match carries', SLOW, async () => {
+    const home = sandbox();
+    try {
+      const first = idOf(run(home, 'start-game', BARE));
+      run(home, first, 'rename-game', 'essai');
+      const second = idOf(run(home, 'start-game', BARE));
+
+      const said = run(home, second, 'demo-game', 'essai');
+
+      expect(said.status).not.toBe(0);
+      expect(`${said.stdout}${said.stderr}`).toContain('there is already a match called essai: pick another name');
+      // Et elle n'est pas devenue une démonstration au passage.
+      expect(((await base().read(second)) as SavedMatch).demo).not.toBe(true);
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+
   it('writes a name into the log, and keeps the folder where it was', SLOW, async () => {
     const home = sandbox();
     try {

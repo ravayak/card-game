@@ -21,6 +21,8 @@
  */
 import { createClient } from '@supabase/supabase-js';
 
+import type { CardStore } from './card-store';
+import { cardsInDatabase } from './card-store-db';
 import { connectionIn, type Env } from './connection';
 import type { MatchStore } from './match-store';
 import { type SupabaseLike, matchesInDatabase, rowsInSupabase } from './match-store-db';
@@ -43,6 +45,18 @@ export function storeOpened(chosen: Chosen, env: Env, version: string): MatchSto
   const { url, key } = connectionIn(env);
   const client = createClient(url, key) as unknown as SupabaseLike;
   return matchesInDatabase(rowsInSupabase(client), chosen.scope, version);
+}
+
+/**
+ * **Les cartes de cet environnement** — story 4.4.
+ *
+ * ⚠️ **Elle existe pour la même raison que `storeOpened`** : trois appelants
+ * en ont besoin — les deux commandes et les pages —, et ouvrir un client
+ * Supabase à trois endroits ferait trois façons de le configurer.
+ */
+export async function cardsOpened(chosen: Chosen, env: Env): Promise<CardStore> {
+  const { url, key } = connectionIn(env);
+  return await cardsInDatabase(rowsInSupabase(createClient(url, key) as unknown as SupabaseLike), chosen.scope);
 }
 
 /**
@@ -98,11 +112,14 @@ export async function simulationOpened(
   chosen: Chosen,
   env: Env,
   version: string,
-): Promise<{ store: MatchStore; starts: StartStore; held: StartsInHand }> {
+): Promise<{ store: MatchStore; starts: StartStore; held: StartsInHand; cards: CardStore }> {
   const { url, key } = connectionIn(env);
   const rows = rowsInSupabase(createClient(url, key) as unknown as SupabaseLike);
   const starts = startsInDatabase(rows, chosen.scope);
-  return { store: matchesInDatabase(rows, chosen.scope, version), starts, held: inHandOf(await starts.all()) };
+  // ⚠️ **Les cartes AUSSI** *(4.4)* : c'était la dernière chose que les
+  // appelants lisaient sur le disque, et une seule ouverture les sert tous.
+  const [all, cards] = await Promise.all([starts.all(), cardsInDatabase(rows, chosen.scope)]);
+  return { store: matchesInDatabase(rows, chosen.scope, version), starts, held: inHandOf(all), cards };
 }
 
 /**

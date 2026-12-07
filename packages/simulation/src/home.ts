@@ -7,9 +7,11 @@
  *   d'où que la commande soit lancée. C'est ce qui permet à la route web de
  *   lire les mêmes cartes que `npm run match` : le serveur Next tourne dans
  *   `apps/web`, et un chemin relatif l'enverrait chercher `apps/web/cards.json` ;
- * - **le nom qu'on IMPRIME** : court et lisible. `no card is called X: look in
- *   packages/cards/` se lit ; le même message avec
- *   `/home/…/packages/cards/` ne se lit plus.
+ * - **le nom qu'on IMPRIME** : court et lisible. `check-cards` l'écrit en
+ *   tête de ce qu'il a lu — `packages/cards/` se lit, là où
+ *   `/home/…/packages/cards/` ne se lit plus. *(L'exemple d'avant était le
+ *   refus `no card is called X: look in packages/cards/` ; il n'envoie plus
+ *   fouiller aucun dossier depuis la 4.4, puisque les cartes sont en base.)*
  *
  * Avant la story 4.1.1 les deux étaient la même chaîne, et c'est précisément ce
  * qui ne pouvait pas survivre au déménagement.

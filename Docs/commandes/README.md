@@ -151,6 +151,8 @@
 
 ### Les cartes
 
+- [`npm run write-card-seed`](#npm-run-write-card-seed) — écrire la migration qui pose les cartes en base
+  - [Quand écrire le seed des cartes](#quand-écrire-le-seed-des-cartes)
 - [`npm run check-cards`](#npm-run-check-cards) — dire tout ce qui ne va pas dans les cartes
   - [Ce qu'elle lit](#ce-quelle-lit)
   - [Ce que `check-cards` affiche](#ce-que-check-cards-affiche)
@@ -240,7 +242,7 @@ puis **<http://localhost:3000/simulation>**.
 ```
 La simulation                                              --scope [ local ▾ ]
 
-┌─ Les commandes                    ▾ ─┐  ┌─ Les mots du moteur          ▾ ─┐
+┌─ Les commandes                    ▾ ─┐  ┌─ Les mots du moteur          ▾ ──┐
 │ Cliquez sur un exemple : il s’écrit  │  │ 17 listes · 181 mots · le détail │
 │ dans le champ du bas.                │  │ est dans Docs/moteur/reference.md│
 └──────────────────────────────────────┘  └──────────────────────────────────┘
@@ -259,18 +261,18 @@ La simulation                                              --scope [ local ▾ ]
 
 ┌─ 2 · Jouer vos parties ──────────────────────────────────────────────────┐
 │ Ce sont les vôtres, et vous seul les jouez.                              │
-│ ┌──────────────────────────────────────────────────────┐                 │
-│ │ le mat du PRD                             [ rejouer ]│                 │
-│ │ 01a24585-d150 · 05/12 10:25 · 5 coups                │                 │
-│ └──────────────────────────────────────────────────────┘                 │
+│ ┌──────────────────────────────────────────────────────────────────────┐ │
+│ │ le mat du PRD        [ 🎬 en faire une démonstration ]  [ rejouer ]  │ │
+│ │ 01a24585-d150 · 05/12 10:25 · 5 coups                                │ │
+│ └──────────────────────────────────────────────────────────────────────┘ │
 │ [ mes parties · 3 ]   ← ouvre la fenêtre                                 │
 └──────────────────────────────────────────────────────────────────────────┘
 
    la fenêtre :
    ┌─ Toutes vos parties ───────────────────────────────────────────────┐
    │ Cliquez une partie pour l’ouvrir.                                  │
-   │ ☐  le mat du PRD  01a24585-d150   05/12 10:25   5 coups  ✎  ⊞  🎬 🗑│
-   │ ☑  01994f12-7a01                  04/12 18:02   0 coups  ✎  ⊞  🎬 🗑│
+   │ ☐  le mat du PRD  01a24585-d150  05/12 10:25  5 coups  ✎ ⊞ 🎬 🗑   │
+   │ ☑  01994f12-7a01                 04/12 18:02  0 coups  ✎ ⊞ 🎬 🗑   │
    │ [ 🗑 supprimer 1 partie ]                                          │
    │                       ✎ renommer · ⊞ en faire un début de partie   │
    │                       🎬 en faire une démonstration · 🗑 supprimer │
@@ -288,7 +290,7 @@ La simulation                                              --scope [ local ▾ ]
 └──────────────────────────────────────────────────────────┘
 
 ┌─ ▸ Les cartes en jeu ────────────────────────────────────┐
-│ le mat du §11 du PRD — cliquez sur une carte pour la lire │
+│ le mat du §11 du PRD — cliquez sur une carte pour la lire│
 └──────────────────────────────────────────────────────────┘
 
 ┌─ La partie ──────────────────────────────── [ vider ] ───┐
@@ -324,10 +326,10 @@ C'est pour ça qu'elles sont dans **deux cartes séparées** : *« Pourquoi diff
 |---|---|
 | **1 · choisir un début de partie** | une liste déroulante. Celle qu'on choisit montre **ce qu'elle contient** : les pièces, le camp qui ouvre, le terrain, les objets, les pioches, et **`seed`**, le nombre dont partent tous les tirages *(le mot du code, et c'est voulu : cette page n'a pas de joueur, elle a un testeur, qui lit aussi la colonne `seed` de `match_start` — tranché le 2026-12-06, après « graine 2026 » et « les tirages partent de 2026 », refusés tous les deux)* — tout **compté dans ce qui est enregistré**, rien n'y est écrit. Elle **ne commence rien** : un bouton **écrit** `start-game-from <nom>` dans le champ du bas, et c'est vous qui l'envoyez |
 | **supprimer ce début de partie** | un bouton, et une confirmation. Sa ligne s'en va ; les parties déjà commencées depuis elle n'en souffrent pas, chacune en porte sa propre copie ; et un début **livré avec le jeu** ne s'efface pas du tout — la base le refuse *(4.3.1)* |
-| **2 · jouer vos parties** *(redessinée le 2026-12-06)* | **la partie ouverte**, en clair — son nom, son identifiant, sa date, ses coups — et le seul bouton qui s'y joue, **rejouer**, grisé quand elle ne porte aucun coup, avec la raison au survol. Il n'y a **plus de liste déroulante** : *« pourquoi on a encore cette liste déroulante de merde ? »* |
+| **2 · jouer vos parties** *(redessinée le 2026-12-06)* | **la partie ouverte**, en clair — son nom, son identifiant, sa date, ses coups — et les **deux** boutons qu'on y a sous la main : **rejouer**, grisé quand elle ne porte aucun coup, avec la raison au survol ; et 🎬 **en faire une démonstration** *(4.3.3)*, qui demande son nom. Il n'y a **plus de liste déroulante** : *« pourquoi on a encore cette liste déroulante de merde ? »* |
 | **la fenêtre, `mes parties · N`** | **toutes** les parties, une par ligne. On clique une ligne pour l'ouvrir, et chacune porte **quatre boutons** : ✎ renommer, ⊞ en faire un début de partie, 🎬 en faire une démonstration *(4.3.3)*, 🗑 supprimer. **« en faire un début de partie »** écrit la position **en base**, dans `match_start`, sous un nom qu'on tape, et elle apparaît aussitôt dans la carte du dessus |
 | **les cases à cocher** *(4.3.4)* | pour en supprimer **plusieurs d'un coup** : un bouton apparaît, la confirmation **les nomme une par une**, et autant de `delete-game` partent que de parties cochées |
-| **3 · regarder une partie de démonstration** *(4.1.7, élargie à la 4.3.3)* | **une troisième carte**, et c'est demandé en ces mots : *« attention la simulation dans l'interface doit faire la différence entre "Vos parties" et les replay prêts à jouer »*. Elle porte **deux sortes de parties**, et on ne fait que les regarder : celles que le jeu **livre** — `mate-in-nine`, la partie du §11 du [PRD](../PRD.md), du déploiement au mat —, qui ne portent **aucun bouton**, et **vos démonstrations**, marquées depuis la fenêtre du dessus, qui en portent trois : renommer, démarquer, supprimer. Sur une partie livrée, renommer et supprimer ne sont même pas dessinés : le paquet les refuserait, et montrer un bouton qu'on refusera est une promesse qu'on ne tient pas |
+| **3 · regarder une partie de démonstration** *(4.1.7, élargie à la 4.3.3)* | **une troisième carte**, et c'est demandé en ces mots : *« attention la simulation dans l'interface doit faire la différence entre "Vos parties" et les replay prêts à jouer »*. Elle porte **deux sortes de parties**, et on ne fait que les regarder : celles que le jeu **livre** — `mate-in-nine`, la partie du §11 du [PRD](../PRD.md), du déploiement au mat —, qui ne portent **aucun bouton**, et **vos démonstrations**, marquées depuis la fenêtre du dessus ou depuis la carte 2, qui en portent **quatre** : renommer, en faire un début de partie, démarquer, supprimer. Sur une partie livrée, renommer et supprimer ne sont même pas dessinés : le paquet les refuserait, et montrer un bouton qu'on refusera est une promesse qu'on ne tient pas |
 | **les cartes en jeu** *(4.1.5)* | la main et la pioche de chaque camp, **une pastille par carte**, et **cliquer une pastille ouvre la carte** — son fichier, tel qu'il est écrit dans le dépôt. **Le panneau est replié au départ**, et se déplie d'un clic sur son titre. Demandé en ces mots le 2026-10-28 : *« rajouter un lien par carte dans l'affichage (ou on voir snare, bolt etc) qui ouvre une popup et affiche les caractéristiques de la carte »*. ⚠️ **Les noms ne sont pas cherchés dans le texte affiché** : la page les reçoit en données, sinon `bolt` se ferait attraper au milieu d'un refus et les pastilles disparaîtraient en silence le jour où une phrase change. Le panneau **dit de quelle partie il parle**, parce qu'un rejeu ne parle pas de celle qui est ouverte — et pendant un rejeu, il montre la main **au coup atteint** |
 | **la barre du rejeu** | elle n'apparaît que pendant un rejeu, **porte le nom de la partie dans son titre**, et dit **où l'on en est** : `coup 3 sur 54`, **et de quel groupe la partie vient** — « une partie de démonstration », « une des vôtres ». Quatre boutons : début, back, next, end. Flèches ← et → au clavier, hors des champs de saisie |
 | **la partie** | **une seule fenêtre**, et tout y passe : la ligne tapée, puis **la réponse entière**, plateau compris, exactement comme au terminal. Elle suit le bas et se remonte pour relire. **Le bouton « vider »** la remet à zéro — c'est de l'affichage : **rien n'est effacé de la base**, la partie garde sa ligne et tous ses coups, et elle reste ouverte |
@@ -441,16 +443,26 @@ CARD_SIMULATION=$(mktemp -d) npm run dev
 ### Deux limites, dites franchement
 
 - **Elle ne marche qu'en local.** La base qu'elle sait joindre est celle de la machine : il faut que `npm run db:start` tourne. Une base **déployée** viendra plus tard.
-- **Elle ne demande aucun compte.** Le modèle Supabase renvoie vers la connexion tout ce qui n'est ni `/`, ni `/login`, ni `/auth` ; `/simulation`, sa route et `/cards` en sont exemptées (`apps/web/lib/no-account.ts`). C'est un outil de développement sur les fichiers du disque : il n'a pas d'utilisateur.
+- **Elle ne demande aucun compte.** Le modèle Supabase renvoie vers la connexion tout ce qui n'est ni `/`, ni `/login`, ni `/auth` ; `/simulation`, sa route et `/cards` en sont exemptées (`apps/web/lib/no-account.ts`). Ce sont des outils de développement : ils n'ont pas d'utilisateur. ⚠️ **Et elles lisent la base avec la clé de service** *(4.4)*, justement parce qu'elles n'ont pas de session — c'est ce qui les garde ouvertes sans compte.
 
 ### L'index des cartes — `/cards`
 
 > Story 4.1.5, demandée le 2026-10-28 : *« un index de toutes les cartes qui s'affichent dans une autre page […] je veux avoir un visuel par classe et par carte avec un dépliant pour chacune des cartes »*.
 
-Une page à côté de celle-ci. **Les 38 cartes du dépôt, rangées par classe**, chacune dans un dépliant qui montre son fichier.
+Une page à côté de celle-ci. **Les 38 cartes, rangées par classe**, chacune dans un dépliant qui montre son fichier.
+
+⚠️ **Elle lit les cartes dans la base** *(4.4)*, plus dans `packages/cards/`. Donc elle a un environnement, comme tout le reste :
+
+| Ce qu'on ouvre | Ce qu'on voit |
+|---|---|
+| `/cards` | les cartes de **`local`** — l'environnement où l'on essaie, jamais celui des vraies données. C'est le même défaut que la simulation, et c'est voulu : **toute adresse sans paramètre doit ouvrir quelque chose** — une adresse tapée à la main, un signet, un lien gardé dans un compte rendu. *(La raison écrite ici jusqu'au 2026-12-07 était « la page d'accueil met `/cards` en lien tout court » : elle porte `?scope=local` depuis les deux liens.)* |
+| `/cards?scope=prod` | celles de `prod`. **C'est le seul chemin qui les lit** : sans lui, les 38 lignes que le seed y pose ne seraient regardées par personne |
+| `/cards?scope=nimportequoi` | la phrase du terminal, à la place des cartes — `nimportequoi is not scope: pick local or prod`. Pas une page d'erreur |
+
+**Et elle dit sur quel environnement elle est, en haut à droite** *(tranché par l'utilisateur le 2026-12-07 : « Deux liens en haut »)*. Deux liens, `local` et `prod` ; celui qu'on regarde est encadré, l'autre se clique. *(Jusqu'à cette date la page ne le disait pas, et on n'en changeait qu'en tapant l'adresse.)*
 
 ```
-the cards                                      38 cartes · 6 classes
+the cards       38 cartes · 6 classes      --scope [local] prod
 
 ┌─ Cartes communes ─────────────────────────────── 17 cartes ─┐
 │ ▸ archer           3 generic  unité  v1                     │
@@ -659,7 +671,7 @@ upper has nothing left to draw
 turn 1 — upper to play, free · one activation left
 ```
 
-Le camp haut donne la couleur blanche au cristal qu'il vient de gagner. La liste des actions est dans [`show-board.md`](#les-dix-actions).
+Le camp haut donne la couleur blanche au cristal qu'il vient de gagner. La liste des actions est dans [« Les dix actions »](#les-dix-actions).
 
 On peut jouer plusieurs actions en une commande, séparées par une virgule : `npm run match -- --scope local 01a236b4-d344-7e64-9c42-0a029cb48228 upper move:e8:e7,endTurn`.
 
@@ -912,7 +924,7 @@ npm run match -- show board
 
 **Jouer un coup demande maintenant que la base tourne**, donc Docker. C'était précisément la raison d'être du support fichier à la story 4.2, et on revient dessus sciemment : l'utilisateur ne veut plus de deux endroits où une partie peut être.
 
-`npm run db:start` monte la base locale — voir [`base.md`](#les-cinq-commandes-db).
+`npm run db:start` monte la base locale — voir [« Les cinq commandes `db:*` »](#les-cinq-commandes-db).
 
 #### De quoi la base a besoin
 
@@ -1151,7 +1163,7 @@ over — upper wins by checkmate
 
 Chacun de ces messages fait sortir la commande en **code 1**.
 
-> **Ces tableaux sont vérifiés par `scripts/documented-errors.test.ts`.** Le test lance chaque ligne et compare le message mot pour mot. Dans l'autre sens, il relit `packages/simulation/src/saved-match.ts`, `packages/simulation/src/actions.ts` et `packages/simulation/src/card-store.ts`, et vérifie que chacun de leurs messages figure dans un tableau. Il vérifie de la même façon les messages de [`show-board.md`](#tous-les-messages-derreur-de-show-board), de [`replay.md`](#tous-les-messages-derreur-de-replay) et de [`check-cards.md`](#tous-les-messages-derreur-de-check-cards).
+> **Ces tableaux sont vérifiés par `scripts/documented-errors.test.ts`.** Le test lance chaque ligne et compare le message mot pour mot. Dans l'autre sens, il relit `packages/simulation/src/saved-match.ts`, `packages/simulation/src/actions.ts` et `packages/simulation/src/card-store.ts`, et vérifie que chacun de leurs messages figure dans un tableau. Il vérifie de la même façon les messages de [« … de `show-board` »](#tous-les-messages-derreur-de-show-board), de [« … de `replay` »](#tous-les-messages-derreur-de-replay) et de [« … de `check-cards` »](#tous-les-messages-derreur-de-check-cards).
 
 **Ceux d'une ligne de commande.** Dans ces exemples, `01a236b4-d344-7e64-9c42-0a029cb48228` est une partie qui existe.
 
@@ -1201,7 +1213,8 @@ Une action mal écrite — `move:e1`, `consecrate` sans couleur — donne les m�
 | `packages/simulation/cards.json` n'a pas la forme attendue | packages/simulation/cards.json must hold { "cards": [ "archer", … ] } |
 | il nomme une carte qu'aucun fichier de `packages/cards/` ne contient | packages/simulation/cards.json names cards no kit holds: wyvern |
 | **la ligne nomme une partie livrée avec le jeu et veut l'écrire** *(4.1.7, récrit à la 4.3.1)* — jouer un coup dessus, la renommer, l'effacer. ⚠️ **Et la raison a changé** : c'était *« une référence est commitée »*, et c'est faux depuis la 4.3 — une partie livrée est une **ligne de la base**, aucun fichier ne bouge. La base refuse la même chose, par deux déclencheurs ; ce refus-ci existe pour que le joueur lise une phrase qui parle de son jeu au lieu d'une erreur de Postgres. Pas de ligne de commande ici parce que le tableau se joue sur une partie ordinaire | mate-in-nine is a match shipped with the game: nothing changes it — watch it with --from mate-in-nine |
-| **la ligne donne à une partie le nom d'une autre** *(4.3.4)* — l'utilisateur, le 2026-12-05 : *« on va se retrouver avec 36 parties du meme nom donc »*. Se renommer de son propre nom passe, et jouer un coup sur une partie dont une autre porte le nom aussi : seul `rename-game` est regardé | there is already a match called test: pick another name |
+| **la ligne donne à une partie le nom d'une autre** *(4.3.4)* — l'utilisateur, le 2026-12-05 : *« on va se retrouver avec 36 parties du meme nom donc »*. Se renommer de son propre nom passe, et jouer un coup sur une partie dont une autre porte le nom aussi : **seuls les deux verbes qui POSENT un nom sont regardés** | there is already a match called test: pick another name |
+| **la ligne marque une démonstration sous un nom déjà porté** *(4.3.3, tranché le 2026-12-06 : « Ça ne doit pas être possible… »)* — même refus, mot pour mot, parce que c'est la même question. ⚠️ **Et ce n'est pas la base qui refuse** : l'index n'est pas unique, et il ne le devient pas ; le joueur doit lire une phrase qui parle de son jeu | there is already a match called test: pick another name |
 | **la ligne joue sur une partie de démonstration** *(4.3.3)* — marquée depuis la page, elle se regarde. La base le refuse aussi, par un déclencheur ; ce refus-ci existe pour la phrase. **Pas de ligne de commande ici** parce que le tableau se joue sur une partie ordinaire, et que marquer celle-ci la retirerait aux lignes suivantes | 01a236b4-d344-7e64-9c42-0a029cb48228 is a demonstration match: undemo-game it first, or play from a move with at |
 | la ligne d'une partie est abîmée — ce n'est pas du JSON | the match called x is not readable: delete it, or begin a new match with start-game |
 | **c'est du JSON, mais pas une partie** — sept cas : ce n'est pas un objet, il manque la position, il manque le camp qui ouvre, les pioches sont mal écrites, **son nom n'est pas du texte** *(4.1.3)*, il manque les cartes, les lignes jouées sont mal écrites | the match called x is not a match: it has no position. Delete it, or begin a new one with start-game |
@@ -1217,7 +1230,7 @@ Une action mal écrite — `move:e1`, `consecrate` sans couleur — donne les m�
 
 | Quand | Ce qu'elle dit |
 |---|---|
-| une partie, une pioche ou une position nomme une carte dont **aucun dossier** ne porte le nom | no card is called wyvern: look in packages/cards/ |
+| une partie, une pioche ou une position nomme une carte que **le catalogue ne porte pas** *(4.4 : il vient de la base, plus d'un dossier, donc le refus n'envoie plus fouiller `packages/cards/`)* | no card is called wyvern |
 | **la version qu'une partie a écrite n'est plus là** — la seule façon de casser un rejeu, et c'est pour ça qu'**on ne supprime jamais une version** : on en ajoute une | archer v7 is gone: a version is never deleted |
 | le dossier d'une carte est là et **ne contient aucun fichier de version** | archer has no version: a card is a folder of numbered files |
 | un fichier de ce dossier **n'est pas numéroté** — `latest.json`, `2.1.json`, `0.json` | archer/latest.json is not a version: a version is a whole number |
@@ -1373,7 +1386,7 @@ npm run replay -- --scope local next
 >
 > Où l'on en est de sa lecture est écrit dans `packages/simulation/replay.json`, le seul fichier qui reste. C'est voulu : **deux personnes qui revoient la même partie ne se suivent pas à la trace.** Le signet n'est pas un fait de la partie, c'est un fait de celui qui la regarde.
 
-Ce dont la base a besoin — les deux variables, et pourquoi la clé de service — est dans [`match.md`](#de-quoi-la-base-a-besoin).
+Ce dont la base a besoin — les deux variables, et pourquoi la clé de service — est dans [« De quoi la base a besoin »](#de-quoi-la-base-a-besoin).
 
 
 ### Les parties dérivées
@@ -1401,11 +1414,11 @@ $ npm run match -- --scope local 2026-10-04T12-01-16-806Z at 3 upper consecrate:
 | | **vos parties** | **les parties livrées avec le jeu** |
 |---|---|---|
 | ce que c'est | les parties jouées sur cette machine | les parties que le dépôt apporte, déjà finies |
-| comment elles arrivent en base | `npm run match -- --scope local start-game …` | **le fichier de seed**, joué par `npm run db:reset` — voir [`base.md`](#les-cinq-commandes-db) |
+| comment elles arrivent en base | `npm run match -- --scope local start-game …` | **le fichier de seed**, joué par `npm run db:reset` — voir [« Les cinq commandes `db:*` »](#les-cinq-commandes-db) |
 | le nom d'une partie | un `uuid` de version 7 | un nom tapé — `mate-in-nine` |
 | ce qu'on en fait | on y joue, on les rejoue, on les efface | **on les rejoue, on n'y joue pas** : un déclencheur de la base refuse tout coup |
 
-La partie que le dépôt livre est **celle du §11 du [PRD](../PRD.md)** — neuf tours, 54 coups, un mat. Le [détail est dans `match.md`](#la-partie-que-le-dépôt-livre).
+La partie que le dépôt livre est **celle du §11 du [PRD](../PRD.md)** — neuf tours, 54 coups, un mat. Le détail est dans [« La partie que le dépôt livre »](#la-partie-que-le-dépôt-livre).
 
 ### Où le rejeu est enregistré
 
@@ -1418,7 +1431,7 @@ packages/simulation/
 
 ### Tous les messages d'erreur de `replay`
 
-Chacun de ces messages fait sortir la commande en **code 1**. Ils sont vérifiés par `scripts/documented-errors.test.ts`, de la même façon que ceux de [`match.md`](#tous-les-messages-derreur-de-match).
+Chacun de ces messages fait sortir la commande en **code 1**. Ils sont vérifiés par `scripts/documented-errors.test.ts`, de la même façon que ceux de [« Tous les messages d'erreur de `match` »](#tous-les-messages-derreur-de-match).
 
 Les sept premières lignes ne demandent aucun rejeu en cours ; les quatre `show` en supposent un.
 
@@ -2881,7 +2894,7 @@ Chacun de ces messages fait sortir la commande en **code 1**.
 | `npm run db:start` | démarre la base locale et les services autour. La première fois, elle télécharge les images Docker — comptez quelques minutes |
 | `npm run db:stop` | les arrête. Les données restent : un `db:start` les retrouve |
 | `npm run db:reset` | **efface tout et rejoue les migrations depuis la première.** C'est ce qu'on lance après avoir écrit ou modifié une migration |
-| `npm run db:test` | lance les tests de la base, écrits en pgTAP, et dit combien passent — **89** aujourd’hui |
+| `npm run db:test` | lance les tests de la base, écrits en pgTAP, et dit combien passent — **120** le 2026-12-06, dans deux fichiers *(`match.test.sql` et `card.test.sql`)*. **Il se mesure en lançant la commande**, il ne se recopie pas : il est resté à 89 pendant deux stories |
 
 ### ⚠️ Nos ports ne sont pas ceux de Supabase par défaut
 
@@ -2995,6 +3008,32 @@ Personne ne le lit à l'écran : ce que vous voyez est le nom libre de la partie
 ---
 
 # Les cartes
+
+## `npm run write-card-seed`
+
+*Écrire la migration qui pose les cartes en base.*
+
+*(Story 4.4. Les cartes vivaient dans `packages/cards/` et le jeu les y lisait ; elles vivent maintenant dans la table `card`, et le dossier reste **la source** — tranché par l'utilisateur le 2026-12-06.)*
+
+```bash
+npm run write-card-seed
+# → wrote /…/supabase/migrations/20261206120100_seed_data_cards.sql
+```
+
+Elle lit `packages/cards/`, et écrit le SQL qui pose ces cartes **dans les deux environnements** : 38 cartes × 2 = 76 lignes. Le fichier est ensuite **relu et commité**, comme n'importe quel code : c'est lui qui part en production, pas le dossier.
+
+| | |
+|---|---|
+| **une migration, pas `supabase/seeds/`** | `[db.seed]` n'est joué qu'au `db reset` **local**. Une migration part dans **tous** les environnements, et les cartes sont le jeu : sans elles, un environnement distant n'a rien à jouer. Même raisonnement que le seed des parties *(4.3.1)* |
+| **depuis `main`, et nulle part ailleurs** | demandé par l'utilisateur le 2026-12-06 : *« uniquement à partir de la branche main »*. Depuis une branche de travail, la commande refuse : `the card seed is written from main, not from <branche>` |
+| **non destructif** | elle insère, et rien d'autre. La clé primaire `(scope, id, v)` refuse une seconde ligne pour la même version — c'est ce qui tient *« on ne modifie jamais une carte, on en écrit une de plus »* |
+| **le fichier ne se modifie pas à la main** | on corrige la carte dans son dossier, et on réécrit le fichier. Un test compare les deux, carte par carte |
+
+### Quand écrire le seed des cartes
+
+À chaque carte ajoutée ou corrigée dans `packages/cards/`, **puis `npm run db:reset`** pour la voir en base.
+
+⚠️ **La commande réécrit toujours le même fichier**, jamais un de plus. Elle l'a fait une fois autrement — un nom horodaté —, et deux seeds identiques se sont retrouvés dans l'arbre : `db:reset` cassait sur le second, `duplicate key … card_pkey`. C'est aussi la règle du dépôt tant qu'il n'y a pas de production : **on réécrit une migration, on n'en empile pas**.
 
 ## `npm run check-cards`
 
@@ -3257,7 +3296,7 @@ Elle exécute les fichiers `packages/*/**/*.test.ts`, `scripts/**/*.test.ts` et 
 > 2. **`npm run db:start`**, puis `npm run db:reset` : il crée les tables et pose ce que le dépôt livre. ⚠️ **À relancer aussi quand un lot change une migration** — le dernier en date est la story 4.3, qui ajoute une colonne et élargit deux clés primaires. Sans ça, des tests échouent sur une colonne qui n'existe pas dans votre base.
 > 3. **Un fichier `.env.local` à la racine**, qui porte `NEXT_PUBLIC_SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY`. `supabase status -o env` les donne, et `vitest.setup.ts` lit ce fichier pour les tests.
 >
-> **Sans ça, 13 tests rouges** — mesuré —, et leur message dit laquelle des deux variables manque. Le détail est dans [`base.md`](#les-cinq-commandes-db).
+> **Sans ça, 38 tests rouges** — mesuré le 2026-12-06, en retirant `.env.local` et en relançant `npm test` —, et leur message dit laquelle des deux variables manque. *(Il en disait **13**, chiffre de la story 4.3 resté écrit pendant que la base gagnait les débuts de partie, les démonstrations et les cartes.)* Le détail est dans [« Les cinq commandes `db:*` »](#les-cinq-commandes-db).
 >
 > ### Ce que `npm test` fait à vos données
 >
@@ -3268,7 +3307,7 @@ Elle exécute les fichiers `packages/*/**/*.test.ts`, `scripts/**/*.test.ts` et 
 > | **ce que la suite écrit elle-même** | des parties et des débuts sous **des noms à elle**, tirés au hasard, qu'elle efface en finissant |
 > | **ce que le dépôt livre** | **rien ne l'écrit** *(4.3.1)* : les deux débuts et la partie de démonstration sont posés par une migration, et la base refuse qu'on les change. Les tests les **lisent** |
 >
-> **Donc après une exécution, la base porte ce que le seed écrit, plus tout ce que vous y aviez mis.** *(Ça n'a pas toujours été vrai : jusqu'au 2026-12-02, le seed effaçait les débuts de partie gardés par `save-position`, et la suite était verte. Le détail est dans [`base.md`](#les-cinq-commandes-db).)*
+> **Donc après une exécution, la base porte ce que le seed écrit, plus tout ce que vous y aviez mis.** *(Ça n'a pas toujours été vrai : jusqu'au 2026-12-02, le seed effaçait les débuts de partie gardés par `save-position`, et la suite était verte. Le détail est dans [« Les cinq commandes `db:*` »](#les-cinq-commandes-db).)*
 >
 > **Pourquoi la base plutôt qu'une imitation.** C'est la décision de l'utilisateur à la story 4.3 — *« on va transférer les parties dans la base je ne veux plus de fichier en local »*. Il n'y a donc plus de support fichier, et rien à imiter : un test qui mentirait sur ce que la base accepte ne prouverait rien.
 
@@ -3362,9 +3401,9 @@ Un tableau vide a un défaut : un fichier qui ne serait plus mesuré du tout n'y
 node -e "const s=require('./coverage/coverage-summary.json'); console.log(Object.keys(s).filter(k => k !== 'total').join('\n'))"
 ```
 
-Le **2026-12-03**, il en sort **72** : 37 dans `packages/engine` (les cinq `index.ts` compris), 16 dans `packages/simulation`, 8 dans `packages/card-text`, 3 dans `packages/match-log`, 7 dans l'application (`apps/web/lib/` et `apps/web/app/api/`) et 1 dans `scripts/` — `card-report.ts`, le seul fichier de ce dossier qui ne soit pas un point d'entrée. Si le nombre baisse sans qu'on ait supprimé de fichier, un fichier est sorti de la mesure.
+Le **2026-12-06**, il en sort **75** : 37 dans `packages/engine` (les cinq `index.ts` compris), 17 dans `packages/simulation`, 8 dans `packages/card-text`, 3 dans `packages/match-log`, 8 dans l'application (`apps/web/lib/` et `apps/web/app/api/`) et **2** dans `scripts/` — `card-report.ts` et `card-seed.ts`, **les deux fichiers de ce dossier qui ne sont pas des points d'entrée**. Si le nombre baisse sans qu'on ait supprimé de fichier, un fichier est sorti de la mesure.
 
-*(Il en sortait **quarante-deux** le 2026-10-25, et ce chiffre est resté écrit ici jusqu'au 2026-12-02 — relecture de la story 4.3. Puis **73** une journée, parce que je l'avais écrit sans le mesurer : la story 4.3.1 supprime `seed.ts`, donc `packages/simulation` en porte 16 et non 17 — relevé par la relecture, passe 2. Le compte se **mesure**, avec la commande ci-dessus ; il ne se recopie pas, et il ne se devine surtout pas.)*
+*(Il en sortait **quarante-deux** le 2026-10-25, et ce chiffre est resté écrit ici jusqu'au 2026-12-02 — relecture de la story 4.3. Puis **73** une journée, parce que je l'avais écrit sans le mesurer : la story 4.3.1 supprime `seed.ts`, donc `packages/simulation` en portait 16 et non 17 — relevé par la relecture, passe 2. Et **72** jusqu'au 2026-12-06 : la story 4.4 ajoute `card-store-db.ts` et `card-seed.ts`, et la 4.3.4 avait ajouté `apps/web/lib/matches.ts` sans que personne remesure — trois unités, trois stories. Le compte se **mesure**, avec la commande ci-dessus ; il ne se recopie pas, et il ne se devine surtout pas.)*
 
 ### Ce qui est mesuré
 
@@ -3374,7 +3413,7 @@ Tout est réglé dans `vitest.config.ts`.
 |---|---|
 | Seuil | **100 %** des instructions, des branches, des fonctions et des lignes |
 | Fichiers mesurés | `packages/**/*.ts`, `scripts/**/*.ts`, **`apps/web/lib/**/*.ts`** et **`apps/web/app/api/**/*.ts`** *(4.2.2)* |
-| Fichiers exclus | les fichiers `*.test.ts` · les **quatre points d'entrée des commandes** — `scripts/show-board.ts`, `scripts/check-cards.ts`, `scripts/match.ts`, `scripts/replay.ts` · **l'échafaudage des tests de la base**, `packages/simulation/src/db.testing.ts` *(4.3 ; le fichier, pas un motif)* · et les **deux fichiers du modèle Supabase** que nous n'avons pas écrits, `apps/web/lib/utils.ts` et `apps/web/lib/supabase/**` |
+| Fichiers exclus | les fichiers `*.test.ts` · les **cinq points d'entrée des commandes** — `scripts/show-board.ts`, `scripts/check-cards.ts`, `scripts/match.ts`, `scripts/replay.ts`, `scripts/write-card-seed.ts` *(4.4)* · **l'échafaudage des tests de la base**, `packages/simulation/src/db.testing.ts` *(4.3 ; le fichier, pas un motif)* · et les **deux fichiers du modèle Supabase** que nous n'avons pas écrits, `apps/web/lib/utils.ts` et `apps/web/lib/supabase/**` |
 | Rapport détaillé | `coverage/index.html`, à ouvrir dans un navigateur : chaque ligne y est colorée. Ce dossier est ignoré par git |
 
 **Pourquoi 100 %.** Le moteur n'a ni interface ni réseau : chaque ligne peut être exécutée par un test. Avec ce seuil, la question « est-ce assez testé ? » ne se pose plus.
@@ -3395,7 +3434,7 @@ Tout est réglé dans `vitest.config.ts`.
 
 ### Pourquoi les points d'entrée des commandes sont exclus
 
-Chacun de ces **quatre** fichiers lit les arguments de la ligne de commande, imprime une réponse et rend un code de sortie. Il ne calcule rien : le calcul vit dans un fichier à côté, qui est mesuré. *(Ce compte a dit « cinq » une journée, le 2026-12-02 : un cinquième point d'entrée y est entré le matin et en est sorti le soir, supprimé avec la commande de seed par la story 4.3.1. **Il se lit sur `vitest.config.ts`, il ne se recopie pas.**)*
+Chacun de ces **cinq** fichiers lit les arguments de la ligne de commande, imprime une réponse et rend un code de sortie. Il ne calcule rien : le calcul vit dans un fichier à côté, qui est mesuré. *(Le compte est passé de quatre à **cinq** le 2026-12-06, avec `scripts/write-card-seed.ts` — story 4.4. Il avait déjà dit « cinq » une journée, le 2026-12-02, pour un point d'entrée entré le matin et sorti le soir avec la commande de seed de la story 4.3.1. **Il se lit sur `vitest.config.ts`, il ne se recopie pas** — et c'est la phrase qu'il aurait fallu suivre : cette ligne est restée à « quatre » une passe de plus parce que j'avais corrigé le tableau d'au-dessus sans compter ce qui restait.)*
 
 Les tests vérifient ces commandes en les lançant pour de vrai, dans un autre processus. Or l'outil de mesure ne voit pas ce qui s'exécute dans un autre processus : ces fichiers ne peuvent donc pas être mesurés.
 
@@ -3444,7 +3483,7 @@ Passe TypeScript sur `apps/web`, et sur rien d'autre.
 
 ### Pourquoi elle existe à côté de `npm run typecheck`
 
-**L'application ne se vérifie pas avec les mêmes réglages que le reste du dépôt.** Elle voit le navigateur (`dom`) et le JSX ; le moteur et les scripts ne voient ni l'un ni l'autre, et c'est voulu — c'est tout le sujet de [`typecheck-engine.md`](#npm-run-typecheckengine). Deux mondes, deux fichiers de réglages, donc deux passes.
+**L'application ne se vérifie pas avec les mêmes réglages que le reste du dépôt.** Elle voit le navigateur (`dom`) et le JSX ; le moteur et les scripts ne voient ni l'un ni l'autre, et c'est voulu — c'est tout le sujet de [`npm run typecheck:engine`](#npm-run-typecheckengine). Deux mondes, deux fichiers de réglages, donc deux passes.
 
 `npm run typecheck` lance les deux à la suite : c'est elle qu'on utilise normalement. Celle-ci sert quand on travaille dans l'application et qu'on veut une réponse en deux secondes au lieu de dix.
 

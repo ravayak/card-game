@@ -102,7 +102,7 @@ try {
   // rien ne peut être lu avant de les avoir lues.
   const chosen = storeChosen(process.argv.slice(2));
   const { words } = chosen;
-  const { store, starts, held } = await simulationOpened(chosen, process.env, VERSION);
+  const { store, starts, held, cards } = await simulationOpened(chosen, process.env, VERSION);
 
   // **Where a new match's luck starts** (3.10, ADR-18). Made here, from a
   // cryptographic source: the engine imports nothing, not even `crypto`, so the
@@ -124,7 +124,7 @@ try {
   const named = namedInLine(words);
   const loaded = named === undefined ? undefined : await store.read(named);
   const context = {
-    ...overStore(chosen, contextOnDisk(now, seed), named, loaded),
+    ...overStore(chosen, contextOnDisk(now, seed, cards), named, loaded),
     readPosition: held.read,
     positions: held.names,
     shippedPositions: held.shipped,

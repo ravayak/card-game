@@ -580,7 +580,11 @@ export type CardStore = {
 };
 ```
 
-Une implémentation existe, `cardsOnDisk()`. Celle de Supabase est la [story 5.1](../implementation-artifacts/STORY-4.4-les-cartes-en-base.md) : sa table `card (id, v, body)` et ses deux requêtes sont écrites là-bas, parce qu'une interface qu'on n'a pas confrontée à son second cas n'est qu'un souhait. **Personne n'écrit une carte depuis l'application** : elle entre par une migration, comme le reste du schéma.
+**Deux implémentations existent depuis la [story 4.4](../implementation-artifacts/STORY-4.4-les-cartes-en-base.md)** : `cardsOnDisk()`, et `cardsInDatabase(rows, scope)` sur la table `card (scope, id, v, body)`. **Et c'est la base que le jeu lit** — plus rien ne lit `packages/cards/` à l'exécution, un test le tient. L'interface n'a pas bougé d'un caractère en rencontrant son second cas, ce qui est tout ce qu'on lui demandait.
+
+**Le dépôt reste la source** *(tranché le 2026-12-06)* : `packages/cards/` est ce qu'on relit en revue, compare et corrige ; la table en est une copie, posée par une migration qu'un script engendre. **Personne n'écrit une carte depuis l'application** — la table n'accorde que `select`, et à `authenticated` seul.
+
+⚠️ **Ce que la base a coûté à la forme synchrone** : lire une table ne l'est pas. La **fabrique** est donc asynchrone — elle lit tout une fois —, et elle rend un `CardStore` synchrone. Les appelants attendent les cartes comme ils attendent déjà la partie, avant d'appeler `answer()`, qui reste pur. `contextOnDisk(now, seed, cards)` les reçoit en paramètre : sans ça, une seule ligne suffisait à rouvrir le dossier à l'exécution.
 
 ⚠️ **Cette couche n'est PAS dans le moteur, et c'est une contrainte dure.** `packages/engine` n'importe rien — ni `node:fs`, ni Supabase, ni le DOM —, et `dependencies.test.ts` l'épingle. Le store vit dans `packages/simulation`. Le moteur continue de recevoir des cartes toutes faites ; il en reçoit simplement **moins**, et c'est le store qui a décidé lesquelles.
 
@@ -588,7 +592,7 @@ Une implémentation existe, `cardsOnDisk()`. Celle de Supabase est la [story 5.1
 
 > *« le store reste synchrone et charge tout le catalogue au démarrage. Une carte change quand on déploie, pas pendant une partie »* — l'utilisateur, le 2026-10-27.
 
-Une carte est une donnée de **référence**, pas une donnée vivante. Asynchrone, `answer()` le devenait aussi, et avec elle la ligne de commande, la route web et tous leurs tests. **Ce que ça engage** : un serveur déjà en marche ne voit pas une carte neuve. Le jour où ça changerait, une méthode `refresh()` s'ajoute sans toucher à la forme des trois autres.
+Une carte est une donnée de **référence**, pas une donnée vivante. Asynchrone, `answer()` le devenait aussi, et avec elle la ligne de commande, la route web et tous leurs tests. **Ce que ça engage** : **un store déjà ouvert** ne voit pas une carte neuve — il est un instantané. Ce n'est **pas** la même chose qu'un serveur : les deux pages sont `force-dynamic` et rouvrent un store à chaque requête, donc un serveur en marche voit une carte neuve **tout de suite, sans redémarrage**. *(Cette ligne disait « un serveur déjà en marche » jusqu'au 2026-12-07 ; c'était faux, et la relecture de la 4.4 l'a mesuré. Ce qui tient la phrase juste est un test — `card-store-db.test.ts`, « is a snapshot ».)* Le jour où un serveur garderait un store entre deux requêtes — le serveur Colyseus de l'Epic 5 le fera —, une méthode `refresh()` s'ajoute sans toucher à la forme des trois autres.
 
 ### Décision — une carte qui peut en amener une autre le déclare
 

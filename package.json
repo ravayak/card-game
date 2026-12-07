@@ -19,6 +19,7 @@
     "build": "npm run build --workspace @card/web",
     "lint": "npm run lint --workspace @card/web",
     "show-board": "tsx scripts/show-board.ts",
+    "write-card-seed": "tsx scripts/write-card-seed.ts",
     "check-cards": "tsx scripts/check-cards.ts",
     "match": "tsx scripts/match.ts",
     "replay": "tsx scripts/replay.ts",

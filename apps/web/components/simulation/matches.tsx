@@ -138,7 +138,10 @@ export function SimulationMatches({
 }
 
 /**
- * **La partie ouverte** — une ligne, et le seul bouton qui s'y joue.
+ * **La partie ouverte** — une ligne, et les deux boutons qu'on y a sous la
+ * main : **rejouer**, et 🎬 **en faire une démonstration** *(4.3.3, demandé le
+ * 2026-12-06 : « Aucun bouton pour mettre la partie en cours en
+ * démonstration ? »)*. Le reste est dans la fenêtre.
  *
  * ⚠️ **Une partie à zéro coup ne se rejoue pas**, et le bouton le dit au lieu
  * de laisser croire que le rejeu est cassé : l'utilisateur a passé dix minutes
@@ -232,10 +235,9 @@ function Opened({
               value={shownAs}
               onChange={(event) => setShownAs(event.target.value)}
             />
-            {/* ⚠️ **Il ne répète pas le bouton qui a ouvert le champ**
-                *(2026-12-06)* : les deux disaient « en faire une
-                démonstration », l'un au-dessus de l'autre — « bref n'importe
-                quoi ». Celui-ci valide ce qu'on vient de taper. */}
+            {/* ⚠️ **Il ne répète pas le bouton qui a ouvert le champ** — la
+                neuvième décision du 2026-12-06, dans STORY-4.3.3 : celui qui
+                ouvre dit ce qu'il va faire, celui-ci dit qu'on enregistre. */}
             <Button type="submit" size="sm">
               enregistrer
             </Button>

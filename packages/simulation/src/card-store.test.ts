@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { type Card } from '@card/engine';
 import { CARDS, HOME_VARIABLE } from './home';
-import { type CardRef, cardStore, cardsOnDisk, catalogueOf } from './card-store';
+import { type CardRef, cardStore, cardsOnDisk, catalogueOf, everyVersionOnDisk } from './card-store';
 
 const was = process.env[HOME_VARIABLE];
 let home = '';
@@ -63,10 +63,17 @@ describe('the version of a card', () => {
     expect(() => store.read([{ id: 'archer', v: 2 }])).toThrow('archer v2 is gone: a version is never deleted');
   });
 
-  it('refuses a card nobody wrote, and names where the cards live', () => {
+  /**
+   * ⚠️ **Et il ne dit plus où chercher** *(4.4)*. Il envoyait fouiller
+   * `packages/cards/` ; depuis que le catalogue vient de la base, c'est le
+   * mauvais endroit — et le store ne sait pas d'où il vient, ce qui est le
+   * point de l'ADR-20.
+   */
+  it('refuses a card nobody wrote, without sending anyone to a folder', () => {
     const store = cardStore(catalogueOf([ARCHER]));
 
-    expect(() => store.latest(['wyvern'])).toThrow(/no card is called wyvern: look in .*cards\//);
+    expect(() => store.latest(['wyvern'])).toThrow('no card is called wyvern');
+    expect(() => store.latest(['wyvern'])).not.toThrow(/cards\//);
   });
 });
 
@@ -153,6 +160,40 @@ describe('the catalogue on the disk', () => {
     expect(store.read([{ id: 'archer', v: 2 }])[0]?.cost).toEqual({ generic: 9 });
     // Celle du dépôt est toujours là, et c'est elle qu'un vieux match rejoue.
     expect(store.read([{ id: 'archer', v: 1 }])[0]?.cost).toEqual({ generic: 3 });
+  });
+
+  /**
+   * **TOUTES les versions, pour le seed** — story 4.4.
+   *
+   * ⚠️ **Et c'est ce qui la sépare d'`everything()`**, qui ne rend que la
+   * courante. Un seed qui ne poserait que la courante écrirait le corps de la
+   * v2 **sous `v = 1`**, et une partie rejouée épinglée sur la v1 lirait une
+   * autre carte, en silence. Le test le dit dans les deux sens.
+   */
+  it('gives every version of every card, where `everything` gives only the current one', () => {
+    write('archer', 1, ARCHER);
+    write('archer', 2, { ...ARCHER, cost: { generic: 5 } });
+    write('bolt', 1, { ...ARCHER, id: 'bolt' });
+
+    // Le dossier détourné passe devant, mais le dépôt est lu aussi : on ne
+    // regarde donc que les deux cartes que ce test a écrites.
+    const all = everyVersionOnDisk().filter((one) => one.id === 'archer' || one.id === 'bolt');
+
+    expect(all.map((one) => `${one.id}/${one.v}`)).toEqual(['archer/1', 'archer/2', 'bolt/1']);
+    expect(all.find((one) => one.id === 'archer' && one.v === 1)?.card.cost).toEqual({ generic: 3 });
+    expect(all.find((one) => one.id === 'archer' && one.v === 2)?.card.cost).toEqual({ generic: 5 });
+    // Le témoin : `everything()` n'en rend qu'une par carte, la dernière.
+    expect(cardsOnDisk().everything().filter((card) => card.id === 'archer')).toHaveLength(1);
+  });
+
+  /** Le détour passe devant le dépôt, version par version, ici aussi. */
+  it('keeps the diverted version of a card the repository also ships', () => {
+    write('archer', 1, { ...ARCHER, cost: { generic: 9 } });
+
+    const mine = everyVersionOnDisk().filter((one) => one.id === 'archer' && one.v === 1);
+
+    expect(mine).toHaveLength(1);
+    expect(mine[0]?.card.cost).toEqual({ generic: 9 });
   });
 
   it('reads the repository when nothing is diverted', () => {

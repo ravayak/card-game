@@ -27,6 +27,7 @@ export * from './match-store';
 export * from './notes';
 export * from './store-chosen';
 export * from './match-store-db';
+export * from './card-store-db';
 export * from './connection';
 export * from './drift';
 export * from './store-open';

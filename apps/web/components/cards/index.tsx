@@ -30,7 +30,8 @@
  */
 import { cardText } from '@card/card-text';
 
-import type { CardsSection } from '@/lib/cards';
+import Link from 'next/link';
+import type { CardsSection, ScopeLink } from '@/lib/cards';
 import { CardJson } from '@/components/cards/card-json';
 import { CardSentences } from '@/components/cards/card-text';
 import { LanguagePicker, useLanguage } from '@/components/cards/language';
@@ -41,18 +42,55 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 /** Combien de cartes, au singulier quand il n'y en a qu'une. */
 export const howMany = (count: number): string => `${count} ${count === 1 ? 'carte' : 'cartes'}`;
 
-export function CardsIndex({ sections }: { readonly sections: readonly CardsSection[] }) {
+export function CardsIndex({
+  sections,
+  scopes,
+}: {
+  readonly sections: readonly CardsSection[];
+  /**
+   * **Les deux environnements, et lequel est ouvert** — story 4.4, tranché par
+   * l'utilisateur le 2026-12-07 : *« Deux liens en haut »*.
+   *
+   * ⚠️ **Trois faits par lien, aucune décision ici** : le mot, l'adresse et
+   * l'actif sont calculés par `cardsScopes()`, dans `apps/web/lib/`, qui est
+   * mesuré — la couverture ne lit pas les `.tsx`.
+   */
+  readonly scopes: readonly ScopeLink[];
+}) {
   const all = sections.reduce((count, one) => count + one.cards.length, 0);
   const [language, choose] = useLanguage();
 
   return (
     <main className="mx-auto flex max-w-4xl flex-col gap-4 p-6 text-sm">
-      <h1 className="font-mono text-lg font-bold">
-        the cards{' '}
-        <span className="font-normal text-muted-foreground">
-          {howMany(all)} · {sections.length - 1} classes
-        </span>
-      </h1>
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <h1 className="font-mono text-lg font-bold">
+          the cards{' '}
+          <span className="font-normal text-muted-foreground">
+            {howMany(all)} · {sections.length - 1} classes
+          </span>
+        </h1>
+
+        {/* **L'environnement, dit et changeable** *(4.4)*. La page s'ouvrait
+            sur `local` sans le dire, et on n'en changeait qu'en tapant une
+            adresse : les cartes de `prod` n'étaient lues par personne. */}
+        <nav aria-label="the environment" className="flex items-center gap-2 font-mono text-xs">
+          <span className="text-muted-foreground">--scope</span>
+          {scopes.map((one) => (
+            <Link
+              key={one.scope}
+              href={one.href}
+              aria-current={one.active ? 'page' : undefined}
+              className={
+                one.active
+                  ? 'rounded border bg-muted px-2 py-1 font-bold text-foreground'
+                  : 'rounded border px-2 py-1 text-muted-foreground hover:bg-accent'
+              }
+            >
+              {one.scope}
+            </Link>
+          ))}
+        </nav>
+      </div>
 
       {/* Un `div` et non un `span` : il porte un `p`, donc un élément de flux
           — invalide dans un élément de phrase *(relecture 2026-11-12,

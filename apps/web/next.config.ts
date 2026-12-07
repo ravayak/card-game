@@ -27,12 +27,18 @@ import type { NextConfig } from 'next';
  * variables dont le nom commence par `NEXT_PUBLIC_`. La clé de service, dont
  * le nom ne commence pas par là, reste du côté du serveur.
  *
- * Le fichier est facultatif : sans base, personne ne le demande.
+ * ⚠️ **Le fichier est facultatif AU BUILD, et seulement là** *(précisé le
+ * 2026-12-06, story 4.4 : cette ligne disait « sans base, personne ne le
+ * demande », et ce n'est plus vrai)*. Depuis que les cartes vivent en base,
+ * `/simulation` **et** `/cards` la lisent à chaque affichage — les deux sont
+ * `force-dynamic`, donc le build n'en a pas besoin et rend 0 sans elle
+ * *(mesuré)*, mais **les deux pages, elles, ne répondent pas sans base**.
  */
 try {
   process.loadEnvFile(join(import.meta.dirname, '../../.env.local'));
 } catch {
-  // Pas de fichier : la page marche sur les fichiers, qui n'ont besoin de rien.
+  // Pas de fichier : le build passe quand même — les deux pages sont
+  // `force-dynamic` et ne lisent la base qu'à l'affichage (4.4).
 }
 
 const version = (JSON.parse(readFileSync(join(import.meta.dirname, '../../package.json'), 'utf8')) as { version: string })

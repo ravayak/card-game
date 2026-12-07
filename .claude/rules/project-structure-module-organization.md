@@ -47,8 +47,9 @@ supabase/
   migrations/             le schéma de la base             (Epic 5)
 
 scripts/                  les ENTRÉES en ligne de commande — chacune lit process.argv, imprime, rend un code
-  show-board.ts           · match.ts · replay.ts · check-cards.ts
+  show-board.ts           · match.ts · replay.ts · check-cards.ts · write-card-seed.ts (4.4)
   card-report.ts          ce que check-cards imprime
+  card-seed.ts            le SQL que write-card-seed écrit — MESURÉ, lui
   *.test.ts               les tests qui lancent une commande POUR DE VRAI, en sous-processus
 
 Docs/                     PRD, architecture, audits — en français
@@ -106,7 +107,7 @@ C'est ce qui a manqué à la story 1.3 : tout `show-board.ts` était hors mesure
 - **`packages/engine` n'importe rien.** Ni React, ni Legend State, ni Supabase, ni Babylon, ni le DOM. Aucune dépendance npm non plus. Un test le vérifie et échoue sinon.
 - **`packages/simulation` a le droit de lire le disque et l'environnement**, et c'est le seul paquet qui l'ait : ce n'est pas le moteur. Mais il ne porte **aucune règle de jeu** — il donne des lignes au moteur et met en forme ce qu'il répond.
 - **`packages/card-text` n'importe que le moteur.** Ni `node:fs`, ni le DOM, ni une bibliothèque d'internationalisation : il tourne au terminal, dans le navigateur et demain sur le serveur. `Intl.PluralRules` et `Intl.ListFormat` sont dans la plateforme, pas des dépendances. Un test l'épingle, comme pour le moteur.
-- **`packages/rules` et `packages/cards` ne contiennent que des données.** Pas de logique. ⚠️ **Et plus un seul fichier par classe** *(4.1.4)* : un dossier par carte, un fichier par version, et la classe est écrite **dans** la carte — `heroClass`. Le moteur ne les lit pas : la commande et l'écran les lui donnent. Leur **test**, lui, a le droit d'appeler le moteur pour vérifier que la donnée est jouable — c'est alors une `devDependencies` déclarée, comme dans `packages/rules/package.json`.
+- **`packages/rules` et `packages/cards` ne contiennent que des données.** Pas de logique. ⚠️ **Et plus un seul fichier par classe** *(4.1.4)* : un dossier par carte, un fichier par version, et la classe est écrite **dans** la carte — `heroClass`. Le moteur ne les lit pas : la commande et l'écran les lui donnent. ⚠️ **Et depuis la 4.4, le jeu ne lit plus ce dossier du tout** : les cartes viennent de la table `card`, et `packages/cards/` est **la source** qu'un script recopie en base — `npm run write-card-seed`. Deux commandes seulement le lisent encore, et un test le tient : `check-cards`, qui le juge, et `write-card-seed`, qui le recopie. Leur **test**, lui, a le droit d'appeler le moteur pour vérifier que la donnée est jouable — c'est alors une `devDependencies` déclarée, comme dans `packages/rules/package.json`.
 - **Le sens des dépendances est unique** : `apps/*` → `packages/*`. Jamais l'inverse.
 - **Le composant Plateau ne connaît aucune règle** (ADR-06) : il reçoit ce qu'il doit afficher, il renvoie un clic.
 

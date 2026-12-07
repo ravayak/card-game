@@ -33,7 +33,7 @@ import {
   keepCursor,
   replayAnswer,
   replayingOnDisk,
-  theCards,
+  cardsOpened,
   storeChosen,
   overStore,
   storeOpened,
@@ -54,7 +54,11 @@ const VERSION = (
 try {
   const chosen = storeChosen(process.argv.slice(2));
   const { words } = chosen;
-  const disk = replayingOnDisk();
+  // **Les cartes viennent de la base** *(4.4)* — plus rien ne lit
+  // `packages/cards/` à l'exécution. Chargées avant, comme la partie : une
+  // lecture en base est asynchrone, et `replayAnswer()` est synchrone.
+  const cards = await cardsOpened(chosen, process.env);
+  const disk = replayingOnDisk(cards);
 
   // **La partie que la ligne revoit** : celle que `--from` nomme, sinon celle
   // où le signet en est. Chargée **avant** `replayAnswer()`, qui est synchrone
@@ -78,7 +82,7 @@ try {
   // désaccord.
   if (words[0] === FROM && named !== undefined) {
     const saved = loaded ?? checkedLog(named, JSON.parse(replaying.read(named)));
-    for (const said of driftIn(saved, cardsOfMatch(saved, theCards()), await store.moves(named))) {
+    for (const said of driftIn(saved, cardsOfMatch(saved, cards), await store.moves(named))) {
       console.error(said);
     }
   }

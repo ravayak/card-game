@@ -33,7 +33,7 @@ import {
   THIEF,
   WARRIOR,
 } from '@card/engine';
-import type { CardStore } from '@card/simulation';
+import type { CardStore, Scope } from '@card/simulation';
 
 /**
  * **Une carte telle que la page la montre** : la carte, et le numéro de sa
@@ -211,3 +211,24 @@ const morselOf = (text: string, json: string, after: number): Morsel => {
   if (!text.startsWith('"')) return /^[a-z]/.test(text) ? WORD : NUMBER;
   return json.startsWith(':', after) ? KEY : TEXT;
 };
+
+/**
+ * **Un des deux environnements, tel que la page des cartes le montre** —
+ * story 4.4, décision de l'utilisateur du 2026-12-07.
+ *
+ * ⚠️ **Le type vit ICI, et pas dans `lib/simulation.ts`** : c'est le composant
+ * de l'index qui le lit, et il tourne dans le **navigateur**. `lib/cards.ts`
+ * est le seul des deux qu'il puisse importer — l'autre touche à la base, et
+ * l'y faire entrer a déjà fait tomber le serveur une fois.
+ *
+ * **Ce que la liste porte, et rien de plus** : le mot, l'adresse, et lequel
+ * est ouvert. Le composant n'a aucune décision à prendre.
+ *
+ * ⚠️ **`scope` est un `Scope`, pas une chaîne** *(relecture passe 6)* : la
+ * liste des environnements est fermée, et un `string` laisserait fabriquer un
+ * lien vers un mot que la page refuserait ensuite. Le type s'importe comme
+ * `CardStore` juste au-dessus — `import type`, qui s'efface à la
+ * compilation : c'est ce qui permet de nommer un type de `@card/simulation`
+ * sans en faire entrer une ligne dans le navigateur.
+ */
+export type ScopeLink = { readonly scope: Scope; readonly href: string; readonly active: boolean };

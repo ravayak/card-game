@@ -29,7 +29,8 @@ import { type SavedMatch, cardsOfMatch, matchOf, whatLineDid } from './saved-mat
 import { idOfShipped, matchesInDatabase } from './match-store-db';
 import { theBase } from './db.testing';
 import { LOCAL } from './store-chosen';
-import { theCards } from './on-disk';
+import { type CardStore } from './card-store';
+import { cardsInDatabase } from './card-store-db';
 
 const s = squareFromName;
 
@@ -40,8 +41,17 @@ describe('the matches the game ships', () => {
   const store = matchesInDatabase(theBase(), LOCAL, READING_ONLY);
   let names: readonly string[] = [];
   const held = new Map<string, SavedMatch>();
+  /**
+   * ⚠️ **Les cartes viennent de LA BASE** *(4.4)*, comme la partie. C'est le
+   * critère de fin n° 1 de la story, éprouvé là où il compte le plus : la
+   * partie du §11 du PRD se rejoue jusqu'au mat avec les cartes de la table.
+   * Si le seed posait une carte autrement que le dossier ne l'écrit, ce test
+   * est le premier à le dire.
+   */
+  let theCards: CardStore;
 
   beforeAll(async () => {
+    theCards = await cardsInDatabase(theBase(), LOCAL);
     names = (await store.shipped()).map((one) => one.id);
     for (const name of names) {
       const found = await store.read(name);
@@ -63,7 +73,7 @@ describe('the matches the game ships', () => {
   it('replays each of them from its first line to its last, and the engine refuses none', () => {
     for (const name of names) {
       const saved = held.get(name) as SavedMatch;
-      const cards = cardsOfMatch(saved, theCards());
+      const cards = cardsOfMatch(saved, theCards);
       // **Ligne par ligne**, comme la commande les rejoue : chaque coup est
       // rejoué depuis le début, et on regarde ce que le moteur en a dit.
       const refused = saved.played.flatMap((_line, at) => {
@@ -94,12 +104,12 @@ describe('the matches the game ships', () => {
     it('ends on a checkmate, won by the lower camp', () => {
       const saved = named();
       expect(saved.played).toHaveLength(54);
-      expect(matchOf(saved, cardsOfMatch(saved, theCards())).over).toEqual({ winner: LOWER, because: 'checkmate' });
+      expect(matchOf(saved, cardsOfMatch(saved, theCards)).over).toEqual({ winner: LOWER, because: 'checkmate' });
     });
 
     it('mates with the halberdier on g7 AND the archer that shut the e file on e4', () => {
       const saved = named();
-      const played = matchOf(saved, cardsOfMatch(saved, theCards()));
+      const played = matchOf(saved, cardsOfMatch(saved, theCards));
       expect(played.board.unitAt(s('g7'))?.id).toBe('halberdier-2');
       expect(played.board.unitAt(s('e4'))?.id).toBe('archer-1');
       expect(played.board.heroOf(UPPER)?.square).toBe(s('g8'));

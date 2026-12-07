@@ -116,9 +116,9 @@ export type MatchStore = {
  * posé à la 4.3.4, était devenu **aveugle aux démonstrations** — renommer une
  * partie du nom d'une démonstration passait. Mesuré sur la vraie base.
  *
- * ⚠️ **Deux requêtes, et seulement pour `rename-game`** : les deux points
- * d'entrée ne l'appellent que là, comme avant, parce que `show board` n'a que
- * faire de la liste.
+ * ⚠️ **Deux requêtes, et seulement pour les deux verbes qui posent un nom** —
+ * `rename-game` et `demo-game`. Les deux points d'entrée ne l'appellent que
+ * là, parce que `show board` n'a que faire de la liste.
  */
 export async function everyNameTaken(store: MatchStore): Promise<readonly MatchListed[]> {
   const [yours, shown] = await Promise.all([store.listed(), store.demos()]);

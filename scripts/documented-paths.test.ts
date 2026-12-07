@@ -505,7 +505,7 @@ describe('the paths and the justifications the code names', () => {
     // constat 30)* : trois chiffres différents circulaient — 223, 224, 227 —
     // parce que `toBeGreaterThan(100)` n'en tenait aucun. Celui-ci se mesure
     // en relançant le test.
-    expect(SOURCES).toHaveLength(226);
+    expect(SOURCES).toHaveLength(237);
     expect(SOURCES).toContain('packages/simulation/src/saved-match.ts');
     expect(SOURCES).toContain('apps/web/components/simulation/where.tsx');
     expect(SOURCES).toContain('scripts/match.ts');

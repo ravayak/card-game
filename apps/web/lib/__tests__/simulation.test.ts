@@ -24,9 +24,12 @@ import {
   CARDS_IN_PLAY,
   HOME_VARIABLE,
   answer,
+  cardsOnDisk,
   contextOnDisk,
   type SavedMatch,
   LOCAL,
+  PROD,
+  SCOPES,
   RULES,
   matchesHeld,
   inHandOf,
@@ -38,7 +41,7 @@ import {
 import { aNameOfItsOwn, forgetWhatWasWritten, theBase } from '@card/simulation/testing';
 import { newMatchId } from '@card/match-log';
 import type { MatchStore } from '@card/simulation';
-import { REPLAY, openedOr, play as playOn, simulationNow as nowOn } from '../simulation';
+import { REPLAY, cardsScope, cardsScopes, openedOr, play as playOn, simulationNow as nowOn } from '../simulation';
 
 /**
  * **Ces tests jouent en mémoire** — story 4.3.
@@ -65,9 +68,15 @@ let store = held();
 let starts = startsHeld();
 
 const here = () => ({ scope: LOCAL, words: [] }) as const;
+/**
+ * ⚠️ **Les cartes sont DONNÉES** *(4.4)* : plus rien ne lit `packages/cards/`
+ * à l'exécution. Ce test juge la page, pas la base, donc il les prend sur le
+ * disque — ce que fait aussi `npm run check-cards`, qui juge le dossier.
+ */
+const CARDS = cardsOnDisk();
 const play = async (words: readonly string[]) =>
-  playOn(store, starts, inHandOf(await starts.all()), { scope: LOCAL, words });
-const simulationNow = () => nowOn(store, starts, here());
+  playOn(store, starts, inHandOf(await starts.all()), { scope: LOCAL, words }, CARDS);
+const simulationNow = () => nowOn(store, starts, here(), CARDS);
 
 const BARE = 'd1:king@lower/move-1/hero d8:queen@upper/move-1/hero';
 /** La position du mat au coin, celle que `checkmate-in-the-corner` écrit. */
@@ -95,6 +104,30 @@ const begin = async (): Promise<string> => {
   const begun = await play(['start-game', BARE]);
   expect(begun.failed, begun.text).toBe(false);
   return begun.began as string;
+};
+
+/**
+ * **Une partie sous l'identifiant qu'on choisit** — story 4.3.3, *relecture
+ * passe 7, constat 30*.
+ *
+ * ⛔ **Deux `begin()` de suite ne se trient pas.** `newMatchId()` fabrique un
+ * `uuid` de version 7 : ses 48 premiers bits sont la milliseconde, et le
+ * reste est du hasard. Mesuré par le relecteur sur 2000 paires successives :
+ * **1987 partagent la milliseconde**, et **1007 d'entre elles se trient à
+ * l'envers**. Un test qui lit un ordre après deux `begin()` tire donc son
+ * résultat à pile ou face — deux le faisaient, et les deux étaient commités.
+ *
+ * Ici les identifiants sont **écrits en clair**, donc l'ordre est un fait et
+ * non un tirage. C'est ce que le dossier fait déjà neuf lignes plus bas, avec
+ * `broken`.
+ */
+const beginAs = async (id: string): Promise<string> => {
+  const begun = await play(['start-game', BARE]);
+  expect(begun.failed, begun.text).toBe(false);
+  const written = await store.read(begun.began as string);
+  await store.forget(begun.began as string);
+  await store.keep({ ...(written as NonNullable<typeof written>), id });
+  return id;
 };
 
 
@@ -221,9 +254,17 @@ describe('a line played on the simulation', () => {
     expect(said.text).toBe('type a line, as in lower endTurn');
   });
 
+  /**
+   * ⚠️ **Les identifiants sont ÉCRITS**, et ce n'est pas du confort : avec
+   * deux `begin()`, ce test échouait **2 fois sur 6** en exécution isolée —
+   * la milliseconde partagée, et l'ordre tiré au sort. C'est une dette de la
+   * story 4.3.4 que la 4.3.3 paie en passant, parce que **la cause est la
+   * même que celle du test d'en dessous** et que la réparer pour un seul des
+   * deux ne tiendrait rien *(relecture 4.3.3, passe 7, constat 30)*.
+   */
   it('lists the newest match first, which is what the page opens', async () => {
-    const older = await begin();
-    const newer = await begin();
+    const older = await beginAs('01a20000-0000-7000-8000-000000000001');
+    const newer = await beginAs('01a20000-0000-7000-8000-000000000002');
 
     expect(newer).not.toBe(older);
     expect((await simulationNow()).matches.map((one) => one.id)).toEqual([newer, older]);
@@ -240,8 +281,11 @@ describe('a line played on the simulation', () => {
    * laisserait dans les deux passerait un test qui n'en lirait qu'une.
    */
   it('lists the newest demonstration first too, and takes it out of your matches', async () => {
-    const older = await begin();
-    const newer = await begin();
+    // ⚠️ **Écrits, pour la même raison que le test du dessus** : deux
+    // `begin()` partageaient la milliseconde, et celui-ci échouait **4 fois
+    // sur 12** en exécution isolée.
+    const older = await beginAs('01a20000-0000-7000-8000-00000000000a');
+    const newer = await beginAs('01a20000-0000-7000-8000-00000000000b');
     await play([older, 'demo-game', 'la première']);
     await play([newer, 'demo-game', 'la seconde']);
 
@@ -328,11 +372,11 @@ describe('what the page answers, against what the command answers', () => {
     // Côté commande : le même code que `scripts/match.ts` appelle — avec la
     // partie posée par l'appelant, comme le point d'entrée la pose depuis la
     // base (4.3).
-    const begun = answer(['start-game', BARE], contextOnDisk(newMatchId(), 1));
+    const begun = answer(['start-game', BARE], contextOnDisk(newMatchId(), 1, CARDS));
     let held = begun.match as SavedMatch;
     const cliId = held.id;
     const byCommand = LINES.map((words) => {
-      const done = answer([cliId, ...words], { ...contextOnDisk(newMatchId(), 1), read: () => JSON.stringify(held) });
+      const done = answer([cliId, ...words], { ...contextOnDisk(newMatchId(), 1, CARDS), read: () => JSON.stringify(held) });
       if (done.match !== undefined) held = done.match;
       return without(cliId, done.text);
     });
@@ -368,12 +412,12 @@ describe('a match begun at the terminal', () => {
 
     try {
       // La page la voit, sans rien avoir fait : c'est la même base.
-      const seen = () => nowOn(real, started, { scope: LOCAL, words: [] });
+      const seen = () => nowOn(real, started, { scope: LOCAL, words: [] }, CARDS);
       expect((await seen()).matches.map((one) => one.id)).toContain(id);
 
       // Et elle la mène jusqu'au mat.
       const onIt = async (words: readonly string[]) =>
-        playOn(real, started, inHandOf(await started.all()), { scope: LOCAL, words });
+        playOn(real, started, inHandOf(await started.all()), { scope: LOCAL, words }, CARDS);
       for (const words of [
         ['lower', 'consecrate:white'],
         ['lower', 'endTurn'],
@@ -1058,7 +1102,7 @@ describe('the cards panel when the match cannot be read', () => {
  */
 describe('opening the page when the base cannot be reached', () => {
   it('shows the sentence the command would print, and does not fall', async () => {
-    const said = await openedOr(() => {
+    const { opening: said, cards } = await openedOr(() => {
       throw new Error('the database needs SUPABASE_SERVICE_ROLE_KEY: set it and try again');
     }, here());
 
@@ -1070,13 +1114,77 @@ describe('opening the page when the base cannot be reached', () => {
     expect(said.where).toBe(keptInBase(LOCAL));
     expect(said.matches).toEqual([]);
     expect(said.positions).toEqual([]);
+    // ⚠️ **Et un catalogue vide, pas rien** *(4.4)* : la page montre les
+    // cartes de cette même ouverture, donc elle a besoin d'un store même
+    // quand la base n'a pas répondu. Sans lui elle relisait la table une
+    // seconde fois, par un second client.
+    expect(cards.everything()).toEqual([]);
   });
 
-  it('gives the whole simulation when the base answers', async () => {
-    const said = await openedOr(async () => ({ store, starts }), here());
+  it('gives the whole simulation and its cards when the base answers', async () => {
+    const { opening: said, cards } = await openedOr(async () => ({ store, starts, cards: CARDS }), here());
 
     expect(said.failed).toBe(false);
     expect(said.text).toBe('');
     expect(said.where).toBe(keptInBase(LOCAL));
+    // **Les mêmes cartes**, celles de l'ouverture : c'est ce qui évite la
+    // seconde lecture.
+    expect(cards).toBe(CARDS);
+  });
+});
+/**
+ * **L'environnement que la page des cartes ouvre** — story 4.4, *relecture
+ * passe 2, bloquant 14*.
+ *
+ * ⛔ **La page a rendu 500 une journée.** Elle passait le paramètre tel quel
+ * à la relecture du terminal, qui refuse un environnement absent, et **une
+ * adresse sans paramètre doit ouvrir quelque chose** — un signet, une adresse
+ * tapée. Le défaut est venu de la correction d'un autre défaut, et il n'avait
+ * été rouvert sur aucun serveur.
+ */
+/**
+ * **Les deux liens de la page des cartes** — story 4.4, tranché par
+ * l'utilisateur le 2026-12-07 : *« Deux liens en haut »*.
+ *
+ * La règle qu'ils posent : *une page qui lit un environnement dit lequel, et
+ * on en change depuis la page.* Sans eux, `/cards` s'ouvrait sur `local`
+ * **sans le dire**, et les lignes `prod` que le seed pose n'étaient lues par
+ * personne.
+ */
+describe('the two links the cards page shows', () => {
+  it('gives one per environment, each with its address', () => {
+    expect(cardsScopes(LOCAL).map((one) => one.scope)).toEqual([...SCOPES]);
+    expect(cardsScopes(LOCAL).map((one) => one.href)).toEqual(['/cards?scope=local', '/cards?scope=prod']);
+  });
+
+  /**
+   * ⚠️ **Un seul est actif, et c'est celui qu'on lit** — les deux sens dans le
+   * même test : sans ça, une liste qui marquerait **tout** passerait.
+   */
+  it('marks the one being read, and only it', () => {
+    expect(cardsScopes(LOCAL).filter((one) => one.active).map((one) => one.scope)).toEqual([LOCAL]);
+    expect(cardsScopes(PROD).filter((one) => one.active).map((one) => one.scope)).toEqual([PROD]);
+  });
+});
+
+describe('the environment the cards page opens', () => {
+  it('is local when nothing is asked, because nobody types an address to look at an archer', () => {
+    expect(cardsScope(undefined)).toEqual({ scope: 'local' });
+  });
+
+  /** Et c'était tout l'objet du constat 4 : les lignes `prod` sont lisibles. */
+  it('is the one asked for, so the prod rows the seed lays are read by someone', () => {
+    expect(cardsScope('prod')).toEqual({ scope: 'prod' });
+    expect(cardsScope('local')).toEqual({ scope: 'local' });
+  });
+
+  /**
+   * ⚠️ **Une phrase, pas un 500**, et c'est celle du terminal, mot pour mot :
+   * les deux refusent la même chose de la même façon.
+   */
+  it('gives the sentence the command prints when the word means nothing', () => {
+    const said = cardsScope('nowhere');
+
+    expect(said).toEqual({ wrong: 'nowhere is not scope: pick local or prod' });
   });
 });
