@@ -1106,8 +1106,8 @@ Cinq cases, plus le gris. Le blanc apparaît chez les deux classes, et **c'est f
 
 ### Exclu — explicitement
 - Tout art, animation, effet, son.
-- ~~Le réseau. On ne débogue pas « jeu » et « réseau » en même temps.~~ **Retiré de la liste le 2026-12-01** : le réseau est dans le MVP, voir « Inclus ». Restent exclus : le matchmaking par niveau, les cadences et l'horloge.
-- Les comptes, la collection, le deckbuilder, le matchmaking, la progression.
+- ~~Le réseau. On ne débogue pas « jeu » et « réseau » en même temps.~~ **Retiré de la liste le 2026-12-01** : le réseau est dans le MVP, voir « Inclus ». Restent exclus : les cadences et l'horloge.
+- La collection, le deckbuilder, le matchmaking *(prévu après, Epic 6)*, la progression. *(« Les comptes » étaient dans cette liste : **retirés le 2026-12-07** — chaque joueur a un compte, aucune session anonyme.)*
 - L'attaque héros contre héros.
 - Les créatures spécifiques aux classes.
 - L'armure — elle arrive avec le Guerrier, hors MVP.

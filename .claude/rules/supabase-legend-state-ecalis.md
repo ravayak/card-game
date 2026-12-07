@@ -6,7 +6,7 @@
 >
 > **La référence est `/home/ravayak/projects/Ecalis/app`.** Avant d'écrire une migration, une politique, une fonction SQL ou un module de synchronisation, on lit le fichier d'Ecalis qui fait la même chose, et on l'imite. On ne dévie qu'avec l'accord écrit de l'utilisateur, dans la story.
 >
-> Cette règle complète [`state-management.md`](./state-management.md), [`rpc-onchangeremote.md`](./rpc-onchangeremote.md), [`legend-state-create-updated-at.md`](./legend-state-create-updated-at.md) et [`destructive-migrations.md`](./destructive-migrations.md). Elle ne les remplace pas. ⚠️ Ces quatre règles disent « à partir de l'Epic 5 » : depuis le 2026-12-01, l'Epic 5 est le jeu par le réseau (Colyseus + Babylon), et les comptes et la collection sont l'**Epic 6**. La règle s'applique dès qu'une story touche la base depuis le navigateur.
+> Cette règle complète [`state-management.md`](./state-management.md), [`rpc-onchangeremote.md`](./rpc-onchangeremote.md), [`legend-state-create-updated-at.md`](./legend-state-create-updated-at.md) et [`destructive-migrations.md`](./destructive-migrations.md). Elle ne les remplace pas. ⚠️ Ces quatre règles disent « à partir de l'Epic 5 » : depuis le 2026-12-01, l'Epic 5 est le jeu par le réseau (Colyseus + Babylon), et la messagerie est l'**Epic 6**, les comptes l'**Epic 7** et la collection l'**Epic 8**. La règle s'applique dès qu'une story touche la base depuis le navigateur.
 
 ## Le principe
 
@@ -69,7 +69,7 @@ scope       text        not null          -- l'environnement : local, prod…
 
 ## Le navigateur *(modèle : `Ecalis/app/lib/supalegend/`)*
 
-À **recopier presque mot pour mot** quand l'Epic 6 les demandera, et pas avant :
+À **recopier presque mot pour mot** quand une story les demandera, et pas avant :
 
 | Fichier d'Ecalis | Rôle |
 |---|---|
@@ -97,7 +97,7 @@ export const currency$ = observable<Record<string, Currency>>(customSynced({
 - **Créer une ligne** : `created_at: null` **et** `updated_at: null` ([`legend-state-create-updated-at.md`](./legend-state-create-updated-at.md)).
 - **Lire dans un composant** : `use$(xxx$)` et `use$(xxxSyncState$.isLoaded)`, jamais `observer`, jamais `.get()`, jamais `useMemo` autour d'un observable ([`state-management.md`](./state-management.md)).
 - **L'état de l'écran qui n'est pas dans la base** (sélection, case survolée) reste dans un `observable()` de module **sans** `customSynced`, ou dans `useState`.
-- **Temps réel** : Ecalis l'emploie pour cinq collections (`realtime: true`, second client `realtimeSupabase`). **Le jeu n'en a pas besoin** : l'Epic 5 se joue sur un seul écran, et le réseau de jeu passera par Colyseus (ADR-09), pas par Supabase. On n'y touche que si une story l'exige, avec l'accord de l'utilisateur.
+- **Temps réel** : Ecalis l'emploie pour cinq collections (`realtime: true`, second client `realtimeSupabase`). **Le jeu n'en a pas besoin** : le temps réel du jeu passe par Colyseus (ADR-09), pas par Supabase. On n'y touche que si une story l'exige, avec l'accord de l'utilisateur.
 
 ## Les tests *(modèle : `Ecalis/app/supabase/tests/database/`)*
 
@@ -119,6 +119,6 @@ export const currency$ = observable<Record<string, Currency>>(customSynced({
 
 | | La question |
 |---|---|
-| **A** | ✅ **Tranchée le 2026-12-01.** Les joueurs se connectent par une **session anonyme** (`signInAnonymously`, à activer dans `config.toml`), **uniquement pour identifier deux joueurs** et les faire jouer en local. L'utilisateur : *« on ne définit pas de droit uniquement pour les tests en local ici, dès lors qu'on mettra en ligne on reverra tout ça. le but est de pouvoir identifier 2 joueurs même anonymement afin de les faire jouer dans notre modèle local »*. **Donc : aucun droit n'est pensé pour la mise en ligne.** Les politiques écrites d'ici là sont provisoires, simples (`authenticated`, lecture seule pour les cartes), et **tout est revu avant la mise en ligne** — captcha, limites, `anon`, comptes |
-| **B** | *(Tranchée par le serveur, voir le point 3 ci-dessus : la salle écrit chaque coup.)* Reste : l'historique est-il lisible par le joueur dès l'Epic 5 ? s par le navigateur comme le fait `/simulation` ? Selon le point 3 ci-dessus, une partie jouée pour de vrai est écrite par le serveur — ce qui suppose Colyseus. |
+| **A** | ✅ **Tranchée le 2026-12-07 : aucune session anonyme, chaque joueur a un compte.** L'utilisateur : *« oui aucune session anonyme autorisée »*. Elle remplace la session anonyme retenue le 2026-12-01. Les droits restent revus avant la mise en ligne |
+| **B** | La salle Colyseus écrit chaque coup *(point 3 ci-dessus)*. Reste à trancher : l'historique est-il lisible par le joueur dès l'Epic 5 ? |
 | **C** | **Les tables de la 4.2 et de la 4.3** — à relire contre cette règle : RLS forcé et **aucune politique** (donc lisibles par le seul serveur, avec la clé de service) ; clé `(match_id, n)` sans colonne `id`. Ce sont des outils de développement, pas le jeu, mais l'Epic 6 ne pourra pas les lire depuis le navigateur tel quel. |

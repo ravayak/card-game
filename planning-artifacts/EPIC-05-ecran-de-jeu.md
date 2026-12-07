@@ -46,7 +46,7 @@ L'[Epic 4](./EPIC-04-application-et-plateau.md) close : la 4.3 *(tout en base)* 
 
 ## Ce qui n'y est pas
 
-L'art · le son · l'horloge et les cadences · le matchmaking par niveau · l'IA et le solo.
+L'art · le son · l'horloge et les cadences · la recherche d'un adversaire *(Epic 6)* · l'IA et le solo.
 
 ## Les stories à étudier
 
@@ -66,9 +66,24 @@ L'art · le son · l'horloge et les cadences · le matchmaking par niveau · l'I
 - **5.6 — L'enregistrement de la partie.** La salle écrit chaque coup en base **dès qu'il est joué** *(une écriture par coup, pas par fin de tour : un serveur qui tombe ne perd rien)*, avec la clé de service. Reprend la 4.2.
 - **5.7 — Les parties en cours survivent au serveur.** La reconnexion d'un joueur, le redémarrage du serveur. Reprend la story non numérotée *« les parties en cours survivent au serveur »*.
 
+  > #### ⚠️ Un redémarrage prévu n'est pas le sujet — tranché le 2026-12-07
+  >
+  > *Les mots de l'utilisateur, à qui on demandait si le serveur serait redémarrable en production :*
+  >
+  > > *« non si on redémarre le serveur, on préviendra les utilisateurs avant, il faut pas être con !!!! reprendre une partie parceque un user a été déconnecté ou parceque le serveur a rebooté pour une raison ou une autre demande alors une véritable story à elle seule et ça devrait être consigné qque part »*
+  >
+  > **La règle que ça pose.** Un redémarrage **décidé** ne demande aucune technique : on prévient les joueurs avant, et on attend. Ce qui demande du travail, et **c'est cette story**, ce sont les deux cas qu'on ne choisit pas :
+  >
+  > | Ce qui arrive | Ce qu'il faut |
+  > |---|---|
+  > | **un joueur perd le réseau** | une fenêtre pour revenir — `allowReconnection`, déjà listé au §10 de [`Docs/colyseus/README.md`](../Docs/colyseus/README.md) |
+  > | **le serveur tombe sans qu'on l'ait voulu** | retrouver la partie et la reprendre. `allowReconnection` **n'y suffit pas** : elle couvre la coupure d'un client, pas la mort du processus |
+  >
+  > **Ce qui est déjà en place pour ça** : chaque coup est écrit en base dès qu'il est joué *(5.6, reprise de la 4.2)*, donc la matière existe — `match_move`, et `packages/match-log` qui rejoue une partie et dit où elle a dérivé. **Ce qui manque est la reprise elle-même**, et [`Docs/colyseus/README.md` §10](../Docs/colyseus/README.md) l'écrit comme à creuser : *« comment reprendre une partie après reconnexion »*.
+
 ### D. Le client
 
-- **5.8 — Se connecter à une partie.** Créer ou rejoindre une salle, inviter un ami par identifiant *(`joinById`)*, la connexion Supabase, `game$` alimenté par Colyseus. **Les deux joueurs sont identifiés par une session anonyme** *(`signInAnonymously`)*, décidé le 2026-12-01 : *« on ne définit pas de droit uniquement pour les tests en local ici, dès lors qu'on mettra en ligne on reverra tout ça. le but est de pouvoir identifier 2 joueurs même anonymement afin de les faire jouer dans notre modèle local »*. Les droits sont provisoires et seront revus à la mise en ligne. La page `/game`, ajoutée aux chemins ouverts du proxy.
+- **5.8 — Se connecter à une partie** *(demande les comptes, [Epic 7](./EPIC-07-comptes.md) stories 7.1 à 7.4)*. Créer ou rejoindre une salle, inviter un ami par identifiant *(`joinById`)*, la connexion Supabase, `game$` alimenté par Colyseus. **Chaque joueur a un compte, aucune session anonyme** — décidé le 2026-12-07 : *« oui aucune session anonyme autorisée »* (ceci remplace la décision du 2026-12-01). Pour la première version : *« je veux pouvoir faire des parties de test entre moi et un autre joueur que je vais inviter »*. La page `/game` demande un compte : elle n'est **pas** ajoutée aux chemins ouverts du proxy.
 - **5.9 — Les cartes côté navigateur.** Le client reçoit ses cartes du serveur ou de la base, selon la 4.4.
 - **5.10 — Le contrat du plateau.** Ce qu'il reçoit *(unités, cases permises, surlignages, échec, dernier coup)* et ce qu'il renvoie *(une case cliquée)*.
 - **5.11 — La scène Babylon.** Les 64 cases, la caméra, les figurines d'essai.
@@ -103,5 +118,7 @@ Deux personnes, **chacune sur son écran**, jouent trois parties d'affilée **et
 
 ## Ce qui vient après
 
-- **Epic 6 — Les comptes et la collection** : decks sauvegardés, historique des parties, langue du joueur lue sur son compte. L'authentification de base est tirée dans l'Epic 5 par `onAuth`.
-- **Plus tard** : l'horloge, le matchmaking par niveau, Redis pour plusieurs processus.
+- **[Epic 6 — Messagerie, notifications et recherche d'adversaire](./EPIC-06-messagerie-et-adversaires.md)** *(ouverte le 2026-12-07)*.
+- **[Epic 7 — Les comptes](./EPIC-07-comptes.md)** : ses stories 7.1 à 7.4 sont à faire **avant la 5.8**.
+- **Epic 8 — La collection** *(pas encore ouverte)* : decks sauvegardés, historique des parties, langue du joueur lue sur son compte.
+- **Plus tard** : l'horloge, Redis pour plusieurs processus.
