@@ -4,7 +4,7 @@
  * **Une carte, écrite pour un joueur** — story 4.1.6.1.
  *
  * ⚠️ **Ce composant ne recompose aucune phrase.** Il en reçoit des entières —
- * c'est tout le travail de la [story 4.1.6](../../../../implementation-artifacts/STORY-4.1.6-une-carte-ecrite-en-francais.md) —
+ * c'est tout le travail de la [story 4.1.6](../../../../artifacts/stories/STORY-4.1.6-une-carte-ecrite-en-francais.md) —
  * et il les met en forme. Un `join` ou un `+` sur du texte de carte serait
  * l'échec de cette story-là, à l'écran cette fois.
  *

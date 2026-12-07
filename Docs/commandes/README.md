@@ -225,7 +225,7 @@ Aucune commande n'accepte d'autres paramètres que ceux décrits dans son fichie
 
 *La page `/simulation`, et l’index des cartes `/cards`.*
 
-> Arrivée avec la [story 4.1.1](../../implementation-artifacts/STORY-4.1.1-la-simulation-sur-une-page.md), le 2026-10-25.
+> Arrivée avec la [story 4.1.1](../../artifacts/stories/STORY-4.1.1-la-simulation-sur-une-page.md), le 2026-10-25.
 
 **Tout ce que [`npm run match -- --scope local`](#npm-run-match) et [`npm run replay -- --scope local`](#npm-run-replay) font, dans une page** — avec le même plateau en texte et les mêmes verbes, **sur la même base**. Une partie commencée au terminal s'ouvre ici, et l'inverse, à condition que la page lise le même environnement — sa liste déroulante en haut à droite choisit `local` ou `prod`, comme `--scope`.
 
@@ -237,7 +237,7 @@ puis **<http://localhost:3000/simulation>**.
 
 ### Ce qu'on y voit
 
-> Refaite à la [story 4.1.3](../../implementation-artifacts/STORY-4.1.3-la-simulation-qu-on-peut-utiliser.md), après la recette à la main du 2026-10-25, puis **reprise le 2026-10-26** — voir l'annexe de cette story.
+> Refaite à la [story 4.1.3](../../artifacts/stories/STORY-4.1.3-la-simulation-qu-on-peut-utiliser.md), après la recette à la main du 2026-10-25, puis **reprise le 2026-10-26** — voir l'annexe de cette story.
 
 ```
 La simulation                                              --scope [ local ▾ ]
@@ -487,7 +487,7 @@ the cards       38 cartes · 6 classes      --scope [local] prod
 | **le dépliant** | **le fichier de la carte, au caractère près** : indenté à deux espaces, coloré, et un bouton qui le copie. Un test tient cette égalité, carte par carte |
 | **un dépliant par section** | ouvrir une carte du Mage ne referme pas celle du Druide : on peut comparer deux cartes de deux classes côte à côte |
 
-⚠️ **Rien n'est traduit** : *« de manière brute ce que présente la carte dans le json »*. **Écrire une carte en français est la [story 4.1.6](../../implementation-artifacts/STORY-4.1.6-une-carte-ecrite-en-francais.md)**, et l'utilisateur l'a voulue après celle-ci. La couleur d'un prix s'écrit donc avec le mot de la carte — `3 generic`, `2 white` — et pas « 3 gris » : la liste des couleurs **n'est pas fermée**, elle vient des réglages, et une table de noms français se périmerait en silence à la première couleur ajoutée.
+⚠️ **Rien n'est traduit** : *« de manière brute ce que présente la carte dans le json »*. **Écrire une carte en français est la [story 4.1.6](../../artifacts/stories/STORY-4.1.6-une-carte-ecrite-en-francais.md)**, et l'utilisateur l'a voulue après celle-ci. La couleur d'un prix s'écrit donc avec le mot de la carte — `3 generic`, `2 white` — et pas « 3 gris » : la liste des couleurs **n'est pas fermée**, elle vient des réglages, et une table de noms français se périmerait en silence à la première couleur ajoutée.
 
 **La même carte s'ouvre depuis la simulation**, en cliquant une pastille du panneau « Les cartes en jeu ».
 
@@ -789,7 +789,7 @@ npm run match -- --scope local delete-position a-start-of-mine
 
 > ⚠️ **Une porte.** Le nom doit être un de ceux que la base liste **elle-même** — donc ni `..`, ni `.`, ni un chemin. Les mots qui arrivent là viennent d'un corps de requête : rien n'est construit à partir d'eux.
 
-> ⚠️ **Décidé deux fois, et dans les deux sens.** Le 2026-10-25 l'utilisateur répondait *« non — git s'en occupe »* ; le 2026-10-27, après avoir utilisé la page, il a demandé *« une liste déroulante qu'on doit également pouvoir supprimer »*. Les deux phrases sont dans l'annexe 3 de `implementation-artifacts/STORY-4.1.3-la-simulation-qu-on-peut-utiliser.md`.
+> ⚠️ **Décidé deux fois, et dans les deux sens.** Le 2026-10-25 l'utilisateur répondait *« non — git s'en occupe »* ; le 2026-10-27, après avoir utilisé la page, il a demandé *« une liste déroulante qu'on doit également pouvoir supprimer »*. Les deux phrases sont dans l'annexe 3 de `artifacts/stories/STORY-4.1.3-la-simulation-qu-on-peut-utiliser.md`.
 
 ### Reprendre une partie inachevée
 

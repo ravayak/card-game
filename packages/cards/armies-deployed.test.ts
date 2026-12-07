@@ -16,7 +16,7 @@
  * had made it stale — two cards it named do not exist, one activation a turn
  * instead of two, and above all **the Mage walks two squares since story
  * 3.17**, which makes its mating position no longer a mate. The whole of it is
- * in `implementation-artifacts/STORY-3.20-la-partie-type-jouee.md`.
+ * in `artifacts/stories/STORY-3.20-la-partie-type-jouee.md`.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

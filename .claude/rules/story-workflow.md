@@ -7,12 +7,12 @@
 > **En clôturant une story, vérifier les trois, un par un.** En oublier un est une faute.
 >
 > ```bash
-> grep -H "^## Statut" implementation-artifacts/*STORY-<n>*.md
+> grep -H "^## Statut" artifacts/stories/*STORY-<n>*.md
 > ```
 >
 > Trois lignes doivent sortir. Deux, c'est incomplet.
 
-> S'applique à toute story numérotée de `implementation-artifacts/`. Ces règles priment sur toute envie d'aller plus vite.
+> S'applique à toute story numérotée de `artifacts/stories/`. Ces règles priment sur toute envie d'aller plus vite.
 
 ## Les trois fichiers d'une story
 
@@ -34,7 +34,7 @@
 
 ## Le compte rendu de développement — obligatoire
 
-**À la fin de toute story, avant de rendre la main, écrire `implementation-artifacts/HANDOVER-STORY-<n>.md`.** Ce n'est pas facultatif et ce n'est pas un résumé de politesse : c'est ce que le relecteur confrontera au code.
+**À la fin de toute story, avant de rendre la main, écrire `artifacts/stories/HANDOVER-STORY-<n>.md`.** Ce n'est pas facultatif et ce n'est pas un résumé de politesse : c'est ce que le relecteur confrontera au code.
 
 Il contient, dans cet ordre :
 
@@ -165,7 +165,7 @@ Deux sessions Claude travaillent sur une story, et chacune porte un nom fixe :
 
 **La boucle s'arrête dans deux cas, et dans deux seulement** :
 
-- **La relecture clôt la story.** La session de code reçoit le message. Elle **vérifie** que les trois fichiers portent bien ✅ **DONE** (`grep -H "^## Statut" implementation-artifacts/*STORY-<n>*.md`). Puis elle fait deux choses :
+- **La relecture clôt la story.** La session de code reçoit le message. Elle **vérifie** que les trois fichiers portent bien ✅ **DONE** (`grep -H "^## Statut" artifacts/stories/*STORY-<n>*.md`). Puis elle fait deux choses :
   - elle **écrit à l'utilisateur**, en première ligne de sa réponse : *« La story `<n>` est terminée : la relecture l'a close à la passe `<k>`. »*, suivi des trois lignes de statut ;
   - elle **répond à la session de relecture** : *« Bien reçu : la story `<n>` est terminée de mon côté. »*
 

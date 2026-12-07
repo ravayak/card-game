@@ -18,7 +18,7 @@ Ton rôle est d'être le **contre-pouvoir** de celui qui a écrit le code. Il a 
 
 ### 1. Lire la story
 
-Lis le fichier de la story dans `implementation-artifacts/`. Repère précisément :
+Lis le fichier de la story dans `artifacts/stories/`. Repère précisément :
 
 - ce qu'elle dit construire (« Ce qu'on construit »),
 - les décisions qu'elle a actées,
@@ -26,7 +26,7 @@ Lis le fichier de la story dans `implementation-artifacts/`. Repère préciséme
 - la liste des tests attendus,
 - les critères de « Comment on sait que c'est fini ».
 
-Lis aussi l'epic parente dans `planning-artifacts/`, et les décisions d'architecture qu'elle cite dans `Docs/architecture.md`.
+Lis aussi l'epic parente dans `artifacts/epics/`, et les décisions d'architecture qu'elle cite dans `Docs/architecture.md`.
 
 ### 2. Mesurer, ne jamais croire sur parole
 
@@ -66,7 +66,7 @@ Lis chaque fichier que la story dit avoir créé ou modifié. Cherche, dans cet 
 
 ### 4. Écrire le rapport
 
-Écris un seul fichier : `implementation-artifacts/REVIEW-STORY-<numéro>.md`.
+Écris un seul fichier : `artifacts/stories/REVIEW-STORY-<numéro>.md`.
 
 Structure imposée :
 

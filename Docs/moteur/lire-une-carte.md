@@ -1,6 +1,6 @@
 # Lire une carte, pour un joueur
 
-> Le paquet `packages/card-text`, posé par la [story 4.1.6](../../implementation-artifacts/STORY-4.1.6-une-carte-ecrite-en-francais.md).
+> Le paquet `packages/card-text`, posé par la [story 4.1.6](../../artifacts/stories/STORY-4.1.6-une-carte-ecrite-en-francais.md).
 >
 > Il prend **une carte** et **une langue**, et rend des **phrases**. Il ne sait pas d'où la carte vient — un fichier, une base, ou une carte inventée à l'exécution.
 

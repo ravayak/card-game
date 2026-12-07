@@ -1,5 +1,5 @@
 ---
-description: Lance l'agent de review sur une story et écrit un rapport dans implementation-artifacts/
+description: Lance l'agent de review sur une story et écrit un rapport dans artifacts/stories/
 argument-hint: <numéro de story> [remarques libres à transmettre au relecteur]
 allowed-tools: Agent, Read, Glob, Bash(ls:*), Bash(git status:*), Bash(git diff:*), ListAgents, SendMessage
 ---
@@ -10,7 +10,7 @@ Arguments reçus : **$ARGUMENTS**
 
 Dans `$ARGUMENTS`, le **premier mot est le numéro de la story** (par exemple `1.2`). **Tout ce qui suit, s'il y a quelque chose, est un message de l'utilisateur** destiné au relecteur : un point sur lequel insister, un doute, une remarque de l'agent de développement. Transmets-le mot pour mot.
 
-Trouve le fichier de la story : `implementation-artifacts/STORY-<numéro>-*.md`.
+Trouve le fichier de la story : `artifacts/stories/STORY-<numéro>-*.md`.
 
 - Aucun fichier ne correspond → **arrête-toi**, liste les stories existantes et demande laquelle relire.
 - Plusieurs correspondent → demande laquelle.
@@ -18,7 +18,7 @@ Trouve le fichier de la story : `implementation-artifacts/STORY-<numéro>-*.md`.
 ## 2. Rassembler ce qui sera relu
 
 - `git status --short` et `git diff --stat` pour savoir ce qui a bougé, et distinguer ce qui est commité de ce qui ne l'est pas.
-- Cherche le **compte rendu du développeur** : `implementation-artifacts/HANDOVER-STORY-<numéro>.md`.
+- Cherche le **compte rendu du développeur** : `artifacts/stories/HANDOVER-STORY-<numéro>.md`.
   - S'il existe, donne son chemin au relecteur : c'est ce que le développeur affirme avoir fait, et le relecteur doit **le confronter au code réel**.
   - S'il n'existe pas, dis-le au relecteur, qui relira sans lui.
 
@@ -30,7 +30,7 @@ Lance l'agent **`story-reviewer`** avec, dans son prompt :
 - le chemin du **compte rendu du développeur** s'il existe, en précisant que c'est une **affirmation à vérifier**, pas une source de vérité,
 - la **liste des fichiers modifiés ou créés**, en indiquant lesquels sont commités,
 - **les remarques de l'utilisateur** relevées à l'étape 1, telles quelles,
-- la consigne d'écrire son rapport dans `implementation-artifacts/REVIEW-STORY-<numéro>.md`.
+- la consigne d'écrire son rapport dans `artifacts/stories/REVIEW-STORY-<numéro>.md`.
 
 Rappelle-lui ses deux interdits : **il ne corrige rien** et **il ne stage ni ne commite jamais**.
 
@@ -66,7 +66,7 @@ Par convention, deux sessions Claude travaillent sur une story :
 
 **Envoie-lui ensuite un message avec `SendMessage`**, adressé à ce nom. Le message contient :
 
-- le **numéro de la story** et le **chemin du rapport** — `implementation-artifacts/REVIEW-STORY-<numéro>.md` ;
+- le **numéro de la story** et le **chemin du rapport** — `artifacts/stories/REVIEW-STORY-<numéro>.md` ;
 - le **verdict**, et les **mesures réelles** ;
 - les **constats bloquants et majeurs**, un par ligne, avec leur fichier et leur ligne. Les mineurs restent dans le rapport : elle doit le lire en entier ;
 - **le nom de ta propre session**, pour qu'elle sache à qui répondre.
@@ -80,7 +80,7 @@ Par convention, deux sessions Claude travaillent sur une story :
 **Comment savoir si la story est close.** Ce n'est pas toi qui passes les fichiers en DONE : c'est l'agent `story-reviewer` que tu as lancé. Lance donc cette commande après son retour :
 
 ```bash
-grep -H "^## Statut" implementation-artifacts/*STORY-<numéro>*.md
+grep -H "^## Statut" artifacts/stories/*STORY-<numéro>*.md
 ```
 
 La story est close si **les trois lignes** portent ✅ **DONE**.

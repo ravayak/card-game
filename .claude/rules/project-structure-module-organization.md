@@ -59,8 +59,11 @@ Docs/                     PRD, architecture, audits — en français
   commandes/README.md     TOUTES les commandes npm, un seul fichier, une table des matières
   moteur/reference.md     TOUT ce qu'on passe au moteur et tout ce qu'il renvoie — tenu à jour avec lui
   moteur/simulation.md    comment jouer une partie dans le terminal
-planning-artifacts/       les epics
-implementation-artifacts/ les stories techniques
+artifacts/                le récit daté du projet — en français
+  README.md               comment une story naît, vit et se clôt
+  epics/                  EPIC-01 … EPIC-07 — le quoi et le pourquoi
+  etudes/                 etude-* et piste-* — ce qu'on a lu avant de trancher
+  stories/                STORY-* · HANDOVER-* · REVIEW-* — le comment
 ```
 
 ⚠️ **Une partie n'est plus un fichier, et le dossier `matches/` n'existe plus** *(stories 4.3 et 4.3.1)*. `matches/<id>/match.json` était « le journal, LA SOURCE » jusqu'au 2026-12-01 ; **une partie est une ligne de la table `match`**, et ses coups des lignes de `match_move`. Le verbe `npm run replay -- full`, qui écrivait deux affichages dans ce dossier, est supprimé à son tour.

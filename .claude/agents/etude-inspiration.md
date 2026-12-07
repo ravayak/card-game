@@ -51,7 +51,7 @@ Lis-les dans cet ordre, ils décident de ce qui a de la valeur pour nous :
 
 ## Ce que tu écris
 
-Un seul fichier : **`planning-artifacts/etude-<sujet>.md`**, en français. Prends modèle sur `planning-artifacts/etude-lichess.md`, qui est la seule étude déjà faite dans ce projet — même ton, mêmes verdicts.
+Un seul fichier : **`artifacts/etudes/etude-<sujet>.md`**, en français. Prends modèle sur `artifacts/etudes/etude-lichess.md`, qui est la seule étude déjà faite dans ce projet — même ton, mêmes verdicts.
 
 Dans cet ordre :
 

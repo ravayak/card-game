@@ -8,7 +8,7 @@
  * c'est la liste qui ne savait pas dire de quelle partie elle parlait.
  *
  * Ce qu'il a écrit ce jour-là est cité dans la story, pas ici — voir
- * `implementation-artifacts/STORY-4.3.4-la-liste-des-parties.md`, « Ce qui ne
+ * `artifacts/stories/STORY-4.3.4-la-liste-des-parties.md`, « Ce qui ne
  * va pas ». Un commentaire de code ne prouve aucune attribution.
  *
  * ⚠️ **Ici, et pas dans le composant.** La couverture ne mesure pas les

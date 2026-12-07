@@ -1,10 +1,10 @@
 # Rejouer une partie : comment on retrouve les cartes qu'elle utilisait
 
-> Écrit le 2026-11-29, pendant la rédaction de la [story 4.2](../../implementation-artifacts/STORY-4.2-les-parties-dans-la-base.md).
+> Écrit le 2026-11-29, pendant la rédaction de la [story 4.2](../../artifacts/stories/STORY-4.2-les-parties-dans-la-base.md).
 >
 > **La décision qu'il illustre est l'[ADR-21](../architecture.md)**, « Où les parties sont gardées ». Ce fichier-ci ne décide rien : il **dessine** la chaîne, parce qu'elle traverse trois paquets et qu'un diagramme la montre mieux qu'un paragraphe. *(Le lien a été ajouté le 2026-11-30 : ce document n'était référencé de nulle part — relecture, constat 17.)*
 >
-> ⚠️ **Les étapes 2 et 3 existent déjà** — elles ont été construites à la [story 4.1.4](../../implementation-artifacts/STORY-4.1.4-les-cartes-versionnees.md). **L'étape 1 depuis la base reste à construire** : aujourd'hui la partie est lue dans un fichier.
+> ⚠️ **Les étapes 2 et 3 existent déjà** — elles ont été construites à la [story 4.1.4](../../artifacts/stories/STORY-4.1.4-les-cartes-versionnees.md). **L'étape 1 depuis la base reste à construire** : aujourd'hui la partie est lue dans un fichier.
 
 ## La question
 

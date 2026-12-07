@@ -2,7 +2,7 @@
 
 > **Source de vérité** pour tous les choix techniques du projet. Une section par décision, façon ADR : *décision · pourquoi · ce qu'on a écarté*.
 > **ACTÉ** = stable · **OUVERT** = à trancher, avec ses critères et la phase où on tranche.
-> Le *jeu* est décrit dans [PRD.md](PRD.md), les cartes dans [cartes-communes.md](cartes-communes.md) et [classes.md](classes/README.md). L'étude qui fonde plusieurs choix ci-dessous : [../planning-artifacts/etude-lichess.md](../planning-artifacts/etude-lichess.md).
+> Le *jeu* est décrit dans [PRD.md](PRD.md), les cartes dans [cartes-communes.md](cartes-communes.md) et [classes.md](classes/README.md). L'étude qui fonde plusieurs choix ci-dessous : [../artifacts/etudes/etude-lichess.md](../artifacts/etudes/etude-lichess.md).
 > Le document « Concevoir un Hearthstone 2 » est une **recherche** : ce qu'il liste (Phaser, PixiJS…) sont des options envisagées, pas des décisions. Les décisions sont ici.
 
 ---
@@ -466,7 +466,7 @@ Le moteur produit un état complet à chaque action ; l'interface le range dans 
 
 ## ADR-17 · Les couleurs, les cristaux et la consécration — **ACTÉ** le 2026-09-10
 
-**Contexte.** Le PRD n'avait qu'une ressource, la mana, et qu'un axe de construction, la classe. L'étude de Magic (voir [`planning-artifacts/piste-classes-couleurs.md`](../planning-artifacts/piste-classes-couleurs.md)) a fait apparaître un second axe — la couleur — et une façon de le financer sans terrains à piocher.
+**Contexte.** Le PRD n'avait qu'une ressource, la mana, et qu'un axe de construction, la classe. L'étude de Magic (voir [`artifacts/etudes/piste-classes-couleurs.md`](../artifacts/etudes/piste-classes-couleurs.md)) a fait apparaître un second axe — la couleur — et une façon de le financer sans terrains à piocher.
 
 **Décision — une seule ressource, qui porte une couleur.** « Mana » disparaît du vocabulaire ; la ressource s'appelle **cristal** (`crystal`), au singulier comme au pluriel dénombrable. On ne peut pas *consacrer* un liquide, et un joueur possède un nombre entier de cristaux dont chacun a une couleur : c'est un objet, pas un flux.
 
@@ -524,7 +524,7 @@ Le moteur produit un état complet à chaque action ; l'interface le range dans 
 
 ## ADR-19 · Une carte ne réagit pas à ce que sa propre réaction a provoqué — **ACTÉ** le 2026-10-10
 
-**Contexte.** La story 3.10 a donné au moteur les **réactions** : « quand ceci arrive, fais cela ». Deux cartes suffisent à les faire tourner sans fin — **A** *« quand une pièce meurt, pose une créature »* et **B** *« quand une créature arrive, tue une pièce »* : A pose, B tue, A repose. Le moteur s'arrêtait sur un **plafond**, `rules.cascadeCap`, réglé à 4. Ça marchait, et c'était mauvais : le joueur voyait sa carte s'arrêter au milieu d'une combinaison honnête, sans raison lisible. L'étude [`etude-boucle-de-reactions.md`](../planning-artifacts/etude-boucle-de-reactions.md) a lu les trois moteurs clonés pour voir comment ils s'en sortent.
+**Contexte.** La story 3.10 a donné au moteur les **réactions** : « quand ceci arrive, fais cela ». Deux cartes suffisent à les faire tourner sans fin — **A** *« quand une pièce meurt, pose une créature »* et **B** *« quand une créature arrive, tue une pièce »* : A pose, B tue, A repose. Le moteur s'arrêtait sur un **plafond**, `rules.cascadeCap`, réglé à 4. Ça marchait, et c'était mauvais : le joueur voyait sa carte s'arrêter au milieu d'une combinaison honnête, sans raison lisible. L'étude [`etude-boucle-de-reactions.md`](../artifacts/etudes/etude-boucle-de-reactions.md) a lu les trois moteurs clonés pour voir comment ils s'en sortent.
 
 **Décision — on reprend le garde-fou de Duelyst.** *(Duelyst est en **CC0**, c'est-à-dire dans le domaine public : on peut recopier son code sans rien demander. Les dix-neuf lignes sont `app/sdk/modifiers/modifier.coffee:1721-1740`, et la cause d'une action est posée en `gameSession.coffee:1571-1574`.)*
 
@@ -580,7 +580,7 @@ export type CardStore = {
 };
 ```
 
-**Deux implémentations existent depuis la [story 4.4](../implementation-artifacts/STORY-4.4-les-cartes-en-base.md)** : `cardsOnDisk()`, et `cardsInDatabase(rows, scope)` sur la table `card (scope, id, v, body)`. **Et c'est la base que le jeu lit** — plus rien ne lit `packages/cards/` à l'exécution, un test le tient. L'interface n'a pas bougé d'un caractère en rencontrant son second cas, ce qui est tout ce qu'on lui demandait.
+**Deux implémentations existent depuis la [story 4.4](../artifacts/stories/STORY-4.4-les-cartes-en-base.md)** : `cardsOnDisk()`, et `cardsInDatabase(rows, scope)` sur la table `card (scope, id, v, body)`. **Et c'est la base que le jeu lit** — plus rien ne lit `packages/cards/` à l'exécution, un test le tient. L'interface n'a pas bougé d'un caractère en rencontrant son second cas, ce qui est tout ce qu'on lui demandait.
 
 **Le dépôt reste la source** *(tranché le 2026-12-06)* : `packages/cards/` est ce qu'on relit en revue, compare et corrige ; la table en est une copie, posée par une migration qu'un script engendre. **Personne n'écrit une carte depuis l'application** — la table n'accorde que `select`, et à `authenticated` seul.
 
@@ -608,7 +608,7 @@ Une partie reçoit les cartes de ses deux pioches, **plus celles que les pièces
 
 ## ADR-21 · Où les parties sont gardées — **ACTÉ** le 2026-11-30
 
-> Posé par la [story 4.2](../implementation-artifacts/STORY-4.2-les-parties-dans-la-base.md), et écrit ici **après** la relecture, qui a relevé qu'une décision de cette taille n'avait pas d'ADR là où `CardStore` a l'ADR-20 *(constat 17)*.
+> Posé par la [story 4.2](../artifacts/stories/STORY-4.2-les-parties-dans-la-base.md), et écrit ici **après** la relecture, qui a relevé qu'une décision de cette taille n'avait pas d'ADR là où `CardStore` a l'ADR-20 *(constat 17)*.
 
 ### La question
 
@@ -638,7 +638,7 @@ Et l'idée qui a tranché, le même jour :
 |---|---|
 | **fichiers** | jouer un coup et lancer les tests **sans rien installer**. C'est ce qui garde le dépôt jouable par n'importe qui — un agent compris |
 | **base** | la seule réponse à la question du dessus : une partie d'inconnus, retrouvée et rejouée |
-| **mémoire** | une partie **en cours**, pour la story [« les parties en cours survivent au serveur »](../implementation-artifacts/STORY-les-parties-en-cours-survivent-au-serveur.md) |
+| **mémoire** | une partie **en cours**, pour la story [« les parties en cours survivent au serveur »](../artifacts/stories/STORY-les-parties-en-cours-survivent-au-serveur.md) |
 
 ### Deux choses gardées, jamais une seule
 

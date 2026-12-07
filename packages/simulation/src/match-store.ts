@@ -42,7 +42,7 @@
  *   en plein coup garde tous les précédents.
  *
  * C'est la correction d'un défaut de Duelyst, mesuré dans
- * [l'étude](../../../planning-artifacts/etude-journalisation-jeu-deploye.md) :
+ * [l'étude](../../../artifacts/etudes/etude-journalisation-jeu-deploye.md) :
  * ils n'enregistraient qu'à chaque **fin de tour**, donc un serveur qui tombait
  * perdait le tour entier.
  */
@@ -156,7 +156,7 @@ export async function everyNameTaken(store: MatchStore): Promise<readonly MatchL
  * ⚠️ **Ce n'est pas un faux-semblant pour les tests.** C'est ce qui rend la
  * porte mesurable sans rien installer, et c'est le support du serveur quand une
  * partie est en cours : la story
- * [« les parties en cours survivent au serveur »](../../../implementation-artifacts/STORY-les-parties-en-cours-survivent-au-serveur.md)
+ * [« les parties en cours survivent au serveur »](../../../artifacts/stories/STORY-les-parties-en-cours-survivent-au-serveur.md)
  * part de là.
  *
  * Elle refuse exactement ce que les deux autres refusent, et c'est le point :

@@ -108,7 +108,7 @@ Ses sorts se rangent en **quatre croisements** *(attribués le 2026-10-01)*.
 > | Ce qu'il faut | État |
 > |---|---|
 > | **Une pièce qui ment sur ce qu'elle est** | rien de tel n'existe |
-> | **Une position qui n'est pas la même pour les deux camps** | c'est le sujet de la story [3.14](../../implementation-artifacts/STORY-3.14-les-objets-caches.md), où **rien n'est tranché** |
+> | **Une position qui n'est pas la même pour les deux camps** | c'est le sujet de la story [3.14](../../artifacts/stories/STORY-3.14-les-objets-caches.md), où **rien n'est tranché** |
 > | **Le PRD §3.1 dit le contraire** : tout ce qui est sur le plateau est vu des deux camps | il faudrait une **exception écrite**, pas un glissement |
 >
 > ⚠️ **Le moteur, lui, n'a presque rien à apprendre** : il sait lequel est le vrai, il calcule la vérité, et le mat reste juste. **C'est l'écran qui doit mentir** — et c'est exactement ce que la 3.14 décrit comme son vrai coût : *« la notation, le rejeu et les commandes, pas la règle »*.

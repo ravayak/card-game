@@ -772,7 +772,7 @@ describe('Necrosis, Old Stump and Cycle, from their own file (3.15)', () => {
       // The card says *on its square*, so the enemy can answer it by standing
       // there — growing beside it would be impossible to answer at all. The
       // decision and its words are in the story: see
-      // `implementation-artifacts/STORY-3.15-les-trois-cartes-du-druide.md`.
+      // `artifacts/stories/STORY-3.15-les-trois-cartes-du-druide.md`.
       const dead = walk(played('cycle', TRAP, []).match, LOWER, 'c3', 'c4');
       const theirs = handOver(dead.match, LOWER).match;
       const taken = walk(theirs, UPPER, 'b5', 'c4');

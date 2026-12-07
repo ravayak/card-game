@@ -159,7 +159,7 @@ Conséquence immédiate : les **forteresses** posées à l'installation sont vue
 
 #### ✅ Mais une carte CACHE ce qu'elle pose — **ACTÉ le 2026-10-21**
 
-> *Noté « à concevoir » le 2026-10-09, et tranché le 2026-10-21 avec la [story 3.14](../implementation-artifacts/STORY-3.14-les-objets-caches.md), question par question.*
+> *Noté « à concevoir » le 2026-10-09, et tranché le 2026-10-21 avec la [story 3.14](../artifacts/stories/STORY-3.14-les-objets-caches.md), question par question.*
 
 **C'est la seule exception à la règle ci-dessus, et elle est étroite** : ce qu'une carte **pose délibérément en le cachant** n'est pas vu de l'adversaire. Tout le reste — les unités, le terrain, les orientations — reste vu des deux camps, tout le temps.
 
@@ -183,7 +183,7 @@ Conséquence immédiate : les **forteresses** posées à l'installation sont vue
 
 **Ce n'est pas le cas aujourd'hui** : un **objet de case est visible des deux camps**, et le Piège du Chasseur se lit dans la notation comme le reste. C'est la décision du 2026-09-26, et elle tient.
 
-**La mécanique a sa story : [3.14](../implementation-artifacts/STORY-3.14-les-objets-caches.md).**
+**La mécanique a sa story : [3.14](../artifacts/stories/STORY-3.14-les-objets-caches.md).**
 
 **Trois choses à décider le jour où on s'y met**, et aucune n'est petite :
 
@@ -965,9 +965,9 @@ Règles à ne jamais enfreindre en créant une carte. Chacune ferme un trou iden
 
 ## 11. Une partie type, de bout en bout
 
-> ✅ **Cette partie est jouée pour de vrai par le moteur** *(réécrite le 2026-10-21, [story 3.20](../implementation-artifacts/STORY-3.20-la-partie-type-jouee.md))*. Chaque coup ci-dessous est dans `packages/cards/armies-deployed.test.ts`, avec les cartes de `packages/cards/` et les réglages de `packages/rules/default.json` ; la position de départ est écrite dans le fichier de seed, `supabase/migrations/20261129120100_seed_data_matches.sql`, sous le nom `armies-deployed`, et `npm run match -- --scope local start-game-from armies-deployed` la repose dans la simulation pour qu'on la rejoue à la main. ⚠️ **Ce début de partie porte le plateau et les deux pioches, pas les mains** : un fichier de situation n'a pas de clé pour ça, donc la commande distribue une main de quatre là où la partie en donne sept au joueur A — ses quatre piochées **plus les trois cartes qu'il a achetées sans les poser**.
+> ✅ **Cette partie est jouée pour de vrai par le moteur** *(réécrite le 2026-10-21, [story 3.20](../artifacts/stories/STORY-3.20-la-partie-type-jouee.md))*. Chaque coup ci-dessous est dans `packages/cards/armies-deployed.test.ts`, avec les cartes de `packages/cards/` et les réglages de `packages/rules/default.json` ; la position de départ est écrite dans le fichier de seed, `supabase/migrations/20261129120100_seed_data_matches.sql`, sous le nom `armies-deployed`, et `npm run match -- --scope local start-game-from armies-deployed` la repose dans la simulation pour qu'on la rejoue à la main. ⚠️ **Ce début de partie porte le plateau et les deux pioches, pas les mains** : un fichier de situation n'a pas de clé pour ça, donc la commande distribue une main de quatre là où la partie en donne sept au joueur A — ses quatre piochées **plus les trois cartes qu'il a achetées sans les poser**.
 >
-> ✅ **Et le dépôt livre cette partie TOUT JOUÉE** — `mate-in-nine`, ses 54 coups, du déploiement au mat. Écrite dans le fichier de seed depuis la [story 4.3.1](../implementation-artifacts/STORY-4.3.1-un-seul-fichier-de-seed.md) ; c'était un dossier commité depuis la 4.1.7 :
+> ✅ **Et le dépôt livre cette partie TOUT JOUÉE** — `mate-in-nine`, ses 54 coups, du déploiement au mat. Écrite dans le fichier de seed depuis la [story 4.3.1](../artifacts/stories/STORY-4.3.1-un-seul-fichier-de-seed.md) ; c'était un dossier commité depuis la 4.1.7 :
 >
 > ```bash
 > npm run replay -- --scope local --from mate-in-nine   # puis next, back, end, show board
@@ -1045,7 +1045,7 @@ Partie terminée en **neuf tours**.
 
 - **Chiffres** — **plafond d'unités** *(jamais fixé ; le moteur le lit dans sa configuration, ADR-04)*, taille de la main, cartes piochées par tour, nombre de cartes de garde, courbe des cristaux. À caler en jouant de vraies parties.
 - **Installation** — le stock de cristaux gris *(18 pour commencer)*, à ajuster après de vraies parties ; le déploiement caché et l'enchère d'initiative sont actés (§7.2).
-- 🔴 **Où vont les morts** *(ouvert le 2026-10-02)*. Le moteur **ne garde rien** : une unité tuée sort du plateau et disparaît. Or cinq choses du Prêtre en dépendent — son trait de classe, Relève, Résurrection, Charnier, Nécromancie. L'idée retenue à creuser est **une pile de morts par camp**, à ne pas confondre avec une liste des cartes jouées : *quitter le plateau* n'est pas *mourir*, et un sort pourra très bien renvoyer une unité dans son deck. **À payer avant la première carte qui ramène un mort**, donc avant l'epic du second palier. Détail et questions ouvertes : [`planning-artifacts/piste-pile-des-morts.md`](../planning-artifacts/piste-pile-des-morts.md).
+- 🔴 **Où vont les morts** *(ouvert le 2026-10-02)*. Le moteur **ne garde rien** : une unité tuée sort du plateau et disparaît. Or cinq choses du Prêtre en dépendent — son trait de classe, Relève, Résurrection, Charnier, Nécromancie. L'idée retenue à creuser est **une pile de morts par camp**, à ne pas confondre avec une liste des cartes jouées : *quitter le plateau* n'est pas *mourir*, et un sort pourra très bien renvoyer une unité dans son deck. **À payer avant la première carte qui ramène un mort**, donc avant l'epic du second palier. Détail et questions ouvertes : [`artifacts/etudes/piste-pile-des-morts.md`](../artifacts/etudes/piste-pile-des-morts.md).
 - ✅ **Une carte qui protège de ce que l'adversaire joue** — **écrite le 2026-10-02** : *Bénédiction*, chez le Prêtre blanc *([`classes/priest.md`](./classes/priest.md))*. Elle met **un minion** à l'abri de toute carte adverse jusqu'au tour suivant, jamais le héros, et jamais d'un coup porté par une unité. La première tentative, *Enracinement*, ne protégeait que du déplacement forcé, donc d'une seule carte du jeu : retirée le même jour.
 - **Les couleurs** — lesquelles existent *(cinq nommées, la liste n'est pas fermée)*, et quel genre chaque croisement classe × couleur donne · le plafond de coût des cartes communes et son quota par deck, seul endroit où un quota reste probablement nécessaire (§7.1) · la **reconsécration** : carte rare, ou mécanique de base (§8.1) · le coût maximum d'une carte, piste **10**, qui tombe sur le plafond de cristaux et n'est pas un hasard.
 - **Les objets de case** — un cristal à ramasser, un piège qui paralyse. Décidé sur le principe (§3.1), à concevoir : qui les pose, sont-ils visibles, que devient un piège déclenché.

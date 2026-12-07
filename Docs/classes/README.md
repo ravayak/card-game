@@ -78,7 +78,7 @@ Ce que ça entraîne, et qu'il faut avoir en tête :
 > **Cinq pouvoirs sur six sont dans le moteur**, et un héros tient exactement ce que le sien atteint. Ce qui manque :
 >
 > - **le Voleur** : son poison tue **à une date**, et rien ne sait encore faire ça *(story 3.18)*. En attendant il **ne tient aucune case et ne frappe rien** — le moteur le dit plutôt que de lui inventer une portée.
-> - **les six traits** : ils sont partis en [story 3.17](../../implementation-artifacts/STORY-3.17-le-pas-des-heros.md) *(le pas du Mage, du Chasseur et du Guerrier)* et [story 3.18](../../implementation-artifacts/STORY-3.18-le-poison-l-aura-et-la-foret.md) *(le poison, l'aura du Prêtre, la forêt du Druide)*, sauf les deux déjà codés — la charge, l'échange.
+> - **les six traits** : ils sont partis en [story 3.17](../../artifacts/stories/STORY-3.17-le-pas-des-heros.md) *(le pas du Mage, du Chasseur et du Guerrier)* et [story 3.18](../../artifacts/stories/STORY-3.18-le-poison-l-aura-et-la-foret.md) *(le poison, l'aura du Prêtre, la forêt du Druide)*, sauf les deux déjà codés — la charge, l'échange.
 >
 > **Et un héros Chasseur qui n'a jamais tourné vise l'ennemi** : le camp bas regarde le nord, le camp haut le sud. `face` tourne l'arc pour une activation.
 >
@@ -110,7 +110,7 @@ Le Guerrier le frappe, le Chasseur le tire, le Mage l'atteint, le Voleur l'empoi
 
 > **L'ordre du Prêtre et du Druide est une règle, pas un hasard** : endormir est **plus fort** qu'immobiliser *(l'un ferme les cases de la pièce, l'autre les lui laisse)*, donc le Prêtre a la **plus courte** portée. Les deux chiffres ont bougé le 2026-10-15 — le Druide de 24 à 16, le Prêtre de 16 à 8 — le jour où la portée est devenue aussi ce que le héros tient.
 
-⚠️ **Dix des douze ne sont pas codés.** Le moteur ne connaît que deux crochets — `endsOnControlled` et `swapsWithFriend` *(`packages/engine/src/classes/`)*. Les six pouvoirs n'existent pas du tout : aujourd'hui **tout héros frappe ses quatre voisines**, quelle que soit sa classe. C'est la story [3.13](../../implementation-artifacts/STORY-3.13-le-pouvoir-de-base-de-chaque-classe.md) qui les livrera.
+⚠️ **Dix des douze ne sont pas codés.** Le moteur ne connaît que deux crochets — `endsOnControlled` et `swapsWithFriend` *(`packages/engine/src/classes/`)*. Les six pouvoirs n'existent pas du tout : aujourd'hui **tout héros frappe ses quatre voisines**, quelle que soit sa classe. C'est la story [3.13](../../artifacts/stories/STORY-3.13-le-pouvoir-de-base-de-chaque-classe.md) qui les livrera.
 
 ### Aucun trait ne coûte d'activation, et c'est voulu
 
@@ -232,6 +232,6 @@ Elles ne se ressemblent pas, et voici pourquoi, en une ligne :
 - **2026-09-10** — Couleur du Chasseur et du Mage laissée **OUVERTE** : leurs kits datent d'avant les couleurs et aucune de leurs six cartes ne tranche.
 - **2026-10-03** — **Le blanc du Druide est refait en entier**, le **noir du Druide est revu carte par carte**, le **vert perd la portée et gagne le revenu**, et **Mage × noir = l'alchimiste**. Le détail est dans [druid.md](druid.md) et [mage.md](mage.md).
 - **2026-10-03** — **Un prix peut dépasser 4.** Rien ne l'interdisait : l'échelle va de 1 à 10, le plafond de cristaux est 10, et au tour *n* on a *n* cristaux *(PRD §8.1)*. L'*Animation* est à **6**, et le vrai frein aux cartes chères n'est pas le prix mais **la couleur**.
-- **2026-10-03** — **Les râles d'agonie sont une famille à exploiter.** Quatre cartes l'attendaient. Le moteur a livré le déclencheur à la story 3.10. L'étude est dans [`piste-rales-d-agonie.md`](../../planning-artifacts/piste-rales-d-agonie.md).
+- **2026-10-03** — **Les râles d'agonie sont une famille à exploiter.** Quatre cartes l'attendaient. Le moteur a livré le déclencheur à la story 3.10. L'étude est dans [`piste-rales-d-agonie.md`](../../artifacts/etudes/piste-rales-d-agonie.md).
 - **2026-10-12** — **Le rouge entre dans les réglages**, avec sa première carte : l'*Incendie* du Mage rouge *(story 3.16)*.
-- **2026-10-15** — **Le trait et le pouvoir sont séparés, et ce document est découpé par classe.** Une seule colonne « son trait » portait tantôt l'un tantôt l'autre, et le fichier faisait 520 lignes. Les six pouvoirs sont posés ici ; la story [3.13](../../implementation-artifacts/STORY-3.13-le-pouvoir-de-base-de-chaque-classe.md) les livrera au moteur.
+- **2026-10-15** — **Le trait et le pouvoir sont séparés, et ce document est découpé par classe.** Une seule colonne « son trait » portait tantôt l'un tantôt l'autre, et le fichier faisait 520 lignes. Les six pouvoirs sont posés ici ; la story [3.13](../../artifacts/stories/STORY-3.13-le-pouvoir-de-base-de-chaque-classe.md) les livrera au moteur.

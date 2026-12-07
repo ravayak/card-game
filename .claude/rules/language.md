@@ -7,8 +7,8 @@
 | En **anglais** | En **français** |
 |---|---|
 | Noms de variables, fonctions, classes, types | `Docs/` — PRD, architecture, audits |
-| Noms de fichiers et de dossiers | `planning-artifacts/` — les epics |
-| **Clés et valeurs du JSON des cartes** | `implementation-artifacts/` — les stories |
+| Noms de fichiers et de dossiers | `artifacts/epics/` — les epics |
+| **Clés et valeurs du JSON des cartes** | `artifacts/stories/` — les stories |
 | Identifiants de cartes (`id`) | Les échanges avec l'utilisateur |
 | Commentaires dans le code | Le texte affiché au joueur *(via i18n)* |
 | Messages de commit, noms de branches | |
@@ -105,13 +105,13 @@ function controlOf(unit: Unit, board: Board): SquareSet { … }
 >
 > | Ce qui garde le vieux mot | Pourquoi |
 > |---|---|
-> | les stories, comptes rendus et relectures **clos de l'Epic 3** — `STORY-3.8.1-la-table-de-jeu.md` en tête — et la ligne de [`EPIC-03-cartes.md`](../../planning-artifacts/EPIC-03-cartes.md) qui nomme cette story | des **archives datées** : elles disent ce qui a été écrit ce jour-là |
+> | les stories, comptes rendus et relectures **clos de l'Epic 3** — `STORY-3.8.1-la-table-de-jeu.md` en tête — et la ligne de [`EPIC-03-cartes.md`](../../artifacts/epics/EPIC-03-cartes.md) qui nomme cette story | des **archives datées** : elles disent ce qui a été écrit ce jour-là |
 > | **tous les `REVIEW-STORY-*.md`**, y compris ceux de l'Epic 4 | ce sont **les mots du relecteur**, pas les miens. On ne récrit pas ce qu'un autre a signé |
 > | **le corps des comptes rendus de l'Epic 4** — les mesures, les chemins de fichiers, les constats, tels qu'ils étaient ce jour-là | un compte rendu est **le récit d'une journée** : `apps/web/lib/table.ts` **était** le nom du fichier le 2026-10-25, et le récrire ferait mentir le récit |
 >
 > ⚠️ **Mais le TITRE d'un compte rendu porte le mot neuf**, parce qu'un titre ne raconte rien : il **nomme sa story**, et les deux stories ont été renommées. Les titres de `HANDOVER-STORY-4.1.1.md` et `HANDOVER-STORY-4.1.3.md` ont été corrigés le 2026-10-27, après avoir été oubliés une première fois.
 >
-> **Tout le reste porte le mot neuf, sans exception** : le code, `Docs/` en entier, ces règles, `planning-artifacts/` — **les études comprises** *(`etude-journal-de-partie-duelyst.md` écrivait « c'est la table de jeu qui l'écrit dans le journal » : corrigé le 2026-10-27)* —, l'Epic 4, et les stories ouvertes.
+> **Tout le reste porte le mot neuf, sans exception** : le code, `Docs/` en entier, ces règles, `artifacts/` — **les études comprises** *(`etude-journal-de-partie-duelyst.md` écrivait « c'est la table de jeu qui l'écrit dans le journal » : corrigé le 2026-10-27)* —, l'Epic 4, et les stories ouvertes.
 
 ## Glossaire — à respecter à la lettre
 

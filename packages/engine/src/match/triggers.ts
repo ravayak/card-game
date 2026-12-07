@@ -122,7 +122,7 @@ export function triggered(match: Match, events: readonly Event[], before: Board)
  *
  * This is Duelyst's guard, and the whole of it: nineteen lines of
  * `app/sdk/modifiers/modifier.coffee:1721-1740`, which is **CC0 — in the public
- * domain, copyable** (`planning-artifacts/etude-boucle-de-reactions.md` §0,
+ * domain, copyable** (`artifacts/etudes/etude-boucle-de-reactions.md` §0,
  * §3.2). Every event carries the list of the cards whose reactions led to it;
  * before a card reacts, the engine looks for itself in that list, and stands
  * down if it is there.

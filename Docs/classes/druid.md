@@ -91,7 +91,7 @@ Il fait pousser du **bois**, et le bois tient : il arrête les projectiles, il *
 > - ✅ **La zone de l'Animation : la case et ses huit voisines** *(tranché par l'utilisateur le 2026-10-12)*. Donc neuf arbres debout au plus, et le prix de 6 reste **à l'essai** — la *Futaie* plante huit bois pour 4, donc les deux cartes ensemble font 10 cristaux sur deux tours, **et il faut désormais jouer deux couleurs pour les avoir**. On le regarde en jouant, et c'est un chiffre de données qui se change sans toucher au moteur.
 > - **L'inertie des arbres animés** est acquise *(ACTÉ le 2026-10-03)* : ils ne frappent pas le tour où ils se lèvent. Sans ça, la carte gagne la partie d'un coup.
 
-> ~~**Ce kit n'est pas jouable tant que la story 3.9 n'est pas faite.**~~ ✅ **La dette est payée** *(le 2026-10-12)*. Elle disait : un plateau couvert de bois permanents est imbattable pour un adversaire à longue portée, et rien n'y répond. Il fallait **détruire un terrain** et **atteindre ce qui s'abrite** — la [`STORY-3.9`](../../implementation-artifacts/STORY-3.9-le-terrain.md) a livré les deux, et la [`STORY-3.16`](../../implementation-artifacts/STORY-3.16-un-terrain-porte-son-nom.md) a livré la carte qui s'en sert : l'**Incendie** du Mage rouge, qui brûle un bois pour 1.
+> ~~**Ce kit n'est pas jouable tant que la story 3.9 n'est pas faite.**~~ ✅ **La dette est payée** *(le 2026-10-12)*. Elle disait : un plateau couvert de bois permanents est imbattable pour un adversaire à longue portée, et rien n'y répond. Il fallait **détruire un terrain** et **atteindre ce qui s'abrite** — la [`STORY-3.9`](../../artifacts/stories/STORY-3.9-le-terrain.md) a livré les deux, et la [`STORY-3.16`](../../artifacts/stories/STORY-3.16-un-terrain-porte-son-nom.md) a livré la carte qui s'en sert : l'**Incendie** du Mage rouge, qui brûle un bois pour 1.
 
 > **Racines et les Chaînes de givre du Mage ne font pas la même chose, et ne coûtent pas pareil** *(ACTÉ le 2026-10-02)*.
 >
@@ -127,7 +127,7 @@ Ce qui meurt nourrit ce qui pousse.
 | **Ronces** `brambles` | 3 noir | Jusqu'à ton prochain tour, **toutes les cases voisines d'une de tes unités sont contrôlées** |
 | **Vieille souche** `old-stump` | 4 noir | Choisis une de tes créatures. **Chaque fois qu'une unité meurt** — **des deux camps** — un **spore** pousse sur une case vide voisine d'elle. **Tant que la créature vit** |
 
-> ✅ **Nécrose, Vieille souche et Cycle sont écrites en données** *(le 2026-10-19, [story 3.15](../../implementation-artifacts/STORY-3.15-les-trois-cartes-du-druide.md))*. Les trois sont dans `packages/cards/druid.json`, elles se jouent pour de vrai, et chacune a son test. Il leur manquait une seule chose : **une réaction que rien sur le plateau ne porte**. Elle vit maintenant sur la partie.
+> ✅ **Nécrose, Vieille souche et Cycle sont écrites en données** *(le 2026-10-19, [story 3.15](../../artifacts/stories/STORY-3.15-les-trois-cartes-du-druide.md))*. Les trois sont dans `packages/cards/druid.json`, elles se jouent pour de vrai, et chacune a son test. Il leur manquait une seule chose : **une réaction que rien sur le plateau ne porte**. Elle vit maintenant sur la partie.
 >
 > ⚠️ **Une chose que ce document ne disait pas, et qu'il a fallu trancher pour écrire la carte.** La créature de *Cycle* : le texte dit *« une petite, qui occupe la case et ne tire pas »*, elle est donc écrite comme une créature de mêlée — elle tient ses quatre voisines et marche d'une case. Ce n'est **pas** un spore, qui est un corps immobile et que ce document nomme autrement. Les deux chiffres se changent en données, sans toucher au moteur.
 
@@ -135,7 +135,7 @@ Ce qui meurt nourrit ce qui pousse.
 >
 > *« Je préfère l'idée générale d'axer la stratégie du Druide autour des forêts. »* Deux cartes changent de matière première : elles ne mangent plus tes unités, elles mangent **tes bois**.
 >
-> *(Les mots exacts des six décisions de ce jour-là sont dans [`STORY-3.19`](../../implementation-artifacts/STORY-3.19-l-evenement-nomme-sa-carte.md).)*
+> *(Les mots exacts des six décisions de ce jour-là sont dans [`STORY-3.19`](../../artifacts/stories/STORY-3.19-l-evenement-nomme-sa-carte.md).)*
 >
 > | La carte | Avant | Maintenant |
 > |---|---|---|
@@ -144,7 +144,7 @@ Ce qui meurt nourrit ce qui pousse.
 >
 > **Ce que ça fait du kit.** Le blanc plante *(Bois dur, Gardien du bosquet)*, le vert récolte *(Futaie, Sous-bois)*, et le noir **consomme** : chaque bois est un corps de plus ou un piège de plus. Les trois couleurs lisent la même ressource, et c'est elle qui tient la classe ensemble.
 >
-> ### ✅ Terreau mange un bois lui aussi, et il descend à 2 *(le 2026-10-20, [STORY-3.19](../../implementation-artifacts/STORY-3.19-l-evenement-nomme-sa-carte.md))*
+> ### ✅ Terreau mange un bois lui aussi, et il descend à 2 *(le 2026-10-20, [STORY-3.19](../../artifacts/stories/STORY-3.19-l-evenement-nomme-sa-carte.md))*
 >
 > **Le prix s'est décidé en deux temps, et il faut les distinguer.** L'utilisateur a donné la **fourchette** : *« ok pour le bois par contre détruire un bois pour 3 pour qu'une créature coute 3 en moins ça n'a pas de sens. Il faudrait que ça coute 1 ou 2 »*. **C'est moi qui ai choisi 2** dans cette fourchette, sur le calcul ci-dessous — et **il l'a ratifié le 2026-10-20**. ⚠️ *Cette ratification est **relayée**, pas citée : ses mots à lui sur ce prix sont la fourchette ci-dessus, et rien d'autre. Si 1 valait mieux, le chiffre se change en données.*
 >
@@ -210,7 +210,7 @@ Il grossit : son revenu, son nombre, et l'emprise de ses pièces. **Il ne touche
 
 > ### ❌ Ramure est retirée *(par l'utilisateur, le 2026-10-20)*, et la raison est dans le moteur
 >
-> *(La décision et la question qui l'a provoquée sont dans [`STORY-3.19`](../../implementation-artifacts/STORY-3.19-l-evenement-nomme-sa-carte.md).)*
+> *(La décision et la question qui l'a provoquée sont dans [`STORY-3.19`](../../artifacts/stories/STORY-3.19-l-evenement-nomme-sa-carte.md).)*
 >
 > Elle disait : *« une de tes unités tient désormais ses **huit** voisines au lieu de ses quatre, définitivement »*.
 >
@@ -220,7 +220,7 @@ Il grossit : son revenu, son nombre, et l'emprise de ses pièces. **Il ne touche
 >
 > *(L'intention d'origine, gardée au cas où quelqu'un veuille la reprendre : l'arbre ne grandit pas, il se ramifie. Et la comparaison qui la bornait : *Ronces* ferme huit cases pour 3 pendant **un** tour ; Ramure l'aurait fait pour toujours.)*
 
-> ### ✅ L'Ancien marche, mais seulement de bois en bois *(tranché par l'utilisateur le 2026-10-20, [STORY-3.19](../../implementation-artifacts/STORY-3.19-l-evenement-nomme-sa-carte.md))*
+> ### ✅ L'Ancien marche, mais seulement de bois en bois *(tranché par l'utilisateur le 2026-10-20, [STORY-3.19](../../artifacts/stories/STORY-3.19-l-evenement-nomme-sa-carte.md))*
 >
 > Il était **immobile**. Il marche désormais, et **aucune case autre qu'un bois ne le reçoit** : il va d'arbre en arbre et nulle part ailleurs.
 >

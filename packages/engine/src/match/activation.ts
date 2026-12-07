@@ -309,7 +309,7 @@ function following(
   // free one. A free step that moves another piece for nothing doubles the
   // gift, where the trait says only *« il marche une seconde fois pour
   // s'éloigner »*. The rule and how it was decided are in
-  // `implementation-artifacts/STORY-3.17-le-pas-des-heros.md`.
+  // `artifacts/stories/STORY-3.17-le-pas-des-heros.md`.
   if (mover.hero !== true || traded) return CANNOT_FOLLOW;
 
   const camp = match.sides[mover.side];

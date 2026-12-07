@@ -119,7 +119,7 @@ describe('the Thief poisons: it dies on its own next turn, and armour is no help
 
   /**
    * **And it kills a HERO** — the rule and the user's own words are in
-   * `implementation-artifacts/STORY-3.18-le-poison-l-aura-et-la-foret.md`.
+   * `artifacts/stories/STORY-3.18-le-poison-l-aura-et-la-foret.md`.
    * It is the one death nobody
    * can prevent: killing the Thief does not lift it, because the line does not
    * remember who laid it.

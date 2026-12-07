@@ -281,7 +281,7 @@ export type Match = {
    * with nothing to clean up (ADR-15). `watchers()` reads the two sources and
    * hands back one list — *two sources, one reader*; the decision and the
    * user's own words are in
-   * `implementation-artifacts/STORY-3.15-les-trois-cartes-du-druide.md`.
+   * `artifacts/stories/STORY-3.15-les-trois-cartes-du-druide.md`.
    *
    * ⚠️ **Yes, this is something the match stores**, which the story 3.10 said
    * it would not. That sentence was already untrue — modifiers since 3.2,

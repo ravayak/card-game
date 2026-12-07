@@ -7,7 +7,7 @@
  * Ce ne sont **pas les parties**. Une partie est une donnée : elle est gardée
  * sans limite, par `MatchStore`. Le journal technique est l'autre moitié, et
  * l'asymétrie est volontaire — c'est celle que
- * [l'étude](../../../planning-artifacts/etude-journalisation-jeu-deploye.md)
+ * [l'étude](../../../artifacts/etudes/etude-journalisation-jeu-deploye.md)
  * relève chez Duelyst :
  *
  * | | Combien de lignes | Combien de temps on les garde |

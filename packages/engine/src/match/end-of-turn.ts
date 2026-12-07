@@ -182,7 +182,7 @@ export function modifiersLetGo(match: Match): Played {
   //
   // **Both heroes at the same instant: nobody wins**, whatever killed them —
   // the rule does not hang on any one path. It and the user's own words are in
-  // `implementation-artifacts/STORY-3.18-le-poison-l-aura-et-la-foret.md`, and
+  // `artifacts/stories/STORY-3.18-le-poison-l-aura-et-la-foret.md`, and
   // in `Docs/PRD.md` §4.6.
   //
   // What stood here before was a winner read off the board's order: the match

@@ -1,5 +1,5 @@
 ---
-description: Fait lire les moteurs clonés dans inspiration/ pour répondre à une question de conception, et écrit planning-artifacts/etude-<sujet>.md
+description: Fait lire les moteurs clonés dans inspiration/ pour répondre à une question de conception, et écrit artifacts/etudes/etude-<sujet>.md
 argument-hint: <sujet en quelques mots> [la question précise, les fichiers à regarder]
 allowed-tools: Agent, Read, Glob, Bash(ls:*), Bash(du:*), Bash(head:*)
 ---
@@ -12,7 +12,7 @@ Arguments reçus : **$ARGUMENTS**
 
 Tu en tires deux choses :
 
-- un **nom de fichier** en kebab-case pour l'étude : `planning-artifacts/etude-<sujet>.md` *(« les effets qui durent » → `etude-effets-qui-durent.md`)* ;
+- un **nom de fichier** en kebab-case pour l'étude : `artifacts/etudes/etude-<sujet>.md` *(« les effets qui durent » → `etude-effets-qui-durent.md`)* ;
 - la **question précise** à laquelle l'étude doit répondre. Si les arguments sont trop vagues pour qu'une réponse soit utile — un mot seul, sans contexte —, **demande la question avant de lancer quoi que ce soit**. Une étude qui ne sait pas ce qu'elle cherche revient avec un résumé, et un résumé ne sert à rien.
 
 Si une étude porte déjà ce nom, dis-le et demande : la compléter, ou en ouvrir une autre.
@@ -27,7 +27,7 @@ On attend `duelyst`, `fireplace`, `SabberStone`. S'il en manque un, dis-le — l
 
 ## 3. Rassembler le contexte à transmettre
 
-- **La story en cours**, s'il y en a une : son chemin dans `implementation-artifacts/`.
+- **La story en cours**, s'il y en a une : son chemin dans `artifacts/stories/`.
 - **Les ADR qui mordent sur le sujet** (`Docs/architecture.md`).
 - **Ce que l'utilisateur a ajouté** dans `$ARGUMENTS` après le sujet : transmets-le mot pour mot.
 
