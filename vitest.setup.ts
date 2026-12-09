@@ -14,6 +14,30 @@
  */
 import { join } from 'node:path';
 
+import { beforeEach } from 'vitest';
+
+/**
+ * **Chaque test commence avec un navigateur qui n'a rien gardé** — demandé par
+ * l'utilisateur le 2026-12-09, après la story 4.6.
+ *
+ * ⚠️ **La langue choisie est gardée dans `localStorage`**, et elle fuyait d'un
+ * test à l'autre : un test qui clique « English » laissait `'en'` derrière lui,
+ * donc tout test joué **après** lui ouvrait ses cartes en anglais — et le même
+ * test joué **seul** les ouvrait en français. **Cinq tests tombaient en ordre
+ * mélangé** *(`--sequence.shuffle.tests`)*, dans trois fichiers, et aucun ne
+ * s'en apercevait dans l'ordre habituel.
+ *
+ * **Donc c'est ici et pas dans un fichier de test** : un `beforeEach` par
+ * fichier soigne ce fichier-là et laisse le suivant malade. Un test qui dépend
+ * de son rang dans la suite mentira un jour dans l'autre sens.
+ *
+ * ⚠️ **Et il y a des tests sans navigateur** — le moteur, les commandes, la
+ * base : `localStorage` n'y existe pas, d'où la question posée avant de vider.
+ */
+beforeEach(() => {
+  if (typeof localStorage !== 'undefined') localStorage.clear();
+});
+
 try {
   process.loadEnvFile(join(import.meta.dirname, '.env.local'));
 } catch {

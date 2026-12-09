@@ -12,7 +12,7 @@
  * exactement la faute que la relecture a trouvée *(constat 1)*.
  */
 import { ENGLISH, FRENCH, LANGUAGES } from '@card/card-text';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import {
   LANGUAGE_KEPT,
@@ -28,6 +28,27 @@ afterEach(() => {
   window.localStorage.clear();
   vi.restoreAllMocks();
 });
+
+/**
+ * **Un espion sur le stockage du navigateur, défait quoi qu'il arrive.**
+ *
+ * ⚠️ **`vi.restoreAllMocks()` ne le défait PAS** — mesuré le 2026-12-09, sur
+ * `vitest` 4.1.11 : un espion posé sur `window.localStorage` survit à
+ * l'`afterEach` ci-dessus, et seul le `mockRestore()` de cet espion-là le
+ * retire. C'est ce qui faisait tomber **deux** tests de ce fichier en ordre
+ * mélangé : les deux qui **écrivent** dans le navigateur échouaient si l'un des
+ * deux tests qui le font **refuser** avait été joué avant eux.
+ *
+ * `onTestFinished` plutôt qu'un `mockRestore()` en fin de test : une assertion
+ * qui échoue interrompt le test, et le ménage écrit à la dernière ligne ne se
+ * fait jamais.
+ */
+const refusing = (what: 'getItem' | 'setItem'): void => {
+  const spy = vi.spyOn(window.localStorage, what).mockImplementation(() => {
+    throw new Error('denied');
+  });
+  onTestFinished(() => spy.mockRestore());
+};
 
 describe('what the selector offers', () => {
   /**
@@ -119,18 +140,14 @@ describe('the choice surviving a reload', () => {
    * deux branches que rien ne jouait.
    */
   it('stays on the starting language when the browser refuses to be read', () => {
-    vi.spyOn(window.localStorage, 'getItem').mockImplementation(() => {
-      throw new Error('denied');
-    });
+    refusing('getItem');
 
     expect(languageFromBrowser()).toBeNull();
     expect(languageKept(languageFromBrowser())).toBe(FRENCH);
   });
 
   it('does not fall over when the browser refuses to be written', () => {
-    vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
-      throw new Error('denied');
-    });
+    refusing('setItem');
 
     // Le choix ne tient pas pour la prochaine visite, et c'est tout ce qu'on
     // perd : un outil ne tombe pas pour un bouton.
