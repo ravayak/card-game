@@ -39,3 +39,13 @@ packages/simulation/replay.json
 # qu'on tape une requête dans le navigateur. Ce sont des notes de travail, pas
 # du code : elles ne traversent pas le dépôt.
 supabase/snippets/
+
+# L'export de la charte graphique — 27 Mo d'archive, décidé le 2026-12-09.
+# Un binaire de cette taille reste dans l'historique git POUR TOUJOURS, même
+# effacé ensuite : il n'y entre donc pas. Ce qu'on garde de la charte, ce sont
+# ses images, et elles sont commitées — artifacts/etudes/apercus/.
+#
+# ⚠️ Le fichier, pas un motif : un `*.zip` s'élargirait tout seul, et le jour
+# où une archive doit entrer dans le dépôt il faudrait se battre avec ce
+# fichier au lieu de décider.
+artifacts/etudes/charte-encre-sur-parchemin.zip

@@ -316,6 +316,29 @@ export type Unit = {
 
 **Ce que ça demande, en entier** — c'est le tableau de la section « Ce qu'on construit », et il ne bouge pas : une clé sur `Unit`, les couleurs recopiées par `summoned()` et par le déploiement, `/green` dans la notation, et `Target.color?` pour le filtre. ⚠️ **Le moteur ne connaît toujours aucune couleur** : il compare le mot que la carte imprime à celui que la pièce porte, comme il compare déjà `white` et `black`.
 
+#### Les quatre formes du filtre — **tranchées le 2026-12-09**
+
+*Sur sa question : « Et si on joue une créature qui a un pouvoir à elle uniquement sur la même couleur ? », puis sa réponse aux deux cas que j'avais laissés ouverts :*
+
+> *« Si la carte peut couteur plusieurs couleurs, on suppose qu'elle pourra affecter toutes les couleurs dont elle est composée. Et il fuat prévoir le cas ou une créature affecte une créature d'une autre couleur et ou un sort peut affecter n'importe quelle couleur »*
+
+**Donc `Target.color?` accepte quatre choses, et les quatre sont demandées :**
+
+| Ce qu'on écrit | Ce que ça veut dire | L'exemple |
+|---|---|---|
+| **un mot de couleur** — `"green"` | cette couleur-là, nommée | le **Cycle** : il ne recycle que du vert |
+| **`same`** | **ma couleur** — la pièce visée partage **au moins une** couleur avec celle qui agit | une créature dont le pouvoir ne touche que les siennes de sa couleur, **sans jamais répéter laquelle** |
+| **`other`** | **une autre couleur** — elle n'en partage **aucune** avec moi | une créature qui ne frappe que ce qui ne lui ressemble pas |
+| **la clé absente** | **n'importe quelle couleur** | un sort qui ne regarde pas la couleur, ce qui est le cas de toutes les cartes écrites à ce jour |
+
+**Ce que `same` rapporte, et c'est sa seule raison d'être** : la carte **ne répète pas sa propre couleur**. Un Banneret vert qui écrirait `color: "green"` continuerait de ne toucher que du vert le jour où on le repasse au blanc — **en silence**. Avec `same`, il suit sa carte.
+
+**Et une carte à deux couleurs touche les deux**, ce qui est sa décision : *« elle pourra affecter toutes les couleurs dont elle est composée »*. C'est pour ça que `same` se lit *« partage au moins une couleur »* et non *« porte exactement les mêmes »* — sans quoi une carte bicolore ne toucherait presque rien.
+
+⚠️ **Et un piège à écrire dans le moteur, pas à découvrir** : **le héros ne porte aucune couleur**, puisqu'il ne vient d'aucune carte. Une pièce sans couleur n'est donc **ni `same` ni `other`** : la question ne s'applique pas à elle, et elle n'est visée par aucune des deux. Sans cette règle, `other` — *« elle ne partage aucune couleur avec moi »* — serait **vrai du héros**, et un pouvoir de créature se mettrait à viser le héros adverse sans que personne l'ait voulu.
+
+⚠️ **Ce que cette story écrit, et ce qu'elle laisse** : le Cycle n'a besoin que du **mot de couleur**. `same` et `other` sont **conçus ici et écrits quand une carte les demande** — c'est la règle que l'utilisateur a posée le 2026-10-04 pour les couleurs elles-mêmes, *une couleur dont aucune carte ne se sert ne fait rien*, et elle vaut ici : une branche que rien ne joue n'est éprouvée par rien, même à 100 % de couverture. **Mais la clé est dessinée pour les trois dès maintenant**, pour qu'ajouter `same` soit un mot de plus dans une liste et pas une refonte.
+
 ### ✅ I — **la liste `COPIES` de la story 4.6 est supprimée**
 
 *Tranché par l'utilisateur le 2026-12-09, et il a eu raison de me reprocher la question :*
