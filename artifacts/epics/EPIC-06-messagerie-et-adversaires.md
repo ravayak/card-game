@@ -17,7 +17,7 @@
 | Aucune session anonyme : chaque joueur a un compte | *« oui aucune session anonyme autorisée »* |
 | La recherche d'adversaire n'est pas dans la première version ; l'invitation d'un joueur, si | *« dans la premiere version on se fout du matchmaking, mais ca n'empeche pas qu'o nveuille m le mettre en place? il est évident que je veux pouvoir faire des parties de test entre moi et un autre joueur que je vais inviter »* |
 
-L'invitation d'un joueur pour une partie de test appartient donc à l'[Epic 5](./EPIC-05-ecran-de-jeu.md), story 5.8.
+L'invitation d'un joueur pour une partie de test appartient donc à l'[Epic 5](./EPIC-05-ecran-de-jeu.md), story 5.24.
 
 ## Comment ça marche
 

@@ -2,7 +2,7 @@
 
 > **Ouverte le 2026-12-07.** Rien n'est codé et aucune story n'a de fichier : les titres sont des **pistes à étudier**.
 >
-> ⚠️ **Son numéro n'est pas son ordre** : les stories 7.1 à 7.4 sont nécessaires à la première version, donc **avant la story 5.8** de l'[Epic 5](./EPIC-05-ecran-de-jeu.md).
+> ⚠️ **Son numéro n'est pas son ordre** : elles sont nécessaires à la première version : les stories 7.1 à 7.3 viennent **avant les cartes dans le navigateur** (story 5.4) et la 7.4 avec la salle de partie (story 5.22) de l'[Epic 5](./EPIC-05-ecran-de-jeu.md).
 
 ## Les décisions de l'utilisateur — 2026-12-07
 

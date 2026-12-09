@@ -4,6 +4,8 @@
 >
 > Ce document ne décrit pas des écrans. Il consigne les **décisions d'interface qui contraignent la conception du jeu** — celles qu'il faut connaître avant d'inventer une classe ou une carte.
 
+> **La liste de tout ce que le joueur doit voir et pouvoir faire** est dans [`interface-attendus.md`](./interface-attendus.md).
+
 ---
 
 ## ⛔ La règle fondatrice : un clic, pas de mode

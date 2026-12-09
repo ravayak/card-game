@@ -2,6 +2,10 @@
 
 *Écrite le 2026-12-02, à la demande de l'utilisateur, avant l'Epic 5.*
 
+> ⚠️ *Depuis le 2026-12-07, les figurines en 2D ne sont plus décidées : elles pourraient être en 3D. Ce que cette étude dit des figurines vaut pour le cas 2D seulement.*
+>
+> ⚠️ *Les numéros de stories cités ici sont ceux d'avant le 2026-12-07 ; la correspondance est dans l'epic.*
+>
 > C'est la story 5.1 de [`artifacts/epics/EPIC-05-ecran-de-jeu.md`](../epics/EPIC-05-ecran-de-jeu.md). Elle prépare les stories 5.10 *(le contrat du plateau)*, 5.11 *(la scène)*, 5.12 *(le clic)* et 5.13 *(l'affichage des menaces)*.
 >
 > **Comment lire ce document.** Chaque affirmation qui compte porte sa source, avec un numéro entre crochets — **[S12]** — qui renvoie à la liste de la fin. Les versions et les dates ont été **mesurées le 2026-12-02** avec `npm view` et l'API de GitHub. Ce qui est **mon avis** est marqué *« avis »* ; tout le reste a été lu dans une source.

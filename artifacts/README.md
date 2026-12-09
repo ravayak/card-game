@@ -40,7 +40,7 @@ Trois dossiers, et une frontière à ne pas perdre de vue : **`Docs/` dit ce qui
 | [EPIC-04](./epics/EPIC-04-application-et-plateau.md) | L'application et le plateau | **sa dernière story, la 4.4, est close le 2026-12-07** — l'epic se ferme après elle. Redécoupée le 2026-12-01 : l'écran de jeu est passé à l'Epic 5 |
 | [EPIC-05](./epics/EPIC-05-ecran-de-jeu.md) | L'écran de jeu, à deux et par le réseau | ouverte le 2026-12-01 — **la suivante** |
 | [EPIC-06](./epics/EPIC-06-messagerie-et-adversaires.md) | Messagerie, notifications, recherche d'adversaire | ouverte le 2026-12-07 — rien n'est codé |
-| [EPIC-07](./epics/EPIC-07-comptes.md) | Les comptes | ouverte le 2026-12-07 — ⚠️ **ses stories 7.1 à 7.4 passent avant la story 5.8** |
+| [EPIC-07](./epics/EPIC-07-comptes.md) | Les comptes | ouverte le 2026-12-07 — ⚠️ **ses stories 7.1 à 7.3 passent avant la story 5.4, la 7.4 avec la 5.22** |
 
 **Epic 8 — la collection** *(decks sauvegardés, historique, langue du joueur)* n'est pas encore ouverte.
 

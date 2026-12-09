@@ -162,6 +162,8 @@ Concrètement chez nous : chaque case du plateau est un objet cliquable qui conn
 
 ## 8. Les figurines : sprites et billboards
 
+> ⚠️ Depuis le 2026-12-07, **2D ou 3D n'est pas décidé** pour les figurines ([ADR-06](../architecture.md)). Cette section vaut pour le cas 2D.
+
 C'est notre cas d'usage principal, déjà audité dans l'ADR-12. Résumé :
 
 - **`SpriteManager`** — pour une planche à cellules régulières. On lui donne le PNG et la taille d'une cellule ; animer, c'est jouer une suite d'index. Toutes les figurines d'un manager sont dessinées **en un seul appel** à la carte graphique.
