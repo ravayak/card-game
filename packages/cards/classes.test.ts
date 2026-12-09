@@ -562,13 +562,28 @@ describe('the Wildfire and the Awaken, from their own files (3.16)', () => {
     ]);
   });
 
-  it('awaken stands up what the card prints: inert, one token of armour, holding its four neighbours', () => {
+  it('awaken stands up what the card prints: inert, THREE tokens of armour, walking, holding its four neighbours', () => {
+    // ⚠️ **Trois chiffres, et deux ont changé le 2026-12-08** : les arbres
+    // marchent d'une case et encaissent **trois** coups, non plus un. Tranché
+    // par l'utilisateur — *« les arbres peuvent marcher d'une case, c'est un
+    // minion qui peut se déplacer »* — parce que la phrase de la carte
+    // promettait déjà la marche et que la donnée ne la donnait pas. Voir
+    // STORY-4.5, **D7 pour la marche, D11 pour l'armure**.
+    //
+    // ⚠️ **Ce commentaire a dit « cinq coups »** jusqu'au 2026-12-08, pendant
+    // que le titre de ce test disait *THREE* et son assertion `toBe(3)` : D7
+    // avait posé 5, **D11** l'a ramenée à 3, et j'avais corrigé le titre et
+    // l'assertion sans relire le commentaire à côté *(majeur 63, passe 7)*.
     const { match, events } = played('awaken', `${GROUND} ${BARE}`, ['c2']);
     const risen = events.filter((event) => event.type === 'summoned').map((event) => (event as { id: string }).id);
 
     expect(new Set(risen).size).toBe(4);
     expect(match.sides.lower.inert).toEqual(risen);
-    expect(match.board.unitAt(s('c2'))?.armor).toBe(1);
+    // ⚠️ **Trois jetons, et c'est son plancher** — *« Un arbre doit être solide
+    // donc 3 armure minimum »*, le 2026-12-08, après qu'il a refusé le prix que
+    // cinq jetons entraînaient. STORY-4.5, décision D11.
+    expect(match.board.unitAt(s('c2'))?.armor).toBe(3);
+    expect(match.board.unitAt(s('c2'))?.speed).toBe(1);
     expect(match.board.unitAt(s('c2'))?.coverage).toEqual({ shape: 'cross', range: 1 });
   });
 

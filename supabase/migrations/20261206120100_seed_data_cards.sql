@@ -10,7 +10,7 @@
 -- second : `duplicate key … card_pkey`. C'est aussi la règle du dépôt tant
 -- qu'il n'y a pas de production — on réécrit une migration, on n'en empile pas.
 --
--- 38 cartes, 38 versions × 2 environnements.
+-- 38 cartes, 39 versions × 2 environnements.
 --
 -- ⚠️ **Toutes les versions**, pas seulement la courante : une partie rejouée
 -- demande la version avec laquelle elle a été jouée, et `read()` refuse de
@@ -24,6 +24,7 @@ insert into public.card (scope, id, v, body) values
   ('local', 'archer', 1, '{"id":"archer","cost":{"generic":3},"unit":{"coverage":{"shape":"ray","range":4},"speed":1}}'::jsonb),
   ('local', 'arquebusier', 1, '{"id":"arquebusier","cost":{"generic":3},"unit":{"coverage":{"shape":"cone","range":2},"speed":2}}'::jsonb),
   ('local', 'awaken', 1, '{"id":"awaken","heroClass":"druid","cost":{"white":6},"unit":{"coverage":{"shape":"cross","range":1},"armor":1},"spell":{"choices":[{"what":"square","from":"hero","range":4,"must":["hasGround"],"name":"wood"}],"effects":[{"does":"raise","where":0,"zone":{"what":"square","shape":"star","range":1,"must":["empty","hasGround"],"name":"wood"}}]}}'::jsonb),
+  ('local', 'awaken', 2, '{"id":"awaken","heroClass":"druid","cost":{"white":6},"unit":{"coverage":{"shape":"cross","range":1},"speed":1,"armor":3},"spell":{"choices":[{"what":"square","from":"hero","range":4}],"effects":[{"does":"raise","where":0,"zone":{"what":"square","shape":"star","range":1,"must":["empty","hasGround"],"name":"wood"}}]}}'::jsonb),
   ('local', 'banneret', 1, '{"id":"banneret","cost":{"generic":3},"unit":{"speed":1,"gives":{"speed":1}}}'::jsonb),
   ('local', 'bark', 1, '{"id":"bark","heroClass":"druid","cost":{"white":2},"spell":{"choices":[{"what":"square","from":"hero","range":4}],"effects":[{"does":"armor","to":0,"count":1,"zone":{"what":"unit","whose":"friend","shape":"star","range":1}}]}}'::jsonb),
   ('local', 'bastion', 1, '{"id":"bastion","cost":{"generic":3},"unit":{"coverage":{"shape":"cross","range":2}}}'::jsonb),
@@ -62,6 +63,7 @@ insert into public.card (scope, id, v, body) values
   ('prod', 'archer', 1, '{"id":"archer","cost":{"generic":3},"unit":{"coverage":{"shape":"ray","range":4},"speed":1}}'::jsonb),
   ('prod', 'arquebusier', 1, '{"id":"arquebusier","cost":{"generic":3},"unit":{"coverage":{"shape":"cone","range":2},"speed":2}}'::jsonb),
   ('prod', 'awaken', 1, '{"id":"awaken","heroClass":"druid","cost":{"white":6},"unit":{"coverage":{"shape":"cross","range":1},"armor":1},"spell":{"choices":[{"what":"square","from":"hero","range":4,"must":["hasGround"],"name":"wood"}],"effects":[{"does":"raise","where":0,"zone":{"what":"square","shape":"star","range":1,"must":["empty","hasGround"],"name":"wood"}}]}}'::jsonb),
+  ('prod', 'awaken', 2, '{"id":"awaken","heroClass":"druid","cost":{"white":6},"unit":{"coverage":{"shape":"cross","range":1},"speed":1,"armor":3},"spell":{"choices":[{"what":"square","from":"hero","range":4}],"effects":[{"does":"raise","where":0,"zone":{"what":"square","shape":"star","range":1,"must":["empty","hasGround"],"name":"wood"}}]}}'::jsonb),
   ('prod', 'banneret', 1, '{"id":"banneret","cost":{"generic":3},"unit":{"speed":1,"gives":{"speed":1}}}'::jsonb),
   ('prod', 'bark', 1, '{"id":"bark","heroClass":"druid","cost":{"white":2},"spell":{"choices":[{"what":"square","from":"hero","range":4}],"effects":[{"does":"armor","to":0,"count":1,"zone":{"what":"unit","whose":"friend","shape":"star","range":1}}]}}'::jsonb),
   ('prod', 'bastion', 1, '{"id":"bastion","cost":{"generic":3},"unit":{"coverage":{"shape":"cross","range":2}}}'::jsonb),

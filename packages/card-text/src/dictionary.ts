@@ -74,6 +74,40 @@ export type CardName = {
    * suffit pour un effet comme pour un changement.
    */
   readonly instead?: Readonly<Partial<Record<Does | ChangeType, string>>>;
+  /**
+   * **Le sort de cette carte, dit à la main, en entier** — une ligne par
+   * entrée, toutes au même niveau.
+   *
+   * ⚠️ **Trois cartes en ont besoin.** Deux pour une raison de forme : le **Cycle**
+   * est une réaction qui pose une réaction, la seule des 38 à deux niveaux
+   * d'emboîtement, et l'**Animation** empilait une phrase de vingt mots avant
+   * son verbe. Les modèles du moteur sont justes dans les deux cas, et
+   * l'ensemble illisible. La troisième, l'**Incendie**, parce que l'utilisateur
+   * a **dicté deux phrases** et son propre verbe — *« Brûlez ce bois »*, D9 —
+   * et qu'un `instead` les rendait à une seule ligne, sans la ligne du choix.
+   * Une carte à un seul niveau — la Nécrose, la Vieille souche — se lit très
+   * bien, et remplace **un seul mot** par `instead`.
+   *
+   * ⚠️ **Le compte se mesure, il ne se recopie pas** : il s'est fauxé **cinq
+   * fois** dans la seule story 4.5. La liste qui fait foi est épinglée par
+   * `every-card.test.ts`, *« names every card that writes its own sentence, and
+   * every card that replaces one word »*.
+   *
+   * ⚠️ **Elle ne couvre que `Card.spell`**, pas le pouvoir d'une pièce posée :
+   * aucun pouvoir n'emboîte de réaction, donc rien ne le demande.
+   *
+   * ⚠️ **Le prix de ce champ est qu'il peut mentir** : la phrase ne se recalcule
+   * pas quand la carte change. C'est le même prix qu'`instead`, et il est payé
+   * par les garde-fous de `every-card.test.ts` — les chiffres des phrases, la
+   * créature que la carte imprime, les mots qu'elles affirment du plateau, la
+   * forme qui les rend nécessaires, et la liste des cartes qui en portent une.
+   * **Ils sont nommés un par un, et comptés, à un seul endroit** :
+   * [`Docs/moteur/lire-une-carte.md`](../../../Docs/moteur/lire-une-carte.md).
+   *
+   * La décision, ses mots et les trois formulations refusées sont dans
+   * [STORY-4.5](../../../artifacts/stories/STORY-4.5-le-texte-des-cartes.md).
+   */
+  readonly spellSays?: readonly string[];
 };
 
 /**
@@ -104,16 +138,6 @@ export const PHRASES = Object.freeze([
   'stat.armor',
   /** Le mot-clé d'un corps qui ne fait qu'occuper sa case. */
   'keyword.obstacle',
-  /**
-   * **Ce qu'une portée VEUT DIRE**, une phrase par forme. L'étiquette
-   * « Portée rayon 4 » ne dit rien à qui n'a jamais joué (2026-11-13).
-   */
-  'reach.ray',
-  'reach.forwardDiagonals',
-  'reach.cone',
-  'reach.cross',
-  'reach.star',
-  'reach.nothing',
   /** Ce qu'une créature est, en une phrase, quand ce n'est pas une étiquette. */
   'unit.controlsNothingAfterMoving',
   'unit.followsHero',
@@ -125,7 +149,6 @@ export const PHRASES = Object.freeze([
   /** Une cible, telle qu'elle se lit DANS la phrase qui la touche. */
   'target',
   'target.range',
-  'target.range.of',
   'target.at.hero',
   'target.at.self',
   'target.at.event',

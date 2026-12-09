@@ -149,7 +149,18 @@ export function cardText(card: Card, words: Dictionary): CardText {
     keywords: card.unit === undefined ? [] : keywordsOf(card.unit, pen),
     text: [
       ...(card.unit === undefined ? [] : unitText(card.unit, pen)),
-      ...(card.spell === undefined ? [] : spellText(card.spell, pen, 0)),
+      // ⚠️ **Une phrase écrite à la main remplace tout le sort**, quand les
+      // modèles du moteur s'empilent en quelque chose d'illisible, ou quand
+      // l'utilisateur dicte la phrase. **Le compte ne s'écrit plus ici** : il
+      // vit dans `every-card.test.ts`, *« names every card that writes its own
+      // sentence, and every card that replaces one word »*, qui épingle la
+      // liste — recopié à la main, il s'est fauxé cinq fois. Voir
+      // `CardName.spellSays`, qui dit pourquoi chaque carte en porte une.
+      ...(card.spell === undefined
+        ? []
+        : pen.card.spellSays === undefined
+          ? spellText(card.spell, pen, 0)
+          : pen.card.spellSays.map((says) => ({ says, depth: 0 }))),
     ],
   };
 }
@@ -166,6 +177,12 @@ function priceOf(card: Card, pen: Pen): readonly Price[] {
 
 /** Les étiquettes — ce qui se lit d'un coup d'œil, et ne fait pas une phrase. */
 function statsOf(unit: UnitTemplate, pen: Pen): readonly string[] {
+  // ⚠️ **La portée est une ÉTIQUETTE, et rien d'autre** *(tranché par
+  // l'utilisateur le 2026-12-07)*. Elle a eu une phrase pendant un mois — une
+  // par forme, héritée par les 38 créatures —, et elle est supprimée : aucune
+  // des formulations essayées ne se comprenait. La carte dit donc sa portée
+  // comme elle dit son déplacement et son armure : une étiquette, sur la même
+  // ligne que les deux autres.
   return [
     ...(unit.coverage === undefined
       ? []
@@ -189,23 +206,12 @@ function unitText(unit: UnitTemplate, pen: Pen): readonly Line[] {
   const lines: Line[] = [];
   const add = (says: string): number => lines.push({ says: sentence(says, pen), depth: 0 });
 
-  // ⚠️ **« Portée rayon 4 » est une étiquette, pas une phrase** : elle ne dit
-  // rien à qui n'a jamais joué, et c'est ce que l'utilisateur a relevé le
-  // 2026-11-13 — *« aucune carte commune n'a une description »*. La forme
-  // reçoit donc SA phrase, une par forme, et les 38 créatures en héritent.
-  //
-  // Ses mots, parce que les miens n'étaient pas du français : *« "tient les
-  // cases d'une seule ligne" n'est pas du français correct. "A une portée de
-  // 4 cases ou de x cases dans une direction" est correct »*.
-  if (unit.coverage !== undefined) {
-    add(say(pen, `reach.${unit.coverage.shape}`, { range: unit.coverage.range }));
-  } else if (Object.keys(unit).length > 0) {
-    // ⚠️ **Pas de portée imprimée est une information**, pas un silence : le
-    // Pavois ne tient aucune case et ne frappe rien, et c'est tout ce qu'il
-    // faut savoir de lui. Le corps entièrement vide, lui, porte déjà le
-    // mot-clé « Obstacle » et n'a pas besoin de la phrase.
-    add(say(pen, 'reach.nothing'));
-  }
+  // ⚠️ **Aucune phrase de portée** *(2026-12-07)* : elle est une étiquette,
+  // dans `statsOf`, et les six modèles `reach.*` sont **supprimés** des deux
+  // langues et de `PHRASES` avec elle — garder des modèles que personne
+  // n'imprime serait du code mort que le test de complétude ferait passer pour
+  // vivant.
+
   if (unit.moves !== undefined) add(say(pen, 'unit.moves', { moves: pen.words.moves[unit.moves] }));
   if (unit.controlsNothingAfterMoving === true) add(say(pen, 'unit.controlsNothingAfterMoving'));
   if (unit.followsHero === true) add(say(pen, 'unit.followsHero'));
@@ -234,6 +240,22 @@ function unitText(unit: UnitTemplate, pen: Pen): readonly Line[] {
  */
 function spellText(spell: Spell, pen: Pen, depth: number, open?: Scope): readonly Line[] {
   const scope: Scope = open ?? { choices: spell.choices, named: new Set() };
+  // ⚠️ **Un choix LONG se dit dans sa propre phrase** — tranché par
+  // l'utilisateur le 2026-12-07, sur deux cartes qu'il a jugées illisibles :
+  // *Bois dur* enchaînait **deux distances** dans un même groupe, *Piège*
+  // mettait **27 mots** avant son verbe. Annoncé d'abord, le choix est ensuite
+  // repris par « ce minion », « cette case » — ce que `Noun.again` sait dire.
+  //
+  // **Long veut dire deux choses, et elles se lisent sur la donnée** : un choix
+  // dont **un autre choix** compte la distance, ou un choix qui porte **plus
+  // d'une** condition. C'était déjà la forme de la Vieille souche, qui se
+  // lisait bien, et c'est pour ça qu'elle a servi de modèle.
+  const announced = spell.choices.flatMap((choice, at) =>
+    scope.named.has(at) ||
+    !(spell.choices.some((other) => other.from === at) || (choice.must ?? []).length > 1)
+      ? []
+      : [{ says: sentence(say(pen, 'choose', { target: targetSays(at, pen, scope) }), pen), depth }],
+  );
   const lines = spell.effects.flatMap((effect) => effectLines(effect, pen, scope, depth));
   const forgotten = spell.choices.flatMap((_choice, at) =>
     scope.named.has(at)
@@ -241,7 +263,7 @@ function spellText(spell: Spell, pen: Pen, depth: number, open?: Scope): readonl
       : [{ says: sentence(say(pen, 'choose', { target: targetSays(at, pen, scope) }), pen), depth }],
   );
 
-  return [...forgotten, ...lines];
+  return [...announced, ...forgotten, ...lines];
 }
 
 function effectLines(effect: Effect, pen: Pen, scope: Scope, depth: number): readonly Line[] {
@@ -508,8 +530,15 @@ function whereSays(target: Target, pen: Pen, scope: Scope): string {
     // Une portee comptee depuis une AUTRE CIBLE n'a pas la meme tournure que
     // depuis le heros : en francais « de ton heros » mais « d'une unite amie ».
     // L'elision appartient a la langue, donc a deux modeles, pas a une regle.
-    const of = typeof target.from === 'number' ? 'target.range.of' : 'target.range';
-    return say(pen, of, { range: target.range, from: fromSays(target.from, pen, scope) });
+    // ⚠️ **Un seul modèle, et plus d'élision** *(2026-12-07)*. Il y en avait
+    // deux, choisis sur « la distance part-elle d'une autre cible ? » — vrai
+    // tant qu'une autre cible s'écrivait « une unité amie ». Depuis qu'un choix
+    // long est annoncé à part et repris par « ce minion », **aucune des
+    // origines ne commence par une voyelle** : ni « votre héros », ni « cette
+    // pièce », ni « là où ça vient de se passer », ni aucune reprise. Le second
+    // modèle était donc une branche que rien ne pouvait atteindre, et la
+    // couverture l'a dit.
+    return say(pen, 'target.range', { range: target.range, from: fromSays(target.from, pen, scope) });
   }
 
   // Une portée de zéro se dit **autrement selon d'où elle part** : la case d'une
@@ -561,7 +590,18 @@ function mustSays(target: { readonly name?: string; readonly must?: readonly Mus
 
 /**
  * **Une étoile de portée 1, ce sont les cases voisines**, et c'est ainsi qu'on
- * le dit — toutes les zones des cartes d'aujourd'hui sont celle-là.
+ * le dit.
+ *
+ * ⚠️ **C'est la seule forme de zone du dépôt** — mesuré le 2026-12-08 : les
+ * **quatre** fichiers à zone portent `star 1`, soit `awaken/1.json`,
+ * `awaken/2.json`, `bark/1.json` et `grove/1.json`. L'autre branche —
+ * `zone.shape.*` — n'est donc atteinte par **aucune donnée**, et c'est un test
+ * qui la tient *(STORY-4.5, mineur 53 de la passe 5)*.
+ *
+ * ⚠️ **Cette ligne a dit le contraire pendant une journée** : `awaken/2.json` a
+ * porté une **croix** de 1 quelques heures, le temps que l'utilisateur essaie de
+ * rétrécir la zone pour tenir le prix, puis revienne à la zone complète
+ * *(STORY-4.5, **D7 révisée par D11**)*.
  */
 /**
  * **Ce qu'une zone touche : ses propres conditions, ET la case du centre.**
@@ -571,6 +611,17 @@ function mustSays(target: { readonly name?: string; readonly must?: readonly Mus
  * comme un choix. Les jeter annonçait l'armure de l'Écorce à **chaque** unité
  * voisine quand la carte ne la donne qu'aux **amies**, et taisait que la case
  * choisie est servie aussi *(relecture du 2026-11-03)*.
+ *
+ * ⚠️ **Et elle dit bien sa géométrie — TOUT sort de zone dit sa zone sur la
+ * carte, sans exception.** C'est la décision **D8** du 2026-12-08, et ses mots :
+ * *« LEs sorts de zone doivent préciser qu'ils sont des sorts de zone sur la
+ * carte, c'est pourtant clair »*. Elle a été retirée d'ici une heure, et il
+ * l'a refusé deux fois : *« c'est un sort de zone !!! »*, puis *« ca cible
+ * rien »* quand on a voulu n'excepter que l'Animation.
+ *
+ * ⚠️ **Et la fin de la phrase dépend de la forme** : *« et ses voisines »*
+ * pour l'étoile de 1, *« et la zone représentée »* pour toute autre, où
+ * *« ses voisines »* serait faux. Voir STORY-4.5, décision **D8**.
  */
 function zoneSays(zone: Zone, pen: Pen, around: string, centre: What): string {
   // Le centre peut être nommé — « une case » — ou rappelé — « ce minion » :
@@ -593,7 +644,10 @@ function zoneSays(zone: Zone, pen: Pen, around: string, centre: What): string {
   const touches = zone.what === SQUARE ? 'square' : 'unit';
 
   if (zone.shape === STAR && zone.range === NEIGHBOURS) return say(pen, `zone.neighbours.${touches}`, { what, middle });
-  return say(pen, `zone.shape.${touches}`, { what, middle, shape: pen.words.shapes[zone.shape], range: zone.range });
+  // ⚠️ **Ni la forme ni la portée ne sont passées** : le patron de
+  // l'utilisateur renvoie à ce que l'écran dessine *(D8)*, pas à un nom de
+  // forme. Elles l'étaient jusqu'au 2026-12-08.
+  return say(pen, `zone.shape.${touches}`, { what, middle });
 }
 
 /** La condition « porte du terrain » et le nom de ce terrain se disent ensemble. */
@@ -647,7 +701,20 @@ function groundName(name: string, pen: Pen): string {
  * peut plus marcher » —, donc le modèle ne peut pas la porter lui-même.
  */
 function sentence(said: string, pen: Pen): string {
-  return pen.words.capitalizes ? said.charAt(0).toLocaleUpperCase(pen.words.locale) + said.slice(1) : said;
+  // ⚠️ **Une incise qui tombe en fin de phrase ferme sur le point, pas sur sa
+  // virgule** *(2026-12-07)*. La distance d'une cible est écrite entre deux
+  // virgules — « une case libre, à 3 cases ou moins de votre héros, que … » —,
+  // et la seconde n'a plus de raison d'être quand rien ne suit. C'est de la
+  // **typographie**, elle vit donc ici, à un seul endroit, et non dans chaque
+  // modèle qui pourrait finir par une incise.
+  //
+  // ⚠️ **Et c'est le POINT qui mange cette virgule, pas une règle de fin de
+  // chaîne.** Un `.replace(/,$/u, '')` a vécu ici une journée : la relecture
+  // a prouvé qu'il ne s'exécutait jamais — aucune phrase des 38 cartes ne
+  // finit par une virgule nue, parce que `sentence()` reçoit toujours le
+  // point. Il est supprimé. Voir STORY-4.5, décision D3 quater.
+  const tidy = said.replace(/,(\s*[.,;:])/gu, '$1');
+  return pen.words.capitalizes ? tidy.charAt(0).toLocaleUpperCase(pen.words.locale) + tidy.slice(1) : tidy;
 }
 
 function say(pen: Pen, phrase: Phrase, values: Values = {}): string {

@@ -43,19 +43,32 @@ const lines = (): readonly { says: string | null; pad: string }[] =>
  * **Le retrait d'une réaction imbriquée vient de la donnée** — piège 4 de la
  * story.
  *
- * *Cycle* est la seule carte du dépôt à porter **trois** niveaux : une
- * réaction, qui choisit une case, qui pose une seconde réaction, qui invoque.
- * Aplatie, elle devient illisible — on ne sait plus quoi se produit quand.
+ * Ce que fait une réaction se lit **en retrait** de la phrase qui l'annonce :
+ * aplatie, on ne sait plus quoi se produit quand.
+ *
+ * ⚠️ **Ce test portait sur le Cycle jusqu'au 2026-12-07**, parce qu'il était la
+ * seule carte du dépôt à porter trois niveaux. C'était vrai, et c'est
+ * précisément pour ça qu'il était illisible : l'utilisateur l'a refusé en le
+ * relisant — ses mots sont dans STORY-4.5, décision **D4** *(et non D2, qui
+ * est « les cartes sans portée n'en disent rien » — corrigé le 2026-12-08,
+ * majeur 65)*. Il écrit sa phrase à la
+ * main depuis, d'une seule
+ * ligne *(`CardName.spellSays`)*, donc elle ne mesure plus aucun retrait. La
+ * **Vieille souche** le fait, elle, et pour de vrai : on choisit un minion,
+ * puis ce qui pousse est dit en retrait.
  */
 describe('a reaction inside a reaction, drawn', () => {
-  it('rents each line in by its OWN depth, three levels deep on cycle', () => {
-    render(<CardSentences text={cardText(shownCard('cycle').card, FRENCH)} />);
+  it('rents each line in by its OWN depth', () => {
+    render(<CardSentences text={cardText(shownCard('old-stump').card, FRENCH)} />);
 
     expect(lines()).toEqual([
-      { says: 'A une portée de 1 case dans les quatre directions.', pad: 'calc(0 * 1.25rem)' },
-      { says: 'Jusqu’à la fin du deuxième tour adverse, chaque fois qu’une unité amie meurt :', pad: 'calc(0 * 1.25rem)' },
-      { says: 'Sur une case où se tient cette unité, jusqu’à la fin de votre deuxième tour, au début de votre tour :', pad: 'calc(1 * 1.25rem)' },
-      { says: 'Un nouveau Cycle pousse sur cette case libre.', pad: 'calc(2 * 1.25rem)' },
+      { says: 'Choisissez un minion ami, à 4 cases ou moins de votre héros.', pad: 'calc(0 * 1.25rem)' },
+      { says: 'Tant que ce minion est en vie, et chaque fois qu’une pièce meurt :', pad: 'calc(0 * 1.25rem)' },
+      {
+        says:
+          'Une souche pousse sur une case libre, à 1 case ou moins de cette pièce : elle bloque le passage et ne bougera jamais.',
+        pad: 'calc(1 * 1.25rem)',
+      },
     ]);
   });
 
@@ -93,7 +106,7 @@ describe('the same card, on both screens', () => {
     // cliquer une pastille.
     await user.click(screen.getByRole('button', { name: /Les cartes en jeu/ }));
     await user.click(screen.getByRole('button', { name: 'cycle' }));
-    await screen.findByText(/nouveau Cycle/);
+    await screen.findByText(/créature identique/);
     return lines();
   };
 
@@ -102,7 +115,7 @@ describe('the same card, on both screens', () => {
     const user = userEvent.setup();
     render(<CardsIndex sections={SECTIONS} scopes={[]} />);
     await user.click(screen.getByRole('button', { name: /^Cycle/ }));
-    await screen.findByText(/nouveau Cycle/);
+    await screen.findByText(/créature identique/);
     return lines();
   };
 
@@ -113,6 +126,6 @@ describe('the same card, on both screens', () => {
 
     expect(inTheSimulation).toEqual(onTheIndex);
     // Et ce ne sont pas deux listes vides qui se ressemblent.
-    expect(onTheIndex).toHaveLength(4);
+    expect(onTheIndex).toHaveLength(1);
   });
 });

@@ -39,7 +39,11 @@ export const ENGLISH: Dictionary = {
     armor: 'Give {count, plural, one {an armour token} other {# armour tokens}} to {to}.',
     kill: 'Destroy {what}.',
     teleport: 'Teleport your hero to {to}.',
-    push: 'Push {who} back one square.',
+    // ⚠️ **La particule et la distance passent devant la cible**
+    // *(2026-12-07)*, comme en français : la cible porte son incise de
+    // distance, donc `'Push {who} back one square.'` rejetait *back one
+    // square* à huit mots de son verbe. Voir STORY-4.5, décision D3 quater.
+    push: 'Push back by one square {who}.',
     swapPlaces: '{same, select, yes {Swap the places of {a}.} other {Swap the places of {a} and {b}.}}',
     giveActivation: 'Give {count, plural, one {one activation} other {# activations}} to {to}.',
     face: 'Turn {who} to face any direction.',
@@ -52,10 +56,10 @@ export const ENGLISH: Dictionary = {
     empty: 'empty',
     uncontrolled: 'not held by the other camp',
     homeZone: 'in your own camp',
-    awayFromEnemies: 'further from every enemy',
+    awayFromEnemies: 'further from every enemy than the square left behind',
     hidesNothing: 'with no trap on it yet',
     hasGround: 'carrying terrain',
-    protectsNobody: 'sheltering nobody',
+    protectsNobody: 'outside a fortress',
   },
 
   changes: {
@@ -66,7 +70,7 @@ export const ENGLISH: Dictionary = {
     cannotWalk: 'cannot walk {duration}',
     dies: 'dies at the end {endOf}',
     unground: 'gets its original terrain back at the end {endOf}',
-    freed: 'is no longer held by the other camp {duration}',
+    freed: 'opens to your hero {duration}, even if the enemy holds it',
   },
 
   whens: {
@@ -106,13 +110,6 @@ export const ENGLISH: Dictionary = {
 
     'keyword.obstacle': 'Obstacle',
 
-    'reach.ray': 'Has a reach of {range, plural, one {# square} other {# squares}} in one direction.',
-    'reach.forwardDiagonals':
-      'Has a reach of {range, plural, one {# square} other {# squares}} on both its forward diagonals.',
-    'reach.cone': 'Has a reach of {range, plural, one {# square} other {# squares}} in a cone in front of it.',
-    'reach.cross': 'Has a reach of {range, plural, one {# square} other {# squares}} in all four directions.',
-    'reach.star': 'Has a reach of {range, plural, one {# square} other {# squares}} in all eight directions.',
-    'reach.nothing': 'Has no reach: it holds no square and strikes nothing.',
 
     'unit.controlsNothingAfterMoving': 'Holds no square on a turn it walked.',
     'unit.followsHero': 'Walks along with your hero, for free.',
@@ -125,12 +122,17 @@ export const ENGLISH: Dictionary = {
     'unit.power': 'Once a turn, for free:',
 
     target: '{whose, select, friend {a friendly} enemy {an enemy} other {a}} {noun}{must}{where}{sight}{ground}',
-    'target.range': ' within {range} of {from}',
-    'target.range.of': ' within {range} of {from}',
+    // ⚠️ **L'incise vaut pour l'anglais aussi** *(2026-12-07)*. La collision
+    // que la virgule répare n'est pas une affaire de langue, c'est un ordre
+    // des mots : une condition niée ou comparative suivie d'une distance se
+    // lit de travers dans les deux langues — *« not held by the other camp
+    // within 3 of your hero »* se lit « pas tenue jusqu'à une distance de 3 ».
+    // Voir STORY-4.5, décision D3 quater.
+    'target.range': ', within {range, plural, one {# square} other {# squares}} of {from},',
     'target.at.hero': ' on your hero’s square',
     'target.at.self': ' on its own square',
     'target.at.event': ' where it just happened',
-    'target.at.target': ' where {from} stands',
+    'target.at.target': ' where {from} was standing',
     'target.same': '{from}{must}',
     'target.two': 'two{whose, select, friend { friendly} enemy { enemy} other {}} {noun}',
     'target.from.hero': 'your hero',
@@ -146,11 +148,15 @@ export const ENGLISH: Dictionary = {
     'zone.centre.unit': 'the square {around} stands on',
     'zone.neighbours.square': '{what} among {middle} and its neighbours',
     'zone.neighbours.unit': '{what} on {middle} and on its neighbours',
-    'zone.shape.square': '{what} among {middle} and the squares in a {shape} within {range}',
-    'zone.shape.unit': '{what} on {middle} and in a {shape} within {range}',
+    // ⚠️ **La seconde branche du patron de l'utilisateur** — D8 : une zone qui
+    // n'est pas l'étoile de 1 ne dit pas *« its neighbours »*, qui serait faux,
+    // elle renvoie à ce que l'écran dessine. Aucune carte ne les atteint
+    // aujourd'hui, et le chemin est vivant : gardés, tenus par un test.
+    'zone.shape.square': '{what} among {middle} and the zone shown',
+    'zone.shape.unit': '{what} on {middle} and in the zone shown',
 
     'trigger.piece': 'a piece',
-    'trigger.within': ' within {within}',
+    'trigger.within': ' within {within, plural, one {# square} other {# squares}}',
     'watch.while': 'While {target} is alive, and ',
     'watch.there': 'On {target}, {duration}, ',
     'watch.turns': '{duration}, ',
@@ -200,7 +206,26 @@ export const ENGLISH: Dictionary = {
     anointing: { says: 'Anointing', gender: NEUTER },
     archer: { says: 'Archer', gender: NEUTER },
     arquebusier: { says: 'Arquebusier', gender: NEUTER },
-    awaken: { says: 'Awaken', gender: NEUTER, instead: { raise: '{where} awakens.' } },
+    awaken: {
+      says: 'Awaken',
+      gender: NEUTER,
+      // ⚠️ **Récrites le 2026-12-08**, comme le français, et **pas mot pour
+      // mot** : la langue de base dit la même règle avec ses propres mots. Voir
+      // [STORY-4.5](../../../../artifacts/stories/STORY-4.5-le-texte-des-cartes.md),
+      // décision D7.
+      //
+      // ⚠️ **Et la phrase DIT sa zone** — décision D8 du 2026-12-08 : tout
+      // sort de zone le dit sur la carte. Cette zone est une **étoile** de 1,
+      // donc les huit voisines, donc *« its neighbours »* — la première
+      // branche du patron. Elle a dit *« in the zone shown »* quelques heures,
+      // le temps qu'elle porte une croix *(D7, révisée par D11)*. Le pluriel
+      // est déjà dans *woods*.
+      spellSays: [
+        'Choose a square, within 4 squares of your hero.',
+        'Bring your woods to life on that square and on its neighbours.',
+        'The trees are now creatures that can move and strike.',
+      ],
+    },
     banneret: { says: 'Banneret', gender: NEUTER },
     bark: { says: 'Bark', gender: NEUTER },
     bastion: { says: 'Bastion', gender: NEUTER },
@@ -208,7 +233,13 @@ export const ENGLISH: Dictionary = {
     bolt: { says: 'Bolt', gender: NEUTER },
     chamberlain: { says: 'Chamberlain', gender: NEUTER },
     confessor: { says: 'Confessor', gender: NEUTER },
-    cycle: { says: 'Cycle', gender: NEUTER },
+    cycle: {
+      says: 'Cycle',
+      gender: NEUTER,
+      spellSays: [
+        'Until the end of the second opposing turn, whenever a friendly unit dies, a creature just like this one grows on its square at the start of your next turn, if that square is empty.',
+      ],
+    },
     dispel: { says: 'Dispel', gender: NEUTER },
     escort: { says: 'Escort', gender: NEUTER },
     'force-wall': { says: 'Force Wall', gender: NEUTER, instead: { unground: 'loses its force wall at the end {endOf}' } },
@@ -219,8 +250,20 @@ export const ENGLISH: Dictionary = {
     herald: { says: 'Herald', gender: NEUTER },
     'hunters-eye': { says: 'Hunter’s Eye', gender: NEUTER },
     jester: { says: 'Jester', gender: NEUTER },
-    necrosis: { says: 'Necrosis', gender: NEUTER },
-    'old-stump': { says: 'Old Stump', gender: NEUTER },
+    // ⚠️ **« Summon Necrosis on … » donnait un verbe du code et un nom de carte
+    // comme instruction**, là où le français disait ce qui pousse — relecture
+    // du 2026-12-07, constat 23. L'anglais est la langue de base, il ne peut
+    // pas être plus pauvre que sa traduction.
+    necrosis: {
+      says: 'Necrosis',
+      gender: NEUTER,
+      instead: { summon: 'A spore grows on {where}: it blocks the way and will never move.' },
+    },
+    'old-stump': {
+      says: 'Old Stump',
+      gender: NEUTER,
+      instead: { summon: 'A stump grows on {where}: it blocks the way and will never move.' },
+    },
     pavise: { says: 'Pavise', gender: NEUTER },
     pikeman: { says: 'Pikeman', gender: NEUTER },
     'precision-shot': { says: 'Precision Shot', gender: NEUTER },
@@ -234,6 +277,16 @@ export const ENGLISH: Dictionary = {
     snare: { says: 'Snare', gender: NEUTER },
     swap: { says: 'Swap', gender: NEUTER },
     watchtower: { says: 'Watchtower', gender: NEUTER },
-    wildfire: { says: 'Wildfire', gender: NEUTER },
+    wildfire: {
+      says: 'Wildfire',
+      gender: NEUTER,
+      // ⚠️ **« Burn », pas « Destroy »** — décision **D9** du 2026-12-08, et
+      // l'anglais dit la même règle avec son propre verbe. Voir
+      // [STORY-4.5](../../../../artifacts/stories/STORY-4.5-le-texte-des-cartes.md).
+      // ⚠️ **`spellSays`, pas `instead`** : sa dictée porte **deux** phrases, et
+      // `instead` remplace un modèle qui porte le choix à l'intérieur de sa
+      // phrase — la carte perdait sa ligne du choix. Mesuré.
+      spellSays: ['Choose a square carrying a wood, within 4 squares of your hero.', 'Burn that wood.'],
+    },
   },
 };

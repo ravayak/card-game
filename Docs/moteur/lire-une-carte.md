@@ -17,13 +17,13 @@ Une première version a été **refusée le 2026-11-03** parce qu'elle traduisai
 | *« unité et sort »* | **« Créature »** |
 | *« un corps : il n'atteint aucune case et ne se déplace pas »* | **« Obstacle »** |
 | *« surveille depuis la cible 1 »* | **« Tant que ce minion est en vie, chaque fois qu'une pièce meurt : »** |
-| *« 1. Choisis un minion ennemi · → tue la cible 1 »* | **« Tue un minion ennemi à portée 4. »** |
+| *« 1. Choisis un minion ennemi · → tue la cible 1 »* | **« Tuez un minion ennemi, à 4 cases ou moins de votre héros. »** |
 
 **Les six règles**, prises sur Hearthstone, Duelyst, et sur les documents de conception de ce jeu :
 
 1. **Une phrase, un verbe, à l'impératif**, le verbe en premier.
 2. **La cible vit DANS la phrase.** On n'annonce jamais un choix pour y renvoyer ensuite. Nommée une fois, elle devient « cette unité ».
-3. **Aucun mot du code.** `watch`, `zone`, `hold`, « cible 1 » n'existent pas pour le joueur. *(Un test l'épingle : « never says a word of the code to a player ».)*
+3. **Aucun mot du code.** `watch`, `hold`, « cible 1 » n'existent pas pour le joueur. *(Un test l'épingle : « never says a word of the code to a player ».)* ⚠️ **« zone » était de cette liste, et il en est sorti le 2026-12-08** : l'utilisateur l'emploie lui-même comme mot du joueur — *« c'est un sort de zone !!! »*, *« la zone représentée »* — et toute carte à zone doit dire sa zone *([STORY-4.5](../../artifacts/stories/STORY-4.5-le-texte-des-cartes.md), décision D8)*. Le test ne le cherche plus ; il cherche toujours les six autres.
 4. **Les caractéristiques sont des étiquettes** — le « 3/4 » de Hearthstone : `Portée croix 1 · Déplacement 1 · Armure 1`.
 5. **Une carte qui pose une créature EST une créature**, et son texte vient dessous.
 6. **Un mot-clé** quand le jeu en a un — « Obstacle » —, expliqué une fois et pas sur chaque carte.
@@ -77,17 +77,20 @@ type Line = { says: string; depth: number };
 ```
 Vieille souche (old-stump) — Créature — 4 cristaux noirs
   Obstacle
-  Choisis un minion ami à portée 4 de ton héros.
-  Tant que ce minion est en vie, chaque fois qu’une pièce meurt :
-    Invoque Vieille souche sur une case libre à portée 1 de cette pièce.
+  Choisissez un minion ami, à 4 cases ou moins de votre héros.
+  Tant que ce minion est en vie, et chaque fois qu’une pièce meurt :
+    Une souche pousse sur une case libre, à 1 case ou moins de cette pièce : elle bloque le passage et ne bougera jamais.
 
 Cycle (cycle) — Créature — 3 cristaux blancs
   Portée croix 1 · Déplacement 1
-  Jusqu’à la fin du deuxième tour adverse, chaque fois qu’une unité amie meurt :
-    Choisis une case où se tient cette unité.
-    Sur cette case, jusqu’à la fin de ton deuxième tour, au début de ton tour :
-      Invoque Cycle sur cette case libre.
+  Jusqu’à la fin du deuxième tour adverse, chaque fois qu’une unité amie meurt, une créature identique à celle-ci pousse sur sa case au début de votre tour suivant, si la case est libre.
 ```
+
+⚠️ **Le Cycle tient en UNE ligne, et c'est écrit à la main.** Il est la seule
+carte du dépôt dont une réaction pose une réaction : empilés, les modèles du
+moteur donnaient trois conditions emboîtées, chacune juste et l'ensemble
+illisible. Voir `CardName.spellSays`, plus bas, et
+[STORY-4.5](../../artifacts/stories/STORY-4.5-le-texte-des-cartes.md).
 
 ---
 
@@ -116,7 +119,7 @@ Une table de **modèles à trous**, en **ICU MessageFormat** — la syntaxe que 
 > target: '{noun}{whose, select, friend {{gender, select, f { amie} other { ami}}} …}{must}{where}…'
 > ```
 >
-> « a friendly unit within 4 of your hero » et « une unité amie à portée 4 de ton héros ». **Mêmes trous, deux phrases.** Un code qui concatènerait rendrait l'un des deux faux.
+> « a friendly unit, within 4 squares of your hero » et « une unité amie, à 4 cases ou moins de votre héros ». **Mêmes trous, deux phrases.** Un code qui concatènerait rendrait l'un des deux faux.
 
 **Deux choses que le code ne décide pas non plus** :
 
@@ -174,29 +177,101 @@ Trois tables sont **ouvertes**, parce que le moteur les laisse ouvertes :
 D'où **`CardName.instead`** : une phrase propre à une carte, rangée **sous le mot du moteur qu'elle remplace**.
 
 ```ts
-awaken:        { says: 'Animation',    gender: FEMININE,  instead: { raise: '{where} s’anime.' } },
 'force-wall':  { says: 'Mur de force', gender: MASCULINE, instead: { unground: 'perd son mur de force à la fin {endOf}' } },
 ```
 
 | | Ce que le mot du moteur disait | Ce que la carte dit |
 |---|---|---|
-| `raise` | « Chaque case … **se lève en Animation**. » | « Chaque case … **s'anime**. » |
 | `unground` | « Cette case **perd son terrain** … » | « Cette case **perd son mur de force** … » |
+| `summon` | « **Invoque Nécrose** sur … » | « **Un spore pousse** sur … : il bloque le passage et ne bougera jamais. » |
 
-⚠️ **Le second n'était pas seulement mal dit : il était faux.** Le moteur **garde ce que le mur recouvrait** et le **remet** au balayage — `restores`, posé par [`spell.ts`](../../packages/engine/src/match/spell.ts) et relu par [`end-of-turn.ts`](../../packages/engine/src/match/end-of-turn.ts). Or la carte n'exige qu'une case **libre**, et « libre » ne dit rien du terrain : un mur peut donc se poser sur un bois, et à la fin la case **retrouve son bois**. Elle ne perd pas son terrain, elle en change.
+⚠️ **`unground` n'était pas seulement mal dit : il était faux.** Le moteur **garde ce que le mur recouvrait** et le **remet** au balayage — `restores`, posé par [`spell.ts`](../../packages/engine/src/match/spell.ts) et relu par [`end-of-turn.ts`](../../packages/engine/src/match/end-of-turn.ts). Or la carte n'exige qu'une case **libre**, et « libre » ne dit rien du terrain : un mur peut donc se poser sur un bois, et à la fin la case **retrouve son bois**. Elle ne perd pas son terrain, elle en change.
+
+⚠️ **Et `summon` a reçu la même phrase en anglais le 2026-12-07** : *« Summon Necrosis on … »* donnait un verbe du code et un nom de carte comme instruction, là où le français disait ce qui pousse. L'anglais est la **première** langue, il ne peut pas être plus pauvre que sa traduction.
 
 **Les deux listes du moteur ne partagent aucun mot**, donc une seule table suffit pour un effet comme pour un changement — et `Does | ChangeType` interdit d'y écrire un mot qui n'existe pas.
 
-⚠️ **Le modèle générique de `unground` reste faux de la même façon**, et **aucune carte ne le lit plus** : le Mur de force est la seule à poser ce changement. Il est gardé tel quel, et la question — *« perd son terrain »* ou *« retrouve son terrain d'origine »* — attend la première carte qui en posera un second.
+⚠️ **Trois cartes s'en servent**, et ce compte était **faux** jusqu'au
+2026-12-08 : cette ligne annonçait *« une seule »*.
 
-### Ce qui tient ces deux phrases
-
-`every-card.test.ts`, *« the two cards that write their own sentence »* — les deux phrases **épinglées sur des littéraux**, dans les deux langues. Mesuré le 2026-11-05 en cassant la ligne de [`text.ts`](../../packages/card-text/src/text.ts) :
-
-| La ligne cassée | Rouges |
+| La carte | Le mot qu'elle remplace |
 |---|---|
-| l'effet ne lit plus la phrase de la carte | **3**, dont *« makes the Druid's woods awaken »* |
-| le changement ne lit plus la phrase de la carte | **3**, dont *« makes the Mage's wall lose the WALL »* |
-| le repli générique pointe sur un autre mot | **46** |
-| la phrase d'une carte est appliquée à toutes | **1** — *« each read as one imperative sentence »*, dans `text.test.ts` |
+| **Mur de force** *(`force-wall`)* | `unground` |
+| **Nécrose** *(`necrosis`)* | `summon` |
+| **Vieille souche** *(`old-stump`)* | `summon` |
+
+L'**Animation** en portait un sur `raise` et n'en porte plus : elle écrit
+**tout son sort** à la main, parce que remplacer un mot ne suffisait pas — la
+phrase entière était refusée *(2026-12-07,
+[STORY-4.5](../../artifacts/stories/STORY-4.5-le-texte-des-cartes.md))*.
+
+⚠️ **Et ce compte ne se recopie plus à la main : un test le tient.**
+`every-card.test.ts`, *« names every card that writes its own sentence, and every
+card that replaces one word »*, épingle les **deux** listes, dans les **deux**
+langues. Il a été écrit le 2026-12-08 et a trouvé la faute dans la minute : trois
+documents recopiaient *« une seule carte »* à la main, et aucun ne pouvait
+rougir.
+
+## Et une carte peut écrire son sort en entier — `CardName.spellSays`
+
+**Quand l'empilement des modèles ne donne rien de lisible, la langue écrit la
+phrase entière.** Une liste de lignes, toutes au même niveau, qui remplace
+**tout** `Card.spell` :
+
+```ts
+cycle: { says: 'Cycle', gender: MASCULINE, spellSays: ['Jusqu’à la fin du deuxième tour adverse, …'] },
+```
+
+| | |
+|---|---|
+| **qui en a besoin** | **trois cartes** : le **Cycle** *(une réaction qui pose une réaction)*, l'**Animation** *(une phrase de vingt mots avant son verbe)* et l'**Incendie** *(2026-12-08 — l'utilisateur a dicté **deux** phrases, et son verbe propre : « Brûlez ce bois ». Un `instead` ne pouvait pas les rendre : il remplace le modèle de `raze`, qui porte le choix à l'intérieur de sa phrase, donc la carte perdait sa ligne du choix — mesuré)*. Une carte à un seul niveau — la Nécrose, la Vieille souche — se lit très bien et remplace **un seul mot**, par `instead` |
+| **ce que ça ne couvre pas** | le **pouvoir** d'une pièce posée : aucun n'emboîte de réaction |
+| **son prix** | elle **peut mentir** : la phrase ne se recalcule pas quand la carte change |
+| **ce qui paie ce prix** | voir la table juste en dessous — **c'est le seul endroit du dépôt où ce compte est écrit**, parce qu'il s'est fauxé **cinq fois** dans la story 4.5 à force d'être recopié |
+
+#### Les garde-fous qui paient ce prix
+
+**sept** garde-fous de `every-card.test.ts` — et ce sept n'est **pas un compte du fichier** : c'est une **sélection par sujet**, celle des tests qui lisent une carte à phrase écrite à la main *(`awaken`, `cycle`, `wildfire`)* ou **la liste** de ces cartes. Le critère est donc vérifiable : tout test de ce fichier qui nomme l'une des trois, ou la clé `spellSays`, est dans la table ; les autres n'y sont pas.
+
+⚠️ **Le fichier en porte 24 au total**, comptés avec **vitest** —
+`npx vitest run packages/card-text/src/every-card.test.ts --reporter=json`, puis la
+longueur de `assertionResults`. **Jamais avec `grep` ni `awk`** : ils rendent **18**,
+parce que six de ces tests sont engendrés dans une boucle, et c'est l'erreur que
+[`build-test-dev-commands.md`](../../.claude/rules/build-test-dev-commands.md) interdit
+nommément. *(Cette ligne a annoncé un compte « mesuré par `awk` » : la liste des sept
+était juste, la phrase sur la méthode était fausse — majeur 59 de la passe 6.)*
+
+Chacun des sept lit une chose différente :
+
+| Le garde-fou | Ce qu'il lit |
+|---|---|
+| *« says the Cycle in one sentence, because its shape has two levels »* | la feuille du Cycle, **au caractère près** |
+| *« makes the Druid’s woods awaken, in both languages »* | les trois lignes de l'Animation, **sur des littéraux**, dans les deux langues |
+| *« is the only card whose reaction poses a reaction… »* | la **forme** qui rend la phrase du Cycle nécessaire |
+| *« names every card that writes its own sentence, and every card that replaces one word »* | **la liste des cartes**, dans les deux langues — celle que trois documents recopiaient à la main |
+| *« … in step with the numbers on their card »* | **chaque chiffre** des phrases, confronté à `card.spell` |
+| *« … in step with the CREATURE their card prints »* | `card.unit` — portée, vitesse, armure |
+| *« … in step with the SHAPE and the words on their card »* | la zone, son nom de terrain, ses conditions, le moment de la réaction |
+
+⚠️ **Et la forme de la zone de l'Animation a changé trois fois le 2026-12-08** —
+`star`, `cross`, `star` : l'utilisateur a essayé de rétrécir la zone pour tenir
+le prix, puis est revenu à la zone complète *(STORY-4.5, D7 puis D11)*. La
+valeur juste est **`star`**, et la brisure `star → cross` donne **trois rouges
+nommés** : *« … in step with the SHAPE and the words on their card »*, *« is the
+one file the repository ships, and matches it line for line »* et *« writes the
+seed, under the one name, and exactly what the repository ships »*.
+
+### Ce qui tient ces phrases
+
+`every-card.test.ts` les épingle **sur des littéraux**, dans les deux langues. **Mesuré le 2026-12-07**, en cassant une ligne de [`text.ts`](../../packages/card-text/src/text.ts) à la fois.
+
+⚠️ **Les rouges ci-dessous sont comptés sur la SUITE ENTIÈRE** — `npx vitest run`, 2782 tests, 87 fichiers — et non sur `packages/card-text` seul. C'est ce qui manquait aux deux tables précédentes : elles prenaient leurs chiffres sur ce paquet-là, les écrivaient sans dire leur portée, et un lecteur qui refaisait la brisure ne retrouvait pas le compte.
+
+| La ligne cassée | Rouges, suite entière |
+|---|---|
+| un **effet** ne lit plus la phrase de sa carte *(`text.ts:271`)* | **4** — `text.test.ts` *« reads Nécrose in English without piling two relatives »*, `card-text.test.tsx` *« rents each line in by its OWN depth »*, et les **deux** feuilles commitées *(`« is what the reader produces today, card for card »`, une fois par langue)* |
+| un **changement** ne lit plus la phrase de sa carte *(`text.ts:449`)* | **3** — `every-card.test.ts` *« makes the Mage's wall lose the WALL, not “its terrain” »*, et les deux feuilles |
+| une carte n'écrit plus **tout son sort** *(`spellSays`, `text.ts:160`)* | **8** — *« says the Cycle in one sentence, because its shape has two levels »*, *« … in step with the numbers on their card »*, *« … in step with the **CREATURE** their card prints »*, *« … in step with the **SHAPE** and the words on their card »*, *« makes the Druid's woods awaken, in both languages »*, `card-text.test.tsx` *« writes the very same sentences, with the very same indents »*, et les **deux** feuilles. ⚠️ **Cette ligne a annoncé 6 jusqu'au 2026-12-08** : les deux garde-fous de la créature et de la forme sont arrivés **après** la mesure du 12-07, aux passes 4 et 5, et personne n'avait repris le compte. **Remesuré le 2026-12-08** sur la suite entière, 2784 tests |
+
+*(Deux tables ont précédé celle-ci, et les deux étaient fausses. La première annonçait « makes the Druid's woods awaken » sur la **première** ligne, alors que ce test est resté vert dès que l'Animation a perdu son `instead` — bloquant 20 de la relecture. La seconde a corrigé les noms mais gardé **3** et **5** là où la suite entière donne **4** et **6** — majeur 31. Les trois lignes ci-dessus ont été rejouées une par une, le 2026-12-07, et chaque rouge est nommé.)*
 

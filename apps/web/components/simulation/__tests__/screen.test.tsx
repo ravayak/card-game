@@ -1363,7 +1363,7 @@ describe('the cards each camp holds, on the page', () => {
     expect(screen.getByText('2 cristaux blancs')).toBeInTheDocument();
     expect(
       screen.getByText(
-        'Une case libre dans votre camp, où aucun piège n’est déjà posé et qui n’abrite personne reçoit un piège qui tue le premier minion ennemi qui y entre.',
+        'Cette case reçoit un piège qui tue le premier minion ennemi qui y entre.',
       ),
     ).toBeInTheDocument();
   });
