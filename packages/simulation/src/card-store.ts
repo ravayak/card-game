@@ -22,7 +22,8 @@
  * ligne de commande, la route web et tous leurs tests devenaient asynchrones.
  *
  * ⚠️ **Ce que ça engage** : **un store déjà ouvert** ne voit pas une carte
- * neuve — il est un instantané. Ce n'est pas un défaut tant qu'une carte entre
+ * neuve : ce qu'il a lu à l'ouverture ne change plus. Ce n'est pas un défaut
+ * tant qu'une carte entre
  * par un déploiement, ce qui est la règle ; le jour où un programme garderait
  * un store entre deux requêtes — le serveur Colyseus de l'Epic 5 —, une
  * méthode `refresh()` s'ajoute sans toucher à la forme des trois autres.

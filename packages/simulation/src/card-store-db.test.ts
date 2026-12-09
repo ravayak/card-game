@@ -105,7 +105,7 @@ describe('the cards a database holds', () => {
   });
 
   /**
-   * **Un store ouvert est un instantané** — story 4.4, relecture passe 8,
+   * **Un store ouvert ne relit plus la table** — story 4.4, relecture passe 8,
    * constat 37.
    *
    * C'est la décision D8 : la fabrique lit la table **une fois**, et ce

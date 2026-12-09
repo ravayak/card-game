@@ -1,5 +1,15 @@
 # Review — STORY 4.4 : Les cartes dans la base
 
+## Statut : ✅ **DONE** — review close à la **passe 9**, le 2026-12-07
+
+> **Ce fichier porte neuf passes, à la suite, et chacune garde son propre statut.** Celui-ci est le statut de **la story**, et il fait foi ; le verdict de clôture et ses mesures sont à la dernière section, *« passe 9, la dernière »*.
+>
+> ⚠️ **Les ⏳ CORRECTIONS DEMANDÉES qui suivent sont les en-têtes des passes 1 à 8**, c'est-à-dire ce qui était vrai ce jour-là. Aucun n'est le statut de la story. *(Statut de clôture remonté en tête le 2026-12-08, à la demande de l'utilisateur : le fichier ne le portait qu'à la fin, et qui l'ouvrait lisait le verdict du premier jour.)*
+
+---
+
+# Passe 1 — le 2026-12-06
+
 *Relu le 2026-12-06 (passe 1).*
 
 ## Statut : ⏳ **CORRECTIONS DEMANDÉES**

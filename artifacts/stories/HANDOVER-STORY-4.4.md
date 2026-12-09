@@ -404,7 +404,7 @@ Ready in: 1          # une seule fois → jamais redémarré
 
 La raison est dans le code, et je l'ai lue : [apps/web/app/cards/page.tsx:34](../../apps/web/app/cards/page.tsx#L34) porte `export const dynamic = 'force-dynamic'` et appelle `cardsOpened()` **dans le corps du composant**, donc **à chaque requête** ; `/simulation` et `/api/simulation` font de même par `simulationOpened`. **Rien ne garde un store entre deux requêtes.**
 
-**L'erreur est d'avoir glissé du store au serveur.** Ce qui est vrai — et qui est la décision D8 — porte sur le **store** : *un store déjà ouvert ne voit pas une carte neuve*, parce qu'il est un instantané.
+**L'erreur est d'avoir glissé du store au serveur.** Ce qui est vrai — et qui est la décision D8 — porte sur le **store** : *un store déjà ouvert ne voit pas une carte neuve*, parce que ce qu'il a lu à l'ouverture ne change plus.
 
 **Ce que j'ai corrigé, et le balayage** — j'ai cherché la **chose**, pas sa mise en forme : `grep -rn "serveur déjà\|déjà démarré\|déjà en marche\|déjà lancé"` sur tout le dépôt, puis un second passage sur *serveur* / *redémarr* près de *carte*.
 
@@ -425,7 +425,14 @@ Le relecteur demandait de le dire franchement, et la réponse est **un test**, p
 
 `packages/simulation/src/card-store-db.test.ts` — **« is a snapshot: a card written after it opened stays invisible to it »**. On ouvre un store, on ajoute une ligne à la base **après**, et le store ouvert ne la voit pas ; **le cas témoin** est une seconde ouverture, qui la voit — sans quoi une fabrique qui ne rendrait jamais rien passerait le test.
 
-**Cassé pour voir** : en rendant `cardsInDatabase` paresseux — le catalogue relu à chaque question —, `npx vitest run packages/simulation/src/card-store-db.test.ts` donne **2 rouges**, dont celui que son titre annonce, nommément, sur la ligne de l'assertion. Fichier restauré, 7 verts.
+**Cassé pour voir — et ma première mesure était mauvaise.** J'avais écrit *« 2 rouges »* en rendant `cardsInDatabase` paresseux ; la relecture de la passe 9 ne l'a pas reproduit, et elle a raison : **ma brisure changeait deux choses à la fois** — elle relisait la table *et* rendait un objet fabriqué à la main —, donc elle ne mesurait pas la ligne que j'annonçais. Une brisure doit casser **une** chose.
+
+Ce que la passe 9 a mesuré, et qui est la bonne réponse : en **mémorisant** la fabrique — le même store rendu deux fois —, **4 rouges sur 7**, dont celui que le titre annonce. Et **le store paresseux survit**, 7 verts. Donc **la preuve est partagée, et il faut le dire ainsi** :
+
+| Ce qui est interdit | Qui s'en aperçoit |
+|---|---|
+| **mémoriser la fabrique**, et rendre le même store à deux ouvertures | **le test** — 4 rouges, dont le sien |
+| **relire la table à chaque question** | **le compilateur** : `CardStore` est synchrone, une relecture est asynchrone, et `everything()` ne peut pas rendre une promesse |
 
 Et la mesure du serveur, elle, **reste une mesure** : je l'écris comme telle dans D13, pas comme une preuve — *une mesure faite une fois n'est pas un test*. Le serveur de la mesure a été arrêté avant de rendre la main (`ss -ltnp` ne montre rien ni sur 3071, ni sur 3000), et la carte `zzmine4` effacée : la table est revenue à **38** lignes `local`.
 
@@ -436,4 +443,33 @@ Et la mesure du serveur, elle, **reste une mesure** : je l'écris comme telle da
 | **38** 🟡 | *« les huit routes servies »*, au constat 33 — **dans le fichier même où je venais de corriger le 36**, deux lignes plus bas | **15** routes, avec la parenthèse datée qui dit que huit était le compte sans les pages du modèle Supabase |
 | **39** 🟡 | *« les seize noms que le commit a supprimés »*, à deux endroits | **quinze**. Seize est le nombre de fichiers **fondus**, `README.md` compris, et il est juste là où il est écrit plus haut ; le `README` a été **modifié**, pas supprimé. Mesuré : `git show 13e16d7 --name-status \| grep -cP '^D\t'` rend **15**. Et la phrase cite désormais `--name-status` et non `--stat`, qui ne dit pas si une ligne est une suppression |
 
+### Les mesures de la passe 8
+
+Prises après la dernière modification, comme aux passes 6 et 7.
+
+| | |
+|---|---|
+| `npm test` | **2779** verts / **87** fichiers — un de plus qu'à la passe 7, le test de la ligne 108 de `card-store-db.test.ts` |
+| `npm run coverage` | **100 %** — 4509 instructions · 3101 branches · 823 fonctions · 3813 lignes |
+| `npm run typecheck` · `typecheck:engine` · `lint` | 0 erreur |
+| `npm run build --workspace @card/web` | vert, **15** routes — 6 dynamiques, 9 statiques |
+| `npm run db:test` | **120** PASS |
+| la base, avant de rendre la main | **0** partie `local` non livrée, **38** cartes `local` — la carte `zzmine4` de la mesure effacée |
+| le serveur de la mesure | arrêté — rien sur 3071 ni sur 3000 |
+
 **Le 38 est la treizième fois que le défaut est à côté d'une ligne que je venais de corriger.** Les douze précédentes ont produit la règle du 35 — chercher la chose, pas son habillage. Celle-ci en ajoute une seconde, plus bête et plus efficace : **quand je corrige un nombre dans un fichier, je cherche ce nombre dans tout le fichier**, pas seulement à la ligne nommée. Ici `grep -n "huit\|8 routes"` sur le compte rendu l'aurait rendu au premier coup, et il m'aurait coûté dix secondes.
+
+
+---
+
+> ## ⚠️ Le lot du texte des cartes a quitté ce fichier
+>
+> Il y a été écrit le 2026-12-07, **dans un fichier déjà clos en ✅ DONE**, et la
+> relecture l'a relevé — son constat 29. Il vit désormais dans
+> [`HANDOVER-STORY-4.5.md`](./HANDOVER-STORY-4.5.md), à côté de sa story.
+>
+> ⚠️ **Ce que ce fichier-ci garde, et qui le concerne** : les chiffres de la
+> table de la passe 8 — **2779** tests, 4509 · 3101 · 823 · 3813 — étaient justes
+> à l'heure où ils ont été pris et **ne sont plus reproductibles**, parce que le
+> lot du texte des cartes a bougé l'arbre après. C'est le mineur 18 de cette
+> relecture, et il est fondé.
