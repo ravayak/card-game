@@ -1,4 +1,4 @@
-# STORY 4.7 — Le Cycle recycle les créatures vertes
+# STORY 4.7 — Le Cycle recycle les créatures vertes, et toutes les créatures disent leurs chiffres
 
 ## Statut : ⏳ **À VALIDER** — écrite le 2026-12-09, rien n'est codé
 
@@ -8,7 +8,7 @@
 >
 > *Une première version de cette story, écrite le même jour sous le titre « Invoquer une copie d'une créature », partait de l'ancienne carte et de la question « copier la ciblée ou la morte ? ». Elle est remplacée : la carte neuve ne cible plus de créature du tout.*
 >
-> **Aucune ligne de code n'est écrite.** Les trois questions de la fin attendent l'arbitrage de l'utilisateur.
+> **Aucune ligne de code n'est écrite.** Deux des trois questions de la fin ont été tranchées le 2026-12-09 ; **il ne reste que le prix.**
 
 ---
 
@@ -203,23 +203,136 @@ Cycle (cycle) — Sort — 3 cristaux verts
 
 ---
 
+## ⚠️ Et un second chantier dans la même story — **toutes les créatures disent leurs dégâts et leur armure**
+
+*Demandé par l'utilisateur le 2026-12-09, en deux messages :*
+
+> *« rajoute dans la story qu'il y a plein de cartes qui n'affichent pas encore leurs dégats parmi les créatures (archer arquebusier etc etc etc) il faut toute les faire »*
+
+> *« ni leur armure d'ailleurs par défaut si ce n'est pas indiqué met 1 pour le moment »*
+
+**Mesuré le 2026-12-09.** Dix-neuf cartes du dépôt impriment une créature :
+
+| | Combien | Lesquelles |
+|---|---|---|
+| **sans `damage`** | **18 sur 19** | toutes sauf l'Arbre |
+| **sans `armor`** | **17 sur 19** | toutes sauf l'Arbre et le **Pavois** *(armure 3)* |
+
+**Ce qu'on fait** : une **nouvelle version** de chacune de ces cartes, qui écrit les deux chiffres en clair. Jamais une modification — `1.json` reste intacte partout, c'est la règle du dépôt.
+
+**La valeur par défaut, dans ses mots** : *« si ce n'est pas indiqué met 1 pour le moment »*. Donc **1** là où le chiffre n'est pas décidé, dégâts comme armure, et ça se relira carte par carte à l'équilibrage.
+
+### ⚠️ Deux conséquences qu'il faut dire avant de coder
+
+**1. La règle « au moins 2 » sur les dégâts doit tomber.** C'est **moi** qui l'avais posée à la story 4.6, et le compte rendu la déclarait comme mienne : `damage: 1` était refusé par le validateur, parce qu'un chiffre qui répète le défaut du jeu n'apprend rien. **Le doute que j'avais écrit à ce moment-là est exactement ce qui arrive** :
+
+> *« Une carte pourrait vouloir écrire 1 exprès, pour dire au joueur qu'elle ne frappe pas plus fort qu'un autre : personne ne l'a demandé, et je n'ai pas posé la question. »*
+
+Quelqu'un l'a demandé. **Donc `damage: 1` devient permis**, le refus `givesNothing` sur les dégâts est retiré, et le glossaire de [`language.md`](../../.claude/rules/language.md) perd son *« deux au moins »*. ⚠️ **`damage: 0` reste refusé** : une pièce qui frappe sans rien retirer n'est pas une pièce qui frappe.
+
+**2. Mettre 1 d'armure partout CHANGE LE JEU, et ce n'est pas un détail d'affichage.** Aujourd'hui une créature sans `armor` n'en porte **aucune** : elle meurt du premier coup. Avec `armor: 1`, il en faut **deux** — et à **une activation par tour**, ça double le temps qu'il faut pour retirer n'importe quelle pièce du plateau.
+
+| Ce qui change | Avant | Après |
+|---|---|---|
+| tuer un minion ordinaire | **1 coup**, donc 1 tour | **2 coups**, donc **2 tours** |
+| dégager une case que l'adversaire tient | 1 tour | 2 tours |
+| la lecture du mat | un corps se retire en un tour | il en faut deux, donc **les positions de mat se desserrent** |
+
+⚠️ **Et la partie du §11 du PRD est en jeu.** Elle est livrée avec le jeu, rejouée par un test, et elle mate en neuf coups sur des pièces qui meurent d'un coup. **Il faudra la rejouer**, et peut-être la réécrire — *« quand le moteur et le récit divergent, le récit est réécrit sur le moteur, et on dit ce qui a changé et pourquoi »*.
+
+**C'est pour ça que ses mots « pour le moment » comptent** : la story écrit les chiffres et **mesure ce que ça change**, elle ne prétend pas que 1 est le bon nombre. Le compte rendu devra dire, noir sur blanc, combien de tours une position type demande avant et après.
+
+### Ce que ce chantier demande
+
+| Où | Quoi |
+|---|---|
+| `packages/cards/*/` | **18 nouvelles versions** — une par créature sans ses chiffres |
+| `packages/engine/src/cards/problems.ts` | `damage: 1` permis · `damage: 0` toujours refusé |
+| `.claude/rules/language.md` | l'entrée **dégâts** perd son *« deux au moins »* |
+| `Docs/moteur/reference.md` | §2, la même correction |
+| `packages/card-text/` | rien à écrire : les deux étiquettes s'affichent déjà **dès que la carte porte le chiffre**. C'est tout l'intérêt de les avoir faites conditionnelles à la 4.6 |
+| les deux feuilles `cards.en.txt` et `cards.fr.txt` | refabriquées — **19 créatures** y gagnent leurs deux étiquettes |
+| le seed | refait : **61 versions** *(42 + 18 + le Cycle)*, à remesurer |
+| la partie du §11 du PRD | **rejouée**, et le compte rendu dit ce qui a changé |
+
+⚠️ **Ce chantier est indépendant du Cycle**, et il est plus gros que lui. S'il alourdit trop la story, il se détache en **4.8** — à toi de le dire.
+
+---
+
 ## Ce que cette story ne fait pas
 
 - **Les autres cartes qui invoquent** — l'Animation, la Nécrose, la Vieille souche — ne changent pas. Elles nomment une carte ou impriment leur unité, et la décision H de la story 4.6 continue de leur faire écrire leurs chiffres.
-- **Écrire d'autres créatures vertes.** ⚠️ **Et il faut le dire franchement : l'Arbre est aujourd'hui la seule créature verte du jeu.** Les trois autres cartes vertes du Druide — l'Animation, la Futaie, le Bois dur — sont des sorts. **Le Cycle ne recyclera donc que des arbres**, jusqu'à ce que d'autres plantes existent. C'est voulu — c'est l'idée même du croisement Druide × vert —, mais ça veut dire que la carte est **étroite aujourd'hui et large demain**.
-- **La faiblesse à un élément** — le feu, la foudre, PRD §12. ⚠️ **Elle voudra lire la même chose** : « cette créature est un bois ». Si la question 2 est tranchée en faveur de l'identifiant de la carte plutôt que des couleurs, elle en profitera ; sinon elle demandera sa propre clé. **À peser en répondant.**
+- **Écrire d'autres créatures vertes.** ⚠️ **L'Arbre est aujourd'hui la seule créature verte du jeu** : les trois autres cartes vertes du Druide — l'Animation, la Futaie, le Bois dur — sont des sorts. Le Cycle ne recyclera donc que des arbres jusqu'à ce que d'autres plantes existent. **Et il y en aura** — l'utilisateur, le 2026-12-09 : *« on va évidemment avoir plus de créatures verrtes que ça »*. Donc la carte est **étroite aujourd'hui et large demain**, et c'est sur demain qu'on la paie.
+- **La faiblesse à un élément** — le feu, la foudre, PRD §12. Elle sera **une clé de plus sur la pièce**, comme les couleurs de la décision **H** : l'utilisateur a tranché le 2026-12-08 qu'elle *« s'écrit sur la créature »*. Le chemin que cette story ouvre est donc le bon, et elle le suivra — mais elle n'est pas de cette story.
 - **Copier une pièce ennemie** : la décision **E** ne recycle que tes créatures. Une carte qui copierait une pièce d'en face est une autre carte.
 - **Copier autre chose qu'une créature** — un terrain, un objet de case : hors sujet.
 
 ---
 
-## Les trois questions à trancher avant de coder
+## Deux questions tranchées le 2026-12-09, et une qui reste
 
-| | La question | Ce que je recommande |
-|---|---|---|
-| **1** | **Le prix de la carte neuve.** Elle passe au vert *(décision G)*, et le chiffre reste à fixer. ⚠️ **Mesuré** : les cartes vertes du Druide sont l'Animation à **6**, la Futaie à **4**, l'Arbre à **3**, le Bois dur à **1**. Et une ligne à surveiller : *Animation 6 + Cycle 3 = 9 verts*, sous le plafond de 10 — des arbres presque intuables pendant un tour | **3 cristaux verts**, le même chiffre qu'aujourd'hui, pour deux raisons : la carte est **étroite** tant que l'Arbre est la seule créature verte, et la décision **F** l'a rendue plus forte en la faisant repousser tout de suite. Si la ligne *Animation + Cycle* te paraît trop sûre, **4** la casse : 6 + 4 = 10, soit tout un tour au plafond |
-| **2** | **Comment le moteur sait qu'une pièce est verte** — ses **couleurs** écrites sur elle en la posant, ou **l'identifiant de sa carte** plus le catalogue à portée des choix | **les couleurs.** C'est déjà ce que le plateau fait de la portée, du déplacement, de l'armure et des dégâts : il les recopie de la carte une fois pour toutes. L'identifiant est plus général — la faiblesse au feu s'en servirait — mais il demande de porter **les cartes de la partie jusqu'aux choix**, ce qu'`Aiming` ne fait pas, et ça touche tous ses appelants |
-| **3** | **L'exception `COPIES` de la story 4.6.** Le Cycle n'imprimera plus d'unité, donc la ligne des dégâts ne s'écrirait plus pour lui de toute façon. La liste devient-elle **vide** — et donc supprimée —, ou reste-t-elle avec sa limite écrite ? | **supprimée.** La relecture de la 4.6 avait posé la limite *« cette liste ne reçoit jamais un second nom »*, et sa condition de sortie était écrite : le jour où le moteur sait ce qu'il copie, le lecteur le lit sur la donnée. Ce jour-là est celui-ci, et une liste vide est du code mort |
+### ✅ H — **la couleur d'une carte voyage jusqu'au moteur**, et pas seulement pour cette carte
+
+*Tranché par l'utilisateur le 2026-12-09, qui m'a laissé le choix du moyen et posé la contrainte :*
+
+> *« TU te démerdes mais il faut faire qque chose de généraliste à transmettre au moteur pour qu'il connaisse la couleur de la carte, c'st qque chose que tu aurais du prévoir de toute façon puisquon a des couleurs de carte dans notre jeu »*
+
+**Il a raison, et c'est un manque du moteur, pas un besoin du Cycle.** Le jeu a des couleurs depuis l'ADR-17 ; une pièce posée n'en porte aucune. Toute règle qui voudra dire *« les créatures vertes »*, *« les pièces noires »*, *« une aura qui ne touche que les tiennes de telle couleur »* butera sur le même mur.
+
+**Donc : la pièce porte les couleurs de sa carte, écrites en la posant.**
+
+```ts
+// packages/engine/src/board/board.ts
+export type Unit = {
+  // …
+  /** Les couleurs que sa carte coûte (4.7) — recopiées en la posant, comme tout le reste. */
+  readonly colors?: readonly Color[];
+};
+```
+
+**Pourquoi là et pas ailleurs, en une phrase** : c'est déjà ce que le plateau fait de **tout** ce que le moteur a besoin de savoir d'une pièce — sa portée, son déplacement, son armure, ses dégâts sont recopiés de sa carte au moment où on la pose, et personne ne retourne lire la carte ensuite. Une couleur suit le même chemin, et le filtre se lit **là où les choix regardent déjà**.
+
+**Et ce qu'on a écarté, avec sa raison** : donner à la pièce **l'identifiant de sa carte** serait plus général encore — on pourrait tout relire d'elle. Mais il faut alors porter **les cartes de la partie jusqu'aux choix**, et `Aiming` ne les a pas : il porte le plateau, le camp, les cases déjà choisies, la profondeur du camp. Les y mettre touche **tous** ses appelants, pour une généralité dont aucune carte écrite n'a besoin. ⚠️ **Et la faiblesse à un élément n'en aurait pas profité** : l'utilisateur a tranché le 2026-12-08 qu'elle **s'écrit sur la créature**, donc elle sera une clé de plus sur la pièce, exactement comme celle-ci.
+
+**Ce que ça demande, en entier** — c'est le tableau de la section « Ce qu'on construit », et il ne bouge pas : une clé sur `Unit`, les couleurs recopiées par `summoned()` et par le déploiement, `/green` dans la notation, et `Target.color?` pour le filtre. ⚠️ **Le moteur ne connaît toujours aucune couleur** : il compare le mot que la carte imprime à celui que la pièce porte, comme il compare déjà `white` et `black`.
+
+### ✅ I — **la liste `COPIES` de la story 4.6 est supprimée**
+
+*Tranché par l'utilisateur le 2026-12-09, et il a eu raison de me reprocher la question :*
+
+> *« je ne sais pas de quoi tu parles, fais au mieux si ce n'est plus nécessaire, ssupprime, pourquoi tu me poses al question? »*
+
+**C'était une question de code, pas de jeu, et elle n'avait pas à lui être posée.** La relecture de la 4.6 avait posé la limite — *« cette liste ne reçoit jamais un second nom »* — et sa condition de sortie était écrite dans le code : le jour où le moteur sait ce qu'il copie, le lecteur le lit sur la donnée. Ce jour-là est celui-ci. Le Cycle n'imprimera plus d'unité, donc la ligne des chiffres ne s'écrirait plus pour lui de toute façon : **la liste devient vide, et une liste vide est du code mort.**
+
+Elle part, avec son commentaire et le test qui la tenait. ⚠️ **Mais pas le test qui compte les cartes** — *« counts the cards that pose a creature, and which of them says its numbers »* : il devient *« les quatre posent une créature, les trois qui en impriment une ou en nomment une disent leurs chiffres »*, et le Cycle n'est plus dans la liste parce qu'il ne pose plus de créature au sens de ce test.
+
+### ⏳ La question qui reste — **le prix**
+
+**Mon argument du « c'est étroit » est tombé**, et c'est lui qui l'a renversé :
+
+> *« Euj non on va évidemment avoir plus de créatures verrtes que ça  donc le prix par contre le combo entre animation et cycle est rigolo mais je ne sais pas s'il est trop cher ou pas? »*
+
+Donc la carte n'est pas étroite : elle est **étroite aujourd'hui et large demain**, et c'est sur demain qu'il faut la payer.
+
+**Et sa question sur le combo a une réponse mesurée, qui le rend moins fort qu'il n'en a l'air.**
+
+| Ce qui le borne | Le chiffre |
+|---|---|
+| un camp joue **une seule activation par tour** | `activationsPerTurn: 1` |
+| un Arbre porte **3 jetons d'armure**, et un coup qui en retire exactement trois le laisse **debout à zéro** | il faut **quatre** coups pour tuer un arbre |
+| donc, à une activation par tour… | **quatre tours** pour tuer **un** arbre |
+
+**Conclusion** : contre des coups ordinaires, la résurrection ne sert presque à rien — l'adversaire n'arrive déjà pas à tuer un arbre une fois dans un tour, encore moins deux. **Le Cycle paie contre ce qui tue d'un seul geste** : un sort qui tue, un piège du Chasseur, un poison, le coup d'un héros. C'est une carte de **réponse**, pas une carte de mur.
+
+**Ce que je recommande : 4 cristaux verts.** Trois raisons, dans l'ordre :
+
+1. **Rien ne borne le nombre de résurrections.** Une mort, une pousse ; trois morts, trois pousses. C'est la seule chose de cette carte qui **grandit avec chaque créature verte** qu'on écrira ensuite, et c'est ce qu'il faut payer.
+2. **6 + 4 = 10, exactement le plafond.** La ligne *Animation puis Cycle* reste jouable — c'est ce qui la rend amusante — mais elle coûte **un tour entier au plafond de cristaux**, et elle vide le camp qui la joue. Un combo de deux cartes que l'adversaire ne peut pas défaire par l'usure mérite ce prix.
+3. **La Futaie coûte 4**, et c'est l'autre carte de zone verte du Druide. Même forme, même prix : un joueur n'a pas à retenir deux échelles.
+
+⚠️ **Et la ligne complète coûte plus que 10** : l'Animation a besoin de bois sur le plateau, et c'est la Futaie qui les plante. *Futaie 4 + Animation 6 + Cycle 4 = 14 verts*, sur **deux tours au moins**. C'est le vrai prix du combo, et il est cher.
+
+**3 verts est défendable** si tu trouves la carte faible à l'essai : elle ne répond qu'aux morts instantanées, et elle ne dure qu'un tour.
 
 ---
 
@@ -240,6 +353,13 @@ Cycle (cycle) — Sort — 3 cristaux verts
 - **La carte lue dans les deux langues**, et **« créature verte » se comprend seul**.
 - **Et la version 1 du Cycle reste jouable**, inchangée.
 
+**Et pour le second chantier** :
+
+- **Chaque créature porte ses deux chiffres**, et c'est confronté **au fichier** : un test lit les 19 cartes et exige `damage` et `armor` sur chacune. Sans lui, en oublier une passerait.
+- **Les deux étiquettes s'affichent**, dans les deux langues — et c'est déjà le cas dès que la carte porte le chiffre. Les feuilles commitées le montrent, ligne par ligne.
+- **`damage: 1` est accepté**, et **`damage: 0` toujours refusé** — avec son nom de problème.
+- ⚠️ **Et ce que l'armure change, MESURÉ et écrit dans le compte rendu** : combien de coups il faut pour tuer un minion ordinaire avant et après, et **la partie du §11 du PRD rejouée** coup par coup. Si elle ne mate plus en neuf, on dit en combien et pourquoi.
+
 ---
 
 ## Critère de fin
@@ -249,6 +369,6 @@ Cycle (cycle) — Sort — 3 cristaux verts
 - **`Docs/moteur/reference.md` porte les mots neufs** — `like`, `color`, `colors`, `/green` — et **le compte de §8 est mesuré, pas recompté**.
 - Le glossaire de [`language.md`](../../.claude/rules/language.md) porte **recycler une créature** et **la couleur d'une pièce**.
 - `Docs/classes/druid.md` porte la carte neuve, et dit ce qui a changé.
-- Le seed est refait — **43 versions** — et reproductible.
+- Le seed est refait — **61 versions** attendues *(42 + les 18 créatures + le Cycle)*, **à mesurer, pas à recopier** — et reproductible.
 - Les deux feuilles `cards.en.txt` et `cards.fr.txt` sont refabriquées, et **le Cycle y dit la bonne règle, sans aucun chiffre qui ne soit à lui**.
 - **Et la partie du §11 du PRD se rejoue encore** : elle est livrée avec le jeu, et un changement du moteur peut la faire dériver.
