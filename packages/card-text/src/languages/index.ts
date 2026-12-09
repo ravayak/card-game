@@ -4,7 +4,7 @@
  * ⚠️ **C'est elle que le test de complétude parcourt**, pas les langues qui
  * existent dans le code. Une langue d'essai — celle qui prouve le pluriel à
  * trois formes — vit dans un test et **n'entre pas ici** : sinon le test
- * exigerait d'elle les 38 cartes et la liste entière des mots du moteur.
+ * exigerait d'elle les 39 cartes et la liste entière des mots du moteur.
  *
  * Une langue ajoutée ici doit être complète. Une langue à moitié traduite est
  * pire qu'une langue absente : l'écran montrerait un mélange des deux sans

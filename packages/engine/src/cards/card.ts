@@ -36,6 +36,13 @@ export type UnitTemplate = {
   readonly coverage?: Omit<Coverage, 'facing'>;
   readonly speed?: number;
   readonly armor?: number;
+  /**
+   * **How many armour tokens its blow takes.** Absent means one, what every
+   * blow has always taken; the Tree takes three (4.6).
+   *
+   * The user's word is *dégâts*, and he settled it twice — see STORY-4.6.
+   */
+  readonly damage?: number;
   /** How it goes from square to square — the Rider's straight line (3.3). */
   readonly moves?: Unit['moves'];
   /** It holds no square on a turn it walked — the Scout (3.3). */

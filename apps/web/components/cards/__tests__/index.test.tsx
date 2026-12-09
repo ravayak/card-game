@@ -6,7 +6,7 @@
  * refait pas ce travail. Il tient le **critère de fin** de la story, que rien
  * d'autre ne tient :
  *
- * > `/cards` liste les six classes et les 38 cartes, chacune dans un dépliant
+ * > `/cards` liste les six classes et les 39 cartes, chacune dans un dépliant
  * > qui montre son JSON.
  *
  * ⚠️ **Avec les vraies cartes du dépôt**, pas une liste inventée : ce que la
@@ -89,7 +89,7 @@ describe('the index of the cards', () => {
    * **Le dépliant montre le fichier** — *« de manière brute ce que présente la
    * carte dans le json »*, le 2026-10-28.
    *
-   * ⚠️ **Et il ne le montre qu'ouvert.** 38 blocs de JSON fabriqués d'un coup,
+   * ⚠️ **Et il ne le montre qu'ouvert.** Un bloc de JSON par carte, fabriqués d'un coup,
    * c'est lourd pour rien : c'est le cas témoin de la première assertion.
    */
   it('shows a card’s json once it is unfolded, and not before', async () => {
@@ -174,6 +174,28 @@ describe('the index of the cards', () => {
 
     expect(within(line).getByText('Piège')).toBeInTheDocument();
     expect(within(line).getByText('snare v1')).toBeInTheDocument();
+  });
+
+  /**
+   * **Une carte qui en invoque une autre dit ses dégâts et son armure** —
+   * story 4.6, décisions G et H.
+   *
+   * ⚠️ **Rien ne tenait ça.** La liste des cartes que cette page passe au
+   * lecteur vit dans un `.tsx`, donc **hors de la couverture**, et le
+   * troisième paramètre de `cardText` est facultatif : le retirer laissait le
+   * compilateur et le lint muets, à **0 rouge** *(relecture du 2026-12-09,
+   * constat 21)*.
+   *
+   * L'Animation nomme l'Arbre, qui est **une carte à part** : sans la liste
+   * entière, le dépliant s'ouvre et cette ligne manque.
+   */
+  it('reads the stats of the creature a card summons, which lives on another card', async () => {
+    const user = userEvent.setup();
+    draw();
+
+    await user.click(screen.getByRole('button', { name: /^Animation/ }));
+
+    expect(await screen.findByText('Chaque Arbre a 3 dégâts et 3 jetons d’armure.')).toBeInTheDocument();
   });
 
   it('writes the price and what the card is once unfolded, translated', async () => {

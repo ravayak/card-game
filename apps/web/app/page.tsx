@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/button';
  *
  * **Le vrai plateau arrive aux stories 4.2 à 4.4**, en Babylon. D'ici là, ce
  * qu'on peut utiliser est `/simulation` — et, depuis la story 4.1.5, `/cards`,
- * qui montre les 38 cartes du dépôt telles que leurs fichiers les écrivent.
+ * qui montre les 39 cartes du dépôt telles que leurs fichiers les écrivent.
  *
  * ⚠️ **La version est injectée par `next.config.ts`**, depuis le
  * `package.json` de la racine — jamais retapée ici

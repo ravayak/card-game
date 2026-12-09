@@ -142,6 +142,13 @@ const HIDDEN = 'hidden';
  */
 const ARMOR = 'armor';
 /**
+ * **How many armour tokens its blow takes**, written `damage-3` after a `/`
+ * (4.6). Absent means one, what every blow has always taken — so one is not
+ * written either, exactly like armour: the word says what departs from the
+ * rule, never the rule itself.
+ */
+const DAMAGE = 'damage';
+/**
  * The three things a card prints that are plain words, without a number (3.3):
  * `/line` — it goes straight ahead and jumps what is on the way *(the Rider)* ·
  * `/nothing-after-moving` — it holds no square on a turn it walked *(the Scout)* ·
@@ -314,12 +321,25 @@ export function renderPosition(board: Board, seenBy?: Side): string {
     const aside = unit.letsHeroThrough === true ? `${COVERAGE_SEPARATOR}${LETS_HERO_THROUGH}` : '';
     const plate =
       unit.armor === undefined ? '' : `${COVERAGE_SEPARATOR}${ARMOR}${COST_SEPARATOR}${unit.armor}`;
+    // ⚠️ **One is written by writing nothing, in BOTH directions** (4.6,
+    // minor 11 of pass 1). The reading refuses `damage-1`, so the writing must
+    // never produce it — it did, and `renderPosition` then made a position
+    // `parsePosition` would not take back. **A match that cannot be read again
+    // cannot be replayed.**
+    //
+    // No card can print `damage: 1` — the validator refuses it — so this only
+    // ever catches a `Unit` built by hand; the round trip holds all the same,
+    // because **absent means one**: the word goes, the meaning stays.
+    const blow =
+      unit.damage === undefined || unit.damage === ONE_TOKEN
+        ? ''
+        : `${COVERAGE_SEPARATOR}${DAMAGE}${COST_SEPARATOR}${unit.damage}`;
     const crown =
       unit.hero === true
         ? `${COVERAGE_SEPARATOR}${HERO}${unit.heroClass === undefined ? '' : `${CLASS_SEPARATOR}${unit.heroClass}`}`
         : '';
     placements.push(
-      `${squareName(unit.square)}${SQUARE_SEPARATOR}${unit.id}${SIDE_SEPARATOR}${unit.side}${reach}${walk}${straight}${posted}${escort}${aside}${plate}${crown}`,
+      `${squareName(unit.square)}${SQUARE_SEPARATOR}${unit.id}${SIDE_SEPARATOR}${unit.side}${reach}${walk}${straight}${posted}${escort}${aside}${plate}${blow}${crown}`,
     );
   }
 
@@ -355,6 +375,7 @@ function unitOn(square: Square, what: string, placement: string): Unit {
   let coverage: Coverage | undefined;
   let speed: number | undefined;
   let armor: number | undefined;
+  let damage: number | undefined;
   let hero = false;
   let heroClass: HeroClassId | undefined;
   let line = false;
@@ -396,6 +417,11 @@ function unitOn(square: Square, what: string, placement: string): Unit {
         throw new SyntaxError(`"${placement}" says its ${ARMOR} twice: a placement says each thing once`);
       }
       armor = parseArmor(group, placement);
+    } else if (group.startsWith(`${DAMAGE}${COST_SEPARATOR}`)) {
+      if (damage !== undefined) {
+        throw new SyntaxError(`"${placement}" says its ${DAMAGE} twice: a placement says each thing once`);
+      }
+      damage = parseDamage(group, placement);
     } else {
       if (coverage !== undefined) {
         throw new SyntaxError(`"${placement}" says what it reaches twice: a placement says each thing once`);
@@ -415,6 +441,7 @@ function unitOn(square: Square, what: string, placement: string): Unit {
     ...(follows ? { followsHero: true } : {}),
     ...(letsThrough ? { letsHeroThrough: true } : {}),
     ...(armor === undefined ? {} : { armor }),
+    ...(damage === undefined ? {} : { damage }),
     ...(hero ? { hero } : {}),
     ...(heroClass === undefined ? {} : { heroClass }),
   };
@@ -445,6 +472,33 @@ function parseArmor(written: string, placement: string): number {
   }
   return Number(blows);
 }
+
+/**
+ * `"damage-3"` becomes 3. Zero is refused, and so is one: a blow that takes no
+ * token does nothing, and one is what every blow takes without saying it.
+ */
+function parseDamage(written: string, placement: string): number {
+  const tokens = written.slice(DAMAGE.length + COST_SEPARATOR.length);
+
+  if (!WHOLE_NUMBER.test(tokens) || Number(tokens) < TWO_TOKENS) {
+    throw new SyntaxError(
+      `bad ${DAMAGE} "${tokens}" in "${placement}": expected a whole number, two or more, as in ${DAMAGE}${COST_SEPARATOR}3 — one is what every blow takes, and is written by writing nothing`,
+    );
+  }
+  return Number(tokens);
+}
+
+/**
+ * **One token is what every blow takes**, so it is the rule and not a value a
+ * placement states; two is the least one may say it takes.
+ *
+ * ⚠️ **And there is no symmetry with the armour here** — that argument was
+ * written and it was wrong *(minor 11 of pass 1)*. The armour's default is
+ * **none**, so `armor-1` says something real; the damage's default is **one**,
+ * so `damage-1` says nothing at all.
+ */
+const ONE_TOKEN = 1;
+const TWO_TOKENS = 2;
 
 /** `"move-3"` becomes 3. Zero is a real answer: some units do not move. */
 function parseSpeed(written: string, placement: string): number {

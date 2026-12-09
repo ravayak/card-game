@@ -7,7 +7,7 @@ import { cardsScope, cardsScopes } from '@/lib/simulation';
 /**
  * **L'index des cartes** — story 4.1.5.
  *
- * Les 38 cartes du dépôt, rangées par classe, chacune dans un dépliant qui
+ * Les 39 cartes du dépôt, rangées par classe, chacune dans un dépliant qui
  * montre son fichier. C'est la page que l'utilisateur a demandée le 2026-10-28,
  * à côté de `/simulation` : *« un index de toutes les cartes qui s'affichent
  * dans une autre page »*.
@@ -34,7 +34,7 @@ import { cardsScope, cardsScopes } from '@/lib/simulation';
 export const dynamic = 'force-dynamic';
 export default async function Cards({ searchParams }: { readonly searchParams: Promise<{ scope?: string }> }) {
   // ⚠️ **`?scope=` ouvre l'autre environnement** — relecture passe 1,
-  // constat 4 : il était écrit `local` en dur, donc les 38 lignes `prod` que
+  // constat 4 : il était écrit `local` en dur, donc les 42 lignes `prod` que
   // le seed pose n'étaient lues par personne.
   //
   // ⚠️ **Et `local` reste le défaut** — relecture passe 2, bloquant 14 : sans

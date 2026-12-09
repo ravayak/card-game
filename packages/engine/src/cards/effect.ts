@@ -15,6 +15,7 @@ import { type Must, type Role, type Target, type What, type Whose } from './targ
 // time. `trigger.ts` already imports `KILL` from here, so that form closed a
 // circle: `KILL` was `undefined` while `ITEM_TRIGGERS` was being built, the
 // snare's effect had no name, and three tests of 3.10 broke (3.15).
+import type { CardId } from './card';
 import type { Trigger } from './trigger';
 
 /** Put down the unit the card prints, on the chosen square — inert this turn (PRD 7.1). */
@@ -192,10 +193,21 @@ export type Zone = {
 };
 
 export type Effect =
-  | { readonly does: typeof SUMMON; readonly where: number; readonly zone?: Zone }
+  /**
+   * `card` — **the card whose unit is put down**, named (4.6). Left out, it is
+   * the unit the card being played **prints**, which is what every summoning
+   * did before.
+   *
+   * ⚠️ **It is what lets a creature exist as a card of its own.** The Tree
+   * was printed inside the Awaken, with no id, no name and no file, so nothing
+   * could name it — neither a second card that grows trees, nor the fire card
+   * that must kill them (PRD §12). The named card must be in the match, which
+   * is what `Card.brings` is for.
+   */
+  | { readonly does: typeof SUMMON; readonly where: number; readonly zone?: Zone; readonly card?: CardId }
   | { readonly does: typeof GROUND; readonly where: number; readonly ground: Ground; readonly zone?: Zone }
   | { readonly does: typeof RAZE; readonly where: number; readonly zone?: Zone }
-  | { readonly does: typeof RAISE; readonly where: number; readonly zone?: Zone }
+  | { readonly does: typeof RAISE; readonly where: number; readonly zone?: Zone; readonly card?: CardId }
   /**
    * `hidden` — **the other camp does not see what this card lays** (3.14,
    * settled 2026-10-21). Left out, the object is written on the board for

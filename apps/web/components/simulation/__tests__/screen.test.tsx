@@ -104,6 +104,20 @@ beforeEach(() => {
   sent = [];
   answers = [];
   lateness = [];
+  /**
+   * ⚠️ **La langue choisie est gardée dans `localStorage`**, et elle fuyait
+   * d'un test à l'autre *(relecture du 2026-12-09, constat 27)*. Le test qui
+   * clique `English` laissait `'en'` derrière lui, donc tout test joué **après**
+   * lui ouvrait ses cartes en anglais — et le même test joué **seul** les
+   * ouvrait en français.
+   *
+   * ⚠️ **`vitest.setup.ts` le fait maintenant pour TOUTE la suite**, sur la
+   * demande de l'utilisateur du 2026-12-09 : trois fichiers souffraient de la
+   * même fuite, et un ménage par fichier soigne ce fichier-là en laissant le
+   * suivant malade. Cette ligne-ci reste, et c'est voulu : elle garde ce
+   * fichier debout si quelqu'un touche au réglage commun.
+   */
+  localStorage.clear();
   vi.stubGlobal('fetch', (url: string, init?: { body: string }) => {
     // **Sans corps, c'est l'état qu'on redemande** — la page change d'endroit.
     type Sent = { words?: readonly string[]; store?: string; scope?: string };
@@ -1384,6 +1398,35 @@ describe('the cards each camp holds, on the page', () => {
     expect(await screen.findByRole('heading', { name: 'Snare' })).toBeInTheDocument();
     expect(screen.getByText('2 white crystals')).toBeInTheDocument();
     expect(screen.queryByText('2 cristaux blancs')).not.toBeInTheDocument();
+  });
+
+  /**
+   * **Une carte qui en invoque une autre dit ses dégâts et son armure** —
+   * story 4.6, décisions G et H.
+   *
+   * ⚠️ **Rien ne tenait ça**, et aucun garde-fou du dépôt ne pouvait le voir :
+   * la liste des cartes que ce panneau passe au lecteur est dans un `.tsx`,
+   * donc **hors de la couverture**, et le troisième paramètre est facultatif —
+   * le retirer laissait le compilateur et le lint muets, à **0 rouge**
+   * *(relecture du 2026-12-09, constat 21)*.
+   *
+   * L'Animation nomme l'Arbre, qui est une carte à part : sans la liste, la
+   * fenêtre s'ouvre et **cette ligne manque**.
+   */
+  it('reads the stats of the creature a card summons, which lives on another card', async () => {
+    const user = userEvent.setup();
+    draw({ ...OPENING, inHand: { id: NEWEST, sides: { lower: { hand: ['awaken'], deck: [] }, upper: { hand: [], deck: [] } } } });
+
+    await unfoldCards(user);
+    await user.click(screen.getByRole('button', { name: 'awaken' }));
+
+    // ⚠️ **En français**, qui est la langue de départ des deux écrans —
+    // `STARTS_IN`, dans `lib/language.ts`. J'avais écrit ici que « ce panneau
+    // ouvre une carte en anglais » : **c'était un faux diagnostic**, et la
+    // relecture l'a mesuré *(constat 27)*. L'anglais venait d'un test joué
+    // avant celui-ci, qui laissait son choix dans `localStorage` ; le
+    // `beforeEach` l'efface maintenant.
+    expect(await screen.findByText('Chaque Arbre a 3 dégâts et 3 jetons d’armure.')).toBeInTheDocument();
   });
 
   it('writes a dash where a camp holds nothing', async () => {

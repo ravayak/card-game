@@ -107,6 +107,9 @@ export const ENGLISH: Dictionary = {
     'stat.reach': 'Reach {shape} {range}',
     'stat.speed': 'Speed {speed}',
     'stat.armor': 'Armour {armor}',
+    'stat.damage': 'Damage {damage}',
+    'summons.stats':
+      'Each {name} has {damage, plural, one {# damage} other {# damage}} and {armor, plural, =0 {no armour} one {# armour token} other {# armour tokens}}.',
 
     'keyword.obstacle': 'Obstacle',
 
@@ -258,11 +261,14 @@ export const ENGLISH: Dictionary = {
       says: 'Necrosis',
       gender: NEUTER,
       instead: { summon: 'A spore grows on {where}: it blocks the way and will never move.' },
+      // The word its own sentence uses, taken up by the damage line — 4.6, H.
+      creature: 'spore',
     },
     'old-stump': {
       says: 'Old Stump',
       gender: NEUTER,
       instead: { summon: 'A stump grows on {where}: it blocks the way and will never move.' },
+      creature: 'stump',
     },
     pavise: { says: 'Pavise', gender: NEUTER },
     pikeman: { says: 'Pikeman', gender: NEUTER },
@@ -276,6 +282,7 @@ export const ENGLISH: Dictionary = {
     slinger: { says: 'Slinger', gender: NEUTER },
     snare: { says: 'Snare', gender: NEUTER },
     swap: { says: 'Swap', gender: NEUTER },
+    tree: { says: 'Tree', gender: NEUTER },
     watchtower: { says: 'Watchtower', gender: NEUTER },
     wildfire: {
       says: 'Wildfire',

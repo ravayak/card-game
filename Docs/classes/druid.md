@@ -66,11 +66,9 @@ Il fait pousser du **bois**, et le bois tient : il arrête les projectiles, il *
 | Sort · `id` | Coût | Effet |
 |---|---|---|
 | **Racines** `roots` | 1 blanc | Une unité **ennemie** ne peut plus avancer jusqu'à ton prochain tour. **Elle frappe toujours, et elle tient toujours ses cases** : on la cloue au sol, on ne l'endort pas |
-| **Bois dur** `hardwood` | 1 blanc | Une case vide voisine d'un de tes minions devient un **bois**. Les flèches ne le traversent pas, **les unités si** — on y marche comme sur une case normale —, et **il reste là** : seule une carte qui détruit du terrain l'enlève |
 | **Écorce** `bark` | 2 blanc | Chacune de tes unités sur une case que tu choisis **et sur ses voisines** gagne un jeton d'**armure** — **le héros compris**, s'il est dans le carré |
 | **Cycle** `cycle` | 3 blanc | **Pendant deux de tes tours** : quand une de tes unités meurt, **une créature pousse sur sa case** au début de ton tour suivant — une petite, qui occupe la case et ne tire pas |
 | **Gardien du bosquet** `grove-warden` | 4 blanc | **Une créature** : 1 d'armure, elle tient ses quatre voisines — et **une fois par tour, gratuitement, elle fait pousser un bois** sur une case vide voisine |
-| **Animation** `awaken` | 6 blanc | Choisis une case : **chaque bois sur cette case et sur ses voisines se lève**. Chacun devient une créature à toi, **inerte**, 1 d'armure, qui tient ses quatre voisines — et sa case **n'est plus un bois** |
 
 > **Ce que fait un bois, exactement** *(mesuré dans le moteur le 2026-10-03)*. Il fait **deux** choses, et la seconde est la plus forte : le rayon ne passe pas derrière, **et celui qui se tient dedans n'est pas atteignable de loin** — le rayon s'arrête *avant* la case. Seule une unité **voisine** l'atteint. C'est la différence avec un corps : un corps arrête aussi le rayon, mais **sa case est atteinte**, parce qu'on tire *sur* l'obstacle.
 
@@ -198,9 +196,22 @@ Il grossit : son revenu, son nombre, et l'emprise de ses pièces. **Il ne touche
 | **Pousse** `sprout` | 1 vert | Fais pousser un corps sur une case vide **voisine d'un de tes minions** |
 | **Croissance** `growth` | 2 vert | **Ton maximum de cristaux monte de un, une fois pour toutes** : au tour 7 tu en as 8 au lieu de 7, et ça ne monte pas davantage les tours suivants |
 | **Prolifération** `proliferation` | 3 vert | Fais pousser un corps voisin de **chacune de deux** de tes unités |
+| **Bois dur** `hardwood` | 1 vert | Une case vide voisine d'un de tes minions devient un **bois**. Les flèches ne le traversent pas, **les unités si** — on y marche comme sur une case normale —, et **il reste là** : seule une carte qui détruit du terrain l'enlève |
 | **Futaie** `grove` | 4 vert | **Toutes** les cases vides voisines d'un de tes minions deviennent des bois — le même bois que *Bois dur*, huit d'un coup |
+| **Animation** `awaken` | 6 vert | Choisis une case : **chaque bois sur cette case et sur ses voisines se lève**, et devient un **Arbre** à toi — et sa case n'est plus un bois |
+| **Arbre** `tree` | 3 vert | **Une créature** : armure 3, **dégâts 3**, elle marche d'une case et tient ses quatre voisines. ⚠️ **Elle ne se pioche pas** : c'est l'*Animation* qui la fait pousser |
 | **Sous-bois** `undergrowth` | 4 vert | **Un corps pousse sur chaque bois libre du plateau** — les tiens, ceux d'en face, et ceux que la carte du plateau portait déjà |
 | **Ancien** `elder` | 4 vert | Une créature : armure 3, elle tient ses **huit** voisines, et **elle ne marche que de bois en bois** — aucune autre case ne la reçoit |
+
+> ### ⚠️ Le Bois dur et l'Animation sont passés du blanc au vert — **ACTÉ le 2026-12-09**
+>
+> *Les mots de l'utilisateur : « animation devrait être vert en fait, on a dit druide vert croissance, invocation », puis « futaie aussi ».*
+>
+> L'axe de [`piste-classes-couleurs.md`](../../artifacts/etudes/piste-classes-couleurs.md) donne au Druide vert **« croissance, invocation »** : planter du bois et en lever des créatures sont tous deux de là. Le blanc du Druide garde **« symbiose, régénération »** — l'Écorce qui arme, le Cycle qui repousse.
+>
+> ⚠️ **Cette décision en renverse une autre, prise exprès le 2026-10-20** et écrite dans `packages/cards/classes.test.ts` : *« planter en nombre est une récolte, qui appartient au Druide vert ; le blanc plante un abri. Qui veut les deux joue deux couleurs »*. La raison tenait ; l'utilisateur a tranché autrement, et le paquet vert est désormais entier — planter, faire pousser, animer.
+>
+> **Et l'Animation cesse d'imprimer sa créature** : elle **nomme** l'Arbre, qui est une carte à lui *(story 4.6)*. Sans ça rien ne pouvait désigner un arbre — ni une seconde carte qui en fait pousser, ni la carte de feu qui doit les tuer *(PRD §12)*.
 
 > **Le vert a perdu la portée, et il a gagné le revenu** *(ACTÉ le 2026-10-03)*. Trois cartes donnaient de la portée — *Croissance*, *Ramure*, *Saison* — sur le levier que l'invariant n°6 désigne comme le cadran d'équilibrage du jeu. Elles n'en donnent plus aucune : **grandir en portée est au Chasseur et au Mage**, grandir en nombre et en revenu est au Druide.
 

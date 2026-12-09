@@ -833,3 +833,188 @@ describe('a choice no effect ever names', () => {
     ).toEqual(['Choisissez une case libre.']);
   });
 });
+
+/**
+ * **Ce qu'une carte dit de la créature qu'elle invoque** — ses dégâts et son
+ * armure *(4.6, décision G)*. Les mots de l'utilisateur, le 2026-12-09 :
+ * *« la carte indique qu'elle invoque des arbres 3/3 3 attaque 3 armure. point
+ * final »*.
+ *
+ * ⚠️ **La ligne est engendrée, lue sur la carte nommée**, et c'est tout son
+ * intérêt : elle ne peut pas mentir quand la créature change, là où une phrase
+ * écrite à la main le peut.
+ */
+describe('what a card says of the creature it summons', () => {
+  const tree = (unit: Record<string, unknown>): Card => ({ id: 'tree', cost: { green: 3 }, unit } as never);
+  const namer = (card = 'tree'): Card =>
+    ({
+      id: 'namer',
+      cost: { green: 6 },
+      brings: [card],
+      spell: {
+        choices: [{ what: 'square', must: ['empty', 'hasGround'] }],
+        effects: [{ does: 'raise', where: 0, card }],
+      },
+    }) as never;
+
+  const full = { coverage: { shape: 'cross', range: 1 }, speed: 1, armor: 3, damage: 3 };
+
+  it('says its damage and its armour, in both languages — and names it in that language', () => {
+    expect(cardText(namer(), FRENCH, [tree(full)]).text.map((one) => one.says)).toContain(
+      'Chaque Arbre a 3 dégâts et 3 jetons d’armure.',
+    );
+    expect(cardText(namer(), ENGLISH, [tree(full)]).text.map((one) => one.says)).toContain(
+      'Each Tree has 3 damage and 3 armour tokens.',
+    );
+  });
+
+  it('falls back on the rule when the creature prints neither — one damage, no armour', () => {
+    // ⚠️ **Les deux défauts du jeu, dits en clair** : un coup retire **un**
+    // jeton, et une créature sans armure n'en a **aucune**. La ligne les écrit
+    // plutôt que de les taire, puisque le joueur ne les devine pas.
+    const bare = [tree({ coverage: { shape: 'cross', range: 1 } })];
+
+    expect(cardText(namer(), FRENCH, bare).text.map((one) => one.says)).toContain(
+      'Chaque Arbre a 1 dégât et aucune armure.',
+    );
+    expect(cardText(namer(), ENGLISH, bare).text.map((one) => one.says)).toContain(
+      'Each Tree has 1 damage and no armour.',
+    );
+  });
+
+  it('says it once when two effects name the same creature', () => {
+    const twice = {
+      id: 'namer',
+      cost: { green: 6 },
+      brings: ['tree'],
+      spell: {
+        choices: [{ what: 'square', must: ['empty', 'hasGround'] }],
+        effects: [
+          { does: 'raise', where: 0, card: 'tree' },
+          { does: 'summon', where: 0, card: 'tree' },
+        ],
+      },
+    } as never as Card;
+
+    const lines = cardText(twice, FRENCH, [tree(full)]).text.map((one) => one.says);
+    expect(lines.filter((one) => one.startsWith('Chaque Arbre'))).toHaveLength(1);
+  });
+
+  it('falls back on the id when the language does not name the creature', () => {
+    // ⚠️ **Aucune carte du dépôt n'est dans ce cas** — un test l'interdit, et
+    // il doit l'interdire. Mais le recours est une branche vivante : le paquet
+    // reçoit **une carte comme valeur**, et rien ne l'empêche d'en recevoir une
+    // que la langue ne connaît pas. Sans ce `?? named`, la phrase écrirait
+    // *« Chaque undefined »*.
+    const ghost = { id: 'ghost', cost: { green: 1 }, unit: { armor: 2 } } as never as Card;
+
+    expect(cardText(namer('ghost'), FRENCH, [ghost]).text.map((one) => one.says)).toContain(
+      'Chaque ghost a 1 dégât et 2 jetons d’armure.',
+    );
+  });
+
+  it('says nothing when the named card is not handed over, or prints no unit', () => {
+    // ⚠️ **Et la carte se lit quand même.** Le paquet ne sait pas où les cartes
+    // vivent : on les lui donne, et un appelant qui n'en donne aucune obtient
+    // la carte sans cette ligne, jamais une carte cassée.
+    expect(cardText(namer(), FRENCH).text.map((one) => one.says).join(' ')).not.toContain('dégâts');
+    expect(
+      cardText(namer(), FRENCH, [{ id: 'tree', cost: { green: 3 } } as never])
+        .text.map((one) => one.says)
+        .join(' '),
+    ).not.toContain('dégâts');
+  });
+
+  /**
+   * **Une carte qui imprime sa propre unité le dit aussi** — décision H,
+   * tranchée par l'utilisateur le 2026-12-09.
+   *
+   * ⚠️ **Ce test disait l'inverse jusqu'à cette date**, et sa raison était
+   * **fausse** : *« son étiquette le montre déjà »*. Mesuré sur les feuilles,
+   * elle ne le montre pas — l'étiquette des dégâts ne s'écrit que quand la
+   * carte porte `damage`, et celle de l'armure que quand elle porte `armor`.
+   * Les trois cartes du dépôt dans ce cas n'en portent aucun, donc elles ne
+   * disaient ni l'un ni l'autre *(relecture du 2026-12-09, constat 22)*.
+   *
+   * ⚠️ **Et c'est le MÊME chemin** : une seule fonction écrit la phrase, pour
+   * la créature nommée comme pour celle que la carte imprime.
+   */
+  it('says it for a card that prints its OWN unit, by the same path', () => {
+    const own = {
+      id: 'own',
+      cost: { green: 3 },
+      unit: full,
+      spell: { choices: [{ what: 'square', must: ['empty'] }], effects: [{ does: 'summon', where: 0 }] },
+    } as never as Card;
+
+    // Les chiffres sont lus sur SON unité, pas sur l'Arbre qu'on lui donne en
+    // plus — le cas témoin est que l'Arbre est là et n'est pas nommé.
+    expect(cardText(own, FRENCH, [tree({ damage: 5, armor: 1 })]).text.map((one) => one.says)).toContain(
+      'Chaque own a 3 dégâts et 3 jetons d’armure.',
+    );
+  });
+
+  /**
+   * **Les deux défauts du jeu se disent en clair** — une créature sans
+   * `damage` retire **un** jeton, et une créature sans `armor` n'en porte
+   * aucun. C'est le cas des trois cartes du dépôt qui impriment leur unité.
+   */
+  it('says the two defaults in plain words for a body with neither', () => {
+    const body = {
+      id: 'body',
+      cost: { black: 2 },
+      unit: {},
+      spell: { choices: [{ what: 'square', must: ['empty'] }], effects: [{ does: 'summon', where: 0 }] },
+    } as never as Card;
+
+    expect(cardText(body, FRENCH).text.map((one) => one.says)).toContain('Chaque body a 1 dégât et aucune armure.');
+  });
+
+  /**
+   * **Le nom que la langue donne à la créature**, quand ce n'est pas celui de
+   * la carte : la Nécrose fait pousser *« un spore »*, pas *« une Nécrose »*.
+   *
+   * ⚠️ **Et le cas témoin est dans le même test** : sans ce mot, c'est le nom
+   * de la carte qui sert — jamais son identifiant.
+   */
+  it('names the creature as the language names it, and falls back on the card’s name', () => {
+    const grows = (id: string) =>
+      ({
+        id,
+        cost: { black: 2 },
+        unit: {},
+        spell: { choices: [{ what: 'square', must: ['empty'] }], effects: [{ does: 'summon', where: 0 }] },
+      }) as never as Card;
+
+    // `necrosis` porte `creature: 'spore'` en français ; `archer`, non.
+    expect(cardText(grows('necrosis'), FRENCH).text.map((one) => one.says)).toContain(
+      'Chaque spore a 1 dégât et aucune armure.',
+    );
+    expect(cardText(grows('archer'), FRENCH).text.map((one) => one.says)).toContain(
+      'Chaque Archer a 1 dégât et aucune armure.',
+    );
+  });
+
+  /**
+   * **Une carte qui pose une COPIE ne dit aucun chiffre** — l'exception à la
+   * décision H, tranchée par l'utilisateur le 2026-12-09 : *« ca n'a absolument
+   * aucun sens »*, parce que les chiffres *« sont ceux de la créature
+   * ciblée »*, inconnus au moment où la carte s'écrit.
+   *
+   * ⚠️ **Et le cas témoin est dans le même test** : la Nécrose, qui pose le
+   * corps qu'elle imprime, garde sa ligne. Sans lui, un lecteur qui n'écrirait
+   * plus jamais cette ligne passerait.
+   */
+  it('says nothing for a card that poses a COPY of another creature', () => {
+    const grows = (id: string) =>
+      ({
+        id,
+        cost: { white: 3 },
+        unit: { coverage: { shape: 'cross', range: 1 }, speed: 1 },
+        spell: { choices: [{ what: 'square', must: ['empty'] }], effects: [{ does: 'summon', where: 0 }] },
+      }) as never as Card;
+
+    expect(cardText(grows('cycle'), FRENCH).text.map((one) => one.says).join(' ')).not.toContain('Chaque');
+    expect(cardText(grows('necrosis'), FRENCH).text.map((one) => one.says).join(' ')).toContain('Chaque spore');
+  });
+});

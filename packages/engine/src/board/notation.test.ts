@@ -513,6 +513,74 @@ describe('the armour a unit wears', () => {
   });
 });
 
+/**
+ * **The damage of a blow** (4.6) — how many tokens of armour it takes. Written
+ * like the armour, and absent for the same reason: **one** is what every blow
+ * has always taken, so the word only ever says what departs from the rule.
+ */
+describe('the damage a unit deals', () => {
+  it('is read off the placement — tokens its blow takes', () => {
+    expect(parsePosition('e5:tree@upper/damage-3').unitAt(s('e5'))?.damage).toBe(3);
+  });
+
+  it('is absent when nothing says it — and that means one, not none', () => {
+    expect(parsePosition('e5:pike@upper/cross:1').unitAt(s('e5'))?.damage).toBeUndefined();
+  });
+
+  it('rides with the rest in any order, and is written back in one', () => {
+    for (const written of [
+      'e5:tree@upper/cross:1/move-1/armor-3/damage-3',
+      'e5:tree@upper/damage-3/armor-3/cross:1/move-1',
+      'e5:tree@upper/move-1/damage-3/cross:1/armor-3',
+    ]) {
+      expect(parsePosition(written).unitAt(s('e5'))?.damage, written).toBe(3);
+      expect(renderPosition(parsePosition(written)), written).toBe('e5:tree@upper/cross:1/move-1/armor-3/damage-3');
+    }
+  });
+
+  it('writes nothing when it is one, so a position always reads back — both directions', () => {
+    // ⚠️ **The hole this closes** *(minor 11 of pass 1)* : the reading refused
+    // `damage-1` while the writing produced it, so a board carrying a `damage:
+    // 1` rendered into a position `parsePosition` would not take back. **A
+    // match that cannot be read again cannot be replayed.**
+    //
+    // No card can print it — the validator refuses it — so only a hand-built
+    // unit gets here. The word goes and the **meaning stays**: absent is one.
+    const byHand = parsePosition('d1:k@lower/hero d8:q@upper/hero').withUnit({
+      id: 'x',
+      side: 'upper',
+      square: s('e5'),
+      damage: 1,
+    });
+    const written = renderPosition(byHand);
+
+    expect(written).toContain('e5:x@upper');
+    expect(written).not.toContain('damage');
+    expect(parsePosition(written).unitAt(s('e5'))?.damage).toBeUndefined();
+    // And the round trip is total, which is the whole point.
+    expect(renderPosition(parsePosition(written))).toBe(written);
+  });
+
+  it('rides a full round trip when the card really prints it', () => {
+    const written = 'e5:tree@upper/cross:1/move-1/armor-3/damage-3';
+    const position = `d1:k@lower/hero d8:q@upper/hero ${written}`;
+
+    expect(renderPosition(parsePosition(renderPosition(parsePosition(position))))).toContain(written);
+  });
+
+  it('is refused below two — one is the rule, and the rule is written by writing nothing', () => {
+    expect(() => parsePosition('e5:tree@upper/damage-1')).toThrow(
+      'bad damage "1" in "e5:tree@upper/damage-1": expected a whole number, two or more, as in damage-3 — one is what every blow takes, and is written by writing nothing',
+    );
+    expect(() => parsePosition('e5:tree@upper/damage-0')).toThrow(/bad damage "0"/);
+    expect(() => parsePosition('e5:tree@upper/damage-x')).toThrow(/bad damage "x"/);
+    expect(() => parsePosition('e5:tree@upper/damage-03')).toThrow(/bad damage "03"/);
+    expect(() => parsePosition('e5:tree@upper/damage-2/damage-3')).toThrow(
+      '"e5:tree@upper/damage-2/damage-3" says its damage twice: a placement says each thing once',
+    );
+  });
+});
+
 describe('what a unit reaches', () => {
   it('is left out by default — a body that covers nothing', () => {
     expect(parsePosition('h5:hero@upper').unitAt(s('h5'))?.coverage).toBeUndefined();

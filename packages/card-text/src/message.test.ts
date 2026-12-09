@@ -9,7 +9,7 @@ import { fill } from './message';
  * « 5 жетонов ». C'est ce qui prouve que le pluriel n'est pas un `n > 1 ? …`
  * déguisé. Elle **n'entre pas dans `LANGUAGES`** *(story 4.1.6, tranché le
  * 2026-11-03)* : la liste du jeu n'y porte que des langues complètes, et
- * personne n'a à traduire 38 cartes en russe pour éprouver un pluriel.
+ * personne n'a à traduire 39 cartes en russe pour éprouver un pluriel.
  */
 const THREE_FORMS = new Intl.PluralRules('ru-RU');
 const FRENCH = new Intl.PluralRules('fr-FR');

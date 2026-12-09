@@ -34,7 +34,7 @@ select col_is_pk(
 -- ---------------------------------------------------------------------------
 -- Ce qu'une ligne doit porter
 -- ---------------------------------------------------------------------------
--- ⚠️ **Une carte inventée, pas une du seed.** Le seed a déjà posé les 38 du
+-- ⚠️ **Une carte inventée, pas une du seed.** Le seed a déjà posé les 39 du
 -- dépôt dans les deux environnements : réemployer `archer` ferait échouer la
 -- première insertion pour une raison qui n'a rien à voir avec ce qu'on teste.
 select lives_ok(

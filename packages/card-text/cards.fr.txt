@@ -7,11 +7,11 @@ Archer (archer) — Créature — 3 cristaux gris
 Arquebusier (arquebusier) — Créature — 3 cristaux gris
   Portée cône 2 · Déplacement 2
 
-Animation (awaken) — Créature — 6 cristaux blancs
-  Portée croix 1 · Déplacement 1 · Armure 3
+Animation (awaken) — Sort — 6 cristaux verts
   Choisissez une case, à 4 cases ou moins de votre héros.
   Animez vos bois sur cette case et ses voisines.
   Les arbres sont désormais des créatures qui peuvent se déplacer et attaquer.
+  Chaque Arbre a 3 dégâts et 3 jetons d’armure.
 
 Banneret (banneret) — Créature — 3 cristaux gris
   Déplacement 1
@@ -69,7 +69,7 @@ Futaie (grove) — Sort — 4 cristaux verts
 Hallebardier (halberdier) — Créature — 3 cristaux gris
   Portée étoile 1 · Déplacement 1
 
-Bois dur (hardwood) — Sort — 1 cristal blanc
+Bois dur (hardwood) — Sort — 1 cristal vert
   Choisissez un minion ami, à 4 cases ou moins de votre héros.
   Une case libre, à 1 case ou moins de ce minion, devient un bois qui arrête les tirs.
 
@@ -89,12 +89,14 @@ Nécrose (necrosis) — Créature — 2 cristaux noirs
   Obstacle
   Jusqu’à la fin du tour adverse, chaque fois qu’un minion ennemi meurt :
     Un spore pousse sur une case libre qu’occupait ce minion : il bloque le passage et ne bougera jamais.
+  Chaque spore a 1 dégât et aucune armure.
 
 Vieille souche (old-stump) — Créature — 4 cristaux noirs
   Obstacle
   Choisissez un minion ami, à 4 cases ou moins de votre héros.
   Tant que ce minion est en vie, et chaque fois qu’une pièce meurt :
     Une souche pousse sur une case libre, à 1 case ou moins de cette pièce : elle bloque le passage et ne bougera jamais.
+  Chaque souche a 1 dégât et aucune armure.
 
 Pavois (pavise) — Créature — 2 cristaux gris
   Déplacement 1 · Armure 3
@@ -136,6 +138,9 @@ Piège (snare) — Sort — 2 cristaux blancs
 
 Permutation (swap) — Sort — 3 cristaux bleus
   Échangez les places de deux unités amies.
+
+Arbre (tree) — Créature — 3 cristaux verts
+  Portée croix 1 · Déplacement 1 · Armure 3 · Dégâts 3
 
 Tour de guet (watchtower) — Sort — 2 cristaux gris
   Une case dans votre camp devient un terrain qui donne 2 cases de portée à qui s’y tient.

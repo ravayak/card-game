@@ -131,8 +131,20 @@ const NO_RANGE = 0;
 const MINUS = 'minus';
 const NEIGHBOURS = 1;
 
-/** Lit une carte dans une langue. */
-export function cardText(card: Card, words: Dictionary): CardText {
+/**
+ * Lit une carte dans une langue.
+ *
+ * `brought` — **les cartes que celle-ci peut nommer** *(4.6, décision G)*. Une
+ * carte qui invoque une créature nommée doit dire **ses dégâts et son armure**,
+ * et il faut pour ça lire la carte nommée : ce paquet ne sait pas où les cartes
+ * vivent, donc on les lui **donne**, comme la langue.
+ *
+ * ⚠️ **Vide par défaut, et c'est sans conséquence** : une carte qui ne nomme
+ * personne n'en a pas besoin, et une carte qui en nomme une qu'on ne donne pas
+ * se lit comme avant, sans la ligne. Le validateur, lui, exige que la carte
+ * nommée existe et soit `brings`ée.
+ */
+export function cardText(card: Card, words: Dictionary, brought: readonly Card[] = []): CardText {
   const pen: Pen = {
     words,
     plural: new Intl.PluralRules(words.locale),
@@ -161,9 +173,147 @@ export function cardText(card: Card, words: Dictionary): CardText {
         : pen.card.spellSays === undefined
           ? spellText(card.spell, pen, 0)
           : pen.card.spellSays.map((says) => ({ says, depth: 0 }))),
+      // ⚠️ **Après la phrase écrite à la main, et c'est voulu** : la ligne est
+      // **engendrée**, lue sur la créature, donc elle ne peut pas mentir quand
+      // cette créature change — là où une phrase à la main le peut.
+      ...summonsText(card, pen, brought),
     ],
   };
 }
+
+/**
+ * **Ce qu'une carte dit de la créature qu'elle pose** — ses dégâts et son
+ * armure *(4.6, décisions G et H)*.
+ *
+ * ⚠️ **Un seul chemin pour les deux sortes de cartes** *(décision H, tranchée
+ * par l'utilisateur le 2026-12-09)*. Une carte qui **nomme** une autre carte
+ * — l'Animation nomme l'Arbre — lit les chiffres sur elle ; une carte qui
+ * **imprime sa propre unité** — le Cycle, la Nécrose, la Vieille souche — les
+ * lit sur elle-même. Les deux écrivent **la même phrase**, avec le même
+ * modèle : deux codes qui écrivent la même phrase se contrediraient un jour.
+ *
+ * ⚠️ **Et les défauts du jeu se disent en clair.** Les trois cartes qui
+ * impriment leur unité ne portent **ni `damage` ni `armor`**, donc la ligne dit
+ * *« 1 dégât et aucune armure »* — ce que le moteur applique. C'était la raison
+ * pour laquelle on les avait d'abord écartées : leurs étiquettes étaient
+ * censées montrer ces chiffres, et **elles ne les montrent pas** *(relecture du
+ * 2026-12-09, constat 22)*.
+ *
+ * ⚠️ **Une ligne par créature, sans doublon** : deux effets qui posent la même
+ * créature n'en disent les chiffres qu'une fois.
+ *
+ * ⚠️ **Et une exception, une seule : une carte qui pose une COPIE** — voir
+ * `COPIES` juste en dessous.
+ */
+function summonsText(card: Card, pen: Pen, brought: readonly Card[]): readonly Line[] {
+  const said = new Set<CardId | undefined>();
+  const lines: Line[] = [];
+
+  if (COPIES.has(card.id)) return [];
+
+  for (const named of putsDown(card.spell)) {
+    if (said.has(named)) continue;
+    said.add(named);
+
+    const laid = creatureLaid(named, card, pen, brought);
+    if (laid === undefined) continue;
+
+    lines.push({
+      says: sentence(
+        say(pen, 'summons.stats', {
+          name: laid.name,
+          damage: laid.unit.damage ?? ONE_TOKEN,
+          armor: laid.unit.armor ?? NO_ARMOR,
+        }),
+        pen,
+      ),
+      depth: 0,
+    });
+  }
+  return lines;
+}
+
+/**
+ * **Les cartes qui posent une COPIE d'une autre créature**, et qui ne peuvent
+ * donc dire aucun chiffre : ils sont ceux de la créature copiée, **inconnus au
+ * moment où la carte s'écrit**.
+ *
+ * ⚠️ **Une seule carte, le Cycle**, et c'est l'utilisateur qui l'a tranché le
+ * 2026-12-09 : *« ca n'a absolument aucun sens »*, parce que *« on n'a pas
+ * besoin d'afficher sur cette carte les points de dégâts et d'armure puisque ce
+ * sont ceux de la créature ciblée »*.
+ *
+ * ⚠️ **Pourquoi une liste et non une règle lue sur la carte.** La règle serait
+ * *« la carte identifie la créature qu'elle pose »* — par son nom, ou en
+ * imprimant le corps qu'elle pose. **Le Cycle ne la viole pas : sa DONNÉE
+ * mentira jusqu'à la story 4.7.** Son `summon` est écrit sans nommer personne,
+ * donc le moteur pose une copie du Cycle lui-même, et rien dans le fichier ne
+ * dit *« une copie de la créature ciblée »* — le moteur n'a pas encore ce mot.
+ * Une règle lue sur la carte ne pourrait donc que se tromper. Cette liste
+ * **disparaît avec la 4.7**, quand l'effet dira ce qu'il copie et que le
+ * lecteur pourra le lire.
+ *
+ * **Mesuré le 2026-12-09** : **quatre** cartes du dépôt posent une créature.
+ * **Trois** l'identifient — l'Animation la **nomme** *(`card: "tree"`)*, la
+ * Nécrose et la Vieille souche **impriment** le corps qu'elles posent. **Une**
+ * pose une copie, et c'est celle-ci.
+ */
+/*
+ * ⛔ **CETTE LISTE NE REÇOIT JAMAIS UN SECOND NOM.**
+ *
+ * Une deuxième carte qui pose une copie appelle **la story 4.7** — apprendre au
+ * moteur à dire ce qu'il copie —, pas une ligne de plus dans ce `Set`. Un nom
+ * ajouté « juste une fois » transforme une exception datée, d'une carte, en
+ * règle de jeu écrite dans un lecteur de texte, et plus personne n'aura de
+ * raison de la retirer.
+ *
+ * *Limite posée par la relecture de la passe 5, le 2026-12-09, en validant le
+ * compromis.*
+ */
+const COPIES: ReadonlySet<CardId> = new Set(['cycle']);
+
+/**
+ * **La créature qu'un effet pose, et son nom.**
+ *
+ * `named` absent veut dire *l'unité que la carte imprime* : son nom est alors
+ * celui que la langue lui donne — *« un spore »* — ou, à défaut, le nom de la
+ * carte. Une carte nommée qu'on ne nous a pas donnée ne rend rien : la ligne ne
+ * s'écrit pas, plutôt que de dire des chiffres inventés.
+ */
+function creatureLaid(
+  named: CardId | undefined,
+  card: Card,
+  pen: Pen,
+  brought: readonly Card[],
+): { readonly unit: UnitTemplate; readonly name: string } | undefined {
+  if (named === undefined) {
+    return card.unit === undefined ? undefined : { unit: card.unit, name: pen.card.creature ?? pen.card.says };
+  }
+
+  const other = brought.find((one) => one.id === named);
+  if (other?.unit === undefined) return undefined;
+  return { unit: other.unit, name: pen.words.cards[named]?.says ?? named };
+}
+
+/**
+ * **Ce qu'un sort pose, où que ce soit** — pouvoirs et réactions comprises.
+ *
+ * L'identifiant d'une carte nommée, ou `undefined` pour l'unité que la carte
+ * imprime elle-même.
+ */
+function putsDown(value: unknown): readonly (CardId | undefined)[] {
+  if (Array.isArray(value)) return value.flatMap((one) => putsDown(one));
+  if (value === null || typeof value !== 'object') return [];
+
+  const here = value as Record<string, unknown>;
+  const mine =
+    here.does === SUMMON || here.does === RAISE ? [typeof here.card === 'string' ? here.card : undefined] : [];
+  return [...mine, ...Object.values(here).flatMap((one) => putsDown(one))];
+}
+
+/** Un coup retire un jeton sans l'écrire, et aucune armure s'écrit zéro. */
+const ONE_TOKEN = 1;
+const NO_ARMOR = 0;
 
 function priceOf(card: Card, pen: Pen): readonly Price[] {
   return Object.entries(card.cost).map(([color, count]) => ({
@@ -179,7 +329,7 @@ function priceOf(card: Card, pen: Pen): readonly Price[] {
 function statsOf(unit: UnitTemplate, pen: Pen): readonly string[] {
   // ⚠️ **La portée est une ÉTIQUETTE, et rien d'autre** *(tranché par
   // l'utilisateur le 2026-12-07)*. Elle a eu une phrase pendant un mois — une
-  // par forme, héritée par les 38 créatures —, et elle est supprimée : aucune
+  // par forme, héritée par **toutes** les créatures —, et elle est supprimée : aucune
   // des formulations essayées ne se comprenait. La carte dit donc sa portée
   // comme elle dit son déplacement et son armure : une étiquette, sur la même
   // ligne que les deux autres.
@@ -189,6 +339,10 @@ function statsOf(unit: UnitTemplate, pen: Pen): readonly string[] {
       : [say(pen, 'stat.reach', { shape: pen.words.shapes[unit.coverage.shape], range: unit.coverage.range })]),
     ...(unit.speed === undefined ? [] : [say(pen, 'stat.speed', { speed: unit.speed })]),
     ...(unit.armor === undefined ? [] : [say(pen, 'stat.armor', { armor: unit.armor })]),
+    // ⚠️ **Écrit seulement quand la carte le dit** : un coup retire un jeton
+    // sans l'écrire *(4.6)*, donc une étiquette « Dégâts 1 » répèterait la
+    // règle au lieu de dire ce qui s'en écarte.
+    ...(unit.damage === undefined ? [] : [say(pen, 'stat.damage', { damage: unit.damage })]),
   ];
 }
 
@@ -710,7 +864,7 @@ function sentence(said: string, pen: Pen): string {
   //
   // ⚠️ **Et c'est le POINT qui mange cette virgule, pas une règle de fin de
   // chaîne.** Un `.replace(/,$/u, '')` a vécu ici une journée : la relecture
-  // a prouvé qu'il ne s'exécutait jamais — aucune phrase des 38 cartes ne
+  // a prouvé qu'il ne s'exécutait jamais — aucune phrase des 39 cartes ne
   // finit par une virgule nue, parce que `sentence()` reçoit toujours le
   // point. Il est supprimé. Voir STORY-4.5, décision D3 quater.
   const tidy = said.replace(/,(\s*[.,;:])/gu, '$1');

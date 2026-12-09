@@ -1,0 +1,16 @@
+{
+  "id": "tree",
+  "heroClass": "druid",
+  "cost": {
+    "green": 3
+  },
+  "unit": {
+    "coverage": {
+      "shape": "cross",
+      "range": 1
+    },
+    "speed": 1,
+    "armor": 3,
+    "damage": 3
+  }
+}

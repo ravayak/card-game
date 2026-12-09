@@ -262,15 +262,28 @@ describe('the Priest and the white Druid, from their own files (3.11)', () => {
     expect(match.board.terrainAt(s('c3'))).toBeUndefined();
   });
 
-  it('grove costs four GREEN, and hardwood one white — and that is two colours', () => {
+  it('grove costs four green and hardwood one — the whole wood package is GREEN', () => {
     // The point of the two numbers: eight woods at once must not be cheaper per
     // wood than planting them one by one would ever be worth (2026-10-11).
     //
-    // **And the two are no longer the same colour** (2026-10-20): planting in
-    // numbers is a harvest, which belongs to the green Druid; the white one
-    // plants a shelter. Whoever wants both plays two colours.
+    // ⚠️ **And the two are the same colour since 2026-12-09** — which reverses
+    // a decision taken on purpose on 2026-10-20, and written right here: *«
+    // planting in numbers is a harvest, which belongs to the green Druid; the
+    // white one plants a shelter. Whoever wants both plays two colours. »*
+    //
+    // The user settled it the other way, twice: *« animation devrait être vert
+    // en fait, on a dit druide vert croissance, invocation »*, then *« futaie
+    // aussi »*. The axis of `piste-classes-couleurs.md` gives the green Druid
+    // « croissance, invocation », so planting wood and raising creatures from it
+    // both belong there — and the white Druid keeps « symbiose, régénération »,
+    // the Bark that armours and the Cycle that grows back. STORY-4.6.
     expect(cardCalled('grove').cost).toEqual({ green: 4 });
-    expect(cardCalled('hardwood').cost).toEqual({ white: 1 });
+    expect(cardCalled('hardwood').cost).toEqual({ green: 1 });
+    expect(cardCalled('awaken').cost).toEqual({ green: 6 });
+    // The control case: what stayed white, so the test says a colour and not a
+    // blanket. Without it, « everything is green » would pass just as well.
+    expect(cardCalled('bark').cost).toEqual({ white: 2 });
+    expect(cardCalled('cycle').cost).toEqual({ white: 3 });
   });
 });
 
@@ -585,6 +598,22 @@ describe('the Wildfire and the Awaken, from their own files (3.16)', () => {
     expect(match.board.unitAt(s('c2'))?.armor).toBe(3);
     expect(match.board.unitAt(s('c2'))?.speed).toBe(1);
     expect(match.board.unitAt(s('c2'))?.coverage).toEqual({ shape: 'cross', range: 1 });
+    // ⚠️ **Et ses DÉGÂTS, qui sont la promesse centrale de la story 4.6** —
+    // majeur 14 de la passe 2 : la ligne qui les pose sur le plateau
+    // *(`summoned`, `spell.ts`)* n'était tenue par **rien**. Supprimée, la suite
+    // restait verte à 2802 — ce test lisait l'armure, la vitesse et la portée,
+    // et pas eux.
+    //
+    // C'est **tout le chemin** qui est épinglé ici : la carte de l'Arbre
+    // imprime `damage: 3`, l'effet de l'Animation la **nomme**, et le plateau
+    // le porte.
+    expect(match.board.unitAt(s('c2'))?.damage).toBe(3);
+    // Et les **quatre** arbres, pas seulement celui de la case visée — les
+    // quatre bois de la zone. `d2` est une **montagne** : elle n'est pas un
+    // bois, l'Animation ne la lève pas, et c'est ce que le test d'à côté dit.
+    for (const square of ['c1', 'c2', 'c3', 'b2']) {
+      expect(match.board.unitAt(s(square))?.damage, square).toBe(3);
+    }
   });
 
   it('AWAKEN LEAVES A WOOD SOMEBODY STANDS IN, and raises nothing there', () => {

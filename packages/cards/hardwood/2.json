@@ -1,0 +1,36 @@
+{
+  "id": "hardwood",
+  "heroClass": "druid",
+  "cost": {
+    "green": 1
+  },
+  "spell": {
+    "choices": [
+      {
+        "what": "unit",
+        "whose": "friend",
+        "role": "minion",
+        "from": "hero",
+        "range": 4
+      },
+      {
+        "what": "square",
+        "from": 0,
+        "range": 1,
+        "must": [
+          "empty"
+        ]
+      }
+    ],
+    "effects": [
+      {
+        "does": "ground",
+        "where": 1,
+        "ground": {
+          "blocksSight": true,
+          "name": "wood"
+        }
+      }
+    ]
+  }
+}

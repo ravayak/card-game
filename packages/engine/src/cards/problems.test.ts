@@ -480,6 +480,100 @@ describe('the shape of the file — what an import never checks', () => {
     expect(kinds({ ...PIKEMAN, unit: { gives: { crystalsIfHeroStayed: 1 } } })).toEqual([]);
   });
 
+  /**
+   * **The damage of a blow** (4.6) — two at least. One is what every blow takes
+   * without printing it, so `damage: 1` is a card writing a rule it does not
+   * change; `damage: 0` is a piece that strikes and takes nothing.
+   */
+  it('refuses damage below two, and anything that is not a whole number', () => {
+    const tree = (damage: unknown) => ({ ...PIKEMAN, unit: { ...PIKEMAN.unit, damage } });
+
+    expect(says(tree(1))).toEqual([
+      'its blow takes 1 tokens of armour: one is what every blow takes, and is printed by printing nothing',
+    ]);
+    expect(kinds(tree(1))).toEqual(['givesNothing']);
+    expect(kinds(tree(0))).toEqual(['givesNothing']);
+    expect(kinds(tree(-2))).toEqual(['givesNothing']);
+    expect(says(tree(1.5))).toEqual(['its damage is not a whole number']);
+    expect(says(tree('three'))).toEqual(['its damage is not a whole number']);
+    // And three is right, which is what the Tree prints.
+    expect(kinds(tree(3))).toEqual([]);
+  });
+
+  /**
+   * **The name has to BE a name** (4.6, blocking 1 of pass 1) — and this is the
+   * test that was missing.
+   *
+   * ⚠️ **Measured before it was written**: `card: 42` printed **zero**
+   * problems and broke the match. Five shapes over — a number, `null`, an
+   * object, a list and a boolean — all five passed, because the two checks that
+   * read the key both looked past its **form**.
+   */
+  it('refuses a named card that is not named by words — five shapes, on BOTH effects', () => {
+    // ⚠️ **`summon` AND `raise`**, and the second is the one that matters:
+    // `raise` is the only effect a real card of the repository uses with
+    // `card` — the Awaken names the Tree. The first version of this test only
+    // played `summon`, so the branch that **serves** was left bare while the
+    // one no card uses was covered *(major 15 of pass 2)*.
+    const namer = (does: 'summon' | 'raise', card: unknown) => ({
+      id: 'namer',
+      cost: { generic: 1 },
+      brings: ['tree'],
+      spell: {
+        choices: [{ what: 'square', must: does === 'raise' ? ['empty', 'hasGround'] : ['empty'] }],
+        effects: [{ does, where: 0, card }],
+      },
+    });
+    const tree = { id: 'tree', cost: { generic: 1 }, unit: { coverage: { shape: 'cross', range: 1 } } };
+    const RULES_HERE = { colors: ['generic'], crystalCap: 10 };
+
+    for (const does of ['summon', 'raise'] as const) {
+      for (const bad of [42, null, { id: 'tree' }, ['tree'], true]) {
+        expect(
+          problemsWith([namer(does, bad), tree] as never, RULES_HERE as never).map((one) => one.says),
+          `${does} ${JSON.stringify(bad)}`,
+        ).toContain('the card whose unit it puts down is not named by words');
+      }
+      // And the control case: a real name passes, so the test says a form and
+      // not a blanket refusal.
+      expect(problemsWith([namer(does, 'tree'), tree] as never, RULES_HERE as never), does).toEqual([]);
+    }
+  });
+
+  /**
+   * **A card that names the card whose unit it puts down** (4.6) — three things
+   * are owed, and each one has its own name. The Awaken names the Tree.
+   */
+  it('refuses a summon that names a card nobody holds, prints no unit, or is not brought', () => {
+    const namer = (extra: Record<string, unknown>) => ({
+      id: 'namer',
+      cost: { generic: 1 },
+      spell: { choices: [{ what: 'square', must: ['empty'] }], effects: [{ does: 'summon', where: 0, card: 'tree' }] },
+      ...extra,
+    });
+
+    // Nobody is called that — and it is not brought either, so two problems.
+    expect(kinds(namer({}))).toEqual(['bringsNobody', 'missingKey']);
+    expect(says(namer({}))).toEqual([
+      'it puts down tree, and no card is called that',
+      'it puts down tree, and does not bring it',
+    ]);
+
+    // The card exists and is brought, but prints no unit: nothing to put down.
+    const spell = { choices: [{ what: 'square' }], effects: [{ does: 'raze', where: 0 }] };
+    expect(
+      problemsWith([namer({ brings: ['tree'] }), { id: 'tree', cost: { red: 3 }, spell }], RULES).map((one) => one.is),
+    ).toContain('nothingToSummon');
+
+    // All three owed, all three paid.
+    expect(
+      problemsWith(
+        [namer({ brings: ['tree'] }), { id: 'tree', cost: { red: 3 }, unit: { coverage: { shape: 'cross', range: 1 } } }],
+        RULES,
+      ),
+    ).toEqual([]);
+  });
+
   it('refuses a key nobody knows in each of the nine effects', () => {
     // Nine cases, nine lists of keys, and each one held by a test: removing the
     // check from any of them turns this red (review 3.5, finding 1).

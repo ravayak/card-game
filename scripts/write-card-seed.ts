@@ -9,9 +9,15 @@
  * environnements. Le fichier est ensuite **relu et commité** comme n'importe
  * quel code : c'est lui qui part en production, pas le dossier.
  *
- * ⚠️ **Pourquoi un script et pas une migration tapée à la main.** 38 cartes ×
- * 2 environnements = 76 lignes de JSON échappé. À la main, c'est une faute de
- * frappe qui ne se verrait qu'à la lecture, dans le moteur.
+ * ⚠️ **Pourquoi un script et pas une migration tapée à la main.** Le fichier
+ * porte **toutes les versions** de chaque carte, une ligne par version et par
+ * environnement — **84** aujourd'hui, pour 42 versions et deux environnements.
+ * À la main, c'est une faute de frappe qui ne se verrait qu'à la lecture, dans
+ * le moteur.
+ *
+ * *(Cette phrase a dit « 39 cartes × 2 = 76 lignes » : faux deux fois — ce ne
+ * sont pas les cartes qu'on compte mais leurs **versions**, et 39 × 2 ne fait
+ * pas 76. La même faute vivait dans `Docs/commandes/README.md`.)*
  *
  * ⚠️ **Elle RÉÉCRIT le même fichier**, sous le nom fixe `SEED_FILE`. Un nom
  * horodaté en fabriquait un de plus à chaque exécution, et `db:reset` cassait

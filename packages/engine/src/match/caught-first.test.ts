@@ -22,10 +22,12 @@
  * instead, because those files throw for many reasons that have nothing to do
  * with a card.
  *
- * **Thirteen sentences in all**: ten caught in advance by the validator, three
+ * **Fourteen sentences in all**: eleven caught in advance by the validator, three
  * declared below. The count said nine until 2026-10-04, when the review of story
- * 3.8.1 measured eleven, and thirteen since 3.10 — which added one of each and
- * put `triggers.ts` where `items.ts` was. **It is measured, never recounted**:
+ * 3.8.1 measured eleven, thirteen since 3.10 — which added one of each and put
+ * `triggers.ts` where `items.ts` was — and **fourteen since 4.6**, which gave an
+ * effect the right to name the card whose unit it puts down. **It is measured,
+ * never recounted**:
  * the length of `REACHABLE` and of `NOT_CAUGHT`, which the test just below
  * reads, so this sentence cannot drift again.
  */
@@ -134,6 +136,24 @@ const REACHABLE: readonly Reachable[] = [
     },
     is: 'nothingToSummon',
     says: 'summons, but prints no unit',
+    reach: playing('c2'),
+  },
+  {
+    // **A card that puts down a card nobody holds** (4.6). The validator names
+    // it three ways over — the card does not exist, it prints no unit, and the
+    // card does not bring it — and `bringsNobody` is the first of the three.
+    where: 'spell.ts — a summon that names a card no list holds',
+    card: {
+      id: 'ghost-namer',
+      cost: { [GENERIC]: 1 },
+      brings: ['nobody'],
+      spell: {
+        choices: [{ what: 'square', must: ['empty'] }],
+        effects: [{ does: 'summon', where: 0, card: 'nobody' }],
+      },
+    },
+    is: 'bringsNobody',
+    says: 'and no card of this match is called that',
     reach: playing('c2'),
   },
   {

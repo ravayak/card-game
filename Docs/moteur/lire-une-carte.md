@@ -66,13 +66,15 @@ type Line = { says: string; depth: number };
 
 **`depth` est une donnée**, pas une marge inventée par un composant : une carte à tiroirs se lit comme des tiroirs.
 
-`cardSheet(card, words)` met tout ça à plat pour un terminal, et `cardsSheet(cartes, words)` en fait un fichier.
+`cardSheet(card, words, brought)` met tout ça à plat pour un terminal, et `cardsSheet(cartes, words)` en fait un fichier.
+
+⚠️ **`brought`, le troisième paramètre, est la liste des cartes à lire** *(4.6)* — vide par défaut. Une carte qui **nomme** la créature qu'elle pose, comme l'Animation qui nomme l'Arbre, a besoin de cette carte-là pour en dire les dégâts et l'armure. Le paquet ne sait pas où les cartes vivent : **on les lui donne**, comme on lui donne la langue. Un appelant qui n'en donne aucune obtient la carte **sans cette ligne**, jamais une carte cassée.
 
 ---
 
 ## Les deux fichiers qu'on relit
 
-**`packages/card-text/cards.en.txt` et `cards.fr.txt`** — les 38 cartes, rendues, commitées. C'est eux qu'on lit pour juger la langue, parce qu'une tournure ne se mesure pas. Un test les refabrique à chaque `npm test` : **une phrase qui se dégrade se voit dans le diff du commit.**
+**`packages/card-text/cards.en.txt` et `cards.fr.txt`** — les 39 cartes, rendues, commitées. C'est eux qu'on lit pour juger la langue, parce qu'une tournure ne se mesure pas. Un test les refabrique à chaque `npm test` : **une phrase qui se dégrade se voit dans le diff du commit.**
 
 ```
 Vieille souche (old-stump) — Créature — 4 cristaux noirs
@@ -80,11 +82,42 @@ Vieille souche (old-stump) — Créature — 4 cristaux noirs
   Choisissez un minion ami, à 4 cases ou moins de votre héros.
   Tant que ce minion est en vie, et chaque fois qu’une pièce meurt :
     Une souche pousse sur une case libre, à 1 case ou moins de cette pièce : elle bloque le passage et ne bougera jamais.
+  Chaque souche a 1 dégât et aucune armure.
 
 Cycle (cycle) — Créature — 3 cristaux blancs
   Portée croix 1 · Déplacement 1
   Jusqu’à la fin du deuxième tour adverse, chaque fois qu’une unité amie meurt, une créature identique à celle-ci pousse sur sa case au début de votre tour suivant, si la case est libre.
 ```
+
+### La dernière ligne : la créature que la carte pose
+
+*Story 4.6, décisions G et H — tranchées par l'utilisateur les 2026-12-08 et 2026-12-09.*
+
+**Une carte qui pose une créature dit ses dégâts et son armure**, en une phrase, après tout le reste :
+
+```
+Animation (awaken) — Sort — 6 cristaux verts
+  Choisissez une case, à 4 cases ou moins de votre héros.
+  Animez vos bois sur cette case et ses voisines.
+  Les arbres sont désormais des créatures qui peuvent se déplacer et attaquer.
+  Chaque Arbre a 3 dégâts et 3 jetons d’armure.
+```
+
+Trois choses à en retenir :
+
+- **Elle est engendrée, jamais écrite à la main.** Les chiffres sont lus sur la créature à chaque lecture, donc la ligne **ne peut pas mentir** le jour où ils changent. Les trois phrases écrites à la main, elles, le peuvent — c'est leur prix, et il se paie par les garde-fous ci-dessous.
+- **Un seul chemin pour les deux sortes de cartes.** Que la carte **nomme** une autre carte (l'Animation nomme l'Arbre) ou qu'elle **imprime** sa propre unité (le Cycle, la Nécrose, la Vieille souche), la phrase est la même, écrite par la même fonction. Deux codes qui écrivent la même phrase se contrediraient un jour.
+- **Les défauts du jeu se disent en clair** — *« 1 dégât et aucune armure »*. Les trois cartes qui impriment leur unité n'écrivent ni `damage` ni `armor`, et leurs étiquettes ne montrent donc rien : sans cette ligne, un joueur ne pouvait pas savoir ce que la créature retire ni ce qu'elle encaisse.
+
+Le nom de la créature est celui de la carte nommée — « Arbre » —, ou, pour une carte qui pose sa propre unité, le mot que la langue lui donne : `CardName.creature`, *« un spore »* pour la Nécrose, *« une souche »* pour la Vieille souche. Absent, c'est le **nom de la carte** qui sert, jamais son identifiant.
+
+⚠️ **Une exception, une seule : une carte qui pose une COPIE n'écrit aucun chiffre** *(tranché par l'utilisateur le 2026-12-09)*. Les chiffres sont alors ceux de la créature copiée, et ils sont **inconnus au moment où la carte s'écrit** : *« on n'a pas besoin d'afficher sur cette carte les points de dégâts et d'armure puisque ce sont ceux de la créature ciblée »*. C'est le cas du **Cycle**, et de lui seul.
+
+Cette exception est une **liste d'un nom** dans le lecteur — `COPIES`, `packages/card-text/src/text.ts` — et non une règle lue sur la carte, pour une raison précise : le moteur n'a **pas encore de mot** pour dire « une copie ». Le `summon` du Cycle est écrit sans nommer personne, donc sa donnée dit *« pose le corps que j'imprime »*, exactement comme la Nécrose. La liste **disparaît avec la story 4.7**, quand l'effet dira ce qu'il copie.
+
+**Mesuré, et tenu par un test** *(« counts the cards that pose a creature… »)* : quatre cartes posent une créature — une la **nomme**, deux **impriment** le corps qu'elles posent, une pose une **copie**.
+
+---
 
 ⚠️ **Le Cycle tient en UNE ligne, et c'est écrit à la main.** Il est la seule
 carte du dépôt dont une réaction pose une réaction : empilés, les modèles du
@@ -140,7 +173,7 @@ Une table de **modèles à trous**, en **ICU MessageFormat** — la syntaxe que 
 packages/card-text/src/languages/fr.ts(20,3): error TS2741: Property 'kill' is missing
 ```
 
-Deux preuves, de deux natures : le compilateur refuse, et le test le dit. Un troisième garde attrape ce qu'aucun des deux ne voit — **les 38 cartes sont rendues, et aucune ne laisse un `{` derrière elle**.
+Deux preuves, de deux natures : le compilateur refuse, et le test le dit. Un troisième garde attrape ce qu'aucun des deux ne voit — **les 39 cartes sont rendues, et aucune ne laisse un `{` derrière elle**.
 
 ---
 
@@ -269,9 +302,11 @@ seed, under the one name, and exactly what the repository ships »*.
 
 | La ligne cassée | Rouges, suite entière |
 |---|---|
-| un **effet** ne lit plus la phrase de sa carte *(`text.ts:271`)* | **4** — `text.test.ts` *« reads Nécrose in English without piling two relatives »*, `card-text.test.tsx` *« rents each line in by its OWN depth »*, et les **deux** feuilles commitées *(`« is what the reader produces today, card for card »`, une fois par langue)* |
-| un **changement** ne lit plus la phrase de sa carte *(`text.ts:449`)* | **3** — `every-card.test.ts` *« makes the Mage's wall lose the WALL, not “its terrain” »*, et les deux feuilles |
-| une carte n'écrit plus **tout son sort** *(`spellSays`, `text.ts:160`)* | **8** — *« says the Cycle in one sentence, because its shape has two levels »*, *« … in step with the numbers on their card »*, *« … in step with the **CREATURE** their card prints »*, *« … in step with the **SHAPE** and the words on their card »*, *« makes the Druid's woods awaken, in both languages »*, `card-text.test.tsx` *« writes the very same sentences, with the very same indents »*, et les **deux** feuilles. ⚠️ **Cette ligne a annoncé 6 jusqu'au 2026-12-08** : les deux garde-fous de la créature et de la forme sont arrivés **après** la mesure du 12-07, aux passes 4 et 5, et personne n'avait repris le compte. **Remesuré le 2026-12-08** sur la suite entière, 2784 tests |
+| un **effet** ne lit plus la phrase de sa carte *(`pen.card.instead?.[effect.does]`, dans `effectLines`)* | **4** — `text.test.ts` *« reads Nécrose in English without piling two relatives »*, `card-text.test.tsx` *« rents each line in by its OWN depth »*, et les **deux** feuilles commitées *(`« is what the reader produces today, card for card »`, une fois par langue)* |
+| un **changement** ne lit plus la phrase de sa carte *(`pen.card.instead?.[change.does]`, dans `changeSays`)* | **3** — `every-card.test.ts` *« makes the Mage's wall lose the WALL, not “its terrain” »*, et les deux feuilles |
+| une carte n'écrit plus **tout son sort** *(`pen.card.spellSays`, dans `cardText`)* | **8** — *« says the Cycle in one sentence, because its shape has two levels »*, *« … in step with the numbers on their card »*, *« … in step with the **CREATURE** their card prints »*, *« … in step with the **SHAPE** and the words on their card »*, *« makes the Druid's woods awaken, in both languages »*, `card-text.test.tsx` *« writes the very same sentences, with the very same indents »*, et les **deux** feuilles. ⚠️ **Cette ligne a annoncé 6 jusqu'au 2026-12-08** : les deux garde-fous de la créature et de la forme sont arrivés **après** la mesure du 12-07, aux passes 4 et 5, et personne n'avait repris le compte. **Remesuré le 2026-12-08** sur la suite entière, 2784 tests |
+
+⚠️ **Et les trois brisures sont désignées par le NOM de ce qu'elles cassent, plus par un numéro de ligne** *(2026-12-09)*. Elles portaient `text.ts:271`, `:449` et `:160`, justes le jour où ils ont été écrits ; la story 4.6 a fait passer ce fichier de **722 à 876** lignes, et les trois pointaient ailleurs — relecture du 2026-12-09, constat 33. Un nom ne rouille pas, un numéro de ligne rouille au premier ajout.
 
 *(Deux tables ont précédé celle-ci, et les deux étaient fausses. La première annonçait « makes the Druid's woods awaken » sur la **première** ligne, alors que ce test est resté vert dès que l'Animation a perdu son `instead` — bloquant 20 de la relecture. La seconde a corrigé les noms mais gardé **3** et **5** là où la suite entière donne **4** et **6** — majeur 31. Les trois lignes ci-dessus ont été rejouées une par une, le 2026-12-07, et chaque rouge est nommé.)*
 

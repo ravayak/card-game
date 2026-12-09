@@ -107,6 +107,9 @@ export const FRENCH: Dictionary = {
     'stat.reach': 'Portée {shape} {range}',
     'stat.speed': 'Déplacement {speed}',
     'stat.armor': 'Armure {armor}',
+    'stat.damage': 'Dégâts {damage}',
+    'summons.stats':
+      'Chaque {name} a {damage, plural, one {# dégât} other {# dégâts}} et {armor, plural, =0 {aucune armure} one {# jeton d’armure} other {# jetons d’armure}}.',
 
     'keyword.obstacle': 'Obstacle',
 
@@ -311,11 +314,14 @@ export const FRENCH: Dictionary = {
       // il fallait dire ce qui apparaît. L'utilisateur : *« il manque un
       // morceau »* (2026-11-13).
       instead: { summon: 'Un spore pousse sur {where} : il bloque le passage et ne bougera jamais.' },
+      // Le mot de sa propre phrase, repris par la ligne des dégâts — 4.6, H.
+      creature: 'spore',
     },
     'old-stump': {
       says: 'Vieille souche',
       gender: FEMININE,
       instead: { summon: 'Une souche pousse sur {where} : elle bloque le passage et ne bougera jamais.' },
+      creature: 'souche',
     },
     pavise: { says: 'Pavois', gender: MASCULINE },
     pikeman: { says: 'Piquier', gender: MASCULINE },
@@ -329,6 +335,7 @@ export const FRENCH: Dictionary = {
     slinger: { says: 'Frondeur', gender: MASCULINE },
     snare: { says: 'Piège', gender: MASCULINE },
     swap: { says: 'Permutation', gender: FEMININE },
+    tree: { says: 'Arbre', gender: MASCULINE },
     watchtower: { says: 'Tour de guet', gender: FEMININE },
     wildfire: {
       says: 'Incendie',

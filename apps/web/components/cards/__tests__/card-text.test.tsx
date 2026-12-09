@@ -69,6 +69,10 @@ describe('a reaction inside a reaction, drawn', () => {
           'Une souche pousse sur une case libre, à 1 case ou moins de cette pièce : elle bloque le passage et ne bougera jamais.',
         pad: 'calc(1 * 1.25rem)',
       },
+      // ⚠️ **À la surface, celle-là** *(4.6, décision H)* : la ligne des
+      // dégâts parle de la carte, pas de la réaction qui précède. Un retrait
+      // la rangerait sous la souche qui pousse, et elle n'en dépend pas.
+      { says: 'Chaque souche a 1 dégât et aucune armure.', pad: 'calc(0 * 1.25rem)' },
     ]);
   });
 
@@ -125,7 +129,11 @@ describe('the same card, on both screens', () => {
     const inTheSimulation = await fromTheSimulation();
 
     expect(inTheSimulation).toEqual(onTheIndex);
-    // Et ce ne sont pas deux listes vides qui se ressemblent.
+    // Et ce ne sont pas deux listes vides qui se ressemblent. **Une seule
+    // ligne**, la phrase écrite à la main : le Cycle pose une **copie** d'une
+    // autre créature, donc il n'écrit aucun chiffre — l'exception à la décision
+    // H, tranchée le 2026-12-09. Cette ligne a compté 2 pendant une passe,
+    // quand la règle était sans exception.
     expect(onTheIndex).toHaveLength(1);
   });
 });

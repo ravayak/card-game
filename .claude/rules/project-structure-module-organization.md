@@ -13,7 +13,7 @@ packages/
   cards/                  les cartes — **un dossier par carte, un fichier par version** (4.1.4)
     archer/1.json         le numéro EST le nom du fichier · on ne modifie jamais une carte
   card-text/              LIRE UNE CARTE pour un joueur (4.1.6) — anglais ET français, zéro dépendance
-    cards.en.txt          les 38 cartes rendues en ANGLAIS — la langue de base (2026-11-03)
+    cards.en.txt          les 39 cartes rendues en ANGLAIS — la langue de base (2026-11-03)
     cards.fr.txt          les mêmes en français — COMMITÉS, c'est eux qu'on relit pour juger la langue
     src/languages/en.ts   l'anglais · fr.ts le français — un modèle ICU par mot du moteur, un nom par carte
   simulation/             LA SIMULATION — une seule source, lue par la ligne de commande ET par le web (4.1.1)
@@ -34,7 +34,7 @@ apps/
   web/                    l'application Next.js            (Epic 4)
     app/simulation/       LA SIMULATION dans le navigateur — les verbes de match et replay (4.1.1)
     app/api/simulation/   la route qui lit la base et le disque pour elle — le navigateur ne les lit pas
-    app/cards/            L'INDEX DES CARTES (4.1.5) — les 38 cartes, par classe, le fichier dedans
+    app/cards/            L'INDEX DES CARTES (4.1.5) — les 39 cartes, par classe, le fichier dedans
     lib/simulation.ts     ce qu'elle calcule : répondre à une ligne, garder — MESURÉ
     lib/cards.ts          ce que l'index décide : ranger, résumer un prix, colorer le JSON — MESURÉ
     lib/no-account.ts     les chemins qui passent le proxy sans compte — MESURÉ

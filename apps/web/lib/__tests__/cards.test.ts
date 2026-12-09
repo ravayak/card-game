@@ -106,7 +106,7 @@ describe('the cards ranked by class', () => {
     expect(count(COMMON)).toBe(17);
     expect(count('Chasseur')).toBe(6);
     expect(count('Mage')).toBe(7);
-    expect(count('Druide')).toBe(7);
+    expect(count('Druide')).toBe(8);
     expect(count('Prêtre')).toBe(1);
     // Et la somme est le catalogue entier : aucune carte ne tombe à côté.
     expect(sections.reduce((all, one) => all + one.cards.length, 0)).toBe(SHOWN.length);
@@ -231,7 +231,7 @@ describe('the json of a card, cut into coloured pieces', () => {
    *
    * ⚠️ **Ce que ce test attrape, et que rien d'autre n'attrape.** La page
    * n'affiche pas le fichier : elle affiche `JSON.stringify` de ce que le store
-   * a chargé. Les deux coïncident **parce que les 38 fichiers sont écrits comme
+   * a chargé. Les deux coïncident **parce que les 39 fichiers sont écrits comme
    * `JSON.stringify(…, 2)` les écrit** — un fichier indenté à quatre espaces,
    * ou avec ses clés dans un autre ordre, ferait mentir la page en silence. Ce
    * test est ce qui rend la promesse vraie, carte par carte.

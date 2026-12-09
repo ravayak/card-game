@@ -67,6 +67,7 @@ Les mots qu'une pièce peut porter, séparés par des `/` :
 | `cross:1` | pareil, et une croix n'a pas de direction : elle tient ses quatre voisines quoi qu'il arrive |
 | `move-2` | sa **vitesse** : deux points de déplacement par tour. Sans ce mot, elle ne bouge pas du tout |
 | `armor-3` | elle encaisse **trois coups** avant de mourir. Sans ce mot, aucun |
+| `damage-3` | **son coup retire trois jetons** d'armure *(4.6)*. Sans ce mot, **un** — ce que tout coup a toujours retiré — et un coup qui en retire exactement ce que la pièce porte la laisse **debout à zéro**. Deux au moins : écrire `damage-1` répéterait la règle |
 | `hero` | c'est le héros de son camp. **Il en faut un par camp** |
 | `hero:hunter` | le héros, et sa **classe** — `warrior`, `mage`, `hunter`, `thief`, `priest`, `druid`. ⚠️ **Sur un héros, la classe l'emporte sur la forme écrite** — voir juste en dessous |
 | `line` | elle va **en ligne droite** et saute ce qui est en chemin — seule la case d'arrivée doit être libre |
@@ -392,7 +393,7 @@ Une carte est un objet JSON à six clés, dont quatre facultatives :
 
 ### L'unité qu'une carte pose
 
-`coverage` *(forme et portée)* · `speed` · `armor` · `moves` *(`walk` ou `line`)* · `controlsNothingAfterMoving` · `followsHero` · `letsHeroThrough` · `gives` *(ce qu'elle donne autour d'elle)* · `power` *(un sort que le joueur déclenche, une fois par tour)* · `triggers` *(à quoi elle réagit — voir juste en dessous)*.
+`coverage` *(forme et portée)* · `speed` · `armor` · `damage` *(combien de jetons son coup retire — absent : un)* · `moves` *(`walk` ou `line`)* · `controlsNothingAfterMoving` · `followsHero` · `letsHeroThrough` · `gives` *(ce qu'elle donne autour d'elle)* · `power` *(un sort que le joueur déclenche, une fois par tour)* · `triggers` *(à quoi elle réagit — voir juste en dessous)*.
 
 ### À quoi une pièce réagit — `triggers`
 
@@ -459,10 +460,10 @@ Quand ce premier choix n'autorise rien — un ami est entré, ou un héros —, 
 
 | L'effet | Ce qu'il porte |
 |---|---|
-| `summon` | `where` — pose l'unité que la carte imprime |
+| `summon` | `where`, `card?` — pose une unité : celle que la carte imprime, ou celle de **la carte que `card` nomme** *(4.6)*. La carte nommée doit être dans la partie, ce à quoi `brings` sert, et le validateur l'exige |
 | `ground` | `where`, `ground` — pose du terrain |
 | `raze` | `where` — **retire le terrain**, tout de suite. Si un **Mur de force** était posé là, il **révèle ce que le mur cachait** *(acté le 2026-10-09)*, et le modificateur qui devait le faire s'en va avec. À ne pas confondre avec le changement `unground`, qui retire le terrain **à une date**, au balayage |
-| `raise` | `where` — **lève le terrain en créature** *(3.16)* : le terrain s'en va **et** l'unité que la carte imprime se pose, sur la même case, dans le même geste. Jamais l'un sans l'autre, et c'est sa seule raison d'exister. Il exige donc les deux conditions à la fois — une case qui **porte du terrain** et une case **libre** |
+| `raise` | `where`, `card?` — **lève le terrain en créature** *(3.16)* : le terrain s'en va **et** une unité se pose — celle que la carte imprime, ou celle de **la carte que `card` nomme** *(4.6)*, sur la même case, dans le même geste. Jamais l'un sans l'autre, et c'est sa seule raison d'exister. Il exige donc les deux conditions à la fois — une case qui **porte du terrain** et une case **libre** |
 | `lay` | `where`, `item`, `hidden?` — pose un objet de case ; avec `hidden`, **l'autre camp ne le voit pas** *(3.14)* |
 | `armor` | `to`, `count` — **donne des jetons d'armure** (3.11). Le jeton s'écrit sur le plateau, là même où un coup vient le reprendre : rien n'expire, et il n'y a pas de modificateur |
 | `kill` | `what` |

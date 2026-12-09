@@ -82,6 +82,8 @@ export function SimulationInHand({
    */
   const [unfolded, unfold] = useState(false);
   const shown = cards.find((one) => one.card.id === open);
+  // Toutes les cartes de la partie, pour celles qui en nomment une — 4.6, G.
+  const every = cards.map((one) => one.card);
 
   const pills = (held: readonly CardId[], where: string) =>
     held.length === 0 ? (
@@ -153,7 +155,7 @@ export function SimulationInHand({
           {shown === undefined ? null : (
             <>
               <DialogHeader>
-                <DialogTitle>{cardText(shown.card, language).name}</DialogTitle>
+                <DialogTitle>{cardText(shown.card, language, every).name}</DialogTitle>
                 <DialogDescription className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-mono">
                     {shown.card.id} v{shown.v}
@@ -161,7 +163,7 @@ export function SimulationInHand({
                   <LanguagePicker language={language} choose={choose} />
                 </DialogDescription>
               </DialogHeader>
-              <CardSentences text={cardText(shown.card, language)} />
+              <CardSentences text={cardText(shown.card, language, every)} />
               {/* ⚠️ **Et le JSON reste visible, déplié** — tranché par
                   l'utilisateur le 2026-10-28 : *« le JSON brut reste-t-il
                   visible sous les phrases ? => dans la simulation oui »*. */}

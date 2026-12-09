@@ -79,7 +79,7 @@ export type CardName = {
    * entrée, toutes au même niveau.
    *
    * ⚠️ **Trois cartes en ont besoin.** Deux pour une raison de forme : le **Cycle**
-   * est une réaction qui pose une réaction, la seule des 38 à deux niveaux
+   * est une réaction qui pose une réaction, la seule du dépôt à deux niveaux
    * d'emboîtement, et l'**Animation** empilait une phrase de vingt mots avant
    * son verbe. Les modèles du moteur sont justes dans les deux cas, et
    * l'ensemble illisible. La troisième, l'**Incendie**, parce que l'utilisateur
@@ -108,6 +108,24 @@ export type CardName = {
    * [STORY-4.5](../../../artifacts/stories/STORY-4.5-le-texte-des-cartes.md).
    */
   readonly spellSays?: readonly string[];
+  /**
+   * **Comment s'appelle la créature que cette carte pose**, quand ce n'est pas
+   * la carte elle-même qu'on nomme *(4.6, décision H)*.
+   *
+   * ⚠️ **Deux cartes en portent une.** La Nécrose fait pousser *« un spore »*
+   * et la Vieille souche *« une souche »* : leurs phrases emploient déjà ces
+   * mots, et la ligne des dégâts les reprend. Le **Cycle**, lui, pose une
+   * créature *« identique à celle-ci »* — aucun mot à emprunter, donc il n'en
+   * porte pas, et la ligne reprend le nom de la carte.
+   *
+   * ⚠️ **Absent, c'est `says` qui sert** — jamais l'identifiant. Et une carte
+   * qui NOMME une autre carte n'a rien à voir ici : la ligne lit alors le nom
+   * de la carte nommée, l'Arbre pour l'Animation.
+   *
+   * La décision et ses mots sont dans
+   * [STORY-4.6](../../../artifacts/stories/STORY-4.6-les-degats-et-la-carte-de-l-arbre.md).
+   */
+  readonly creature?: string;
 };
 
 /**
@@ -136,6 +154,35 @@ export const PHRASES = Object.freeze([
   'stat.reach',
   'stat.speed',
   'stat.armor',
+  /**
+   * **« Dégâts 3 »** — combien de jetons d'armure son coup retire (4.6).
+   * Écrit seulement quand la carte le dit : un coup en retire **un** sans
+   * l'écrire, et une étiquette qui répète la règle ne dit rien.
+   *
+   * Le mot est **dégâts**, tranché deux fois par l'utilisateur — *« non on
+   * garde degats »* — contre « la force d'un coup » et « Coup 3 ».
+   */
+  'stat.damage',
+  /**
+   * **Ce qu'une carte qui invoque une créature NOMMÉE dit d'elle** — ses dégâts
+   * et son armure (4.6, décision G). *« Chaque Arbre a 3 dégâts et 3 jetons
+   * d'armure. »*
+   *
+   * Les mots de l'utilisateur, le 2026-12-09 : *« la carte indique qu'elle
+   * invoque des arbres 3/3 3 attaque 3 armure. point final »*, et *« chaque
+   * fois qu'on invoquera une créature via un sort on indiquera attaque/armure
+   * de cette manière »*.
+   *
+   * ⚠️ **La ligne est ENGENDRÉE, lue sur la carte nommée**, et elle s'ajoute
+   * **après** une phrase écrite à la main : c'est ce qui l'empêche de mentir
+   * quand la créature change. Une carte qui imprime sa **propre** unité n'en a
+   * pas besoin — son étiquette les montre déjà.
+   *
+   * ⚠️ **Les icônes épée et bouclier qu'il demande sont de l'ÉCRAN**, pas
+   * d'ici : ces feuilles sont du texte pour un terminal, et aucun caractère
+   * d'icône n'y est inventé. Epic 5.
+   */
+  'summons.stats',
   /** Le mot-clé d'un corps qui ne fait qu'occuper sa case. */
   'keyword.obstacle',
   /** Ce qu'une créature est, en une phrase, quand ce n'est pas une étiquette. */

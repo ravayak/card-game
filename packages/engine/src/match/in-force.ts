@@ -291,12 +291,20 @@ export function effectiveArmor(match: Match, unit: Unit, board: Board): number {
 }
 
 /**
- * **How many armour tokens one blow of this piece takes** — one, and **two**
- * beside a Priest of its own camp (3.18). That half of the blessing is a plain
- * aura: nothing is written, and it is gone the moment either of them moves.
+ * **How many armour tokens one blow of this piece takes** — what its card
+ * prints, and **one more** beside a Priest of its own camp (3.18). That half of
+ * the blessing is a plain aura: nothing is written, and it is gone the moment
+ * either of them moves.
+ *
+ * ⚠️ **`damage` absent means one**, what every blow has always taken (4.6).
+ * The Tree prints three, so a blessed Tree takes **four** — the two numbers add
+ * up, and nothing had to be written for that: this is the **only** reader of
+ * `damage`, and `activation.ts` its only caller.
+ *
+ * ⚠️ **It receives the piece that STRIKES**, never the one that is struck.
  */
 export function blowTakes(unit: Unit, board: Board): number {
-  return ONE_TOKEN + (blessed(unit, board) ? ONE_TOKEN : NO_ARMOR);
+  return (unit.damage ?? ONE_TOKEN) + (blessed(unit, board) ? ONE_TOKEN : NO_ARMOR);
 }
 
 /** No token at all, and one token: the two numbers the blessing is made of. */

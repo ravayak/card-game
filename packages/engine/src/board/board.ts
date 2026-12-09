@@ -210,6 +210,20 @@ export type Unit = {
   readonly letsHeroThrough?: boolean;
   /** Blows it can still take before dying (PRD 6.1). Absent means none. */
   readonly armor?: number;
+  /**
+   * **How many armour tokens one of its blows takes** — the Tree's three (4.6).
+   * Absent means **one**, what every blow has always taken.
+   *
+   * ⚠️ **Damage, and still no hit points** (PRD 6.1). Nothing here is a
+   * health bar: a minion with no armour still dies to one blow, the hero still
+   * dies by position, and nothing ever gives a token back except a card that
+   * says so. All this word changes is that a blow may take more than one token
+   * — which the game already did for a Priest's blessing (3.18).
+   *
+   * Read in **one** place, `blowTakes` — `match/in-force.ts` — and it composes
+   * with the blessing on its own.
+   */
+  readonly damage?: number;
   readonly hero?: boolean;
   readonly heroClass?: HeroClassId;
 };

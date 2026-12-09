@@ -11,7 +11,7 @@ import { cardSheet, cardsSheet } from './sheet';
 import { cardText } from './text';
 
 /**
- * **Les 38 cartes du dépôt, rendues pour de vrai** — pas une carte d'essai, pas
+ * **Les 39 cartes du dépôt, rendues pour de vrai** — pas une carte d'essai, pas
  * une carte fabriquée pour l'occasion.
  *
  * Le critère est celui de l'utilisateur, le 2026-10-28 : *« langage humain
@@ -97,7 +97,7 @@ describe.each(LANGUAGES.map((language) => [language.code, language] as const))('
 
 describe('a card with no price at all', () => {
   it('is written without a dangling dash', () => {
-    // Aucune des 38 n'est gratuite, et le validateur l'interdirait. La ligne
+    // Aucune carte du dépôt n'est gratuite, et le validateur l'interdirait. La ligne
     // existe quand même, parce qu'une carte est une valeur et qu'on peut en
     // recevoir une d'ailleurs — c'est tout le propos du paquet.
     expect(cardSheet({ id: 'archer', cost: {} }, LANGUAGES[0]!)).toBe('Archer (archer) — Spell');
@@ -116,7 +116,7 @@ describe.each(LANGUAGES.map((language) => [language.code, language] as const))(
       expect(cardsSheet(CARDS, words)).toBe(sheet());
     });
 
-    it('holds the 38 cards of the repository', () => {
+    it('holds the 39 cards of the repository', () => {
       expect(sheet().split('\n\n')).toHaveLength(CARDS.length);
     });
   },
@@ -194,8 +194,33 @@ describe('Cycle, the hardest card to read', () => {
    * générique d'un côté et sa propre phrase de l'autre, sans que rien ne le
    * dise — c'est arrivé trois fois dans ce lot, toujours sur l'anglais.
    */
+  /**
+   * **Les quatre cartes qui posent une créature, rangées par ce qu'elles
+   * disent d'elle** — 4.6, décisions G et H, et l'exception du Cycle.
+   *
+   * ⚠️ **Ce test EST la mesure.** La relecture a demandé de compter au lieu de
+   * deviner, et un compte recopié dans une story se refausse au premier ajout.
+   * Celui-ci rougit à sa place.
+   *
+   * | Ce que la carte fait | Dit-elle les chiffres ? |
+   * |---|---|
+   * | elle **nomme** la carte posée *(l'Animation nomme l'Arbre)* | oui, lus sur elle |
+   * | elle **imprime** le corps qu'elle pose *(la Nécrose, la Vieille souche)* | oui, lus sur elle-même |
+   * | elle pose une **copie** d'une autre créature *(le Cycle)* | **non** — ils sont ceux de la copiée, inconnus ici |
+   */
+  it('counts the cards that pose a creature, and which of them says its numbers', () => {
+    const poses = CARDS.filter((card) => JSON.stringify(card.spell ?? {}).includes('"summon"') || JSON.stringify(card.spell ?? {}).includes('"raise"'));
+    const says = (card: Card): boolean =>
+      cardText(card, FR, CARDS).text.some((line) => line.says.startsWith('Chaque '));
+
+    expect(poses.map((card) => card.id).sort()).toEqual(['awaken', 'cycle', 'necrosis', 'old-stump']);
+    // **Trois disent leurs chiffres, une non** — et c'est le Cycle, nommément.
+    expect(poses.filter(says).map((card) => card.id).sort()).toEqual(['awaken', 'necrosis', 'old-stump']);
+    expect(poses.filter((card) => !says(card)).map((card) => card.id)).toEqual(['cycle']);
+  });
+
   it('names every card that writes its own sentence, and every card that replaces one word', () => {
-    const carrying = (words: Dictionary, key: 'spellSays' | 'instead'): readonly string[] =>
+    const carrying = (words: Dictionary, key: 'spellSays' | 'instead' | 'creature'): readonly string[] =>
       Object.keys(words.cards)
         .filter((id) => words.cards[id]?.[key] !== undefined)
         .sort();
@@ -209,6 +234,13 @@ describe('Cycle, the hardest card to read', () => {
       // depuis le 2026-11-05. **C'est ce test qui l'a trouvé**, à la minute
       // où il a été écrit, et c'est exactement ce qu'on lui demande.
       expect(carrying(words, 'instead')).toEqual(['force-wall', 'necrosis', 'old-stump']);
+      // ⚠️ **Et le nom de la créature qu'une carte fait pousser** *(4.6,
+      // décision H)*. Deux cartes en portent un — *« un spore »*, *« une
+      // souche »* —, et le **Cycle n'en porte pas** : sa créature est
+      // identique à lui, donc c'est son nom qui sert. Sans cette ligne, en
+      // ajouter un troisième dans une seule langue ferait dire deux mots
+      // différents à la même carte, et rien ne le dirait.
+      expect(carrying(words, 'creature')).toEqual(['necrosis', 'old-stump']);
     }
   });
 
@@ -264,23 +296,34 @@ describe('Cycle, the hardest card to read', () => {
    * la **carte** qui a changé, et la phrase disait vrai avant elle.
    */
   it('keeps the hand-written sentences in step with the CREATURE their card prints', () => {
-    const awaken = (CARDS.find((one) => one.id === 'awaken') as Card).unit;
+    // ⚠️ **La créature de l'Animation n'est plus sur l'Animation** *(4.6)* :
+    // elle **nomme** l'Arbre, qui est une carte à lui, et c'est la seule façon
+    // qu'une autre carte — celle de feu, PRD §12 — ait un nom à viser. Donc ce
+    // garde-fou lit **la carte nommée**, et il épingle le lien : si l'effet
+    // cessait de la nommer, ou la nommait autrement, la phrase ne parlerait
+    // plus de rien.
+    const raise = (CARDS.find((one) => one.id === 'awaken') as Card).spell?.effects[0];
+    expect(raise?.does === 'raise' ? raise.card : undefined).toBe('tree');
+    expect((CARDS.find((one) => one.id === 'awaken') as Card).brings).toEqual(['tree']);
+    const tree = (CARDS.find((one) => one.id === 'tree') as Card).unit;
 
-    // « Portée croix 1 · Déplacement 1 · Armure 3 » : l'étiquette que les deux
-    // feuilles portent juste au-dessus des phrases, et D5 dit que les chiffres
-    // ne sont pas répétés dans la phrase **parce qu'ils sont là**.
+    // « Portée croix 1 · Déplacement 1 · Armure 3 · Dégâts 3 » : l'étiquette de
+    // la carte de l'**Arbre**, et D5 dit que les chiffres ne sont pas répétés
+    // dans la phrase parce qu'ils sont sur une étiquette.
     //
     // ⚠️ **L'armure a valu 1, puis 5, puis 3**, en deux jours : l'utilisateur a
     // refusé le prix que cinq jetons entraînaient et posé son plancher —
     // *« Un arbre doit être solide donc 3 armure minimum »*, D11.
-    expect(awaken).toEqual({ coverage: { shape: 'cross', range: 1 }, speed: 1, armor: 3 });
+    expect(tree).toEqual({ coverage: { shape: 'cross', range: 1 }, speed: 1, armor: 3, damage: 3 });
     // ⚠️ **La règle, et pas seulement la donnée** : la phrase promet que les
-    // arbres **se déplacent**, donc la carte doit imprimer une vitesse. Sans
-    // cette ligne, retirer `speed` rendait la phrase fausse en silence — et
-    // c'est exactement ce qui est arrivé, pendant une journée.
+    // arbres **se déplacent et attaquent**, donc la carte nommée doit imprimer
+    // une vitesse, et des dégâts qui valent quelque chose. Sans ces lignes,
+    // retirer `speed` rendait la phrase fausse en silence — et c'est exactement
+    // ce qui est arrivé, pendant une journée.
     expect(said('awaken', FR).join(' ')).toContain('peuvent se déplacer et attaquer');
     expect(said('awaken', EN).join(' ')).toContain('creatures that can move and strike');
-    expect(awaken?.speed).toBeGreaterThan(0);
+    expect(tree?.speed).toBeGreaterThan(0);
+    expect(tree?.damage).toBeGreaterThan(1);
     // Le verbe que l'utilisateur a donné — **animer** — et le **pluriel**
     // qu'il a corrigé le 2026-12-08 : *« animez vos bois »*, plusieurs arbres
     // se lèvent.

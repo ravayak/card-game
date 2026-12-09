@@ -21,7 +21,7 @@
  * `type="multiple"` un `Accordion` unique se comporterait pareil, donc aucun
  * test ne le tient, et on ne prétend pas le contraire.
  *
- * ⚠️ **Et le JSON n'est fabriqué qu'une fois le dépliant ouvert.** 38 blocs
+ * ⚠️ **Et le JSON n'est fabriqué qu'une fois le dépliant ouvert.** Un bloc par carte
  * d'un coup, c'est lourd pour rien : `AccordionContent` ne monte son contenu
  * que déplié.
  *
@@ -58,6 +58,10 @@ export function CardsIndex({
   readonly scopes: readonly ScopeLink[];
 }) {
   const all = sections.reduce((count, one) => count + one.cards.length, 0);
+  // ⚠️ **Toutes les cartes, pour celles qui en nomment une** *(4.6, décision
+  // G)* : une carte qui invoque une créature nommée dit ses dégâts et son
+  // armure, et il faut lire la carte nommée pour les connaître.
+  const every = sections.flatMap((one) => one.cards.map((shown) => shown.card));
   const [language, choose] = useLanguage();
 
   return (
@@ -122,14 +126,14 @@ export function CardsIndex({
                   <AccordionItem key={shown.card.id} value={shown.card.id}>
                     <AccordionTrigger className="gap-3">
                       <span className="flex flex-1 flex-wrap items-center justify-between gap-2 pr-2">
-                        <span className="font-mono">{cardText(shown.card, language).name}</span>
+                        <span className="font-mono">{cardText(shown.card, language, every).name}</span>
                         <span className="font-mono text-xs text-muted-foreground">
                           {shown.card.id} v{shown.v}
                         </span>
                       </span>
                     </AccordionTrigger>
                     <AccordionContent className="flex flex-col gap-3">
-                      <CardSentences text={cardText(shown.card, language)} />
+                      <CardSentences text={cardText(shown.card, language, every)} />
                       {/* ⚠️ **Le JSON ne disparaît pas, il se replie** — tranché
                           le 2026-11-03 : `/cards` est un outil, et comparer la
                           phrase à la donnée à l'œil est ce qu'on y fait. */}

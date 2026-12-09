@@ -19,8 +19,8 @@ const STEP = '  ';
 const BETWEEN = ' · ';
 
 /** Une carte, telle qu'on la lit dans un terminal. */
-export function cardSheet(card: Card, words: Dictionary): string {
-  const said = cardText(card, words);
+export function cardSheet(card: Card, words: Dictionary, brought: readonly Card[] = []): string {
+  const said = cardText(card, words, brought);
   const prices = said.cost.map((price) => price.says).join(' + ');
   const labels = [...said.stats, ...said.keywords];
 
@@ -33,7 +33,10 @@ export function cardSheet(card: Card, words: Dictionary): string {
 
 /** Toutes les cartes, dans l'ordre où on les reçoit, une section par carte. */
 export function cardsSheet(cards: readonly Card[], words: Dictionary): string {
-  return `${cards.map((card) => cardSheet(card, words)).join('\n\n')}\n`;
+  // ⚠️ **Chaque carte reçoit la liste entière** *(4.6, décision G)* : une carte
+  // qui invoque une créature nommée doit dire ses dégâts et son armure, et il
+  // faut pour ça lire la carte nommée. C'est le seul endroit qui les a toutes.
+  return `${cards.map((card) => cardSheet(card, words, cards)).join('\n\n')}\n`;
 }
 
 /** Une ligne : son retrait dit sa profondeur, et rien d'autre ne la décore. */

@@ -55,6 +55,7 @@ import {
   SQUARE,
   SUMMON,
   SWAP_PLACES,
+  type CardId,
   type Spell,
   TELEPORT,
   UNGROUND,
@@ -368,7 +369,7 @@ export function apply(
       let landed = match;
       const arrived: Event[] = [];
       for (const square of over(effect.where, effect.zone)) {
-        const one = summoned(card, square, side, landed, facing);
+        const one = summoned(putDown(effect.card, card, match), square, side, landed, facing);
         const camp = landed.sides[side];
         landed = withSide({ ...landed, board: landed.board.withUnit(one) }, side, {
           ...camp,
@@ -458,7 +459,7 @@ export function apply(
       const events: Event[] = [];
       for (const square of over(effect.where, effect.zone)) {
         const { board: bare, modifiers } = withoutGround(raised.board, raised.modifiers, square);
-        const one = summoned(card, square, side, { ...raised, board: bare, modifiers }, facing);
+        const one = summoned(putDown(effect.card, card, match), square, side, { ...raised, board: bare, modifiers }, facing);
         const camp = raised.sides[side];
         raised = withSide(
           { ...raised, board: bare.withUnit(one), modifiers },
@@ -706,6 +707,24 @@ function withoutGround(
 }
 
 /**
+ * **The card whose unit is put down** (4.6) — the one an effect names, or the
+ * card being played when it names none, which is what every summoning did
+ * before.
+ *
+ * ⚠️ **It breaks the match when the name is in no list**, and that is a
+ * declared engine error: `problemsWith` refuses such a card ahead of here
+ * *(`summonsNamed`)*, so reaching this line means a card was handed to `play`
+ * without being checked. See `match/caught-first.test.ts`.
+ */
+function putDown(named: CardId | undefined, played: Card, match: Match): Card {
+  if (named === undefined) return played;
+
+  const other = cardCalled(named, match.cards);
+  if (other === undefined) throw new Error(`${played.id} puts down ${named}, and no card of this match is called that`);
+  return other;
+}
+
+/**
  * The unit a creature card puts down, numbered across the board as at setup.
  *
  * A shooter reads a direction, and the player gives it with the action — the
@@ -727,6 +746,7 @@ function summoned(card: Card, square: Square, side: Side, match: Match, facing: 
     ...(coverage === undefined ? {} : { coverage }),
     ...(template.speed === undefined ? {} : { speed: template.speed }),
     ...(template.armor === undefined ? {} : { armor: template.armor }),
+    ...(template.damage === undefined ? {} : { damage: template.damage }),
     ...(template.gives === undefined ? {} : { gives: template.gives }),
     ...(template.moves === undefined ? {} : { moves: template.moves }),
     ...(template.controlsNothingAfterMoving === undefined

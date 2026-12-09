@@ -7,11 +7,11 @@ Archer (archer) — Creature — 3 grey crystals
 Arquebusier (arquebusier) — Creature — 3 grey crystals
   Reach cone 2 · Speed 2
 
-Awaken (awaken) — Creature — 6 white crystals
-  Reach cross 1 · Speed 1 · Armour 3
+Awaken (awaken) — Spell — 6 green crystals
   Choose a square, within 4 squares of your hero.
   Bring your woods to life on that square and on its neighbours.
   The trees are now creatures that can move and strike.
+  Each Tree has 3 damage and 3 armour tokens.
 
 Banneret (banneret) — Creature — 3 grey crystals
   Speed 1
@@ -69,7 +69,7 @@ Grove (grove) — Spell — 4 green crystals
 Halberdier (halberdier) — Creature — 3 grey crystals
   Reach star 1 · Speed 1
 
-Hardwood (hardwood) — Spell — 1 white crystal
+Hardwood (hardwood) — Spell — 1 green crystal
   Choose a friendly minion, within 4 squares of your hero.
   A square that is empty, within 1 square of that minion, becomes a wood that stops shots.
 
@@ -89,12 +89,14 @@ Necrosis (necrosis) — Creature — 2 black crystals
   Obstacle
   Until the end of the opposing turn, whenever an enemy minion dies:
     A spore grows on a square that is empty where that minion was standing: it blocks the way and will never move.
+  Each spore has 1 damage and no armour.
 
 Old Stump (old-stump) — Creature — 4 black crystals
   Obstacle
   Choose a friendly minion, within 4 squares of your hero.
   While that minion is alive, and whenever a piece dies:
     A stump grows on a square that is empty, within 1 square of this piece: it blocks the way and will never move.
+  Each stump has 1 damage and no armour.
 
 Pavise (pavise) — Creature — 2 grey crystals
   Speed 1 · Armour 3
@@ -136,6 +138,9 @@ Snare (snare) — Spell — 2 white crystals
 
 Swap (swap) — Spell — 3 blue crystals
   Swap the places of two friendly units.
+
+Tree (tree) — Creature — 3 green crystals
+  Reach cross 1 · Speed 1 · Armour 3 · Damage 3
 
 Watchtower (watchtower) — Spell — 2 grey crystals
   A square that is in your own camp becomes terrain that gives 2 squares of reach to whoever stands on it.

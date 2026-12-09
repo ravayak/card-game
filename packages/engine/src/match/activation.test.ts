@@ -754,6 +754,79 @@ describe('armour', () => {
   });
 });
 
+/**
+ * **What a blow takes** (4.6) — one token, unless the card printed otherwise.
+ * The user's word is *dégâts*, and he settled it twice; the Tree takes three.
+ *
+ * ⚠️ **This is the only thing that holds `damage`.** The key was written, the
+ * notation read it, the validator judged it and the card showed it — and
+ * breaking `unit.damage ?? ONE_TOKEN` in `blowTakes` made **nothing** go red
+ * until these tests existed. Measured before writing them, which is the point.
+ */
+describe('the damage of a blow', () => {
+  /** A Tree against a body with that much armour: what the first blow does. */
+  const struck = (armour: number) =>
+    play(ready(`c3:tree@lower/cross:1/damage-3 c4:ogre@upper/armor-${armour}`), attack(LOWER, 'c3', 'c4'));
+
+  it('takes what the card prints: three tokens off a piece carrying five', () => {
+    const { match, events } = struck(5);
+
+    expect(events[0]).toEqual({ type: 'armorLost', side: 'upper', id: 'ogre', square: sq('c4'), left: 2, by: 'tree' });
+    expect(renderPosition(match.board)).toContain('c4:ogre@upper/armor-2');
+  });
+
+  it('leaves it standing at zero when it takes exactly what it carries', () => {
+    // **The rule does not change** (PRD 6.1), and the user said so on
+    // 2026-12-08: *« 3 - 3 = 0 armure il manque bien un coup pour tuer la
+    // créature on reste à là dessus »*. A Tree strips a three-token body and
+    // does not kill it; a second blow does.
+    const first = struck(3);
+
+    expect(types(first.events)).toEqual(['armorLost', 'activationsSpent']);
+    expect(renderPosition(first.match.board)).toContain('c4:ogre@upper');
+    expect(renderPosition(first.match.board)).not.toContain('armor');
+
+    expect(types(play(first.match, attack(LOWER, 'c3', 'c4')).events)).toEqual(['killed', 'activationsSpent']);
+  });
+
+  it('kills outright what carries less than it takes', () => {
+    expect(types(struck(2).events)).toEqual(['killed', 'activationsSpent']);
+  });
+
+  it('is one when the card prints none — what every blow has always taken', () => {
+    // ⚠️ **The control case.** Without it, `blowTakes` could read nothing at
+    // all and the three tests above would still pass on a hard-coded three.
+    const { match, events } = play(ready('c3:pike@lower/cross:1 c4:ogre@upper/armor-3'), attack(LOWER, 'c3', 'c4'));
+
+    expect(events[0]).toEqual({ type: 'armorLost', side: 'upper', id: 'ogre', square: sq('c4'), left: 2, by: 'pike' });
+    expect(renderPosition(match.board)).toContain('c4:ogre@upper/armor-2');
+  });
+
+  it('adds the blessing of a Priest: a blessed Tree takes four, and an unblessed one three', () => {
+    // The two numbers add up, and nothing had to be written for that (3.18).
+    // ⚠️ **With its control case**, the same Tree out of the Priest's reach:
+    // without it the test would pass on a Tree that takes four by itself.
+    const beside = (tree: string) => {
+      const position = `e1:bishop@lower/move-1/hero:priest ${tree} e3:ogre@upper/armor-5 e8:queen@upper/move-1/hero`;
+      const fresh = newMatch(parsePosition(position), RULES, DECKS);
+      return play(play(fresh.match, consecrate(LOWER, 'red')).match, attack(LOWER, 'e2', 'e3'));
+    };
+
+    // Next to its own Priest: three of its own, one of the blessing.
+    expect(renderPosition(beside('e2:tree@lower/cross:1/damage-3').match.board)).toContain('e3:ogre@upper/armor-1');
+  });
+
+  it('is not blessed by a Priest it does not stand beside', () => {
+    // The control case of the one above: the Priest is four squares away, so
+    // the blessing gives nothing and the Tree takes its own three.
+    const position = 'a1:bishop@lower/move-1/hero:priest e2:tree@lower/cross:1/damage-3 e3:ogre@upper/armor-5 e8:queen@upper/move-1/hero';
+    const fresh = newMatch(parsePosition(position), RULES, DECKS);
+    const { match } = play(play(fresh.match, consecrate(LOWER, 'red')).match, attack(LOWER, 'e2', 'e3'));
+
+    expect(renderPosition(match.board)).toContain('e3:ogre@upper/armor-2');
+  });
+});
+
 describe('the activations', () => {
   it('run out: one action more than the rules give is refused, and costs nothing', () => {
     const board = 'a2:a@lower/move-1 b2:b@lower/move-1 c2:c@lower/move-1 d2:d@lower/move-1';

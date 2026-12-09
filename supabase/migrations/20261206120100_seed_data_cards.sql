@@ -10,7 +10,7 @@
 -- second : `duplicate key … card_pkey`. C'est aussi la règle du dépôt tant
 -- qu'il n'y a pas de production — on réécrit une migration, on n'en empile pas.
 --
--- 38 cartes, 39 versions × 2 environnements.
+-- 39 cartes, 42 versions × 2 environnements.
 --
 -- ⚠️ **Toutes les versions**, pas seulement la courante : une partie rejouée
 -- demande la version avec laquelle elle a été jouée, et `read()` refuse de
@@ -25,6 +25,7 @@ insert into public.card (scope, id, v, body) values
   ('local', 'arquebusier', 1, '{"id":"arquebusier","cost":{"generic":3},"unit":{"coverage":{"shape":"cone","range":2},"speed":2}}'::jsonb),
   ('local', 'awaken', 1, '{"id":"awaken","heroClass":"druid","cost":{"white":6},"unit":{"coverage":{"shape":"cross","range":1},"armor":1},"spell":{"choices":[{"what":"square","from":"hero","range":4,"must":["hasGround"],"name":"wood"}],"effects":[{"does":"raise","where":0,"zone":{"what":"square","shape":"star","range":1,"must":["empty","hasGround"],"name":"wood"}}]}}'::jsonb),
   ('local', 'awaken', 2, '{"id":"awaken","heroClass":"druid","cost":{"white":6},"unit":{"coverage":{"shape":"cross","range":1},"speed":1,"armor":3},"spell":{"choices":[{"what":"square","from":"hero","range":4}],"effects":[{"does":"raise","where":0,"zone":{"what":"square","shape":"star","range":1,"must":["empty","hasGround"],"name":"wood"}}]}}'::jsonb),
+  ('local', 'awaken', 3, '{"id":"awaken","heroClass":"druid","cost":{"green":6},"brings":["tree"],"spell":{"choices":[{"what":"square","from":"hero","range":4}],"effects":[{"does":"raise","where":0,"zone":{"what":"square","shape":"star","range":1,"must":["empty","hasGround"],"name":"wood"},"card":"tree"}]}}'::jsonb),
   ('local', 'banneret', 1, '{"id":"banneret","cost":{"generic":3},"unit":{"speed":1,"gives":{"speed":1}}}'::jsonb),
   ('local', 'bark', 1, '{"id":"bark","heroClass":"druid","cost":{"white":2},"spell":{"choices":[{"what":"square","from":"hero","range":4}],"effects":[{"does":"armor","to":0,"count":1,"zone":{"what":"unit","whose":"friend","shape":"star","range":1}}]}}'::jsonb),
   ('local', 'bastion', 1, '{"id":"bastion","cost":{"generic":3},"unit":{"coverage":{"shape":"cross","range":2}}}'::jsonb),
@@ -40,6 +41,7 @@ insert into public.card (scope, id, v, body) values
   ('local', 'grove', 1, '{"id":"grove","heroClass":"druid","cost":{"green":4},"spell":{"choices":[{"what":"unit","whose":"friend","role":"minion","from":"hero","range":4}],"effects":[{"does":"ground","where":0,"ground":{"blocksSight":true,"name":"wood"},"zone":{"what":"square","must":["empty"],"shape":"star","range":1}}]}}'::jsonb),
   ('local', 'halberdier', 1, '{"id":"halberdier","cost":{"generic":3},"unit":{"coverage":{"shape":"star","range":1},"speed":1}}'::jsonb),
   ('local', 'hardwood', 1, '{"id":"hardwood","heroClass":"druid","cost":{"white":1},"spell":{"choices":[{"what":"unit","whose":"friend","role":"minion","from":"hero","range":4},{"what":"square","from":0,"range":1,"must":["empty"]}],"effects":[{"does":"ground","where":1,"ground":{"blocksSight":true,"name":"wood"}}]}}'::jsonb),
+  ('local', 'hardwood', 2, '{"id":"hardwood","heroClass":"druid","cost":{"green":1},"spell":{"choices":[{"what":"unit","whose":"friend","role":"minion","from":"hero","range":4},{"what":"square","from":0,"range":1,"must":["empty"]}],"effects":[{"does":"ground","where":1,"ground":{"blocksSight":true,"name":"wood"}}]}}'::jsonb),
   ('local', 'herald', 1, '{"id":"herald","cost":{"generic":4},"unit":{"speed":1,"power":{"choices":[{"what":"unit","whose":"friend","from":"self","range":1}],"effects":[{"does":"giveActivation","to":0,"count":1}]}}}'::jsonb),
   ('local', 'hunters-eye', 1, '{"id":"hunters-eye","heroClass":"hunter","cost":{"blue":2},"spell":{"choices":[{"what":"unit","whose":"friend"}],"effects":[{"does":"hold","change":{"does":"range","by":2},"on":0,"turns":1}]}}'::jsonb),
   ('local', 'jester', 1, '{"id":"jester","cost":{"generic":2},"unit":{"speed":1,"gives":{"crystalsIfHeroStayed":1}}}'::jsonb),
@@ -57,6 +59,7 @@ insert into public.card (scope, id, v, body) values
   ('local', 'slinger', 1, '{"id":"slinger","cost":{"generic":3},"unit":{"coverage":{"shape":"forwardDiagonals","range":3},"speed":1}}'::jsonb),
   ('local', 'snare', 1, '{"id":"snare","heroClass":"hunter","cost":{"white":2},"spell":{"choices":[{"what":"square","must":["empty","homeZone","hidesNothing","protectsNobody"]}],"effects":[{"does":"lay","where":0,"item":"killer"}]}}'::jsonb),
   ('local', 'swap', 1, '{"id":"swap","heroClass":"mage","cost":{"blue":3},"spell":{"choices":[{"what":"unit","whose":"friend"},{"what":"unit","whose":"friend"}],"effects":[{"does":"swapPlaces","a":0,"b":1}]}}'::jsonb),
+  ('local', 'tree', 1, '{"id":"tree","heroClass":"druid","cost":{"green":3},"unit":{"coverage":{"shape":"cross","range":1},"speed":1,"armor":3,"damage":3}}'::jsonb),
   ('local', 'watchtower', 1, '{"id":"watchtower","cost":{"generic":2},"spell":{"choices":[{"what":"square","must":["homeZone"]}],"effects":[{"does":"ground","where":0,"ground":{"rangeBonus":2}}]}}'::jsonb),
   ('local', 'wildfire', 1, '{"id":"wildfire","heroClass":"mage","cost":{"red":1},"spell":{"choices":[{"what":"square","from":"hero","range":4,"must":["hasGround"],"name":"wood"}],"effects":[{"does":"raze","where":0}]}}'::jsonb),
   ('prod', 'anointing', 1, '{"id":"anointing","heroClass":"priest","cost":{"white":1},"spell":{"choices":[{"what":"unit","whose":"friend","from":"hero","range":4}],"effects":[{"does":"armor","to":0,"count":1}]}}'::jsonb),
@@ -64,6 +67,7 @@ insert into public.card (scope, id, v, body) values
   ('prod', 'arquebusier', 1, '{"id":"arquebusier","cost":{"generic":3},"unit":{"coverage":{"shape":"cone","range":2},"speed":2}}'::jsonb),
   ('prod', 'awaken', 1, '{"id":"awaken","heroClass":"druid","cost":{"white":6},"unit":{"coverage":{"shape":"cross","range":1},"armor":1},"spell":{"choices":[{"what":"square","from":"hero","range":4,"must":["hasGround"],"name":"wood"}],"effects":[{"does":"raise","where":0,"zone":{"what":"square","shape":"star","range":1,"must":["empty","hasGround"],"name":"wood"}}]}}'::jsonb),
   ('prod', 'awaken', 2, '{"id":"awaken","heroClass":"druid","cost":{"white":6},"unit":{"coverage":{"shape":"cross","range":1},"speed":1,"armor":3},"spell":{"choices":[{"what":"square","from":"hero","range":4}],"effects":[{"does":"raise","where":0,"zone":{"what":"square","shape":"star","range":1,"must":["empty","hasGround"],"name":"wood"}}]}}'::jsonb),
+  ('prod', 'awaken', 3, '{"id":"awaken","heroClass":"druid","cost":{"green":6},"brings":["tree"],"spell":{"choices":[{"what":"square","from":"hero","range":4}],"effects":[{"does":"raise","where":0,"zone":{"what":"square","shape":"star","range":1,"must":["empty","hasGround"],"name":"wood"},"card":"tree"}]}}'::jsonb),
   ('prod', 'banneret', 1, '{"id":"banneret","cost":{"generic":3},"unit":{"speed":1,"gives":{"speed":1}}}'::jsonb),
   ('prod', 'bark', 1, '{"id":"bark","heroClass":"druid","cost":{"white":2},"spell":{"choices":[{"what":"square","from":"hero","range":4}],"effects":[{"does":"armor","to":0,"count":1,"zone":{"what":"unit","whose":"friend","shape":"star","range":1}}]}}'::jsonb),
   ('prod', 'bastion', 1, '{"id":"bastion","cost":{"generic":3},"unit":{"coverage":{"shape":"cross","range":2}}}'::jsonb),
@@ -79,6 +83,7 @@ insert into public.card (scope, id, v, body) values
   ('prod', 'grove', 1, '{"id":"grove","heroClass":"druid","cost":{"green":4},"spell":{"choices":[{"what":"unit","whose":"friend","role":"minion","from":"hero","range":4}],"effects":[{"does":"ground","where":0,"ground":{"blocksSight":true,"name":"wood"},"zone":{"what":"square","must":["empty"],"shape":"star","range":1}}]}}'::jsonb),
   ('prod', 'halberdier', 1, '{"id":"halberdier","cost":{"generic":3},"unit":{"coverage":{"shape":"star","range":1},"speed":1}}'::jsonb),
   ('prod', 'hardwood', 1, '{"id":"hardwood","heroClass":"druid","cost":{"white":1},"spell":{"choices":[{"what":"unit","whose":"friend","role":"minion","from":"hero","range":4},{"what":"square","from":0,"range":1,"must":["empty"]}],"effects":[{"does":"ground","where":1,"ground":{"blocksSight":true,"name":"wood"}}]}}'::jsonb),
+  ('prod', 'hardwood', 2, '{"id":"hardwood","heroClass":"druid","cost":{"green":1},"spell":{"choices":[{"what":"unit","whose":"friend","role":"minion","from":"hero","range":4},{"what":"square","from":0,"range":1,"must":["empty"]}],"effects":[{"does":"ground","where":1,"ground":{"blocksSight":true,"name":"wood"}}]}}'::jsonb),
   ('prod', 'herald', 1, '{"id":"herald","cost":{"generic":4},"unit":{"speed":1,"power":{"choices":[{"what":"unit","whose":"friend","from":"self","range":1}],"effects":[{"does":"giveActivation","to":0,"count":1}]}}}'::jsonb),
   ('prod', 'hunters-eye', 1, '{"id":"hunters-eye","heroClass":"hunter","cost":{"blue":2},"spell":{"choices":[{"what":"unit","whose":"friend"}],"effects":[{"does":"hold","change":{"does":"range","by":2},"on":0,"turns":1}]}}'::jsonb),
   ('prod', 'jester', 1, '{"id":"jester","cost":{"generic":2},"unit":{"speed":1,"gives":{"crystalsIfHeroStayed":1}}}'::jsonb),
@@ -96,5 +101,6 @@ insert into public.card (scope, id, v, body) values
   ('prod', 'slinger', 1, '{"id":"slinger","cost":{"generic":3},"unit":{"coverage":{"shape":"forwardDiagonals","range":3},"speed":1}}'::jsonb),
   ('prod', 'snare', 1, '{"id":"snare","heroClass":"hunter","cost":{"white":2},"spell":{"choices":[{"what":"square","must":["empty","homeZone","hidesNothing","protectsNobody"]}],"effects":[{"does":"lay","where":0,"item":"killer"}]}}'::jsonb),
   ('prod', 'swap', 1, '{"id":"swap","heroClass":"mage","cost":{"blue":3},"spell":{"choices":[{"what":"unit","whose":"friend"},{"what":"unit","whose":"friend"}],"effects":[{"does":"swapPlaces","a":0,"b":1}]}}'::jsonb),
+  ('prod', 'tree', 1, '{"id":"tree","heroClass":"druid","cost":{"green":3},"unit":{"coverage":{"shape":"cross","range":1},"speed":1,"armor":3,"damage":3}}'::jsonb),
   ('prod', 'watchtower', 1, '{"id":"watchtower","cost":{"generic":2},"spell":{"choices":[{"what":"square","must":["homeZone"]}],"effects":[{"does":"ground","where":0,"ground":{"rangeBonus":2}}]}}'::jsonb),
   ('prod', 'wildfire', 1, '{"id":"wildfire","heroClass":"mage","cost":{"red":1},"spell":{"choices":[{"what":"square","from":"hero","range":4,"must":["hasGround"],"name":"wood"}],"effects":[{"does":"raze","where":0}]}}'::jsonb);

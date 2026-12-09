@@ -1,7 +1,7 @@
 /**
  * Everything wrong with a list of cards — read **before** a match, never during.
  *
- * The engine already refuses an impossible card by throwing: **thirteen
+ * The engine already refuses an impossible card by throwing: **fourteen
  * sentences a card can reach**, across `spell.ts`, `board.ts`, `target.ts`,
  * `setup.ts` and `triggers.ts`.
  * Throwing is right — a card that summons nothing is not a move to refuse, it is
@@ -9,7 +9,7 @@
  * thrown mid-match goes through `play()` and kills the match. This is where such
  * a card is stopped instead.
  *
- * **Ten of the thirteen are caught here; the other three are declared, not
+ * **Eleven of the fourteen are caught here; the other three are declared, not
  * hidden.** The list, each sentence played for real against the card that
  * reaches it, is `match/caught-first.test.ts` — which reads the source of the
  * **three** files that resolve a card, `spell.ts`, `target.ts` and `triggers.ts`,
@@ -242,6 +242,7 @@ const UNIT_KEYS = keysListed<UnitTemplate>({
   coverage: true,
   speed: true,
   armor: true,
+  damage: true,
   moves: true,
   controlsNothingAfterMoving: true,
   followsHero: true,
@@ -274,11 +275,11 @@ const GROUND_KEYS = keysListed<Ground>({
 
 /** One case of the effect union, named by the word it carries. */
 type Doing<W extends (typeof DOES)[number]> = Extract<Effect, { does: W }>;
-const SUMMON_KEYS = keysListed<Doing<typeof SUMMON>>({ does: true, where: true, zone: true });
+const SUMMON_KEYS = keysListed<Doing<typeof SUMMON>>({ does: true, where: true, zone: true, card: true });
 const LAY_KEYS = keysListed<Doing<typeof LAY>>({ does: true, where: true, item: true, hidden: true });
 const GROUNDING_KEYS = keysListed<Doing<typeof GROUND>>({ does: true, where: true, ground: true, zone: true });
 const RAZE_KEYS = keysListed<Doing<typeof RAZE>>({ does: true, where: true, zone: true });
-const RAISE_KEYS = keysListed<Doing<typeof RAISE>>({ does: true, where: true, zone: true });
+const RAISE_KEYS = keysListed<Doing<typeof RAISE>>({ does: true, where: true, zone: true, card: true });
 const ARMOR_KEYS = keysListed<Doing<typeof ARMOR>>({ does: true, to: true, count: true, zone: true });
 const ZONE_KEYS = keysListed<Zone>({
   what: true,
@@ -367,6 +368,7 @@ export function problemsWith(cards: unknown, rules: CardRules): readonly CardPro
       found.push({ card: id, is: UNKNOWN_WORD, says: `no such class: ${String(one.heroClass)}` });
     }
     if (one.brings !== undefined) found.push(...bringsOf(id, one.brings, cards));
+    found.push(...summonsNamed(id, one, cards));
     if (one.unit === undefined && one.spell === undefined) {
       found.push({ card: id, is: DOES_NOTHING, says: 'neither prints a unit nor does anything' });
     }
@@ -374,6 +376,68 @@ export function problemsWith(cards: unknown, rules: CardRules): readonly CardPro
 
   found.push(...circlesIn(cards));
   return found;
+}
+
+/**
+ * **The name has to BE a name** (4.6, blocking 1 of pass 1).
+ *
+ * ⚠️ **This was the hole, and its cause is worth writing down.** Every other
+ * word of this file is typed before it is compared — `id`, `heroClass`,
+ * `moves`, the names inside `brings`. This key was the only one that was not,
+ * and the two checks that read it both looked past the form: `summonsNamed`
+ * only collected a name when it was already a string, and `effectOf` only
+ * asked whether the key was **present**. So `card: 42` printed **zero**
+ * problems and broke the match — measured, five shapes over: a number, `null`,
+ * an object, a list and a boolean.
+ */
+function namesACard(id: CardId, named: unknown): CardProblem[] {
+  if (named === undefined || typeof named === 'string') return [];
+  return [{ card: id, is: WRONG_TYPE, says: 'the card whose unit it puts down is not named by words' }];
+}
+
+/**
+ * **A card that names the card whose unit it puts down** (4.6) — the Awaken
+ * names the Tree. Three things are owed, and all three need the **list**, which
+ * is why this lives here and not in `effectOf`:
+ *
+ * - the named card **exists**, or a match would be handed a name and nothing
+ *   behind it — the very reason `BRINGS_NOBODY` exists;
+ * - it **prints a unit**, or there is nothing to put down;
+ * - the card **brings** it, or the match would not carry it at all — `brings`
+ *   is what loads it, and `packages/simulation` reads nothing else.
+ *
+ * ⚠️ **It walks the card whole**, powers and reactions included: an effect
+ * that names a card is an effect wherever it sits, and a check that only read
+ * `spell.effects` would pass a `watch` that summons a name nobody holds.
+ */
+function summonsNamed(id: CardId, one: unknown, cards: readonly unknown[]): CardProblem[] {
+  const found: CardProblem[] = [];
+  const brought = Array.isArray((one as { brings?: unknown }).brings)
+    ? ((one as { brings: readonly unknown[] }).brings as readonly unknown[])
+    : [];
+
+  for (const named of namesPutDown(one)) {
+    const other = cards.find((card) => isCard(card) && card.id === named);
+    if (other === undefined) {
+      found.push({ card: id, is: BRINGS_NOBODY, says: `it puts down ${named}, and no card is called that` });
+    } else if ((other as Card).unit === undefined) {
+      found.push({ card: id, is: NOTHING_TO_SUMMON, says: `it puts down ${named}, which prints no unit` });
+    }
+    if (!brought.some((carried) => carried === named)) {
+      found.push({ card: id, is: MISSING_KEY, says: `it puts down ${named}, and does not bring it` });
+    }
+  }
+  return found;
+}
+
+/** Every card named by a `summon` or a `raise`, however deep it sits. */
+function namesPutDown(value: unknown): readonly CardId[] {
+  if (Array.isArray(value)) return value.flatMap((one) => namesPutDown(one));
+  if (!isObject(value)) return [];
+
+  const here =
+    (value.does === SUMMON || value.does === RAISE) && typeof value.card === 'string' ? [value.card as CardId] : [];
+  return [...here, ...Object.values(value).flatMap((one) => namesPutDown(one))];
 }
 
 /**
@@ -502,12 +566,24 @@ function unitOf(id: CardId, unit: unknown, rules: CardRules, card: Partial<Card>
   }
 
   for (const [key, value] of Object.entries(unit)) {
-    if (['speed', 'armor'].includes(key) && !Number.isInteger(value)) {
+    if (['speed', 'armor', 'damage'].includes(key) && !Number.isInteger(value)) {
       found.push({ card: id, is: WRONG_TYPE, says: `its ${key} is not a whole number` });
     }
     if (['controlsNothingAfterMoving', 'followsHero', 'letsHeroThrough'].includes(key) && typeof value !== 'boolean') {
       found.push({ card: id, is: WRONG_TYPE, says: `its ${key} is not yes or no` });
     }
+  }
+
+  // **A blow takes one token without saying it** (4.6), so printing `damage: 1`
+  // is a card that writes a rule it does not change, and `damage: 0` a piece
+  // that strikes and takes nothing — a `doesNothing` in disguise. Two is the
+  // least a card may print.
+  if (Number.isInteger(unit.damage) && (unit.damage as number) < TWO_TOKENS) {
+    found.push({
+      card: id,
+      is: GIVES_NOTHING,
+      says: `its blow takes ${String(unit.damage)} tokens of armour: one is what every blow takes, and is printed by printing nothing`,
+    });
   }
 
   if (unit.moves !== undefined) {
@@ -711,6 +787,8 @@ const ONE_SQUARE_OUT = 1;
 
 /** The least a card may give: one token. */
 const ONE_TOKEN = 1;
+/** Two tokens: the least a card may print as its damage, since one is the rule (4.6). */
+const TWO_TOKENS = 2;
 
 /**
  * **A terrain is named, and the square is not even asked to carry one** (3.16).
@@ -942,7 +1020,11 @@ function effectOf(
       aims(effect.where, SQUARE, 'where');
       mustBeEmpty(effect.where, 'where');
       found.push(...keysOf(id, effect, SUMMON_KEYS));
-      if (card.unit === undefined) {
+      found.push(...namesACard(id, effect.card));
+      // **Either the card prints a unit, or it names the card whose unit it
+      // puts down** (4.6). The named card is checked against the list where
+      // every cross-card check lives, at the top — `summonsNamed`.
+      if (card.unit === undefined && effect.card === undefined) {
         found.push({ card: id, is: NOTHING_TO_SUMMON, says: 'it summons, and prints no unit' });
       }
       // A shooter summoned is no longer a problem: the player says which way it
@@ -992,7 +1074,8 @@ function effectOf(
       mustCarryGround(effect.where, 'where');
       mustBeEmpty(effect.where, 'where');
       found.push(...keysOf(id, effect, RAISE_KEYS));
-      if (card.unit === undefined) {
+      found.push(...namesACard(id, effect.card));
+      if (card.unit === undefined && effect.card === undefined) {
         found.push({ card: id, is: NOTHING_TO_SUMMON, says: 'it raises a terrain, and prints no unit' });
       }
       return found;
