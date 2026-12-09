@@ -183,6 +183,7 @@
 
 - [`npm test`](#npm-test) — lancer tous les tests, une fois
   - [Les options de `npm test`](#les-options-de-npm-test)
+  - [Jouer les tests en ordre mélangé — ce que ça trouve](#jouer-les-tests-en-ordre-mélangé--ce-que-ça-trouve)
   - [Compter les tests](#compter-les-tests)
   - [Et la couverture ?](#et-la-couverture-)
 - [`npm run test:watch`](#npm-run-testwatch) — les relancer à chaque enregistrement
@@ -449,20 +450,20 @@ CARD_SIMULATION=$(mktemp -d) npm run dev
 
 > Story 4.1.5, demandée le 2026-10-28 : *« un index de toutes les cartes qui s'affichent dans une autre page […] je veux avoir un visuel par classe et par carte avec un dépliant pour chacune des cartes »*.
 
-Une page à côté de celle-ci. **Les 38 cartes, rangées par classe**, chacune dans un dépliant qui montre son fichier.
+Une page à côté de celle-ci. **Les 39 cartes, rangées par classe**, chacune dans un dépliant qui montre son fichier.
 
 ⚠️ **Elle lit les cartes dans la base** *(4.4)*, plus dans `packages/cards/`. Donc elle a un environnement, comme tout le reste :
 
 | Ce qu'on ouvre | Ce qu'on voit |
 |---|---|
 | `/cards` | les cartes de **`local`** — l'environnement où l'on essaie, jamais celui des vraies données. C'est le même défaut que la simulation, et c'est voulu : **toute adresse sans paramètre doit ouvrir quelque chose** — une adresse tapée à la main, un signet, un lien gardé dans un compte rendu. *(La raison écrite ici jusqu'au 2026-12-07 était « la page d'accueil met `/cards` en lien tout court » : elle porte `?scope=local` depuis les deux liens.)* |
-| `/cards?scope=prod` | celles de `prod`. **C'est le seul chemin qui les lit** : sans lui, les 38 lignes que le seed y pose ne seraient regardées par personne |
+| `/cards?scope=prod` | celles de `prod`. **C'est le seul chemin qui les lit** : sans lui, les 42 lignes que le seed y pose ne seraient regardées par personne |
 | `/cards?scope=nimportequoi` | la phrase du terminal, à la place des cartes — `nimportequoi is not scope: pick local or prod`. Pas une page d'erreur |
 
 **Et elle dit sur quel environnement elle est, en haut à droite** *(tranché par l'utilisateur le 2026-12-07 : « Deux liens en haut »)*. Deux liens, `local` et `prod` ; celui qu'on regarde est encadré, l'autre se clique. *(Jusqu'à cette date la page ne le disait pas, et on n'en changeait qu'en tapant l'adresse.)*
 
 ```
-the cards       38 cartes · 6 classes      --scope [local] prod
+the cards       39 cartes · 6 classes      --scope [local] prod
 
 ┌─ Cartes communes ─────────────────────────────── 17 cartes ─┐
 │ ▸ archer           3 generic  unité  v1                     │
@@ -1017,7 +1018,7 @@ Ils sont lus **une seule fois**, dans [`packages/rules/default.json`](../../pack
 
 #### `cards` — ce que la partie fige, et quand
 
-*(Story 4.1.4. Avant elle, ce champ portait la **définition entière** des 38 cartes du jeu : près de 900 lignes pour une partie qui n'en joue aucune.)*
+*(Story 4.1.4. Avant elle, ce champ portait la **définition entière** des 39 cartes du jeu : près de 900 lignes pour une partie qui n'en joue aucune.)*
 
 | Quand | Ce que `cards` contient |
 |---|---|
@@ -3020,7 +3021,7 @@ npm run write-card-seed
 # → wrote /…/supabase/migrations/20261206120100_seed_data_cards.sql
 ```
 
-Elle lit `packages/cards/`, et écrit le SQL qui pose ces cartes **dans les deux environnements** : 38 cartes × 2 = 76 lignes. Le fichier est ensuite **relu et commité**, comme n'importe quel code : c'est lui qui part en production, pas le dossier.
+Elle lit `packages/cards/`, et écrit le SQL qui pose ces cartes **dans les deux environnements** : **42 versions × 2 = 84 lignes** — une par version et par environnement, et non une par carte, puisque le fichier porte **toutes** les versions. Le fichier est ensuite **relu et commité**, comme n'importe quel code : c'est lui qui part en production, pas le dossier.
 
 | | |
 |---|---|
@@ -3078,7 +3079,7 @@ Quand tout va bien, un bloc — le catalogue entier :
 
 ```
 packages/cards/
-check-cards — no problem in 38 cards
+check-cards — no problem in 39 cards
 ```
 
 *(Sortie du 2026-10-28.)*
@@ -3320,6 +3321,30 @@ Elle exécute les fichiers `packages/*/**/*.test.ts`, `scripts/**/*.test.ts` et 
 | `--reporter=verbose` | affiche chaque test sur sa ligne, au lieu d'un résumé | `npm test -- --reporter=verbose` |
 | `--bail=1` | s'arrête au premier test qui échoue | `npm test -- --bail=1` |
 | `--no-color` | retire les couleurs, pour copier la sortie ailleurs | `npm test -- --no-color` |
+| `--sequence.shuffle.tests` | joue les tests **dans un ordre tiré au sort**, au lieu de l'ordre du fichier | `npm test -- --sequence.shuffle.tests` |
+| `--sequence.shuffle.files` | tire au sort l'ordre des **fichiers** | `npm test -- --sequence.shuffle.files` |
+| `--sequence.seed=<n>` | fixe le tirage, pour rejouer **le même** ordre | `npm test -- --sequence.shuffle.tests --sequence.seed=7` |
+
+### Jouer les tests en ordre mélangé — ce que ça trouve
+
+Un test peut passer **parce qu'un autre a tourné avant lui**, et échouer le jour où quelqu'un ajoute un test au milieu du fichier. L'ordre habituel ne le montre jamais : la suite est verte, et le défaut dort.
+
+```bash
+npm test -- --sequence.shuffle.tests --sequence.shuffle.files --sequence.seed=7
+```
+
+**Ce que ça a trouvé, le 2026-12-09** : **cinq** tests tombaient, dans trois fichiers. La cause était unique — **la langue choisie est gardée dans le navigateur**, et un test qui cliquait « English » la laissait derrière lui ; tout test joué **après** lui ouvrait ses cartes en anglais, et le même test joué **seul** les ouvrait en français.
+
+**Deux correctifs, et il en fallait deux** :
+
+| Ce qui a été fait | Pourquoi |
+|---|---|
+| `vitest.setup.ts` vide `localStorage` **avant chaque test** | un ménage écrit dans un fichier de test soigne ce fichier-là et laisse le suivant malade. Il y a aussi des tests **sans navigateur** — le moteur, les commandes, la base —, d'où la question posée avant de vider |
+| les deux espions de `apps/web/lib/__tests__/language.test.ts` se défont **eux-mêmes**, par `onTestFinished` | ⚠️ **`vi.restoreAllMocks()` ne défait PAS un espion posé sur `window.localStorage`** — mesuré sur `vitest` 4.1.11 : seul le `mockRestore()` de cet espion-là le retire. C'est pour ça que la première ligne ne suffisait pas |
+
+**Vérifié sur cinq tirages** *(`--sequence.seed=` 1, 7, 42, 99, 2026)*, puis sur la suite entière avec les **fichiers** mélangés aussi : 2814 verts.
+
+⚠️ **Ce n'est pas une commande à lancer à chaque fois** — elle ne dit rien de plus que `npm test` la plupart du temps. On la lance **quand on ajoute un test qui écrit quelque part** : dans le navigateur, dans un fichier, dans la base.
 
 ### Compter les tests
 
