@@ -8,7 +8,7 @@
 >
 > *Une première version de cette story, écrite le même jour sous le titre « Invoquer une copie d'une créature », partait de l'ancienne carte et de la question « copier la ciblée ou la morte ? ». Elle est remplacée : la carte neuve ne cible plus de créature du tout.*
 >
-> **Aucune ligne de code n'est écrite.** Deux des trois questions de la fin ont été tranchées le 2026-12-09 ; **il ne reste que le prix.**
+> **Aucune ligne de code n'est écrite.** Les trois questions de la fin ont été tranchées le 2026-12-09 : **la story est prête à être validée.**
 
 ---
 
@@ -118,7 +118,7 @@ Ce que ça demande, en entier :
 | Où | Quoi |
 |---|---|
 | `Unit.colors?` | une clé de plus |
-| `summoned()` — `match/spell.ts` | les couleurs de `card.cost` recopiées, comme `damage` l'est depuis la 4.6 |
+| `summoned()` — `match/spell.ts` | les couleurs de `card.cost` recopiées, comme `damage` l'est depuis la 4.6. ⚠️ **`card` est la carte RÉSOLUE**, donc une carte qui en nomme une autre pose les couleurs de la nommée |
 | le déploiement — `match/setup.ts` | pareil, pour les pièces posées à l'installation |
 | la notation — `board/notation.ts` | `/green`, écrit et relu, pour qu'une position puisse dire *« un arbre vert se tient là »* |
 | `Target.color?` | la condition du choix : *« une pièce dont la carte coûte cette couleur »* |
@@ -155,7 +155,7 @@ Ce que ça demande, en entier :
 {
   "id": "cycle",
   "heroClass": "druid",
-  "cost": { "green": 3 },
+  "cost": { "green": 4 },
   "spell": {
     "choices": [{ "what": "square", "from": "hero", "range": 4 }],
     "effects": [
@@ -193,7 +193,7 @@ Ce que ça demande, en entier :
 À écrire après l'arbitrage, parce que les trois questions la changent. La forme visée, pour donner le ton :
 
 ```
-Cycle (cycle) — Sort — 3 cristaux verts
+Cycle (cycle) — Sort — 4 cristaux verts
   Choisissez une case, à 4 cases ou moins de votre héros.
   Jusqu'au début de votre tour suivant, chacune de vos créatures vertes qui
   meurt sur cette case ou sur ses voisines repousse aussitôt sur sa case.
@@ -277,7 +277,7 @@ Archer (archer) — Créature — 3 cristaux gris
 
 ---
 
-## Deux questions tranchées le 2026-12-09, et une qui reste
+## Les trois questions, tranchées le 2026-12-09
 
 ### ✅ H — **la couleur d'une carte voyage jusqu'au moteur**, et pas seulement pour cette carte
 
@@ -298,6 +298,18 @@ export type Unit = {
 };
 ```
 
+> ### ⚠️ Ce sont les couleurs de la carte qui a IMPRIMÉ la pièce, pas de la carte qu'on joue
+>
+> *Précisé le 2026-12-09, sur sa question : « Donc on va transmettre la couleur des cartes qu'on joue? »*
+>
+> **Et la nuance vient de la story 4.6.** L'**Animation** coûte 6 verts et pose des **Arbres**, qui sont une carte à eux depuis cette story, à 3 verts. L'arbre posé porte les couleurs de **l'Arbre**.
+>
+> **Ce que ça donne, et c'est le bon comportement** : un sort **blanc** qui ferait pousser des arbres poserait quand même des arbres **verts**, et le Cycle les recyclerait. **La couleur dit ce qu'est la créature, pas comment elle est arrivée.**
+>
+> ⚠️ **Et c'est gratuit** : `summoned()` reçoit déjà la carte **résolue** — celle que `putDown()` a trouvée quand l'effet en nomme une. Il n'y a rien à transporter.
+>
+> ⚠️ **Le héros n'en porte aucune** : il ne vient d'aucune carte. Aucun filtre de couleur ne l'attrape, et c'est voulu.
+
 **Pourquoi là et pas ailleurs, en une phrase** : c'est déjà ce que le plateau fait de **tout** ce que le moteur a besoin de savoir d'une pièce — sa portée, son déplacement, son armure, ses dégâts sont recopiés de sa carte au moment où on la pose, et personne ne retourne lire la carte ensuite. Une couleur suit le même chemin, et le filtre se lit **là où les choix regardent déjà**.
 
 **Et ce qu'on a écarté, avec sa raison** : donner à la pièce **l'identifiant de sa carte** serait plus général encore — on pourrait tout relire d'elle. Mais il faut alors porter **les cartes de la partie jusqu'aux choix**, et `Aiming` ne les a pas : il porte le plateau, le camp, les cases déjà choisies, la profondeur du camp. Les y mettre touche **tous** ses appelants, pour une généralité dont aucune carte écrite n'a besoin. ⚠️ **Et la faiblesse à un élément n'en aurait pas profité** : l'utilisateur a tranché le 2026-12-08 qu'elle **s'écrit sur la créature**, donc elle sera une clé de plus sur la pièce, exactement comme celle-ci.
@@ -314,7 +326,7 @@ export type Unit = {
 
 Elle part, avec son commentaire et le test qui la tenait. ⚠️ **Mais pas le test qui compte les cartes** — *« counts the cards that pose a creature, and which of them says its numbers »* : il devient *« les quatre posent une créature, les trois qui en impriment une ou en nomment une disent leurs chiffres »*, et le Cycle n'est plus dans la liste parce qu'il ne pose plus de créature au sens de ce test.
 
-### ⏳ La question qui reste — **le prix**
+### ✅ La question du prix — **TRANCHÉE : 4 cristaux verts**
 
 **Mon argument du « c'est étroit » est tombé**, et c'est lui qui l'a renversé :
 
@@ -342,7 +354,11 @@ J'avais écrit qu'il faut *« quatre coups, donc quatre tours »* pour tuer un a
 
 ⚠️ **Et la ligne complète coûte plus que 10** : l'Animation a besoin de bois sur le plateau, et c'est la Futaie qui les plante. *Futaie 4 + Animation 6 + Cycle 4 = 14 verts*, sur **deux tours au moins**. C'est le vrai prix du combo, et il est cher.
 
-**3 verts est défendable** si tu trouves la carte faible à l'essai : elle ne répond qu'aux morts instantanées, et elle ne dure qu'un tour.
+**✅ Tranché par l'utilisateur le 2026-12-09 : 4 cristaux verts.** Ses mots, et la limite qu'il pose à cette discussion :
+
+> *« ok pour 4, on va pas trop s'attader sur le prix des cartes maintenant hein, on n'a pas testé le jeu... »*
+
+⚠️ **Donc aucun prix de ce dépôt n'est acquis**, celui-ci compris : ils se reliront quand le jeu aura été joué. Une story qui remesure un prix à la loupe avant ça dépense du temps sur une inconnue.
 
 ---
 
