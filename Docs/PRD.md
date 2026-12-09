@@ -739,6 +739,8 @@ La **garde** est le sous-ensemble défensif de cette liste : des unités bon mar
 ### 7.3 Main et pioche
 
 - **ACTÉ** — Pioche **aléatoire**, 1 carte par tour, **main de départ de 4 cartes** et **deck de 30** *(le 2026-09-20 : 4, comme un huitième du deck — ce que font Hearthstone, Runeterra ou Duelyst ; à revoir après de vraies parties)*.
+- **ACTÉ le 2026-12-07 — deux exemplaires au plus** d'une même carte dans un deck. À la question *« Combien d'exemplaires d'une même carte ? »*, l'utilisateur répond : *« 2 »*.
+- **ACTÉ le 2026-12-07 — un deck de moins de 30 cartes est accepté tant qu'il manque des cartes** : *« oui verra par la suite, on rajoutera des cartes au fur et à mesure qu'on testera »*.
 - **ACTÉ le 2026-09-20 — le mulligan** : avant le tour 1, une fois, le joueur **remet les cartes de sa main de départ qui ne lui conviennent pas** — autant qu'il veut — **sous son deck**, et en repioche autant. Les cartes grises gardées à l'installation ne se remettent pas : elles n'ont pas été piochées.
 - **ACTÉ** — Le **deck** (ce qu'on pioche pendant la partie) porte les **cartes de classe** : sorts et créatures de la croisement classe × couleur du héros. Les cartes grises ne se piochent pas — elles sont **achetées à l'installation** (§7.1), donc toutes disponibles dès le premier tour, posées ou en main.
 - **La main de départ, c'est 4 cartes de classe piochées, plus les grises gardées** : la taille totale dépend de ce qu'on a choisi de ne pas poser.
@@ -1049,6 +1051,27 @@ Partie terminée en **neuf tours**.
 - ✅ **Une carte qui protège de ce que l'adversaire joue** — **écrite le 2026-10-02** : *Bénédiction*, chez le Prêtre blanc *([`classes/priest.md`](./classes/priest.md))*. Elle met **un minion** à l'abri de toute carte adverse jusqu'au tour suivant, jamais le héros, et jamais d'un coup porté par une unité. La première tentative, *Enracinement*, ne protégeait que du déplacement forcé, donc d'une seule carte du jeu : retirée le même jour.
 - **Les couleurs** — lesquelles existent *(cinq nommées, la liste n'est pas fermée)*, et quel genre chaque croisement classe × couleur donne · le plafond de coût des cartes communes et son quota par deck, seul endroit où un quota reste probablement nécessaire (§7.1) · la **reconsécration** : carte rare, ou mécanique de base (§8.1) · le coût maximum d'une carte, piste **10**, qui tombe sur le plafond de cristaux et n'est pas un hasard.
 - **Les objets de case** — un cristal à ramasser, un piège qui paralyse. Décidé sur le principe (§3.1), à concevoir : qui les pose, sont-ils visibles, que devient un piège déclenché.
+- **Les créatures sensibles au feu, à la foudre, ou à ce qu'on voudra** — **ACTÉ sur le principe le 2026-12-08**, reste à concevoir. L'**Animation** du Druide anime un bois : ses arbres deviennent des créatures qui marchent, frappent, et portent **trois jetons d'armure** — donc quatre coups à encaisser avant de mourir, puisqu'un coup qui retire exactement ce qui reste laisse la pièce debout à zéro. L'utilisateur veut qu'une carte de feu en vienne à bout d'un seul geste. Ses mots, le 2026-12-08 :
+
+  > *« il faut leur donner 5 points d'armure au passage mais ils sont sensibles au feu, je ne sais pas comment on pourra implémenter ça mais il faudra pouvoir les faire mourir sur une boule de feu par exemple du magicien. Mais je pense que ce n'est pas implémenté encore dans le moteur cependant il faut noter l'idée au passage!! »*
+
+  **Et le moteur ne sait pas faire ça** : un coup retire **un** jeton d'armure, et rien ne distingue un coup d'épée d'un incendie. Il n'y a pas de type de dégât dans ce jeu, parce qu'il n'y a pas de dégât du tout (§6.1).
+
+  ⚠️ **La carte de feu qui existe n'aide pas.** L'*Incendie* du Mage rouge **détruit un terrain**, elle ne touche aucune unité : elle brûle le bois **avant** qu'il soit animé. Une fois les arbres levés, le terrain a disparu et l'Incendie n'a plus rien à brûler. Donc il faudra bien une carte neuve, et un mot neuf.
+
+  **Ce que l'utilisateur a tranché, le 2026-12-08** — *« le but est de créer des matchs up intéressants donc on aura des cartes sensibles au feu, donc on indiquera sur les cartes "sensible au feu / à la foudre ou ce qu'on veut" et on l'implémentera »*, et *« Ici les arbres sont sensibles au feu pour le moment »*.
+
+  **La faiblesse est écrite sur la créature, pas sur le sort qui frappe.** C'était la première des deux pistes, et c'est celle qui crée les oppositions voulues : une créature sensible au feu l'est face à **toutes** les cartes de feu, celles qui existent et celles qui viendront, et c'est ce qui fait qu'un deck de feu est bon contre un Druide et mauvais ailleurs. L'autre piste — *« ce sort ignore l'armure »* — est écartée : elle aurait ignoré l'armure de **tout le monde**, donc elle n'aurait opposé personne à personne.
+
+  **Ce qui reste à concevoir, et qui n'est pas tranché :**
+
+  - **La liste des éléments** — le feu et la foudre sont nommés, la liste n'est pas fermée. Comme les couleurs, elle vivra dans les données, jamais dans le moteur.
+  - **Ce que la faiblesse fait exactement.** Deux lectures possibles, et il faudra choisir : la créature **meurt** du premier coup de cet élément, armure ou non ; ou son armure **ne compte pas** contre lui, ce qui n'est pas la même chose dès qu'une carte rendra des jetons.
+  - **Comment une carte dit qu'elle frappe par le feu.** Un sort porte son élément, et une créature porte ce à quoi elle est sensible : deux mots neufs sur les cartes, que le moteur comparera **sans savoir ce qu'est le feu** — exactement comme il compare les couleurs aujourd'hui.
+  - **Le prix.** Une faiblesse rend une créature moins chère, et la formule du §6.3 n'en tient pas compte.
+
+  **Aujourd'hui, une seule créature en porte une** : les arbres de l'Animation, sensibles au feu. **Et rien n'est implémenté** — le mot n'existe ni sur les cartes ni dans le moteur.
+
 - **Trait du Guerrier** — charger sur une case contrôlée reste le trait le plus puissant des quatre, même borné par l'obligation de résoudre l'échec dans le tour même (§5.1). À surveiller en jouant : s'il rend le mat sensiblement plus cher, le restreindre (une fois par tour, ou conditionné à de l'armure).
 - **Portée de la Substitution du voleur** — 3 cases est une hypothèse. Son déplacement de base (échange adjacent) est en revanche **ACTÉ** et suffit à le caractériser.
 - **Coefficients de la formule de prix** (§6.3) — arbitraires par construction. C'est le premier réglage à revoir après de vraies parties.
@@ -1107,7 +1130,7 @@ Cinq cases, plus le gris. Le blanc apparaît chez les deux classes, et **c'est f
 ### Exclu — explicitement
 - Tout art, animation, effet, son.
 - ~~Le réseau. On ne débogue pas « jeu » et « réseau » en même temps.~~ **Retiré de la liste le 2026-12-01** : le réseau est dans le MVP, voir « Inclus ». Restent exclus : les cadences et l'horloge.
-- La collection, le deckbuilder, le matchmaking *(prévu après, Epic 6)*, la progression. *(« Les comptes » étaient dans cette liste : **retirés le 2026-12-07** — chaque joueur a un compte, aucune session anonyme.)*
+- La collection, le matchmaking *(prévu après, Epic 6)*, la progression. *(« Les comptes » étaient dans cette liste : **retirés le 2026-12-07** — chaque joueur a un compte, aucune session anonyme. « Le deckbuilder » aussi : **retiré le 2026-12-07** — *« il faudra bien un moyen pour qu'on puisse créer un deck avant »*.)*
 - L'attaque héros contre héros.
 - Les créatures spécifiques aux classes.
 - L'armure — elle arrive avec le Guerrier, hors MVP.
