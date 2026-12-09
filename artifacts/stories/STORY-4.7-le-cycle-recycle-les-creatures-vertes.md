@@ -203,13 +203,19 @@ Cycle (cycle) — Sort — 3 cristaux verts
 
 ---
 
-## ⚠️ Et un second chantier dans la même story — **toutes les créatures disent leurs dégâts et leur armure**
+## ⚠️ Et un second chantier dans la même story — **toutes les créatures affichent leurs chiffres**
 
-*Demandé par l'utilisateur le 2026-12-09, en deux messages :*
+*Demandé par l'utilisateur le 2026-12-09, en trois messages. Les deux premiers :*
 
 > *« rajoute dans la story qu'il y a plein de cartes qui n'affichent pas encore leurs dégats parmi les créatures (archer arquebusier etc etc etc) il faut toute les faire »*
 
 > *« ni leur armure d'ailleurs par défaut si ce n'est pas indiqué met 1 pour le moment »*
+
+*puis, en me corrigeant, parce que j'avais lu « 1 » comme valant pour les deux :*
+
+> *« Par défaut non 0 point d'armure mais forcément 1 poitn de dégat »*
+
+**Donc les deux défauts du jeu, et ils ne changent pas** : **aucune armure**, et **un dégât**. Ce sont ceux que le moteur applique déjà.
 
 **Mesuré le 2026-12-09.** Dix-neuf cartes du dépôt impriment une créature :
 
@@ -218,44 +224,46 @@ Cycle (cycle) — Sort — 3 cristaux verts
 | **sans `damage`** | **18 sur 19** | toutes sauf l'Arbre |
 | **sans `armor`** | **17 sur 19** | toutes sauf l'Arbre et le **Pavois** *(armure 3)* |
 
-**Ce qu'on fait** : une **nouvelle version** de chacune de ces cartes, qui écrit les deux chiffres en clair. Jamais une modification — `1.json` reste intacte partout, c'est la règle du dépôt.
+### ✅ Ce qu'on fait — **les deux étiquettes s'écrivent toujours**, défauts compris
 
-**La valeur par défaut, dans ses mots** : *« si ce n'est pas indiqué met 1 pour le moment »*. Donc **1** là où le chiffre n'est pas décidé, dégâts comme armure, et ça se relira carte par carte à l'équilibrage.
+**Aucune carte n'est touchée. Aucune nouvelle version. Le seed ne bouge pas.** Ce qui change est **le lecteur** : les deux étiquettes s'écrivent pour **toute** créature, et quand la carte est muette, elles disent **ce que le moteur applique**.
 
-### ⚠️ Deux conséquences qu'il faut dire avant de coder
+```
+Archer (archer) — Créature — 3 cristaux gris
+  Portée rayon 4 · Déplacement 1 · Dégâts 1 · Armure 0
+```
 
-**1. La règle « au moins 2 » sur les dégâts doit tomber.** C'est **moi** qui l'avais posée à la story 4.6, et le compte rendu la déclarait comme mienne : `damage: 1` était refusé par le validateur, parce qu'un chiffre qui répète le défaut du jeu n'apprend rien. **Le doute que j'avais écrit à ce moment-là est exactement ce qui arrive** :
+**Pourquoi c'est mieux que d'écrire les chiffres sur 18 cartes** :
 
-> *« Une carte pourrait vouloir écrire 1 exprès, pour dire au joueur qu'elle ne frappe pas plus fort qu'un autre : personne ne l'a demandé, et je n'ai pas posé la question. »*
+| | |
+|---|---|
+| **ça ne peut pas se désynchroniser** | l'étiquette est lue sur le défaut du moteur, pas recopiée dans 18 fichiers. Le jour où le défaut change, les 19 cartes suivent |
+| **ça ne change pas une règle du jeu** | écrire `armor: 1` partout aurait doublé le nombre de coups qu'il faut pour tuer n'importe quelle pièce, desserré les positions de mat, et mis en cause **la partie du §11 du PRD**. En lisant le défaut, **rien du jeu ne bouge** |
+| **ça ne touche ni les cartes, ni la base** | 18 versions neuves voulaient 18 fichiers, un seed refait et une migration relue, pour un résultat identique à l'écran |
 
-Quelqu'un l'a demandé. **Donc `damage: 1` devient permis**, le refus `givesNothing` sur les dégâts est retiré, et le glossaire de [`language.md`](../../.claude/rules/language.md) perd son *« deux au moins »*. ⚠️ **`damage: 0` reste refusé** : une pièce qui frappe sans rien retirer n'est pas une pièce qui frappe.
+⚠️ **Et ça renverse une décision que j'avais prise seul à la story 4.6** : l'étiquette des dégâts ne s'écrivait **que** si la carte portait le chiffre, avec cette raison dans le code — *« une étiquette « Dégâts 1 » répèterait la règle »*. **L'utilisateur tranche l'inverse** : elle ne la répète pas, elle l'**apprend** au joueur, qui n'a aucun moyen de la connaître autrement. La ligne et son commentaire tombent.
 
-**2. Mettre 1 d'armure partout CHANGE LE JEU, et ce n'est pas un détail d'affichage.** Aujourd'hui une créature sans `armor` n'en porte **aucune** : elle meurt du premier coup. Avec `armor: 1`, il en faut **deux** — et à **une activation par tour**, ça double le temps qu'il faut pour retirer n'importe quelle pièce du plateau.
-
-| Ce qui change | Avant | Après |
-|---|---|---|
-| tuer un minion ordinaire | **1 coup**, donc 1 tour | **2 coups**, donc **2 tours** |
-| dégager une case que l'adversaire tient | 1 tour | 2 tours |
-| la lecture du mat | un corps se retire en un tour | il en faut deux, donc **les positions de mat se desserrent** |
-
-⚠️ **Et la partie du §11 du PRD est en jeu.** Elle est livrée avec le jeu, rejouée par un test, et elle mate en neuf coups sur des pièces qui meurent d'un coup. **Il faudra la rejouer**, et peut-être la réécrire — *« quand le moteur et le récit divergent, le récit est réécrit sur le moteur, et on dit ce qui a changé et pourquoi »*.
-
-**C'est pour ça que ses mots « pour le moment » comptent** : la story écrit les chiffres et **mesure ce que ça change**, elle ne prétend pas que 1 est le bon nombre. Le compte rendu devra dire, noir sur blanc, combien de tours une position type demande avant et après.
+⚠️ **« Armure 0 » s'écrit, et ce n'est pas un détail** : c'est ce qui dit au joueur que cette créature **meurt du premier coup**. Une carte muette le laissait deviner.
 
 ### Ce que ce chantier demande
 
 | Où | Quoi |
 |---|---|
-| `packages/cards/*/` | **18 nouvelles versions** — une par créature sans ses chiffres |
-| `packages/engine/src/cards/problems.ts` | `damage: 1` permis · `damage: 0` toujours refusé |
-| `.claude/rules/language.md` | l'entrée **dégâts** perd son *« deux au moins »* |
-| `Docs/moteur/reference.md` | §2, la même correction |
-| `packages/card-text/` | rien à écrire : les deux étiquettes s'affichent déjà **dès que la carte porte le chiffre**. C'est tout l'intérêt de les avoir faites conditionnelles à la 4.6 |
+| `packages/card-text/src/text.ts` | les deux étiquettes **toujours** écrites, `unit.damage ?? 1` et `unit.armor ?? 0` — et les deux conditions supprimées |
 | les deux feuilles `cards.en.txt` et `cards.fr.txt` | refabriquées — **19 créatures** y gagnent leurs deux étiquettes |
-| le seed | refait : **61 versions** *(42 + 18 + le Cycle)*, à remesurer |
-| la partie du §11 du PRD | **rejouée**, et le compte rendu dit ce qui a changé |
+| les deux écrans | rien : ils lisent `CardText.stats` tel quel |
+| `packages/cards/` · le seed · la base | **rien** |
 
-⚠️ **Ce chantier est indépendant du Cycle**, et il est plus gros que lui. S'il alourdit trop la story, il se détache en **4.8** — à toi de le dire.
+**Et la règle « au moins 2 » sur les dégâts reste.** C'est moi qui l'avais posée à la 4.6, et ce chantier **ne la met plus en cause** : puisque l'étiquette lit le défaut, aucune carte n'a besoin d'écrire `damage: 1`, et une carte qui l'écrirait répéterait vraiment la règle. ⚠️ **Mais le doute que j'avais déclaré reste ouvert** — *« une carte pourrait vouloir écrire 1 exprès »* —, et il se tranchera le jour où une carte le demandera, pas avant.
+
+### Les tests attendus pour ce chantier
+
+- **Les 19 créatures portent les deux étiquettes**, confronté **au fichier** : un test lit le dépôt et exige les deux sur chacune. Sans lui, un `??` retiré passerait.
+- **Les deux défauts sont lus sur une carte muette** — « Dégâts 1 · Armure 0 » pour l'Archer —, et **avec leur cas témoin** : l'Arbre dit « Dégâts 3 · Armure 3 », le Pavois « Armure 3 ».
+- **Les deux chiffres sont ceux que le moteur applique**, et c'est épinglé sur un littéral : un test casse si le défaut du moteur et celui de l'étiquette divergent.
+- **Dans les deux langues.**
+
+⚠️ **Ce chantier est indépendant du Cycle**, mais il est devenu **petit** : deux `??` et deux feuilles refabriquées. Il tient dans cette story.
 
 ---
 
@@ -314,17 +322,19 @@ Elle part, avec son commentaire et le test qui la tenait. ⚠️ **Mais pas le t
 
 Donc la carte n'est pas étroite : elle est **étroite aujourd'hui et large demain**, et c'est sur demain qu'il faut la payer.
 
-**Et sa question sur le combo a une réponse mesurée, qui le rend moins fort qu'il n'en a l'air.**
+**Et sur le combo, j'ai d'abord donné une réponse fausse, qu'il a corrigée.**
 
-| Ce qui le borne | Le chiffre |
-|---|---|
-| un camp joue **une seule activation par tour** | `activationsPerTurn: 1` |
-| un Arbre porte **3 jetons d'armure**, et un coup qui en retire exactement trois le laisse **debout à zéro** | il faut **quatre** coups pour tuer un arbre |
-| donc, à une activation par tour… | **quatre tours** pour tuer **un** arbre |
+J'avais écrit qu'il faut *« quatre coups, donc quatre tours »* pour tuer un arbre — 3 jetons d'armure, plus un coup —, et j'en concluais que la résurrection ne servait presque à rien contre des coups ordinaires. **Sa réponse** :
 
-**Conclusion** : contre des coups ordinaires, la résurrection ne sert presque à rien — l'adversaire n'arrive déjà pas à tuer un arbre une fois dans un tour, encore moins deux. **Le Cycle paie contre ce qui tue d'un seul geste** : un sort qui tue, un piège du Chasseur, un poison, le coup d'un héros. C'est une carte de **réponse**, pas une carte de mur.
+> *« T'en sais rien du tout, l'adversaire peut avoir des créatures qui infligfent plus d'un point de dégat »*
 
-**Ce que je recommande : 4 cristaux verts.** Trois raisons, dans l'ordre :
+**Il a raison, et c'est ma propre story 4.6 qui le dit** : les dégâts sont une clé de la carte depuis cette story, et l'Arbre en porte 3. Mon calcul supposait que **tout coup retire un jeton**, ce qui était vrai la semaine dernière et ne l'est plus. Une créature à 3 dégâts tue un arbre en **deux** coups : le premier lui retire ses trois jetons et le laisse debout à zéro, le second le tue.
+
+**Donc la résurrection paie, et pour de bon.** À deux coups par arbre, un adversaire peut en retirer un par tour sur deux ; avec le Cycle, il doit le faire **deux fois dans le même tour**, et il n'a qu'**une activation**. Elle ne paie pas seulement contre ce qui tue d'un seul geste : elle paie contre **tout ce qui frappe fort**.
+
+⚠️ **Et c'est exactement la faute que le dépôt nomme** : une mesure prise sur une hypothèse qu'on n'a pas vérifiée. Je n'avais pas mesuré les dégâts des cartes d'en face, je les avais **supposés à 1**.
+
+**Ce que je recommande : 4 cristaux verts** — et ma correction ci-dessus **renforce** cette recommandation au lieu de l'affaiblir. Trois raisons, dans l'ordre :
 
 1. **Rien ne borne le nombre de résurrections.** Une mort, une pousse ; trois morts, trois pousses. C'est la seule chose de cette carte qui **grandit avec chaque créature verte** qu'on écrira ensuite, et c'est ce qu'il faut payer.
 2. **6 + 4 = 10, exactement le plafond.** La ligne *Animation puis Cycle* reste jouable — c'est ce qui la rend amusante — mais elle coûte **un tour entier au plafond de cristaux**, et elle vide le camp qui la joue. Un combo de deux cartes que l'adversaire ne peut pas défaire par l'usure mérite ce prix.
@@ -355,10 +365,9 @@ Donc la carte n'est pas étroite : elle est **étroite aujourd'hui et large dema
 
 **Et pour le second chantier** :
 
-- **Chaque créature porte ses deux chiffres**, et c'est confronté **au fichier** : un test lit les 19 cartes et exige `damage` et `armor` sur chacune. Sans lui, en oublier une passerait.
-- **Les deux étiquettes s'affichent**, dans les deux langues — et c'est déjà le cas dès que la carte porte le chiffre. Les feuilles commitées le montrent, ligne par ligne.
-- **`damage: 1` est accepté**, et **`damage: 0` toujours refusé** — avec son nom de problème.
-- ⚠️ **Et ce que l'armure change, MESURÉ et écrit dans le compte rendu** : combien de coups il faut pour tuer un minion ordinaire avant et après, et **la partie du §11 du PRD rejouée** coup par coup. Si elle ne mate plus en neuf, on dit en combien et pourquoi.
+Ceux du second chantier sont écrits dans sa propre section, plus haut.
+
+⚠️ **Et ce chantier ne change aucune règle du jeu**, donc la partie du §11 du PRD n'est pas en cause : elle le serait si on écrivait `armor: 1` sur les cartes, ce que l'utilisateur a justement écarté.
 
 ---
 
@@ -369,6 +378,6 @@ Donc la carte n'est pas étroite : elle est **étroite aujourd'hui et large dema
 - **`Docs/moteur/reference.md` porte les mots neufs** — `like`, `color`, `colors`, `/green` — et **le compte de §8 est mesuré, pas recompté**.
 - Le glossaire de [`language.md`](../../.claude/rules/language.md) porte **recycler une créature** et **la couleur d'une pièce**.
 - `Docs/classes/druid.md` porte la carte neuve, et dit ce qui a changé.
-- Le seed est refait — **61 versions** attendues *(42 + les 18 créatures + le Cycle)*, **à mesurer, pas à recopier** — et reproductible.
+- Le seed est refait — **43 versions** attendues *(42 + le Cycle v2)*, **à mesurer, pas à recopier** — et reproductible. ⚠️ **Le second chantier n'y ajoute rien** : aucune carte n'est touchée.
 - Les deux feuilles `cards.en.txt` et `cards.fr.txt` sont refabriquées, et **le Cycle y dit la bonne règle, sans aucun chiffre qui ne soit à lui**.
 - **Et la partie du §11 du PRD se rejoue encore** : elle est livrée avec le jeu, et un changement du moteur peut la faire dériver.
