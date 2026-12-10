@@ -131,7 +131,7 @@ apparus pendant que je travaillais, et **ni l'un ni l'autre n'est de moi** :
 | `artifacts/conversations/` | **un** fichier, `conversation-epic-5-interface.md`, 241 Ko, écrit le 2026-12-09 à 11:14 — l'export de la conversation sur l'interface. **Pas de moi** |
 | `artifacts/etudes/references-ui/charte/` | la charte graphique de l'utilisateur, hors de cette story |
 | `artifacts/etudes/apercus/` · `artifacts/etudes/charte-encre-sur-parchemin.zip` | **apparus le 2026-12-09, après la clôture** — la charte graphique encore, hors de cette story. Déclarés ici pour que la boucle de vérification reste muette |
-| `artifacts/stories/STORY-4.7-le-cycle-recycle-les-creatures-vertes.md` | **écrite par la relecture** à la passe 4, en ⏳ À VALIDER, et **récrite le 2026-12-09 à la demande de l'utilisateur** : il n'a pas réparé le Cycle, il a refait la carte. *(Elle s'appelait `STORY-4.7-invoquer-une-copie-d-une-creature.md` jusqu'à ce jour-là ; le fichier a été renommé parce que son sujet a changé.)* Aucune de ses lignes n'est codée |
+| `artifacts/stories/STORY-4.7-le-cycle-recycle-les-creatures-a-mana-vert.md` | **écrite par la relecture** à la passe 4, en ⏳ À VALIDER, et **récrite le 2026-12-09 à la demande de l'utilisateur** : il n'a pas réparé le Cycle, il a refait la carte. *(Elle s'appelait `STORY-4.7-invoquer-une-copie-d-une-creature.md` jusqu'à ce jour-là ; le fichier a été renommé parce que son sujet a changé.)* Aucune de ses lignes n'est codée |
 
 **Je n'ai ouvert ni l'un ni l'autre**, sauf pour lire le nom du fichier du
 premier afin de répondre à la question de la relecture.

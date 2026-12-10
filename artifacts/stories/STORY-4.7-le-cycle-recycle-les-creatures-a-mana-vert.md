@@ -1,6 +1,6 @@
-# STORY 4.7 — Le Cycle recycle les créatures vertes, et toutes les créatures disent leurs chiffres
+# STORY 4.7 — Le Cycle recycle les créatures à mana vert, et toutes les créatures disent leurs chiffres
 
-## Statut : ⏳ **À VALIDER** — écrite le 2026-12-09, rien n'est codé
+## Statut : ✅ **DONE** — le 2026-12-10, close par l'agent de relecture à la **passe 8** (0 bloquant · 0 majeur · 0 mineur). Validée le 2026-12-09 : *« tres bien tout ça doit être validé bien entendu par des tests tu peux démarrer »*, **codée le même jour** ; le compte rendu est [`HANDOVER-STORY-4.7.md`](./HANDOVER-STORY-4.7.md), le rapport de relecture [`REVIEW-STORY-4.7.md`](./REVIEW-STORY-4.7.md).
 
 > Elle naît d'un défaut du jeu, trouvé le 2026-12-09 : **la carte Cycle ne fait pas ce qu'elle dit**, et personne ne s'en était aperçu depuis la story 3.15.
 >
@@ -47,7 +47,7 @@ Ses mots, en entier :
 
 **La carte, en une phrase** :
 
-> **Cycle** — un **sort**. Tu cibles une case. Jusqu'au début de ton tour suivant, chacune de tes **créatures vertes** qui meurt dans cette zone **repousse aussitôt sur sa case**.
+> **Cycle** — un **sort**. Tu cibles une case. Jusqu'au début de ton tour suivant, chacune de tes **créatures à mana vert** qui meurt dans cette zone **repousse aussitôt sur sa case**.
 
 ### Ce que l'utilisateur a tranché, et quand
 
@@ -55,7 +55,7 @@ Ses mots, en entier :
 |---|---|---|
 | **A** | **C'est un sort.** Plus d'unité imprimée, donc plus de « Créature », plus de portée et plus de déplacement sur la carte | **2026-12-09**, ses mots : *« c'est un sort pourquoi on a créature estampillé sur cette carte ? »*, puis en confirmant ma reformulation : *« Exactement t'as tout compris »* |
 | **B** | **Ça recycle — c'est une résurrection**, pas la copie d'une créature choisie à l'avance | **2026-12-09** : *« le but de cette carte est de recycler les créatures qui meurent (donc comme une résurection) »* |
-| **C** | **Seules les créatures vertes**, parce que ce sont celles que le Druide vert engendre — les plantes et les arbres —, et que c'est ça, un cycle | **2026-12-09** : *« on ne cible que les créatures avec du mana vert … ce qui correspond bien à l'idée de cycle »* |
+| **C** | **Seules les créatures à mana vert**, parce que ce sont celles que le Druide vert engendre — les plantes et les arbres —, et que c'est ça, un cycle | **2026-12-09** : *« on ne cible que les créatures avec du mana vert … ce qui correspond bien à l'idée de cycle »* |
 | **D** | **La zone fait 9 cases** : la case visée et ses huit voisines | **2026-12-09**, choisi parmi deux options qu'on lui a montrées. ⚠️ **Il avait écrit « 8 cases »** ; les zones du moteur partent du centre et l'incluent toujours, donc un carré de trois sur trois en fait **neuf**. Il a choisi les neuf plutôt que d'ajouter au moteur une façon d'exclure le centre |
 | **E** | **Tes créatures seulement**, pas celles d'en face | **2026-12-09**, choisi parmi deux options. C'est aussi ce que l'ancienne carte disait — *« une unité amie »* |
 | **F** | **Elle repousse tout de suite, à sa mort** — pas au début du tour suivant | **2026-12-09**, choisi parmi deux options. ⚠️ **Ça change la carte** : l'ancienne laissait un tour à l'adversaire pour occuper la case et empêcher la pousse. Désormais il doit **tuer deux fois dans le même tour** |
@@ -120,7 +120,7 @@ Ce que ça demande, en entier :
 | `Unit.colors?` | une clé de plus |
 | `summoned()` — `match/spell.ts` | les couleurs de `card.cost` recopiées, comme `damage` l'est depuis la 4.6. ⚠️ **`card` est la carte RÉSOLUE**, donc une carte qui en nomme une autre pose les couleurs de la nommée |
 | le déploiement — `match/setup.ts` | pareil, pour les pièces posées à l'installation |
-| la notation — `board/notation.ts` | `/green`, écrit et relu, pour qu'une position puisse dire *« un arbre vert se tient là »* |
+| la notation — `board/notation.ts` | `/color-green`, écrit et relu, pour qu'une position puisse dire *« un arbre à mana vert se tient là »*. ⚠️ **`color-green` et non `green`** : le glossaire exige la forme `mot-valeur`, comme `armor-3` et `cost-2` — un mot nu ferait de toute faute de frappe un nom de couleur. Cette story a écrit `/green` quatre fois, et **le code a eu raison contre elle** *(relecture du 2026-12-10, majeur 3)* |
 | `Target.color?` | la condition du choix : *« une pièce dont la carte coûte cette couleur »* |
 
 ⚠️ **Et le moteur ne connaît toujours aucune couleur** : il compare le mot que la carte imprime à celui que la pièce porte, comme il compare déjà `white` et `black` sans savoir ce qu'est une couleur. La liste vient des réglages.
@@ -190,16 +190,29 @@ Ce que ça demande, en entier :
 
 ### 4. Sa phrase, dans les deux langues
 
-À écrire après l'arbitrage, parce que les trois questions la changent. La forme visée, pour donner le ton :
+✅ **Écrite, et recopiée de la feuille commitée** — jamais de tête :
 
 ```
 Cycle (cycle) — Sort — 4 cristaux verts
   Choisissez une case, à 4 cases ou moins de votre héros.
-  Jusqu'au début de votre tour suivant, chacune de vos créatures vertes qui
-  meurt sur cette case ou sur ses voisines repousse aussitôt sur sa case.
+  Jusqu’au début de votre tour suivant, chacune de vos créatures à mana vert qui meurt sur cette case ou sur une case voisine repousse aussitôt sur sa case.
 ```
 
-⚠️ **« créature verte » est un mot neuf pour le joueur**, et il faut qu'il se comprenne seul. *(La règle de compréhension de la story 4.1.6 : un joueur qui n'a jamais vu ce jeu comprend-il cette phrase ?)*
+⚠️ **« à mana vert » et non « verte »** — tranché par l'utilisateur le 2026-12-09, en relisant la phrase : *« chacune de vos créatures vertes => chacune de vos créatures à mana vert »*.
+
+**Et c'est plus juste, pas seulement plus joli** : ce n'est pas la créature qui est verte, c'est **son prix**. Le moteur lit exactement ça — les couleurs que sa carte coûte —, et dire *« verte »* ferait chercher au joueur une couleur sur la créature, où il n'y en a pas. L'anglais dit *« green-mana creatures »*.
+
+---
+
+## ⚠️ Ce que la story disait et qui s'est révélé faux — **un écart, déclaré**
+
+**La story faisait écrire les couleurs au déploiement**, dans son tableau : *« le déploiement — `match/setup.ts` — pareil, pour les pièces posées à l'installation »*. **C'est impossible, et c'est la couverture qui l'a dit** : la ligne était inatteignable.
+
+**La raison, mesurée** : la mise en place **refuse toute carte qui demande une couleur** — *« only generic cards are bought before turn one »*, PRD §9. Donc **toute pièce posée au tour zéro est grise**, c'est-à-dire sans couleur.
+
+La ligne est supprimée, un commentaire dit pourquoi à sa place, et **un test tient la raison** — *« puts down no colour at all — a deployed piece is always grey »*, qui joue aussi le refus. Sans lui, quelqu'un la récrirait.
+
+⚠️ **Et un fait que la story ne disait pas** : `generic` **n'est pas une couleur**. Le gris est l'absence de couleur *(le glossaire : « gris / incolore »)*, donc la créature d'une carte **commune** n'en porte aucune, exactement comme le héros — et `same` comme `other` ne la désignent jamais.
 
 ---
 
@@ -250,7 +263,7 @@ Archer (archer) — Créature — 3 cristaux gris
 | Où | Quoi |
 |---|---|
 | `packages/card-text/src/text.ts` | les deux étiquettes **toujours** écrites, `unit.damage ?? 1` et `unit.armor ?? 0` — et les deux conditions supprimées |
-| les deux feuilles `cards.en.txt` et `cards.fr.txt` | refabriquées — **19 créatures** y gagnent leurs deux étiquettes |
+| les deux feuilles `cards.en.txt` et `cards.fr.txt` | refabriquées — **18 créatures** y gagnent leurs deux étiquettes |
 | les deux écrans | rien : ils lisent `CardText.stats` tel quel |
 | `packages/cards/` · le seed · la base | **rien** |
 
@@ -258,7 +271,7 @@ Archer (archer) — Créature — 3 cristaux gris
 
 ### Les tests attendus pour ce chantier
 
-- **Les 19 créatures portent les deux étiquettes**, confronté **au fichier** : un test lit le dépôt et exige les deux sur chacune. Sans lui, un `??` retiré passerait.
+- **Les 18 créatures portent les deux étiquettes**, confronté **au fichier** : un test lit le dépôt et exige les deux sur chacune. Sans lui, un `??` retiré passerait. ⚠️ **Dix-huit, et non dix-neuf** : le Cycle était la dix-neuvième, et cette story lui retire son unité imprimée. **C'est le test qui tient ce compte.**
 - **Les deux défauts sont lus sur une carte muette** — « Dégâts 1 · Armure 0 » pour l'Archer —, et **avec leur cas témoin** : l'Arbre dit « Dégâts 3 · Armure 3 », le Pavois « Armure 3 ».
 - **Les deux chiffres sont ceux que le moteur applique**, et c'est épinglé sur un littéral : un test casse si le défaut du moteur et celui de l'étiquette divergent.
 - **Dans les deux langues.**
@@ -285,7 +298,7 @@ Archer (archer) — Créature — 3 cristaux gris
 
 > *« TU te démerdes mais il faut faire qque chose de généraliste à transmettre au moteur pour qu'il connaisse la couleur de la carte, c'st qque chose que tu aurais du prévoir de toute façon puisquon a des couleurs de carte dans notre jeu »*
 
-**Il a raison, et c'est un manque du moteur, pas un besoin du Cycle.** Le jeu a des couleurs depuis l'ADR-17 ; une pièce posée n'en porte aucune. Toute règle qui voudra dire *« les créatures vertes »*, *« les pièces noires »*, *« une aura qui ne touche que les tiennes de telle couleur »* butera sur le même mur.
+**Il a raison, et c'est un manque du moteur, pas un besoin du Cycle.** Le jeu a des couleurs depuis l'ADR-17 ; une pièce posée n'en porte aucune. Toute règle qui voudra dire *« les créatures à mana vert »*, *« les pièces noires »*, *« une aura qui ne touche que les tiennes de telle couleur »* butera sur le même mur.
 
 **Donc : la pièce porte les couleurs de sa carte, écrites en la posant.**
 
@@ -314,7 +327,7 @@ export type Unit = {
 
 **Et ce qu'on a écarté, avec sa raison** : donner à la pièce **l'identifiant de sa carte** serait plus général encore — on pourrait tout relire d'elle. Mais il faut alors porter **les cartes de la partie jusqu'aux choix**, et `Aiming` ne les a pas : il porte le plateau, le camp, les cases déjà choisies, la profondeur du camp. Les y mettre touche **tous** ses appelants, pour une généralité dont aucune carte écrite n'a besoin. ⚠️ **Et la faiblesse à un élément n'en aurait pas profité** : l'utilisateur a tranché le 2026-12-08 qu'elle **s'écrit sur la créature**, donc elle sera une clé de plus sur la pièce, exactement comme celle-ci.
 
-**Ce que ça demande, en entier** — c'est le tableau de la section « Ce qu'on construit », et il ne bouge pas : une clé sur `Unit`, les couleurs recopiées par `summoned()` et par le déploiement, `/green` dans la notation, et `Target.color?` pour le filtre. ⚠️ **Le moteur ne connaît toujours aucune couleur** : il compare le mot que la carte imprime à celui que la pièce porte, comme il compare déjà `white` et `black`.
+**Ce que ça demande, en entier** — c'est le tableau de la section « Ce qu'on construit », et il ne bouge pas : une clé sur `Unit`, les couleurs recopiées par `summoned()`, `/color-green` dans la notation, et `Target.color?` pour le filtre. ⚠️ **Le moteur ne connaît toujours aucune couleur** : il compare le mot que la carte imprime à celui que la pièce porte, comme il compare déjà `white` et `black`.
 
 #### Les quatre formes du filtre — **tranchées le 2026-12-09**
 
@@ -393,12 +406,12 @@ J'avais écrit qu'il faut *« quatre coups, donc quatre tours »* pour tuer un a
 - **Une créature d'en face ne repousse pas**, même verte — décision **E**.
 - **Elle repousse dans le même coup, pas au tour suivant** — décision **F** : les deux événements sont dans la **même** réponse du moteur.
 - **La case occupée** : si quelque chose se tient déjà là, rien ne pousse, et le moteur le **dit** — `noSquareToPick`.
-- **Plusieurs morts, plusieurs pousses** : trois créatures vertes qui meurent dans la zone donnent trois arbres.
+- **Plusieurs morts, plusieurs pousses** : trois créatures à mana vert qui meurent dans la zone donnent trois arbres.
 - **La copie est une pièce neuve** : identifiant différent, aucun modificateur, armure **imprimée** et non celle qui restait, et **inerte** le tour de son arrivée.
 - **Une créature empoisonnée qui meurt ne revient pas empoisonnée.**
 - **La zone s'éteint au début de ton tour suivant** — avec son cas témoin : une mort **juste avant** l'extinction fait pousser, une mort **juste après** ne fait rien.
 - **Le validateur** : `like` et `card` ensemble refusés · `like` sur un choix qui n'est pas une unité refusé · `like` sur un numéro de choix qui n'existe pas refusé · `color` qui n'est pas une couleur des réglages refusé — **chacun avec son nom de problème**.
-- **La notation** : `/green` écrit et relu, et une pièce sans couleur s'écrit sans le mot.
+- **La notation** : `/color-green` écrit et relu, et une pièce sans couleur s'écrit sans le mot.
 - **La carte lue dans les deux langues**, et **« créature verte » se comprend seul**.
 - **Et la version 1 du Cycle reste jouable**, inchangée.
 
@@ -413,8 +426,8 @@ Ceux du second chantier sont écrits dans sa propre section, plus haut.
 ## Critère de fin
 
 - `npm test` vert, `npm run coverage` à **100 %**, `npm run typecheck` et `typecheck:engine` à zéro, `npm run lint` à zéro, `npm run check-cards` sans problème, `npm run db:test` à **120**.
-- **La suite passe aussi en ordre mélangé** — `npm test -- --sequence.shuffle.tests --sequence.shuffle.files`, depuis le 2026-12-09.
-- **`Docs/moteur/reference.md` porte les mots neufs** — `like`, `color`, `colors`, `/green` — et **le compte de §8 est mesuré, pas recompté**.
+- **La suite passe aussi en ordre mélangé** — `npm test -- --sequence.shuffle.tests --sequence.shuffle.files`, depuis le 2026-12-09. ⚠️ **Et un test antérieur à cette story le mettait en défaut** : `scripts/match-command.test.ts` renommait une partie avec un nom **écrit en dur** dans la vraie base, et `rename-game` refuse un nom déjà pris *(4.3.4)*. **Corrigé dans ce lot** — un nom tiré au hasard par test —, sur la décision de l'utilisateur du 2026-12-10 : *« bah non tu corrige immédiatement un test qui plante »*. Le détail et la preuve sont dans [`HANDOVER-STORY-4.7.md`](./HANDOVER-STORY-4.7.md), constat 20.
+- **`Docs/moteur/reference.md` porte les mots neufs** — `like`, `color`, `colors`, `/color-green` — et **le compte de §8 est mesuré, pas recompté**.
 - Le glossaire de [`language.md`](../../.claude/rules/language.md) porte **recycler une créature** et **la couleur d'une pièce**.
 - `Docs/classes/druid.md` porte la carte neuve, et dit ce qui a changé.
 - Le seed est refait — **43 versions** attendues *(42 + le Cycle v2)*, **à mesurer, pas à recopier** — et reproductible. ⚠️ **Le second chantier n'y ajoute rien** : aucune carte n'est touchée.
