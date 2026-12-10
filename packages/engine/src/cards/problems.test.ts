@@ -1431,3 +1431,113 @@ describe('a card brought twice by two different cards', () => {
     expect(problemsWith([a, b, c, d], RULES)).toEqual([]);
   });
 });
+
+/**
+ * **Un choix qui exige une couleur** (4.7) — trois choses peuvent être fausses,
+ * et le validateur les nomme toutes les trois.
+ */
+describe('a choice that asks for a colour', () => {
+  const asking = (color: unknown, what: string = 'unit') => ({
+    id: 'recycle',
+    cost: { red: 2 },
+    spell: {
+      choices: [{ what, whose: 'friend', role: 'minion', range: 2, color }],
+      effects: [{ does: 'kill', what: 0 }],
+    },
+  });
+
+  it('is right when the colour is one the rules list', () => {
+    expect(problemsWith([asking('red')], RULES)).toEqual([]);
+    expect(problemsWith([asking('blue')], RULES)).toEqual([]);
+  });
+
+  it('is right with the two reserved words', () => {
+    // `same` et `other` sont réservés, comme `hero`, `self` et `event` le sont
+    // sur `from` : ils ne sont pas des couleurs et ils n'ont pas à être listés.
+    expect(problemsWith([asking('same')], RULES)).toEqual([]);
+    expect(problemsWith([asking('other')], RULES)).toEqual([]);
+  });
+
+  it('refuses a colour the rules do not list', () => {
+    // ⚠️ **`unknownWord`, le mot générique d'un choix** — et non
+    // `unknownCostColor`, qui nomme un **prix** que les réglages ne listent
+    // pas. Une couleur demandée par un choix n'est pas un prix.
+    expect(kinds(asking('green'))).toEqual(['unknownWord']);
+    expect(says(asking('green'))).toEqual(['a choice asks for the colour green, which the rules do not list']);
+  });
+
+  it('refuses `generic` — grey is the ABSENCE of a colour, so nobody wears it', () => {
+    // Une pièce ne porte jamais `generic` : `colorsOf` l'écarte, parce que gris
+    // veut dire sans couleur. Un choix qui le demanderait ne viserait personne.
+    expect(kinds(asking('generic'))).toEqual(['unknownWord']);
+  });
+
+  it('refuses a colour that is not a word at all', () => {
+    expect(kinds(asking(4))).toEqual(['wrongType']);
+    expect(says(asking(4))).toEqual(['a choice asks for a colour, and it is not a word']);
+    expect(kinds(asking(null))).toEqual(['wrongType']);
+  });
+
+  it('refuses it on a SQUARE — a square has no colour', () => {
+    // ⚠️ **Deux problèmes et non un** : l'effet `kill` de cette carte veut une
+    // pièce lui aussi, donc il se plaint du même choix. On lit la phrase, qui
+    // ne se confond avec aucune autre.
+    expect(says(asking('red', 'square'))).toContain(
+      'a choice asks for the colour red and does not aim at a unit: a square has no colour',
+    );
+    // Le témoin : sur une pièce, cette phrase-là n'est pas dite.
+    expect(says(asking('red'))).toEqual([]);
+  });
+});
+
+/**
+ * **Un `summon` qui pose la COPIE d'une pièce** (4.7) — `like` est le numéro
+ * d'un choix, et ce choix doit viser une **pièce**.
+ */
+describe('a summon that copies a piece', () => {
+  const copying = (like: unknown, what: string = 'unit', extra: Record<string, unknown> = {}) => ({
+    id: 'cycle',
+    cost: { red: 4 },
+    spell: {
+      choices: [{ what, whose: 'friend', role: 'minion', range: 2 }, { what: 'square', range: 1, must: ['empty'] }],
+      effects: [{ does: 'summon', where: 1, like, ...extra }],
+    },
+  });
+
+  it('is right when it names a choice that aims at a unit', () => {
+    expect(problemsWith([copying(0)], RULES)).toEqual([]);
+  });
+
+  /**
+   * ⚠️ **Et la carte n'a besoin d'imprimer AUCUNE unité**, puisque ce qu'elle
+   * pose est la copie d'autre chose. C'est le témoin du troisième cas : sans
+   * `like`, cette même carte serait refusée.
+   */
+  it('needs no unit of its own, where the same card without `like` would be refused', () => {
+    expect(problemsWith([copying(0)], RULES)).toEqual([]);
+    const without = copying(0);
+    (without.spell.effects[0] as Record<string, unknown>).like = undefined;
+    expect(kinds(without)).toEqual(['nothingToSummon']);
+  });
+
+  it('refuses a `like` that is not the number of a choice', () => {
+    expect(kinds(copying('nope'))).toEqual(['wrongType']);
+    expect(says(copying('nope'))).toEqual(['its `like` is the number of a choice']);
+  });
+
+  it('refuses a `like` that names no choice at all', () => {
+    expect(kinds(copying(7))).toEqual(['noSuchChoice']);
+    expect(says(copying(7))).toEqual(['it names choice 7, and there is none']);
+  });
+
+  it('refuses a `like` on a choice that aims at a SQUARE — there is no piece to copy', () => {
+    expect(kinds(copying(0, 'square'))).toContain('wrongKindOfChoice');
+  });
+
+  it('refuses a card that names one AND copies a piece — one or the other', () => {
+    expect(kinds(copying(0, 'unit', { card: 'tree' }))).toContain('wrongType');
+    expect(says(copying(0, 'unit', { card: 'tree' }))).toContain(
+      'it summons a named card and a copy of a piece: one or the other',
+    );
+  });
+});

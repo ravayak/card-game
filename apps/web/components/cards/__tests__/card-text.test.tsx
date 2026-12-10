@@ -110,7 +110,7 @@ describe('the same card, on both screens', () => {
     // cliquer une pastille.
     await user.click(screen.getByRole('button', { name: /Les cartes en jeu/ }));
     await user.click(screen.getByRole('button', { name: 'cycle' }));
-    await screen.findByText(/créature identique/);
+    await screen.findByText(/repousse aussitôt/);
     return lines();
   };
 
@@ -119,7 +119,7 @@ describe('the same card, on both screens', () => {
     const user = userEvent.setup();
     render(<CardsIndex sections={SECTIONS} scopes={[]} />);
     await user.click(screen.getByRole('button', { name: /^Cycle/ }));
-    await screen.findByText(/créature identique/);
+    await screen.findByText(/repousse aussitôt/);
     return lines();
   };
 
@@ -129,11 +129,11 @@ describe('the same card, on both screens', () => {
     const inTheSimulation = await fromTheSimulation();
 
     expect(inTheSimulation).toEqual(onTheIndex);
-    // Et ce ne sont pas deux listes vides qui se ressemblent. **Une seule
-    // ligne**, la phrase écrite à la main : le Cycle pose une **copie** d'une
-    // autre créature, donc il n'écrit aucun chiffre — l'exception à la décision
-    // H, tranchée le 2026-12-09. Cette ligne a compté 2 pendant une passe,
-    // quand la règle était sans exception.
-    expect(onTheIndex).toHaveLength(1);
+    // Et ce ne sont pas deux listes vides qui se ressemblent. **Deux lignes
+    // depuis la story 4.7** : la carte a été refaite, et sa phrase écrite à la
+    // main dit d'abord ce qu'on choisit, puis ce qui se passe. Elle n'écrit
+    // toujours **aucun chiffre** — elle pose une copie, dont les chiffres sont
+    // ceux de la créature qui est morte.
+    expect(onTheIndex).toHaveLength(2);
   });
 });

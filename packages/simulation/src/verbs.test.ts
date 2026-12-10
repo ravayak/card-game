@@ -361,20 +361,20 @@ describe('the prose of the memo', () => {
 
 describe('the words of the engine', () => {
   /**
-   * Les dix-sept listes, mesurées. **Elles ne sont pas recopiées ici** : elles
+   * Les dix-huit listes, mesurées. **Elles ne sont pas recopiées ici** : elles
    * sont celles du moteur, et `scripts/engine-reference.test.ts` lit la même
    * table pour tenir le §8 de `Docs/moteur/reference.md`.
    */
-  it('are seventeen lists, and none of them is empty', () => {
-    expect(ENGINE_WORDS).toHaveLength(17);
+  it('are eighteen lists, and none of them is empty', () => {
+    expect(ENGINE_WORDS).toHaveLength(18);
     for (const list of ENGINE_WORDS) {
       expect(list.words.length, `« ${list.says} » is empty`).toBeGreaterThan(0);
       expect(list.says.length).toBeGreaterThan(0);
     }
   });
 
-  /** 181 mots au total — le compte que la story annonce, mesuré et non recompté. */
-  it('hold 181 words between them', () => {
-    expect(ENGINE_WORDS.reduce((sum, list) => sum + list.words.length, 0)).toBe(181);
+  /** 183 mots au total — mesuré, jamais recompté : la 4.7 en a ajouté deux. */
+  it('hold 183 words between them', () => {
+    expect(ENGINE_WORDS.reduce((sum, list) => sum + list.words.length, 0)).toBe(183);
   });
 });

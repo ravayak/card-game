@@ -204,7 +204,7 @@ export function piecesOf(json: string): readonly Piece[] {
  * De quoi un jeton est fait.
  *
  * ⚠️ **Une clé se reconnaît à ce qui la SUIT**, pas à elle-même : `"id"` et
- * `"bastion"` sont la même chaîne pour JSON, et seuls les deux points qui
+ * `"sentinel"` sont la même chaîne pour JSON, et seuls les deux points qui
  * viennent après font de la première une clé.
  */
 const morselOf = (text: string, json: string, after: number): Morsel => {

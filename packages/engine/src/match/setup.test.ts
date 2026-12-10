@@ -65,6 +65,26 @@ describe('what a deployment buys and places', () => {
     expect(match.board.unitAt(sq('d2'))).toEqual({ id: 'wall-1', side: 'lower', square: sq('d2') });
   });
 
+  /**
+   * **Aucune pièce déployée ne porte de couleur** (4.7), et ce n'est pas un
+   * oubli : la mise en place refuse toute carte qui demande une couleur, donc
+   * toute pièce posée au tour zéro est **grise** — c'est-à-dire sans couleur.
+   *
+   * ⚠️ **C'est la couverture qui l'a trouvé** : j'avais écrit les couleurs ici
+   * comme dans l'invocation, et la ligne était **inatteignable**. Ce test tient
+   * la raison, pour que personne ne la récrive.
+   */
+  it('puts down no colour at all — a deployed piece is always grey', () => {
+    const { match } = both({ bought: ['ogre', 'wall'], placed: [at('ogre', 'c2'), at('wall', 'd2')] });
+
+    expect(match.board.unitAt(sq('c2'))?.colors).toBeUndefined();
+    expect(match.board.unitAt(sq('d2'))?.colors).toBeUndefined();
+    // Et la raison, jouée : une carte qui demande une couleur n'est pas achetable.
+    expect(() => both({ bought: ['rite'], placed: [at('rite', 'c2')] })).toThrow(
+      /only generic cards are bought before turn one/,
+    );
+  });
+
   it('keeps in hand what was bought and not placed — and that still costs', () => {
     const all = both({ bought: ['pike', 'wall'], placed: [at('pike', 'c2'), at('wall', 'd2')] });
     const some = both({ bought: ['pike', 'wall'], placed: [at('pike', 'c2')] });

@@ -152,7 +152,46 @@ export function cardCalled(id: CardId, cards: readonly Card[]): Card | undefined
   return cards.find((card) => card.id === id);
 }
 
+/**
+ * **The card a piece was made from** — its id, then its id without its number,
+ * because a piece put down is numbered: `herald-1` comes from `herald`.
+ *
+ * ⚠️ **Nothing is written on the piece to say so**, and this is why: a piece
+ * carries its characteristics, never its identity *(see `Unit.colors`)*. The id
+ * is the only thread back to the card, and it is a thread the engine should
+ * pull as rarely as possible — here, and in the reactions a piece carries.
+ */
+export function cardOfUnit(id: string, cards: readonly Card[]): Card | undefined {
+  return cardCalled(id, cards) ?? cardCalled(id.replace(/-\d+$/, ''), cards);
+}
+
 /** All the crystals a card asks for, whatever their colour — what the grey stock pays at setup. */
 export function totalCost(card: Card): number {
   return Object.values(card.cost).reduce((sum, count) => sum + count, 0);
+}
+
+/**
+ * **The colours a cost is made of, sorted** (4.7) — what gets written on a
+ * piece when it is put down, and what `same` and `other` compare.
+ *
+ * ⚠️ **Sorted where they are born.** A canonical position is unique, so a
+ * piece's colours must have one order and not the order its cost happened to
+ * be written in. Sorting here means the notation, the journal of a match and a
+ * deep comparison in a test all see the same thing.
+ *
+ * ⚠️ **A colour whose count is zero is not a colour** — `{ green: 0 }` is a
+ * card that asks for no green. The validator refuses it on a card, but a cost
+ * built by hand may still say it, and a piece must not come out green for it.
+ *
+ * ⚠️ **And `generic` is NOT a colour** — grey is the absence of one *(the
+ * glossary: « gris / incolore »)*, and the rules list the colours without it.
+ * So a common card's creature carries no colour at all, exactly like the hero,
+ * and `same` and `other` never match it. An Archer is not green, not white: it
+ * is grey, which is to say nothing.
+ */
+export function colorsOf(cost: Cost): readonly string[] {
+  return Object.entries(cost)
+    .filter(([color, count]) => color !== GENERIC && count > 0)
+    .map(([color]) => color)
+    .sort();
 }

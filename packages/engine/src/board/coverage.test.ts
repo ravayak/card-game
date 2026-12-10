@@ -130,7 +130,7 @@ describe('the six shapes of the catalogue give the figures it announces', () => 
     });
   }
 
-  it('a short cross — bastion, range 2, controls 8', () => {
+  it('a short cross — sentinel, range 2, controls 8', () => {
     expect(names(coveredFrom(empty, s('d4'), { shape: CROSS, range: 2 }))).toEqual(
       ['b4', 'c4', 'd2', 'd3', 'd5', 'd6', 'e4', 'f4'].sort(),
     );

@@ -72,7 +72,7 @@ Ce sont eux qui matent. Leurs formes définissent le vocabulaire dont tout le re
 | **Archer** `archer` | rayon droit | 4 | 4 | 1 | **3** | Angles morts totaux. Un corps interposé annule tout son travail. Pivoter coûte une activation |
 | **Frondeur** `slinger` | 2 rayons diagonaux avant | 6 | 3 | 1 | **3** | **Aucune case orthogonale** : incapable de verrouiller une colonne. Il ne ferme que les coins |
 | **Arquebusier** `arquebusier` | cône | 6 | 2 | 2 | **3** | Portée courte : il doit s'avancer pour servir, donc il s'expose. C'est le tireur d'assaut |
-| **Bastion** `bastion` | croix courte | 8 | 2 | **0** | **3** | **Immobile toute la partie.** Aucun angle mort, mais il ne poursuivra jamais personne : il tient un point, c'est tout |
+| **Sentinelle** `sentinel` | croix courte | 8 | 2 | **0** | **3** | **Immobile toute la partie.** Aucun angle mort, mais elle ne poursuivra jamais personne : elle tient un point, c'est tout |
 
 
 **Écartée pour l'instant — à rétablir d'un mot :** la **Tourelle** (rayon droit, portée 6, immobile, **4**). Doublon fonctionnel avec l'Archer, dont elle n'est qu'une version immobile et plus longue. Conservée ici pour mémoire.
@@ -88,10 +88,10 @@ Ce sont eux qui matent. Leurs formes définissent le vocabulaire dont tout le re
 > 1. **quand il pose la carte** — au tour zéro comme depuis sa main, il dit dans quelle direction elle tire. Sans direction, la carte est refusée ;
 > 2. **plus tard, autant de fois qu'il veut** — il clique son tireur et donne une nouvelle direction. Cela coûte **une activation**, donc, à une activation par tour, **le tour entier** : ce tour-là il ne marche pas et il n'attaque pas.
 >
-> C'est le levier de réglage que le [PRD §12](PRD.md) désigne : si le mat tombe trop vite, on rend ce changement plus cher, on ne ralentit pas les déplacements. Les pièces dont la forme ne lit aucune direction — le Piquier, le Hallebardier, l'Escorte, le Pavois, le Bastion — n'ont rien à tourner, et le leur demander est refusé.
+> C'est le levier de réglage que le [PRD §12](PRD.md) désigne : si le mat tombe trop vite, on rend ce changement plus cher, on ne ralentit pas les déplacements. Les pièces dont la forme ne lit aucune direction — le Piquier, le Hallebardier, l'Escorte, le Pavois, la Sentinelle — n'ont rien à tourner, et le leur demander est refusé.
 
 - Le **Frondeur** est le complément exact du Piquier : celui-ci contrôle les 4 orthogonales, celui-là les diagonales. Ensemble ils ferment les 8 cases autour d'un héros — séparément, jamais.
-- Le **Bastion** est l'exception assumée au principe de l'angle mort : il n'en a pas. Acceptable uniquement parce qu'il est immobile et de portée 2 — on ne le flanque pas, on passe à côté. C'est une forteresse, pas un chasseur.
+- La **Sentinelle** est l'exception assumée au principe de l'angle mort : elle n'en a pas. Acceptable uniquement parce qu'elle est immobile et de portée 2 — on ne la flanque pas, on passe à côté. Elle guette un point, elle ne chasse personne.
 - **Propriété voulue :** tous les tireurs coûtent **3**. Sur un stock de **18 cristaux gris**, on peut s'en offrir quatre — mais il resterait 6 cristaux pour toute la troupe, et une armée de tireurs sans corps se fait flanquer. En pratique on en prend **deux**. Ce qui mate est donc structurellement rare.
 
 ---
@@ -220,6 +220,8 @@ Trois traits communs à tout le terrain : **ça ne contrôle rien** (donc ça ne
 > **Mais la mécanique reste**, et c'est la différence avec une suppression pure : le blocage **asymétrique** — laisser passer son camp, arrêter l'autre — sera repris par la **forteresse**, à concevoir. Le moteur la garde donc en état de marche.
 
 ## Journal des décisions
+
+- **2026-12-10** — **Bastion → Sentinelle** `bastion` → `sentinel`, nom affiché et identifiant. Les mots de l'utilisateur : *« le bastion n'est une créature? un bastion est comme une forteresse!!?? »*, puis *« oui il faut la renommer, ça n'a aucun sens, plutot sentinelle »*. **La faute était un croisement de vocabulaire** : le jeu a une **forteresse**, qui est du terrain, que le moteur tire au sort à l'installation et qu'aucune carte ne construit — et cette carte-ci est une **créature**. « Bastion » annonçait un mur et livrait un corps. C'est le même principe que la ligne du 2026-09-04 ci-dessous, *un nom de carte doit dire ce que la carte fait*, appliqué trois mois plus tard à la carte que cette ligne-là venait justement de nommer. **Le genre change avec le nom** : « la Sentinelle ».
 
 - **2026-09-22** — **Les prix sont alignés sur les cristaux.** Les deux colonnes « prix » *(en points, de 12 à 48)* et « en main » *(en cristaux)* n'en font plus qu'une : **Coût**, de 1 à 10, la même pour acheter à l'installation et pour jouer depuis la main. Les valeurs retenues sont celles de l'ancienne colonne « en main » — elles étaient déjà sur la bonne échelle. Les paliers deviennent : terrain 2 · troupe 2-3 · spécialiste 3-4 · pièce maîtresse 5 et plus ; la Reine passe de 48 points à **7 cristaux**, toujours près de la moitié du stock de 18.
 

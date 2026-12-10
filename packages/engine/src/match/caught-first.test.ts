@@ -22,11 +22,12 @@
  * instead, because those files throw for many reasons that have nothing to do
  * with a card.
  *
- * **Fourteen sentences in all**: eleven caught in advance by the validator, three
+ * **Sixteen sentences in all**: eleven caught in advance by the validator, five
  * declared below. The count said nine until 2026-10-04, when the review of story
  * 3.8.1 measured eleven, thirteen since 3.10 — which added one of each and put
  * `triggers.ts` where `items.ts` was — and **fourteen since 4.6**, which gave an
- * effect the right to name the card whose unit it puts down. **It is measured,
+ * effect the right to name the card whose unit it puts down, and **sixteen since
+ * 4.7**, which gave a summon the right to copy a piece. **It is measured,
  * never recounted**:
  * the length of `REACHABLE` and of `NOT_CAUGHT`, which the test just below
  * reads, so this sentence cannot drift again.
@@ -288,6 +289,19 @@ const NOT_CAUGHT: readonly string[] = [
   // have to know what a draw will land on. No card does it today; written here
   // rather than left to be found.
   'and its effect answered',
+  // **The two throws of a copy** (4.7, `like`). The validator demands that
+  // `like` point at a choice that aims at a **unit**, so in play a piece is
+  // there and its card is in the match. Neither can be seen coming from the
+  // card alone:
+  //
+  // — *nothing is there*: the choice read the board it heard, and an earlier
+  //   effect of the same card may have emptied the square since. To catch it
+  //   the validator would have to know what a draw will land on.
+  // — *no card of this match*: a piece whose card the match does not carry is
+  //   a position built by hand. In play every piece comes from a card of the
+  //   list, and the deployment refuses a card the list does not know.
+  'and nothing is there',
+  'and no card of this match is the card it was made from',
 ];
 
 /**

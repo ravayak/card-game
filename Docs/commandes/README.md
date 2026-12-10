@@ -244,7 +244,7 @@ puis **<http://localhost:3000/simulation>**.
 La simulation                                              --scope [ local ▾ ]
 
 ┌─ Les commandes                    ▾ ─┐  ┌─ Les mots du moteur          ▾ ──┐
-│ Cliquez sur un exemple : il s’écrit  │  │ 17 listes · 181 mots · le détail │
+│ Cliquez sur un exemple : il s’écrit  │  │ 18 listes · 183 mots · le détail │
 │ dans le champ du bas.                │  │ est dans Docs/moteur/reference.md│
 └──────────────────────────────────────┘  └──────────────────────────────────┘
         ↑ repliées au départ ; dépliées, un dépliant par verbe
@@ -336,7 +336,7 @@ C'est pour ça qu'elles sont dans **deux cartes séparées** : *« Pourquoi diff
 | **la partie** | **une seule fenêtre**, et tout y passe : la ligne tapée, puis **la réponse entière**, plateau compris, exactement comme au terminal. Elle suit le bas et se remonte pour relire. **Le bouton « vider »** la remet à zéro — c'est de l'affichage : **rien n'est effacé de la base**, la partie garde sa ligne et tous ses coups, et elle reste ouverte |
 | **la ligne de saisie** | **le seul endroit où l'on tape**, et elle prend tout : on y écrit **exactement ce qu'on écrit au terminal, sans l'identifiant**. `start-game`, `start-game-from` et `delete-position` y partent **sans rien devant** — ils ne parlent d'aucune partie ouverte |
 | **le mémo** | un dépliant par verbe, avec ses paramètres. **Cliquer un exemple le pose dans la ligne du bas**, sans son `<match>` de tête — la page met l'identifiant devant elle-même. **Tous les verbes**, sans exception |
-| **l'index des mots du moteur** | les 17 listes et leurs 181 mots, lues du moteur lui-même. Le détail est dans [`Docs/moteur/reference.md`](../moteur/reference.md) |
+| **l'index des mots du moteur** | les 18 listes et leurs 183 mots, lues du moteur lui-même. Le détail est dans [`Docs/moteur/reference.md`](../moteur/reference.md) |
 
 ### Ce qu'on y tape
 
@@ -457,7 +457,7 @@ Une page à côté de celle-ci. **Les 39 cartes, rangées par classe**, chacune 
 | Ce qu'on ouvre | Ce qu'on voit |
 |---|---|
 | `/cards` | les cartes de **`local`** — l'environnement où l'on essaie, jamais celui des vraies données. C'est le même défaut que la simulation, et c'est voulu : **toute adresse sans paramètre doit ouvrir quelque chose** — une adresse tapée à la main, un signet, un lien gardé dans un compte rendu. *(La raison écrite ici jusqu'au 2026-12-07 était « la page d'accueil met `/cards` en lien tout court » : elle porte `?scope=local` depuis les deux liens.)* |
-| `/cards?scope=prod` | celles de `prod`. **C'est le seul chemin qui les lit** : sans lui, les 42 lignes que le seed y pose ne seraient regardées par personne |
+| `/cards?scope=prod` | celles de `prod`. **C'est le seul chemin qui les lit** : sans lui, les 43 lignes que le seed y pose ne seraient regardées par personne |
 | `/cards?scope=nimportequoi` | la phrase du terminal, à la place des cartes — `nimportequoi is not scope: pick local or prod`. Pas une page d'erreur |
 
 **Et elle dit sur quel environnement elle est, en haut à droite** *(tranché par l'utilisateur le 2026-12-07 : « Deux liens en haut »)*. Deux liens, `local` et `prod` ; celui qu'on regarde est encadré, l'autre se clique. *(Jusqu'à cette date la page ne le disait pas, et on n'en changeait qu'en tapant l'adresse.)*
@@ -467,9 +467,9 @@ the cards       39 cartes · 6 classes      --scope [local] prod
 
 ┌─ Cartes communes ─────────────────────────────── 17 cartes ─┐
 │ ▸ archer           3 generic  unité  v1                     │
-│ ▾ bastion          3 generic  unité  v1        [ copier ]   │
+│ ▾ sentinel          3 generic  unité  v1        [ copier ]   │
 │     {                                                       │
-│       "id": "bastion",                                      │
+│       "id": "sentinel",                                      │
 │       "cost": { "generic": 3 },                             │
 │       "unit": { "coverage": { "shape": "cross",             │
 │                               "range": 2 } }                │
@@ -3021,7 +3021,7 @@ npm run write-card-seed
 # → wrote /…/supabase/migrations/20261206120100_seed_data_cards.sql
 ```
 
-Elle lit `packages/cards/`, et écrit le SQL qui pose ces cartes **dans les deux environnements** : **42 versions × 2 = 84 lignes** — une par version et par environnement, et non une par carte, puisque le fichier porte **toutes** les versions. Le fichier est ensuite **relu et commité**, comme n'importe quel code : c'est lui qui part en production, pas le dossier.
+Elle lit `packages/cards/`, et écrit le SQL qui pose ces cartes **dans les deux environnements** : **43 versions × 2 = 86 lignes** — une par version et par environnement, et non une par carte, puisque le fichier porte **toutes** les versions. Le fichier est ensuite **relu et commité**, comme n'importe quel code : c'est lui qui part en production, pas le dossier.
 
 | | |
 |---|---|

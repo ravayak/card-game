@@ -10,7 +10,7 @@
 -- second : `duplicate key … card_pkey`. C'est aussi la règle du dépôt tant
 -- qu'il n'y a pas de production — on réécrit une migration, on n'en empile pas.
 --
--- 39 cartes, 42 versions × 2 environnements.
+-- 39 cartes, 43 versions × 2 environnements.
 --
 -- ⚠️ **Toutes les versions**, pas seulement la courante : une partie rejouée
 -- demande la version avec laquelle elle a été jouée, et `read()` refuse de
@@ -28,12 +28,12 @@ insert into public.card (scope, id, v, body) values
   ('local', 'awaken', 3, '{"id":"awaken","heroClass":"druid","cost":{"green":6},"brings":["tree"],"spell":{"choices":[{"what":"square","from":"hero","range":4}],"effects":[{"does":"raise","where":0,"zone":{"what":"square","shape":"star","range":1,"must":["empty","hasGround"],"name":"wood"},"card":"tree"}]}}'::jsonb),
   ('local', 'banneret', 1, '{"id":"banneret","cost":{"generic":3},"unit":{"speed":1,"gives":{"speed":1}}}'::jsonb),
   ('local', 'bark', 1, '{"id":"bark","heroClass":"druid","cost":{"white":2},"spell":{"choices":[{"what":"square","from":"hero","range":4}],"effects":[{"does":"armor","to":0,"count":1,"zone":{"what":"unit","whose":"friend","shape":"star","range":1}}]}}'::jsonb),
-  ('local', 'bastion', 1, '{"id":"bastion","cost":{"generic":3},"unit":{"coverage":{"shape":"cross","range":2}}}'::jsonb),
   ('local', 'blink', 1, '{"id":"blink","heroClass":"mage","cost":{"blue":4},"spell":{"choices":[{"what":"square","from":"hero","range":3,"must":["empty","uncontrolled"]}],"effects":[{"does":"teleport","who":"hero","to":0}]}}'::jsonb),
   ('local', 'bolt', 1, '{"id":"bolt","heroClass":"mage","cost":{"blue":3},"spell":{"choices":[{"what":"unit","whose":"enemy","role":"minion","from":"hero","range":4,"sight":false}],"effects":[{"does":"kill","what":0}]}}'::jsonb),
   ('local', 'chamberlain', 1, '{"id":"chamberlain","cost":{"generic":2},"unit":{"speed":1,"power":{"choices":[],"effects":[{"does":"discard"}]}}}'::jsonb),
   ('local', 'confessor', 1, '{"id":"confessor","cost":{"generic":3},"unit":{"speed":1,"power":{"choices":[{"what":"square","from":"self","range":1,"must":["empty"]}],"effects":[{"does":"hold","change":{"does":"freed"},"on":0,"turns":2}]}}}'::jsonb),
   ('local', 'cycle', 1, '{"id":"cycle","heroClass":"druid","cost":{"white":3},"unit":{"coverage":{"shape":"cross","range":1},"speed":1},"spell":{"choices":[],"effects":[{"does":"watch","turns":4,"trigger":{"when":"killed","does":{"choices":[{"what":"unit","from":"event","range":0,"whose":"friend"},{"what":"square","from":0,"range":0}],"effects":[{"does":"watch","where":1,"turns":3,"trigger":{"when":"turnBegan","does":{"choices":[{"what":"square","from":"event","range":0},{"what":"square","from":0,"range":0,"must":["empty"]}],"effects":[{"does":"summon","where":1}]}}}]}}}]}}'::jsonb),
+  ('local', 'cycle', 2, '{"id":"cycle","heroClass":"druid","cost":{"green":4},"spell":{"choices":[{"what":"square","from":"hero","range":4}],"effects":[{"does":"watch","where":0,"turns":2,"trigger":{"when":"killed","within":1,"does":{"choices":[{"what":"unit","from":"event","range":0,"whose":"friend","role":"minion","color":"green"},{"what":"square","from":"event","range":0,"must":["empty"]}],"effects":[{"does":"summon","where":1,"like":0}]}}}]}}'::jsonb),
   ('local', 'dispel', 1, '{"id":"dispel","heroClass":"mage","cost":{"blue":1},"spell":{"choices":[{"what":"unit","whose":"enemy"}],"effects":[{"does":"hold","change":{"does":"controlsNothing"},"on":0,"turns":1}]}}'::jsonb),
   ('local', 'escort', 1, '{"id":"escort","cost":{"generic":3},"unit":{"coverage":{"shape":"star","range":1},"speed":1,"followsHero":true,"letsHeroThrough":true}}'::jsonb),
   ('local', 'force-wall', 1, '{"id":"force-wall","heroClass":"mage","cost":{"white":2},"spell":{"choices":[{"what":"unit","whose":"friend"},{"what":"square","from":0,"range":1,"must":["empty"]}],"effects":[{"does":"ground","where":1,"ground":{"blocksMovement":"everybody","blocksSight":true}},{"does":"hold","change":{"does":"unground"},"on":1,"turns":2}]}}'::jsonb),
@@ -56,6 +56,7 @@ insert into public.card (scope, id, v, body) values
   ('local', 'rider', 1, '{"id":"rider","cost":{"generic":4},"unit":{"coverage":{"shape":"star","range":1},"speed":3,"moves":"line"}}'::jsonb),
   ('local', 'scout', 1, '{"id":"scout","cost":{"generic":2},"unit":{"coverage":{"shape":"cross","range":1},"speed":4,"controlsNothingAfterMoving":true}}'::jsonb),
   ('local', 'second-wind', 1, '{"id":"second-wind","heroClass":"hunter","cost":{"blue":2},"spell":{"choices":[{"what":"unit","whose":"friend"}],"effects":[{"does":"face","who":0},{"does":"giveActivation","to":0,"count":1}]}}'::jsonb),
+  ('local', 'sentinel', 1, '{"id":"sentinel","cost":{"generic":3},"unit":{"coverage":{"shape":"cross","range":2}}}'::jsonb),
   ('local', 'slinger', 1, '{"id":"slinger","cost":{"generic":3},"unit":{"coverage":{"shape":"forwardDiagonals","range":3},"speed":1}}'::jsonb),
   ('local', 'snare', 1, '{"id":"snare","heroClass":"hunter","cost":{"white":2},"spell":{"choices":[{"what":"square","must":["empty","homeZone","hidesNothing","protectsNobody"]}],"effects":[{"does":"lay","where":0,"item":"killer"}]}}'::jsonb),
   ('local', 'swap', 1, '{"id":"swap","heroClass":"mage","cost":{"blue":3},"spell":{"choices":[{"what":"unit","whose":"friend"},{"what":"unit","whose":"friend"}],"effects":[{"does":"swapPlaces","a":0,"b":1}]}}'::jsonb),
@@ -70,12 +71,12 @@ insert into public.card (scope, id, v, body) values
   ('prod', 'awaken', 3, '{"id":"awaken","heroClass":"druid","cost":{"green":6},"brings":["tree"],"spell":{"choices":[{"what":"square","from":"hero","range":4}],"effects":[{"does":"raise","where":0,"zone":{"what":"square","shape":"star","range":1,"must":["empty","hasGround"],"name":"wood"},"card":"tree"}]}}'::jsonb),
   ('prod', 'banneret', 1, '{"id":"banneret","cost":{"generic":3},"unit":{"speed":1,"gives":{"speed":1}}}'::jsonb),
   ('prod', 'bark', 1, '{"id":"bark","heroClass":"druid","cost":{"white":2},"spell":{"choices":[{"what":"square","from":"hero","range":4}],"effects":[{"does":"armor","to":0,"count":1,"zone":{"what":"unit","whose":"friend","shape":"star","range":1}}]}}'::jsonb),
-  ('prod', 'bastion', 1, '{"id":"bastion","cost":{"generic":3},"unit":{"coverage":{"shape":"cross","range":2}}}'::jsonb),
   ('prod', 'blink', 1, '{"id":"blink","heroClass":"mage","cost":{"blue":4},"spell":{"choices":[{"what":"square","from":"hero","range":3,"must":["empty","uncontrolled"]}],"effects":[{"does":"teleport","who":"hero","to":0}]}}'::jsonb),
   ('prod', 'bolt', 1, '{"id":"bolt","heroClass":"mage","cost":{"blue":3},"spell":{"choices":[{"what":"unit","whose":"enemy","role":"minion","from":"hero","range":4,"sight":false}],"effects":[{"does":"kill","what":0}]}}'::jsonb),
   ('prod', 'chamberlain', 1, '{"id":"chamberlain","cost":{"generic":2},"unit":{"speed":1,"power":{"choices":[],"effects":[{"does":"discard"}]}}}'::jsonb),
   ('prod', 'confessor', 1, '{"id":"confessor","cost":{"generic":3},"unit":{"speed":1,"power":{"choices":[{"what":"square","from":"self","range":1,"must":["empty"]}],"effects":[{"does":"hold","change":{"does":"freed"},"on":0,"turns":2}]}}}'::jsonb),
   ('prod', 'cycle', 1, '{"id":"cycle","heroClass":"druid","cost":{"white":3},"unit":{"coverage":{"shape":"cross","range":1},"speed":1},"spell":{"choices":[],"effects":[{"does":"watch","turns":4,"trigger":{"when":"killed","does":{"choices":[{"what":"unit","from":"event","range":0,"whose":"friend"},{"what":"square","from":0,"range":0}],"effects":[{"does":"watch","where":1,"turns":3,"trigger":{"when":"turnBegan","does":{"choices":[{"what":"square","from":"event","range":0},{"what":"square","from":0,"range":0,"must":["empty"]}],"effects":[{"does":"summon","where":1}]}}}]}}}]}}'::jsonb),
+  ('prod', 'cycle', 2, '{"id":"cycle","heroClass":"druid","cost":{"green":4},"spell":{"choices":[{"what":"square","from":"hero","range":4}],"effects":[{"does":"watch","where":0,"turns":2,"trigger":{"when":"killed","within":1,"does":{"choices":[{"what":"unit","from":"event","range":0,"whose":"friend","role":"minion","color":"green"},{"what":"square","from":"event","range":0,"must":["empty"]}],"effects":[{"does":"summon","where":1,"like":0}]}}}]}}'::jsonb),
   ('prod', 'dispel', 1, '{"id":"dispel","heroClass":"mage","cost":{"blue":1},"spell":{"choices":[{"what":"unit","whose":"enemy"}],"effects":[{"does":"hold","change":{"does":"controlsNothing"},"on":0,"turns":1}]}}'::jsonb),
   ('prod', 'escort', 1, '{"id":"escort","cost":{"generic":3},"unit":{"coverage":{"shape":"star","range":1},"speed":1,"followsHero":true,"letsHeroThrough":true}}'::jsonb),
   ('prod', 'force-wall', 1, '{"id":"force-wall","heroClass":"mage","cost":{"white":2},"spell":{"choices":[{"what":"unit","whose":"friend"},{"what":"square","from":0,"range":1,"must":["empty"]}],"effects":[{"does":"ground","where":1,"ground":{"blocksMovement":"everybody","blocksSight":true}},{"does":"hold","change":{"does":"unground"},"on":1,"turns":2}]}}'::jsonb),
@@ -98,6 +99,7 @@ insert into public.card (scope, id, v, body) values
   ('prod', 'rider', 1, '{"id":"rider","cost":{"generic":4},"unit":{"coverage":{"shape":"star","range":1},"speed":3,"moves":"line"}}'::jsonb),
   ('prod', 'scout', 1, '{"id":"scout","cost":{"generic":2},"unit":{"coverage":{"shape":"cross","range":1},"speed":4,"controlsNothingAfterMoving":true}}'::jsonb),
   ('prod', 'second-wind', 1, '{"id":"second-wind","heroClass":"hunter","cost":{"blue":2},"spell":{"choices":[{"what":"unit","whose":"friend"}],"effects":[{"does":"face","who":0},{"does":"giveActivation","to":0,"count":1}]}}'::jsonb),
+  ('prod', 'sentinel', 1, '{"id":"sentinel","cost":{"generic":3},"unit":{"coverage":{"shape":"cross","range":2}}}'::jsonb),
   ('prod', 'slinger', 1, '{"id":"slinger","cost":{"generic":3},"unit":{"coverage":{"shape":"forwardDiagonals","range":3},"speed":1}}'::jsonb),
   ('prod', 'snare', 1, '{"id":"snare","heroClass":"hunter","cost":{"white":2},"spell":{"choices":[{"what":"square","must":["empty","homeZone","hidesNothing","protectsNobody"]}],"effects":[{"does":"lay","where":0,"item":"killer"}]}}'::jsonb),
   ('prod', 'swap', 1, '{"id":"swap","heroClass":"mage","cost":{"blue":3},"spell":{"choices":[{"what":"unit","whose":"friend"},{"what":"unit","whose":"friend"}],"effects":[{"does":"swapPlaces","a":0,"b":1}]}}'::jsonb),

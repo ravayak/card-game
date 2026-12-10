@@ -8,6 +8,8 @@ export {
   type UnitTemplate,
   cardCalled,
   fits,
+  cardOfUnit,
+  colorsOf,
   totalCost,
 } from './card';
 export {
@@ -75,6 +77,10 @@ export {
 export {
   type Aiming,
   AWAY_FROM_ENEMIES,
+  COLOR_WORDS,
+  type ColorWord,
+  SAME_COLOR,
+  OTHER_COLOR,
   farther,
   HIDES_NOTHING,
   HAS_GROUND,

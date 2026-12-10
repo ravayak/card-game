@@ -144,12 +144,16 @@ describe('Cycle, the hardest card to read', () => {
    * nécessaire — une réaction dans une réaction. Si quelqu'un simplifie le
    * Cycle, la seconde moitié tombe, et il faudra relire la phrase.
    */
-  it('says the Cycle in one sentence, because its shape has two levels', () => {
+  it('says the Cycle in two sentences, because its shape has two levels', () => {
     expect(cardSheet(CARDS.find((card) => card.id === 'cycle') as Card, LANGUAGES[1]!)).toBe(
       [
-        'Cycle (cycle) — Créature — 3 cristaux blancs',
-        '  Portée croix 1 · Déplacement 1',
-        '  Jusqu’à la fin du deuxième tour adverse, chaque fois qu’une unité amie meurt, une créature identique à celle-ci pousse sur sa case au début de votre tour suivant, si la case est libre.',
+        // ⚠️ **Un SORT, et plus une créature** *(4.7)* : la carte a été refaite.
+        // Elle imprimait un corps dont elle ne se servait que comme modèle, et
+        // tout ce que le joueur lisait sur elle décrivait ce modèle — « Portée
+        // croix 1 · Déplacement 1 » étaient les chiffres de la copie.
+        'Cycle (cycle) — Sort — 4 cristaux verts',
+        '  Choisissez une case, à 4 cases ou moins de votre héros.',
+        '  Jusqu’au début de votre tour suivant, chacune de vos créatures à mana vert qui meurt sur cette case ou sur une case voisine repousse aussitôt sur sa case.',
       ].join('\n'),
     );
   });
@@ -162,7 +166,14 @@ describe('Cycle, the hardest card to read', () => {
    *
    * Si quelqu'un aplatit le Cycle, ce test tombe, et sa phrase est à relire.
    */
-  it('is the only card whose reaction poses a reaction, and it is the one that writes its own sentence', () => {
+  it('is the only card whose reaction puts down a COPY, and it is the one that writes its own sentence', () => {
+    // ⚠️ **La forme a changé à la story 4.7, et la raison avec elle.** Jusque
+    // là le Cycle était *« la seule carte dont une réaction pose une
+    // réaction »*, et c'était ce qui rendait les modèles du moteur illisibles.
+    // La carte refaite ne les emboîte plus : **aucune carte du dépôt ne le
+    // fait**, et ce test le dit. Ce qui rend sa phrase nécessaire maintenant
+    // est qu'**aucun mot du moteur ne dit « une copie »** — `like` est un
+    // numéro de choix, pas une phrase.
     const posesAWatch = (spell: Card['spell']): boolean =>
       (spell?.effects ?? []).some((effect) => effect.does === 'watch');
     const nested = CARDS.filter((card) =>
@@ -170,12 +181,46 @@ describe('Cycle, the hardest card to read', () => {
         (effect) => effect.does === 'watch' && posesAWatch(effect.trigger.does),
       ),
     ).map((card) => card.id);
+    expect(nested).toEqual([]);
 
-    expect(nested).toEqual(['cycle']);
+    const copies = CARDS.filter((card) =>
+      (card.spell?.effects ?? []).some(
+        (effect) =>
+          effect.does === 'watch' &&
+          (effect.trigger.does.effects ?? []).some((one) => one.does === 'summon' && one.like !== undefined),
+      ),
+    ).map((card) => card.id);
+
+    expect(copies).toEqual(['cycle']);
+
+    /**
+     * ⚠️ **Et les trois fichiers qui expliquent cette phrase disent la bonne
+     * raison** *(relecture du 2026-12-10, constat 26)*. Deux d'entre eux ont
+     * porté l'ancienne — *« la seule du dépôt dont une réaction pose une
+     * réaction »* — **pendant que ce test prouvait le contraire**, et mon
+     * compte rendu affirmait les avoir corrigés : la correction avait été
+     * faite dans **un fichier sur trois**.
+     *
+     * **L'assertion est POSITIVE, et c'est voulu** : on exige la raison
+     * d'aujourd'hui, au lieu d'interdire celle d'hier. Un fichier qui
+     * reviendrait à l'ancienne devrait effacer celle-ci, et il rougirait.
+     */
+    const explaining = [
+      join(import.meta.dirname, 'dictionary.ts'),
+      join(import.meta.dirname, '..', '..', '..', '.claude', 'rules', 'language.md'),
+      join(import.meta.dirname, '..', '..', '..', 'Docs', 'moteur', 'lire-une-carte.md'),
+    ];
+    for (const file of explaining) {
+      expect(readFileSync(file, 'utf8'), `${file} does not say why the Cycle writes its own sentence`).toContain(
+        'aucun mot du moteur ne dit « une copie »',
+      );
+    }
     // ⚠️ **Et c'est bien CETTE carte qui écrit sa phrase.** Sans cette moitié,
     // le test parlerait d'une forme sans rien dire de ce qu'on en a fait.
-    expect(FR.cards.cycle?.spellSays).toHaveLength(1);
-    expect(EN.cards.cycle?.spellSays).toHaveLength(1);
+    // **Deux lignes depuis la 4.7** : la carte a été refaite, et elle dit
+    // d'abord ce qu'on choisit, puis ce qui se passe.
+    expect(FR.cards.cycle?.spellSays).toHaveLength(2);
+    expect(EN.cards.cycle?.spellSays).toHaveLength(2);
   });
 
   /**
@@ -199,7 +244,7 @@ describe('Cycle, the hardest card to read', () => {
    * disent d'elle** — 4.6, décisions G et H, et l'exception du Cycle.
    *
    * ⚠️ **Ce test EST la mesure.** La relecture a demandé de compter au lieu de
-   * deviner, et un compte recopié dans une story se refausse au premier ajout.
+   * deviner, et un nombre retapé dans une story est faux au premier ajout.
    * Celui-ci rougit à sa place.
    *
    * | Ce que la carte fait | Dit-elle les chiffres ? |
@@ -208,6 +253,138 @@ describe('Cycle, the hardest card to read', () => {
    * | elle **imprime** le corps qu'elle pose *(la Nécrose, la Vieille souche)* | oui, lus sur elle-même |
    * | elle pose une **copie** d'une autre créature *(le Cycle)* | **non** — ils sont ceux de la copiée, inconnus ici |
    */
+  /**
+   * **Les deux étiquettes, sur CHAQUE créature du dépôt** — 4.7, demandé par
+   * l'utilisateur le 2026-12-09 : *« il y a plein de cartes qui n'affichent pas
+   * encore leurs degats … il faut toute les faire »*, puis *« ni leur armure
+   * d'ailleurs »*.
+   *
+   * ⚠️ **Ce test EST le compte.** La story l'annonçait et il manquait
+   * *(relecture du 2026-12-10, majeur 3)* — et le nombre écrit dans sa prose
+   * était faux : **dix-huit**, pas dix-neuf. La dix-neuvième était le Cycle,
+   * que cette même story a cessé de faire imprimer une unité. Un compte dans
+   * une phrase se refausse ; celui-ci rougit à la place.
+   *
+   * ⚠️ **Et les deux étiquettes disent le défaut du moteur** quand la carte se
+   * tait : *« Dégâts 1 »*, *« Armure 0 »*. Sans ce test, retirer un `??` ne
+   * faisait rougir que les deux feuilles, qui ne nomment aucune règle.
+   */
+  /**
+   * **Les chiffres de `Docs/moteur/lire-une-carte.md`, confrontés à la donnée.**
+   *
+   * ⚠️ **Posé le 2026-12-10, parce que ce document a été pris en défaut huit
+   * fois en trois stories** — quatre passes à la 4.5, deux à la 4.6, deux à la
+   * 4.7. Chaque fois le même mécanisme : un nombre juste le jour où on le
+   * tape, faux à la story suivante. **Corriger la ligne ne corrigeait rien** :
+   * ce qui le fait rouiller est qu'il **retape à la main des nombres qui se
+   * lisent dans la donnée**, et que **rien ne les vérifie**.
+   *
+   * Donc ils vivent dans une table, en chiffres, et ce test la lit. C'est ce que
+   * `scripts/engine-reference.test.ts` fait du §8 de `reference.md`.
+   */
+  /**
+   * **Les sept garde-fous que `lire-une-carte.md` nomme sont des tests qui
+   * existent** — et chacun n'en désigne qu'un.
+   *
+   * ⚠️ **Pris sur la recommandation de la relecture du 2026-12-10** : *« un
+   * test pourrait tenir une moitié de ce critère — lire les sept titres et
+   * exiger que chacun soit le titre d'un test du fichier. Aujourd'hui,
+   * renommer un de ces sept ne rougit rien. »* C'était vrai : j'ai renommé
+   * deux de ces tests dans ce lot, et seule une relecture l'a vu.
+   *
+   * ⚠️ **Ça ne tient PAS le nombre sept**, et il ne faut pas le lui faire
+   * dire : la table reste une **sélection par sujet**, et son critère se relit
+   * à la main. Ce test tient l'autre moitié — que les titres cités soient
+   * réels — et c'est la moitié qui rouille le plus vite.
+   *
+   * **Les titres se lisent dans la source de ce fichier-ci.** Ce n'est pas un
+   * `grep` qui compte des tests *(ce que le dépôt interdit, parce qu'une boucle
+   * en engendre)* : c'est la recherche d'un littéral, comme
+   * `caught-first.test.ts` lit les phrases que le moteur lève.
+   */
+  it('names seven guard-rails of lire-une-carte.md that really are tests of this file', () => {
+    const here = join(import.meta.dirname, 'every-card.test.ts');
+    const titles = [...readFileSync(here, 'utf8').matchAll(/\bit\('((?:[^'\\]|\\.)*)'/g)].map((found) => found[1] as string);
+    const doc = readFileSync(join(import.meta.dirname, '..', '..', '..', 'Docs', 'moteur', 'lire-une-carte.md'), 'utf8');
+    /**
+     * Les lignes `| *« un titre »* | ce qu'il lit |` **de la table des
+     * garde-fous, et d'aucune autre** : le document en porte d'autres de la
+     * même forme, et la première version de ce test en ramassait onze.
+     */
+    const after = doc.split('Chacun des sept lit une chose différente').at(1) ?? '';
+    const rows = after.split('\n').filter((line) => line.startsWith('| '));
+    const quoted = rows
+      .map((line) => /^\| \*« (.+?) »\* \|/u.exec(line)?.[1]?.trim())
+      .filter((said): said is string => said !== undefined);
+
+    // ⚠️ **Sept, et c'est la seule chose que ce test dit du nombre** : il lit la
+    // table telle qu'elle est, et si elle grandit il faudra venir ici.
+    expect(quoted).toHaveLength(7);
+    for (const said of quoted) {
+      // Un titre peut être abrégé par des points de suspension, aux deux bouts.
+      const bit = said.replace(/^…\s*/u, '').replace(/\s*…$/u, '');
+      const found = titles.filter((title) => title.includes(bit));
+      expect(found, `« ${bit} » names ${found.length} tests of this file`).toHaveLength(1);
+    }
+  });
+
+  it('keeps the counts of lire-une-carte.md in step with the data', () => {
+    const doc = readFileSync(join(import.meta.dirname, '..', '..', '..', 'Docs', 'moteur', 'lire-une-carte.md'), 'utf8');
+    /**
+     * `| ce qui est compté | 18 |` → 18.
+     *
+     * ⚠️ **Une ligne de DEUX colonnes dont la seconde est un nombre nu**, et pas
+     * seulement une ligne qui contient le libellé : le mot `instead` paraît dans
+     * trois autres tables de ce document, et la première rencontrée n'était pas
+     * la bonne — mesuré en écrivant ce test.
+     */
+    const counted = (what: string): number | undefined => {
+      const rows = doc.split('\n').filter((line) => /^\| .* \| \d+ \|$/.test(line) && line.includes(what));
+      const said = rows.length === 1 ? rows[0]?.split('|').at(-2)?.trim() : undefined;
+      return said === undefined ? undefined : Number(said);
+    };
+    const carrying = (key: 'spellSays' | 'instead' | 'creature'): number =>
+      Object.keys(FR.cards).filter((id) => FR.cards[id]?.[key] !== undefined).length;
+
+    // ⚠️ **La table doit exister** : un libellé renommé rendrait `undefined`,
+    // et sans cette ligne le test passerait sur rien.
+    for (const what of ['les cartes du dépôt', 'posent une créature', '`spellSays`', '`instead`', '`creature`']) {
+      expect(counted(what), `no row says « ${what} »`).toBeDefined();
+    }
+
+    expect(counted('les cartes du dépôt')).toBe(CARDS.length);
+    expect(counted('posent une créature')).toBe(CARDS.filter((card) => card.unit !== undefined).length);
+    expect(counted('`spellSays`')).toBe(carrying('spellSays'));
+    expect(counted('`instead`')).toBe(carrying('instead'));
+    expect(counted('`creature`')).toBe(carrying('creature'));
+    // ⚠️ **Le nombre de tests de ce fichier n'est PAS dans la table** : un test
+    // ne peut pas se compter lui-même, et `grep` rate ceux qu'une boucle
+    // engendre. Il reste mesuré à la main, avec vitest, et le document le dit.
+  });
+
+  it('writes the two numbers on every creature of the repository, defaults and all', () => {
+    const creatures = CARDS.filter((card) => card.unit !== undefined);
+
+    expect(creatures).toHaveLength(18);
+    for (const card of creatures) {
+      for (const words of [FR, EN]) {
+        const stats = cardText(card, words, CARDS).stats.join(' · ');
+        expect(stats, `${card.id} in ${words.code} says no damage`).toMatch(/Dégâts|Damage/);
+        expect(stats, `${card.id} in ${words.code} says no armour`).toMatch(/Armure|Armour/);
+      }
+    }
+
+    // **Et les deux défauts sont dits en clair** : l'Archer n'écrit ni l'un ni
+    // l'autre sur sa carte, et sa ligne les donne quand même.
+    const archer = CARDS.find((one) => one.id === 'archer') as Card;
+    expect(archer.unit?.damage).toBeUndefined();
+    expect(archer.unit?.armor).toBeUndefined();
+    expect(cardText(archer, FR, CARDS).stats).toContain('Dégâts 1');
+    expect(cardText(archer, FR, CARDS).stats).toContain('Armure 0');
+    // Le témoin : l'Arbre, qui les écrit tous les deux, dit SES chiffres.
+    expect(cardText(CARDS.find((one) => one.id === 'tree') as Card, FR, CARDS).stats).toContain('Dégâts 3');
+  });
+
   it('counts the cards that pose a creature, and which of them says its numbers', () => {
     const poses = CARDS.filter((card) => JSON.stringify(card.spell ?? {}).includes('"summon"') || JSON.stringify(card.spell ?? {}).includes('"raise"'));
     const says = (card: Card): boolean =>
@@ -267,17 +444,30 @@ describe('Cycle, the hardest card to read', () => {
     expect(said('wildfire', FR).join(' ')).toContain('à 4 cases ou moins de votre héros');
     expect(said('wildfire', EN).join(' ')).toContain('within 4 squares of your hero');
 
-    // Le Cycle : deux durées. La première est celle que la phrase annonce — et
-    // `killed` n'est filtré par aucun camp, donc 4 prises de main valent les
-    // deux tours de chacun : « jusqu'à la fin du deuxième tour adverse ».
+    // **Le Cycle, refait à la 4.7** — trois chiffres, et la phrase dit les trois.
     const watch = card('cycle').spell?.effects[0];
-    expect(watch?.does === 'watch' ? watch.turns : undefined).toBe(4);
-    expect(said('cycle', FR).join(' ')).toContain('deuxième tour adverse');
-    expect(said('cycle', EN).join(' ')).toContain('second opposing turn');
-    // La seconde : ce qui pousse le fait au début d'un de VOS tours.
-    expect(watch?.does === 'watch' ? watch.trigger.does.effects[0] : undefined).toMatchObject({ does: 'watch', turns: 3 });
-    expect(said('cycle', FR).join(' ')).toContain('votre tour suivant');
-    expect(said('cycle', EN).join(' ')).toContain('your next turn');
+    // La portée : jusqu'où le héros pose la zone.
+    expect(card('cycle').spell?.choices[0]?.range).toBe(4);
+    expect(said('cycle', FR).join(' ')).toContain('à 4 cases ou moins de votre héros');
+    expect(said('cycle', EN).join(' ')).toContain('within 4 squares of your hero');
+    // La durée : deux prises de main, soit votre tour et celui d'en face —
+    // « jusqu'au début de votre tour suivant ».
+    expect(watch?.does === 'watch' ? watch.turns : undefined).toBe(2);
+    expect(said('cycle', FR).join(' ')).toContain('début de votre tour suivant');
+    expect(said('cycle', EN).join(' ')).toContain('start of your next turn');
+    // La zone : la case visée et ses voisines, donc une distance de 1.
+    expect(watch?.does === 'watch' ? watch.trigger.within : undefined).toBe(1);
+    expect(said('cycle', FR).join(' ')).toContain('sur cette case ou sur une case voisine');
+    expect(said('cycle', EN).join(' ')).toContain('on that square or next to it');
+    // ⚠️ **Et la couleur, qui est toute la carte** : la phrase promet « vos
+    // créatures à mana vert », donc le choix doit le demander.
+    //
+    // ⚠️ **« à mana vert » et non « vertes »** — tranché par l'utilisateur le
+    // 2026-12-09. Ce n'est pas la créature qui est verte, c'est **son prix**,
+    // et c'est exactement ce que le moteur lit : les couleurs de sa carte.
+    expect(watch?.does === 'watch' ? watch.trigger.does.choices[0]?.color : undefined).toBe('green');
+    expect(said('cycle', FR).join(' ')).toContain('créatures à mana vert');
+    expect(said('cycle', EN).join(' ')).toContain('green-mana creatures');
   });
 
   /**
@@ -337,12 +527,14 @@ describe('Cycle, the hardest card to read', () => {
     expect(said('awaken', FR).join(' ')).toContain('Animez vos bois');
     expect(said('awaken', EN).join(' ')).toContain('Bring your woods to life');
 
-    // Le Cycle : « une créature identique à celle-ci », donc ce qui pousse est
-    // bien la carte elle-même, et sa créature marche pour de vrai.
-    const cycle = (CARDS.find((one) => one.id === 'cycle') as Card).unit;
-    expect(cycle).toEqual({ coverage: { shape: 'cross', range: 1 }, speed: 1 });
-    expect(said('cycle', FR).join(' ')).toContain('une créature identique à celle-ci');
-    expect(said('cycle', EN).join(' ')).toContain('a creature just like this one');
+    // ⚠️ **Le Cycle n'imprime PLUS de créature** *(4.7)*, et c'est le garde-fou
+    // de sa phrase refaite : elle ne parle d'aucun corps à lui, elle parle de
+    // ce qui **repousse**. Un `unit` qui reviendrait sur cette carte rendrait
+    // « Sort » faux et remettrait les étiquettes de la copie sur la carte —
+    // la faute même que la story 4.7 a réparée.
+    expect((CARDS.find((one) => one.id === 'cycle') as Card).unit).toBeUndefined();
+    expect(said('cycle', FR).join(' ')).toContain('repousse aussitôt sur sa case');
+    expect(said('cycle', EN).join(' ')).toContain('grows back on its own square at once');
   });
 
   /**
@@ -405,18 +597,31 @@ describe('Cycle, the hardest card to read', () => {
     expect(said('wildfire', EN).join(' ')).toContain('carrying a wood');
     expect(said('wildfire', EN).join(' ')).toContain('Burn that wood');
 
+    // **Le Cycle, refait à la 4.7** : une zone posée sur une case, une
+    // résurrection, et plus aucune réaction emboîtée.
     const cycle = (CARDS.find((one) => one.id === 'cycle') as Card).spell;
+    // « Choisissez une case, à 4 cases ou moins de votre héros. »
+    expect(cycle?.choices[0]).toMatchObject({ what: 'square', from: 'hero', range: 4 });
     const outer = cycle?.effects[0];
     const heard = outer?.does === 'watch' ? outer.trigger : undefined;
-    // « chaque fois qu'une unité amie meurt » : le moment, et le camp.
+    // « chacune de VOS créatures à mana vert QUI MEURT » : le moment, le camp, le
+    // rôle et la couleur — les quatre mots de la phrase, chacun sur la carte.
     expect(heard?.when).toBe('killed');
-    expect(heard?.does.choices[0]).toMatchObject({ what: 'unit', whose: 'friend' });
-    // « au début de votre tour suivant » : l'autre moment.
-    const inner = heard?.does.effects[0];
-    expect(inner?.does === 'watch' ? inner.trigger.when : undefined).toBe('turnBegan');
-    // « si la case est libre » : ce que la seconde réaction exige pour pousser.
-    const grows = inner?.does === 'watch' ? inner.trigger.does : undefined;
-    expect(grows?.choices[1]?.must).toEqual(['empty']);
+    expect(heard?.does.choices[0]).toMatchObject({
+      what: 'unit',
+      whose: 'friend',
+      role: 'minion',
+      color: 'green',
+      from: 'event',
+      range: 0,
+    });
+    // « repousse AUSSITÔT » : l'effet est une invocation, et non une seconde
+    // réaction qui attendrait le tour suivant — c'est ce que la version 1
+    // faisait, et la phrase le disait.
+    expect(heard?.does.effects[0]).toMatchObject({ does: 'summon', where: 1, like: 0 });
+    // « SUR SA CASE » : celle où elle est morte, et seulement si elle est libre.
+    expect(heard?.does.choices[1]).toMatchObject({ what: 'square', from: 'event', range: 0 });
+    expect(heard?.does.choices[1]?.must).toEqual(['empty']);
   });
 });
 

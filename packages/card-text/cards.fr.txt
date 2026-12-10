@@ -2,10 +2,10 @@ Onction (anointing) — Sort — 1 cristal blanc
   Donnez un jeton d’armure à une unité amie, à 4 cases ou moins de votre héros.
 
 Archer (archer) — Créature — 3 cristaux gris
-  Portée rayon 4 · Déplacement 1
+  Portée rayon 4 · Déplacement 1 · Dégâts 1 · Armure 0
 
 Arquebusier (arquebusier) — Créature — 3 cristaux gris
-  Portée cône 2 · Déplacement 2
+  Portée cône 2 · Déplacement 2 · Dégâts 1 · Armure 0
 
 Animation (awaken) — Sort — 6 cristaux verts
   Choisissez une case, à 4 cases ou moins de votre héros.
@@ -14,15 +14,12 @@ Animation (awaken) — Sort — 6 cristaux verts
   Chaque Arbre a 3 dégâts et 3 jetons d’armure.
 
 Banneret (banneret) — Créature — 3 cristaux gris
-  Déplacement 1
+  Déplacement 1 · Dégâts 1 · Armure 0
   Vos unités voisines gagnent une case de déplacement.
 
 Écorce (bark) — Sort — 2 cristaux blancs
   Choisissez une case, à 4 cases ou moins de votre héros.
   Donnez un jeton d’armure à chaque unité amie sur cette case et sur ses voisines.
-
-Bastion (bastion) — Créature — 3 cristaux gris
-  Portée croix 2
 
 Clignotement (blink) — Sort — 4 cristaux bleus
   Choisissez une case libre que l’autre camp ne tient pas, à 3 cases ou moins de votre héros.
@@ -32,24 +29,24 @@ Foudre (bolt) — Sort — 3 cristaux bleus
   Tuez un minion ennemi, à 4 cases ou moins de votre héros.
 
 Chambellan (chamberlain) — Créature — 2 cristaux gris
-  Déplacement 1
+  Déplacement 1 · Dégâts 1 · Armure 0
   Une fois par tour, gratuitement :
     Jetez la carte que vous venez de piocher et piochez-en une autre.
 
 Confesseur (confessor) — Créature — 3 cristaux gris
-  Déplacement 1
+  Déplacement 1 · Dégâts 1 · Armure 0
   Une fois par tour, gratuitement :
     Une case libre, à 1 case ou moins de cette pièce, devient accessible à votre héros jusqu’à la fin du tour adverse, même si l’ennemi la tient.
 
-Cycle (cycle) — Créature — 3 cristaux blancs
-  Portée croix 1 · Déplacement 1
-  Jusqu’à la fin du deuxième tour adverse, chaque fois qu’une unité amie meurt, une créature identique à celle-ci pousse sur sa case au début de votre tour suivant, si la case est libre.
+Cycle (cycle) — Sort — 4 cristaux verts
+  Choisissez une case, à 4 cases ou moins de votre héros.
+  Jusqu’au début de votre tour suivant, chacune de vos créatures à mana vert qui meurt sur cette case ou sur une case voisine repousse aussitôt sur sa case.
 
 Dissipation (dispel) — Sort — 1 cristal bleu
   Une unité ennemie ne tient plus aucune case jusqu’à la fin de votre tour.
 
 Escorte (escort) — Créature — 3 cristaux gris
-  Portée étoile 1 · Déplacement 1
+  Portée étoile 1 · Déplacement 1 · Dégâts 1 · Armure 0
   Avance gratuitement avec votre héros.
   S’écarte pour votre héros quand il est en échec.
 
@@ -67,14 +64,14 @@ Futaie (grove) — Sort — 4 cristaux verts
   Chaque case libre parmi la case de ce minion et ses voisines devient un bois qui arrête les tirs.
 
 Hallebardier (halberdier) — Créature — 3 cristaux gris
-  Portée étoile 1 · Déplacement 1
+  Portée étoile 1 · Déplacement 1 · Dégâts 1 · Armure 0
 
 Bois dur (hardwood) — Sort — 1 cristal vert
   Choisissez un minion ami, à 4 cases ou moins de votre héros.
   Une case libre, à 1 case ou moins de ce minion, devient un bois qui arrête les tirs.
 
 Héraut (herald) — Créature — 4 cristaux gris
-  Déplacement 1
+  Déplacement 1 · Dégâts 1 · Armure 0
   Une fois par tour, gratuitement :
     Donnez une activation à une unité amie, à 1 case ou moins de cette pièce.
 
@@ -82,27 +79,27 @@ Héraut (herald) — Créature — 4 cristaux gris
   Une unité amie gagne 2 cases de portée jusqu’à la fin de votre tour.
 
 Fou du Roi (jester) — Créature — 2 cristaux gris
-  Déplacement 1
+  Déplacement 1 · Dégâts 1 · Armure 0
   Rapporte un cristal à chaque tour où votre héros n’a pas bougé.
 
 Nécrose (necrosis) — Créature — 2 cristaux noirs
-  Obstacle
+  Dégâts 1 · Armure 0 · Obstacle
   Jusqu’à la fin du tour adverse, chaque fois qu’un minion ennemi meurt :
     Un spore pousse sur une case libre qu’occupait ce minion : il bloque le passage et ne bougera jamais.
   Chaque spore a 1 dégât et aucune armure.
 
 Vieille souche (old-stump) — Créature — 4 cristaux noirs
-  Obstacle
+  Dégâts 1 · Armure 0 · Obstacle
   Choisissez un minion ami, à 4 cases ou moins de votre héros.
   Tant que ce minion est en vie, et chaque fois qu’une pièce meurt :
     Une souche pousse sur une case libre, à 1 case ou moins de cette pièce : elle bloque le passage et ne bougera jamais.
   Chaque souche a 1 dégât et aucune armure.
 
 Pavois (pavise) — Créature — 2 cristaux gris
-  Déplacement 1 · Armure 3
+  Déplacement 1 · Dégâts 1 · Armure 3
 
 Piquier (pikeman) — Créature — 2 cristaux gris
-  Portée croix 1 · Déplacement 2
+  Portée croix 1 · Déplacement 2 · Dégâts 1 · Armure 0
 
 Tir de précision (precision-shot) — Sort — 3 cristaux verts
   Tuez un minion ennemi, à 6 cases ou moins de votre héros.
@@ -118,19 +115,22 @@ Retraite (retreat) — Sort — 1 cristal bleu
   Téléportez votre héros sur cette case.
 
 Cavalier (rider) — Créature — 4 cristaux gris
-  Portée étoile 1 · Déplacement 3
+  Portée étoile 1 · Déplacement 3 · Dégâts 1 · Armure 0
   Se déplace en ligne droite, en sautant ce qui est en chemin.
 
 Éclaireur (scout) — Créature — 2 cristaux gris
-  Portée croix 1 · Déplacement 4
+  Portée croix 1 · Déplacement 4 · Dégâts 1 · Armure 0
   Ne tient aucune case le tour où elle s’est déplacée.
 
 Second souffle (second-wind) — Sort — 2 cristaux bleus
   Tournez une unité amie dans la direction de votre choix.
   Donnez une activation à cette unité.
 
+Sentinelle (sentinel) — Créature — 3 cristaux gris
+  Portée croix 2 · Dégâts 1 · Armure 0
+
 Frondeur (slinger) — Créature — 3 cristaux gris
-  Portée diagonales avant 3 · Déplacement 1
+  Portée diagonales avant 3 · Déplacement 1 · Dégâts 1 · Armure 0
 
 Piège (snare) — Sort — 2 cristaux blancs
   Choisissez une case libre dans votre camp, où aucun piège n’est déjà posé et hors d’une forteresse.
@@ -140,7 +140,7 @@ Permutation (swap) — Sort — 3 cristaux bleus
   Échangez les places de deux unités amies.
 
 Arbre (tree) — Créature — 3 cristaux verts
-  Portée croix 1 · Déplacement 1 · Armure 3 · Dégâts 3
+  Portée croix 1 · Déplacement 1 · Dégâts 3 · Armure 3
 
 Tour de guet (watchtower) — Sort — 2 cristaux gris
   Une case dans votre camp devient un terrain qui donne 2 cases de portée à qui s’y tient.

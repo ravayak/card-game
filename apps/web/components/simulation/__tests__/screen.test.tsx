@@ -1091,10 +1091,13 @@ describe('the memo of the commands', () => {
     expect(screen.getByLabelText('a line to play')).toHaveValue('replay next');
   });
 
-  it('lists the seventeen lists of the engine, and says how many words they hold', () => {
+  it('lists the eighteen lists of the engine, and says how many words they hold', () => {
     draw();
 
-    expect(screen.getByText(/17 listes · 181 mots/)).toBeInTheDocument();
+    // ⚠️ **Dix-huit depuis la story 4.7**, qui a ajouté les deux mots réservés
+    // d'une couleur. Le compte n'est **pas** recopié dans la page : elle le
+    // calcule sur `ENGINE_WORDS`, et c'est ce test qui dit lequel on attend.
+    expect(screen.getByText(/18 listes · 183 mots/)).toBeInTheDocument();
   });
 });
 

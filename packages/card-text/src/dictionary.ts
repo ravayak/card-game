@@ -78,11 +78,18 @@ export type CardName = {
    * **Le sort de cette carte, dit à la main, en entier** — une ligne par
    * entrée, toutes au même niveau.
    *
-   * ⚠️ **Trois cartes en ont besoin.** Deux pour une raison de forme : le **Cycle**
-   * est une réaction qui pose une réaction, la seule du dépôt à deux niveaux
-   * d'emboîtement, et l'**Animation** empilait une phrase de vingt mots avant
-   * son verbe. Les modèles du moteur sont justes dans les deux cas, et
-   * l'ensemble illisible. La troisième, l'**Incendie**, parce que l'utilisateur
+   * ⚠️ **Trois cartes en ont besoin.** Deux pour une raison de forme : le
+   * **Cycle**, parce qu'**aucun mot du moteur ne dit « une copie »** — `like`
+   * est le numéro d'un choix, pas une phrase —, et l'**Animation**, qui
+   * empilait une phrase de vingt mots avant son verbe. Les modèles du moteur
+   * sont justes dans les deux cas, et l'ensemble illisible.
+   *
+   * ⚠️ **La raison du Cycle a changé à la story 4.7**, et ces deux lignes
+   * disaient encore l'ancienne : il était *« la seule du dépôt dont une
+   * réaction pose une réaction »*, et la carte **refaite ne les emboîte plus**.
+   * **Aucune carte du dépôt ne le fait**, et `every-card.test.ts` le dit —
+   * *« is the only card whose reaction puts down a COPY… »*, dont la première
+   * assertion est `expect(nested).toEqual([])`. La troisième, l'**Incendie**, parce que l'utilisateur
    * a **dicté deux phrases** et son propre verbe — *« Brûlez ce bois »*, D9 —
    * et qu'un `instead` les rendait à une seule ligne, sans la ligne du choix.
    * Une carte à un seul niveau — la Nécrose, la Vieille souche — se lit très

@@ -164,7 +164,6 @@ describe('the common cards, as data', () => {
       'archer',
       'arquebusier',
       'banneret',
-      'bastion',
       'chamberlain',
       'confessor',
       'escort',
@@ -176,6 +175,7 @@ describe('the common cards, as data', () => {
       'ram',
       'rider',
       'scout',
+      'sentinel',
       'slinger',
       'watchtower',
     ]);
@@ -190,7 +190,7 @@ describe('the common cards, as data', () => {
       ['archer', 3],
       ['slinger', 3],
       ['arquebusier', 3],
-      ['bastion', 3],
+      ['sentinel', 3],
       ['scout', 2],
       ['pavise', 2],
       ['pikeman', 2],
@@ -245,8 +245,8 @@ describe('the shooters — four cases on one line, and the line is the player’
     expect(names(controlOf(unit!, board))).toEqual(['b4', 'c3', 'd3', 'd4', 'e3', 'f4']);
   });
 
-  it('the bastion holds its four orthogonals two deep, and never walks', () => {
-    const { board, match } = putDown('bastion', 'd2');
+  it('the sentinel holds its four orthogonals two deep, and never walks', () => {
+    const { board, match } = putDown('sentinel', 'd2');
     const unit = board.unitAt(s('d2'));
 
     expect(unit?.coverage).toEqual({ shape: 'cross', range: 2 });
@@ -255,7 +255,7 @@ describe('the shooters — four cases on one line, and the line is the player’
     expect(names(controlOf(unit!, board))).toEqual(['b2', 'c2', 'd1', 'd3', 'd4', 'e2', 'f2']);
     // The document's "Contrôle 8", measured where nothing is cut: the same
     // printed coverage, read from d4 in open field (review 3.6, m9).
-    const open = parsePosition(`d4:bastion@lower/cross:2 ${BARE}`);
+    const open = parsePosition(`d4:sentinel@lower/cross:2 ${BARE}`);
     expect(names(controlOf(open.unitAt(s('d4'))!, open))).toEqual(['b4', 'c4', 'd2', 'd3', 'd5', 'd6', 'e4', 'f4']);
     expect(unit?.speed).toBeUndefined();
 

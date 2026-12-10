@@ -203,8 +203,34 @@ export type Effect =
    * could name it — neither a second card that grows trees, nor the fire card
    * that must kill them (PRD §12). The named card must be in the match, which
    * is what `Card.brings` is for.
+   *
+   * `like` — **the number of a choice that designates a PIECE: a copy of it is
+   * put down** (4.7). The Cycle, which brings back the green creature that just
+   * died.
+   *
+   * ⚠️ **A copy is its card put down again**, and that is the whole trick: the
+   * engine finds the card the designated piece was made from and summons that.
+   * So the copy gets the armour its card **prints** and not the tokens the
+   * original had left, a fresh id, and nothing of what it had lived through —
+   * a poisoned creature does not come back poisoned. Without this, a copy
+   * would have to be assembled from the piece, and a piece does not know what
+   * its card printed.
+   *
+   * ⚠️ **It reads the piece on the board the effect HEARD**, not the board as
+   * it stands: a reaction to a death designates the dead one, whom the board no
+   * longer carries. `apply` takes that board as `asHeard`.
+   *
+   * ⚠️ **`card` and `like` exclude each other**, and the validator refuses both
+   * together: one names a card, the other designates a piece, and leaving both
+   * out means *the unit this card prints*.
    */
-  | { readonly does: typeof SUMMON; readonly where: number; readonly zone?: Zone; readonly card?: CardId }
+  | {
+      readonly does: typeof SUMMON;
+      readonly where: number;
+      readonly zone?: Zone;
+      readonly card?: CardId;
+      readonly like?: number;
+    }
   | { readonly does: typeof GROUND; readonly where: number; readonly ground: Ground; readonly zone?: Zone }
   | { readonly does: typeof RAZE; readonly where: number; readonly zone?: Zone }
   | { readonly does: typeof RAISE; readonly where: number; readonly zone?: Zone; readonly card?: CardId }

@@ -109,6 +109,30 @@ export const MUSTS = [
 ] as const;
 export type Must = (typeof MUSTS)[number];
 
+/**
+ * **My colour** — the piece aimed at shares at least one colour with whatever
+ * is acting: the card being played, or the piece using its power (4.7).
+ *
+ * ⚠️ **At least one, and that is the user's decision**, 2026-12-09: *« Si la
+ * carte peut couteur plusieurs couleurs, on suppose qu'elle pourra affecter
+ * toutes les couleurs dont elle est composée. »* A two-colour card touches
+ * both, so sharing one is enough — reading it as *« carries exactly the same
+ * ones »* would leave a two-colour card touching almost nothing.
+ *
+ * **What it buys over naming the colour**: the card never repeats its own
+ * colour. A green Banneret written `color: 'green'` would go on hitting green
+ * the day it turns white, in silence. With `same` it follows its card.
+ */
+export const SAME_COLOR = 'same';
+/** **Another colour** — it shares none with whatever is acting (4.7). */
+export const OTHER_COLOR = 'other';
+/**
+ * The two reserved words of `Target.color`, beside a colour of the rules —
+ * the same shape as `from`, which takes `hero`, `self`, `event` or a number.
+ */
+export const COLOR_WORDS = [SAME_COLOR, OTHER_COLOR] as const;
+export type ColorWord = (typeof COLOR_WORDS)[number];
+
 export type Target = {
   readonly what: What;
   readonly whose?: Whose;
@@ -138,6 +162,31 @@ export type Target = {
    * square and touch nothing, in silence.
    */
   readonly name?: string;
+  /**
+   * **Which colour the piece aimed at must be** (4.7) — four shapes, and the
+   * user asked for all four on 2026-12-09:
+   *
+   * | Written | What it means |
+   * |---|---|
+   * | a colour of the rules — `'green'` | that colour, named. The **Cycle** |
+   * | `same` | **my colour**: it shares at least one with what is acting |
+   * | `other` | **another colour**: it shares none |
+   * | left out | **any colour** — every card written so far |
+   *
+   * ⚠️ **A piece with no colour is matched by NEITHER `same` NOR `other`**, and
+   * that is a decision, not an accident: the hero carries no colour, since he
+   * comes from no card. Without this rule `other` — *« it shares none with
+   * me »* — would be **true of the hero**, and a creature's power would start
+   * aiming at the enemy hero without anyone wanting it.
+   *
+   * ⚠️ **Only on a choice that takes a UNIT.** A square has no colour, and the
+   * validator refuses the key on a square — in silence it would read a colour
+   * off nothing and touch nothing.
+   *
+   * The engine still knows no colour: it compares words. `same` and `other` are
+   * reserved, exactly as `hero`, `self` and `event` are on `from`.
+   */
+  readonly color?: string;
 };
 
 /**
@@ -167,6 +216,14 @@ export type Aiming = {
    * choice that says `from: 'event'` counts from here.
    */
   readonly event?: Square;
+  /**
+   * **The colours of whatever is acting** (4.7) — the card being played, or the
+   * card of the piece using its power. What `same` and `other` compare against.
+   *
+   * Left out, nothing acting has a colour, so neither `same` nor `other` ever
+   * matches. That is the right answer for the hero: he comes from no card.
+   */
+  readonly acts?: readonly string[];
 };
 
 /**
@@ -271,6 +328,7 @@ function allows(target: Target, aiming: Aiming, origin: Square, square: Square):
     if (target.whose === ENEMY && unit.side === side) return false;
     if (target.role === HERO && unit.hero !== true) return false;
     if (target.role === MINION && unit.hero === true) return false;
+    if (target.color !== undefined && !wears(target.color, unit.colors ?? [], aiming.acts ?? [])) return false;
   }
 
   // **Which terrain, compared and nothing else** (3.16). A square with no
@@ -291,6 +349,24 @@ function allows(target: Target, aiming: Aiming, origin: Square, square: Square):
   }
 
   return true;
+}
+
+/**
+ * **Does this piece wear the colour the choice asks for?** (4.7)
+ *
+ * `asked` is a colour of the rules, or one of the two reserved words. `worn`
+ * are the piece's colours, `acting` those of whatever is acting.
+ *
+ * ⚠️ **A piece with nothing on it answers no to `same` AND to `other`** — the
+ * hero's case, and the reason is on `Target.color`. Same thing when nothing
+ * acting has a colour: the question cannot be asked, so it is not answered yes.
+ */
+function wears(asked: string, worn: readonly string[], acting: readonly string[]): boolean {
+  if (asked !== SAME_COLOR && asked !== OTHER_COLOR) return worn.includes(asked);
+  if (worn.length === 0 || acting.length === 0) return false;
+
+  const shares = worn.some((color) => acting.includes(color));
+  return asked === SAME_COLOR ? shares : !shares;
 }
 
 function clearLine(board: Board, origin: Square, square: Square): boolean {

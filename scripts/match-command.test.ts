@@ -490,15 +490,19 @@ describe('the three verbs of 4.1.3, run for real', () => {
    */
   it('refuses to give a match the name another one already carries', SLOW, async () => {
     const home = sandbox();
+    // ⚠️ **Un nom à ce test, jamais un nom écrit en dur** — la règle de ce
+    // fichier, et elle a été violée ici *(relecture du 2026-12-10)*. Deux tests
+    // partageaient le littéral `essai` dans la **vraie** base locale.
+    const mine = aNameOfItsOwn();
     try {
       const first = idOf(run(home, 'start-game', BARE));
-      run(home, first, 'rename-game', 'essai');
+      run(home, first, 'rename-game', mine);
       const second = idOf(run(home, 'start-game', BARE));
 
-      const said = run(home, second, 'rename-game', 'essai');
+      const said = run(home, second, 'rename-game', mine);
 
       expect(said.status).not.toBe(0);
-      expect(`${said.stdout}${said.stderr}`).toContain('there is already a match called essai: pick another name');
+      expect(`${said.stdout}${said.stderr}`).toContain(`there is already a match called ${mine}: pick another name`);
       expect(((await base().read(second)) as SavedMatch).name).toBeUndefined();
     } finally {
       rmSync(home, { recursive: true, force: true });
@@ -518,15 +522,16 @@ describe('the three verbs of 4.1.3, run for real', () => {
    */
   it('refuses to keep a demonstration under a name another match carries', SLOW, async () => {
     const home = sandbox();
+    const mine = aNameOfItsOwn();
     try {
       const first = idOf(run(home, 'start-game', BARE));
-      run(home, first, 'rename-game', 'essai');
+      run(home, first, 'rename-game', mine);
       const second = idOf(run(home, 'start-game', BARE));
 
-      const said = run(home, second, 'demo-game', 'essai');
+      const said = run(home, second, 'demo-game', mine);
 
       expect(said.status).not.toBe(0);
-      expect(`${said.stdout}${said.stderr}`).toContain('there is already a match called essai: pick another name');
+      expect(`${said.stdout}${said.stderr}`).toContain(`there is already a match called ${mine}: pick another name`);
       // Et elle n'est pas devenue une démonstration au passage.
       expect(((await base().read(second)) as SavedMatch).demo).not.toBe(true);
     } finally {
@@ -536,15 +541,25 @@ describe('the three verbs of 4.1.3, run for real', () => {
 
   it('writes a name into the log, and keeps the folder where it was', SLOW, async () => {
     const home = sandbox();
+    /**
+     * ⚠️ **Un nom à ce test, et c'est ce qui le rend sûr** — il portait le
+     * littéral `le mat du PRD` *(relecture du 2026-12-10)*, et `rename-game`
+     * **refuse un nom qu'une autre partie porte déjà** *(4.3.4)*. Mesuré : une
+     * seule partie de ce nom posée dans la base locale — par un reste
+     * d'exécution, par la main de quelqu'un — et ce test sortait **1** à chaque
+     * fois, jusqu'à ce qu'on l'efface. L'utilisateur, le 2026-12-10 : *« bah
+     * non tu corrige immédiatement un test qui plante »*.
+     */
+    const mine = aNameOfItsOwn();
     try {
       const id = idOf(run(home, 'start-game', BARE));
 
-      const said = run(home, id, 'rename-game', 'le mat du PRD');
+      const said = run(home, id, 'rename-game', mine);
 
       expect(said.status).toBe(0);
       expect(said.stdout).toContain('renamed');
       const held = (await base().read(id)) as SavedMatch;
-      expect(held.name).toBe('le mat du PRD');
+      expect(held.name).toBe(mine);
       expect(held.id).toBe(id);
     } finally {
       rmSync(home, { recursive: true, force: true });
@@ -642,13 +657,27 @@ describe('the three verbs of 4.1.3, run for real', () => {
     try {
       const id = idOf(run(home, 'start-game', BARE));
       expect(run(home, id, 'save-position', mine).status).toBe(0);
-      const before = JSON.stringify(await startsInBase().all());
+      /**
+       * ⚠️ **LE SIEN, jamais toute la table** *(relecture du 2026-12-10,
+       * constat 24)*. Ce test photographiait `match_start` **en entier** et
+       * exigeait qu'elle soit identique après — pendant que
+       * `packages/simulation/src/start-store.test.ts` y écrit, et rien ne borne
+       * le parallélisme entre fichiers. **Mesuré : 4 rouges sur 7 exécutions**,
+       * dont 3 sur 3 en lançant ce fichier avec celui-là.
+       *
+       * ⚠️ **Et son nom n'y était pour rien** : il portait déjà
+       * `aNameOfItsOwn()`. Une lecture **globale** d'une table partagée est une
+       * seconde façon de dépendre des autres, et c'était la dernière du dépôt.
+       */
+      const onlyMine = async (): Promise<string> =>
+        JSON.stringify((await startsInBase().all()).filter((one) => one.name === mine));
+      const before = await onlyMine();
 
       const said = run(home, id, 'save-position', mine);
 
       expect(said.status).toBe(1);
       expect(said.stderr).toContain(`there is already a start of a match called ${mine}`);
-      expect(JSON.stringify(await startsInBase().all())).toBe(before);
+      expect(await onlyMine()).toBe(before);
     } finally {
       rmSync(home, { recursive: true, force: true });
     }

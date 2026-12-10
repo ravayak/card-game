@@ -19,7 +19,7 @@ import { type Match, type SideStart } from './match';
 import { play } from './play';
 import { type Rules } from './rules';
 import { boardInForce } from './in-force';
-import { crystalsFor } from './spell';
+import { apply, crystalsFor } from './spell';
 import { newMatch } from './turn';
 
 /** Not the game's numbers, on purpose — see the note at the top of play.test.ts. */
@@ -2260,5 +2260,159 @@ describe('a token of armour, and the zone (3.11)', () => {
       expect(kit).toHaveLength(3);
       expect(problemsWith(kit, { colors: RULES.colors, crystalCap: RULES.crystalCap })).toEqual([]);
     });
+  });
+});
+
+/**
+ * **Un `summon` qui pose la copie d'une pièce** (4.7) — et les deux erreurs
+ * qu'il déclare, celles que le validateur ne peut pas voir venir.
+ *
+ * Les deux sont **déclarées** dans `caught-first.test.ts`, et jouées ici : une
+ * erreur déclarée qui n'est jamais atteinte est une phrase qu'on croit sur
+ * parole.
+ */
+describe('a summon that copies a piece, and what it cannot do', () => {
+  const COPIER: Card = {
+    id: 'copier',
+    cost: { [GENERIC]: 1 },
+    spell: {
+      choices: [
+        { what: 'unit', whose: 'friend', role: 'minion', range: 4 },
+        { what: 'square', from: 'hero', range: 2, must: ['empty'] },
+      ],
+      effects: [{ does: 'summon', where: 1, like: 0 }],
+    },
+  };
+  const match = (one: Card, position: string) => {
+    const start: Record<'lower' | 'upper', SideStart> = {
+      lower: { deck: ['l1'], hand: [one.id], crystals: { available: [], spent: [] } },
+      upper: { deck: ['u1'] },
+    };
+    const made = newMatch(parsePosition(position), RULES, start, LOWER, [...CARDS, one]);
+    return play(made.match, consecrate(LOWER, 'red')).match;
+  };
+
+  /**
+   * **La couleur voyage de la carte à la pièce, puis au filtre** — et c'est la
+   * chaîne entière de la décision H, qu'aucun test ne tenait d'un bout à
+   * l'autre : la pièce posée **par le moteur** doit porter la couleur de sa
+   * carte, et un choix qui demande cette couleur doit la trouver.
+   *
+   * ⚠️ **Deux cartes faites pour ça**, et c'est voulu : aucune carte du dépôt
+   * n'invoque une créature de couleur **et** ne filtre dessus dans la même
+   * partie. Une position écrite à la main porterait la couleur à la main, donc
+   * elle ne prouverait rien du chemin.
+   */
+  it('carries a card’s colour onto the piece it summons, where a colour filter finds it', () => {
+    const SPROUT: Card = { id: 'sprout', cost: { red: 1 }, unit: { speed: 1 } };
+    const CALLER: Card = {
+      id: 'caller',
+      cost: { [GENERIC]: 1 },
+      brings: ['sprout'],
+      spell: {
+        choices: [{ what: 'square', from: 'hero', range: 2, must: ['empty'] }],
+        effects: [{ does: 'summon', where: 0, card: 'sprout' }],
+      },
+    };
+    /** Il ne tue que du ROUGE : la couleur de `sprout`, qui n'est écrite nulle part ailleurs. */
+    const REAPER: Card = {
+      id: 'reaper',
+      cost: { [GENERIC]: 1 },
+      spell: {
+        choices: [{ what: 'unit', whose: 'friend', role: 'minion', from: 'hero', range: 2, color: 'red' }],
+        effects: [{ does: 'kill', what: 0 }],
+      },
+    };
+
+    const start: Record<'lower' | 'upper', SideStart> = {
+      lower: { deck: ['l1'], hand: ['caller', 'reaper'], crystals: { available: ['red'], spent: [] } },
+      upper: { deck: ['u1'] },
+    };
+    const made = newMatch(parsePosition(BOARD), RULES, start, LOWER, [...CARDS, SPROUT, CALLER, REAPER]);
+    const started = play(made.match, consecrate(LOWER, 'red')).match;
+
+    const grown = play(started, card(LOWER, 'caller', ['d3'], ['red']));
+    expect(types(grown.events)).toEqual(['cardPlayed', 'crystalsSpent', 'summoned']);
+    // La pièce porte le rouge de `sprout`, et non le gris de la carte jouée.
+    expect(grown.match.board.unitAt(s('d3'))?.colors).toEqual(['red']);
+
+    // Et le filtre la trouve : le choix n'allume que du rouge.
+    const reaped = play(grown.match, card(LOWER, 'reaper', ['d3'], ['red']));
+    expect(types(reaped.events)).toEqual(['cardPlayed', 'crystalsSpent', 'killed']);
+    expect(reaped.match.board.unitAt(s('d3'))).toBeUndefined();
+
+    // ⚠️ **Le cas témoin** : le garde sur c4 vient d'une carte **grise**, donc
+    // il ne porte aucune couleur — et le même sort le refuse.
+    const refused = play(grown.match, card(LOWER, 'reaper', ['c4'], ['red']));
+    expect(types(refused.events)).toEqual(['refused']);
+  });
+
+  it('puts down a copy of the piece a choice designates', () => {
+    // `call-pikeman` est une carte de la liste, et la pièce sur c4 en vient :
+    // la copie est **sa carte posée à nouveau**, donc elle porte ce que la
+    // carte imprime — et non ce que la pièce avait vécu. ⚠️ **Et la pièce
+    // entre SANS portée**, ce que la carte imprime : si la copie la porte,
+    // c'est qu'elle est venue de la carte et non de la pièce.
+    const standing = 'd4:king@lower/move-1/hero c4:call-pikeman-1@lower/move-1 d8:queen@upper/move-1/hero';
+    const started = match(COPIER, standing);
+    const { events, match: after } = play(started, card(LOWER, 'copier', ['c4', 'd3'], ['red']));
+
+    expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent', 'summoned']);
+    const copy = after.board.unitAt(s('d3'));
+    expect(copy?.side).toBe(LOWER);
+    expect(copy?.speed).toBe(1);
+    // ⚠️ **La portée que la CARTE imprime**, que la pièce copiée ne portait
+    // pas : c'est ce qui prouve qu'une copie est sa carte posée à nouveau.
+    expect(copy?.coverage).toEqual({ shape: 'cross', range: 1 });
+    // Une pièce neuve, et pas celle qu'on a copiée.
+    expect(copy?.id).not.toBe('call-pikeman-1');
+  });
+
+  /**
+   * ⚠️ **Les deux erreurs se jouent sur `apply`, et non par une carte**, et il
+   * faut dire pourquoi : aucune carte ne les atteint, et c'est bien ce que
+   * `caught-first.test.ts` déclare. Un sort lit la pièce sur **le plateau que
+   * la carte a trouvé**, donc elle y est toujours ; une réaction la lit sur le
+   * plateau qu'elle a entendu, où le mort est remis. Les deux garde-fous sont
+   * là pour un appelant qui se tromperait de plateau — le serveur demain, un
+   * effet neuf après-demain —, et une erreur déclarée qu'aucun test n'atteint
+   * est une phrase qu'on croit sur parole.
+   */
+  it('breaks the match when nothing stands on the square it was told to copy', () => {
+    const started = match(COPIER, 'd4:king@lower/move-1/hero c4:call-pikeman-1@lower/move-1 d8:queen@upper/move-1/hero');
+    const bare = parsePosition('d4:king@lower/move-1/hero d8:queen@upper/move-1/hero');
+
+    expect(() =>
+      apply(
+        { does: 'summon', where: 1, like: 0 },
+        started,
+        LOWER,
+        [s('c4'), s('d3')],
+        COPIER,
+        started.board,
+        undefined,
+        bare,
+      ),
+    ).toThrow(/copier copies the piece on c4, and nothing is there/);
+  });
+
+  it('breaks the match when the piece comes from no card of the match', () => {
+    // `slab` n'est la carte de personne : c'est une position écrite à la main,
+    // ce qu'aucune partie jouée ne produit — la mise en place refuse une carte
+    // que la liste ne connaît pas.
+    const odd = 'd4:king@lower/move-1/hero c4:slab@lower d8:queen@upper/move-1/hero';
+    const started = match(COPIER, odd);
+
+    expect(() =>
+      apply(
+        { does: 'summon', where: 1, like: 0 },
+        started,
+        LOWER,
+        [s('c4'), s('d3')],
+        COPIER,
+        started.board,
+        undefined,
+      ),
+    ).toThrow(/copier copies slab, and no card of this match is the card it was made from/);
   });
 });

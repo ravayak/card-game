@@ -36,6 +36,7 @@ import {
   OUTCOMES,
   PHASES,
   POWER_KINDS,
+  COLOR_WORDS,
   PROBLEM_KINDS,
   REFUSALS,
   SHAPES,
@@ -519,7 +520,7 @@ export type EngineWords = {
 };
 
 /**
- * **Les dix-sept listes du moteur, et leurs 181 mots.**
+ * **Les dix-huit listes du moteur, et leurs mots.**
  *
  * Trois lecteurs : `Docs/moteur/reference.md` §8, le test qui tient ce
  * document (`scripts/engine-reference.test.ts`), et le mémo de la page. **Donc
@@ -545,4 +546,5 @@ export const ENGINE_WORDS: readonly EngineWords[] = [
   { says: 'moments où une carte réagit', words: WHENS },
   { says: "conditions d'une case", words: MUSTS },
   { says: "problèmes d'une carte", words: PROBLEM_KINDS },
+  { says: "mots réservés d'une couleur", words: COLOR_WORDS },
 ];

@@ -202,14 +202,16 @@ export function cardText(card: Card, words: Dictionary, brought: readonly Card[]
  * ⚠️ **Une ligne par créature, sans doublon** : deux effets qui posent la même
  * créature n'en disent les chiffres qu'une fois.
  *
- * ⚠️ **Et une exception, une seule : une carte qui pose une COPIE** — voir
- * `COPIES` juste en dessous.
+ * ⚠️ **Et une carte qui pose une COPIE n'en dit rien** *(4.7)* — elle ne nomme
+ * aucune carte et n'imprime aucune unité, donc `putsDown` ne rend rien d'elle
+ * et aucune ligne ne s'écrit. **C'est lu sur la donnée**, et c'est ce qui a
+ * permis de supprimer la liste `COPIES` de la story 4.6 : elle existait parce
+ * que la donnée du Cycle disait *« pose le corps que j'imprime »* alors qu'il
+ * voulait dire *« une copie »*. Le `like` de la 4.7 le dit enfin.
  */
 function summonsText(card: Card, pen: Pen, brought: readonly Card[]): readonly Line[] {
   const said = new Set<CardId | undefined>();
   const lines: Line[] = [];
-
-  if (COPIES.has(card.id)) return [];
 
   for (const named of putsDown(card.spell)) {
     if (said.has(named)) continue;
@@ -232,45 +234,6 @@ function summonsText(card: Card, pen: Pen, brought: readonly Card[]): readonly L
   }
   return lines;
 }
-
-/**
- * **Les cartes qui posent une COPIE d'une autre créature**, et qui ne peuvent
- * donc dire aucun chiffre : ils sont ceux de la créature copiée, **inconnus au
- * moment où la carte s'écrit**.
- *
- * ⚠️ **Une seule carte, le Cycle**, et c'est l'utilisateur qui l'a tranché le
- * 2026-12-09 : *« ca n'a absolument aucun sens »*, parce que *« on n'a pas
- * besoin d'afficher sur cette carte les points de dégâts et d'armure puisque ce
- * sont ceux de la créature ciblée »*.
- *
- * ⚠️ **Pourquoi une liste et non une règle lue sur la carte.** La règle serait
- * *« la carte identifie la créature qu'elle pose »* — par son nom, ou en
- * imprimant le corps qu'elle pose. **Le Cycle ne la viole pas : sa DONNÉE
- * mentira jusqu'à la story 4.7.** Son `summon` est écrit sans nommer personne,
- * donc le moteur pose une copie du Cycle lui-même, et rien dans le fichier ne
- * dit *« une copie de la créature ciblée »* — le moteur n'a pas encore ce mot.
- * Une règle lue sur la carte ne pourrait donc que se tromper. Cette liste
- * **disparaît avec la 4.7**, quand l'effet dira ce qu'il copie et que le
- * lecteur pourra le lire.
- *
- * **Mesuré le 2026-12-09** : **quatre** cartes du dépôt posent une créature.
- * **Trois** l'identifient — l'Animation la **nomme** *(`card: "tree"`)*, la
- * Nécrose et la Vieille souche **impriment** le corps qu'elles posent. **Une**
- * pose une copie, et c'est celle-ci.
- */
-/*
- * ⛔ **CETTE LISTE NE REÇOIT JAMAIS UN SECOND NOM.**
- *
- * Une deuxième carte qui pose une copie appelle **la story 4.7** — apprendre au
- * moteur à dire ce qu'il copie —, pas une ligne de plus dans ce `Set`. Un nom
- * ajouté « juste une fois » transforme une exception datée, d'une carte, en
- * règle de jeu écrite dans un lecteur de texte, et plus personne n'aura de
- * raison de la retirer.
- *
- * *Limite posée par la relecture de la passe 5, le 2026-12-09, en validant le
- * compromis.*
- */
-const COPIES: ReadonlySet<CardId> = new Set(['cycle']);
 
 /**
  * **La créature qu'un effet pose, et son nom.**
@@ -338,11 +301,26 @@ function statsOf(unit: UnitTemplate, pen: Pen): readonly string[] {
       ? []
       : [say(pen, 'stat.reach', { shape: pen.words.shapes[unit.coverage.shape], range: unit.coverage.range })]),
     ...(unit.speed === undefined ? [] : [say(pen, 'stat.speed', { speed: unit.speed })]),
-    ...(unit.armor === undefined ? [] : [say(pen, 'stat.armor', { armor: unit.armor })]),
-    // ⚠️ **Écrit seulement quand la carte le dit** : un coup retire un jeton
-    // sans l'écrire *(4.6)*, donc une étiquette « Dégâts 1 » répèterait la
-    // règle au lieu de dire ce qui s'en écarte.
-    ...(unit.damage === undefined ? [] : [say(pen, 'stat.damage', { damage: unit.damage })]),
+    // ⚠️ **Les dégâts et l'armure s'écrivent TOUJOURS, défauts compris**
+    // *(4.7, demandé par l'utilisateur le 2026-12-09 : « il y a plein de cartes
+    // qui n'affichent pas encore leurs dégats … il faut toute les faire », puis
+    // « ni leur armure d'ailleurs »)*.
+    //
+    // **Et ils disent ce que le moteur applique** quand la carte se tait :
+    // aucune armure, un dégât — *« Par défaut non 0 point d'armure mais
+    // forcément 1 poitn de dégat »*. Donc rien n'est écrit sur les cartes, et
+    // 18 créatures gagnent leurs deux étiquettes sans qu'un fichier bouge, et
+    // **c'est un test qui tient ce compte** — « writes the two numbers on every
+    // creature of the repository » —, parce qu'un nombre dans une phrase se
+    // refausse : celui-ci disait 19 pendant une journée.
+    //
+    // ⚠️ **Ça renverse une décision que j'avais prise seul à la 4.6** :
+    // l'étiquette des dégâts ne s'écrivait que si la carte portait le chiffre,
+    // au motif qu'une étiquette « Dégâts 1 » répèterait la règle. **Elle ne la
+    // répète pas, elle l'apprend** à un joueur qui n'a aucun autre moyen de la
+    // connaître — et « Armure 0 » lui dit que la créature meurt du premier coup.
+    say(pen, 'stat.damage', { damage: unit.damage ?? ONE_TOKEN }),
+    say(pen, 'stat.armor', { armor: unit.armor ?? NO_ARMOR }),
   ];
 }
 

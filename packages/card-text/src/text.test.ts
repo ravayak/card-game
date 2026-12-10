@@ -53,8 +53,11 @@ describe('a creature’s labels', () => {
     // ⚠️ **La portée est une étiquette, et elle n'a plus de phrase** — tranché
     // le 2026-12-07, après trois formulations refusées. La carte dit sa portée
     // comme son déplacement et son armure.
-    expect(fr(card(unit)).stats).toEqual(['Portée croix 2', 'Déplacement 3', 'Armure 1']);
-    expect(en(card(unit)).stats).toEqual(['Reach cross 2', 'Speed 3', 'Armour 1']);
+    // ⚠️ **Les dégâts et l'armure s'écrivent toujours** *(4.7)*, dans cet
+    // ordre : ce qu'elle donne, puis ce qu'elle encaisse. Cette carte ne dit
+    // aucun dégât, donc l'étiquette dit **le défaut du moteur**, un.
+    expect(fr(card(unit)).stats).toEqual(['Portée croix 2', 'Déplacement 3', 'Dégâts 1', 'Armure 1']);
+    expect(en(card(unit)).stats).toEqual(['Reach cross 2', 'Speed 3', 'Damage 1', 'Armour 1']);
     // le cas témoin : plus une seule phrase de portée, dans aucune langue
     expect(fr(card(unit)).text).toEqual([]);
   });
@@ -64,7 +67,11 @@ describe('a creature’s labels', () => {
     // rien dire. Un mot-clé s'explique une fois, pas sur chaque carte.
     expect(fr(card({})).keywords).toEqual(['Obstacle']);
     expect(en(card({})).keywords).toEqual(['Obstacle']);
-    expect(fr(card({})).stats).toEqual([]);
+    // ⚠️ **Mais elle dit quand même ses deux chiffres** *(4.7)* : un corps qui
+    // n'imprime rien retire un jeton et n'en porte aucun, et un joueur ne peut
+    // le deviner d'aucune autre façon.
+    expect(fr(card({})).stats).toEqual(['Dégâts 1', 'Armure 0']);
+    expect(en(card({})).stats).toEqual(['Damage 1', 'Armour 0']);
   });
 
   it('keep the three traits that are not labels as sentences', () => {
@@ -996,25 +1003,39 @@ describe('what a card says of the creature it summons', () => {
   });
 
   /**
-   * **Une carte qui pose une COPIE ne dit aucun chiffre** — l'exception à la
-   * décision H, tranchée par l'utilisateur le 2026-12-09 : *« ca n'a absolument
-   * aucun sens »*, parce que les chiffres *« sont ceux de la créature
-   * ciblée »*, inconnus au moment où la carte s'écrit.
+   * **Une carte qui pose une COPIE ne dit aucun chiffre** — et c'est lu sur la
+   * donnée depuis la story 4.7, plus sur une liste de noms.
+   *
+   * La décision de l'utilisateur, le 2026-12-09 : *« ca n'a absolument aucun
+   * sens »*, parce que les chiffres *« sont ceux de la créature ciblée »*,
+   * inconnus au moment où la carte s'écrit. La story 4.6 l'avait tenue par une
+   * liste d'un seul nom — `COPIES` —, **parce que la donnée du Cycle mentait** :
+   * son `summon` ne nommait personne, donc elle disait *« pose le corps que
+   * j'imprime »*. Le `like` de la 4.7 dit enfin *« une copie »*, et la liste
+   * est supprimée.
    *
    * ⚠️ **Et le cas témoin est dans le même test** : la Nécrose, qui pose le
    * corps qu'elle imprime, garde sa ligne. Sans lui, un lecteur qui n'écrirait
    * plus jamais cette ligne passerait.
    */
   it('says nothing for a card that poses a COPY of another creature', () => {
-    const grows = (id: string) =>
-      ({
-        id,
-        cost: { white: 3 },
-        unit: { coverage: { shape: 'cross', range: 1 }, speed: 1 },
-        spell: { choices: [{ what: 'square', must: ['empty'] }], effects: [{ does: 'summon', where: 0 }] },
-      }) as never as Card;
+    const body = { coverage: { shape: 'cross', range: 1 }, speed: 1 } as const;
+    const copies = {
+      id: 'cycle',
+      cost: { green: 4 },
+      spell: {
+        choices: [{ what: 'unit' }, { what: 'square', must: ['empty'] }],
+        effects: [{ does: 'summon', where: 1, like: 0 }],
+      },
+    } as never as Card;
+    const prints = {
+      id: 'necrosis',
+      cost: { black: 2 },
+      unit: body,
+      spell: { choices: [{ what: 'square', must: ['empty'] }], effects: [{ does: 'summon', where: 0 }] },
+    } as never as Card;
 
-    expect(cardText(grows('cycle'), FRENCH).text.map((one) => one.says).join(' ')).not.toContain('Chaque');
-    expect(cardText(grows('necrosis'), FRENCH).text.map((one) => one.says).join(' ')).toContain('Chaque spore');
+    expect(cardText(copies, FRENCH).text.map((one) => one.says).join(' ')).not.toContain('Chaque');
+    expect(cardText(prints, FRENCH).text.map((one) => one.says).join(' ')).toContain('Chaque spore');
   });
 });

@@ -11,7 +11,7 @@
  *
  * ⚠️ **Pourquoi un script et pas une migration tapée à la main.** Le fichier
  * porte **toutes les versions** de chaque carte, une ligne par version et par
- * environnement — **84** aujourd'hui, pour 42 versions et deux environnements.
+ * environnement — **86** aujourd'hui, pour 43 versions et deux environnements.
  * À la main, c'est une faute de frappe qui ne se verrait qu'à la lecture, dans
  * le moteur.
  *

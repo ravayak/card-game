@@ -1,0 +1,54 @@
+{
+  "id": "cycle",
+  "heroClass": "druid",
+  "cost": {
+    "green": 4
+  },
+  "spell": {
+    "choices": [
+      {
+        "what": "square",
+        "from": "hero",
+        "range": 4
+      }
+    ],
+    "effects": [
+      {
+        "does": "watch",
+        "where": 0,
+        "turns": 2,
+        "trigger": {
+          "when": "killed",
+          "within": 1,
+          "does": {
+            "choices": [
+              {
+                "what": "unit",
+                "from": "event",
+                "range": 0,
+                "whose": "friend",
+                "role": "minion",
+                "color": "green"
+              },
+              {
+                "what": "square",
+                "from": "event",
+                "range": 0,
+                "must": [
+                  "empty"
+                ]
+              }
+            ],
+            "effects": [
+              {
+                "does": "summon",
+                "where": 1,
+                "like": 0
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

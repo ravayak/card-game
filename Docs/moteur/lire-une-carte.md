@@ -78,16 +78,28 @@ type Line = { says: string; depth: number };
 
 ```
 Vieille souche (old-stump) — Créature — 4 cristaux noirs
-  Obstacle
+  Dégâts 1 · Armure 0 · Obstacle
   Choisissez un minion ami, à 4 cases ou moins de votre héros.
   Tant que ce minion est en vie, et chaque fois qu’une pièce meurt :
     Une souche pousse sur une case libre, à 1 case ou moins de cette pièce : elle bloque le passage et ne bougera jamais.
   Chaque souche a 1 dégât et aucune armure.
 
-Cycle (cycle) — Créature — 3 cristaux blancs
-  Portée croix 1 · Déplacement 1
-  Jusqu’à la fin du deuxième tour adverse, chaque fois qu’une unité amie meurt, une créature identique à celle-ci pousse sur sa case au début de votre tour suivant, si la case est libre.
+Cycle (cycle) — Sort — 4 cristaux verts
+  Choisissez une case, à 4 cases ou moins de votre héros.
+  Jusqu’au début de votre tour suivant, chacune de vos créatures à mana vert qui meurt sur cette case ou sur une case voisine repousse aussitôt sur sa case.
 ```
+
+### Les dégâts et l'armure s'écrivent toujours
+
+*Story 4.7, demandé par l'utilisateur le 2026-12-09 : « il y a plein de cartes qui n'affichent pas encore leurs degats … il faut toute les faire », puis « ni leur armure d'ailleurs ».*
+
+**Les deux étiquettes sont écrites pour toute créature**, et quand la carte se tait elles disent **ce que le moteur applique** : *« Dégâts 1 · Armure 0 »*. Les deux défauts du jeu sont **aucune armure** et **un dégât** — ses mots : *« Par défaut non 0 point d'armure mais forcément 1 poitn de dégat »*.
+
+**Aucune carte n'a été touchée pour ça**, et c'est le point : l'étiquette lit le défaut du moteur au lieu d'être recopiée dans dix-huit fichiers, donc elle suit le jour où le défaut change. **Dix-huit** créatures ont gagné leurs deux étiquettes sans qu'un fichier de données bouge — et **c'est un test qui tient ce compte**, jamais cette phrase.
+
+⚠️ **Ça renverse une décision de la story 4.6** : l'étiquette des dégâts ne s'écrivait que si la carte portait le chiffre, au motif qu'une étiquette *« Dégâts 1 »* répèterait la règle. **Elle ne la répète pas, elle l'apprend** à un joueur qui n'a aucun autre moyen de la connaître — et *« Armure 0 »* lui dit que la créature meurt du premier coup.
+
+---
 
 ### La dernière ligne : la créature que la carte pose
 
@@ -106,24 +118,21 @@ Animation (awaken) — Sort — 6 cristaux verts
 Trois choses à en retenir :
 
 - **Elle est engendrée, jamais écrite à la main.** Les chiffres sont lus sur la créature à chaque lecture, donc la ligne **ne peut pas mentir** le jour où ils changent. Les trois phrases écrites à la main, elles, le peuvent — c'est leur prix, et il se paie par les garde-fous ci-dessous.
-- **Un seul chemin pour les deux sortes de cartes.** Que la carte **nomme** une autre carte (l'Animation nomme l'Arbre) ou qu'elle **imprime** sa propre unité (le Cycle, la Nécrose, la Vieille souche), la phrase est la même, écrite par la même fonction. Deux codes qui écrivent la même phrase se contrediraient un jour.
-- **Les défauts du jeu se disent en clair** — *« 1 dégât et aucune armure »*. Les trois cartes qui impriment leur unité n'écrivent ni `damage` ni `armor`, et leurs étiquettes ne montrent donc rien : sans cette ligne, un joueur ne pouvait pas savoir ce que la créature retire ni ce qu'elle encaisse.
+- **Un seul chemin pour les deux sortes de cartes.** Que la carte **nomme** une autre carte (l'Animation nomme l'Arbre) ou qu'elle **imprime** sa propre unité (la Nécrose, la Vieille souche), la phrase est la même, écrite par la même fonction. Deux codes qui écrivent la même phrase se contrediraient un jour.
+- **Les défauts du jeu se disent en clair** — *« 1 dégât et aucune armure »*. Les cartes qui impriment leur unité n'écrivent ni `damage` ni `armor`, et leurs étiquettes ne montrent donc rien : sans cette ligne, un joueur ne pouvait pas savoir ce que la créature retire ni ce qu'elle encaisse.
 
 Le nom de la créature est celui de la carte nommée — « Arbre » —, ou, pour une carte qui pose sa propre unité, le mot que la langue lui donne : `CardName.creature`, *« un spore »* pour la Nécrose, *« une souche »* pour la Vieille souche. Absent, c'est le **nom de la carte** qui sert, jamais son identifiant.
 
 ⚠️ **Une exception, une seule : une carte qui pose une COPIE n'écrit aucun chiffre** *(tranché par l'utilisateur le 2026-12-09)*. Les chiffres sont alors ceux de la créature copiée, et ils sont **inconnus au moment où la carte s'écrit** : *« on n'a pas besoin d'afficher sur cette carte les points de dégâts et d'armure puisque ce sont ceux de la créature ciblée »*. C'est le cas du **Cycle**, et de lui seul.
 
-Cette exception est une **liste d'un nom** dans le lecteur — `COPIES`, `packages/card-text/src/text.ts` — et non une règle lue sur la carte, pour une raison précise : le moteur n'a **pas encore de mot** pour dire « une copie ». Le `summon` du Cycle est écrit sans nommer personne, donc sa donnée dit *« pose le corps que j'imprime »*, exactement comme la Nécrose. La liste **disparaît avec la story 4.7**, quand l'effet dira ce qu'il copie.
+✅ **Et c'est lu sur la donnée depuis la story 4.7.** La 4.6 l'avait tenu par une **liste d'un seul nom** dans le lecteur, parce que la donnée du Cycle mentait : son `summon` ne nommait personne, donc elle disait *« pose le corps que j'imprime »*, exactement comme la Nécrose. Le `like` de la 4.7 dit enfin *« une copie de la pièce que ce choix désigne »* — et **la liste est supprimée**, comme sa condition de sortie l'annonçait.
 
 **Mesuré, et tenu par un test** *(« counts the cards that pose a creature… »)* : quatre cartes posent une créature — une la **nomme**, deux **impriment** le corps qu'elles posent, une pose une **copie**.
 
 ---
 
-⚠️ **Le Cycle tient en UNE ligne, et c'est écrit à la main.** Il est la seule
-carte du dépôt dont une réaction pose une réaction : empilés, les modèles du
-moteur donnaient trois conditions emboîtées, chacune juste et l'ensemble
-illisible. Voir `CardName.spellSays`, plus bas, et
-[STORY-4.5](../../artifacts/stories/STORY-4.5-le-texte-des-cartes.md).
+⚠️ **Le Cycle écrit ses deux lignes à la main**, et la raison a changé à la story 4.7. Jusque là il était la **seule carte du dépôt dont une réaction posait une réaction**, et les modèles du moteur empilés donnaient trois conditions emboîtées. La carte refaite ne les emboîte plus — **aucune carte ne le fait** —, mais **aucun mot du moteur ne dit « une copie »** : `like` est un numéro de choix, pas une phrase. Voir `CardName.spellSays`, plus bas, et
+[STORY-4.7](../../artifacts/stories/STORY-4.7-le-cycle-recycle-les-creatures-a-mana-vert.md).
 
 ---
 
@@ -252,35 +261,40 @@ phrase entière.** Une liste de lignes, toutes au même niveau, qui remplace
 **tout** `Card.spell` :
 
 ```ts
-cycle: { says: 'Cycle', gender: MASCULINE, spellSays: ['Jusqu’à la fin du deuxième tour adverse, …'] },
+cycle: { says: 'Cycle', gender: MASCULINE, spellSays: ['Choisissez une case, …', 'Jusqu’au début de votre tour suivant, …'] },
 ```
 
 | | |
 |---|---|
-| **qui en a besoin** | **trois cartes** : le **Cycle** *(une réaction qui pose une réaction)*, l'**Animation** *(une phrase de vingt mots avant son verbe)* et l'**Incendie** *(2026-12-08 — l'utilisateur a dicté **deux** phrases, et son verbe propre : « Brûlez ce bois ». Un `instead` ne pouvait pas les rendre : il remplace le modèle de `raze`, qui porte le choix à l'intérieur de sa phrase, donc la carte perdait sa ligne du choix — mesuré)*. Une carte à un seul niveau — la Nécrose, la Vieille souche — se lit très bien et remplace **un seul mot**, par `instead` |
+| **qui en a besoin** | **trois cartes** : le **Cycle** *(**aucun mot du moteur ne dit « une copie »** — `like` est un numéro de choix, pas une phrase. ⚠️ **La raison a changé à la story 4.7** : jusque là il était la seule carte dont une réaction posait une réaction, et la carte refaite ne les emboîte plus — **aucune carte du dépôt ne le fait**, et un test le dit)*, l'**Animation** *(une phrase de vingt mots avant son verbe)* et l'**Incendie** *(2026-12-08 — l'utilisateur a dicté **deux** phrases, et son verbe propre : « Brûlez ce bois ». Un `instead` ne pouvait pas les rendre : il remplace le modèle de `raze`, qui porte le choix à l'intérieur de sa phrase, donc la carte perdait sa ligne du choix — mesuré)*. Une carte à un seul niveau — la Nécrose, la Vieille souche — se lit très bien et remplace **un seul mot**, par `instead` |
 | **ce que ça ne couvre pas** | le **pouvoir** d'une pièce posée : aucun n'emboîte de réaction |
 | **son prix** | elle **peut mentir** : la phrase ne se recalcule pas quand la carte change |
-| **ce qui paie ce prix** | voir la table juste en dessous — **c'est le seul endroit du dépôt où ce compte est écrit**, parce qu'il s'est fauxé **cinq fois** dans la story 4.5 à force d'être recopié |
+| **ce qui paie ce prix** | voir la table juste en dessous — **c'est le seul endroit du dépôt où ce nombre est écrit**, parce qu'il a été faux **cinq fois** dans la story 4.5 à force d'être retapé |
 
 #### Les garde-fous qui paient ce prix
 
-**sept** garde-fous de `every-card.test.ts` — et ce sept n'est **pas un compte du fichier** : c'est une **sélection par sujet**, celle des tests qui lisent une carte à phrase écrite à la main *(`awaken`, `cycle`, `wildfire`)* ou **la liste** de ces cartes. Le critère est donc vérifiable : tout test de ce fichier qui nomme l'une des trois, ou la clé `spellSays`, est dans la table ; les autres n'y sont pas.
+**sept** garde-fous de `every-card.test.ts` — et ce sept n'est **pas le nombre de tests du fichier** : c'est une **sélection par sujet**, et voici le critère exact.
 
-⚠️ **Le fichier en porte 24 au total**, comptés avec **vitest** —
-`npx vitest run packages/card-text/src/every-card.test.ts --reporter=json`, puis la
-longueur de `assertionResults`. **Jamais avec `grep` ni `awk`** : ils rendent **18**,
-parce que six de ces tests sont engendrés dans une boucle, et c'est l'erreur que
-[`build-test-dev-commands.md`](../../.claude/rules/build-test-dev-commands.md) interdit
-nommément. *(Cette ligne a annoncé un compte « mesuré par `awk` » : la liste des sept
-était juste, la phrase sur la méthode était fausse — majeur 59 de la passe 6.)*
+> **Est dans la table tout test qui LIT une phrase écrite à la main** — qui en confronte le texte, un chiffre qu'elle annonce, ou un mot qu'elle affirme du plateau. **N'y est pas** un test qui ne fait que **compter** ces cartes sans lire une seule de leurs phrases.
+
+⚠️ **Le critère disait « tout test qui nomme l'une des trois cartes, ou la clé `spellSays` », et il était faux** *(relecture du 2026-12-10)* : **deux** tests du fichier le satisfont sans lire aucune phrase — celui qui tient les nombres de ce document, et celui qui compte les cartes qui posent une créature. Le critère rendait **neuf** lignes pour une table de sept. **Resserré sur ce qui compte** : ce qui paie le prix d'une phrase qui peut mentir, c'est ce qui la **lit**.
+
+⚠️ **Le fichier en porte davantage, et ce nombre n'est plus écrit ici** *(2026-12-10)*. Il l'a été, et il a été **faux deux fois dans la seule story 4.7** — 26, puis 27, pour 28 : chaque test ajouté au fichier le périme, et c'est le seul des trois nombres hors table que rien ne peut rattraper. **Il se prend quand on en a besoin** :
+
+```bash
+npx vitest run packages/card-text/src/every-card.test.ts --reporter=json --outputFile=/tmp/v.json
+# puis la longueur de `assertionResults`
+```
+
+**Jamais avec `grep` ni `awk`** : ils en rendent moins, parce que plusieurs de ces tests sont engendrés dans une boucle, et c'est l'erreur que [`build-test-dev-commands.md`](../../.claude/rules/build-test-dev-commands.md) interdit nommément. *(Cette ligne a annoncé un nombre « mesuré par `awk` » : la liste des sept était juste, la phrase sur la méthode était fausse — majeur 59 de la passe 6.)*
 
 Chacun des sept lit une chose différente :
 
 | Le garde-fou | Ce qu'il lit |
 |---|---|
-| *« says the Cycle in one sentence, because its shape has two levels »* | la feuille du Cycle, **au caractère près** |
+| *« says the Cycle in two sentences, because its shape has two levels »* | la feuille du Cycle, **au caractère près** |
 | *« makes the Druid’s woods awaken, in both languages »* | les trois lignes de l'Animation, **sur des littéraux**, dans les deux langues |
-| *« is the only card whose reaction poses a reaction… »* | la **forme** qui rend la phrase du Cycle nécessaire |
+| *« is the only card whose reaction puts down a COPY… »* | la **forme** qui rend la phrase du Cycle nécessaire — et elle dit aussi qu'**aucune** carte n'emboîte plus deux réactions |
 | *« names every card that writes its own sentence, and every card that replaces one word »* | **la liste des cartes**, dans les deux langues — celle que trois documents recopiaient à la main |
 | *« … in step with the numbers on their card »* | **chaque chiffre** des phrases, confronté à `card.spell` |
 | *« … in step with the CREATURE their card prints »* | `card.unit` — portée, vitesse, armure |
@@ -294,17 +308,43 @@ nommés** : *« … in step with the SHAPE and the words on their card »*, *« 
 one file the repository ships, and matches it line for line »* et *« writes the
 seed, under the one name, and exactly what the repository ships »*.
 
+### ⛔ Les chiffres de ce document sont tenus par un test
+
+> **Posé le 2026-12-10, après que ce document a été pris en défaut huit fois en trois stories** — quatre passes à la 4.5, deux à la 4.6, deux à la 4.7. Chaque fois la même mécanique : un nombre juste le jour où on le tape, faux à la story suivante, et rien pour le vérifier.
+>
+> **Corriger la ligne ne corrigeait rien.** Ce qui le fait rouiller est qu'il **retape à la main des nombres qui se lisent dans la donnée** — combien de cartes, combien de créatures, combien de cartes écrivent leur phrase — et que **rien ne les vérifie**. Chacun est juste le jour où on le tape, et faux une story plus tard. Donc ils vivent maintenant dans la table ci-dessous, et **un test les recompte et échoue si le document dit un autre nombre** : `every-card.test.ts`, *« keeps the counts of lire-une-carte.md in step with the data »*.
+>
+> C'est exactement ce que `scripts/engine-reference.test.ts` fait du §8 de [`reference.md`](./reference.md), et pour la même raison.
+
+| Ce qui est compté | Combien |
+|---|---|
+| les cartes du dépôt | 39 |
+| celles qui posent une créature | 18 |
+| celles qui écrivent **tout leur sort** à la main — `spellSays` | 3 |
+| celles qui remplacent **un seul mot** — `instead` | 3 |
+| celles qui nomment la créature qu'elles font pousser — `creature` | 2 |
+
+⚠️ **Trois nombres de ce document restent hors de portée d'un test**, et il faut les dire :
+
+| Le nombre | Pourquoi aucun test ne le tient | Comment on le reprend |
+|---|---|---|
+| les **rouges d'une brisure**, plus bas | il faut casser une ligne exprès pour l'obtenir, et une suite verte ne le sait pas | on casse, on compte, on écrit la date |
+| le **nombre de tests** de `every-card.test.ts` | un test ne peut pas se compter lui-même, et `grep` rate ceux qu'une boucle engendre. ⚠️ **Il n'est donc plus écrit nulle part dans ce document** : il a été faux **deux fois** dans la seule story 4.7, et chaque test ajouté au fichier le périmait | `npx vitest run … --reporter=json`, et la longueur de `assertionResults` — **quand on en a besoin** |
+| les **sept garde-fous** d'à côté | ce n'est pas une mesure, c'est une **sélection par sujet** : le critère est écrit juste au-dessus d'eux, et il se vérifie en lisant le fichier. ⚠️ **Mais une moitié est tenue depuis le 2026-12-10** — *« names seven guard-rails of lire-une-carte.md that really are tests of this file »* exige que **chacun des sept titres cités soit le titre d'un test du fichier**, et qu'il n'en désigne qu'un. Renommer un de ces tests rougit maintenant ; **c'était la moitié qui rouillait le plus vite**, et j'en ai renommé deux dans la seule story 4.7 | on relit le fichier contre le critère — le test tient les titres, pas le nombre |
+
+⚠️ **Le troisième reste le plus fragile des trois**, et c'est dit franchement : un critère qu'on relit à la main est plus faible qu'un test, et celui-ci était **faux** jusqu'au 2026-12-10 — il rendait neuf lignes pour une table de sept. Ce qui est tenu maintenant, c'est que les titres cités existent ; ce qui ne l'est pas, c'est qu'**aucun test qui lit une phrase ne manque** à la table.
+
 ### Ce qui tient ces phrases
 
 `every-card.test.ts` les épingle **sur des littéraux**, dans les deux langues. **Mesuré le 2026-12-07**, en cassant une ligne de [`text.ts`](../../packages/card-text/src/text.ts) à la fois.
 
-⚠️ **Les rouges ci-dessous sont comptés sur la SUITE ENTIÈRE** — `npx vitest run`, 2782 tests, 87 fichiers — et non sur `packages/card-text` seul. C'est ce qui manquait aux deux tables précédentes : elles prenaient leurs chiffres sur ce paquet-là, les écrivaient sans dire leur portée, et un lecteur qui refaisait la brisure ne retrouvait pas le compte.
+⚠️ **Les rouges ci-dessous sont comptés sur la SUITE ENTIÈRE** — `npx vitest run`, tous les fichiers — et non sur `packages/card-text` seul. ⚠️ **Et la taille de la suite n'est plus écrite ici** : elle change à chaque story, donc elle rouillait à chaque story — elle disait 2782 là où la suite en portait 2862 *(relecture du 2026-12-10)*. Ce qui compte est la **portée** de la mesure, pas le total. C'est ce qui manquait aux deux tables précédentes : elles prenaient leurs chiffres sur ce paquet-là, les écrivaient sans dire leur portée, et un lecteur qui refaisait la brisure ne retrouvait pas le compte.
 
 | La ligne cassée | Rouges, suite entière |
 |---|---|
 | un **effet** ne lit plus la phrase de sa carte *(`pen.card.instead?.[effect.does]`, dans `effectLines`)* | **4** — `text.test.ts` *« reads Nécrose in English without piling two relatives »*, `card-text.test.tsx` *« rents each line in by its OWN depth »*, et les **deux** feuilles commitées *(`« is what the reader produces today, card for card »`, une fois par langue)* |
 | un **changement** ne lit plus la phrase de sa carte *(`pen.card.instead?.[change.does]`, dans `changeSays`)* | **3** — `every-card.test.ts` *« makes the Mage's wall lose the WALL, not “its terrain” »*, et les deux feuilles |
-| une carte n'écrit plus **tout son sort** *(`pen.card.spellSays`, dans `cardText`)* | **8** — *« says the Cycle in one sentence, because its shape has two levels »*, *« … in step with the numbers on their card »*, *« … in step with the **CREATURE** their card prints »*, *« … in step with the **SHAPE** and the words on their card »*, *« makes the Druid's woods awaken, in both languages »*, `card-text.test.tsx` *« writes the very same sentences, with the very same indents »*, et les **deux** feuilles. ⚠️ **Cette ligne a annoncé 6 jusqu'au 2026-12-08** : les deux garde-fous de la créature et de la forme sont arrivés **après** la mesure du 12-07, aux passes 4 et 5, et personne n'avait repris le compte. **Remesuré le 2026-12-08** sur la suite entière, 2784 tests |
+| une carte n'écrit plus **tout son sort** *(`pen.card.spellSays`, dans `cardText`)* | **8** — *« says the Cycle in two sentences, because its shape has two levels »*, *« … in step with the numbers on their card »*, *« … in step with the **CREATURE** their card prints »*, *« … in step with the **SHAPE** and the words on their card »*, *« makes the Druid's woods awaken, in both languages »*, `card-text.test.tsx` *« writes the very same sentences, with the very same indents »*, et les **deux** feuilles. ⚠️ **Cette ligne a annoncé 6 jusqu'au 2026-12-08** : les deux garde-fous de la créature et de la forme sont arrivés **après** la mesure du 12-07, aux passes 4 et 5, et personne n'avait repris le compte. **Remesuré le 2026-12-08** sur la suite entière, puis **le 2026-12-10** après la story 4.7 : toujours **8** |
 
 ⚠️ **Et les trois brisures sont désignées par le NOM de ce qu'elles cassent, plus par un numéro de ligne** *(2026-12-09)*. Elles portaient `text.ts:271`, `:449` et `:160`, justes le jour où ils ont été écrits ; la story 4.6 a fait passer ce fichier de **722 à 876** lignes, et les trois pointaient ailleurs — relecture du 2026-12-09, constat 33. Un nom ne rouille pas, un numéro de ligne rouille au premier ajout.
 

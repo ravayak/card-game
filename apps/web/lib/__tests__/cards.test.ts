@@ -123,7 +123,10 @@ describe('what a card is, and what it costs', () => {
   it.each([
     ['archer', 'unité'],
     ['snare', 'sort'],
-    ['cycle', 'unité et sort'],
+    // ⚠️ **La Nécrose et non le Cycle** : le Cycle était la carte à deux
+    // natures du dépôt, et la story 4.7 en a fait un sort pur. La Nécrose,
+    // elle, imprime un corps **et** porte un sort.
+    ['necrosis', 'unité et sort'],
   ])('says %s is a %s', (id, said) => {
     expect(whatItIs(called(id))).toBe(said);
   });
@@ -159,10 +162,10 @@ describe('what a card is, and what it costs', () => {
 });
 
 describe('the json of a card, cut into coloured pieces', () => {
-  const json = jsonOf(called('bastion'));
+  const json = jsonOf(called('sentinel'));
 
   it('is indented with two spaces, as the file is', () => {
-    expect(json.split('\n')[1]).toBe('  "id": "bastion",');
+    expect(json.split('\n')[1]).toBe('  "id": "sentinel",');
   });
 
   /**
@@ -175,10 +178,10 @@ describe('the json of a card, cut into coloured pieces', () => {
   });
 
   it('calls a key a key, and the string beside it a text', () => {
-    const pieces = piecesOf('{\n  "id": "bastion"\n}');
+    const pieces = piecesOf('{\n  "id": "sentinel"\n}');
 
     expect(pieces.find((one) => one.text === '"id"')?.is).toBe(KEY);
-    expect(pieces.find((one) => one.text === '"bastion"')?.is).toBe(TEXT);
+    expect(pieces.find((one) => one.text === '"sentinel"')?.is).toBe(TEXT);
     // Les accolades et l'indentation sont du texte nu, et elles sont là.
     expect(pieces.filter((one) => one.is === PLAIN).map((one) => one.text)).toEqual(['{\n  ', ': ', '\n}']);
   });

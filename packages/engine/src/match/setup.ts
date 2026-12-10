@@ -298,6 +298,13 @@ function unitOf(card: Card, placement: PlacedCard, side: Side, board: Board): Un
     ...(coverage === undefined ? {} : { coverage }),
     ...(template.speed === undefined ? {} : { speed: template.speed }),
     ...(template.armor === undefined ? {} : { armor: template.armor }),
+    // ⚠️ **No colours here, and it is not an oversight** (4.7). A piece put
+    // down by a spell carries the colours of its card; a piece **deployed**
+    // never can, because `generic()` just above refuses any card that asks for
+    // a colour — *« only generic cards are bought before turn one »* (PRD 9).
+    // So every piece on the board at turn one is grey, which is to say
+    // colourless, and writing the key here would be a line no match can reach.
+    // Measured: the coverage refused it.
   };
 }
 

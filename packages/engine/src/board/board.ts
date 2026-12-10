@@ -224,6 +224,31 @@ export type Unit = {
    * with the blessing on its own.
    */
   readonly damage?: number;
+  /**
+   * **The colours its card costs** — written when the piece is put down, and
+   * never read off the card again (4.7).
+   *
+   * ⚠️ **It is the card that PRINTED the piece, not the card that was played.**
+   * Awaken costs six green and puts down Trees, which are their own card at
+   * three green, so a tree carries the Tree's colours. A white spell that grew
+   * trees would still grow green trees — the colour says **what the creature
+   * is**, not how it arrived.
+   *
+   * **Why here and not looked up.** This is what the board already does with
+   * everything the engine needs to know about a piece: its reach, its speed,
+   * its armour, its damage are all copied off its card when it lands, and
+   * nobody goes back to the card afterwards. `Aiming` has no catalogue, so a
+   * filter that had to look a cost up would mean carrying the match's cards
+   * down to every target — all of its callers, for a generality no written card
+   * needs.
+   *
+   * ⚠️ **The hero carries none**: he comes from no card. A piece with no
+   * colours is matched by neither `same` nor `other` — see `Target.color`.
+   *
+   * It is `readonly string[]` and not `Color[]` because `Color` lives in
+   * `match/rules.ts`, and `board/` is never allowed to import `match/`.
+   */
+  readonly colors?: readonly string[];
   readonly hero?: boolean;
   readonly heroClass?: HeroClassId;
 };

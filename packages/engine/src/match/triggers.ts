@@ -54,6 +54,7 @@ import {
   type Target,
   type Trigger,
   cardCalled,
+  colorsOf,
   cardOfItem,
   squaresFor,
 } from '../cards';
@@ -447,6 +448,11 @@ function allowed(
     side: carrier.side,
     chosen,
     homeZoneDepth: match.rules.homeZoneDepth,
+    // **What is acting, by its colours** (4.7) — the card the reaction is
+    // signed with, which is the right answer for a reaction a spell posed:
+    // nothing may be standing where it acts from. Only `same` and `other`
+    // read it. An object of the board is signed with the card that laid it.
+    acts: colorsOf(carrier.card.cost),
     event: square,
     self: carrier.at,
   }).squares();
@@ -530,7 +536,9 @@ function one(match: Match, firing: Firing): Played {
 
   let after: Match = { ...match, board, draws };
   for (const effect of trigger.does.effects) {
-    const done = apply(effect, after, carrier.side, chosen, carrier.card, board, undefined);
+    // **The board it heard is handed over too** (4.7): a summon that copies a
+    // piece reads it there, because the dead one is no longer on the board.
+    const done = apply(effect, after, carrier.side, chosen, carrier.card, board, undefined, firing.asHeard);
     // An effect that cannot take what it was drawn would be a **refusal** to a
     // player; nobody is there to be refused. The validator has already refused
     // the card, and this is the engine's last line (ADR-02).

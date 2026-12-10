@@ -279,7 +279,6 @@ export const FRENCH: Dictionary = {
     },
     banneret: { says: 'Banneret', gender: MASCULINE },
     bark: { says: 'Écorce', gender: FEMININE },
-    bastion: { says: 'Bastion', gender: MASCULINE },
     blink: { says: 'Clignotement', gender: MASCULINE },
     bolt: { says: 'Foudre', gender: FEMININE },
     chamberlain: { says: 'Chambellan', gender: MASCULINE },
@@ -287,14 +286,20 @@ export const FRENCH: Dictionary = {
     cycle: {
       says: 'Cycle',
       gender: MASCULINE,
-      // ⚠️ **« le deuxième tour adverse », et non « vos deux prochains
-      // tours »** — bloquant 2 de la relecture du 2026-12-07. `killed` n'est
-      // filtré par aucun camp *(`match/triggers.ts`, où seul `turnBegan`
-      // l'est)*, donc la carte écoute **aussi** les deux tours de l'adversaire,
-      // qui sont ceux où une unité amie meurt le plus souvent. Les deux
-      // chiffres de la carte sont tenus par un test — `every-card.test.ts`.
+      // ⚠️ **La carte a été REFAITE à la story 4.7**, et sa phrase avec elle.
+      // La version 1 disait *« une créature identique à celle-ci pousse sur sa
+      // case au début de votre tour suivant »* — quatre fautes dans une
+      // phrase, parce que la carte se servait de son propre corps imprimé
+      // comme modèle. L'utilisateur, le 2026-12-09 : *« Bref tout est faux et
+      // extremement mal concu. »*
+      //
+      // ⚠️ **« à mana vert » et non « vertes »** — les mots de l'utilisateur,
+      // le 2026-12-09. Une créature n'est pas verte : c'est **son prix** qui
+      // est en mana vert, et c'est ce que le moteur lit. Dire « verte » ferait
+      // chercher au joueur une couleur sur la créature, où il n'y en a pas.
       spellSays: [
-        'Jusqu’à la fin du deuxième tour adverse, chaque fois qu’une unité amie meurt, une créature identique à celle-ci pousse sur sa case au début de votre tour suivant, si la case est libre.',
+        'Choisissez une case, à 4 cases ou moins de votre héros.',
+        'Jusqu’au début de votre tour suivant, chacune de vos créatures à mana vert qui meurt sur cette case ou sur une case voisine repousse aussitôt sur sa case.',
       ],
     },
     dispel: { says: 'Dissipation', gender: FEMININE },
@@ -332,6 +337,7 @@ export const FRENCH: Dictionary = {
     rider: { says: 'Cavalier', gender: MASCULINE },
     scout: { says: 'Éclaireur', gender: MASCULINE },
     'second-wind': { says: 'Second souffle', gender: MASCULINE },
+    sentinel: { says: 'Sentinelle', gender: FEMININE },
     slinger: { says: 'Frondeur', gender: MASCULINE },
     snare: { says: 'Piège', gender: MASCULINE },
     swap: { says: 'Permutation', gender: FEMININE },

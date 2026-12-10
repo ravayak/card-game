@@ -581,6 +581,55 @@ describe('the damage a unit deals', () => {
   });
 });
 
+/**
+ * **The colours a piece's card costs** (4.7) — written one word per colour,
+ * because a position is written in words separated by spaces and `+`, so a
+ * list could never be read again.
+ */
+describe('the colours a unit carries', () => {
+  it('is read off the placement, one word per colour', () => {
+    expect(parsePosition('e5:tree@upper/color-green').unitAt(s('e5'))?.colors).toEqual(['green']);
+  });
+
+  it('is absent when nothing says it — the hero, and every grey card', () => {
+    expect(parsePosition('e5:archer@upper/ray:4:n').unitAt(s('e5'))?.colors).toBeUndefined();
+  });
+
+  it('takes two colours, as two words', () => {
+    expect(parsePosition('e5:x@upper/color-green/color-white').unitAt(s('e5'))?.colors).toEqual(['green', 'white']);
+  });
+
+  it('is written back in ONE order, whichever order it was read in', () => {
+    // A canonical position is unique, so the colours have one order. Read the
+    // other way round, the piece is the same and renders the same.
+    for (const written of ['e5:x@upper/color-white/color-green', 'e5:x@upper/color-green/color-white']) {
+      expect(parsePosition(written).unitAt(s('e5'))?.colors, written).toEqual(['green', 'white']);
+      expect(renderPosition(parsePosition(written)), written).toBe('e5:x@upper/color-green/color-white');
+    }
+  });
+
+  it('rides a full round trip beside everything else a piece carries', () => {
+    const written = 'e5:tree@upper/cross:1/move-1/armor-3/damage-3/color-green';
+    const position = `d1:k@lower/hero d8:q@upper/hero ${written}`;
+
+    expect(renderPosition(parsePosition(renderPosition(parsePosition(position))))).toContain(written);
+  });
+
+  it('refuses a colour that is not a word, and the same colour twice', () => {
+    // The engine knows no colour: it checks the SHAPE of the word, and the
+    // validator checks the colour itself against the rules.
+    expect(() => parsePosition('e5:tree@upper/color-')).toThrow(
+      'bad color "" in "e5:tree@upper/color-": expected color-<word>, as in color-green',
+    );
+    expect(() => parsePosition('e5:tree@upper/color-+')).toThrow(/bad color/);
+    // ⚠️ **Reading ACCUMULATES where armour and damage refuse a second word** —
+    // a piece may cost two colours. But the same one twice is a mistake.
+    expect(() => parsePosition('e5:tree@upper/color-green/color-green')).toThrow(
+      '"e5:tree@upper/color-green/color-green" says color-green twice: each colour once',
+    );
+  });
+});
+
 describe('what a unit reaches', () => {
   it('is left out by default — a body that covers nothing', () => {
     expect(parsePosition('h5:hero@upper').unitAt(s('h5'))?.coverage).toBeUndefined();

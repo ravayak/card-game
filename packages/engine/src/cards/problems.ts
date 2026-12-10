@@ -1,7 +1,7 @@
 /**
  * Everything wrong with a list of cards — read **before** a match, never during.
  *
- * The engine already refuses an impossible card by throwing: **fourteen
+ * The engine already refuses an impossible card by throwing: **sixteen
  * sentences a card can reach**, across `spell.ts`, `board.ts`, `target.ts`,
  * `setup.ts` and `triggers.ts`.
  * Throwing is right — a card that summons nothing is not a move to refuse, it is
@@ -9,7 +9,7 @@
  * thrown mid-match goes through `play()` and kills the match. This is where such
  * a card is stopped instead.
  *
- * **Eleven of the fourteen are caught here; the other three are declared, not
+ * **Eleven of the sixteen are caught here; the other five are declared, not
  * hidden.** The list, each sentence played for real against the card that
  * reaches it, is `match/caught-first.test.ts` — which reads the source of the
  * **three** files that resolve a card, `spell.ts`, `target.ts` and `triggers.ts`,
@@ -82,6 +82,7 @@ import {
   type Zone,
 } from './effect';
 import {
+  COLOR_WORDS,
   EMPTY,
   FROM_EVENT,
   FROM_HERO,
@@ -263,6 +264,7 @@ const TARGET_KEYS = keysListed<Target>({
   sight: true,
   must: true,
   name: true,
+  color: true,
 });
 const GIVES_KEYS = keysListed<NonNullable<Unit['gives']>>({ speed: true, crystalsIfHeroStayed: true });
 const GROUND_KEYS = keysListed<Ground>({
@@ -275,7 +277,7 @@ const GROUND_KEYS = keysListed<Ground>({
 
 /** One case of the effect union, named by the word it carries. */
 type Doing<W extends (typeof DOES)[number]> = Extract<Effect, { does: W }>;
-const SUMMON_KEYS = keysListed<Doing<typeof SUMMON>>({ does: true, where: true, zone: true, card: true });
+const SUMMON_KEYS = keysListed<Doing<typeof SUMMON>>({ does: true, where: true, zone: true, card: true, like: true });
 const LAY_KEYS = keysListed<Doing<typeof LAY>>({ does: true, where: true, item: true, hidden: true });
 const GROUNDING_KEYS = keysListed<Doing<typeof GROUND>>({ does: true, where: true, ground: true, zone: true });
 const RAZE_KEYS = keysListed<Doing<typeof RAZE>>({ does: true, where: true, zone: true });
@@ -689,7 +691,7 @@ function spellOf(id: CardId, spell: unknown, card: Partial<Card>, rules: CardRul
 
   if (spell.choices === undefined) found.push({ card: id, is: MISSING_KEY, says: 'its spell has no choices' });
   else if (choices === undefined) found.push({ card: id, is: WRONG_TYPE, says: 'its choices are not a list' });
-  else for (const [at, choice] of choices.entries()) found.push(...choiceOf(id, choice, at, kind));
+  else for (const [at, choice] of choices.entries()) found.push(...choiceOf(id, choice, at, kind, rules));
 
   if (spell.effects === undefined) found.push({ card: id, is: MISSING_KEY, says: 'its spell has no effects' });
   else if (effects === undefined) found.push({ card: id, is: WRONG_TYPE, says: 'its effects are not a list' });
@@ -819,7 +821,7 @@ function namedGroundOf(id: CardId, what: Record<string, unknown>, whose: string)
 }
 
 /** One choice the player makes: what it aims at, and the conditions it sets. */
-function choiceOf(id: CardId, choice: unknown, at: number, kind: SpellKind): CardProblem[] {
+function choiceOf(id: CardId, choice: unknown, at: number, kind: SpellKind, rules: CardRules): CardProblem[] {
   if (!isObject(choice)) return [{ card: id, is: WRONG_TYPE, says: 'a choice is not an object' }];
 
   const found = keysOf(id, choice, TARGET_KEYS);
@@ -868,7 +870,53 @@ function choiceOf(id: CardId, choice: unknown, at: number, kind: SpellKind): Car
     }
   }
   found.push(...namedGroundOf(id, choice, 'a choice'));
+  found.push(...coloredOf(id, choice, rules));
 
+  return found;
+}
+
+/**
+ * **A choice that asks for a colour** (4.7) — three things can be wrong.
+ *
+ * ⚠️ **On a UNIT, and nowhere else.** A square has no colour, so the key on a
+ * square choice would read a colour off nothing and light up nothing — in
+ * silence. The same hazard as a terrain's name without `hasGround`.
+ *
+ * And the colour itself is either one the rules list, or one of the two
+ * reserved words. ⚠️ **`generic` is refused**, and that is the whole point:
+ * grey is the absence of a colour, so a piece never carries it, and a choice
+ * that asked for it would match nobody.
+ */
+function coloredOf(id: CardId, choice: Record<string, unknown>, rules: CardRules): CardProblem[] {
+  if (choice.color === undefined) return [];
+  if (typeof choice.color !== 'string') {
+    return [{ card: id, is: WRONG_TYPE, says: 'a choice asks for a colour, and it is not a word' }];
+  }
+
+  const found: CardProblem[] = [];
+  const reserved = COLOR_WORDS.some((known) => known === choice.color);
+  if (!reserved && !rules.colors.includes(choice.color)) {
+    // ⚠️ **`unknownWord` and not `unknownCostColor`** — that one names a
+    // **price** the rules do not list, and a colour a choice asks for is no
+    // price *(review of 2026-12-10, minor 9)*. It is the same answer this
+    // function already gives for every other unknown word of a choice: no such
+    // camp, no such role, no such condition. **And it widens no closed list**:
+    // a problem name added to `PROBLEM_KINDS` would have to be written in
+    // `Docs/moteur/reference.md` §8, in the page's index and in the glossary,
+    // for a case the generic word already says.
+    found.push({
+      card: id,
+      is: UNKNOWN_WORD,
+      says: `a choice asks for the colour ${choice.color}, which the rules do not list`,
+    });
+  }
+  if (choice.what !== UNIT) {
+    found.push({
+      card: id,
+      is: WRONG_KIND_OF_CHOICE,
+      says: `a choice asks for the colour ${choice.color} and does not aim at a unit: a square has no colour`,
+    });
+  }
   return found;
 }
 
@@ -1021,10 +1069,26 @@ function effectOf(
       mustBeEmpty(effect.where, 'where');
       found.push(...keysOf(id, effect, SUMMON_KEYS));
       found.push(...namesACard(id, effect.card));
+      // **The three ways of saying what lands exclude each other** (4.7):
+      // `card` names one, `like` designates a piece, and neither means *the
+      // unit this card prints*. Both at once is a card that cannot be read.
+      if (effect.card !== undefined && effect.like !== undefined) {
+        found.push({
+          card: id,
+          is: WRONG_TYPE,
+          says: 'it summons a named card and a copy of a piece: one or the other',
+        });
+      }
+      // **A copy is copied from a PIECE**, so the choice it names has to aim at
+      // one. Pointed at a square, the engine would find nothing there and
+      // break the match — and `aims` is the function that already refuses a
+      // number that names no choice at all.
+      if (effect.like !== undefined) aims(effect.like, UNIT, 'like');
       // **Either the card prints a unit, or it names the card whose unit it
-      // puts down** (4.6). The named card is checked against the list where
-      // every cross-card check lives, at the top — `summonsNamed`.
-      if (card.unit === undefined && effect.card === undefined) {
+      // puts down** (4.6), **or it copies a piece** (4.7). The named card is
+      // checked against the list where every cross-card check lives, at the
+      // top — `summonsNamed`.
+      if (card.unit === undefined && effect.card === undefined && effect.like === undefined) {
         found.push({ card: id, is: NOTHING_TO_SUMMON, says: 'it summons, and prints no unit' });
       }
       // A shooter summoned is no longer a problem: the player says which way it

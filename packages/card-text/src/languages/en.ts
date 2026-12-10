@@ -231,7 +231,6 @@ export const ENGLISH: Dictionary = {
     },
     banneret: { says: 'Banneret', gender: NEUTER },
     bark: { says: 'Bark', gender: NEUTER },
-    bastion: { says: 'Bastion', gender: NEUTER },
     blink: { says: 'Blink', gender: NEUTER },
     bolt: { says: 'Bolt', gender: NEUTER },
     chamberlain: { says: 'Chamberlain', gender: NEUTER },
@@ -239,8 +238,13 @@ export const ENGLISH: Dictionary = {
     cycle: {
       says: 'Cycle',
       gender: NEUTER,
+      // ⚠️ **The card was REMADE in story 4.7**, and its sentence with it.
+      // Version 1 said *« a creature just like this one »*, where "this one"
+      // was the body the card printed only to use as a template — which is
+      // what made every figure on the card wrong.
       spellSays: [
-        'Until the end of the second opposing turn, whenever a friendly unit dies, a creature just like this one grows on its square at the start of your next turn, if that square is empty.',
+        'Choose a square, within 4 squares of your hero.',
+        'Until the start of your next turn, each of your green-mana creatures that dies on that square or next to it grows back on its own square at once.',
       ],
     },
     dispel: { says: 'Dispel', gender: NEUTER },
@@ -279,6 +283,7 @@ export const ENGLISH: Dictionary = {
     rider: { says: 'Rider', gender: NEUTER },
     scout: { says: 'Scout', gender: NEUTER },
     'second-wind': { says: 'Second Wind', gender: NEUTER },
+    sentinel: { says: 'Sentinel', gender: NEUTER },
     slinger: { says: 'Slinger', gender: NEUTER },
     snare: { says: 'Snare', gender: NEUTER },
     swap: { says: 'Swap', gender: NEUTER },

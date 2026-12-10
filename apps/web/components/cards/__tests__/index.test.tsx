@@ -120,7 +120,7 @@ describe('the index of the cards', () => {
    * à côté »* de `build-test-dev-commands.md`, et c'est la relecture du
    * 2026-10-31 qui l'a trouvée *(constat 5)*.
    *
-   * `archer` et `bastion` sont **tous deux des cartes communes**, donc dans le
+   * `archer` et `sentinel` sont **tous deux des cartes communes**, donc dans le
    * même dépliant : sous `type="single"`, ouvrir le second referme le premier.
    */
   it('keeps two cards of the SAME section open at once', async () => {
@@ -128,10 +128,10 @@ describe('the index of the cards', () => {
     draw();
 
     await user.click(screen.getByRole('button', { name: /^Archer/ }));
-    await user.click(screen.getByRole('button', { name: /^Bastion/ }));
+    await user.click(screen.getByRole('button', { name: /^Sentinelle/ }));
 
     expect(screen.getByRole('button', { name: /^Archer/ })).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('button', { name: /^Bastion/ })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: /^Sentinelle/ })).toHaveAttribute('aria-expanded', 'true');
     // Et leurs deux textes sont à l'écran en même temps, ce qui est tout
     // l'intérêt : on compare deux cartes côte à côte.
     expect(screen.getByText('Portée rayon 4')).toBeInTheDocument();

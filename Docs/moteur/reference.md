@@ -68,6 +68,7 @@ Les mots qu'une pièce peut porter, séparés par des `/` :
 | `move-2` | sa **vitesse** : deux points de déplacement par tour. Sans ce mot, elle ne bouge pas du tout |
 | `armor-3` | elle encaisse **trois coups** avant de mourir. Sans ce mot, aucun |
 | `damage-3` | **son coup retire trois jetons** d'armure *(4.6)*. Sans ce mot, **un** — ce que tout coup a toujours retiré — et un coup qui en retire exactement ce que la pièce porte la laisse **debout à zéro**. Deux au moins : écrire `damage-1` répéterait la règle |
+| `color-green` | **une couleur que sa carte coûte** *(4.7)*. Un mot par couleur — `color-green/color-white` pour une pièce bicolore —, parce qu'une position s'écrit en mots séparés par des espaces et des `+`. Sans ce mot, **aucune couleur** : c'est le cas du héros, qui ne vient d'aucune carte, et de toute carte **grise**, le gris étant l'absence de couleur |
 | `hero` | c'est le héros de son camp. **Il en faut un par camp** |
 | `hero:hunter` | le héros, et sa **classe** — `warrior`, `mage`, `hunter`, `thief`, `priest`, `druid`. ⚠️ **Sur un héros, la classe l'emporte sur la forme écrite** — voir juste en dessous |
 | `line` | elle va **en ligne droite** et saute ce qui est en chemin — seule la case d'arrivée doit être libre |
@@ -454,13 +455,14 @@ Quand ce premier choix n'autorise rien — un ami est entré, ou un héros —, 
 | `range?` | à combien de cases de ce point |
 | `sight?` | `false` : ça traverse ce qui est en chemin |
 | `name?` | **de quel terrain il s'agit** — `wood` pour un incendie, `fortress` pour un Bélier *(3.16)*. Va avec `hasGround`, et le validateur le refuse sans. Absent : n'importe quel terrain convient |
+| `color?` | **de quelle couleur la pièce doit être** *(4.7)* — quatre formes : **une couleur des réglages** *(`green`)* · **`same`**, ma couleur, elle en partage au moins une avec ce qui agit · **`other`**, une autre, elle n'en partage aucune · **absent**, n'importe laquelle. ⚠️ **Seulement sur un choix qui vise une `unit`** : une case n'a pas de couleur, et le validateur le refuse. ⚠️ **Et une pièce sans couleur n'est NI `same` NI `other`** — le héros ne vient d'aucune carte, et sans cette règle `other` serait vrai de lui |
 | `must?` | les conditions que la case doit remplir (7) : `empty` *(personne dessus)* · `uncontrolled` *(l'ennemi ne la tient pas)* · `homeZone` *(dans son camp)* · `awayFromEnemies` *(plus loin de **chaque** ennemi qu'avant)* · `hidesNothing` *(aucun objet dessus)* · `hasGround` *(elle porte du terrain — ce que demande la carte qui détruit un terrain)* · `protectsNobody` *(elle n'abrite personne — **ce que toute carte qui pose un objet doit demander** : un piège dans une forteresse tuerait celui qui vient s'y abriter)* |
 
 **`effects`** — ce que la carte fait, dans l'ordre. Chacun nomme les choix **par leur numéro**, à partir de 0 (15) :
 
 | L'effet | Ce qu'il porte |
 |---|---|
-| `summon` | `where`, `card?` — pose une unité : celle que la carte imprime, ou celle de **la carte que `card` nomme** *(4.6)*. La carte nommée doit être dans la partie, ce à quoi `brings` sert, et le validateur l'exige |
+| `summon` | `where`, `card?`, `like?` — pose une unité : celle que la carte imprime, celle de **la carte que `card` nomme** *(4.6)*, ou **une copie de la pièce que `like` désigne** *(4.7, le numéro d'un choix qui vise une `unit`)*. La carte nommée doit être dans la partie, ce à quoi `brings` sert, et le validateur l'exige. ⚠️ **`card` et `like` s'excluent.** ⚠️ **Et une copie est sa carte posée à nouveau** : elle porte l'armure que sa carte **imprime** et non les jetons qui restaient, un identifiant neuf, et rien de ce qu'elle avait vécu |
 | `ground` | `where`, `ground` — pose du terrain |
 | `raze` | `where` — **retire le terrain**, tout de suite. Si un **Mur de force** était posé là, il **révèle ce que le mur cachait** *(acté le 2026-10-09)*, et le modificateur qui devait le faire s'en va avec. À ne pas confondre avec le changement `unground`, qui retire le terrain **à une date**, au balayage |
 | `raise` | `where`, `card?` — **lève le terrain en créature** *(3.16)* : le terrain s'en va **et** une unité se pose — celle que la carte imprime, ou celle de **la carte que `card` nomme** *(4.6)*, sur la même case, dans le même geste. Jamais l'un sans l'autre, et c'est sa seule raison d'exister. Il exige donc les deux conditions à la fois — une case qui **porte du terrain** et une case **libre** |
@@ -564,5 +566,6 @@ Pour que ce qu'il **ne** fait pas soit aussi clair que le reste :
 | moments où une carte réagit | 4 | `killed` `entered` `summoned` `turnBegan` |
 | conditions d'une case | 7 | `empty` `uncontrolled` `homeZone` `awayFromEnemies` `hidesNothing` `hasGround` `protectsNobody` |
 | problèmes d'une carte | 23 | §6 |
+| mots réservés d'une couleur | 2 | `same` `other` |
 
 **Chacun de ces nombres est vérifié par un test** — `scripts/engine-reference.test.ts`, qui lit ce tableau-ci et le confronte aux listes du moteur, par le nombre **et** par les valeurs. Ajouter ou retirer un mot fait échouer `npm test`, et celui qui le fait doit venir corriger ce tableau. *(Le test a été écrit le 2026-10-04 : cette phrase promettait jusque-là un test qui n'existait pas.)*

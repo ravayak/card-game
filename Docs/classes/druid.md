@@ -67,12 +67,17 @@ Il fait pousser du **bois**, et le bois tient : il arrête les projectiles, il *
 |---|---|---|
 | **Racines** `roots` | 1 blanc | Une unité **ennemie** ne peut plus avancer jusqu'à ton prochain tour. **Elle frappe toujours, et elle tient toujours ses cases** : on la cloue au sol, on ne l'endort pas |
 | **Écorce** `bark` | 2 blanc | Chacune de tes unités sur une case que tu choisis **et sur ses voisines** gagne un jeton d'**armure** — **le héros compris**, s'il est dans le carré |
-| **Cycle** `cycle` | 3 blanc | **Pendant deux de tes tours** : quand une de tes unités meurt, **une créature pousse sur sa case** au début de ton tour suivant — une petite, qui occupe la case et ne tire pas |
 | **Gardien du bosquet** `grove-warden` | 4 blanc | **Une créature** : 1 d'armure, elle tient ses quatre voisines — et **une fois par tour, gratuitement, elle fait pousser un bois** sur une case vide voisine |
 
 > **Ce que fait un bois, exactement** *(mesuré dans le moteur le 2026-10-03)*. Il fait **deux** choses, et la seconde est la plus forte : le rayon ne passe pas derrière, **et celui qui se tient dedans n'est pas atteignable de loin** — le rayon s'arrête *avant* la case. Seule une unité **voisine** l'atteint. C'est la différence avec un corps : un corps arrête aussi le rayon, mais **sa case est atteinte**, parce qu'on tire *sur* l'obstacle.
 
-> ✅ **Cycle veille deux de tes tours** *(tranché le 2026-10-19, avec la relecture de la story 3.15)*. Ce document ne lui donnait **aucune durée**, alors que ses deux voisines du même trio en ont une — et c'est ce document qui était incomplet, pas la donnée.
+> ⛔ **Le Cycle a changé de classe, de couleur, de prix et de règle — story 4.7, le 2026-12-09.** Il était **blanc à 3** et il est **vert à 4** : il ne recycle que des créatures **à mana vert**, donc une carte blanche qui agit sur du vert aurait obligé à consacrer deux couleurs pour en profiter.
+>
+> **Et la carte a été refaite, pas corrigée.** L'ancienne disait *« une créature identique à celle-ci pousse sur sa case au début de ton tour suivant »*, et l'utilisateur l'a relue le 2026-12-09 : *« Bref tout est faux et extremement mal concu. »* Quatre fautes, une seule cause — **elle imprimait un corps dont elle ne se servait que comme modèle**, donc elle s'affichait « Créature », avec la portée et le déplacement de ce qu'elle faisait pousser. Le moteur, lui, posait une copie **du Cycle lui-même**.
+>
+> **Les trois paragraphes qui suivent parlent de cette carte-là**, celle d'avant, et ils sont gardés parce que son défaut d'auto-alimentation reste une leçon. *(Cette ligne renvoyait à une section « ce que l'ancien Cycle a appris » qui n'a jamais été écrite — relecture du 2026-12-10, mineur 6.)*
+
+> ✅ **L'ancien Cycle veillait deux de tes tours** *(tranché le 2026-10-19, avec la relecture de la story 3.15)*. Ce document ne lui donnait **aucune durée**, alors que ses deux voisines du même trio en ont une — et c'est ce document qui était incomplet, pas la donnée.
 >
 > *« Cycle veille deux de tes tours, et reste à 3 cristaux blancs. »* Le raisonnement : *Nécrose* vaut **2** pour **un** de tes tours ; un cristal de plus achète un tour de plus. *Vieille souche*, à **4**, troque la date contre la vie d'une pièce. L'échelle des trois reste lisible.
 >
@@ -200,6 +205,7 @@ Il grossit : son revenu, son nombre, et l'emprise de ses pièces. **Il ne touche
 | **Futaie** `grove` | 4 vert | **Toutes** les cases vides voisines d'un de tes minions deviennent des bois — le même bois que *Bois dur*, huit d'un coup |
 | **Animation** `awaken` | 6 vert | Choisis une case : **chaque bois sur cette case et sur ses voisines se lève**, et devient un **Arbre** à toi — et sa case n'est plus un bois |
 | **Arbre** `tree` | 3 vert | **Une créature** : armure 3, **dégâts 3**, elle marche d'une case et tient ses quatre voisines. ⚠️ **Elle ne se pioche pas** : c'est l'*Animation* qui la fait pousser |
+| **Cycle** `cycle` | 4 vert | Choisis une case : jusqu'au début de ton tour suivant, chacune de **tes créatures à mana vert** qui meurt sur cette case **ou sur une case voisine** repousse **aussitôt sur sa case** |
 | **Sous-bois** `undergrowth` | 4 vert | **Un corps pousse sur chaque bois libre du plateau** — les tiens, ceux d'en face, et ceux que la carte du plateau portait déjà |
 | **Ancien** `elder` | 4 vert | Une créature : armure 3, elle tient ses **huit** voisines, et **elle ne marche que de bois en bois** — aucune autre case ne la reçoit |
 

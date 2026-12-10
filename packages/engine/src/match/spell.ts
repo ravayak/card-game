@@ -61,6 +61,8 @@ import {
   UNGROUND,
   type Zone,
   cardCalled,
+  cardOfUnit,
+  colorsOf,
   squaresFor,
   squaresOfZone,
 } from '../cards';
@@ -285,6 +287,10 @@ function checked(
       side,
       chosen,
       homeZoneDepth: match.rules.homeZoneDepth,
+      // **What is acting, by its colours** (4.7) — the card being played, or
+      // the card of the piece using its power, which is the same `card` here.
+      // Only `same` and `other` read it.
+      acts: colorsOf(card.cost),
       ...(leaving === undefined ? {} : { leaving }),
       ...(self === undefined ? {} : { self }),
     });
@@ -310,6 +316,15 @@ export function apply(
   card: Card,
   asFound: Board,
   facing: Direction | undefined,
+  /**
+   * **The board the effect HEARD**, when a reaction is going off — the one
+   * with the dead piece back on its square (3.15). `like` reads its copy
+   * there, because the board as it stands no longer carries the dead one.
+   *
+   * Left out, it is `asFound`: a card played from the hand hears nothing, and
+   * the two boards are the same.
+   */
+  asHeard: Board = asFound,
 ): Played | Refusal {
   const board = match.board;
   const at = (which: number): Square => chosen[which] as Square;
@@ -369,7 +384,7 @@ export function apply(
       let landed = match;
       const arrived: Event[] = [];
       for (const square of over(effect.where, effect.zone)) {
-        const one = summoned(putDown(effect.card, card, match), square, side, landed, facing);
+        const one = summoned(whatLands(effect.card, effect.like, card, match, asHeard, at), square, side, landed, facing);
         const camp = landed.sides[side];
         landed = withSide({ ...landed, board: landed.board.withUnit(one) }, side, {
           ...camp,
@@ -707,6 +722,36 @@ function withoutGround(
 }
 
 /**
+ * **The card a summon puts down**: the one it names, a copy of the piece a
+ * choice designates, or the unit the card being played prints (4.6, 4.7).
+ *
+ * The three exclude each other, and the validator says so before the match
+ * ever gets here — these errors are reachable by a `Unit` or a `Card` built by
+ * hand, never by a card of `packages/cards/`.
+ */
+function whatLands(
+  named: CardId | undefined,
+  like: number | undefined,
+  played: Card,
+  match: Match,
+  asHeard: Board,
+  at: (which: number) => Square,
+): Card {
+  if (like === undefined) return putDown(named, played, match);
+
+  const square = at(like);
+  const unit = asHeard.unitAt(square);
+  if (unit === undefined) {
+    throw new Error(`${played.id} copies the piece on ${squareName(square)}, and nothing is there`);
+  }
+  const its = cardOfUnit(unit.id, match.cards);
+  if (its === undefined) {
+    throw new Error(`${played.id} copies ${unit.id}, and no card of this match is the card it was made from`);
+  }
+  return its;
+}
+
+/**
  * **The card whose unit is put down** (4.6) — the one an effect names, or the
  * card being played when it names none, which is what every summoning did
  * before.
@@ -715,6 +760,10 @@ function withoutGround(
  * declared engine error: `problemsWith` refuses such a card ahead of here
  * *(`summonsNamed`)*, so reaching this line means a card was handed to `play`
  * without being checked. See `match/caught-first.test.ts`.
+ *
+ * *(This block sat above `whatLands` for a day, when that function slipped in
+ * between it and its own — so it documented the wrong function and this one
+ * had none. Review of 2026-12-10, minor 7.)*
  */
 function putDown(named: CardId | undefined, played: Card, match: Match): Card {
   if (named === undefined) return played;
@@ -740,7 +789,7 @@ function summoned(card: Card, square: Square, side: Side, match: Match, facing: 
   const coverage = printed === undefined || facing === undefined ? printed : { ...printed, facing };
 
   return {
-    id: freshId(card, match),
+    id: freshId(card.id, match),
     side,
     square,
     ...(coverage === undefined ? {} : { coverage }),
@@ -754,6 +803,11 @@ function summoned(card: Card, square: Square, side: Side, match: Match, facing: 
       : { controlsNothingAfterMoving: template.controlsNothingAfterMoving }),
     ...(template.followsHero === undefined ? {} : { followsHero: template.followsHero }),
     ...(template.letsHeroThrough === undefined ? {} : { letsHeroThrough: template.letsHeroThrough }),
+    // **The colours of the card that PRINTED it** (4.7) — and `card` here is
+    // the card `putDown` resolved, so a card that names another puts down the
+    // named one's colours. Awaken costs six green and puts down a Tree, which
+    // carries the Tree's three green.
+    ...(colorsOf(card.cost).length === 0 ? {} : { colors: colorsOf(card.cost) }),
   };
 }
 
@@ -773,10 +827,20 @@ function summoned(card: Card, square: Square, side: Side, match: Match, facing: 
  * well: who has walked, who may walk again, who arrived this turn, who is paying
  * for a square, and who has set a power off.
  *
+ * **And the reactions a spell laid count too, and a blessing spent** (4.7). The
+ * same trap a third time, and this one was found by measuring: a Cycle brings a
+ * tree back, the copy takes the dead tree's name, and an **Old Stump hung on
+ * that tree starts over** — the piece it was hung on looks to be standing
+ * again. Measured: with the Cycle, `watching` still holds `old-stump` after the
+ * sweep; without it, the line is swept. The repository's own rule says the
+ * opposite — *« toute réaction posée finit : accrochée à une pièce, ou datée »*
+ * — so a resurrection must not revive one. A spent blessing is the same shape:
+ * the copy would land with its armour token already used.
+ *
  * What is left is a name no line of this match holds any more — and that one
  * comes back into use, with nothing wrong about it.
  */
-function freshId(card: Card, match: Match): string {
+function freshId(base: string, match: Match): string {
   const camps = SIDES.flatMap((side) => {
     const camp = match.sides[side];
     return [
@@ -787,15 +851,21 @@ function freshId(card: Card, match: Match): string {
       ...camp.paying.map((one) => one.id),
     ];
   });
+  // The reactions a spell laid, and the blessings already spent (4.7).
+  const lines = [
+    ...match.watching.map((one) => one.on).filter((id): id is string => id !== undefined),
+    ...match.blessingSpent,
+  ];
   const taken = new Set([
     ...match.board.units().map((unit) => unit.id),
     ...match.modifiers.map((one) => one.on.unit).filter((id): id is string => id !== undefined),
     ...camps,
+    ...lines,
   ]);
 
   let n = 1;
-  while (taken.has(`${card.id}-${n}`)) n += 1;
-  return `${card.id}-${n}`;
+  while (taken.has(`${base}-${n}`)) n += 1;
+  return `${base}-${n}`;
 }
 
 /**

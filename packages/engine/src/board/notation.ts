@@ -149,6 +149,24 @@ const ARMOR = 'armor';
  */
 const DAMAGE = 'damage';
 /**
+ * **A colour its card costs**, written `color-green` after a `/` (4.7) — once
+ * per colour: `d4:tree@lower/color-green`.
+ *
+ * ⚠️ **One word per colour, never a list.** A position is written in words
+ * separated by spaces and `+`, so `color-green+white` could never be read
+ * again. A two-colour piece is written `/color-green/color-white`.
+ *
+ * ⚠️ **Written in order, because a canonical form is unique.** `colorsOf`
+ * sorts them where they are born, so the same piece is always written the same
+ * way; reading a position that lists them in another order gives the same
+ * piece, and rendering it again puts them back in order. That is what a
+ * canonical form is for.
+ *
+ * A piece with no colour writes nothing, and that is the hero's case: he comes
+ * from no card.
+ */
+const COLOR = 'color';
+/**
  * The three things a card prints that are plain words, without a number (3.3):
  * `/line` — it goes straight ahead and jumps what is on the way *(the Rider)* ·
  * `/nothing-after-moving` — it holds no square on a turn it walked *(the Scout)* ·
@@ -334,12 +352,15 @@ export function renderPosition(board: Board, seenBy?: Side): string {
       unit.damage === undefined || unit.damage === ONE_TOKEN
         ? ''
         : `${COVERAGE_SEPARATOR}${DAMAGE}${COST_SEPARATOR}${unit.damage}`;
+    const tint = (unit.colors ?? [])
+      .map((color) => `${COVERAGE_SEPARATOR}${COLOR}${COST_SEPARATOR}${color}`)
+      .join('');
     const crown =
       unit.hero === true
         ? `${COVERAGE_SEPARATOR}${HERO}${unit.heroClass === undefined ? '' : `${CLASS_SEPARATOR}${unit.heroClass}`}`
         : '';
     placements.push(
-      `${squareName(unit.square)}${SQUARE_SEPARATOR}${unit.id}${SIDE_SEPARATOR}${unit.side}${reach}${walk}${straight}${posted}${escort}${aside}${plate}${blow}${crown}`,
+      `${squareName(unit.square)}${SQUARE_SEPARATOR}${unit.id}${SIDE_SEPARATOR}${unit.side}${reach}${walk}${straight}${posted}${escort}${aside}${plate}${blow}${tint}${crown}`,
     );
   }
 
@@ -376,6 +397,7 @@ function unitOn(square: Square, what: string, placement: string): Unit {
   let speed: number | undefined;
   let armor: number | undefined;
   let damage: number | undefined;
+  const colors: string[] = [];
   let hero = false;
   let heroClass: HeroClassId | undefined;
   let line = false;
@@ -422,6 +444,16 @@ function unitOn(square: Square, what: string, placement: string): Unit {
         throw new SyntaxError(`"${placement}" says its ${DAMAGE} twice: a placement says each thing once`);
       }
       damage = parseDamage(group, placement);
+    } else if (group.startsWith(`${COLOR}${COST_SEPARATOR}`)) {
+      // ⚠️ **One per colour, and a colour is not said twice.** Reading
+      // accumulates where armour and damage refuse a second word, because a
+      // piece may cost two colours — but `color-green/color-green` is a
+      // mistake, not a two-colour piece.
+      const color = parseColor(group, placement);
+      if (colors.includes(color)) {
+        throw new SyntaxError(`"${placement}" says ${COLOR}${COST_SEPARATOR}${color} twice: each colour once`);
+      }
+      colors.push(color);
     } else {
       if (coverage !== undefined) {
         throw new SyntaxError(`"${placement}" says what it reaches twice: a placement says each thing once`);
@@ -442,6 +474,10 @@ function unitOn(square: Square, what: string, placement: string): Unit {
     ...(letsThrough ? { letsHeroThrough: true } : {}),
     ...(armor === undefined ? {} : { armor }),
     ...(damage === undefined ? {} : { damage }),
+    // **Sorted here too**, so that reading a position written by hand in any
+    // order gives the piece its canonical colours — and rendering it again
+    // writes them the one way.
+    ...(colors.length === 0 ? {} : { colors: [...colors].sort() }),
     ...(hero ? { hero } : {}),
     ...(heroClass === undefined ? {} : { heroClass }),
   };
@@ -486,6 +522,26 @@ function parseDamage(written: string, placement: string): number {
     );
   }
   return Number(tokens);
+}
+
+/**
+ * `"color-green"` becomes `"green"`.
+ *
+ * ⚠️ **The engine still knows no colour.** It checks the SHAPE of the word and
+ * nothing else — the list of colours comes from the rules, and what a card may
+ * cost is checked by the validator, `problemsWith`. The same question as a
+ * terrain's name, so the same answer: `isTerrainName`, which is the shape a
+ * word must have to survive being written and read again.
+ */
+function parseColor(written: string, placement: string): string {
+  const color = written.slice(COLOR.length + COST_SEPARATOR.length);
+
+  if (!isTerrainName(color)) {
+    throw new SyntaxError(
+      `bad ${COLOR} "${color}" in "${placement}": expected ${COLOR}${COST_SEPARATOR}<word>, as in ${COLOR}${COST_SEPARATOR}green`,
+    );
+  }
+  return color;
 }
 
 /**
