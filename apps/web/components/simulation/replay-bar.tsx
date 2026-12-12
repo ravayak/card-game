@@ -75,9 +75,9 @@ export function SimulationReplayBar({
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-wrap gap-2">
-        {/* ⚠️ **Un bouton pour revenir au début** *(2026-12-01)*. Il y avait
-            « end » et pas son contraire : l'utilisateur a demandé pourquoi.
-            Rouvrir la partie la remet au coup 0, c'est la même chose. */}
+        {/* ⚠️ **A button to go back to the start** *(2026-12-01)*. There was
+            « end » and not its opposite: the user asked why. Reopening the match
+            puts it back on move 0, which is the very same thing. */}
         <Button
           type="button"
           size="sm"
@@ -114,17 +114,16 @@ export function SimulationReplayBar({
         >
           à la fin ⇥
         </Button>
-        {/* ⚠️ **`show board` est parti** *(2026-12-01)* : chaque réponse porte
-            déjà le plateau dans la fenêtre, donc le bouton le redemandait pour
-            rien. L'utilisateur : *« à quoi sert le bouton show board puisque
-            le board s'affiche dans le card partie ? »* */}
-        {/* ⚠️ **Et le bouton « écrire toute la partie dans un fichier » est
-            parti aussi** *(4.3.1)*. Il appelait `replay full`, qui écrivait la
-            partie dans deux fichiers d'un dossier. L'utilisateur : *« ça sert
-            à rien et il faudra mettre à jour l'interface web qui utilise cette
-            commande pour exporter les fichiers dans un dossier, ce qui n'a
-            plus lieu d'être »*. La partie est en base ; on la regarde coup par
-            coup avec les quatre boutons ci-dessus. */}
+        {/* ⚠️ **`show board` is gone** *(2026-12-01)*: every answer already carries
+            the board in the window, so the button asked for it again for nothing.
+            The user: *« à quoi sert le bouton show board puisque le board
+            s'affiche dans le card partie ? »* */}
+        {/* ⚠️ **And the button that wrote the whole match to a file is gone too**
+            *(story 4.3.1)*. It called `replay full`, which wrote the match into two
+            files of a folder. The user: *« ça sert à rien et il faudra mettre à jour
+            l'interface web qui utilise cette commande pour exporter les fichiers dans
+            un dossier, ce qui n'a plus lieu d'être »*. The match lives in the
+            database; one watches it move by move with the four buttons above. */}
       </CardContent>
     </Card>
   );

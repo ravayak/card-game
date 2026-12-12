@@ -459,7 +459,7 @@ export const VERBS: readonly Verb[] = [...MATCH_VERBS, ...REPLAY_VERBS];
  */
 export const CAMP_ACTIONS: readonly string[] = ACTIONS;
 
-// ----------------------------------------------------------- les deux jointures
+// ------------------------------------------------------------- the two joiners
 
 /**
  * `a, b or c` — **without a comma before the `or`**, as the match sentences

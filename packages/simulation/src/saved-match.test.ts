@@ -1746,8 +1746,8 @@ describe('a match written before the versions existed', () => {
    * ⚠️ **What `show deck` says of it, and this is the branch the review found
    * bare** *(finding 1, on 2026-10-28)*. A match from before the story has no
    * version to show: the honest answer is the name on its own. The handover
-   * said it had seen it by hand — and *une mesure faite une fois n'est pas un
-   * test*.
+   * said it had seen it by hand — and « une mesure faite une fois n'est pas un
+   * test ».
    */
   it('shows its cards by their name alone, because nothing wrote a version down', () => {
     const shown = cardsOf(asMatch(OLD), LOWER, OLD.cards);

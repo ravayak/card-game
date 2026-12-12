@@ -42,26 +42,26 @@ const RULES: Rules = {
  * Their names are the ones of `Docs/classes/`; their numbers are made up.
  */
 const CARDS: readonly Card[] = [
-  // Chambellan — the engine stops the turn at the draw and asks him: throw the
+  // Chamberlain — the engine stops the turn at the draw and asks him: throw the
   // card that just arrived, or keep it (3.7). His power asks for no choice.
   {
     id: 'chamberlain',
     cost: { [GENERIC]: 2 },
     unit: { speed: 1, power: { choices: [], effects: [{ does: 'discard' }] } },
   },
-  // Foudre — kills a minion four squares off, through anything.
+  // Bolt — kills a minion four squares off, through anything.
   {
     id: 'bolt',
     cost: { [GENERIC]: 1 },
     spell: { choices: [{ what: 'unit', whose: 'enemy', role: 'minion', range: 4 }], effects: [{ does: 'kill', what: 0 }] },
   },
-  // Tir de précision — the same, six squares off: the range is the card's.
+  // Precision Shot — the same, six squares off: the range is the card's.
   {
     id: 'precision-shot',
     cost: { [GENERIC]: 1 },
     spell: { choices: [{ what: 'unit', whose: 'enemy', role: 'minion', range: 6 }], effects: [{ does: 'kill', what: 0 }] },
   },
-  // Clignotement — the hero to a free, uncontrolled square three off.
+  // Blink — the hero to a free, uncontrolled square three off.
   {
     id: 'blink',
     cost: { [GENERIC]: 2 },
@@ -70,7 +70,7 @@ const CARDS: readonly Card[] = [
       effects: [{ does: 'teleport', who: 'hero', to: 0 }],
     },
   },
-  // Retraite — the hero two squares, away from every enemy.
+  // Retreat — the hero two squares, away from every enemy.
   {
     id: 'retreat',
     cost: { [GENERIC]: 1 },
@@ -79,13 +79,13 @@ const CARDS: readonly Card[] = [
       effects: [{ does: 'teleport', who: 'hero', to: 0 }],
     },
   },
-  // Repousser — pushes a unit or a hero one square, four off, along a clear line.
+  // Push Back — pushes a unit or a hero one square, four off, along a clear line.
   {
     id: 'push-back',
     cost: { [GENERIC]: 1 },
     spell: { choices: [{ what: 'unit', whose: 'enemy', range: 4, sight: true }], effects: [{ does: 'push', who: 0 }] },
   },
-  // Permutation — exchanges two of your own units, anywhere.
+  // Swap — exchanges two of your own units, anywhere.
   {
     id: 'swap',
     cost: { [GENERIC]: 2 },
@@ -97,7 +97,7 @@ const CARDS: readonly Card[] = [
       effects: [{ does: 'swapPlaces', a: 0, b: 1 }],
     },
   },
-  // Second souffle — it turns one of your shooters AND hands back an activation:
+  // Second Wind — it turns one of your shooters AND hands back an activation:
   // one card, two effects, exactly as `Docs/classes/` prints it.
   {
     id: 'second-wind',
@@ -118,7 +118,7 @@ const CARDS: readonly Card[] = [
     unit: { coverage: { shape: 'cross', range: 1 }, speed: 1 },
     spell: { choices: [{ what: 'square', must: ['empty', 'homeZone'] }], effects: [{ does: 'summon', where: 0 }] },
   },
-  // **Onction** — a token of armour to one of your units, the hero included
+  // **Anointing** — a token of armour to one of your units, the hero included
   // (3.11). The Priest's card, and the whole of `armor` without a zone.
   {
     id: 'anointing',
@@ -128,7 +128,7 @@ const CARDS: readonly Card[] = [
       effects: [{ does: 'armor', to: 0, count: 1 }],
     },
   },
-  // **Écorce** — the same token, over a three-by-three square, to **your** units
+  // **Bark** — the same token, over a three-by-three square, to **your** units
   // and the hero among them. The card that asked for the zone.
   {
     id: 'bark',
@@ -138,7 +138,7 @@ const CARDS: readonly Card[] = [
       effects: [{ does: 'armor', to: 0, count: 1, zone: { what: 'unit', whose: 'friend', shape: 'star', range: 1 } }],
     },
   },
-  // **Futaie** — every FREE square next to one of your minions becomes a wood.
+  // **Grove** — every FREE square next to one of your minions becomes a wood.
   // The zone aims at squares, and its own `must` does the filtering: the
   // minion's own square is taken, so it falls out by itself.
   {
@@ -167,7 +167,7 @@ const CARDS: readonly Card[] = [
       power: { choices: [{ what: 'unit', whose: 'friend', from: 'self', range: 2 }], effects: [{ does: 'face', who: 0 }] },
     },
   },
-  // Piège — a case object on an empty square of your own camp. The first enemy
+  // Snare — a case object on an empty square of your own camp. The first enemy
   // minion to come in dies; a hero walks over it and nothing happens (3.8).
   {
     id: 'snare',
@@ -178,7 +178,7 @@ const CARDS: readonly Card[] = [
       effects: [{ does: 'lay', where: 0, item: 'killer' }],
     },
   },
-  // **Piège caché** — the same, laid where the other camp does not see it
+  // **Hidden Snare** — the same, laid where the other camp does not see it
   // (3.14). The word is on the card, and the board carries it afterwards.
   {
     id: 'hidden-snare',
@@ -188,7 +188,7 @@ const CARDS: readonly Card[] = [
       effects: [{ does: 'lay', where: 0, item: 'killer', hidden: true }],
     },
   },
-  // Mur de force — walled ground on an empty square next to one of your units.
+  // Force Wall — walled ground on an empty square next to one of your units.
   {
     id: 'force-wall',
     cost: { [GENERIC]: 1 },
@@ -207,7 +207,7 @@ const CARDS: readonly Card[] = [
       ],
     },
   },
-  // Brûlis — razes the terrain on a square that carries some (3.9). The red
+  // Burn-off — razes the terrain on a square that carries some (3.9). The red
   // Mage burns, the black Druid rots: the engine knows only the act (ADR-05).
   {
     id: 'burn-off',
@@ -217,7 +217,7 @@ const CARDS: readonly Card[] = [
       effects: [{ does: 'raze', where: 0 }],
     },
   },
-  // Animation — each named wood of the zone stands up as a tree (3.16). One
+  // Awaken — each named wood of the zone stands up as a tree (3.16). One
   // gesture: the terrain goes and the creature lands, or neither does.
   {
     id: 'awakening',
@@ -234,7 +234,7 @@ const CARDS: readonly Card[] = [
       ],
     },
   },
-  // Bélier — breaks ONE named terrain, and only that one (3.16).
+  // Ram — breaks ONE named terrain, and only that one (3.16).
   {
     id: 'battering-ram',
     cost: { [GENERIC]: 1 },
@@ -243,7 +243,7 @@ const CARDS: readonly Card[] = [
       effects: [{ does: 'raze', where: 0 }],
     },
   },
-  // Tour de guet — a platform in your own camp: two squares more of range.
+  // Watchtower — a platform in your own camp: two squares more of range.
   {
     id: 'watchtower',
     cost: { [GENERIC]: 1 },
@@ -258,7 +258,7 @@ const CARDS: readonly Card[] = [
     cost: { [GENERIC]: 1 },
     unit: { coverage: { shape: 'cross', range: 1 }, speed: 2 },
   },
-  // Le Héraut — it offers an activation to a friendly unit next to it.
+  // Le Herald — it offers an activation to a friendly unit next to it.
   {
     id: 'herald-call',
     cost: { [GENERIC]: 1 },
@@ -276,7 +276,7 @@ const CARDS: readonly Card[] = [
       effects: [{ does: 'giveActivation', to: 0, count: 2 }],
     },
   },
-  // A body that prints nothing but itself — the Pavois.
+  // A body that prints nothing but itself — the Pavise.
   { id: 'pavise', cost: { [GENERIC]: 1 }, unit: {} },
   // A body with armour: a blow to take before it dies.
   { id: 'ogre', cost: { [GENERIC]: 1 }, unit: { coverage: { shape: 'star', range: 1 }, armor: 1 } },
@@ -306,7 +306,7 @@ const CARDS: readonly Card[] = [
     cost: { [GENERIC]: 1 },
     spell: { choices: [{ what: 'square', must: ['empty'] }], effects: [{ does: 'kill', what: 0 }] },
   },
-  // Œil du chasseur — a change that holds: +2 of range until the end of the turn.
+  // Hunter’s Eye — a change that holds: +2 of range until the end of the turn.
   {
     id: 'hunters-eye',
     cost: { [GENERIC]: 2 },
@@ -315,7 +315,7 @@ const CARDS: readonly Card[] = [
       effects: [{ does: 'hold', change: { does: 'range', by: 2 }, on: 0, turns: 1 }],
     },
   },
-  // Nécrose — it lays a reaction **on the match**, with a date: until then,
+  // Necrosis — it lays a reaction **on the match**, with a date: until then,
   // every enemy minion that dies grows a body on its own square (3.15).
   {
     id: 'necrosis',
@@ -1253,7 +1253,7 @@ describe('what playing a card refuses', () => {
 
 // ---------------------------------------------------------------- the snare
 //
-// The Hunter's Piège: a **case object**, the third thing a square may carry
+// The Hunter's Snare: a **case object**, the third thing a square may carry
 // beside a unit and terrain (3.8). Every way of arriving on a square is played
 // here, and each one says whether the object springs.
 
@@ -1394,7 +1394,7 @@ describe('the snare — a case object on the board', () => {
   });
 
   it('springs on a minion PUSHED onto it — arriving is arriving', () => {
-    // Repousser and the Piège combine, which is what the Hunter's kit promises:
+    // Push Back and the Snare combine, which is what the Hunter's kit promises:
     // answer (a) of the story's second question, settled 2026-10-03.
     // Pushed straight away from the hero: from d4 through c3, the orc lands on b2.
     const position = 'b2:killer@lower d4:king@lower/move-1/hero c3:orc@upper d8:queen@upper/move-1/hero';
@@ -2195,7 +2195,7 @@ describe('a token of armour, and the zone (3.11)', () => {
     });
 
     it('armor says it too — a Bark where nobody stands', () => {
-      // The one case a real card of the repository reaches: the Écorce. Its
+      // The one case a real card of the repository reaches: the Bark. Its
       // silence was decided at 3.11 and undone on the 2026-10-15 — see the
       // test of that card, which says why.
       const written = asking('arm-nothing', {

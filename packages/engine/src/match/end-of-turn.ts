@@ -203,8 +203,8 @@ export function modifiersLetGo(match: Match): Played {
  *
  * Two ways of being over, and both are read here rather than remembered:
  *
- * - its date has come — *Nécrose*, which holds until your next turn;
- * - the piece it hung from is no longer on the board — *Vieille souche*, whose
+ * - its date has come — *Necrosis*, which holds until your next turn;
+ * - the piece it hung from is no longer on the board — *Old Stump*, whose
  *   creature has been killed. It had already stopped firing the instant that
  *   piece left (`whereItActs` answers nothing); this is what takes the line
  *   away and says so.

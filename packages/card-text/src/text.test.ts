@@ -240,7 +240,7 @@ describe('the target, inside the sentence that touches it', () => {
 
   it('joins several conditions the way the language joins a list', () => {
     // ⚠️ **And a choice with more than one condition is stated in a sentence
-    // of its own** *(2026-12-07)*: that is what took the Piège's 27 words out
+    // of its own** *(2026-12-07)*: that is what took the Snare's 27 words out
     // of its single sentence. The list, for its part, is still joined the way
     // the language wants it.
     expect(saidFr(kill({ what: 'square', must: ['empty', 'homeZone', 'hidesNothing'] }))).toEqual([
@@ -335,7 +335,7 @@ describe('what an effect touches around its target', () => {
     // « la cible, ainsi que les unités voisines » said the target was touched
     // too. It is not: it is only the centre.
     // ⚠️ **The card's REAL shape** — `whose: 'friend'`. Without it, the test
-    // bore the Écorce's name without putting the Écorce to the test, and that
+    // bore the Bark's name without putting the Bark to the test, and that
     // is what made the defect invisible *(review of 2026-11-03, finding 10)*.
     const real = { what: 'unit', whose: 'friend', shape: 'star', range: 1 };
 
@@ -893,7 +893,7 @@ describe('a choice no effect ever names', () => {
 
 /**
  * **What a card says of the creature it summons** — its damage and its armour
- * *(4.6, décision G)*. The user's words, on 2026-12-09: *« la carte indique
+ * *(4.6, decision G)*. The user's words, on 2026-12-09: *« la carte indique
  * qu'elle invoque des arbres 3/3 3 attaque 3 armure. point final »*.
  *
  * ⚠️ **The line is generated, read off the named card**, and that is its whole
@@ -982,7 +982,7 @@ describe('what a card says of the creature it summons', () => {
   });
 
   /**
-   * **A card that prints its own unit says it too** — décision H, settled by
+   * **A card that prints its own unit says it too** — decision H, settled by
    * the user on 2026-12-09.
    *
    * ⚠️ **This test said the opposite until that date**, and its reason was
@@ -1003,8 +1003,8 @@ describe('what a card says of the creature it summons', () => {
       spell: { choices: [{ what: 'square', must: ['empty'] }], effects: [{ does: 'summon', where: 0 }] },
     } as never as Card;
 
-    // The numbers are read off ITS unit, not off the Arbre handed over as
-    // well — the control case is that the Arbre is there and is not named.
+    // The numbers are read off ITS unit, not off the Tree handed over as
+    // well — the control case is that the Tree is there and is not named.
     expect(cardText(own, FRENCH, [tree({ damage: 5, armor: 1 })]).text.map((one) => one.says)).toContain(
       'Chaque own a 3 dégâts et 3 jetons d’armure.',
     );
@@ -1029,7 +1029,7 @@ describe('what a card says of the creature it summons', () => {
 
   /**
    * **The name the language gives the creature**, when it is not the card's:
-   * the Nécrose grows *« un spore »*, not *« une Nécrose »*.
+   * the Necrosis grows *« un spore »*, not *« une Nécrose »*.
    *
    * ⚠️ **And the control case is in the same test**: without that word, it is
    * the card's name that serves — never its identifier.
@@ -1063,7 +1063,7 @@ describe('what a card says of the creature it summons', () => {
    * named nobody, so it said *« pose le corps que j'imprime »*. The `like` of
    * 4.7 says *« une copie »* at last, and the list is removed.
    *
-   * ⚠️ **And the control case is in the same test**: the Nécrose, which lays
+   * ⚠️ **And the control case is in the same test**: the Necrosis, which lays
    * down the body it prints, keeps its line. Without it, a reader that never
    * wrote this line again would pass.
    */

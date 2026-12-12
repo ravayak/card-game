@@ -47,9 +47,23 @@
 
 **À l'écriture** : tout commentaire neuf est en anglais, dès maintenant. C'est la seule partie de cette règle qui s'applique sans travaux.
 
-**Sur l'existant** : les 6064 lignes se traduisent fichier par fichier — c'est une story à part entière, et il faut qu'un test suive la dette pour qu'elle ne remonte pas.
+**Sur l'existant** : c'est fait. **Les 6064 lignes sont traduites** — le commit `7ca2de0` en a repris 112 fichiers le 2026-12-11, et la story 4.11 a fini le reste le 2026-12-12.
 
-⚠️ **Sans test, cette règle se reperdra exactement comme la première fois.** Un test qui compte les lignes de commentaire françaises et **échoue si le nombre augmente** est ce qui rend la règle vraie ; tant qu'il n'existe pas, la règle est une intention, et ce fichier le dit en toutes lettres.
+### ✅ Et un test la tient — `scripts/english-comments.test.ts`
+
+Il lit **tous** les fichiers `.ts` et `.tsx` du dépôt, en sort les commentaires avec un lecteur qui connaît les chaînes de caractères *(sans quoi le `//` d'un `'https://…'` passerait pour un commentaire)*, et **échoue sur le premier commentaire français**, en nommant son fichier et sa ligne. Le compte n'est plus « qu'il n'augmente pas » : il est **zéro**.
+
+**Ce qu'il laisse passer, parce que les trois exceptions ci-dessus le disent** :
+
+| Ce qui reste en français | Comment il le reconnaît |
+|---|---|
+| une citation de l'utilisateur | elle est entre **« … »**, et elle peut courir sur plusieurs lignes |
+| un renvoi à un document français | un chemin, un nom de fichier, un titre de story |
+| un identifiant français cité comme donnée | il est entre `` ` `` |
+
+⚠️ **Donc une citation s'écrit entre « … », et pas en italique.** Quatre commentaires citaient l'utilisateur avec des `*…*` ou des `"…"` ; ils sont passés aux guillemets français le 2026-12-12. C'est le seul marqueur que cette règle nomme, et c'est celui que le test comprend.
+
+⚠️ **Et le test se teste lui-même** : trois autres assertions du même fichier vérifient qu'il juge bien une ligne française française, une ligne anglaise anglaise, et qu'il ne prend pas les barres obliques d'une chaîne pour un commentaire. Sans elles, un juge qui répondrait « non » à tout laisserait l'assertion principale verte sur un dépôt entièrement écrit en français.
 
 ## À faire avant de committer
 

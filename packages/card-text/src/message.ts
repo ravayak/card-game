@@ -9,7 +9,7 @@
  * {gender, select, f {choisie} other {choisi}}     ← an agreement
  * ```
  *
- * ⚠️ **Why a template and never a concatenation** *(story 4.1.6, piège 1bis)*.
+ * ⚠️ **Why a template and never a concatenation** *(story 4.1.6, pitfall 1bis)*.
  * `` `à portée ${n} de ` + target `` reads well in French and breaks in the
  * first language that puts the complement somewhere else. A template leaves the
  * **order of the words to the language**, which is the only thing that survives
@@ -19,9 +19,9 @@
  * tomorrow on the Colyseus server, and it is handed no bundler. `Intl.PluralRules`
  * is in the platform — it already knows that Russian has three plural forms —
  * and the rest is a substitution. So the package keeps its zero dependencies
- * *(story 4.1.6, piège 3)*.
+ * *(story 4.1.6, pitfall 3)*.
  *
- * ⚠️ **But it is real ICU, not a format that looks like it** *(piège 3bis)*. The
+ * ⚠️ **But it is real ICU, not a format that looks like it** *(pitfall 3bis)*. The
  * day the application is translated *(story 4.9)*, it loads these files as they
  * are. A near-miss format would be the worst of both.
  *

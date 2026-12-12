@@ -764,7 +764,7 @@ describe('armour', () => {
 
 /**
  * **What a blow takes** (4.6) — one token, unless the card printed otherwise.
- * The user's word is *dégâts*, and he settled it twice; the Tree takes three.
+ * The user's word is « dégâts », and he settled it twice; the Tree takes three.
  *
  * ⚠️ **This is the only thing that holds `damage`.** The key was written, the
  * notation read it, the validator judged it and the card showed it — and
@@ -1122,7 +1122,7 @@ describe('the Escort (3.3)', () => {
   });
 
   it('is left behind by a teleport: a card is not a step', () => {
-    // The Clignotement moves the hero without `move`, so no Escort can be named
+    // The Blink moves the hero without `move`, so no Escort can be named
     // and none follows — the rule of `Docs/cartes-communes.md`, held by the shape
     // of the action itself (review 3.3, finding 4).
     const blink: readonly Card[] = [

@@ -40,7 +40,7 @@ export type UnitTemplate = {
    * **How many armour tokens its blow takes.** Absent means one, what every
    * blow has always taken; the Tree takes three (4.6).
    *
-   * The user's word is *dégâts*, and he settled it twice — see STORY-4.6.
+   * The user's word is « dégâts », and he settled it twice — see STORY-4.6.
    */
   readonly damage?: number;
   /** How it goes from square to square — the Rider's straight line (3.3). */
@@ -69,7 +69,7 @@ export type UnitTemplate = {
   readonly power?: Spell;
   /**
    * What the piece listens for while it stands there — « quand ceci arrive,
-   * fais cela » (3.10). *Vieille souche* grows a spore at every death.
+   * fais cela » (3.10). *Old Stump* grows a spore at every death.
    *
    * Read off the card every time, never written on anybody — the same way an
    * aura is, and the Chamberlain's question, and a power. A piece dies and what

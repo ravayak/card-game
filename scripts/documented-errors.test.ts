@@ -182,7 +182,10 @@ const messageFragmentsOfTheViews = (): string[] => {
 };
 
 /** How many rows the document carries. Written down so one cannot vanish. */
-const ROWS_WRITTEN_DOWN = 97; // 97 depuis la 4.3.3, qui ajoute trois lignes jouables — mesuré. ⚠️ Il compte les lignes QU'ON PEUT JOUER : le refus de la 4.3.4, comme celui d'une partie livrée, est tenu par une porte que l'entrée appelle, donc sa ligne n'a pas de commande et n'entre pas dans ce compte
+const ROWS_WRITTEN_DOWN = 97; // 97 since story 4.3.3, which adds three playable lines — measured.
+// ⚠️ It counts the lines ONE CAN PLAY: the refusal of story 4.3.4, like that of a
+// match shipped with the game, is held by a gate the entry point calls, so its line
+// carries no command and does not enter this count.
 
 describe(`every error message written in ${DOC}`, () => {
   const rows = documentedErrors();

@@ -42,7 +42,7 @@ export const ENGLISH: Dictionary = {
     // ⚠️ **The particle and the distance come before the target**
     // *(2026-12-07)*, as in French: the target carries its distance clause, so
     // `'Push {who} back one square.'` threw *back one square* eight words away
-    // from its verb. See STORY-4.5, décision D3 quater.
+    // from its verb. See STORY-4.5, decision D3 quater.
     push: 'Push back by one square {who}.',
     swapPlaces: '{same, select, yes {Swap the places of {a}.} other {Swap the places of {a} and {b}.}}',
     giveActivation: 'Give {count, plural, one {one activation} other {# activations}} to {to}.',
@@ -131,7 +131,7 @@ export const ENGLISH: Dictionary = {
     // comparative condition followed by a distance reads crooked in both
     // languages — *« not held by the other camp within 3 of your hero »* reads
     // as « pas tenue jusqu'à une distance de 3 ».
-    // See STORY-4.5, décision D3 quater.
+    // See STORY-4.5, decision D3 quater.
     'target.range': ', within {range, plural, one {# square} other {# squares}} of {from},',
     'target.at.hero': ' on your hero’s square',
     'target.at.self': ' on its own square',
@@ -223,9 +223,9 @@ export const ENGLISH: Dictionary = {
       // ⚠️ **Rewritten on 2026-12-08**, like the French, and **not word for
       // word**: the base language says the same rule in its own words. See
       // [STORY-4.5](../../../../artifacts/stories/STORY-4.5-le-texte-des-cartes.md),
-      // décision D7.
+      // decision D7.
       //
-      // ⚠️ **And the sentence STATES its zone** — décision D8 of 2026-12-08:
+      // ⚠️ **And the sentence STATES its zone** — decision D8 of 2026-12-08:
       // every zone spell says so on the card. This zone is a **star** of 1, so
       // the eight neighbours, so *« its neighbours »* — the first branch of the
       // pattern. It said *« in the zone shown »* for a few hours, for as long
@@ -300,7 +300,7 @@ export const ENGLISH: Dictionary = {
     wildfire: {
       says: 'Wildfire',
       gender: NEUTER,
-      // ⚠️ **« Burn », not « Destroy »** — décision **D9** of 2026-12-08, and
+      // ⚠️ **« Burn », not « Destroy »** — decision **D9** of 2026-12-08, and
       // English states the same rule with its own verb. See
       // [STORY-4.5](../../../../artifacts/stories/STORY-4.5-le-texte-des-cartes.md).
       // ⚠️ **`spellSays`, not `instead`**: his dictation carries **two**

@@ -238,7 +238,7 @@ export function squaresFor(target: Target, aiming: Aiming): SquareSet {
   // The square the range is counted from is not set aside: the conditions
   // decide. A destination asks for `empty`, so the hero's own square falls out
   // by itself; a card that exchanges two of your units has to be able to name
-  // him. One hidden rule here would cost the Permutation of the Mage.
+  // him. One hidden rule here would cost the Swap of the Mage.
   //
   // **One exception, and it is not hidden**: a choice counted from the piece
   // itself never allows that piece. "A friendly unit next to it" is what the

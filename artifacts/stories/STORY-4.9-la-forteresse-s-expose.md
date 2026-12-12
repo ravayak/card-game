@@ -353,7 +353,7 @@ règle vit dans les réglages. Donc un réglage de plus, à côté de `shelterNa
   cette story jusqu'à ce que la décision 2 rende la règle de la forteresse
   purement géométrique : le moteur n'a plus besoin de savoir ce qu'une pièce
   **est**, seulement à quelle distance elle frappe. Elles partent dans
-  **[STORY-4.10](./STORY-4.10-ce-qu-une-piece-est.md)**, à la demande de
+  **[STORY-4.10](./STORY-4.10-frappeur-tireur-lanceur-de-sorts.md)**, à la demande de
   l'utilisateur : *« oui ok »*.
 - **La catapulte et le trébuchet.** Le moteur sait déjà raser une forteresse.
   Ce sont des cartes à écrire, pas du moteur.

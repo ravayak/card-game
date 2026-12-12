@@ -99,7 +99,7 @@ describe('the list of languages', () => {
 
 /**
  * **The French names already exist in the design documents**, next to their
- * `id` — `**Onction** \`anointing\``. Copying them by hand is the mistake not
+ * `id` — `**Anointing** \`anointing\``. Copying them by hand is the mistake not
  * to make: this test confronts the two, otherwise the game and the documents
  * would state two different names without anyone noticing.
  */

@@ -351,7 +351,7 @@ describe('the environment, on every single request', () => {
     await store.forget('01a23000-0000-7000-8000-000000000001');
 
     for (const one of db.asked) {
-      if (one.what === 'insert') continue; // l'environnement est dans la ligne écrite, vérifié plus haut
+      if (one.what === 'insert') continue; // the scope is in the row written, checked above
       expect(one.where?.scope, `${one.what} ${one.table}`).toBe('prod');
     }
     expect(db.asked.length).toBeGreaterThan(5);

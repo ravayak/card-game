@@ -405,7 +405,7 @@ describe('Cycle, the hardest card to read', () => {
     for (const words of [FR, EN]) {
       expect(carrying(words, 'spellSays')).toEqual(['awaken', 'cycle', 'wildfire']);
       // ⚠️ **THREE, and the documents announced ONE** — *« une seule carte
-      // en porte une depuis le 2026-12-07, le Mur de force »*, written in
+      // en porte une depuis le 2026-12-07, le Force Wall »*, written in
       // `language.md` **and** in `lire-une-carte.md`. It was false before this
       // batch: Necrosis and the Old stump carry one on `summon` since
       // 2026-11-05. **It is this test that found it**, the minute it was
@@ -521,7 +521,7 @@ describe('Cycle, the hardest card to read', () => {
     // voisines »*, decision **D8**: *every zone spell says its zone on the
     // card, no exception*. The guard-rail of the shape, just below, pins both
     // halves together. *(This line said « le complément qui décrivait la zone
-    // est parti — décision D8 » for a whole day: D8 says the **opposite**, and
+    // est parti — decision D8 » for a whole day: D8 says the **opposite**, and
     // it is D8 that put it back — major 72 of pass 9.)*
     expect(said('awaken', FR).join(' ')).toContain('Animez vos bois');
     expect(said('awaken', EN).join(' ')).toContain('Bring your woods to life');

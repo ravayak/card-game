@@ -40,14 +40,14 @@ const RULES: Rules = {
 const MOSS = { blocksSight: true };
 
 const CARDS: readonly Card[] = [
-  // Foudre — kills a minion four squares off, through anything. The hand that
+  // Bolt — kills a minion four squares off, through anything. The hand that
   // sets the death rattles off.
   {
     id: 'bolt',
     cost: { [GENERIC]: 1 },
     spell: { choices: [{ what: 'unit', whose: 'enemy', role: 'minion', range: 4 }], effects: [{ does: 'kill', what: 0 }] },
   },
-  // **Vieille souche** — at every death, anywhere, moss grows on a free square
+  // **Old Stump** — at every death, anywhere, moss grows on a free square
   // **beside the stump**. Choice 0 is the corpse's square, which is the filter;
   // choice 1 counts `from: 'self'`, which never allows the stump's own square,
   // and is **drawn** — asking the player would be a click every turn.
@@ -92,7 +92,7 @@ const CARDS: readonly Card[] = [
       ],
     },
   },
-  // **Réveil** — at the start of its own camp's turn, moss grows beside it. A
+  // **Waking** — at the start of its own camp's turn, moss grows beside it. A
   // turn names no square, so choice 0 is the piece's own.
   //
   // ⚠️ It was called `cycle` until the 2026-10-19, and so is a **real card**
@@ -117,7 +117,7 @@ const CARDS: readonly Card[] = [
       ],
     },
   },
-  // **Futaie** — every creature that arrives makes another one grow beside it.
+  // **Grove** — every creature that arrives makes another one grow beside it.
   // Which chains: the one that grew is an arrival too. What stops it is the
   // bound of the rules, and nothing else.
   {
@@ -193,7 +193,7 @@ const CARDS: readonly Card[] = [
       ],
     },
   },
-  // **Dissipation** — the piece it names holds no square any more, for two
+  // **Dispel** — the piece it names holds no square any more, for two
   // hand-overs. Here to prove that a trigger aims on the board **in force**: the
   // square a dispelled piece used to hold becomes a square a trigger may pick.
   {
@@ -423,7 +423,7 @@ const CARDS: readonly Card[] = [
       ],
     },
   },
-  // **Régicide** — it kills the enemy HERO, which no card of the game may do
+  // **Regicide** — it kills the enemy HERO, which no card of the game may do
   // (`Docs/classes/`: a card costs material, never the match). It is here for
   // one reason: a hero killed by a **card** does not end the match on the spot
   // — only a blow and the sanction do — so this is the only way to put a
@@ -1189,7 +1189,7 @@ describe('a reaction a spell laid', () => {
     it('does not hear a HERO die, because its first choice says `minion`', () => {
       // A hero killed by a **card** does not end the match on the spot, so the
       // reaction does read his death — and its filter is what turns it away.
-      // Measured before this test existed: taking `role` off *Nécrose* failed
+      // Measured before this test existed: taking `role` off *Necrosis* failed
       // **zero** tests of 1828 (review 3.15, major 2).
       const court = `c4:orc@upper d4:guard@lower/cross:1/move-1 ${HEROES}`;
       const laid = play(holdingTwo(['plague', 'regicide'], court), card(LOWER, 'plague', [], ['red', 'red'])).match;
