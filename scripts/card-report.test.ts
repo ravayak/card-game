@@ -3,6 +3,7 @@ import { rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { TSX } from './tsx';
 import { cardsOnDisk } from '@card/simulation';
 import { cardsFrom, problemReport, reportFor } from './card-report';
 
@@ -75,7 +76,7 @@ describe('the report of check-cards', () => {
  * the cards the repository actually holds.
  */
 describe('the command itself', () => {
-  const run = (...args: string[]) => spawnSync('npx', ['tsx', 'scripts/check-cards.ts', ...args], { encoding: 'utf8' });
+  const run = (...args: string[]) => spawnSync(TSX, ['scripts/check-cards.ts', ...args], { encoding: 'utf8' });
 
   it('reads the WHOLE catalogue when it is given none, in one go', () => {
     const { status, stdout } = run();

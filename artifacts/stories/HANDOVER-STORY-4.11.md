@@ -128,7 +128,22 @@ Donc quelque chose a changé dans la machine entre les deux — le cache `_npx` 
 
 ⚠️ **Conséquence pratique : `git push` sera refusé par le hook**, qui lance `npm run verify`.
 
-**Le correctif que je recommande, et que je n'ai pas fait** : remplacer `spawnSync('npx', ['tsx', …])` par le chemin absolu du binaire local — `node_modules/.bin/tsx`. Les tests ne dépendraient plus ni de `npx` ni du réseau. **C'est un changement dans des fichiers qui ne sont pas de cette story**, et je ne l'ai pas pris de moi-même.
+### ✅ Corrigé le 2026-12-12, à la demande de l'utilisateur — *« oui et on passe à la suite allez »*
+
+`spawnSync('npx', ['tsx', …])` est remplacé par le chemin absolu du binaire local, dans les **six** fichiers qui lançaient une commande : `scripts/match-command.test.ts` *(quatre sites)*, `scripts/replay.test.ts`, `scripts/show-board-command.test.ts`, `scripts/card-report.test.ts`, `scripts/write-card-seed-command.test.ts` *(deux)* et `apps/web/lib/__tests__/simulation.test.ts`.
+
+Le chemin vit **à un seul endroit**, `scripts/tsx.ts`, avec la raison écrite dessus — dix sites qui recalculent le même chemin finiraient par ne plus dire la même chose.
+
+**Après** :
+
+```
+Test Files  90 passed (90)
+     Tests  2926 passed (2926)
+Statements  100 % (4701/4701)   Branches 100 % (3302/3302)
+Functions   100 % (863/863)     Lines    100 % (3973/3973)
+```
+
+`npm run typecheck`, `npm run typecheck:engine` et `npm run lint` : zéro. Et `SOURCES` de `documented-paths.test.ts` est passé de 239 à **241** — les deux fichiers neufs.
 
 ---
 

@@ -23,6 +23,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterAll, describe, expect, it } from 'vitest';
+import { TSX } from './tsx';
 import { SIDES } from '@card/engine';
 import {
   AT,
@@ -103,7 +104,7 @@ const aStartOfTheMate = async (): Promise<string> => {
 
 describe('the command itself', () => {
   const run = (home: string, ...args: string[]) =>
-    spawnSync('npx', ['tsx', join(process.cwd(), 'scripts/match.ts'), '--scope', 'local', ...args], {
+    spawnSync(TSX, [join(process.cwd(), 'scripts/match.ts'), '--scope', 'local', ...args], {
       encoding: 'utf8',
       // `cwd` no longer serves to find the files — it decides nothing but the
       // short name the command prints in its messages.
@@ -305,7 +306,7 @@ describe('the command itself', () => {
  */
 describe('where the command looks for its files', () => {
   const run = (from: string, home: string, ...args: string[]) =>
-    spawnSync('npx', ['tsx', join(process.cwd(), 'scripts/match.ts'), '--scope', 'local', ...args], {
+    spawnSync(TSX, [join(process.cwd(), 'scripts/match.ts'), '--scope', 'local', ...args], {
       encoding: 'utf8',
       cwd: from,
       env: { ...process.env, [HOME_VARIABLE]: home },
@@ -447,7 +448,7 @@ describe('where the command looks for its files', () => {
 
 describe('the three verbs of 4.1.3, run for real', () => {
   const run = (home: string, ...args: string[]) =>
-    spawnSync('npx', ['tsx', join(process.cwd(), 'scripts/match.ts'), '--scope', 'local', ...args], {
+    spawnSync(TSX, [join(process.cwd(), 'scripts/match.ts'), '--scope', 'local', ...args], {
       encoding: 'utf8',
       cwd: home,
       env: { ...process.env, [HOME_VARIABLE]: home },
@@ -780,7 +781,7 @@ describe('the technical log of the command', () => {
   };
 
   const run = (home: string, ...args: string[]) =>
-    spawnSync('npx', ['tsx', join(process.cwd(), 'scripts/match.ts'), '--scope', 'local', ...args], {
+    spawnSync(TSX, [join(process.cwd(), 'scripts/match.ts'), '--scope', 'local', ...args], {
       encoding: 'utf8',
       cwd: home,
       env: { ...process.env, [HOME_VARIABLE]: home },

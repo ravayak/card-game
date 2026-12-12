@@ -18,6 +18,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { TSX } from '../../../../scripts/tsx';
 import { spawnSync } from 'node:child_process';
 import {
   keptInBase,
@@ -403,7 +404,7 @@ describe('a match begun at the terminal', () => {
     const name = aNameOfItsOwn();
     await started.keep({ name, written: { position: MATE, opening: 'lower', decks: { lower: ['snare', 'bolt'], upper: [] } } });
 
-    const begun = spawnSync('npx', ['tsx', join(ROOT, 'scripts/match.ts'), '--scope', LOCAL, 'start-game-from', name], {
+    const begun = spawnSync(TSX, [join(ROOT, 'scripts/match.ts'), '--scope', LOCAL, 'start-game-from', name], {
       encoding: 'utf8',
       cwd: ROOT,
       env: { ...process.env, [HOME_VARIABLE]: home },
