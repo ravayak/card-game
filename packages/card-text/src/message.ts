@@ -130,10 +130,10 @@ function options(written: string): Readonly<Record<string, string>> {
     const opens = written.indexOf(OPENS, at);
     if (opens === -1) break;
 
-    // ⚠️ **Aucun garde contre une accolade qui ne se ferme pas ici** : `written`
-    // est le corps d'une accolade **déjà équilibrée**, donc toute accolade
-    // ouverte dedans s'y referme. Et si jamais elle ne se fermait pas, `closing`
-    // rend la fin du texte, donc la boucle s'arrête — elle ne tourne pas à vide.
+    // ⚠️ **No guard here against a brace that never closes**: `written` is the
+    // body of an **already balanced** brace, so any brace opened inside it
+    // closes inside it. And were it never to close, `closing` returns the end
+    // of the text, so the loop stops — it does not spin forever.
     const closes = closing(written, opens);
     const key = written.slice(at, opens).trim();
     if (key !== '') branches[key] = written.slice(opens + 1, closes);
@@ -144,11 +144,11 @@ function options(written: string): Readonly<Record<string, string>> {
 }
 
 /**
- * Où se referme l'accolade ouverte en `opens`, les imbriquées comptées.
+ * Where the brace opened at `opens` closes again, nested ones counted.
  *
- * ⚠️ **Rend la fin du texte quand rien ne la referme**, jamais `-1` : un
- * indice qui existe laisse l'appelant avancer sans garde, là où `-1` l'aurait
- * fait reculer — et une boucle qui recule ne s'arrête pas.
+ * ⚠️ **Returns the end of the text when nothing closes it**, never `-1`: an
+ * index that exists lets the caller move forward without a guard, where `-1`
+ * would have made it move backward — and a loop that moves backward never stops.
  */
 function closing(text: string, opens: number): number {
   let depth = 0;

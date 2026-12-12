@@ -198,19 +198,19 @@ describe('the deployment of PRD 11, with the cards the game ships', () => {
 });
 
 /**
- * **Le fichier de seed et cette partie sont la même partie.**
+ * **The seed file and this game are the same game.**
  *
- * Sans ça, rien ne les liait : déplacer une pièce dans la donnée ne faisait
- * rougir aucun test, et le critère de fin de la story — *« une partie qui se
- * rejoue depuis un début de partie que le dépôt livre »* — n'était tenu qu'à moitié
- * (relecture 3.20, majeur 3).
+ * Without this, nothing tied them together: moving a piece in the data turned
+ * no test red, and the end criterion of the story — *« une partie qui se
+ * rejoue depuis un début de partie que le dépôt livre »* — was only half held
+ * (review 3.20, major 3).
  *
- * ⚠️ **Lu dans le fichier de seed** depuis la 4.3.1 : ce début de partie était
- * `packages/simulation/positions/armies-deployed.json`, et il est maintenant
- * écrit dans `supabase/migrations/20261129120100_seed_data_matches.sql`. On y
- * cherche les valeurs **dans le texte**, parce que `@card/cards` ne porte que
- * des données : lui donner de quoi parler à la base ou lire la simulation
- * ferait un cycle de dépendances (story 4.1.1).
+ * ⚠️ **Read in the seed file** since 4.3.1: this starting position used to be
+ * `packages/simulation/positions/armies-deployed.json`, and it is now written
+ * in `supabase/migrations/20261129120100_seed_data_matches.sql`. The values are
+ * looked for **in the text**, because `@card/cards` carries nothing but data:
+ * giving it what it takes to speak to the database or to read the simulation
+ * would make a cycle of dependencies (story 4.1.1).
  */
 describe('the seed file, against this very deployment', () => {
   const WHERE = join(
@@ -224,11 +224,11 @@ describe('the seed file, against this very deployment', () => {
   const seeded = readFileSync(WHERE, 'utf8');
 
   /**
-   * ⚠️ **Les DEUX lignes, une par environnement** *(relecture passe 1, constat
-   * 13)*. Le test ne lisait que la première — donc une faute de copie dans la
-   * ligne `prod` n'était vue par rien. Et il cherchait la graine **n'importe
-   * où** dans une ligne de 1,5 Ko : `2026` peut y arriver par hasard. Elle est
-   * maintenant cherchée **à sa place**, entre les virgules qui l'entourent.
+   * ⚠️ **BOTH lines, one per environment** *(review pass 1, finding 13)*. The
+   * test only read the first one — so a copying mistake in the `prod` line was
+   * seen by nothing. And it looked for the seed **anywhere** in a 1.5 kB line:
+   * `2026` can turn up there by chance. It is now looked for **in its place**,
+   * between the commas that surround it.
    */
   it('writes the very position this deployment produces, in both environments', () => {
     const lines = seeded.split('\n').filter((one) => one.includes("'armies-deployed'"));
@@ -240,24 +240,24 @@ describe('the seed file, against this very deployment', () => {
       expect(line, `aucune ligne pour ${scope}`).toBeDefined();
       expect(line, scope).toContain(AFTER_DEPLOYMENT);
       expect(line, scope).toContain(`'${UPPER}'`);
-      // **Encadrée par ses virgules** : une sous-chaîne nue passerait sur un
-      // `2026` arrivé là par hasard — il y en a dans la position.
+      // **Framed by its commas**: a bare substring would pass on a `2026` that
+      // turned up there by chance — there are some in the position.
       expect(line, scope).toContain(`, ${SEED},`);
     }
   });
 
   it('writes the same two decks, in the same order, on both lines', () => {
-    // Les deux pioches dans un seul `jsonb`, clés dans cet ordre.
+    // The two decks in a single `jsonb`, keys in that order.
     const decks = `{"lower":${JSON.stringify(LOWER_DECK)},"upper":${JSON.stringify(UPPER_DECK)}}`;
     const lines = seeded.split('\n').filter((one) => one.includes("'armies-deployed'"));
 
     expect(lines).toHaveLength(2);
     for (const line of lines) expect(line).toContain(decks);
 
-    // ⚠️ **Et la partie livrée les porte aussi**, parce qu'elle a été commencée
-    // depuis ce début de partie : quatre lignes du fichier portent ces pioches,
-    // deux débuts et deux parties. C'est une preuve de plus que les deux
-    // données du dépôt racontent la même partie.
+    // ⚠️ **And the shipped match carries them too**, because it was begun from
+    // this starting position: four lines of the file carry these decks, two
+    // starting positions and two matches. It is one more proof that the two
+    // pieces of data the repository ships tell the same game.
     expect(seeded.split('\n').filter((one) => one.includes(decks))).toHaveLength(4);
   });
 });

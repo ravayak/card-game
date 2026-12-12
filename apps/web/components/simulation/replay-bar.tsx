@@ -1,33 +1,34 @@
 'use client';
 
 /**
- * **La barre du rejeu** — story 4.1.3.
+ * **The replay bar** — story 4.1.3.
  *
  * *« On devrait avoir une interface dédiée pour le replay avec next (flèche à
  * droite par exemple), back (flèche à gauche), show board, full… »* —
- * dont les deux derniers sont partis depuis —
- * l'utilisateur, le 2026-10-25.
+ * of which the last two have gone since —
+ * the user, on 2026-10-25.
  *
- * ⚠️ **Elle dit où l'on en est**, et c'est ce qui manquait le plus : il a
- * rejoué une partie à zéro coup en croyant le rejeu cassé. `coup 3 sur 5` est
- * lu sur `Simulation.replay`, que `standingOnDisk()` remplit — jamais extrait du
- * texte imprimé, qui n'est pas fait pour être relu par une machine.
+ * ⚠️ **It says where one stands**, and that is what was missing most: he
+ * replayed a match with zero moves believing the replay was broken.
+ * `coup 3 sur 5` is read on `Simulation.replay`, which `standingOnDisk()`
+ * fills — never extracted from the printed text, which is not made to be read
+ * back by a machine.
  *
- * ⚠️ **Elle dit de quel groupe la partie vient** — story 4.1.7. `mate-in-nine`
- * et une partie à soi se ressemblent dans une barre qui n'affiche qu'un
- * identifiant, et les deux ne se jouent pas pareil : **on ne joue pas sur une
- * partie que le jeu livre**, et la base le refuse.
+ * ⚠️ **It says which group the match comes from** — story 4.1.7.
+ * `mate-in-nine` and a match of one's own look alike in a bar that only shows
+ * an identifier, and the two are not played the same way: **one does not play
+ * on a match the game ships**, and the database refuses it.
  *
- * ⚠️ **Les flèches du clavier ne marchent que hors des champs.** `↑` et `↓`
- * rappellent déjà les lignes tapées dans la ligne du bas ; `←` et `→` ne
- * pilotent le rejeu que lorsque le curseur n'est dans aucune saisie.
+ * ⚠️ **The keyboard arrows only work outside the fields.** `↑` and `↓` already
+ * recall the lines typed in the bottom line; `←` and `→` only drive the replay
+ * when the cursor is in no input at all.
  */
 import { useEffect } from 'react';
 import type { Standing } from '@/lib/simulation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
-/** Vrai quand ce qui a le focus est une saisie — alors le clavier ne pilote rien. */
+/** True when what has the focus is an input — then the keyboard drives nothing. */
 const typing = (): boolean => {
   const here = document.activeElement;
   return here instanceof HTMLInputElement || here instanceof HTMLTextAreaElement;
@@ -41,15 +42,14 @@ export function SimulationReplayBar({
 }: {
   readonly replay: Standing;
   /**
-   * **Le nom de la partie qu'on revoit**, celui qu'on lit dans la liste.
+   * **The name of the match being reviewed**, the one read in the list.
    *
-   * ⚠️ **Le panneau n'affichait que son identifiant** — `mate-in-nine` — et
-   * l'utilisateur a demandé *« Revoir quelle partie ??? »* le 2026-12-01 : un
-   * identifiant n'est pas un nom, et celui-ci ne ressemblait à rien de ce
-   * qu'il venait de cliquer.
+   * ⚠️ **The panel only showed its identifier** — `mate-in-nine` — and the
+   * user asked *« Revoir quelle partie ??? »* on 2026-12-01: an identifier is
+   * not a name, and this one looked like nothing he had just clicked.
    */
   readonly name: string;
-  /** De quel groupe vient la partie rejouée — « une partie livrée avec le jeu », « une des vôtres ». */
+  /** Which group the replayed match comes from — « une partie livrée avec le jeu », « une des vôtres ». */
   readonly from: string;
   readonly onLine: (words: readonly string[], typed: string) => void;
 }) {

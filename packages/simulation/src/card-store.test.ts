@@ -1,8 +1,8 @@
 /**
- * **D'où viennent les cartes, et à quelle version** — story 4.1.4.
+ * **Where the cards come from, and at which version** — story 4.1.4.
  *
- * Chaque test ici travaille dans un dossier temporaire, par `CARD_SIMULATION` :
- * rien n'est écrit dans `packages/cards/`, qui est commité.
+ * Every test here works in a temporary folder, through `CARD_SIMULATION`:
+ * nothing is written into `packages/cards/`, which is committed.
  */
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -27,7 +27,7 @@ afterEach(() => {
   rmSync(home, { recursive: true, force: true });
 });
 
-/** Une carte écrite dans le dossier détourné, à cette version. */
+/** A card written into the diverted folder, at this version. */
 const write = (id: string, v: number, card: Card): void => {
   mkdirSync(join(home, CARDS, id), { recursive: true });
   writeFileSync(join(home, CARDS, id, `${v}.json`), `${JSON.stringify(card, null, 2)}\n`);
@@ -42,8 +42,8 @@ describe('the version of a card', () => {
       new Map([['archer', new Map([[1, ARCHER], [3, { ...ARCHER, cost: { generic: 5 } }], [2, ARCHER]])]]),
     );
 
-    // ⚠️ **Par la valeur, pas par la longueur** : rendre la PREMIÈRE version au
-    // lieu de la dernière passerait un test qui ne compte que les références.
+    // ⚠️ **By value, not by length**: giving back the FIRST version instead of
+    // the last one would pass a test that only counts the references.
     expect(store.latest(['archer'])).toEqual([{ id: 'archer', v: 3 }]);
     expect(store.everything()).toEqual([{ ...ARCHER, cost: { generic: 5 } }]);
   });
@@ -56,7 +56,7 @@ describe('the version of a card', () => {
     expect(store.read([{ id: 'archer', v: 2 }])).toEqual([corrected]);
   });
 
-  /** **La seule façon de casser un rejeu** — et elle se dit, elle ne plante pas. */
+  /** **The only way to break a replay** — and it says so, it does not crash. */
   it('says so when a version has been deleted, instead of failing silently', () => {
     const store = cardStore(catalogueOf([ARCHER]));
 
@@ -64,10 +64,10 @@ describe('the version of a card', () => {
   });
 
   /**
-   * ⚠️ **Et il ne dit plus où chercher** *(4.4)*. Il envoyait fouiller
-   * `packages/cards/` ; depuis que le catalogue vient de la base, c'est le
-   * mauvais endroit — et le store ne sait pas d'où il vient, ce qui est le
-   * point de l'ADR-20.
+   * ⚠️ **And it no longer says where to look** *(4.4)*. It used to send people
+   * searching through `packages/cards/`; since the catalogue comes from the
+   * database, that is the wrong place — and the store does not know where it
+   * comes from, which is the whole point of ADR-20.
    */
   it('refuses a card nobody wrote, without sending anyone to a folder', () => {
     const store = cardStore(catalogueOf([ARCHER]));
@@ -86,7 +86,7 @@ describe('what a card brings with it', () => {
   it('comes along in cascade, and not only the first step', () => {
     const store = cardStore(catalogueOf([caller, { ...wolf, brings: ['wolf-pack'] }, pack, cub]));
 
-    // caller → wolf → wolf-pack → cub : les quatre, pas les deux premières.
+    // caller → wolf → wolf-pack → cub: all four, not just the first two.
     expect(store.latest(['caller']).map((ref) => ref.id)).toEqual(['caller', 'wolf', 'wolf-pack', 'cub']);
   });
 
@@ -99,9 +99,9 @@ describe('what a card brings with it', () => {
   });
 
   /**
-   * ⚠️ **Le test qui tient la condition du rejeu.** Le filtre est résolu **une
-   * fois**, quand la pioche est donnée. Le résoudre au tirage rendrait la partie
-   * d'hier dépendante du catalogue d'aujourd'hui — en silence.
+   * ⚠️ **The test that holds the replay's condition.** The filter is resolved
+   * **once**, when the deck is given. Resolving it at draw time would make
+   * yesterday's match depend on today's catalogue — silently.
    */
   it('resolves a shape ONCE, so a catalogue that grows later changes nothing', () => {
     const chaos: Card = { id: 'chaos', cost: { blue: 1 }, brings: { cost: { max: 3 }, heroClass: 'mage' }, unit: {} };
@@ -110,13 +110,14 @@ describe('what a card brings with it', () => {
     const taken = before.latest(['chaos']);
     expect(taken.map((ref) => ref.id)).toEqual(['chaos', 'bolt']);
 
-    // Une carte neuve entre dans le filtre : ce que la partie a figé ne bouge
-    // pas, parce qu'elle a gardé la liste et non la forme.
+    // A new card falls into the filter: what the match froze does not move,
+    // because it kept the list and not the shape.
     const after = cardStore(catalogueOf([chaos, BOLT, ARCHER, { id: 'frost', heroClass: 'mage', cost: { blue: 2 }, unit: {} }]));
     expect(after.latest(['chaos']).map((ref) => ref.id)).toEqual(['chaos', 'bolt', 'frost']);
-    // ⚠️ **La liste figée, relue par le store GROSSI** : elle rend deux cartes,
-    // et `frost` n'en est pas. Relire `taken` lui-même ne prouverait rien — un
-    // tableau rendu ne change pas tout seul *(constat 7, relecture 4.1.4)*.
+    // ⚠️ **The frozen list, reread by the GROWN store**: it gives back two
+    // cards, and `frost` is not one of them. Rereading `taken` itself would
+    // prove nothing — an array that was given back does not change on its own
+    // *(finding 7, review of 4.1.4)*.
     expect(after.read(taken).map((card) => card.id)).toEqual(['chaos', 'bolt']);
   });
 
@@ -147,9 +148,9 @@ describe('the catalogue on the disk', () => {
   });
 
   /**
-   * ⚠️ **Le détour est VERSION PAR VERSION, pas carte par carte.** C'est ce qui
-   * permet d'écrire une version neuve d'une carte du dépôt dans un bac à sable
-   * — la recette de la story — sans recopier la v1.
+   * ⚠️ **The diversion is VERSION BY VERSION, not card by card.** That is what
+   * makes it possible to write a new version of a repository card in a sandbox
+   * — the story's recipe — without copying v1 over.
    */
   it('adds a version of a committed card without hiding the committed one', () => {
     write('archer', 2, { ...ARCHER, cost: { generic: 9 } });
@@ -158,35 +159,37 @@ describe('the catalogue on the disk', () => {
 
     expect(store.latest(['archer'])).toEqual([{ id: 'archer', v: 2 }]);
     expect(store.read([{ id: 'archer', v: 2 }])[0]?.cost).toEqual({ generic: 9 });
-    // Celle du dépôt est toujours là, et c'est elle qu'un vieux match rejoue.
+    // The repository's one is still there, and it is the one an old match
+    // replays.
     expect(store.read([{ id: 'archer', v: 1 }])[0]?.cost).toEqual({ generic: 3 });
   });
 
   /**
-   * **TOUTES les versions, pour le seed** — story 4.4.
+   * **EVERY version, for the seed** — story 4.4.
    *
-   * ⚠️ **Et c'est ce qui la sépare d'`everything()`**, qui ne rend que la
-   * courante. Un seed qui ne poserait que la courante écrirait le corps de la
-   * v2 **sous `v = 1`**, et une partie rejouée épinglée sur la v1 lirait une
-   * autre carte, en silence. Le test le dit dans les deux sens.
+   * ⚠️ **And that is what sets it apart from `everything()`**, which gives only
+   * the current one. A seed that laid down only the current one would write the
+   * body of v2 **under `v = 1`**, and a replayed match pinned on v1 would read
+   * another card, silently. The test says it both ways.
    */
   it('gives every version of every card, where `everything` gives only the current one', () => {
     write('archer', 1, ARCHER);
     write('archer', 2, { ...ARCHER, cost: { generic: 5 } });
     write('bolt', 1, { ...ARCHER, id: 'bolt' });
 
-    // Le dossier détourné passe devant, mais le dépôt est lu aussi : on ne
-    // regarde donc que les deux cartes que ce test a écrites.
+    // The diverted folder comes first, but the repository is read too: so we
+    // only look at the two cards this test wrote.
     const all = everyVersionOnDisk().filter((one) => one.id === 'archer' || one.id === 'bolt');
 
     expect(all.map((one) => `${one.id}/${one.v}`)).toEqual(['archer/1', 'archer/2', 'bolt/1']);
     expect(all.find((one) => one.id === 'archer' && one.v === 1)?.card.cost).toEqual({ generic: 3 });
     expect(all.find((one) => one.id === 'archer' && one.v === 2)?.card.cost).toEqual({ generic: 5 });
-    // Le témoin : `everything()` n'en rend qu'une par carte, la dernière.
+    // The control case: `everything()` gives back only one per card, the last
+    // one.
     expect(cardsOnDisk().everything().filter((card) => card.id === 'archer')).toHaveLength(1);
   });
 
-  /** Le détour passe devant le dépôt, version par version, ici aussi. */
+  /** The diversion comes before the repository, version by version, here too. */
   it('keeps the diverted version of a card the repository also ships', () => {
     write('archer', 1, { ...ARCHER, cost: { generic: 9 } });
 

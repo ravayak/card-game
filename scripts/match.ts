@@ -18,7 +18,7 @@
  *     npm run match -- <match> undemo-game
  *     npm run match -- <match> delete-game
  *
- * **L'environnement se tape, il ne se devine pas** (story 4.2) :
+ * **The environment is typed, it is not guessed** (story 4.2):
  *
  *     npm run match -- --scope local start-game "<position>"
  *     npm run match -- --scope local <match> lower consecrate:white
@@ -55,36 +55,36 @@ import {
 } from '@card/simulation';
 
 /**
- * **Le journal technique, sur la SORTIE D'ERREUR** — story 4.2.
+ * **The technical log, on the ERROR OUTPUT** — story 4.2.
  *
- * ⚠️ **Le descripteur 2, et c'est toute la raison de cette ligne.** Cette
- * commande imprime déjà sa réponse sur la sortie standard, et une quinzaine de
- * tests la lisent mot pour mot. Un journal qui s'y mêlerait les casserait tous
- * — et, pire, il mêlerait du JSON technique à ce qu'un joueur lit.
+ * ⚠️ **Descriptor 2, and that is the whole reason for this line.** This command
+ * already prints its answer on the standard output, and some fifteen tests read
+ * it word for word. A log mixed into it would break them all — and, worse, it
+ * would mix technical JSON into what a player reads.
  *
- * ⚠️ **Et pino est appelé ici, dans le même travail qui l'installe.** C'est la
- * condition que l'étude pose : Duelyst avait installé winston et ne l'a jamais
- * appelé, deux dépendances pour rien pendant quatre ans.
+ * ⚠️ **And pino is called here, in the same batch that installs it.** That is
+ * the condition the study sets: Duelyst had installed winston and never called
+ * it, two dependencies for nothing for four years.
  */
 const log = pino({ base: null }, pino.destination(2));
 
 /**
- * **Les deux variables de la base, lues dans `.env.local`** — story 4.2.
+ * **The database's two variables, read from `.env.local`** — story 4.2.
  *
- * Sans ça il fallait les écrire à la main dans le terminal à chaque session,
- * et l'utilisateur l'a dit le 2026-12-01 : *« ben oui il faut créer un
- * .env.local j'ai pas envie de me taper ces 2 lignes »*.
+ * Without this they had to be typed by hand in the terminal at every session,
+ * and the user said so on 2026-12-01: *« ben oui il faut créer un .env.local
+ * j'ai pas envie de me taper ces 2 lignes »*.
  *
- * ⚠️ **Le fichier est facultatif, et ne pas l'avoir n'est pas une erreur** :
- * jouer en fichiers n'a besoin de rien. C'est `connectionIn` qui refuse, en
- * nommant ce qui manque, et seulement quand on demande la base.
+ * ⚠️ **The file is optional, and not having it is not an error**: playing on
+ * files needs nothing. It is `connectionIn` that refuses, naming what is
+ * missing, and only when the database is asked for.
  *
- * ⚠️ **Ce qui est déjà dans l'environnement gagne** : `process.loadEnvFile` ne
- * remplace pas une variable posée à la main, donc `SUPABASE_... = … npm run
- * match` reste possible pour parler à une autre base.
+ * ⚠️ **What is already in the environment wins**: `process.loadEnvFile` does
+ * not replace a variable set by hand, so `SUPABASE_... = … npm run match` stays
+ * possible to talk to another database.
  *
- * Node sait le faire seul depuis la 20.12 — aucune dépendance, et le chemin
- * part du dépôt, pas du dossier où l'on tape.
+ * Node has been able to do it alone since 20.12 — no dependency, and the path
+ * starts from the repository, not from the folder one types in.
  */
 try {
   process.loadEnvFile(join(import.meta.dirname, '../.env.local'));
@@ -92,14 +92,14 @@ try {
   // Pas de fichier : voir ci-dessus.
 }
 
-/** La version du jeu à la naissance d'une partie — lue, jamais recopiée. */
+/** The game's version at a match's birth — read, never copied by hand. */
 const VERSION = (
   JSON.parse(readFileSync(join(import.meta.dirname, '../package.json'), 'utf8')) as { version: string }
 ).version;
 
 try {
-  // **Les deux options d'abord** : elles disent où la partie est gardée, donc
-  // rien ne peut être lu avant de les avoir lues.
+  // **The two options first**: they say where the match is kept, so nothing
+  // can be read before they have been read.
   const chosen = storeChosen(process.argv.slice(2));
   const { words } = chosen;
   const { store, starts, held, cards } = await simulationOpened(chosen, process.env, VERSION);
@@ -110,17 +110,17 @@ try {
   // what makes a replay draw the same squares.
   const seed = randomInt(0, 2 ** 32);
 
-  // ⚠️ **L'identifiant d'une partie neuve est un `uuid`**, fabriqué de ce
-  // côté-ci — en version 7, donc trié dans l'ordre des naissances, ce qui
-  // garde les écritures groupées dans l'index.
+  // ⚠️ **A new match's identifier is a `uuid`**, made on this side — in
+  // version 7, so sorted in the order of births, which keeps the writes
+  // grouped together in the index.
   const now = newMatchId();
 
-  // ⚠️ **La partie est chargée AVANT `answer()`**, parce que lire la base est
-  // asynchrone et que `answer()` est synchrone — et doit le rester : c'est ce
-  // qui garde la ligne de commande, la route web et tous leurs tests simples.
+  // ⚠️ **The match is loaded BEFORE `answer()`**, because reading the database
+  // is asynchronous and `answer()` is synchronous — and must stay so: that is
+  // what keeps the command line, the web route and all their tests simple.
   //
-  // **Les débuts de partie viennent de la base eux aussi** (4.3), chargés
-  // d'avance pour la même raison.
+  // **The starts of a match come from the database too** (4.3), loaded
+  // beforehand for the same reason.
   const named = namedInLine(words);
   const loaded = named === undefined ? undefined : await store.read(named);
   const context = {
@@ -132,17 +132,17 @@ try {
 
   const done = answer(words, context);
 
-  // **Rien n'écrit jamais une partie livrée avec le jeu** (4.1.7) — la porte
-  // est passée AVANT la première écriture, et c'est le paquet qui la tient.
+  // **Nothing ever writes to a match the game ships** (4.1.7) — the gate is
+  // passed BEFORE the first write, and it is the package that holds it.
   checkedToWrite(words, done, shippedAsTyped(words, (await store.shipped()).map((one) => one.id)));
 
-  // **Et on ne donne pas à une partie le nom d'une autre** (4.3.4). La liste
-  // n'est demandée que pour `rename-game` : la charger à chaque ligne ferait
-  // une requête de plus pour `show board`, qui n'en a que faire.
-  // ⚠️ **Et les deux verbes qui posent un nom** *(4.3.3)* : `demo-game` en
-  // pose un lui aussi, et deux démonstrations du même nom rendent leur liste
-  // illisible — l'utilisateur l'a tranché le 2026-12-06. La liste n'est
-  // demandée que pour ces deux lignes-là.
+  // **And a match is not given another one's name** (4.3.4). The list is asked
+  // for only for `rename-game`: loading it on every line would mean one more
+  // query for `show board`, which has no use for it.
+  // ⚠️ **And the two verbs that lay down a name** *(4.3.3)*: `demo-game` lays
+  // one down too, and two demonstrations with the same name make their list
+  // unreadable — the user settled it on 2026-12-06. The list is asked for only
+  // for those two lines.
   const naming = words[1] === RENAME_GAME || words[1] === DEMO_GAME ? await everyNameTaken(store) : [];
   checkedToRename(words, done, naming);
   checkedToKeepAsDemo(words, done, naming);
@@ -150,22 +150,22 @@ try {
   // **Everything that touches the disk is here**, never in `answer()`, which
   // only says what should be done there (4.1.3).
   //
-  // ⚠️ **Une écriture qui échoue est DITE, puis relancée.** Le journal explique
-  // laquelle et pourquoi ; le code de sortie dit quand même que ça a raté. Dire
-  // seulement « warn » et sortir à 0 mentirait : ici, contrairement au serveur,
-  // personne n'a encore sa réponse — un coup non écrit est un coup perdu, et la
-  // commande suivante ne le verrait pas.
-  // ⚠️ **Et ce qu'on nomme peut être un début de partie** *(4.3.1, relecture
-  // passe 1, constat 7)*. Avant, ce mot ne regardait que la partie : une
-  // écriture ratée sur un début — `delete-position` sur un début livré, que la
-  // base refuse — ne laissait **aucune** ligne de journal.
+  // ⚠️ **A write that fails is SAID, then thrown again.** The log explains
+  // which one and why; the exit code still says it failed. Saying only « warn »
+  // and exiting at 0 would lie: here, unlike on the server, nobody has their
+  // answer yet — a move not written is a move lost, and the next command would
+  // not see it.
+  // ⚠️ **And what is named may be a start of a match** *(4.3.1, review pass 1,
+  // finding 7)*. Before, this word looked only at the match: a failed write on
+  // a start — `delete-position` on a shipped start, which the database refuses
+  // — left **no** log line at all.
   const whichMatch = done.match?.id ?? done.removed;
   const whichStart = done.wrote?.name ?? done.erased;
   try {
     if (done.match !== undefined) {
       await store.keep(done.match);
-      // **Le témoin**, à côté de la source : ce que le moteur a répondu, coup
-      // par coup, avec l'heure que cet hôte pose. Le moteur ne la connaît pas.
+      // **The witness**, next to the source: what the engine answered, move by
+      // move, with the time this host lays down. The engine does not know it.
       if (done.lines !== undefined) await appendAll(store, done.match.id, done.lines, new Date().toISOString());
     }
     if (done.removed !== undefined) await store.forget(done.removed);
@@ -185,12 +185,12 @@ try {
     throw failed;
   }
 
-  // **Ce qui est décidé vit dans le paquet, mesuré ; imprimer vit ici.**
+  // **What is decided lives in the package, measured; printing lives here.**
   //
-  // ⚠️ **La gravité est retirée de l'objet avant de le passer à pino**, parce
-  // que pino écrit la sienne : la garder donnait deux clés `level` dans la
-  // même ligne de JSON, `30` puis `"info"`. Épinglé par le test « writes one
-  // JSON line per fact on the error output ».
+  // ⚠️ **The level is taken off the object before handing it to pino**,
+  // because pino writes its own: keeping it gave two `level` keys in the same
+  // JSON line, `30` then `"info"`. Pinned by the test « writes one JSON line
+  // per fact on the error output ».
   for (const { level, ...facts } of notesFor(words, done)) log[level](facts);
 
   console.log(done.text);

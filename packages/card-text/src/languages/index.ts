@@ -1,27 +1,27 @@
 /**
- * **La liste des langues du jeu**, et elle seule.
+ * **The list of the game's languages**, and nothing else.
  *
- * ⚠️ **C'est elle que le test de complétude parcourt**, pas les langues qui
- * existent dans le code. Une langue d'essai — celle qui prouve le pluriel à
- * trois formes — vit dans un test et **n'entre pas ici** : sinon le test
- * exigerait d'elle les 39 cartes et la liste entière des mots du moteur.
+ * ⚠️ **This is what the completeness test walks through**, not the languages
+ * that exist in the code. A test language — the one that proves the three-form
+ * plural — lives in a test and **does not belong here**: otherwise the test
+ * would demand from it the 39 cards and the whole list of the engine's words.
  *
- * Une langue ajoutée ici doit être complète. Une langue à moitié traduite est
- * pire qu'une langue absente : l'écran montrerait un mélange des deux sans
- * rien dire.
+ * A language added here must be complete. A half-translated language is worse
+ * than a missing one: the screen would show a mix of the two without saying
+ * anything.
  */
 import { type Dictionary } from '../dictionary';
 import { ENGLISH } from './en';
 import { FRENCH } from './fr';
 
-/** **L'anglais d'abord : c'est la langue de base du jeu** (2026-11-03). */
+/** **English first: it is the game's base language** (2026-11-03). */
 export const LANGUAGES: readonly Dictionary[] = Object.freeze([ENGLISH, FRENCH]);
 
-/** La langue qui porte ce code, ou rien — l'appelant décide de son recours. */
+/** The language bearing this code, or nothing — the caller decides on its fallback. */
 export function languageCalled(code: string): Dictionary | undefined {
   return LANGUAGES.find((language) => language.code === code);
 }
 
-/** La langue elle-même, pour qui la veut nommément. */
+/** The language itself, for whoever wants it by name. */
 export * from './en';
 export * from './fr';

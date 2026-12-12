@@ -1,17 +1,17 @@
 /**
- * **Le test qui tient la story 4.1.4, et il n'y en a qu'un qui compte** :
+ * **The test that holds story 4.1.4, and only one of them counts**:
  *
- * > Une partie jouée aujourd'hui rejoue pareil après qu'on a corrigé une de ses
- * > cartes.
+ * > A match played today replays the same way after one of its cards has been
+ * > fixed.
  *
- * Tout le reste de la story — un dossier par carte, un fichier par version, un
- * store, des références sur une partie gardée — n'existe que pour ça. Sans cette
- * assertion-là, tout peut être vert et la conception ne servir à rien.
+ * All the rest of the story — one folder per card, one file per version, a
+ * store, references on a kept match — exists only for that. Without that very
+ * assertion, everything can be green and the design serve no purpose.
  *
- * ⚠️ **Et son cas témoin**, sinon le test ment : une partie **neuve** sur la
- * même position doit, elle, prendre la v2.
+ * ⚠️ **And its control case**, otherwise the test lies: a **new** match on the
+ * same position must take v2.
  *
- * Chaque test travaille dans un dossier temporaire, par `CARD_SIMULATION`.
+ * Each test works in a temporary folder, through `CARD_SIMULATION`.
  */
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -39,7 +39,7 @@ afterEach(() => {
   rmSync(home, { recursive: true, force: true });
 });
 
-/** Une carte posée dans le dossier détourné, à cette version. */
+/** A card laid down in the diverted folder, at this version. */
 const write = (id: string, v: number, card: Card): void => {
   mkdirSync(join(home, CARDS, id), { recursive: true });
   writeFileSync(join(home, CARDS, id, `${v}.json`), `${JSON.stringify(card, null, 2)}\n`);
@@ -59,7 +59,7 @@ const noFile = (): string => {
   throw new Error('no such file');
 };
 
-/** Une session, jouée sur un contexte qui lit le disque détourné pour ses cartes. */
+/** A session, played on a context that reads the diverted disk for its cards. */
 const session = (lines: readonly string[][]): SavedMatch => {
   let saved: SavedMatch | undefined;
   for (const typed of lines) {
@@ -84,17 +84,18 @@ describe('a card corrected after a match was played', () => {
     write('my-trap', 1, A_TRAP(2));
     const played = session([['start-game', BARE], ['lower', 'deck', 'my-trap']]);
 
-    // Ce que le fichier porte : un nom et un numéro, et rien du corps.
+    // What the file carries: a name and a number, and nothing of the body.
     expect(played.cards).toEqual([{ id: 'my-trap', v: 1 }]);
 
-    // On corrige la carte : une v2, et la v1 ne bouge pas.
+    // We fix the card: a v2, and v1 does not move.
     write('my-trap', 2, A_TRAP(9));
 
-    // ⚠️ **L'assertion qui tient toute la story** : la partie d'hier lit la v1.
+    // ⚠️ **The assertion that holds the whole story**: yesterday's match reads
+    // v1.
     expect(cardsOfMatch(played, cardsOnDisk())[0]?.cost).toEqual({ white: 2 });
   });
 
-  /** **Le cas témoin.** Sans lui, un store qui rendrait toujours la v1 passerait. */
+  /** **The control case.** Without it, a store always giving back v1 would pass. */
   it('IS taken by a match begun after it, on the very same position', () => {
     write('my-trap', 1, A_TRAP(2));
     session([['start-game', BARE], ['lower', 'deck', 'my-trap']]);
@@ -125,9 +126,9 @@ describe('what a match writes down', () => {
   });
 
   /**
-   * **Les pièces déjà sur le plateau sont des cartes aussi.** Un Chambellan
-   * posé par la position a besoin de sa carte : sans elle le moteur n'a rien
-   * où lire son pouvoir, et le plateau ne sait même pas le nommer.
+   * **The pieces already on the board are cards too.** A Chamberlain laid down
+   * by the position needs its card: without it the engine has nowhere to read
+   * its power, and the board does not even know how to name it.
    */
   it('holds the cards of the pieces the position puts down, deck or no deck', () => {
     write('my-trap', 1, A_TRAP(2));
@@ -138,7 +139,7 @@ describe('what a match writes down', () => {
     expect(saved.cards).toEqual([{ id: 'pikeman', v: 1 }]);
   });
 
-  /** Un minion invoqué s'appelle `pikeman-2` : la carte est le radical. */
+  /** A summoned minion is called `pikeman-2`: the card is the stem. */
   it('undoes the number a summoned piece carries, and names the card once', () => {
     write('my-trap', 1, A_TRAP(2));
     write('pikeman', 1, { id: 'pikeman', cost: { generic: 2 }, unit: { speed: 2 } });
@@ -149,15 +150,15 @@ describe('what a match writes down', () => {
   });
 
   /**
-   * ⚠️ **La condition du rejeu, de bout en bout.** Une carte qui tire dans une
-   * forme emporte **la liste** résolue au moment où la pioche est donnée. Le
-   * catalogue grossit ensuite : la partie ne bouge pas.
+   * ⚠️ **The replay's condition, end to end.** A card that draws within a
+   * shape carries away **the list** resolved at the moment the deck is given.
+   * The catalogue grows afterwards: the match does not move.
    */
   it('freezes what a drawing card may draw, so a bigger catalogue changes nothing', () => {
     write('my-trap', 1, A_TRAP(2));
-    // ⚠️ **Une classe qu'aucune carte du dépôt ne porte** : le store lit aussi
-    // `packages/cards/`, donc une forme large attraperait les vraies cartes et
-    // le test ne dirait plus rien de ce qu'il annonce.
+    // ⚠️ **A class no card of the repository carries**: the store also reads
+    // `packages/cards/`, so a broad shape would catch the real cards and the
+    // test would no longer say anything of what it announces.
     write('wolf', 1, { id: 'wolf', heroClass: 'thief', cost: { generic: 2 }, unit: { speed: 2 } });
     write('caller', 1, { id: 'caller', cost: { generic: 3 }, brings: { heroClass: 'thief' }, unit: { speed: 1 } });
 
@@ -185,14 +186,14 @@ describe('what a match writes down', () => {
     const before = play([['start-game', BARE], ['lower', 'deck', 'caller']]);
     expect(before.cards.map((ref) => (ref as { id: string }).id)).toEqual(['caller', 'wolf']);
 
-    // Une carte neuve entre dans la forme. ⚠️ **On relit la partie AU TRAVERS
-    // du store**, sur le catalogue grossi — relire le tableau déjà rendu serait
-    // une tautologie : un tableau JavaScript ne change pas parce qu'on a écrit
-    // un fichier *(constat 7, relecture 4.1.4)*.
+    // A new card falls into the shape. ⚠️ **We reread the match THROUGH the
+    // store**, on the grown catalogue — rereading the array already given back
+    // would be a tautology: a JavaScript array does not change because a file
+    // has been written *(finding 7, review of 4.1.4)*.
     write('cub', 1, { id: 'cub', heroClass: 'thief', cost: { generic: 1 }, unit: { speed: 2 } });
     expect(cardsOfMatch(before, cardsOnDisk()).map((card) => card.id)).toEqual(['caller', 'wolf']);
 
-    // Et une partie neuve, elle, l'emporte — c'est le cas témoin.
+    // And a new match does take it — that is the control case.
     const after = play([['start-game', BARE], ['lower', 'deck', 'caller']]);
     expect(after.cards.map((ref) => (ref as { id: string }).id)).toEqual(['caller', 'cub', 'wolf']);
   });

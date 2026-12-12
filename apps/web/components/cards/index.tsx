@@ -1,32 +1,31 @@
 'use client';
 
 /**
- * **L'index des cartes** — story 4.1.5.
+ * **The card index** — story 4.1.5.
  *
  * *« un index de toutes les cartes qui s'affichent dans une autre page […] je
  * veux avoir un visuel par classe et par carte avec un dépliant pour chacune
- * des cartes (accodion shadcn par exemple) »* — l'utilisateur, le 2026-10-28.
+ * des cartes (accodion shadcn par exemple) »* — the user, on 2026-10-28.
  *
- * Une carte par section, un dépliant par carte, et le JSON du fichier dedans.
+ * One section per class, one disclosure per card, and the file's JSON inside.
  *
- * ⚠️ **`type="multiple"` : deux cartes restent ouvertes ensemble**, et c'est ce
- * qui permet de les comparer côte à côte. C'est la seule des deux décisions
- * qu'un test puisse attraper — *« keeps two cards of the SAME section open at
- * once »*, et il faut bien qu'elles soient de la **même** section : sous
- * `multiple`, rien ne se referme jamais d'une section à l'autre *(relecture du
- * 2026-10-31, constat 5)*.
+ * ⚠️ **`type="multiple"`: two cards stay open together**, and that is what
+ * allows comparing them side by side. It is the only one of the two decisions
+ * a test can catch — *« keeps two cards of the SAME section open at once »*,
+ * and they really must be from the **same** section: under `multiple`, nothing
+ * ever closes from one section to another *(review of 2026-10-31, finding 5)*.
  *
- * **Un `Accordion` par section est un choix de lisibilité, pas une règle** —
- * une carte shadcn par classe, avec son titre et son compte. Sous
- * `type="multiple"` un `Accordion` unique se comporterait pareil, donc aucun
- * test ne le tient, et on ne prétend pas le contraire.
+ * **One `Accordion` per section is a readability choice, not a rule** — one
+ * shadcn card per class, with its title and its count. Under `type="multiple"`
+ * a single `Accordion` would behave the same, so no test holds it, and we do
+ * not pretend otherwise.
  *
- * ⚠️ **Et le JSON n'est fabriqué qu'une fois le dépliant ouvert.** Un bloc par carte
- * d'un coup, c'est lourd pour rien : `AccordionContent` ne monte son contenu
- * que déplié.
+ * ⚠️ **And the JSON is only built once the disclosure is open.** One block per
+ * card all at once is heavy for nothing: `AccordionContent` only mounts its
+ * contents when unfolded.
  *
- * ⚠️ **Aucun mot du jeu n'est écrit ici** : les sections, leurs titres et les
- * cartes arrivent en données, et un test lit cette source pour le vérifier.
+ * ⚠️ **No word of the game is written here**: the sections, their titles and
+ * the cards arrive as data, and a test reads this source to check it.
  */
 import { cardText } from '@card/card-text';
 
@@ -39,7 +38,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
-/** Combien de cartes, au singulier quand il n'y en a qu'une. */
+/** How many cards, singular when there is only one. */
 export const howMany = (count: number): string => `${count} ${count === 1 ? 'carte' : 'cartes'}`;
 
 export function CardsIndex({
@@ -48,19 +47,19 @@ export function CardsIndex({
 }: {
   readonly sections: readonly CardsSection[];
   /**
-   * **Les deux environnements, et lequel est ouvert** — story 4.4, tranché par
-   * l'utilisateur le 2026-12-07 : *« Deux liens en haut »*.
+   * **The two environments, and which one is open** — story 4.4, settled by
+   * the user on 2026-12-07: *« Deux liens en haut »*.
    *
-   * ⚠️ **Trois faits par lien, aucune décision ici** : le mot, l'adresse et
-   * l'actif sont calculés par `cardsScopes()`, dans `apps/web/lib/`, qui est
-   * mesuré — la couverture ne lit pas les `.tsx`.
+   * ⚠️ **Three facts per link, no decision here**: the word, the address and
+   * which one is active are computed by `cardsScopes()`, in `apps/web/lib/`,
+   * which is measured — coverage does not read `.tsx` files.
    */
   readonly scopes: readonly ScopeLink[];
 }) {
   const all = sections.reduce((count, one) => count + one.cards.length, 0);
-  // ⚠️ **Toutes les cartes, pour celles qui en nomment une** *(4.6, décision
-  // G)* : une carte qui invoque une créature nommée dit ses dégâts et son
-  // armure, et il faut lire la carte nommée pour les connaître.
+  // ⚠️ **Every card, for the ones that name another** *(4.6, decision G)*: a
+  // card that summons a named creature states its damage and its armor, and
+  // the named card has to be read to know them.
   const every = sections.flatMap((one) => one.cards.map((shown) => shown.card));
   const [language, choose] = useLanguage();
 

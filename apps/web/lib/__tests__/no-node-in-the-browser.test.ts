@@ -1,35 +1,35 @@
 /**
- * **Aucun composant du navigateur n'importe une VALEUR du paquet** — posé le
- * 2026-12-01, après une panne qui a cassé la page en entier.
+ * **No browser component imports a VALUE from the package** — set on
+ * 2026-12-01, after a breakdown that broke the whole page.
  *
- * ## Ce qui s'est passé
+ * ## What happened
  *
- * `screen.tsx` porte `'use client'` : il tourne dans le navigateur. En y
- * écrivant `import { DATABASE } from '@card/simulation'`, on entraîne **tout
- * le paquet** dans ce qui part au navigateur — or son index réexporte
- * `on-disk.ts`, qui importe `node:fs`. Turbopack casse net :
+ * `screen.tsx` carries `'use client'`: it runs in the browser. Writing
+ * `import { DATABASE } from '@card/simulation'` there drags **the whole
+ * package** into what goes to the browser — and its index re-exports
+ * `on-disk.ts`, which imports `node:fs`. Turbopack breaks outright:
  *
  * > *« the chunking context does not support external modules (request:
  * > node:fs) »*
  *
- * La page rendait **500**, et rien dans la suite de tests ne l'a vu : les
- * tests des composants tournent sous `happy-dom`, où `node:fs` se résout
- * normalement. **Seul un vrai `next dev` le montrait.**
+ * The page returned **500**, and nothing in the test suite saw it: the
+ * component tests run under `happy-dom`, where `node:fs` resolves normally.
+ * **Only a real `next dev` showed it.**
  *
- * ## La règle, et pourquoi un type ne compte pas
+ * ## The rule, and why a type does not count
  *
- * `import type { … }` disparaît à la compilation : il ne reste rien dans ce
- * qui part au navigateur. Une **valeur**, elle, oblige à embarquer le module.
- * Donc les types viennent du paquet, et les valeurs arrivent **en props**,
- * posées par la page, qui tourne sur le serveur — comme `startFrom`,
- * `deletePosition` et `scopes` le font depuis la story 4.1.3.
+ * `import type { … }` disappears at compile time: nothing is left of it in
+ * what goes to the browser. A **value**, on the other hand, forces the module
+ * to be bundled. So the types come from the package, and the values arrive
+ * **as props**, set by the page, which runs on the server — as `startFrom`,
+ * `deletePosition` and `scopes` have done since story 4.1.3.
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-/** Les composants qui tournent dans le navigateur, trouvés par leur première ligne. */
+/** The components that run in the browser, found by their first line. */
 function inTheBrowser(): readonly { name: string; source: string }[] {
   const root = join(import.meta.dirname, '../../components');
   const found: { name: string; source: string }[] = [];
@@ -51,27 +51,27 @@ function inTheBrowser(): readonly { name: string; source: string }[] {
   return found;
 }
 
-/** Ce que le fichier importe du paquet, sans les commentaires qui en parlent. */
+/** What the file imports from the package, minus the comments that mention it. */
 const importsOfThePackage = (source: string): readonly string[] =>
   [...source.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/import\s+([^;]*?)\s+from\s+'@card\/simulation';/g)].map(
-    // ⚠️ **`[^;]`, pour qu'un import ne déborde pas sur le précédent** : un
-    // `[\s\S]*?` remontait jusqu'au début du fichier et rendait `import
-    // { useEffect } from 'react'` comme un import du paquet.
+    // ⚠️ **`[^;]`, so that one import does not spill over the previous one**:
+    // a `[\s\S]*?` went back up to the start of the file and handed back
+    // `import { useEffect } from 'react'` as an import of the package.
     (one) => one[1] as string,
   );
 
 describe('what a component of the browser is allowed to import', () => {
   it('finds the components of the browser at all — otherwise this test guards nothing', () => {
-    // ⚠️ **Le cas témoin du test lui-même** : s'il ne trouve aucun fichier, il
-    // passe en ne vérifiant rien.
+    // ⚠️ **The control case of the test itself**: if it finds no file at all,
+    // it passes while checking nothing.
     expect(inTheBrowser().map((one) => one.name)).toContain('screen.tsx');
   });
 
   it('never takes a VALUE from @card/simulation, because that drags node:fs along', () => {
     const wrong = inTheBrowser().flatMap(({ name, source }) =>
       importsOfThePackage(source)
-        // `import type { … }` et `import { type A, type B }` sont effacés à la
-        // compilation : il n'en reste rien dans le navigateur.
+        // `import type { … }` and `import { type A, type B }` are erased at
+        // compile time: nothing of them is left in the browser.
         .filter((what) => !what.startsWith('type ') && what.split(',').some((one) => !one.includes('type ')))
         .map((what) => `${name} — import ${what}`),
     );

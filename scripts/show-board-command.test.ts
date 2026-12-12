@@ -1,15 +1,15 @@
 /**
- * **`npm run show-board`, lancé pour de vrai** — le point d'entrée, et lui seul.
+ * **`npm run show-board`, run for real** — the entry point, and nothing else.
  *
- * Ce que la commande dessine est éprouvé dans `packages/simulation`, sur des
- * fonctions. Ici on prouve l'autre moitié : la lecture de `process.argv`, ce
- * qui part sur la sortie standard, ce qui part sur la sortie d'erreur, et le
- * code de sortie. *(Sorti de `board-views.test.ts` par la story 4.1.1, quand
- * ce que la commande calcule a déménagé dans le paquet.)*
+ * What the command draws is proven in `packages/simulation`, on functions. Here
+ * we prove the other half: the reading of `process.argv`, what goes to standard
+ * output, what goes to the error output, and the exit code. *(Taken out of
+ * `board-views.test.ts` by story 4.1.1, when what the command computes moved
+ * into the package.)*
  *
- * ⚠️ **Il ne touche à aucun fichier et ne lit pas la base.** `show-board` ne
- * lit ni début de partie ni partie gardée : la position lui est donnée sur la
- * ligne de commande. Donc rien à détourner par `CARD_SIMULATION`.
+ * ⚠️ **It touches no file and does not read the database.** `show-board` reads
+ * neither a match start nor a kept match: the position is given to it on the
+ * command line. So there is nothing for `CARD_SIMULATION` to divert.
  */
 import { spawnSync } from 'node:child_process';
 

@@ -1,16 +1,16 @@
 /**
- * **Où vivent les fichiers de la simulation** — story 4.1.1.
+ * **Where the simulation's files live** — story 4.1.1.
  *
- * C'est la règle neuve de cette story, et elle n'a l'air de rien : **les
- * chemins ne dépendent plus du dossier où la commande est lancée.** Avant, ils
- * étaient relatifs, et deux dossiers `matches/` pouvaient coexister et
- * diverger ; et le serveur Next, qui tourne dans `apps/web`, aurait cherché
- * `apps/web/matches/`.
+ * This is the new rule of that story, and it looks like nothing: **the paths no
+ * longer depend on the folder the command was launched from.** They were
+ * relative back then, and two `matches/` folders could coexist and diverge;
+ * and the Next server, which runs inside `apps/web`, would have looked for
+ * `apps/web/matches/` back then.
  *
- * ⚠️ **Les chemins attendus sont écrits en clair**, jamais recalculés avec la
- * fonction qu'on teste : une assertion qui rappelle `cardsNamed()` serait vraie
- * quoi que la fonction rende. Vitest tourne depuis la racine du dépôt — c'est
- * sa configuration qui le dit — donc le chemin attendu est connu.
+ * ⚠️ **The expected paths are written out in full**, never recomputed with the
+ * function under test: an assertion that calls `cardsNamed()` again would be
+ * true whatever the function gives back. Vitest runs from the root of the
+ * repository — its own configuration says so — so the expected path is known.
  */
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -27,9 +27,9 @@ import {
   simulationHome,
 } from './home';
 
-/** La racine du dépôt : le dossier d'où vitest lance tout. */
+/** The root of the repository: the folder vitest launches everything from. */
 const ROOT = process.cwd();
-/** Le paquet, écrit en clair — c'est ce que les chemins doivent viser. */
+/** The package, written out in full — this is what the paths must aim at. */
 const PACKAGE = join(ROOT, 'packages', 'simulation');
 
 const detour = (where: string | undefined): void => {
@@ -42,13 +42,13 @@ afterEach(() => detour(undefined));
 describe('where the simulation lives', () => {
   it('is this package, and the path is absolute', () => {
     expect(simulationHome()).toBe(PACKAGE);
-    // Une implémentation relative au dossier courant rendrait un chemin relatif.
+    // An implementation relative to the current folder would give a relative path.
     expect(dataAt(CARDS_IN_PLAY)).toBe(join(PACKAGE, CARDS_IN_PLAY));
   });
 
   it('points at files that are really there', () => {
-    // Un chemin juste qui ne mène nulle part ne sert à rien : la seule donnée
-    // commitée de la simulation — sa liste de cartes — doit être au bout.
+    // A correct path that leads nowhere is useless: the simulation's only
+    // committed datum — its list of cards — must be at the end of it.
     expect(existsSync(cardsInPlayAt())).toBe(true);
     expect(cardsInPlayAt()).toBe(join(PACKAGE, CARDS_IN_PLAY));
   });
@@ -57,18 +57,18 @@ describe('where the simulation lives', () => {
     detour('/elsewhere');
 
     expect(simulationHome()).toBe('/elsewhere');
-    // Et le signet du rejeu, le seul fichier que la simulation écrive encore,
-    // part avec lui : `dataAt` retombe sur le paquet, `simulationHome` non.
+    // And the replay bookmark, the only file the simulation still writes, goes
+    // with it: `dataAt` falls back on the package, `simulationHome` does not.
     expect(simulationHome()).not.toBe(PACKAGE);
   });
 
   /**
-   * **Ce que le dossier détourné ne contient pas est lu dans le paquet.**
+   * **What the diverted folder does not hold is read in the package.**
    *
-   * C'est ce qui rend un dossier temporaire **vide** utilisable : il ne
-   * détourne que ce qu'on écrit, et on joue avec les vraies cartes.
-   * *(« Et les vraies positions » est tombé le 2026-12-03, constat 43 : une
-   * position n'est plus un fichier depuis la 4.3.)*
+   * That is what makes an **empty** temporary folder usable: it only diverts
+   * what we write, and we play with the real cards.
+   * *(« Et les vraies positions » dropped out on 2026-12-03, finding 43: a
+   * position is no longer a file since 4.3.)*
    */
   it('reads a datum from the package when the diverted folder has none', () => {
     detour('/elsewhere');
@@ -77,19 +77,19 @@ describe('where the simulation lives', () => {
   });
 
   /**
-   * **Et ce qu'il contient passe devant** — ce qu'exigeait la relecture de la
-   * story 3.8.2 : *« la liste de ces tests, pas celle du dépôt »*.
+   * **And what it does hold comes first** — what the review of story 3.8.2
+   * demanded: *« la liste de ces tests, pas celle du dépôt »*.
    */
   it('takes the diverted folder’s own datum first', () => {
-    // Le paquet lui-même fait un dossier détourné qui porte ses données : donc
-    // le chemin rendu est celui du détour, et il existe.
+    // The package itself makes a diverted folder that holds its own data: so
+    // the path given back is the detour's, and it exists.
     detour(PACKAGE);
 
     expect(dataAt(CARDS_IN_PLAY)).toBe(join(PACKAGE, CARDS_IN_PLAY));
 
-    // Et avec un détour qui porte une donnée que le paquet n'a pas, c'est bien
-    // le détour qui répond : `package.json` est à la racine du dépôt, pas dans
-    // le paquet.
+    // And with a detour that holds a datum the package does not have, the
+    // detour is indeed what answers: `package.json` is at the root of the
+    // repository, not in the package.
     detour(ROOT);
     expect(dataAt('package.json')).toBe(join(ROOT, 'package.json'));
   });
@@ -102,24 +102,24 @@ describe('the name a path is printed under', () => {
   });
 
   it('stays absolute when the path is outside, rather than climbing out with ..', () => {
-    // `../../tmp/x` ne dit rien à qui lit un message d'erreur.
+    // `../../tmp/x` says nothing to whoever reads an error message.
     expect(named('/tmp/elsewhere/matches')).toBe('/tmp/elsewhere/matches');
-    // Et le dossier courant lui-même se nomme en entier plutôt que par rien.
+    // And the current folder itself is named in full rather than by nothing.
     expect(named(ROOT)).toBe(ROOT);
   });
 
   /**
-   * **Ce que la page web imprime** — relecture 4.1.1, constat 11.
+   * **What the web page prints** — review 4.1.1, finding 11.
    *
-   * Le serveur Next tourne dans `apps/web`, d'où les parties ne s'écrivent
-   * qu'avec deux `..`. Sans le recours au dépôt, la page imprimait le chemin
-   * absolu, **dossier personnel compris** ; avec, elle dit la même chose que la
-   * commande.
+   * The Next server runs inside `apps/web`, from where the matches can only be
+   * written with two `..`. Without the fallback on the repository, the page
+   * printed the absolute path, **home folder included**; with it, it says the
+   * same thing as the command.
    *
-   * ⚠️ **Le compte rendu a d'abord écarté ce constat** en affirmant que vitest
-   * ne permettait pas de changer le dossier courant. C'est faux, et mesuré
-   * faux : `process.chdir()` marche ici — vitest 4 fourche. La raison était
-   * fausse, donc la branche est écrite.
+   * ⚠️ **The handover first dismissed this finding** by claiming that vitest
+   * did not allow changing the current folder. That is false, and measured
+   * false: `process.chdir()` works here — vitest 4 forks. The reason was
+   * false, so the branch is written.
    */
   it('is written from the repository when the command speaks from somewhere else inside it', () => {
     const was = process.cwd();
@@ -127,7 +127,7 @@ describe('the name a path is printed under', () => {
       process.chdir(join(ROOT, 'apps', 'web'));
 
       expect(cardsNamed()).toBe('packages/cards');
-      // Et jamais de `..`, qui est ce que le dossier courant seul donnerait.
+      // And never a `..`, which is what the current folder alone would give.
       expect(cardsNamed()).not.toContain('..');
     } finally {
       process.chdir(was);
@@ -135,12 +135,12 @@ describe('the name a path is printed under', () => {
   });
 
   /**
-   * **Et le dossier courant passe devant le dépôt**, dans cet ordre-là.
+   * **And the current folder comes before the repository**, in that order.
    *
-   * Lancée **depuis le paquet**, la commande dit `matches` et non
-   * `packages/simulation/matches` : les deux recours répondent, et c'est le
-   * plus court qui gagne. **C'est le seul cas où l'ordre se voit** — ailleurs
-   * un seul des deux répond, et les intervertir ne changerait rien.
+   * Launched **from the package**, the command says `matches` and not
+   * `packages/simulation/matches`: both fallbacks answer, and the shorter one
+   * wins. **That is the only case where the order shows** — elsewhere only one
+   * of the two answers, and swapping them would change nothing.
    */
   it('prefers the folder the command was launched from, when both can answer', () => {
     const was = process.cwd();
@@ -154,20 +154,20 @@ describe('the name a path is printed under', () => {
   });
 
   /**
-   * **Un dossier détourné hors du dépôt se nomme par lui-même** : c'est ce
-   * qu'un agent lit quand il joue dans un dossier temporaire, comme
-   * `.claude/rules/build-test-dev-commands.md` le lui demande.
+   * **A diverted folder outside the repository is named by itself**: that is
+   * what an agent reads when it plays inside a temporary folder, as
+   * `.claude/rules/build-test-dev-commands.md` asks it to.
    */
   it('names a diverted folder outside the repository from that folder', () => {
     const was = process.cwd();
     const temporary = mkdtempSync(join(tmpdir(), 'named-'));
     try {
-      // Détourné vers le dossier courant tel que le système le rend, pour que
-      // le test ne dépende pas de la façon dont `/tmp` est monté.
+      // Diverted to the current folder as the system gives it back, so that
+      // the test does not depend on how `/tmp` is mounted.
       process.chdir(temporary);
       detour(process.cwd());
 
-      // Le dossier des cartes est hors du dossier courant : il se nomme en entier.
+      // The cards folder is outside the current folder: it is named in full.
       expect(named(process.cwd())).toBe(process.cwd());
     } finally {
       process.chdir(was);
@@ -177,33 +177,33 @@ describe('the name a path is printed under', () => {
 });
 
 /**
- * **La ligne la plus fragile du paquet, tenue par un test** — relecture 4.1.1,
- * constat 3.
+ * **The most fragile line of the package, held by a test** — review 4.1.1,
+ * finding 3.
  *
- * `inThisPackage()` lit `process.env.CARD_SIMULATION_PACKAGE` **écrit en
- * entier**, parce que Next remplace ce texte-là au moment du build. Transformé
- * en `process.env[UNE_CONSTANTE]`, il n'est plus remplacé, vaut `undefined`
- * dans le bundle, et la page `/simulation` rend une **500** — ce qui est arrivé une
- * fois, le 2026-10-25.
+ * `inThisPackage()` reads `process.env.CARD_SIMULATION_PACKAGE` **written out
+ * in full**, because Next replaces that very text at build time. Turned into
+ * `process.env[A_CONSTANT]`, it is no longer replaced, is `undefined` in the
+ * bundle, and the `/simulation` page gives a **500** — which happened once, on
+ * 2026-10-25.
  *
- * ⚠️ **Et aucune commande du dépôt ne le voit** : sous vitest et sous `tsx`,
- * `import.meta.dirname` répond, donc la retombée masque la faute. Mesuré à la
- * relecture : **0 test rouge, `tsc` vert**.
+ * ⚠️ **And no command of the repository sees it**: under vitest and under
+ * `tsx`, `import.meta.dirname` answers, so the fallback hides the fault.
+ * Measured at the review: **0 red test, `tsc` green**.
  *
- * Donc on lit le fichier **en texte**, exactement comme `game.test.ts` lit
- * `next.config.ts` pour la version. C'est le patron que le dépôt avait déjà, et
- * que le compte rendu disait ne pas avoir trouvé.
+ * So we read the file **as text**, exactly as `game.test.ts` reads
+ * `next.config.ts` for the version. This is the pattern the repository already
+ * had, and that the handover claimed not to have found.
  */
 describe('the one line a compiled bundle depends on', () => {
   /**
-   * ⚠️ **Les commentaires sont retirés avant de chercher** — relecture 4.1.1,
-   * second passage.
+   * ⚠️ **The comments are stripped before searching** — review 4.1.1, second
+   * pass.
    *
-   * `home.ts` **explique** cette fragilité dans une phrase, et cette phrase
-   * contient `process.env.CARD_SIMULATION_PACKAGE`. Un `toContain` sur le
-   * fichier entier s'en satisfaisait : la lecture supprimée, le test restait
-   * vert grâce au commentaire qui la décrit. Exactement la forme *« une
-   * assertion qui regarde à côté »* de
+   * `home.ts` **explains** this fragility in a sentence, and that sentence
+   * contains `process.env.CARD_SIMULATION_PACKAGE`. A `toContain` over the
+   * whole file was satisfied by it: with the read deleted, the test stayed
+   * green thanks to the comment that describes it. Exactly the *« une
+   * assertion qui regarde à côté »* shape of
    * `.claude/rules/build-test-dev-commands.md`.
    */
   const code = (source: string): string =>
@@ -214,21 +214,21 @@ describe('the one line a compiled bundle depends on', () => {
 
   it('reads the variable written out in full, so Next can replace it', () => {
     expect(SOURCE).toContain('process.env.CARD_SIMULATION_PACKAGE');
-    // Et jamais par une clé calculée : c'est la forme que Next ne remplace pas.
+    // And never through a computed key: that is the shape Next does not replace.
     expect(SOURCE).not.toMatch(/process\.env\[[^\]]*CARD_SIMULATION_PACKAGE/);
     expect(SOURCE).not.toMatch(/process\.env\[\s*PACKAGE_VARIABLE/);
   });
 
   it('is the variable the application sets, under that very name', () => {
-    // Les deux moitiés doivent porter le même mot, sinon rien n'est remplacé.
+    // Both halves must carry the same word, otherwise nothing is replaced.
     expect(CONFIG).toContain('CARD_SIMULATION_PACKAGE:');
     expect(CONFIG).toContain("join(import.meta.dirname, '../../packages/simulation')");
   });
 
   /**
-   * ⚠️ **`CARD_SIMULATION`, elle, se lit par clé calculée — et c'est correct.**
-   * Elle n'est jamais remplacée au build : le serveur la lit à l'exécution.
-   * Les deux variables ne se confondent pas.
+   * ⚠️ **`CARD_SIMULATION`, on the other hand, is read through a computed key
+   * — and that is correct.** It is never replaced at build time: the server
+   * reads it at run time. The two variables are not to be confused.
    */
   it('keeps the other variable a runtime one, read by a computed key', () => {
     expect(SOURCE).toContain('process.env[HOME_VARIABLE]');

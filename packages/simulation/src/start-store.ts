@@ -1,48 +1,47 @@
 /**
- * **Où les débuts de partie sont gardés** — story 4.3.
+ * **Where the starts of a match are kept** — story 4.3.
  *
- * Un **début de partie** est le plateau avant le premier coup : les pièces
- * posées, les cartes données, et rien de joué. On n'y joue pas — on en
- * **commence** une partie, qui est une partie neuve.
+ * A **start of a match** is the board before the first move: the pieces laid
+ * out, the cards dealt, and nothing played. One does not play on it — one
+ * **begins** a match from it, which is a brand new match.
  *
- * Même raisonnement que `MatchStore` et que `CardStore` avant lui : une
- * porte, et aucun appelant qui construise un chemin de fichier.
+ * Same reasoning as `MatchStore` and as `CardStore` before it: one door, and
+ * no caller that builds a file path.
  *
- * ## ⚠️ Son nom est sa clé, pas un identifiant
+ * ## ⚠️ Its name is its key, not an identifier
  *
- * C'est ce nom qu'on tape après `start-game-from`, et c'est lui qu'une liste
- * montre. Il n'y a donc rien à traduire entre ce que le joueur lit et ce que
- * la base range.
+ * It is that name one types after `start-game-from`, and it is that name a
+ * list shows. So there is nothing to translate between what the player reads
+ * and what the database stores.
  */
 import type { Rows } from './match-store-db';
 import { type PositionSeen, seenPosition } from './saved-match';
 import type { Scope } from './store-chosen';
 
-/** La table des débuts de partie. */
+/** The table of the starts of a match. */
 export const START_TABLE = 'match_start';
 
-/** Un début de partie : la position, et ce qu'on sait d'elle. */
+/** A start of a match: the position, and what we know of it. */
 export type StartWritten = {
   readonly position: string;
   readonly opening?: string | undefined;
   readonly decks?: unknown;
   /**
-   * ⚠️ **Facultative**, et un début livré en profite déjà :
-   * `checkmate-in-the-corner` n'en porte pas. Absente, la partie qu'on
-   * commence de là tire une graine neuve — on veut alors que chaque essai
-   * diffère.
+   * ⚠️ **Optional**, and a shipped start already takes advantage of it:
+   * `checkmate-in-the-corner` carries none. Absent, the match begun from
+   * there draws a fresh seed — we then want every attempt to differ.
    */
   readonly seed?: number;
 };
 
 /**
- * Un début de partie, avec le nom sous lequel on le tape.
+ * A start of a match, with the name under which it is typed.
  *
- * ⚠️ **`shipped` dit que le jeu le livre** *(recette du 2026-12-03)*. Sans
- * lui, `delete-position armies-deployed` passait le verbe et n'était arrêté
- * qu'en base : le joueur lisait la phrase de Postgres au lieu d'une phrase qui
- * parle de son jeu. C'est la même règle que pour une partie livrée, et elle
- * manquait du côté des débuts.
+ * ⚠️ **`shipped` says the game ships it** *(recipe of 2026-12-03)*. Without
+ * it, `delete-position armies-deployed` went through the verb and was only
+ * stopped in the database: the player read Postgres's sentence instead of a
+ * sentence that speaks of their game. It is the same rule as for a shipped
+ * match, and it was missing on the starts' side.
  */
 export type StartNamed = {
   readonly name: string;
@@ -51,11 +50,12 @@ export type StartNamed = {
 };
 
 /**
- * Une ligne de `match_start`, depuis le fichier qui la porte.
+ * A row of `match_start`, from the file that carries it.
  *
- * ⚠️ **Elle ne pose pas `shipped`**, donc la colonne prend son défaut, `false`.
- * C'est voulu : `startsInDatabase.keep()` écrit par là ce que `save-position` garde,
- * et ça n'est **pas** livré avec le jeu — seul le fichier de seed pose ce mot.
+ * ⚠️ **It does not set `shipped`**, so the column takes its default, `false`.
+ * That is deliberate: `startsInDatabase.keep()` writes through here what
+ * `save-position` keeps, and that is **not** shipped with the game — only the
+ * seed file sets that word.
  */
 export const rowOfStart = (start: StartNamed, scope: Scope): Record<string, unknown> => ({
   name: start.name,
@@ -67,13 +67,13 @@ export const rowOfStart = (start: StartNamed, scope: Scope): Record<string, unkn
 });
 
 /**
- * La porte. **Trois questions**, et pas une de plus : les lire tous, en
- * garder un, en effacer un.
+ * The door. **Three questions**, and not one more: read them all, keep one,
+ * erase one.
  *
- * ⚠️ **`all()` les rend tous**, et ce n'est pas de la paresse : il y en a une
- * poignée, la page les montre tous, et `answer()` a besoin des noms **et** de
- * leur contenu — qu'il faut de toute façon avoir chargés d'avance, puisqu'il
- * est synchrone et que lire la base ne l'est pas.
+ * ⚠️ **`all()` returns them all**, and that is not laziness: there is a
+ * handful of them, the page shows them all, and `answer()` needs the names
+ * **and** their contents — which have to have been loaded in advance anyway,
+ * since it is synchronous and reading the database is not.
  */
 export type StartStore = {
   all(): Promise<readonly StartNamed[]>;
@@ -81,27 +81,27 @@ export type StartStore = {
   forget(name: string): Promise<void>;
 };
 
-/** Ce que la page montre : chaque début résumé, et un illisible ne la fait pas tomber. */
+/** What the page shows: each start summarised, and an unreadable one does not bring it down. */
 export const seenOf = (all: readonly StartNamed[]): readonly PositionSeen[] =>
   all.map((one) => seenPosition(one.name, JSON.stringify(one.written)));
 
 /**
- * **Les débuts chargés d'avance, prêts pour `answer()`** — qui est synchrone
- * et doit le rester.
+ * **The starts loaded in advance, ready for `answer()`** — which is
+ * synchronous and must stay that way.
  */
 export type StartsInHand = {
-  /** Leurs noms, pour que `save-position` refuse celui qui est pris. */
+  /** Their names, so that `save-position` refuses one that is taken. */
   readonly names: readonly string[];
   /**
-   * **Ceux que le jeu livre**, pour que `delete-position` les refuse lui-même
-   * *(recette du 2026-12-03)*.
+   * **The ones the game ships**, so that `delete-position` refuses them
+   * itself *(recipe of 2026-12-03)*.
    */
   readonly shipped: readonly string[];
-  /** Le texte d'un début, ou une erreur s'il n'y en a pas. */
+  /** The text of a start, or an error if there is none. */
   readonly read: (name: string) => string;
 };
 
-/** Les mêmes, sous la forme que `Context` attend. */
+/** The same ones, in the shape `Context` expects. */
 export function inHandOf(all: readonly StartNamed[]): StartsInHand {
   const held = new Map(all.map((one) => [one.name, JSON.stringify(one.written)]));
   return {
@@ -115,7 +115,7 @@ export function inHandOf(all: readonly StartNamed[]): StartsInHand {
   };
 }
 
-/** Ce qu'une ligne de la base dit d'un début de partie. */
+/** What a row of the database says about a start of a match. */
 export const startWritten = (row: Readonly<Record<string, unknown>>): StartWritten => ({
   position: row.position as string,
   ...(row.opening === null || row.opening === undefined ? {} : { opening: row.opening as string }),
@@ -123,7 +123,7 @@ export const startWritten = (row: Readonly<Record<string, unknown>>): StartWritt
   ...(row.seed === null || row.seed === undefined ? {} : { seed: Number(row.seed) }),
 });
 
-/** La porte, tenue par la base. */
+/** The door, held by the database. */
 export function startsInDatabase(rows: Rows, scope: Scope): StartStore {
   return {
     async all() {
@@ -135,8 +135,8 @@ export function startsInDatabase(rows: Rows, scope: Scope): StartStore {
       }));
     },
     async keep(start) {
-      // **Écrit par-dessus** : un nom déjà pris est refusé plus haut, par le
-      // verbe, qui lit la liste des noms.
+      // **Overwrites**: a name already taken is refused higher up, by the
+      // verb, which reads the list of names.
       await rows.remove(START_TABLE, { name: start.name, scope });
       await rows.insert(START_TABLE, [rowOfStart(start, scope)]);
     },
@@ -147,11 +147,11 @@ export function startsInDatabase(rows: Rows, scope: Scope): StartStore {
 }
 
 /**
- * **La porte, tenue en mémoire** — sans base.
+ * **The door, held in memory** — without a database.
  *
- * Elle répond exactement ce que la base répond, et c'est ce qui la rend
- * utile : un test de l'écran n'a pas à poser des lignes en base pour montrer
- * trois débuts de partie.
+ * It answers exactly what the database answers, and that is what makes it
+ * useful: a test of the screen does not have to put rows in the database to
+ * show three starts of a match.
  */
 export function startsHeld(given: readonly StartNamed[] = []): StartStore {
   const kept = new Map(given.map((one) => [one.name, one]));

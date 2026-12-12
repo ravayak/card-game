@@ -1,31 +1,31 @@
 'use client';
 
 /**
- * **Vos parties** — story 4.1.3, **redessinée le 2026-12-06**.
+ * **Your matches** — story 4.1.3, **redesigned on 2026-12-06**.
  *
  * *« Mettre une icone trash et virer "supprimer cette partie". Pourquoi on a un
  * bouton "toutes mes parties"? Pourquoi on a encore cette liste déroulante de
  * merde??? […] Une modale avec les parties avec un bouton trash, un bouton
- * renommer, le bouton en faire un début de partie »* — l'utilisateur, le
+ * renommer, le bouton en faire un début de partie »* — the user, on
  * 2026-12-06.
  *
- * Donc, et c'est tout ce que la carte contient :
+ * So, and this is all the card contains:
  *
- * | Ce qu'on voit | Où |
+ * | What is seen | Where |
  * |---|---|
- * | la partie ouverte, son nom, sa date, ses coups, et **rejouer** | la carte |
- * | **toutes** les parties, une par ligne, avec leurs quatre boutons | la fenêtre |
+ * | the open match, its name, its date, its moves, and **replay** | the card |
+ * | **every** match, one per line, with their four buttons | the window |
  *
- * **La liste déroulante est supprimée** : elle ne montrait qu'une partie à la
- * fois et n'offrait rien. Un seul bouton ouvre la fenêtre, et la fenêtre fait
- * tout — ouvrir, renommer, garder le début, supprimer, seul ou à plusieurs.
+ * **The drop-down list is removed**: it showed only one match at a time and
+ * offered nothing. A single button opens the window, and the window does
+ * everything — open, rename, keep the start, delete, one or several.
  *
- * ⚠️ **Aucun verbe neuf** : chaque bouton tape ce qu'on aurait tapé.
- * Supprimer trois parties envoie trois `delete-game`.
+ * ⚠️ **No new verb**: every button types what we would have typed. Deleting
+ * three matches sends three `delete-game`.
  *
- * ⚠️ **Deux cartes, un seul composant** — story 4.1.7 : les parties livrées
- * avec le jeu se rejouent et ne s'écrivent pas, donc leurs lignes n'ont ni
- * case à cocher ni bouton. C'est `kind` qui décide.
+ * ⚠️ **Two cards, a single component** — story 4.1.7: the matches shipped with
+ * the game are replayed and not written to, so their rows have neither a
+ * checkbox nor a button. It is `kind` that decides.
  */
 import { useState } from 'react';
 import { BookmarkPlus, Clapperboard, Pencil, Trash2, Undo2 } from 'lucide-react';
@@ -48,36 +48,36 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { aboutToErase, howMany, howManyMatches, rowOf, titleOf } from '@/lib/matches';
 import { DELETE_GAME, DEMO_GAME, UNDEMO_GAME } from '@/lib/simulation-line';
 
-/** Laquelle des deux listes : les parties à soi, ou celles du dépôt. */
+/** Which of the two lists: your own matches, or the repository's. */
 export type MatchesKind = 'yours' | 'shipped';
 
 /**
- * Une ligne à jouer, mots déjà faits — et elle rend sa promesse.
+ * A line to play, words already made — and it returns its promise.
  *
- * ⚠️ **Ce qu'elle rend est le refus** *(2026-12-06)* : la phrase quand la
- * ligne a été refusée, rien quand elle est passée. C'est ce qui permet à un
- * bouton d'afficher le refus **là où le joueur regarde**, au lieu de le
- * laisser au bas de l'écran, dans le journal — *« ça devrait être dans une
- * modale qui s'affiche »*.
+ * ⚠️ **What it returns is the refusal** *(2026-12-06)*: the sentence when the
+ * line was refused, nothing when it went through. That is what lets a button
+ * show the refusal **where the player is looking**, instead of leaving it at
+ * the bottom of the screen, in the log — *« ça devrait être dans une modale
+ * qui s'affiche »*.
  */
 type Line = (words: readonly string[], typed: string) => void | Promise<string | undefined>;
 
-/** Ce que chaque carte porte — titre, phrase, et ce qu'elle dit quand elle est vide. */
+/** What each card carries — title, sentence, and what it says when empty. */
 export const LOOKS: Readonly<
   Record<MatchesKind, { title: string; says: string; empty: string; label: string; opens: string; window: string }>
 > = {
   yours: {
     title: '2 · Jouer vos parties',
     says: 'Une partie commencée ici se continue dans le terminal, et une partie commencée dans le terminal se continue ici.',
-    // **Deux listes, deux étiquettes** : les deux cartes sont le même
-    // composant, donc une étiquette partagée en désignerait deux et aucun test
-    // ne pourrait plus cliquer l'une ou l'autre — mesuré le 2026-10-28.
+    // **Two lists, two labels**: both cards are the same component, so a
+    // shared label would point at two of them and no test could click one or
+    // the other any more — measured on 2026-10-28.
     label: 'a match to open',
     opens: 'mes parties',
     window: 'Toutes vos parties',
-    // ⚠️ **Une seule chaîne, sans balise au milieu.** Coupée par un `<span>`,
-    // la phrase n'est plus trouvable par son texte et le test qui la tient
-    // échoue quoi qu'on écrive — mesuré le 2026-10-27.
+    // ⚠️ **A single string, with no tag in the middle.** Cut by a `<span>`,
+    // the sentence can no longer be found by its text and the test that holds
+    // it fails whatever is written — measured on 2026-10-27.
     empty: 'Vous n’en avez aucune pour l’instant. Choisissez un début de partie ci-dessus, ou tapez une ligne start-game dans le champ du bas.',
   },
   shipped: {
@@ -101,12 +101,12 @@ export function SimulationMatches({
   readonly open: string | undefined;
   readonly onChoose: (id: string) => void;
   /**
-   * ⚠️ **Elle rend sa promesse** *(relecture du 2026-12-05, constat 3)* : la
-   * suppression groupée en envoie une par partie, et il faut **attendre**
-   * chacune. Sans ça la dernière réponse arrivée écrase les autres.
+   * ⚠️ **It returns its promise** *(review of 2026-12-05, finding 3)*: the
+   * bulk deletion sends one per match, and each must be **awaited**. Without
+   * that the last answer to arrive overwrites the others.
    */
   readonly onLine: Line;
-  /** Absent : les parties à soi, avec tous leurs boutons. */
+  /** Absent: your own matches, with all their buttons. */
   readonly kind?: MatchesKind;
 }) {
   const chosen = matches.find((one) => one.id === open);
@@ -138,14 +138,14 @@ export function SimulationMatches({
 }
 
 /**
- * **La partie ouverte** — une ligne, et les deux boutons qu'on y a sous la
- * main : **rejouer**, et 🎬 **en faire une démonstration** *(4.3.3, demandé le
- * 2026-12-06 : « Aucun bouton pour mettre la partie en cours en
- * démonstration ? »)*. Le reste est dans la fenêtre.
+ * **The open match** — one row, and the two buttons at hand on it: **replay**,
+ * and 🎬 **make it a demonstration** *(4.3.3, asked for on 2026-12-06:
+ * « Aucun bouton pour mettre la partie en cours en démonstration ? »)*. The
+ * rest is in the window.
  *
- * ⚠️ **Une partie à zéro coup ne se rejoue pas**, et le bouton le dit au lieu
- * de laisser croire que le rejeu est cassé : l'utilisateur a passé dix minutes
- * sur cette question-là le 2026-10-25.
+ * ⚠️ **A match with zero moves cannot be replayed**, and the button says so
+ * instead of letting people believe the replay is broken: the user spent ten
+ * minutes on that very question on 2026-10-25.
  */
 function Opened({
   one,
@@ -159,14 +159,13 @@ function Opened({
   const row = rowOf(one);
   const [marking, setMarking] = useState(false);
   const [shownAs, setShownAs] = useState('');
-  /** **Le refus, dit devant le joueur** — et le champ reste ouvert, avec ce qu'il a tapé. */
+  /** **The refusal, said in front of the player** — and the field stays open, with what was typed. */
   const [refused, setRefused] = useState<string | undefined>(undefined);
   /**
-   * ⚠️ **Pas sur une partie qu'on ne fait que regarder** *(2026-12-06)*. Les
-   * deux cartes dessinent cette ligne, donc le bouton s'affichait aussi sur
-   * la carte des démonstrations — « en faire une démonstration » sur une
-   * partie qui en est déjà une, et sur une partie livrée avec le jeu, que le
-   * paquet refuserait.
+   * ⚠️ **Not on a match we only watch** *(2026-12-06)*. Both cards draw this
+   * row, so the button also appeared on the demonstrations card — « en faire
+   * une démonstration » on a match that already is one, and on a match shipped
+   * with the game, which the package would refuse.
    */
   const playable = kind === 'yours' && one.demo !== true;
   return (
@@ -179,10 +178,10 @@ function Opened({
           </span>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          {/* ⚠️ **Sur la partie OUVERTE, et pas seulement dans la fenêtre**
-              *(2026-12-06)*. On vient de jouer le mat : c'est là qu'on veut le
-              garder, pas après avoir rouvert une liste — *« Aucun bouton pour
-              mettre la partie en cours en démonstration ? »*. */}
+          {/* ⚠️ **On the OPEN match, and not only in the window**
+              *(2026-12-06)*. We have just played the mate: that is when we
+              want to keep it, not after reopening a list — *« Aucun bouton
+              pour mettre la partie en cours en démonstration ? »*. */}
           {!playable ? null : (
             <Button
               type="button"
@@ -219,8 +218,8 @@ function Opened({
             const under = shownAs.trim();
             void (async () => {
               const said = await onLine([one.id, DEMO_GAME, under], `${DEMO_GAME} "${under}"`);
-              // **Refusée, la ligne laisse le champ ouvert** : le nom tapé est
-              // encore là, il n'y a qu'un mot à changer.
+              // **Refused, the line leaves the field open**: the typed name
+              // is still there, there is only one word to change.
               if (said !== undefined) return setRefused(said);
               setShownAs('');
               setMarking(false);
@@ -235,9 +234,9 @@ function Opened({
               value={shownAs}
               onChange={(event) => setShownAs(event.target.value)}
             />
-            {/* ⚠️ **Il ne répète pas le bouton qui a ouvert le champ** — la
-                neuvième décision du 2026-12-06, dans STORY-4.3.3 : celui qui
-                ouvre dit ce qu'il va faire, celui-ci dit qu'on enregistre. */}
+            {/* ⚠️ **It does not repeat the button that opened the field** —
+                the ninth decision of 2026-12-06, in STORY-4.3.3: the one that
+                opens says what it is going to do, this one says we save. */}
             <Button type="submit" size="sm">
               enregistrer
             </Button>
@@ -251,13 +250,13 @@ function Opened({
 }
 
 /**
- * **Ce que le moteur a refusé, dit devant le joueur** — 2026-12-06.
+ * **What the engine refused, said in front of the player** — 2026-12-06.
  *
- * ⚠️ **Le journal n'y suffisait pas** : il est tout en bas de la page, et le
- * joueur regarde le champ qu'il vient de remplir. *« Le message […] apparaît
- * dans l'écran de partie […] alors que ça devrait être dans une modale qui
- * s'affiche »*. La phrase reste dans le journal **aussi** : c'est l'historique
- * de ce qu'on a tapé, et il ne se trie pas.
+ * ⚠️ **The log was not enough**: it is right at the bottom of the page, and
+ * the player is looking at the field just filled in. *« Le message […]
+ * apparaît dans l'écran de partie […] alors que ça devrait être dans une
+ * modale qui s'affiche »*. The sentence stays in the log **as well**: it is
+ * the history of what was typed, and it is not sorted.
  */
 function Refused({ says, onClose }: { readonly says: string | undefined; readonly onClose: () => void }) {
   return (
@@ -276,21 +275,20 @@ function Refused({ says, onClose }: { readonly says: string | undefined; readonl
 }
 
 /**
- * **La fenêtre de toutes les parties** — story 4.3.4, redessinée le 2026-12-06.
+ * **The window of every match** — story 4.3.4, redesigned on 2026-12-06.
  *
- * Une ligne par partie : on la clique pour l'ouvrir, et **quatre boutons** la
- * suivent — renommer, en faire un début de partie, en faire une partie de
- * démonstration *(4.3.3)*, supprimer. Les cases à cocher servent à en
- * supprimer plusieurs d'un coup, ce que l'utilisateur demandait le
- * 2026-12-05 : *« on doit sélectionner plusieurs parties pour les supprimer
- * et pas une à la fois »*.
+ * One row per match: you click it to open it, and **four buttons** follow it —
+ * rename, make it a saved start, make it a demonstration match *(4.3.3)*,
+ * delete. The checkboxes serve to delete several at once, which the user asked
+ * for on 2026-12-05: *« on doit sélectionner plusieurs parties pour les
+ * supprimer et pas une à la fois »*.
  *
- * ⚠️ **Une démonstration en porte quatre aussi**, et le troisième change de
- * sens : 🎬 devient ↩ « ne plus en faire une démonstration ». Elle garde ⊞
- * « en faire un début de partie », qui n'écrit rien sur elle — il enregistre
- * sa position ailleurs, dans `match_start`, et c'est la façon de repartir
- * d'une position qu'on montre. Une partie **livrée avec le jeu** n'en porte
- * aucun : le paquet refuserait les quatre.
+ * ⚠️ **A demonstration carries four as well**, and the third one changes
+ * meaning: 🎬 becomes ↩ « ne plus en faire une démonstration ». It keeps ⊞
+ * « en faire un début de partie », which writes nothing on it — it saves its
+ * position elsewhere, in `match_start`, and that is the way to start again
+ * from a position being shown. A match **shipped with the game** carries none
+ * of them: the package would refuse all four.
  */
 function AllOfThem({
   matches,
@@ -310,7 +308,7 @@ function AllOfThem({
   const [going, setGoing] = useState<readonly MatchListed[]>([]);
   const [renaming, setRenaming] = useState<string | undefined>(undefined);
   const [keeping, setKeeping] = useState<string | undefined>(undefined);
-  /** **La partie qu'on est en train de marquer comme démonstration** (4.3.3) — elle attend son nom. */
+  /** **The match being marked as a demonstration** (4.3.3) — it is waiting for its name. */
   const [marking, setMarking] = useState<string | undefined>(undefined);
   const [name, setName] = useState('');
   const [kept, setKept] = useState('');
@@ -329,11 +327,11 @@ function AllOfThem({
   };
 
   /**
-   * **Une ligne par partie, l'une après l'autre** — c'est ce qu'on taperait.
+   * **One line per match, one after the other** — it is what we would type.
    *
-   * ⚠️ **Et on ATTEND chacune** *(relecture du 2026-12-05, constat 3)* : les
-   * lignes partaient d'un coup, donc la dernière réponse arrivée écrasait les
-   * autres, et la page montrait encore des parties effacées.
+   * ⚠️ **And each one is AWAITED** *(review of 2026-12-05, finding 3)*: the
+   * lines all went out at once, so the last answer to arrive overwrote the
+   * others, and the page still showed erased matches.
    */
   const eraseThem = async (): Promise<void> => {
     const erasing = going;
@@ -431,10 +429,9 @@ function AllOfThem({
                       >
                         <BookmarkPlus className="size-4" />
                       </Button>
-                      {/* **En faire une partie de démonstration, ou la rendre
-                          jouable** *(4.3.3)*. Le même emplacement porte les
-                          deux : une partie est d'un côté ou de l'autre, jamais
-                          des deux. */}
+                      {/* **Make it a demonstration match, or make it playable
+                          again** *(4.3.3)*. The same place carries both: a
+                          match is on one side or the other, never both. */}
                       {one.demo === true ? (
                         <Button
                           type="button"
@@ -529,9 +526,9 @@ function AllOfThem({
                         enregistrer
                       </Button>
                     </div>
-                    {/* ⚠️ **Le nom est obligatoire** *(décision B du 2026-12-06)* :
-                        une liste de démonstrations qui n'afficherait que des
-                        uuid ne servirait à rien. */}
+                    {/* ⚠️ **The name is mandatory** *(decision B of
+                        2026-12-06)*: a list of demonstrations showing nothing
+                        but uuids would be useless. */}
                     <p className="text-xs text-muted-foreground">
                       elle passe dans « Regarder une partie de démonstration » · on peut la démarquer ensuite
                     </p>

@@ -1,29 +1,29 @@
 'use client';
 
 /**
- * **Les cartes en jeu, en pastilles qu'on clique** — story 4.1.5.
+ * **The cards in play, as pills you click** — story 4.1.5.
  *
- * C'est la demande d'origine, le 2026-10-28 : *« ce qui serait fantastique
+ * This is the original request, on 2026-10-28: *« ce qui serait fantastique
  * c'est de rajouter un lien par carte dans l'affichage (ou on voir snare, bolt
  * etc) qui ouvre une popup et affiche les caractéristiques de la carte en
  * question »*.
  *
- * ✅ **Et ça règle une gêne du même jour** : l'utilisateur a dû taper
- * `show deck lower` pour voir ce qu'il venait de donner. La main est ici en
- * permanence, et il n'a plus à la demander.
+ * ✅ **And it settles an annoyance from the same day**: the user had to type
+ * `show deck lower` to see what he had just handed out. The hand is here all
+ * the time, and he no longer has to ask for it.
  *
- * ⚠️ **On ne cherche AUCUN nom de carte dans le texte imprimé.** L'affichage de
- * la simulation est une chaîne ; y retrouver `snare` et `bolt` voudrait dire
- * apprendre la forme des phrases du paquet, `bolt` se ferait attraper au milieu
- * d'un refus ou d'un identifiant de pièce, et le jour où une phrase change les
- * pastilles disparaîtraient **en silence**. Les listes arrivent en données,
- * dans `Simulation.inHand`.
+ * ⚠️ **We look for NO card name in the printed text.** The simulation's output
+ * is a string; finding `snare` and `bolt` in there would mean learning the
+ * shape of the package's sentences, `bolt` would get caught in the middle of a
+ * refusal or of a piece identifier, and the day a sentence changes the pills
+ * would disappear **in silence**. The lists arrive as data, in
+ * `Simulation.inHand`.
  *
- * ⚠️ **Le panneau dit de quelle partie il parle** : un rejeu ne parle pas de
- * celle que la page a ouverte.
+ * ⚠️ **The panel says which match it is talking about**: a replay does not
+ * talk about the one the page has opened.
  *
- * ⚠️ **Et il ne nomme aucun camp** : les deux noms sont les clés de ce qu'il
- * reçoit. Un test lit cette source pour le vérifier.
+ * ⚠️ **And it names no side**: both names are the keys of what it receives. A
+ * test reads this source to check it.
  */
 import { useState } from 'react';
 import type { CardId } from '@card/engine';
@@ -38,16 +38,16 @@ import { LanguagePicker, useLanguage } from '@/components/cards/language';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
-/** Ce qu'on écrit quand une main ou une pioche est vide. */
+/** What we write when a hand or a deck is empty. */
 const NOTHING = '—';
 
 /**
- * **Les deux rangées d'un camp**, dans l'ordre : la liste qu'elles lisent, et
- * le mot qu'elles écrivent.
+ * **The two rows of a side**, in order: the list they read, and the word they
+ * write.
  *
- * Une donnée plutôt que deux blocs recopiés : le nom de la rangée et la liste
- * qu'elle montre viennent du **même** endroit, donc ils ne peuvent pas se
- * décaler — c'est exactement le défaut que la relecture a trouvé.
+ * Data rather than two copied blocks: the name of the row and the list it
+ * shows come from the **same** place, so they cannot drift apart — that is
+ * exactly the defect the review found.
  */
 const ROWS = Object.freeze([
   { of: 'hand', says: 'main' },
@@ -61,28 +61,27 @@ export function SimulationInHand({
 }: {
   readonly inHand: HeldInMatch;
   /**
-   * **Le nom de la partie dont ces cartes sont**, pas son identifiant.
+   * **The name of the match these cards belong to**, not its identifier.
    *
-   * ⚠️ `mate-in-nine` s'affichait ici, et l'utilisateur a dû le dire deux fois
-   * le 2026-12-01 : ce n'est pas un nom, et ça ne ressemble à rien de ce qu'il
-   * vient de cliquer. Absent, on retombe sur l'identifiant — un panneau dessiné
-   * sans nom vaut mieux qu'un panneau qui ne dit pas de quelle partie il parle.
+   * ⚠️ `mate-in-nine` was shown here, and the user had to say it twice on
+   * 2026-12-01: it is not a name, and it looks like nothing he has just
+   * clicked. Absent, we fall back on the identifier — a panel drawn without a
+   * name is better than a panel that does not say which match it talks about.
    */
   readonly name?: string;
-  /** Le catalogue, pour ouvrir la carte d'une pastille — passé par la page. */
+  /** The catalogue, to open the card behind a pill — passed by the page. */
   readonly cards: readonly CardShown[];
 }) {
   const [language, choose] = useLanguage();
   const [open, setOpen] = useState<CardId | undefined>(undefined);
   /**
-   * **Le panneau est replié au départ** *(2026-12-01)*. Il prenait la moitié
-   * de l'écran avec trente pastilles, au-dessus de ce qu'on regardait —
-   * l'utilisateur : *« il faut qu'il soit réduit et dépliable repliable à
-   * volonté »*.
+   * **The panel starts folded** *(2026-12-01)*. It took up half the screen with
+   * thirty pills, above what we were looking at — the user: *« il faut qu'il
+   * soit réduit et dépliable repliable à volonté »*.
    */
   const [unfolded, unfold] = useState(false);
   const shown = cards.find((one) => one.card.id === open);
-  // Toutes les cartes de la partie, pour celles qui en nomment une — 4.6, G.
+  // Every card of the match, for those that name one — 4.6, G.
   const every = cards.map((one) => one.card);
 
   const pills = (held: readonly CardId[], where: string) =>
@@ -90,8 +89,8 @@ export function SimulationInHand({
       <span className="text-muted-foreground">{NOTHING}</span>
     ) : (
       held.map((id, at) => (
-        // L'index entre dans la clé : une main porte deux fois la même carte,
-        // et ce sont deux pastilles.
+        // The index goes into the key: a hand carries the same card twice,
+        // and those are two pills.
         <button
           key={`${where}-${id}-${at}`}
           type="button"
@@ -119,25 +118,26 @@ export function SimulationInHand({
       </CardHeader>
       {!unfolded ? null : (
       <CardContent>
-        {/* Nommée, pour que l'identifiant de la partie dont ce panneau parle se
-            distingue de celui que la liste des parties affiche de son côté. */}
+        {/* Named, so that the identifier of the match this panel talks about
+            can be told apart from the one the match list shows on its side. */}
         <section aria-label="the cards in play" className="flex flex-col gap-2">
           {Object.entries(inHand.sides).map(([side, held]) => (
             <div key={side} className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span className="w-14 font-mono text-xs text-muted-foreground">{side}</span>
-              {/* ⚠️ **Chaque rangée est nommée par le MOT QU'ON LIT** — `main`,
-                  `pioche` —, jamais par la liste qu'elle montre *(relecture
-                  4.1.5, constat 6)*.
+              {/* ⚠️ **Each row is named by the WORD WE READ** — `main`,
+                  `pioche` —, never by the list it shows *(review 4.1.5,
+                  finding 6)*.
 
-                  Sans nom du tout, échanger les deux listes ne faisait rougir
-                  aucun test : les pastilles étaient cherchées dans **tout** le
-                  panneau, et un échange y garde exactement les mêmes boutons.
+                  With no name at all, swapping the two lists made no test go
+                  red: the pills were looked for across the **whole** panel,
+                  and a swap keeps exactly the same buttons in it.
 
-                  Et nommer la rangée d'après `of` — la liste — ne valait pas
-                  mieux : l'étiquette suivait l'échange, donc elle restait juste
-                  et la mutation passait encore. Mesuré : 0 rouge. Ce qui
-                  compte pour qui regarde l'écran est que la rangée **marquée
-                  « main »** porte la main, et c'est ce mot-là qui nomme. */}
+                  And naming the row after `of` — the list — was no better: the
+                  label followed the swap, so it stayed correct and the
+                  mutation still went through. Measured: 0 red. What matters to
+                  whoever looks at the screen is that the row **marked
+                  « main »** carries the hand, and it is that word that
+                  names. */}
               {ROWS.map(({ of, says }) => (
                 <span key={says} aria-label={`${side} ${says}`} className="flex flex-wrap items-center gap-1">
                   <span className="w-12 text-xs text-muted-foreground">{says}</span>
@@ -164,9 +164,9 @@ export function SimulationInHand({
                 </DialogDescription>
               </DialogHeader>
               <CardSentences text={cardText(shown.card, language, every)} />
-              {/* ⚠️ **Et le JSON reste visible, déplié** — tranché par
-                  l'utilisateur le 2026-10-28 : *« le JSON brut reste-t-il
-                  visible sous les phrases ? => dans la simulation oui »*. */}
+              {/* ⚠️ **And the JSON stays visible, unfolded** — settled by the
+                  user on 2026-10-28: *« le JSON brut reste-t-il visible sous
+                  les phrases ? => dans la simulation oui »*. */}
               <CardJson shown={shown} />
             </>
           )}

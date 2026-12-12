@@ -1,44 +1,44 @@
 /**
- * **D'où viennent les cartes** — la couche que la story 4.1.4 appelle le « DAL ».
+ * **Where the cards come from** — the layer story 4.1.4 calls the "DAL".
  *
- * Une seule interface, et elle ne sait pas d'où les données sortent : un dossier
- * hier, une table Supabase **depuis la story 4.4**. Ce qui a changé alors est
- * une implémentation de `CardStore`, et **rien d'autre dans le dépôt** — aucun
- * appelant ne construit un chemin de fichier.
+ * A single interface, and it does not know where the data comes out of: a
+ * folder yesterday, a Supabase table **since story 4.4**. What changed then is
+ * one implementation of `CardStore`, and **nothing else in the repository** —
+ * no caller builds a file path.
  *
- * ## La règle, et tout en découle
+ * ## The rule, and everything follows from it
  *
- * > **On ne modifie jamais une carte. On en écrit une nouvelle version.**
+ * > **We never modify a card. We write a new version of it.**
  *
- * Une partie écrit les cartes dont elle se sert **avec leur numéro**. On corrige
- * l'Archer demain, ça fait un `archer/2.json` ; la partie d'hier pointe toujours
- * sur `{ id: 'archer', v: 1 }` et rejoue exactement pareil.
+ * A match writes the cards it uses **with their number**. We fix the Archer
+ * tomorrow, that makes an `archer/2.json`; yesterday's match still points at
+ * `{ id: 'archer', v: 1 }` and replays exactly the same.
  *
- * ## Synchrone, et tout chargé au départ
+ * ## Synchronous, and everything loaded up front
  *
- * Tranché par l'utilisateur le 2026-10-27 : *« le store reste synchrone et
- * charge tout le catalogue au démarrage. Une carte change quand on déploie, pas
- * pendant une partie »*. C'est ce qui garde `answer()` synchrone — sinon la
- * ligne de commande, la route web et tous leurs tests devenaient asynchrones.
+ * Settled by the user on 2026-10-27: *« le store reste synchrone et charge
+ * tout le catalogue au démarrage. Une carte change quand on déploie, pas
+ * pendant une partie »*. That is what keeps `answer()` synchronous —
+ * otherwise the command line, the web route and all their tests would have
+ * become asynchronous.
  *
- * ⚠️ **Ce que ça engage** : **un store déjà ouvert** ne voit pas une carte
- * neuve : ce qu'il a lu à l'ouverture ne change plus. Ce n'est pas un défaut
- * tant qu'une carte entre
- * par un déploiement, ce qui est la règle ; le jour où un programme garderait
- * un store entre deux requêtes — le serveur Colyseus de l'Epic 5 —, une
- * méthode `refresh()` s'ajoute sans toucher à la forme des trois autres.
+ * ⚠️ **What that commits us to**: **an already opened store** does not see a
+ * new card: what it read when it opened does not change any more. That is not
+ * a defect as long as a card comes in through a deployment, which is the rule;
+ * the day a program keeps a store between two requests — the Colyseus server
+ * of Epic 5 —, a `refresh()` method is added without touching the shape of
+ * the other three.
  *
- * ⚠️ **Et ce n'est PAS « un serveur déjà en marche »**, ce que ce commentaire
- * écrivait jusqu'au 2026-12-07 — story 4.4, relecture passe 8, constat 37. Les
- * deux pages sont `force-dynamic` et **rouvrent un store à chaque requête**,
- * donc un serveur en marche voit une carte neuve tout de suite. Mesuré des
- * deux côtés, et la phrase juste est tenue par un test :
- * `card-store-db.test.ts`, « is a snapshot ».
+ * ⚠️ **And it is NOT "an already running server"**, which is what this comment
+ * wrote up to 2026-12-07 — story 4.4, review pass 8, finding 37. Both pages
+ * are `force-dynamic` and **reopen a store on every request**, so a running
+ * server sees a new card right away. Measured on both sides, and the correct
+ * sentence is held by a test: `card-store-db.test.ts`, "is a snapshot".
  *
- * ⚠️ **Et ce fichier ne peut pas vivre dans le moteur.** `packages/engine`
- * n'importe rien — ni `node:fs`, ni Supabase —, et un test l'épingle. Le moteur
- * continue de recevoir des cartes toutes faites ; il en reçoit seulement moins,
- * et c'est le store qui a décidé lesquelles.
+ * ⚠️ **And this file cannot live in the engine.** `packages/engine` imports
+ * nothing — neither `node:fs` nor Supabase —, and a test pins that down. The
+ * engine goes on receiving ready-made cards; it merely receives fewer of them,
+ * and it is the store that decided which.
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -46,38 +46,39 @@ import { type Brings, type BringsFilter, type Card, type CardId, fits } from '@c
 import { cardRoots } from './home';
 
 /**
- * **Une carte à une version** : ce qu'une partie gardée écrit, et la seule clé
- * qui identifie une carte — dans le nom d'un fichier comme dans une table.
+ * **A card at a version**: what a kept match writes, and the only key that
+ * identifies a card — in a file name as in a table.
  *
- * ⚠️ **Le numéro ne vit pas sur `Card`.** Le moteur reçoit un `Card` et n'a
- * aucune raison de savoir d'où il sort ; y ajouter `v` ferait entrer une notion
- * de rangement dans le domaine. La version est un mot de `packages/simulation`.
+ * ⚠️ **The number does not live on `Card`.** The engine receives a `Card` and
+ * has no reason to know where it comes from; adding `v` to it would bring a
+ * notion of storage into the domain. The version is a word of
+ * `packages/simulation`.
  */
 export type CardRef = { readonly id: CardId; readonly v: number };
 
 export type CardStore = {
   /**
-   * **La version courante de chaque carte nommée, et de tout ce qu'elles
-   * amènent** — ce qu'une partie NEUVE fige quand on lui donne ses pioches.
+   * **The current version of each named card, and of everything they bring
+   * along** — what a NEW match pins down when it is given its decks.
    */
   latest(ids: readonly CardId[]): readonly CardRef[];
-  /** **Ces cartes, à ces versions exactement** — ce qu'un REJEU demande. */
+  /** **Those cards, at exactly those versions** — what a REPLAY asks for. */
   read(refs: readonly CardRef[]): readonly Card[];
-  /** **Tout le catalogue**, à sa version courante — ce dont `check-cards` a besoin. */
+  /** **The whole catalogue**, at its current version — what `check-cards` needs. */
   everything(): readonly Card[];
 };
 
-/** Toutes les versions de toutes les cartes, telles qu'elles ont été chargées. */
+/** Every version of every card, as they were loaded. */
 export type Catalogue = ReadonlyMap<CardId, ReadonlyMap<number, Card>>;
 
-/** Le plus grand numéro d'une carte, qui est sa version courante — lu, jamais rangé. */
+/** The highest number of a card, which is its current version — read, never stored. */
 const newest = (versions: ReadonlyMap<number, Card>): number => Math.max(...versions.keys());
 
 /**
- * **Un catalogue à partir d'une liste de cartes**, chacune en version 1.
+ * **A catalogue from a list of cards**, each at version 1.
  *
- * Ce que lit celui qui a déjà les cartes en main et veut un store : un test,
- * et demain la lecture d'une table où les corps sont déjà chargés.
+ * What whoever already has the cards in hand and wants a store reads: a test,
+ * and tomorrow the reading of a table where the bodies are already loaded.
  */
 export function catalogueOf(cards: readonly Card[]): Catalogue {
   const catalogue = new Map<CardId, Map<number, Card>>();
@@ -86,10 +87,10 @@ export function catalogueOf(cards: readonly Card[]): Catalogue {
 }
 
 /**
- * **Le store, sur un catalogue déjà chargé.** Sans disque : c'est ce qui rend
- * les trois méthodes mesurables sans écrire un fichier, et ce que
- * `cardsInDatabase()` réutilise tel quel **depuis la 4.4** : les deux
- * supports répondent donc par le même code, et un test peut les confronter.
+ * **The store, over an already loaded catalogue.** Without a disk: that is
+ * what makes the three methods measurable without writing a file, and what
+ * `cardsInDatabase()` reuses as is **since 4.4**: both backing stores
+ * therefore answer through the same code, and a test can confront them.
  */
 export function cardStore(catalogue: Catalogue): CardStore {
   const everything = (): readonly Card[] =>
@@ -97,12 +98,13 @@ export function cardStore(catalogue: Catalogue): CardStore {
 
   const latestOf = (id: CardId): CardRef => {
     const versions = catalogue.get(id);
-    // ⚠️ **Il ne dit plus OÙ chercher** *(4.4, relecture passe 1, constat 8)*.
-    // Il envoyait fouiller `packages/cards/` ; depuis que le catalogue vient
-    // de la base, c'est le mauvais endroit — et envoyer quelqu'un fouiller un
-    // dossier pour une carte qui vit ailleurs lui fait douter d'un
-    // identifiant qui est juste. C'est le défaut nommé à la 4.3 pour `keptIn`,
-    // à la lettre. Le store ne sait pas d'où il vient, et c'est le point.
+    // ⚠️ **It no longer says WHERE to look** *(4.4, review pass 1, finding
+    // 8)*. It used to send people digging through `packages/cards/`; now that
+    // the catalogue comes from the database, that is the wrong place — and
+    // sending somebody digging through a folder for a card that lives
+    // elsewhere makes them doubt an identifier that is correct. It is the
+    // defect named at 4.3 for `keptIn`, to the letter. The store does not know
+    // where it comes from, and that is the point.
     if (versions === undefined) throw new Error(`no card is called ${id}`);
     return { id, v: newest(versions) };
   };
@@ -110,10 +112,10 @@ export function cardStore(catalogue: Catalogue): CardStore {
   return {
     everything,
     latest(ids) {
-      // ⚠️ **La cascade s'arrête par construction** : une carte déjà vue n'est
-      // pas rouverte. Une boucle — A amène B, B amène A — ne fait donc pas
-      // tourner cette boucle sans fin ; `check-cards` la refuse en plus, pour
-      // que l'auteur l'apprenne avant qu'elle soit écrite dans une partie.
+      // ⚠️ **The cascade stops by construction**: a card already seen is not
+      // reopened. A cycle — A brings B, B brings A — therefore does not spin
+      // this loop forever; `check-cards` refuses it on top of that, so that
+      // the author learns of it before it is written into a match.
       const taken = new Map<CardId, CardRef>();
       const left = [...ids];
       while (left.length > 0) {
@@ -129,9 +131,9 @@ export function cardStore(catalogue: Catalogue): CardStore {
     read(refs) {
       return refs.map(({ id, v }) => {
         const card = catalogue.get(id)?.get(v);
-        // La seule façon de casser un rejeu, et elle se dit en clair plutôt que
-        // de planter : une version n'est jamais effacée, donc si elle manque,
-        // quelqu'un l'a fait.
+        // The only way to break a replay, and it is said in plain words
+        // rather than crashing: a version is never deleted, so if one is
+        // missing, somebody did it.
         if (card === undefined) throw new Error(`${id} v${v} is gone: a version is never deleted`);
         return card;
       });
@@ -140,13 +142,13 @@ export function cardStore(catalogue: Catalogue): CardStore {
 }
 
 /**
- * **Ce qu'une carte amène** : les noms qu'elle donne, ou les cartes que sa forme
- * attrape.
+ * **What a card brings along**: the names it gives, or the cards its filter
+ * catches.
  *
- * ⚠️ **Le filtre est résolu ICI, une seule fois**, au moment où la pioche est
- * donnée — jamais pendant la partie. Le résoudre au tirage rendrait les rejeux
- * faux dès la première carte ajoutée au catalogue : la partie d'hier tirerait
- * dans celui d'aujourd'hui, en silence.
+ * ⚠️ **The filter is resolved HERE, once**, at the moment the deck is dealt —
+ * never during the match. Resolving it at draw time would make replays wrong
+ * from the very first card added to the catalogue: yesterday's match would
+ * draw from today's, in silence.
  */
 function broughtBy(brings: Brings | undefined, catalogue: readonly Card[]): readonly CardId[] {
   if (brings === undefined) return [];
@@ -156,14 +158,15 @@ function broughtBy(brings: Brings | undefined, catalogue: readonly Card[]): read
 }
 
 /**
- * **Le catalogue, lu sur le disque** : `packages/cards/<carte>/<version>.json`.
+ * **The catalogue, read from the disk**:
+ * `packages/cards/<card>/<version>.json`.
  *
- * Le numéro de version **est le nom du fichier**, et rien d'autre : l'écrire
- * aussi dans le JSON ferait deux endroits qui peuvent se contredire.
+ * The version number **is the file name**, and nothing else: writing it in the
+ * JSON as well would make two places that can contradict each other.
  *
- * Les dossiers sont regardés dans l'ordre que `cardRoots()` donne, et **le
- * premier qui porte une version la garde** — ce qui laisse un bac à sable
- * ajouter un `archer/2.json` au `1.json` du dépôt.
+ * The folders are looked at in the order `cardRoots()` gives, and **the first
+ * one that carries a version keeps it** — which lets a sandbox add an
+ * `archer/2.json` to the repository's `1.json`.
  */
 export function cardsOnDisk(): CardStore {
   const catalogue = new Map<CardId, Map<number, Card>>();
@@ -181,16 +184,16 @@ export function cardsOnDisk(): CardStore {
 }
 
 /**
- * **TOUTES les versions de toutes les cartes du disque** — story 4.4.
+ * **EVERY version of every card on the disk** — story 4.4.
  *
- * ⚠️ **Et c'est ce qui la sépare d'`everything()`**, qui ne rend que la
- * version **courante** de chaque carte. Le seed doit poser les deux : une
- * partie rejouée demande `{ id: 'archer', v: 1 }` longtemps après qu'un
- * `archer/2.json` a été écrit, et une table qui n'aurait que la v2 ferait
- * casser ce rejeu — *« a version is never deleted »*.
+ * ⚠️ **And that is what separates it from `everything()`**, which returns only
+ * the **current** version of each card. The seed must lay down both: a
+ * replayed match asks for `{ id: 'archer', v: 1 }` long after an
+ * `archer/2.json` has been written, and a table that only had v2 would break
+ * that replay — *« a version is never deleted »*.
  *
- * Un seul appelant : `npm run write-card-seed`. Elle vit ici parce que lire
- * `packages/cards/` est le métier de ce fichier, et de lui seul.
+ * A single caller: `npm run write-card-seed`. It lives here because reading
+ * `packages/cards/` is the business of this file, and of it alone.
  */
 export function everyVersionOnDisk(): readonly { readonly id: CardId; readonly v: number; readonly card: Card }[] {
   const found: { id: CardId; v: number; card: Card }[] = [];
@@ -198,8 +201,8 @@ export function everyVersionOnDisk(): readonly { readonly id: CardId; readonly v
   for (const root of cardRoots()) {
     for (const id of foldersIn(root)) {
       for (const v of versionsIn(join(root, id), id)) {
-        // Le premier dossier qui porte une version la garde, comme
-        // `cardsOnDisk()` — un bac à sable passe devant le dépôt.
+        // The first folder that carries a version keeps it, like
+        // `cardsOnDisk()` — a sandbox takes precedence over the repository.
         if (seen.has(`${id}/${v}`)) continue;
         seen.add(`${id}/${v}`);
         found.push({ id, v, card: JSON.parse(readFileSync(join(root, id, `${v}.json`), 'utf8')) as Card });
@@ -209,7 +212,7 @@ export function everyVersionOnDisk(): readonly { readonly id: CardId; readonly v
   return found.sort((one, two) => one.id.localeCompare(two.id) || one.v - two.v);
 }
 
-/** Les dossiers d'un dossier — rien du tout si le dossier n'est pas là. */
+/** The folders in a folder — nothing at all if the folder is not there. */
 function foldersIn(root: string): readonly string[] {
   try {
     return readdirSync(root, { withFileTypes: true })
@@ -221,7 +224,7 @@ function foldersIn(root: string): readonly string[] {
   }
 }
 
-/** Les numéros de version d'une carte — et un fichier qui n'en est pas un se dit. */
+/** The version numbers of a card — and a file that is not one is reported. */
 function versionsIn(folder: string, id: CardId): readonly number[] {
   return readdirSync(folder)
     .filter((name) => name.endsWith(JSON_FILE))

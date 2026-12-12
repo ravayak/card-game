@@ -1,23 +1,23 @@
 /**
- * **Les cartes lues dans la base, sans base** — story 4.4.
+ * **The cards read from the database, without a database** — story 4.4.
  *
- * Le pendant de `match-store-db.test.ts` : on donne les quatre verbes de
- * `Rows`, et on lit ce qu'on leur a passé. C'est ce qui rend la **traduction**
- * — quelle table, quel filtre, et comment les lignes deviennent un catalogue —
- * mesurable sans Docker.
+ * The counterpart of `match-store-db.test.ts`: we hand over the four verbs of
+ * `Rows`, and we read what was passed to them. That is what makes the
+ * **translation** — which table, which filter, and how the rows become a
+ * catalogue — measurable without Docker.
  *
- * ⚠️ **Ce que ça attrape et que le bout en bout n'attrape pas** : le bout en
- * bout (`replays.test.ts`, qui rejoue le §11 avec les cartes de la table)
- * passerait encore si la fabrique demandait **toutes** les lignes et triait en
- * mémoire, ou si elle lisait la version dans le corps au lieu de la colonne.
- * Ici on le voit.
+ * ⚠️ **What this catches and that end to end does not**: end to end
+ * (`replays.test.ts`, which replays §11 with the cards from the table) would
+ * still pass if the factory asked for **all** the rows and sorted in memory, or
+ * if it read the version from the body instead of from the column. Here we see
+ * it.
  */
 import { describe, expect, it } from 'vitest';
 import { CARD_TABLE, cardsInDatabase } from './card-store-db';
 import type { Rows } from './match-store-db';
 import { LOCAL, PROD } from './store-chosen';
 
-/** Les lignes qu'on aurait en base, et ce qu'on a demandé pour les avoir. */
+/** The rows we would have in the database, and what was asked to get them. */
 const aBaseOf = (lines: readonly Record<string, unknown>[]) => {
   const asked: { table: string; where: Record<string, unknown> }[] = [];
   const rows = {
@@ -51,8 +51,8 @@ describe('the cards a database holds', () => {
 
     await cardsInDatabase(base.rows, LOCAL);
 
-    // **Une requête, pas une par carte** : `latest` suit ce qu'une carte en
-    // amène, et le nombre de maillons n'est pas connu d'avance.
+    // **One query, not one per card**: `latest` follows what a card brings
+    // with it, and the number of links is not known in advance.
     expect(base.asked).toEqual([{ table: CARD_TABLE, where: { scope: LOCAL } }]);
   });
 
@@ -64,7 +64,7 @@ describe('the cards a database holds', () => {
     expect(store.everything().map((card) => card.id)).toEqual(['archer']);
   });
 
-  /** La version courante est la plus grande, comme sur le disque. */
+  /** The current version is the greatest one, as on disk. */
   it('keeps every version, and `latest` gives the greatest', async () => {
     const base = aBaseOf([A_CARD('archer', 1), A_CARD('archer', 3), A_CARD('archer', 2)]);
 
@@ -76,14 +76,14 @@ describe('the cards a database holds', () => {
   });
 
   /**
-   * ⚠️ **La version vient de la COLONNE, jamais du corps.** Même règle que sur
-   * le disque, où elle est le nom du fichier : deux endroits pourraient se
-   * contredire. Ici le corps n'en porte aucune, et le store répond quand même.
+   * ⚠️ **The version comes from the COLUMN, never from the body.** Same rule
+   * as on disk, where it is the file's name: two places could contradict each
+   * other. Here the body carries none, and the store answers all the same.
    */
   it('reads the version from the column, not from the body', async () => {
-    // ⚠️ **Le corps en porte une AUTRE**, et c'est tout l'intérêt : avec un
-    // corps muet, une fabrique qui lirait `body.v` et retomberait sur la
-    // colonne passerait ce test sans rien prouver. Mesuré : elle survivait.
+    // ⚠️ **The body carries ANOTHER one**, and that is the whole point: with a
+    // silent body, a factory that read `body.v` and fell back on the column
+    // would pass this test without proving anything. Measured: it survived.
     const base = aBaseOf([{ scope: LOCAL, id: 'bolt', v: 7, body: { id: 'bolt', v: 99 } }]);
 
     const store = await cardsInDatabase(base.rows, LOCAL);
@@ -105,19 +105,19 @@ describe('the cards a database holds', () => {
   });
 
   /**
-   * **Un store ouvert ne relit plus la table** — story 4.4, relecture passe 8,
-   * constat 37.
+   * **An opened store no longer rereads the table** — story 4.4, review pass
+   * 8, finding 37.
    *
-   * C'est la décision D8 : la fabrique lit la table **une fois**, et ce
-   * qu'elle rend ne la relit jamais. Jusqu'à cette passe, six documents
-   * écrivaient ça *« un serveur déjà démarré ne voit pas une carte neuve »* —
-   * et c'était **faux** : les deux pages sont `force-dynamic` et rouvrent un
-   * store à chaque requête, donc un serveur en marche voit la carte tout de
-   * suite. L'affirmation vraie porte sur le **store**, et la voici tenue par
-   * un test plutôt que par une mesure faite une fois.
+   * This is decision D8: the factory reads the table **once**, and what it
+   * gives back never rereads it. Until that pass, six documents wrote it as
+   * *« un serveur déjà démarré ne voit pas une carte neuve »* — and that was
+   * **false**: both pages are `force-dynamic` and reopen a store on every
+   * request, so a running server sees the card straight away. The true claim is
+   * about the **store**, and here it is held by a test rather than by a
+   * measurement taken once.
    *
-   * ⚠️ **Le cas témoin est la seconde ouverture.** Sans lui, une fabrique qui
-   * ne rendrait jamais rien passerait ce test.
+   * ⚠️ **The control case is the second opening.** Without it, a factory that
+   * never gave anything back would pass this test.
    */
   it('is a snapshot: a card written after it opened stays invisible to it', async () => {
     const lines: Record<string, unknown>[] = [A_CARD('archer', 1)];
@@ -128,7 +128,7 @@ describe('the cards a database holds', () => {
 
     expect(opened.everything().map((card) => card.id)).toEqual(['archer']);
     expect(() => opened.read([{ id: 'bolt', v: 1 }])).toThrow('bolt v1 is gone');
-    // le cas témoin : une ouverture de plus la voit, sans rien redémarrer
+    // the control case: one more opening sees it, without restarting anything
     expect((await cardsInDatabase(base.rows, LOCAL)).everything().map((card) => card.id)).toEqual([
       'archer',
       'bolt',

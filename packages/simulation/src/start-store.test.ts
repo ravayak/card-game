@@ -1,14 +1,14 @@
 /**
- * **La porte des débuts de partie, contre la vraie base** — story 4.3.1.
+ * **The door to the starts of a match, against the real database** — story
+ * 4.3.1.
  *
- * ⚠️ **Ce fichier n'existait pas.** La porte était construite par des tests de
- * la commande et de la page, qui ne lui demandaient que `all()` ; `keep()` et
- * `forget()` n'étaient joués qu'**en sous-processus**, donc hors de toute
- * mesure. Retirer l'une des deux ne faisait rougir que des tests lents, et
- * seulement ceux-là.
+ * ⚠️ **This file did not exist.** The door was built by tests of the command
+ * and of the page, which only asked it for `all()`; `keep()` and `forget()`
+ * were only played **in subprocesses**, hence outside any measurement.
+ * Removing either of the two only turned slow tests red, and only those.
  *
- * Chaque test travaille sous **un nom à lui**, tiré au hasard, et n'efface que
- * ce qui le porte : la base locale porte les débuts de partie de l'utilisateur.
+ * Each test works under **a name of its own**, drawn at random, and erases only
+ * what carries that name: the local database carries the user's starts.
  */
 import { afterAll, describe, expect, it } from 'vitest';
 
@@ -46,8 +46,8 @@ describe('the door of the starts of a match, on the real base', () => {
   });
 
   /**
-   * **Écrire par-dessus** : un nom déjà pris est refusé plus haut, par le
-   * verbe. La porte, elle, remplace — et c'est ce qui la rend sûre à relancer.
+   * **Writing over**: a name already taken is refused higher up, by the verb.
+   * The door itself replaces — and that is what makes it safe to run again.
    */
   it('writes over a start of the same name rather than making a second row', async () => {
     const starts = startsInDatabase(theBase(), LOCAL);
@@ -60,17 +60,17 @@ describe('the door of the starts of a match, on the real base', () => {
     const found = (await starts.all()).filter((one) => one.name === mine);
     expect(found).toHaveLength(1);
     expect(found[0]?.written.position).toContain('a1:king@lower');
-    // Ce que la seconde écriture ne dit pas s'en va : une situation est ce
-    // qu'on vient d'écrire, pas la fusion des deux.
+    // What the second write does not say goes away: a start is what was just
+    // written, not the merge of the two.
     expect(found[0]?.written.seed).toBeUndefined();
     expect(found[0]?.written.opening).toBeUndefined();
   });
 
   /**
-   * ⚠️ **ON N'EFFACE PAS UN DÉBUT QUE LE JEU LIVRE** — 4.3.1. Il est écrit
-   * dans le fichier de seed, et l'effacer ferait diverger la base du dépôt en
-   * silence, jusqu'au prochain `npm run db:reset`. Le refus est **dans la
-   * base**, par un déclencheur, donc aucun chemin ne le contourne.
+   * ⚠️ **A START THE GAME SHIPS IS NOT ERASED** — 4.3.1. It is written in the
+   * seed file, and erasing it would make the database drift from the
+   * repository silently, until the next `npm run db:reset`. The refusal is **in
+   * the database**, through a trigger, so no path gets around it.
    */
   it('refuses to forget a start of a match the game ships', async () => {
     const starts = startsInDatabase(theBase(), LOCAL);
@@ -80,7 +80,7 @@ describe('the door of the starts of a match, on the real base', () => {
     expect((await starts.all()).map((one) => one.name)).toContain('armies-deployed');
   });
 
-  /** La même porte, tenue en mémoire : elle répond ce que la base répond. */
+  /** The same door, held in memory: it answers what the database answers. */
   it('answers the same held in memory, with no base at all', async () => {
     const starts = startsHeld([aStart('one'), aStart('two')]);
 

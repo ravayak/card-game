@@ -4,97 +4,100 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * **Les chemins de fichiers que `Docs/commandes/` a le droit de nommer.**
+ * **The file paths `Docs/commandes/` is allowed to name.**
  *
- * ⚠️ **Pourquoi ce fichier existe** *(relecture du 2026-12-02, constat 1)*. La
- * story 4.3 a mis les parties et les débuts de partie **dans la base**, et la
- * documentation a continué à les décrire comme des fichiers — **deux passes de
- * relecture de suite**, dans le même fichier. Le tableau des refus, lui, est
- * tenu par `scripts/documented-errors.test.ts` : il a été corrigé du premier
- * coup. **Ce qui n'était tenu par rien, c'est la prose.**
+ * ⚠️ **Why this file exists** *(review of 2026-12-02, finding 1)*. Story 4.3
+ * moved matches and starts of a match **into the database**, and the
+ * documentation went on describing them as files — **two review passes in a
+ * row**, in the same file. The table of refusals, itself, is held by
+ * `scripts/documented-errors.test.ts`: it was fixed on the first try. **What
+ * nothing held was the prose.**
  *
- * Alors on tient le seul morceau de prose qui se vérifie sans jouer : **les
- * chemins**. Trois dossiers et une commande n'existent plus, et une ligne ne
- * peut les nommer que pour dire qu'ils sont partis :
+ * So we hold the one piece of prose that can be checked without playing: **the
+ * paths**. Three folders and one command are gone, and a line may name them
+ * only to say that they left:
  *
- * | Le chemin | Quand il peut encore être nommé |
+ * | The path | When it may still be named |
  * |---|---|
- * | `packages/simulation/positions/` | la ligne dit qu'il **n'existe plus** *(4.3.1)* |
- * | `packages/simulation/replays/` | pareil |
- * | `packages/simulation/matches/` | pareil — `full` est parti avec lui |
- * | `npm run db:seed` | pareil — il n'y a plus de commande de seed |
+ * | `packages/simulation/positions/` | the line says it **n'existe plus** *(4.3.1)* |
+ * | `packages/simulation/replays/` | same |
+ * | `packages/simulation/matches/` | same — `full` left with it |
+ * | `npm run db:seed` | same — there is no seed command any more |
  *
- * ⚠️ **Ça ne remplace pas de lire.** Une phrase peut parfaitement mentir sans
- * nommer un chemin — « son fichier s'en va » n'en nommait aucun. Ce test
- * attrape **la forme qui est revenue deux fois**, pas toutes les autres.
+ * ⚠️ **This does not replace reading.** A sentence can perfectly well lie
+ * without naming a path — « son fichier s'en va » named none. This test
+ * catches **the shape that came back twice**, not all the others.
  */
 const ROOT = join(import.meta.dirname, '..');
 
 /**
- * **Les documents qui décrivent la simulation**, chemins depuis la racine du
- * dépôt.
+ * **The documents that describe the simulation**, as paths from the root of
+ * the repository.
  *
- * ⚠️ **Deux élargissements, une passe de relecture chacun.**
- * `Docs/moteur/simulation.md` y est entré à la passe 1 *(constat 3)* : il
- * décrivait encore les deux dossiers et le verbe `full` à deux endroits, **et
- * se contredisait 280 lignes plus loin**. Les **deux règles** y sont entrées à
- * la passe 2 *(constat 19)* : la moitié du constat 2 vivait dans
- * `.claude/rules/build-test-dev-commands.md`, et ce test ne lisait que `Docs/`
- * — donc il n'aurait pas attrapé ce qui l'a motivé. C'est le premier fichier
- * qu'un agent lit avant de travailler.
+ * ⚠️ **Two widenings, one review pass each.** `Docs/moteur/simulation.md`
+ * joined at pass 1 *(finding 3)*: it still described the two folders and the
+ * `full` verb in two places, **and contradicted itself 280 lines further
+ * down**. The **two rules** joined at pass 2 *(finding 19)*: half of finding 2
+ * lived in `.claude/rules/build-test-dev-commands.md`, and this test read only
+ * `Docs/` — so it would not have caught what motivated it. It is the first
+ * file an agent reads before working.
  */
 const PAGES = [
-  // ⚠️ **Un seul fichier depuis le 2026-12-06** : les seize de `Docs/commandes/`
-  // ont été fondus, et il porte une table des matières. Il valait six lignes ici.
+  // ⚠️ **A single file since 2026-12-06**: the sixteen files of
+  // `Docs/commandes/` were melted into one, and it carries a table of
+  // contents. It was worth six lines here.
   'Docs/commandes/README.md',
   'Docs/moteur/simulation.md',
   '.claude/rules/build-test-dev-commands.md',
   '.claude/rules/project-structure-module-organization.md',
-  // ⚠️ **Et le glossaire, depuis la passe 3** *(constat 27)* : il disait au
-  // présent « `matches/` est ignoré par git » — mot pour mot la forme que ce
-  // test cherche, dans le seul fichier de règle qu'il ne lisait pas.
+  // ⚠️ **And the glossary, since pass 3** *(finding 27)*: it said in the
+  // present tense « `matches/` est ignoré par git » — word for word the shape
+  // this test looks for, in the one rule file it did not read.
   '.claude/rules/language.md',
 ] as const;
 
 /**
- * **Les mots qui autorisent à nommer une chose supprimée** : une ligne qui dit
- * qu'elle n'existe plus, ou qui date ce qu'elle raconte. Sans eux, on ne
- * pourrait pas écrire l'encadré qui explique la suppression — et c'est
- * justement ce qu'un lecteur cherche quand il tape une commande qui a disparu.
+ * **The words that allow a deleted thing to be named**: a line that says it no
+ * longer exists, or that dates what it tells. Without them we could not write
+ * the box that explains the removal — and that is exactly what a reader looks
+ * for when typing a command that has disappeared.
  */
 const GONE = [
-  // ⚠️ **Chaque mot d'ici est NÉCESSAIRE, et un test le tient** *(4.3.2,
-  // relecture passe 3)* : en retirer un doit faire rougir quelque chose.
-  // La liste en portait trente-deux ; **dix-neuf n'exemptaient rien**, et
-  // deux — `4.3.1` et `4.3.2` — laissaient passer la faute de la passe
-  // précédente, `npm run db:start-game` annoté du numéro de la story.
+  // ⚠️ **Every word here is NECESSARY, and a test holds that** *(4.3.2, review
+  // pass 3)*: removing one must turn something red. The list carried
+  // thirty-two; **nineteen exempted nothing**, and two — `4.3.1` and `4.3.2` —
+  // let the fault of the previous pass through, `npm run db:start-game`
+  // annotated with the number of the story.
+  //
+  // ⚠️ **Five words left on 2026-12-12, story 4.11**, when the comments of the
+  // code went from French to English: `écrivaient`, `vivait`, `partageaient`
+  // and `disaient` exempted lines that are now written in English, and `jusqu`
+  // exempted nothing of its own — each of its thirty-two lines also carries a
+  // `2026-` date. The four French words that remain below are still needed:
+  // they exempt lines of `Docs/` and of `.claude/rules/`, which are written in
+  // French and stay so.
   "n'existe plus",
   'écrivait',
-  'écrivaient',
-  'vivait',
   'était',
   'étaient',
-  'partageaient',
-  'disaient',
-  'jusqu',
   'until 4.',
   'used to',
   'back then',
-  // Une date, sous la forme que le dépôt emploie partout.
+  // A date, in the shape the repository uses everywhere.
   '2026-',
 ] as const;
 
 /**
- * **Les cinq verbes retirés par la story 4.3.2**, et ce qui les reconnaît.
+ * **The five verbs retired by story 4.3.2**, and what recognises them.
  *
- * ⚠️ **`start`, `delete` et `rename` sont des mots anglais courants** : on ne
- * les cherche **qu'après un dos d'accent**, qui est la forme sous laquelle un
- * docblock ou une documentation nomme un verbe. ⚠️ **Et pas `` `start` ``
- * fermé** : la faute réelle s'écrivait `` `rename "le mat du PRD"` `` —
- * l'accent ouvrant, le verbe, puis ses arguments. Mesuré : avec le motif
- * fermé, cette ligne passait, **33 tests verts**.
+ * ⚠️ **`start`, `delete` and `rename` are common English words**: we look for
+ * them **only after a backtick**, which is the shape under which a docblock or
+ * a documentation page names a verb. ⚠️ **And not a closed `` `start` ``**:
+ * the real fault read `` `rename "le mat du PRD"` `` — the opening backtick,
+ * the verb, then its arguments. Measured: with the closed pattern, that line
+ * went through, **33 tests green**.
  *
- * `save-as` et `start-from` ne veulent rien dire d'autre : on les cherche nus.
+ * `save-as` and `start-from` mean nothing else: we look for them bare.
  */
 const RETIRED_WORDS = [
   { word: 'save-as', says: /(^|[^a-z-])save-as(?![a-z-])/ },
@@ -105,52 +108,52 @@ const RETIRED_WORDS = [
 ] as const; // 4.3.2
 
 /**
- * **Ce qui commence par un de ces mots sans être un verbe**, et qu'on a donc
- * le droit d'écrire. Chacune a été vue en vrai, pas imaginée :
+ * **What begins with one of these words without being a verb**, and that we
+ * are therefore allowed to write. Each one was seen for real, not imagined:
  *
- * | Ce qu'on écrit | Ce que c'est |
+ * | What we write | What it is |
  * |---|---|
- * | `` `delete from <table>` `` | du **SQL**, dans un message d'erreur de l'adaptateur Postgres |
- * | `` `start again with: …` `` | une **phrase anglaise** que `save-position` imprime |
- * | `on delete cascade`, `before update` | les mots de Postgres, qu’aucun motif ne confond plus avec un verbe depuis qu’on les écrit en capitales |
+ * | `` `delete from <table>` `` | **SQL**, inside an error message of the Postgres adapter |
+ * | `` `start again with: …` `` | an **English sentence** that `save-position` prints |
+ * | `on delete cascade`, `before update` | the words of Postgres, which no pattern mistakes for a verb any more now that we write them in capitals |
  *
- * ⚠️ **`startFrom` et `startNotKept` n'y sont pas** : le `(?![\w?-])` des
- * motifs ci-dessus les écarte tout seul, et c'est mieux qu'une liste.
+ * ⚠️ **`startFrom` and `startNotKept` are not here**: the `(?![\w?-])` of the
+ * patterns above rules them out on its own, and that is better than a list.
  */
 const NOT_A_VERB_WORDS = [/`delete from /, /`start again/] as const;
 
 /**
- * ⚠️ **`IN_SQL` est supprimée** *(4.3.2, relecture passe 4, constat 34)*.
- * Elle portait cinq motifs — `on delete cascade`, `before update`… — pour que
- * les mots de Postgres ne passent pas pour des verbes. Le test de nécessité a
- * montré qu'**aucun n'exemptait plus rien** : depuis que le dépôt les écrit en
- * capitales et sans dos d'accent, aucun ne ressemble à un verbe. Une liste
- * vide dont le paramètre traversait trois fonctions pour rien est du code
- * mort, et le dépôt n'en garde pas — c'est ce qui a emporté `timeOfMatchId`.
- * Le jour où un commentaire SQL réécrira `` `delete` ``, on la réécrira.
+ * ⚠️ **`IN_SQL` is deleted** *(4.3.2, review pass 4, finding 34)*. It carried
+ * five patterns — `on delete cascade`, `before update`… — so that the words of
+ * Postgres would not pass for verbs. The necessity test showed that **none of
+ * them exempted anything any more**: now that the repository writes them in
+ * capitals and without a backtick, none looks like a verb. An empty list whose
+ * parameter travelled through three functions for nothing is dead code, and
+ * the repository keeps none — that is what carried `timeOfMatchId` away. The
+ * day a SQL comment writes `` `delete` `` again, we shall write it again.
  */
 
 /**
- * **Une ligne qui DÉCLARE des mots interdits n'en dit aucun : c'est une
- * liste.** Il y en a trois dans le dépôt, et les trois sont des garde-fous :
- * les deux de `apps/web/components/simulation/__tests__/screen.test.tsx`, et
- * la liste des verbes retirés de `packages/simulation/src/verbs.test.ts`.
+ * **A line that DECLARES forbidden words says none of them: it is a list.**
+ * There are three in the repository, and all three are guards: the two of
+ * `apps/web/components/simulation/__tests__/screen.test.tsx`, and the list of
+ * retired verbs of `packages/simulation/src/verbs.test.ts`.
  */
 const DECLARES_WORDS = ['NEVER_SAID = [', 'RETIRED = ['] as const;
 
 /**
- * **Les quatre listes d'exemptions, réunies** — story 4.3.2, relecture passe
- * 3, recommandation 1.
+ * **The four exemption lists, gathered** — story 4.3.2, review pass 3,
+ * recommendation 1.
  *
- * ⛔ **C'est le garde-fou DU garde-fou.** Trois passes de relecture ont montré
- * le même mécanisme : on répare les lignes nommées, puis on élargit une liste
- * d'exemptions **juste assez pour que ses propres phrases d'excuse passent**,
- * et l'élargissement rouvre le trou. À la passe 3, `GONE` laissait passer la
- * faute de la passe 2 — `npm run db:start-game` annoté `*(4.3.2)*`.
+ * ⛔ **This is the guard OF the guard.** Three review passes showed the same
+ * mechanism: the named lines get repaired, then an exemption list is widened
+ * **just enough for its own excuse sentences to go through**, and the widening
+ * reopens the hole. At pass 3, `GONE` let the fault of pass 2 through — `npm
+ * run db:start-game` annotated `*(4.3.2)*`.
  *
- * Les quatre listes sont donc **passées en paramètre**, et un test les
- * éprouve : *retirer un mot doit faire rougir quelque chose*. Un élargissement
- * de confort est désormais refusé le jour où il est écrit.
+ * The four lists are therefore **passed as a parameter**, and a test tries
+ * them: *removing a word must turn something red*. A widening for comfort is
+ * now refused the day it is written.
  */
 type Allowances = {
   readonly gone: readonly string[];
@@ -158,41 +161,40 @@ type Allowances = {
   readonly declares: readonly string[];
 };
 
-/** Les vraies listes, celles que les tests emploient. */
+/** The real lists, the ones the tests use. */
 const ALLOWED: Allowances = { gone: GONE, notAVerb: NOT_A_VERB_WORDS, declares: DECLARES_WORDS };
 
-/** Un texte tombe-t-il sous une de ces exemptions ? */
+/** Does a text fall under one of these exemptions? */
 const under = (list: readonly (string | RegExp)[], text: string): boolean =>
   list.some((one) => (typeof one === 'string' ? text.includes(one) : one.test(text)));
 
-/** Un chemin interdit : une ligne ne peut le nommer que pour dire qu'il est parti. */
+/** A forbidden path: a line may name it only to say that it is gone. */
 const PATHS = [
-  // ⚠️ **Les deux dossiers de données n'existent plus** *(4.3.1)*. Ce que le
-  // dépôt livre est écrit dans `supabase/migrations/…_seed_data_matches.sql`.
-  // Une ligne ne peut donc les nommer que pour dire qu'ils sont partis.
+  // ⚠️ **The two data folders are gone** *(4.3.1)*. What the repository ships
+  // is written in `supabase/migrations/…_seed_data_matches.sql`. A line may
+  // therefore name them only to say that they left.
   { path: 'packages/simulation/positions/' },
   { path: 'packages/simulation/replays/' },
-  // Et `matches/`, où `full` écrivait ses deux fichiers : parti avec le verbe.
+  // And `matches/`, where `full` wrote its two files: gone with the verb.
   { path: 'packages/simulation/matches/' },
-  // ⚠️ **Et le dossier NU**, sous la forme courte où deux phrases avaient
-  // survécu à deux passes de relecture : « les parties s'écrivent dans
-  // `matches/` ».
+  // ⚠️ **And the BARE folder**, under the short shape where two sentences had
+  // survived two review passes: « les parties s'écrivent dans `matches/` ».
   { path: '`matches/' },
-  // La commande de seed est supprimée : poser ces lignes, c'est jouer les
-  // migrations. ⚠️ **Les deux écritures**, parce que `db-seed.ts` est le nom du
-  // fichier et `db:seed` celui du script — et c'est la seconde forme qui a
-  // survécu dans la liste des exclusions de couverture, dans deux documents à
-  // la fois *(relecture passe 1, constat 2)*.
+  // The seed command is deleted: laying those rows down means playing the
+  // migrations. ⚠️ **Both spellings**, because `db-seed.ts` is the name of the
+  // file and `db:seed` that of the script — and it is the second shape that
+  // survived in the list of coverage exclusions, in two documents at once
+  // *(review pass 1, finding 2)*.
   { path: 'db:seed' },
   { path: 'db-seed' },
-  // Le verbe `full` du rejeu, et les deux fichiers qu'il écrivait.
+  // The `full` verb of the replay, and the two files it wrote.
   { path: 'full-replay' },
 ] as const;
 
 
 const linesOf = (page: string): readonly string[] => readFileSync(join(ROOT, page), 'utf8').split('\n');
 
-/** Les fichiers de code du dépôt — tous, tests compris. */
+/** The code files of the repository — all of them, tests included. */
 const sourcesUnder = (folder: string): readonly string[] =>
   readdirSync(join(ROOT, folder), { withFileTypes: true }).flatMap((one) => {
     const here = `${folder}/${one.name}`;
@@ -202,10 +204,10 @@ const sourcesUnder = (folder: string): readonly string[] =>
 
 const SOURCES = ['packages', 'apps', 'scripts'].flatMap(sourcesUnder);
 
-/** Ce que ce fichier-ci déclare interdit n'est pas une faute : c'est la liste. */
+/** What this very file declares forbidden is no fault: it is the list. */
 const THE_GUARD = 'scripts/documented-paths.test.ts';
 
-/** Le SQL de la base, que rien ne lisait avant la 4.3.2. */
+/** The SQL of the database, which nothing read before 4.3.2. */
 const SQL = ['supabase/migrations', 'supabase/tests'].flatMap((folder) =>
   readdirSync(join(ROOT, folder))
     .filter((name) => name.endsWith('.sql'))
@@ -213,22 +215,22 @@ const SQL = ['supabase/migrations', 'supabase/tests'].flatMap((folder) =>
 );
 
 /**
- * **Un mot qui date la phrase peut être sur la ligne d'à côté**, et c'est le
- * cas normal : un docblock écrit une phrase sur trois lignes, et le
- * « jusqu'à la 4.3 » tombe où il tombe. On regarde donc **la ligne et ses
- * deux voisines de chaque côté**.
+ * **A word that dates the sentence may be on the neighbouring line**, and that
+ * is the normal case: a docblock writes a sentence over three lines, and the
+ * « jusqu'à la 4.3 » falls where it falls. So we look at **the line and its
+ * two neighbours on each side**.
  *
- * ⚠️ **Sans ça le garde-fou refuserait sa propre explication** : le sel de
- * `idOfShipped` porte son avertissement sur quatre lignes, et le dossier
- * qu'il nomme est sur la première.
+ * ⚠️ **Without that the guard would refuse its own explanation**: the salt of
+ * `idOfShipped` carries its warning over four lines, and the folder it names
+ * is on the first one.
  */
 const dated = (allowed: Allowances, lines: readonly string[], at: number): boolean =>
   lines.slice(Math.max(0, at - 2), at + 3).some((near) => under(allowed.gone, near));
 
-/** Est-ce une ligne de commentaire ? */
+/** Is this a comment line? */
 const comments = (line: string): boolean => /^\s*(\/\/|\/\*|\*)/.test(line);
 
-/** Les PHRASES d'un fichier, et non ses lignes — le docblock du test le dit. */
+/** The SENTENCES of a file, and not its lines — the docblock of the test says why. */
 const phrasesOf = (lines: readonly string[]): readonly { readonly at: number; readonly says: string }[] => {
   const blocks: { at: number; to: number; says: string }[] = [];
   lines.forEach((line, at) => {
@@ -249,7 +251,7 @@ const phrasesOf = (lines: readonly string[]): readonly { readonly at: number; re
   );
 };
 
-/** Les lignes de code fautives, pour une question donnée. */
+/** The faulty code lines, for a given question. */
 const offendersOf = (allowed: Allowances, matches: (line: string) => boolean): readonly string[] =>
   SOURCES.filter((one) => one !== THE_GUARD).flatMap((file) => {
     const lines = linesOf(file);
@@ -262,7 +264,7 @@ const offendersOf = (allowed: Allowances, matches: (line: string) => boolean): r
       .map(({ at, line }) => `${file}:${at + 1} ${line.trim()}`);
   });
 
-/** Les mêmes refus, mais sur les phrases — chacune porte alors sa propre date. */
+/** The same refusals, but on the sentences — each one then carries its own date. */
 const offendersInPhrases = (allowed: Allowances, matches: (says: string) => boolean): readonly string[] =>
   SOURCES.filter((one) => one !== THE_GUARD).flatMap((file) =>
     phrasesOf(linesOf(file))
@@ -270,7 +272,7 @@ const offendersInPhrases = (allowed: Allowances, matches: (says: string) => bool
       .map(({ at, says }) => `${file}:${at + 1} ${says.trim()}`),
   );
 
-/** Un chemin supprimé, nommé dans une page sans dire qu'il est parti. */
+/** A deleted path, named in a page without saying that it is gone. */
 const deadPathsIn = (allowed: Allowances): readonly string[] =>
   PATHS.flatMap(({ path }) =>
     PAGES.flatMap((page) =>
@@ -282,28 +284,27 @@ const deadPathsIn = (allowed: Allowances): readonly string[] =>
   );
 
 /**
- * **Une page découpée en phrases**, sur la ponctuation forte et sur les
- * barres d'un tableau Markdown.
+ * **A page cut into sentences**, on strong punctuation and on the bars of a
+ * Markdown table.
  *
- * ⛔ **Pourquoi la ligne ne suffit pas** *(4.3.2, relecture passe 4, constat
- * 33)*. Une ligne de documentation porte souvent une phrase **et** sa date,
- * qui parlent de deux choses différentes : la ligne de
- * `build-test-dev-commands.md` qui apprend à taper `npm run match` porte un
- * *(2026-10-27)* qui date `delete-position`. La relecture y a remis le
- * bloquant 17 **mot pour mot** et lancé toute la suite : **2689 tests, 0
- * échec**. La date d'à côté suffisait.
+ * ⛔ **Why the line is not enough** *(4.3.2, review pass 4, finding 33)*. A
+ * line of documentation often carries a sentence **and** its date, which speak
+ * of two different things: the line of `build-test-dev-commands.md` that
+ * teaches how to type `npm run match` carries a *(2026-10-27)* that dates
+ * `delete-position`. The review put blocker 17 back there **word for word** and
+ * ran the whole suite: **2689 tests, 0 failures**. The date next door was
+ * enough.
  *
- * Une phrase, elle, doit porter **sa propre** date — la même règle que pour
- * le code depuis la passe 2.
+ * A sentence, itself, must carry **its own** date — the same rule as for the
+ * code since pass 2.
  *
- * ⚠️ **Et la coupure sur les barres d'un tableau ne sert pas à ça** *(mesuré
- * le 2026-12-04, relecture passe 5, constat 38 : la justification écrite ici
- * disait le contraire et elle était fausse)*. Sans elle, le bloquant 17 donne
- * **les mêmes 3 rouges** : sa ligne porte la date dans la même cellule que la
- * phrase. Ce que la coupure attrape est **une autre forme** — un verbe dans
- * une cellule, sa date dans la cellule d'à côté : `| save-as mon-essai | ce
- * verbe est parti le 2026-12-04 |` donne **0 offenseur** sans la coupure et
- * **2 rouges** avec.
+ * ⚠️ **And the cut on the bars of a table does not serve that purpose**
+ * *(measured on 2026-12-04, review pass 5, finding 38: the justification
+ * written here said the opposite and it was false)*. Without it, blocker 17
+ * gives **the same 3 reds**: its line carries the date in the same cell as the
+ * sentence. What the cut catches is **another shape** — a verb in one cell, its
+ * date in the cell next door: `| save-as mon-essai | ce verbe est parti le
+ * 2026-12-04 |` gives **0 offenders** without the cut and **2 reds** with it.
  */
 const sentencesOf = (file: string): readonly { readonly at: number; readonly says: string }[] =>
   linesOf(file).flatMap((line, at) =>
@@ -313,7 +314,7 @@ const sentencesOf = (file: string): readonly { readonly at: number; readonly say
       .map((says) => ({ at: at + 1, says })),
   );
 
-/** Un verbe retiré, nommé dans une page ou dans le SQL — lu par phrase. */
+/** A retired verb, named in a page or in the SQL — read sentence by sentence. */
 const retiredIn = (allowed: Allowances, files: readonly string[]): readonly string[] =>
   RETIRED_WORDS.flatMap((dead) =>
     files.flatMap((file) =>
@@ -327,22 +328,22 @@ const retiredIn = (allowed: Allowances, files: readonly string[]): readonly stri
   );
 
 /**
- * **Les commandes que le dépôt a supprimées**, et qu'une page a donc le droit
- * de nommer pour raconter leur disparition.
+ * **The commands the repository has deleted**, and that a page is therefore
+ * allowed to name in order to tell of their disappearance.
  *
- * ⛔ **Une liste, et non plus « toute ligne datée »** *(4.3.2, relecture passe
- * 4, constat 33)*. Ce test exemptait une ligne dès qu'elle portait un mot de
- * `GONE` — dont `2026-`, qui exempte **133 lignes des onze pages**. Mesuré
- * par la relecture : `npm run db:start-game` annoté `*(2026-12-04)*` donnait
- * **0 rouge sur 58**, c'est-à-dire exactement la faute que ce test existe
- * pour attraper, rendue invisible par une date.
+ * ⛔ **A list, and no longer « toute ligne datée »** *(4.3.2, review pass 4,
+ * finding 33)*. This test exempted a line as soon as it carried a word of
+ * `GONE` — including `2026-`, which exempts **133 lines of the eleven pages**.
+ * Measured by the review: `npm run db:start-game` annotated `*(2026-12-04)*`
+ * gave **0 reds out of 58**, that is to say exactly the fault this test exists
+ * to catch, made invisible by a date.
  *
- * Une commande supprimée est un fait **fini et connu** : on l'écrit. Une
- * commande inventée par une faute de frappe ne sera jamais dans cette liste.
+ * A deleted command is a **finished and known** fact: we write it down. A
+ * command invented by a typo will never be in this list.
  */
 const SCRIPTS_GONE = ['db:seed'] as const;
 
-/** Un `npm run <x>` qui n'est ni un script du `package.json` ni une commande supprimée. */
+/** An `npm run <x>` that is neither a script of the `package.json` nor a deleted command. */
 const unknownScriptsIn = (): readonly string[] => {
   const scripts = new Set(Object.keys(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).scripts as Record<string, string>));
   return PAGES.flatMap((page) =>
@@ -354,11 +355,11 @@ const unknownScriptsIn = (): readonly string[] => {
   );
 };
 
-/** « une partie livrée est commitée », et ses variantes. */
+/** « une partie livrée est commitée », and its variants. */
 const SAYS_COMMITTED = (says: string): boolean =>
   /commit/i.test(says) && /partie|match|situation|début|start|position|reference|référence/i.test(says);
 
-/** Un verbe retiré, nommé dans le code — par ligne, puis par phrase. */
+/** A retired verb, named in the code — by line, then by sentence. */
 const RETIRED_IN_CODE = (allowed: Allowances): readonly string[] =>
   RETIRED_WORDS.flatMap((dead) => [
     ...offendersOf(allowed, (line) => dead.says.test(line)),
@@ -366,8 +367,8 @@ const RETIRED_IN_CODE = (allowed: Allowances): readonly string[] =>
   ]);
 
 /**
- * **Tout ce que les cinq vérifications refusent, d'un bloc** — c'est ce que
- * le test de nécessité rejoue avec une liste amputée.
+ * **Everything the five checks refuse, in one block** — this is what the
+ * necessity test replays with an amputated list.
  */
 const everyOffender = (allowed: Allowances): readonly string[] => [
   ...deadPathsIn(allowed),
@@ -399,29 +400,28 @@ describe('the paths the documentation and the rules name', () => {
   );
 
   /**
-   * **Chaque `npm run …` écrit dans la documentation est un vrai script** —
-   * story 4.3.2, relecture passe 2, constat 16.
+   * **Every `npm run …` written in the documentation is a real script** —
+   * story 4.3.2, review pass 2, finding 16.
    *
-   * ⛔ Le renommage par expressions régulières a écrit **`npm run
-   * db:start-game` dix fois dans six fichiers**, pour un script qui s'appelle
-   * `db:start`. Deux de ces lignes sont coûteuses : l'index des commandes, et
-   * la consigne qu'un agent suit avant `npm test`. Aucun motif du garde-fou
-   * des verbes ne pouvait la voir : il n'y a pas de dos d'accent devant
-   * `start`.
+   * ⛔ The renaming by regular expressions wrote **`npm run db:start-game` ten
+   * times in six files**, for a script that is called `db:start`. Two of those
+   * lines are costly: the index of the commands, and the instruction an agent
+   * follows before `npm test`. No pattern of the verb guard could see it:
+   * there is no backtick in front of `start`.
    */
   it('writes no npm script that does not exist', () => {
     expect(unknownScriptsIn()).toEqual([]);
   });
 
   /**
-   * **Et aucun verbe retiré, dans la documentation non plus** — story 4.3.2,
-   * relecture passe 1, constats 4, 5 et la recommandation 3.
+   * **And no retired verb in the documentation either** — story 4.3.2, review
+   * pass 1, findings 4, 5 and recommendation 3.
    *
-   * ⚠️ **C'est là que le renommage a fait le plus de dégâts**, et pour deux
-   * raisons opposées : il en a **laissé** — trois lignes à recopier qui sont
-   * refusées — et il en a **mis où il ne fallait pas**, `on delete-game
-   * cascade` pour une clause SQL. Les deux fautes sont invisibles à la
-   * lecture.
+   * ⚠️ **That is where the renaming did the most damage**, and for two
+   * opposite reasons: it **left some behind** — three lines to copy out that
+   * are refused — and it **put some where it should not have**, `on
+   * delete-game cascade` for a SQL clause. Both faults are invisible when
+   * reading.
    */
   for (const dead of RETIRED_WORDS) {
     it(`names ${dead.word} nowhere in the documentation, for it is no verb any more`, () => {
@@ -430,30 +430,30 @@ describe('the paths the documentation and the rules name', () => {
   }
 
   /**
-   * **Et les liens vers un titre de la même page.** ⚠️ **Deux sont morts dans
-   * ce lot** *(relecture du 2026-12-02, passe 3, constats 3 et mineur)* : la
-   * ligne du sommaire de `match.md` pointait sur « Ce qu'une partie garde sur
-   * le disque », un titre renommé « Où chaque chose est gardée », et
-   * `replay.md` en portait un autre, introduit dans ce lot même. Un lien mort
-   * ne se voit pas en lisant : il se voit en cliquant.
+   * **And the links to a heading of the same page.** ⚠️ **Two died in this
+   * batch** *(review of 2026-12-02, pass 3, finding 3 and a minor one)*: the
+   * line of the table of contents of `match.md` pointed at « Ce qu'une partie
+   * garde sur le disque », a heading renamed « Où chaque chose est gardée »,
+   * and `replay.md` carried another one, introduced in that very batch. A dead
+   * link cannot be seen by reading: it is seen by clicking.
    *
-   * La règle du slug est celle de GitHub : en minuscules, la ponctuation
-   * retirée, les espaces en tirets — les accents gardés.
+   * The rule for the slug is GitHub's: lowercase, punctuation removed, spaces
+   * turned into dashes — accents kept.
    */
   const slugOf = (title: string): string =>
     title
       .toLowerCase()
       .replace(/[^\p{L}\p{N}\s-]/gu, '')
-      // ⚠️ **Pas de `trim()`**, et c'est mesuré : « Et la couverture ? » donne
-      // `et-la-couverture-`, avec son tiret final, parce que GitHub retire le
-      // point d'interrogation et garde l'espace qui le précédait.
+      // ⚠️ **No `trim()`**, and it is measured: « Et la couverture ? » gives
+      // `et-la-couverture-`, with its trailing dash, because GitHub removes
+      // the question mark and keeps the space that preceded it.
       .replace(/\s/g, '-');
 
   for (const page of PAGES) {
     it(`leads nowhere dead inside ${page}`, () => {
       const lines = linesOf(page);
-      // ⚠️ **Un titre peut vivre dans une citation** — `> ## …`, ce qu'emploie
-      // l'encadré de `test.md`. GitHub lui donne son ancre comme aux autres.
+      // ⚠️ **A heading can live inside a quotation** — `> ## …`, which the box
+      // of `test.md` uses. GitHub gives it its anchor like the others.
       const titles = lines.map((line) => line.replace(/^>\s*/, '')).filter((line) => line.startsWith('#'));
       const headings = new Set(titles.map((line) => slugOf(line.replace(/^#+\s*/, ''))));
       const dead = lines.flatMap((line, at) =>
@@ -476,35 +476,33 @@ describe('the paths the documentation and the rules name', () => {
 });
 
 /**
- * **Et le CODE, pas seulement la documentation** — story 4.3.1, relecture
- * passe 4, constat 31.
+ * **And the CODE, not only the documentation** — story 4.3.1, review pass 4,
+ * finding 31.
  *
- * ⚠️ **Cette famille de phrases fausses a survécu à QUATRE passes de
- * relecture**, en changeant d'étage à chaque fois : d'abord les règles du
- * dépôt, puis `Docs/moteur/`, puis `packages/simulation/src/`, puis
- * `apps/web/`, puis les fichiers de test. Chaque fois j'ai corrigé l'étage
- * nommé et annoncé la famille traitée.
+ * ⚠️ **This family of false sentences survived FOUR review passes**, changing
+ * floor each time: first the rules of the repository, then `Docs/moteur/`,
+ * then `packages/simulation/src/`, then `apps/web/`, then the test files. Each
+ * time I fixed the named floor and announced the family dealt with.
  *
- * **Alors ce n'est plus moi qui la cherche.** Les deux tests ci-dessous lisent
- * **tout le code du dépôt** — `packages/`, `apps/`, `scripts/`, tests compris —
- * et refusent :
+ * **So it is no longer I who look for it.** The two tests below read **all the
+ * code of the repository** — `packages/`, `apps/`, `scripts/`, tests included
+ * — and refuse:
  *
- * | Ce qui est refusé | Pourquoi |
+ * | What is refused | Why |
  * |---|---|
- * | les trois dossiers supprimés, et `match.json` | ils n'existent plus : une partie, ses coups et un début de partie sont des lignes de la base, et ce que le dépôt livre est écrit dans la migration de seed |
- * | « une partie livrée est **commitée** » | c'était vrai jusqu'à la 4.3.1. C'est la justification que trois passes de relecture ont fait corriger à trois endroits différents |
+ * | the three deleted folders, and `match.json` | they are gone: a match, its moves and a start of a match are rows of the database, and what the repository ships is written in the seed migration |
+ * | « une partie livrée est **commitée** » | that was true until 4.3.1. It is the justification three review passes had fixed in three different places |
  *
- * ⚠️ **Une ligne qui dit que la chose est partie reste permise** — c'est
- * `GONE`, la même liste que pour la documentation. Sans ça on ne pourrait pas
- * écrire l'histoire, et l'histoire est ce qui empêche de refaire le même
- * chemin.
+ * ⚠️ **A line that says the thing is gone stays allowed** — that is `GONE`, the
+ * same list as for the documentation. Without it we could not write the
+ * history, and the history is what stops us walking the same road again.
  */
 describe('the paths and the justifications the code names', () => {
   it('reads every source file of the repository, which is the whole point', () => {
-    // ⚠️ **Le compte est épinglé, pas approximé** *(relecture passe 3,
-    // constat 30)* : trois chiffres différents circulaient — 223, 224, 227 —
-    // parce que `toBeGreaterThan(100)` n'en tenait aucun. Celui-ci se mesure
-    // en relançant le test.
+    // ⚠️ **The count is pinned, not approximated** *(review pass 3, finding
+    // 30)*: three different figures were going around — 223, 224, 227 —
+    // because `toBeGreaterThan(100)` held none of them. This one is measured
+    // by running the test again.
     expect(SOURCES).toHaveLength(238);
     expect(SOURCES).toContain('packages/simulation/src/saved-match.ts');
     expect(SOURCES).toContain('apps/web/components/simulation/where.tsx');
@@ -522,23 +520,23 @@ describe('the paths and the justifications the code names', () => {
   });
 
   /**
-   * **Et la même chose en lisant les PHRASES**, pour que couper une
-   * affirmation sur deux lignes ne la cache plus — `phrasesOf` dit pourquoi.
+   * **And the same thing by reading the SENTENCES**, so that cutting a claim
+   * over two lines no longer hides it — `phrasesOf` says why.
    */
   it('does not hide the same claim by wrapping it over two lines', () => {
     expect(offendersInPhrases(ALLOWED, SAYS_COMMITTED)).toEqual([]);
   });
 
   /**
-   * **Et aucun des cinq verbes retirés** — story 4.3.2, relecture passe 1,
-   * constat 11, puis passe 2 pour la lecture par phrases.
+   * **And none of the five retired verbs** — story 4.3.2, review pass 1,
+   * finding 11, then pass 2 for the reading by sentences.
    *
-   * ⚠️ **Les deux lectures, et il en faut deux.** Par **ligne**, une date sur
-   * une des deux voisines exempte — large exprès, pour qu'un docblock de
-   * trois lignes ne soit pas refusé par sa propre explication. Par
-   * **phrase**, la date doit être **dans la phrase** : c'est ce qui a trouvé
-   * les quatre lignes au présent que la fenêtre cachait, dont celle que la
-   * passe 1 citait mot pour mot.
+   * ⚠️ **Both readings, and two are needed.** By **line**, a date on one of
+   * the two neighbours exempts — wide on purpose, so that a three-line
+   * docblock is not refused by its own explanation. By **sentence**, the date
+   * must be **inside the sentence**: that is what found the four lines in the
+   * present tense that the window was hiding, including the one pass 1 quoted
+   * word for word.
    */
   for (const dead of RETIRED_WORDS) {
     it(`names no verb that was retired: ${dead.word}`, () => {
@@ -548,22 +546,21 @@ describe('the paths and the justifications the code names', () => {
 });
 
 /**
- * **Le garde-fou DU garde-fou** — story 4.3.2, relecture passe 3,
- * recommandation 1.
+ * **The guard OF the guard** — story 4.3.2, review pass 3, recommendation 1.
  *
- * ⛔ **C'est la cause racine de trois passes de relecture.** Chaque passe
- * réparait les lignes nommées, puis élargissait une liste d'exemptions **juste
- * assez pour que ses propres phrases d'excuse passent** — et l'élargissement
- * rouvrait le trou. À la passe 3, `GONE` laissait passer la faute de la passe
- * 2 : `npm run db:start-game` annoté `*(4.3.2)*` donnait **0 rouge sur 45**.
+ * ⛔ **This is the root cause of three review passes.** Each pass repaired the
+ * named lines, then widened an exemption list **just enough for its own excuse
+ * sentences to go through** — and the widening reopened the hole. At pass 3,
+ * `GONE` let the fault of pass 2 through: `npm run db:start-game` annotated
+ * `*(4.3.2)*` gave **0 reds out of 45**.
  *
- * La règle est donc : **un mot d'exemption qui n'exempte rien n'a rien à faire
- * là.** Le retirer doit faire rougir au moins une chose.
+ * The rule is therefore: **an exemption word that exempts nothing has no
+ * business being there.** Removing it must turn at least one thing red.
  *
- * ⚠️ **Ce que ça interdit concrètement** : ajouter un mot « au cas où », ou
- * pour faire passer la phrase qu'on vient d'écrire. Le jour où une exemption
- * devient inutile — parce que la phrase qui en avait besoin a été récrite —
- * ce test la signale au lieu de la laisser grossir la liste.
+ * ⚠️ **What that forbids in concrete terms**: adding a word « just in case »,
+ * or to let through the sentence one has just written. The day an exemption
+ * becomes useless — because the sentence that needed it has been rewritten —
+ * this test reports it instead of letting it swell the list.
  */
 describe('every exemption the guard grants is necessary', () => {
   const without = (allowed: Allowances): number => everyOffender(allowed).length;

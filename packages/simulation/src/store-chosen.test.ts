@@ -1,8 +1,9 @@
 /**
- * **L'environnement, lu sur la ligne** — story 4.2, réduite à la 4.3.
+ * **The scope, read off the line** — story 4.2, cut down at 4.3.
  *
- * ⚠️ **Il n'y a plus de choix de support.** Les parties vivent en base, et
- * seulement là : *« je ne veux plus de fichier en local »*, 2026-12-01.
+ * ⚠️ **There is no longer a choice of backing store.** The matches live in the
+ * database, and only there: *« je ne veux plus de fichier en local »*,
+ * 2026-12-01.
  */
 import { describe, expect, it } from 'vitest';
 
@@ -24,8 +25,8 @@ describe('the environment, read off the line', () => {
   });
 
   it('NEVER guesses it: the same base holds both environments', () => {
-    // Une valeur devinée ferait lire `local` à qui voulait `prod` — ou, dans
-    // l'autre sens, écrire dans les vraies parties.
+    // A guessed value would make someone who wanted `prod` read `local` — or,
+    // the other way round, write into the real matches.
     expect(() => storeChosen(['show', 'board'])).toThrow(`${SCOPE_OPTION} local or prod is needed: it is never guessed`);
   });
 

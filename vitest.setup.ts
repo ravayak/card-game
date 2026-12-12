@@ -1,38 +1,39 @@
 /**
- * **Ce que tout test reçoit avant de commencer** — story 4.3.
+ * **What every test receives before it starts** — story 4.3.
  *
- * Les tests qui touchent la base parlent à **la vraie base locale** depuis le
- * 2026-12-01, et il leur faut son adresse et sa clé. Elles vivent dans
- * `.env.local`, à la racine, comme pour les deux commandes et pour Next.js.
+ * The tests that touch the database talk to **the real local database** since
+ * 2026-12-01, and they need its address and its key. They live in `.env.local`,
+ * at the root, as they do for the two commands and for Next.js.
  *
- * ⚠️ **Donc `npm test` demande que la pile Supabase tourne** — `npm run
- * db:start`. C'est la décision de l'utilisateur : *« c'est intolérable, il
- * faut réaliser des tests qui testent la vraie base »*.
+ * ⚠️ **So `npm test` requires the Supabase stack to be running** — `npm run
+ * db:start`. It is the user's decision: *« c'est intolérable, il faut réaliser
+ * des tests qui testent la vraie base »*.
  *
- * ⚠️ **Ce qui est déjà dans l'environnement gagne** : `loadEnvFile` ne
- * remplace rien, donc viser une autre base pour une exécution reste possible.
+ * ⚠️ **What is already in the environment wins**: `loadEnvFile` replaces
+ * nothing, so aiming at another database for one run stays possible.
  */
 import { join } from 'node:path';
 
 import { beforeEach } from 'vitest';
 
 /**
- * **Chaque test commence avec un navigateur qui n'a rien gardé** — demandé par
- * l'utilisateur le 2026-12-09, après la story 4.6.
+ * **Every test starts with a browser that has kept nothing** — asked for by the
+ * user on 2026-12-09, after story 4.6.
  *
- * ⚠️ **La langue choisie est gardée dans `localStorage`**, et elle fuyait d'un
- * test à l'autre : un test qui clique « English » laissait `'en'` derrière lui,
- * donc tout test joué **après** lui ouvrait ses cartes en anglais — et le même
- * test joué **seul** les ouvrait en français. **Cinq tests tombaient en ordre
- * mélangé** *(`--sequence.shuffle.tests`)*, dans trois fichiers, et aucun ne
- * s'en apercevait dans l'ordre habituel.
+ * ⚠️ **The chosen language is kept in `localStorage`**, and it leaked from one
+ * test to the next: a test clicking « English » left `'en'` behind it, so every
+ * test played **after** it opened its cards in English — and the same test
+ * played **alone** opened them in French. **Five tests fell in shuffled order**
+ * *(`--sequence.shuffle.tests`)*, across three files, and none of them noticed
+ * in the usual order.
  *
- * **Donc c'est ici et pas dans un fichier de test** : un `beforeEach` par
- * fichier soigne ce fichier-là et laisse le suivant malade. Un test qui dépend
- * de son rang dans la suite mentira un jour dans l'autre sens.
+ * **So it is here and not in a test file**: a `beforeEach` per file cures that
+ * file and leaves the next one sick. A test that depends on its rank in the
+ * suite will lie one day in the other direction.
  *
- * ⚠️ **Et il y a des tests sans navigateur** — le moteur, les commandes, la
- * base : `localStorage` n'y existe pas, d'où la question posée avant de vider.
+ * ⚠️ **And there are tests with no browser** — the engine, the commands, the
+ * database: `localStorage` does not exist there, hence the question asked
+ * before clearing.
  */
 beforeEach(() => {
   if (typeof localStorage !== 'undefined') localStorage.clear();
@@ -41,6 +42,6 @@ beforeEach(() => {
 try {
   process.loadEnvFile(join(import.meta.dirname, '.env.local'));
 } catch {
-  // Pas de fichier : les tests qui en ont besoin le diront, en nommant la
-  // variable qui manque.
+  // No file: the tests that need one will say so, naming the variable that is
+  // missing.
 }

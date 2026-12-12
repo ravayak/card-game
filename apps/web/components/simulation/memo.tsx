@@ -1,28 +1,28 @@
 'use client';
 
 /**
- * **Le mémo des commandes, et l'index des mots du moteur** — story 4.1.3.
+ * **The command memo, and the index of the engine's words** — story 4.1.3.
  *
  * *« j'ai pas envie de me rappeler exactement ce qu'il faut taper pour replay
- * un match »* — l'utilisateur, le 2026-10-25.
+ * un match »* — the user, on 2026-10-25.
  *
- * Un dépliant par verbe : ses paramètres un par un, une phrase, un exemple.
- * **Cliquer l'exemple remplit la ligne de saisie** au lieu de le faire taper.
+ * One disclosure per verb: its parameters one by one, a sentence, an example.
+ * **Clicking the example fills the input line** instead of making it be typed.
  *
- * ⚠️ **Tous les verbes, sans exception**, depuis le 2026-10-27 : il n'y a plus
- * qu'un champ, donc plus de verbe qui se tape ailleurs. Les exemples de
- * `start-game` et `start-game-from` se cliquent comme les autres — c'est même ainsi
- * qu'on commence une partie sans retaper une position à la main.
+ * ⚠️ **Every verb, without exception**, since 2026-10-27: there is only one
+ * field left, so there is no verb typed anywhere else. The examples of
+ * `start-game` and `start-game-from` are clicked like the others — that is
+ * even how a match is started without retyping a position by hand.
  *
- * ⚠️ **Rien n'est écrit ici.** Tout vient de `VERBS` et `ENGINE_WORDS`, que
- * `packages/simulation/src/verbs.ts` tient et sur lesquels les refus de la
- * commande sont composés. Un mémo écrit à la main se périmerait en trois
- * semaines sans que rien ne rougisse — et ce sont ses exemples que
- * l'utilisateur recopie.
+ * ⚠️ **Nothing is written here.** Everything comes from `VERBS` and
+ * `ENGINE_WORDS`, which `packages/simulation/src/verbs.ts` holds and on which
+ * the command's refusals are composed. A memo written by hand would go stale
+ * in three weeks without anything turning red — and it is its examples that
+ * the user copies.
  *
- * ⚠️ **Les phrases sont en français, les exemples en anglais** : le mémo est
- * de la documentation, et ce qu'on tape est le mot du moteur. Exception à
- * `.claude/rules/language.md`, posée le 2026-10-26.
+ * ⚠️ **The sentences are in French, the examples in English**: the memo is
+ * documentation, and what is typed is the engine's word. An exception to
+ * `.claude/rules/language.md`, set on 2026-10-26.
  */
 import { ChevronDown } from 'lucide-react';
 import type { EngineWords, Verb } from '@card/simulation';
@@ -32,16 +32,16 @@ import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/c
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
 /**
- * **Une carte qu'on replie** — demandé le 2026-12-06 : *« Fais en sorte de
+ * **A card that folds away** — asked for on 2026-12-06: *« Fais en sorte de
  * pouvoir réduire les cards latéraux "les commandes" et "les mots du moteur".
  * […] devraient être des cards placés au-dessus en tête de page de manière à
  * agrandir la largeur du conteneur principal »*.
  *
- * Donc : **fermées au départ**, deux bandeaux en haut de la page, et tout
- * l'espace rendu à ce qu'on fait vraiment — jouer.
+ * So: **closed to begin with**, two bands at the top of the page, and all the
+ * space given back to what is really being done — playing.
  *
- * ⚠️ **Le titre et sa phrase restent lus quand la carte est fermée** : c'est
- * ce qui permet de savoir ce qu'on va ouvrir, et ce que compte le nombre.
+ * ⚠️ **The title and its sentence stay readable when the card is closed**:
+ * that is what tells what is about to be opened, and what the number counts.
  */
 function Folded({
   title,
@@ -70,7 +70,7 @@ function Folded({
   );
 }
 
-/** Ce que la page sait des verbes : les deux familles, chacune de son côté. */
+/** What the page knows of the verbs: the two families, each on its own side. */
 export type Memo = {
   readonly match: readonly Verb[];
   readonly replay: readonly Verb[];
@@ -83,7 +83,7 @@ export function SimulationMemo({
 }: {
   readonly memo: Memo;
   readonly words: readonly EngineWords[];
-  /** La ligne cliquée, posée dans le champ du bas. */
+  /** The clicked line, put into the field at the bottom. */
   readonly onPick: (line: string) => void;
 }) {
   return (

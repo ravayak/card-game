@@ -1,95 +1,95 @@
 /**
- * **Quelles lignes portent l'identifiant de la partie ouverte** — et lesquelles
- * ne le portent pas.
+ * **Which lines carry the identifier of the open match** — and which ones do
+ * not.
  *
- * La simulation dans le navigateur garde une partie ouverte, donc elle met
- * son identifiant **devant** ce qu'on tape : `lower endTurn` part comme
- * `<partie> lower endTurn`, et on n'a pas à recopier une date à chaque ligne.
- * C'est tout l'agrément de la page par rapport au terminal.
+ * The simulation in the browser keeps a match open, so it puts its identifier
+ * **in front of** what is typed: `lower endTurn` goes out as
+ * `<match-id> lower endTurn`, and there is no date to copy out on every line.
+ * That is the whole comfort of the page compared to the terminal.
  *
- * **Mais trois verbes n'en veulent pas**, et pour deux raisons différentes :
+ * **But three verbs do not want one**, and for two different reasons:
  *
- * | La ligne | Pourquoi aucun identifiant |
+ * | The line | Why no identifier |
  * |---|---|
- * | `start-game <position>` | elle **crée** la partie ; il n'y en a pas encore |
- * | `start-game-from <nom>` | la même chose, depuis un début de partie |
- * | `replay …` | le rejeu **n'est pas une partie** : il porte son propre curseur, et `--from` dit lui-même de quelle partie il part |
+ * | `start-game <position>` | it **creates** the match; there is none yet |
+ * | `start-game-from <name>` | the same thing, from a saved start |
+ * | `replay …` | the replay **is not a match**: it carries its own cursor, and `--from` says by itself which match it starts from |
  *
- * ⚠️ **Trouvé par une recette à la main, le 2026-10-25, et par rien d'autre.**
- * Tapé dans le navigateur avec une partie ouverte, `replay --from <partie>`
- * partait comme `<partie> replay --from <partie>` et répondait *« not a side:
- * replay (expected lower or upper) »* : **les verbes du rejeu étaient
- * inatteignables depuis la page**, alors que la story les promet. Aucun test ne
- * pouvait le voir — tous appellent `play()` avec les mots **déjà construits**,
- * jamais la ligne telle qu'un joueur la tape. Les boutons, eux, marchaient :
- * ils disaient déjà *« pas d'identifiant »* à la main.
+ * ⚠️ **Found by a hand-run recipe, on 2026-10-25, and by nothing else.**
+ * Typed in the browser with a match open, `replay --from <match-id>` went out
+ * as `<match-id> replay --from <match-id>` and answered *« not a side:
+ * replay (expected lower or upper) »*: **the replay verbs were unreachable
+ * from the page**, while the story promises them. No test could see it — they
+ * all call `play()` with the words **already built**, never the line as a
+ * player types it. The buttons did work: they already said *« no identifier »*
+ * by hand.
  *
- * ⚠️ **Ce fichier n'importe rien**, et c'est la condition de son existence : le
- * composant tourne dans le navigateur, donc il ne peut pas lire `lib/simulation.ts`,
- * qui touche au disque. Même coupe que `lib/no-account.ts` pour le proxy. Et
- * `lib/simulation.ts` lit **ces** constantes plutôt que les siennes, pour que les
- * deux moitiés ne puissent pas se contredire.
+ * ⚠️ **This file imports nothing**, and that is the condition of its
+ * existence: the component runs in the browser, so it cannot read
+ * `lib/simulation.ts`, which touches the disk. Same cut as `lib/no-account.ts`
+ * for the proxy. And `lib/simulation.ts` reads **these** constants rather than
+ * its own, so that the two halves cannot contradict each other.
  */
 
-/** Le premier mot qui envoie la ligne au rejeu plutôt qu'à la partie. */
+/** The first word that sends the line to the replay rather than to the match. */
 export const REPLAY = 'replay';
 
-/** Commencer une partie sur une position écrite à la main. */
+/** Start a match on a position written by hand. */
 export const START_GAME = 'start-game';
 
 /**
- * **Effacer une partie** — le verbe que la fenêtre de toutes vos parties
- * envoie, une fois par partie cochée *(4.3.4)*.
+ * **Erase a match** — the verb that the window listing all your matches sends,
+ * once per ticked match *(4.3.4)*.
  *
- * ⚠️ **Écrit ici et pas importé du paquet** : ce fichier est le seul que le
- * navigateur puisse lire, et `@card/simulation` touche au disque et à la
- * base. Un test confronte ces mots à ceux du paquet, pour que les deux
- * listes ne puissent pas se séparer.
+ * ⚠️ **Written here and not imported from the package**: this file is the only
+ * one the browser can read, and `@card/simulation` touches the disk and the
+ * database. A test confronts these words with the package's own, so that the
+ * two lists cannot drift apart.
  */
 export const DELETE_GAME = 'delete-game';
 
-/** Commencer une partie sur un début de partie que la base garde. */
+/** Start a match from a saved start that the database keeps. */
 export const START_GAME_FROM = 'start-game-from';
 
 /**
- * **Marquer une partie comme partie de démonstration**, et la démarquer
- * *(4.3.3)*. Les deux verbes que la fenêtre envoie, écrits ici pour la même
- * raison que `delete-game` : le navigateur ne lit pas `@card/simulation`, et
- * un test confronte ces mots à ceux du paquet.
+ * **Mark a match as a demonstration match**, and unmark it *(4.3.3)*. The two
+ * verbs the window sends, written here for the same reason as `delete-game`:
+ * the browser does not read `@card/simulation`, and a test confronts these
+ * words with the package's own.
  */
 export const DEMO_GAME = 'demo-game';
 export const UNDEMO_GAME = 'undemo-game';
 
-/** Les deux verbes qui créent une partie. */
+/** The two verbs that create a match. */
 export const beginsAMatch = (words: readonly string[]): boolean => words[0] === START_GAME || words[0] === START_GAME_FROM;
 
-/** Le mot que le mémo écrit là où la commande attend l'identifiant d'une partie. */
+/** The word the cheat sheet writes where the command expects a match identifier. */
 export const A_MATCH = '<match>';
 
 /**
- * **Un exemple du mémo, tel qu'on le pose dans la ligne du bas.**
+ * **An example from the cheat sheet, as it is dropped into the bottom line.**
  *
- * ⚠️ **Son `<match>` de tête s'en va.** La page met l'identifiant de la partie
- * ouverte devant chaque ligne tapée : un exemple qui le réécrit repart comme
- * `<partie> <match> show board`, et rien ne marche. Neuf des quinze exemples
- * étaient dans ce cas — trouvé en écrivant le test du clic, le 2026-10-26.
+ * ⚠️ **Its leading `<match>` goes away.** The page puts the identifier of the
+ * open match in front of every typed line: an example that writes it again
+ * goes out as `<match-id> <match> show board`, and nothing works. Nine of the
+ * fifteen examples were in that case — found while writing the click test, on
+ * 2026-10-26.
  *
- * ⚠️ **De tête seulement.** `--from <match>` porte le mot
- * comme **argument**, et le rejeu ne reçoit aucun identifiant devant lui : on
- * y touche pas.
+ * ⚠️ **Leading only.** `--from <match>` carries the word as an **argument**,
+ * and the replay receives no identifier in front of it: we do not touch it.
  */
 export const asTyped = (example: string): string =>
   example.startsWith(`${A_MATCH} `) ? example.slice(A_MATCH.length + 1) : example;
 
 /**
- * **Vrai quand la ligne ne doit PAS recevoir l'identifiant de la partie
- * ouverte** : elle en crée une, ou elle parle au rejeu.
+ * **True when the line must NOT receive the identifier of the open match**: it
+ * creates one, or it talks to the replay.
  */
 export const takesNoMatchId = (words: readonly string[]): boolean => beginsAMatch(words) || words[0] === REPLAY;
 
 /**
- * **Les guillemets qui entourent un mot, retirés** — ceux que le shell aurait
- * mangés. Un guillemet au milieu reste : `a"b` est un mot comme un autre.
+ * **The quotes around a word, removed** — the ones the shell would have eaten.
+ * A quote in the middle stays: `a"b` is a word like any other.
  */
 export const unquoted = (word: string): string => {
   const first = word[0];
@@ -97,38 +97,38 @@ export const unquoted = (word: string): string => {
   return quoted ? word.slice(1, -1) : word;
 };
 
-/** Un mot entre guillemets, ou une suite de caractères sans blanc. */
+/** A quoted word, or a run of characters without whitespace. */
 const WORD = /"[^"]*"|'[^']*'|\S+/g;
 
 /**
- * **Les mots d'une ligne tapée, coupés comme un shell les coupe** : sur les
- * blancs, mais **les guillemets tiennent leurs espaces ensemble**.
+ * **The words of a typed line, cut the way a shell cuts them**: on whitespace,
+ * but **quotes hold their spaces together**.
  *
- * ⚠️ **Sans ça, aucune position ne pouvait être tapée.** Une position porte
- * plusieurs pièces séparées par des espaces, donc
- * `start-game "a1:thief@lower/hero:thief e8:mage@upper/hero:mage"` arrivait en
- * **trois** mots : le verbe, la première pièce, puis la seconde — que la
- * commande lit comme le camp qui ouvre. Elle répondait *« not a side:
- * e8:mage@upper/hero:mage »*. Recette à la main du 2026-10-25.
+ * ⚠️ **Without this, no position could be typed.** A position carries several
+ * pieces separated by spaces, so
+ * `start-game "a1:thief@lower/hero:thief e8:mage@upper/hero:mage"` arrived as
+ * **three** words: the verb, the first piece, then the second — which the
+ * command reads as the opening side. It answered *« not a side:
+ * e8:mage@upper/hero:mage »*. Hand-run recipe of 2026-10-25.
  */
 export const wordsOf = (line: string): readonly string[] => (line.match(WORD) ?? []).map(unquoted);
 
 /**
- * **De quel groupe vient la partie rejouée** — la phrase que la barre du rejeu
- * ajoute à son identifiant (4.1.7).
+ * **Which group the replayed match comes from** — the sentence the replay bar
+ * adds to its identifier (4.1.7).
  *
- * ⚠️ **Ici et non dans le composant.** La couverture ne mesure pas les
- * `.tsx` ; ce qui décide quelque chose vit donc dans `apps/web/lib/`, qui est
- * à 100 %. Le composant se contente de l'afficher.
+ * ⚠️ **Here and not in the component.** Coverage does not measure `.tsx`
+ * files; whatever decides something therefore lives in `apps/web/lib/`, which
+ * is at 100%. The component only displays it.
  *
- * ⚠️ **Il ne reçoit pas un `Simulation`** : ce fichier n'importe rien, parce
- * que le composant qui le lit tourne dans le navigateur. Une liste d'objets
- * qui portent un `id` suffit, et c'est exactement ce que la page a en main.
+ * ⚠️ **It does not receive a `Simulation`**: this file imports nothing,
+ * because the component that reads it runs in the browser. A list of objects
+ * carrying an `id` is enough, and that is exactly what the page has at hand.
  */
 export const fromGroup = (shipped: readonly { readonly id: string }[], id: string): string =>
   shipped.some((one) => one.id === id) ? A_SHIPPED_MATCH : ONE_OF_YOURS;
 
-/** Ce que la barre dit d'une partie que le jeu livre. */
+/** What the bar says about a match shipped with the game. */
 export const A_SHIPPED_MATCH = 'une partie livrée avec le jeu';
-/** Ce qu'elle dit d'une partie jouée sur cette machine. */
+/** What it says about a match played on this machine. */
 export const ONE_OF_YOURS = 'une des vôtres';

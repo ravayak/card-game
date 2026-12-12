@@ -1,20 +1,20 @@
 /**
- * **Le disque, lu et écrit une seule fois pour tout le monde.**
+ * **The disk, read and written once for everybody.**
  *
- * `answer()` et `replayAnswer()` sont des fonctions pures : on leur donne un
- * `Context`, elles rendent du texte. **Ce fichier est le seul qui fabrique ce
- * contexte depuis le disque**, et c'est tout ce qu'il fait.
+ * `answer()` and `replayAnswer()` are pure functions: give them a `Context`,
+ * they return text. **This file is the only one that builds that context from
+ * the disk**, and that is all it does.
  *
- * ⚠️ **Pourquoi ici et non dans chaque appelant.** La story 4.1.1 disait que
- * le point d'entrée et la route web liraient le disque chacun de son côté.
- * Écrit comme ça, les mêmes vingt lignes existaient deux fois — et c'est
- * exactement la divergence que la décision de la story interdit : *« Pas de
- * sources discordantes et pas de risques de deltas entre 2 dossiers qui font
- * la même chose. »* Le contexte **reste injecté** : `answer(args, context)`
- * n'a pas changé d'un caractère, et un test lui donne toujours le sien.
+ * ⚠️ **Why here and not in every caller.** Story 4.1.1 said the command entry
+ * point and the web route would each read the disk on their own side. Written
+ * that way, the same twenty lines existed twice — and that is exactly the
+ * divergence the story's decision forbids: *« Pas de sources discordantes et
+ * pas de risques de deltas entre 2 dossiers qui font la même chose. »* The
+ * context **stays injected**: `answer(args, context)` has not changed by one
+ * character, and a test still hands it its own.
  *
- * Ce que les appelants gardent : lire `process.argv` ou le corps d'une requête,
- * imprimer ou rendre une réponse, et le code de sortie.
+ * What the callers keep: reading `process.argv` or a request body, printing or
+ * returning an answer, and the exit code.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -29,51 +29,52 @@ import {
   openCursor,
 } from './saved-match';
 
-/** Les réglages d'une partie de simulation : ceux du PRD, en données. */
+/** The rules of a simulated match: the ones from the PRD, as data. */
 export const RULES = defaultRules as Rules;
 
 /**
- * **Le curseur du rejeu : UN fichier, à la racine de la simulation** (4.1.7).
+ * **The replay bookmark: ONE file, at the root of the simulation** (4.1.7).
  *
- * ⚠️ **Il a quitté le dossier de la partie** parce qu'à la 4.1.7 une partie
- * livrée avec le jeu vivait dans un dossier **commité** : y poser un signet
- * salissait `git status` à chaque `replay --from`. *(Ce dossier n'existe plus
- * depuis la 4.3.1 ; le signet unique reste, c'est la forme la plus simple.)*
- * Le détail est sur `CURSOR`, dans `saved-match.ts`.
+ * ⚠️ **It left the match folder** because back then, at 4.1.7, a match shipped
+ * with the game used to live in a **committed** folder: putting a bookmark
+ * there dirtied `git status` on every `replay --from`. *(That folder no longer
+ * exists since 4.3.1; the single bookmark stays, it is the simplest shape.)*
+ * The detail is on `CURSOR`, in `saved-match.ts`.
  *
- * ⚠️ **Et il tombe donc à la racine du paquet, qui n'est PAS ignorée par
- * git** — d'où une ligne `packages/simulation/replay.json` dans `.gitignore`,
- * posée le 2026-10-30. Sans elle, cette story **dégradait** le code d'avant :
- * l'ancien curseur vivait dans `matches/`, que git ignore depuis la 3.8.1, et
- * le neuf salissait `git status` à chaque rejeu — exactement ce que le §2 de
- * la story voulait éviter. Relevé par la relecture, qui l'a mesuré.
+ * ⚠️ **And so it lands at the root of the package, which is NOT ignored by
+ * git** — hence a `packages/simulation/replay.json` line in `.gitignore`,
+ * added on 2026-10-30. Without it, this story **made the previous code
+ * worse**: the old bookmark lived in `matches/`, which git has ignored since
+ * 3.8.1, and the new one dirtied `git status` on every replay — exactly what
+ * §2 of the story meant to avoid. Found by the review, which measured it.
  *
- * **Exportée pour qu'un test demande à git**, et non à une chaîne recopiée :
- * c'est ce chemin-là qu'on donne à `git check-ignore`.
+ * **Exported so that a test can ask git**, instead of a string copied by hand:
+ * this is the path we hand to `git check-ignore`.
  */
 export const cursorAt = (): string => join(simulationHome(), CURSOR);
 
 /**
- * **Le contexte que `answer()` attend**, rempli depuis le disque.
+ * **The context `answer()` expects**, filled in from the disk.
  *
- * La graine est **donnée**, jamais tirée ici : le moteur n'importe rien, pas
- * même `crypto` (ADR-18), et c'est celui qui commence la partie qui la fournit.
+ * The seed is **handed in**, never drawn here: the engine imports nothing, not
+ * even `crypto` (ADR-18), and it is whoever starts the match who supplies it.
  */
 export const contextOnDisk = (now: string, seed: number, cards: CardStore): Context => ({
   rules: RULES,
-  // ⚠️ **Les cartes sont DONNÉES, elles ne sont plus lues ici** *(4.4)*. Elles
-  // viennent de la base, et une lecture en base est asynchrone là où ce
-  // contexte est synchrone : c'est l'appelant qui l'attend, comme il attend
-  // déjà la partie nommée et les débuts de partie. Sans ce paramètre, une
-  // seule ligne de ce fichier suffisait à rouvrir `packages/cards/` à
-  // l'exécution, et le critère 2 de la story ne se prouvait plus.
+  // ⚠️ **The cards are HANDED IN, they are no longer read here** *(4.4)*. They
+  // come from the database, and a database read is asynchronous where this
+  // context is synchronous: it is the caller who awaits it, just as it already
+  // awaits the named match and the starts of a match. Without this parameter,
+  // a single line of this file was enough to reopen `packages/cards/` at run
+  // time, and criterion 2 of the story was no longer proven.
   store: cards,
   inPlay: JSON.parse(readFileSync(cardsInPlayAt(), 'utf8')),
-  // ⚠️ **Trois choses que l'APPELANT pose** *(4.3)* : les débuts de partie et
-  // la partie nommée viennent de la base, chargés avant d'appeler `answer()`,
-  // qui est synchrone. Ce qu'on met ici n'est jamais lu — c'est `overStore` et
-  // les deux lignes qui le suivent qui les remplacent — mais le type les
-  // exige, et une fonction qui casse dit mieux que rien qu'on s'est trompé.
+  // ⚠️ **Three things the CALLER puts in place** *(4.3)*: the starts of a match
+  // and the named match come from the database, loaded before calling
+  // `answer()`, which is synchronous. What we put here is never read — it is
+  // `overStore` and the two lines that follow it which replace them — but the
+  // type demands them, and a function that breaks says better than nothing
+  // that we got it wrong.
   readPosition: (name: string) => {
     throw new Error(`the start of a match ${name} is handed in by the caller, never read here`);
   },
@@ -86,7 +87,7 @@ export const contextOnDisk = (now: string, seed: number, cards: CardStore): Cont
   seed,
 });
 
-/** Le contexte que `replayAnswer()` attend, rempli depuis le disque. */
+/** The context `replayAnswer()` expects, filled in from the disk. */
 export const replayingOnDisk = (cards: CardStore): Replaying => ({
   rules: RULES,
   cursor: openCursor(existsSync(cursorAt()) ? readFileSync(cursorAt(), 'utf8') : undefined),
@@ -98,17 +99,17 @@ export const replayingOnDisk = (cards: CardStore): Replaying => ({
 
 
 /**
- * **Le curseur du rejeu : un fichier, écrit par-dessus** (4.1.7).
+ * **The replay bookmark: one file, overwritten** (4.1.7).
  *
- * Il n'y a **plus rien à effacer**. La version d'avant parcourait les parties
- * pour retirer les autres curseurs, parce qu'il y en avait un par dossier ;
- * un seul fichier rend le « un rejeu à la fois » structurel au lieu de le
- * fabriquer à la main.
+ * There is **nothing left to erase**. The previous version walked the matches
+ * to remove the other bookmarks, because there was one per folder; a single
+ * file makes "one replay at a time" structural instead of building it by hand.
  *
- * ⚠️ **Et il n'y a plus de dossier d'une partie du tout** *(4.3, 4.3.1)* : une
- * partie est une ligne de la base. À la 4.1.7, celui d'une partie livrée était
- * **commité**, et un signet dedans salissait `git status` à chaque
- * `replay --from` — c'est pour ça que le signet est à la racine, et il y reste.
+ * ⚠️ **And there is no match folder at all any more** *(4.3, 4.3.1)*: a match
+ * is a row of the database. Back then, at 4.1.7, the folder of a shipped match
+ * used to be **committed**, and a bookmark inside it dirtied `git status` on
+ * every `replay --from` — that is why the bookmark sits at the root, and stays
+ * there.
  */
 export function keepCursor(id: string, at: number): void {
   mkdirSync(simulationHome(), { recursive: true });

@@ -81,15 +81,15 @@ const inPlay = {
 const realInPlay: unknown = JSON.parse(readFileSync(cardsInPlayAt(), 'utf8'));
 
 const RULES = defaultRules as Rules;
-/** Le catalogue, lu des dossiers de `packages/cards/` — 4.1.4. */
+/** The catalogue, read from the folders of `packages/cards/` — 4.1.4. */
 const STORE = cardsOnDisk();
 const KITS = STORE.everything();
-/** Les identifiants que ces tests s'autorisent, et les cartes derrière. */
+/** The identifiers these tests allow themselves, and the cards behind them. */
 const IDS = cardsInPlay(inPlay, STORE);
 const CARDS = STORE.read(STORE.latest(IDS));
-/** Les références qu'une partie écrit pour cette liste — 4.1.4. */
+/** The references a match writes for that list — 4.1.4. */
 const REFS = STORE.latest(IDS);
-/** La partie que ce fichier décrit, cartes résolues par le store. */
+/** The match this file describes, its cards resolved by the store. */
 const asMatch = (saved: SavedMatch, upTo?: number) => matchOf(saved, cardsOfMatch(saved, STORE), upTo);
 
 /** A hero each side, far apart: the position every test starts from. */
@@ -181,13 +181,13 @@ describe('the cards a simulation is played with', () => {
     // Every id names a real card, so the file as written is playable.
     expect(cardsInPlay(held, STORE)).toHaveLength(held.cards.length);
 
-    // ⚠️ **Les DEUX dossiers de tests**, depuis la story 4.1.1 : ce qui calcule
-    // est dans le paquet, ce qui lance une commande est resté dans `scripts/`.
-    // N'en balayer qu'un laisserait l'autre lire la vraie liste en silence.
-    // ⚠️ **Lire le fichier, pas seulement nommer son chemin.** `home.test.ts`
-    // demande `cardsInPlayAt()` pour vérifier que le fichier est là, et une
-    // ligne retirée de la liste ne le rougirait pas : le repère doit être la
-    // lecture du contenu.
+    // ⚠️ **BOTH test folders**, since story 4.1.1: what computes is in the
+    // package, what launches a command stayed in `scripts/`. Sweeping only one
+    // of them would let the other read the real list in silence.
+    // ⚠️ **Read the file, not merely name its path.** `home.test.ts` asks for
+    // `cardsInPlayAt()` to check the file is there, and a line removed from the
+    // list would not turn it red: the marker must be the reading of the
+    // content.
     const READER = 'readFileSync(cardsInPlayAt(';
     const reading = ['packages/simulation/src', 'scripts']
       .flatMap((folder) =>
@@ -372,9 +372,10 @@ describe('a position written down once', () => {
     expect(() => session([['start-game-from']])).toThrow(/start-game-from needs a name, as in start-game-from checkmate-in-the-corner/);
     expect(() => session([['start-game-from', '']])).toThrow(/start-game-from needs a name/);
     expect(() => session([['start-game-from', 'nope']])).toThrow(
-      // ⚠️ **En clair, pas `positionsNamed()`.** Comparer au retour de la
-      // fonction que le code emploie ferait passer le test quoi qu'elle rende.
-      // Vitest tourne depuis la racine du dépôt, donc c'est ce nom-là.
+      // ⚠️ **Written out in full, not `positionsNamed()`.** Comparing against
+      // what the function the code uses gives back would make the test pass
+      // whatever it gave. Vitest runs from the root of the repository, so that is
+      // the name.
       'there is no start of a match called nope',
     );
   });
@@ -462,16 +463,17 @@ describe('a position written down once', () => {
   });
 
   /**
-   * **Les débuts de partie que le dépôt livre, lus dans la base.**
+   * **The starts of a match the repository ships, read in the database.**
    *
-   * Un début que personne ne peut commencer est pire qu'aucun début : on le
-   * trouve des mois plus tard, par celui qui lui a fait confiance.
+   * A start nobody can begin is worse than no start at all: it is found months
+   * later, by whoever trusted it.
    *
-   * ⚠️ **Il les lit dans la base** depuis la 4.3.1, et non dans
-   * `packages/simulation/positions/`, qui n'existe plus : ils sont écrits dans
-   * `supabase/migrations/20261129120100_seed_data_matches.sql`. Donc ce test
-   * attrape **deux** choses — un début qui ne se joue plus, et une valeur mal
-   * écrite dans ce SQL, que personne ne relirait à la main.
+   * ⚠️ **It reads them in the database** since 4.3.1, and not in
+   * `packages/simulation/positions/`, which used to hold them and is gone: they
+   * are written in
+   * `supabase/migrations/20261129120100_seed_data_matches.sql`. So this test
+   * catches **two** things — a start that can no longer be played, and a value
+   * badly written in that SQL, which nobody would proofread by hand.
    */
   it('plays every start of a match the game ships, for real', async () => {
     const found = await theBase().select(START_TABLE, { scope: LOCAL, shipped: true }, { by: 'name', ascending: true });
@@ -479,21 +481,20 @@ describe('a position written down once', () => {
     expect(found.length, 'the base holds no start of a match shipped with the game').toBeGreaterThan(0);
     for (const row of found) {
       const name = row.name as string;
-      // **La vraie liste de cartes**, lue sur le disque : un début livré peut
-      // nommer n'importe quelle carte de la simulation, et s'il en nomme une
-      // que `cards.json` ne porte pas, ce test doit rougir — c'est exactement
-      // ce qu'il promet.
+      // **The real list of cards**, read on the disk: a shipped start may name
+      // any card of the simulation, and if it names one that `cards.json` does
+      // not hold, this test must turn red — that is exactly what it promises.
       const { saved } = session([['start-game-from', name]], { [name]: JSON.stringify(startWritten(row)) }, realInPlay);
 
       expect(saved?.position, name).toBeDefined();
-      // Nommé d'après ce qu'il est, pas d'après un compteur.
+      // Named after what it is, not after a counter.
       expect(name, `${name} is not named after what it holds`).toMatch(/^[a-z][a-z-]*[a-z]$/);
     }
   });
 
   /**
-   * ⚠️ **Lu dans la base** depuis la 4.3.1 : ce début de partie est écrit dans
-   * le fichier de seed, et c'est là qu'il faut aller le chercher.
+   * ⚠️ **Read in the database** since 4.3.1: this start of a match is written in
+   * the seed file, and that is where it has to be looked for.
    */
   it('holds the mate of the complete case, and it is the very position the story writes', async () => {
     const [row] = await theBase().select(START_TABLE, { scope: LOCAL, name: 'checkmate-in-the-corner' });
@@ -791,8 +792,8 @@ describe('the match, drawn', () => {
     expect(drawMatch(asMatch(played), CARDS)).toContain('one activation left');
 
     // Two a turn: a setting, and the Herald hands one over in a real match.
-    // ⚠️ **Les réglages se posent SUR la partie** depuis la 4.2 : c'est elle
-    // qui les porte, plus un argument à côté.
+    // ⚠️ **The settings are set ON the match** since 4.2: it is the match that
+    // carries them, no longer an argument beside it.
     const twice = { ...played, rules: { ...RULES, activationsPerTurn: 2 } };
     expect(drawMatch(matchOf(twice, cardsOfMatch(played, STORE)), CARDS)).toContain('2 activations left');
 
@@ -1124,26 +1125,26 @@ describe('every line names its match', () => {
     expect(() => answer(['nowhere', 'show', 'board'], context)).toThrow(
       'there is no match called nowhere',
     );
-    // ⚠️ **Et avec `keptIn`, il dit OÙ regarder** (4.3) : tout appelant de
-    // production le pose, donc c'est cette phrase-là que le joueur lit.
+    // ⚠️ **And with `keptIn`, it says WHERE to look** (4.3): every production
+    // caller sets it, so that is the sentence the player reads.
     expect(() => answer(['nowhere', 'show', 'board'], { ...context, keptIn: 'the database — local' })).toThrow(
       'there is no match called nowhere: look in the database — local',
     );
-    // La phrase lit la liste des verbes : `keep-as` en est sorti à la 4.3.1.
+    // The sentence reads the list of verbs: `keep-as` went out of it at 4.3.1.
     expect(() => answer([OLDEST], context)).toThrow(
       `${OLDEST} what? show, delete-game, rename-game, save-position, demo-game, undemo-game, or a camp followed by deck, where or an action`,
     );
   });
 
   it('names the match when the one it names cannot be read', () => {
-    // ⚠️ **Il nomme la PARTIE, pas un chemin de fichier** *(4.3)* : une partie
-    // est une ligne de la base, et `matches/x/match.json` enverrait fouiller
-    // un dossier qui n'existe plus.
-    // ⚠️ **La phrase ENTIÈRE, et sans rien après** *(relecture 4.3.2,
-    // constat 8)* : `toThrow` avec une chaîne cherche une **sous-chaîne**,
-    // donc l'ancienne, coupée après le verbe, passait encore sur un message
-    // qui disait `start-game`. Mesuré : avec `START_GAME = 'start-banana'`,
-    // elle restait verte.
+    // ⚠️ **It names the MATCH, not a file path** *(4.3)*: a match is a row of
+    // the database, and the `matches/x/match.json` it used to name would send
+    // somebody rummaging through a folder that is gone.
+    // ⚠️ **The WHOLE sentence, and nothing after it** *(review 4.3.2, finding
+    // 8)*: `toThrow` with a string looks for a **substring**, so the old one,
+    // cut off after the verb, still passed on a message that said
+    // `start-game`. Measured: with `START_GAME = 'start-banana'`, it stayed
+    // green.
     expect(() => answer(['x', 'show', 'board'], { ...context, read: () => '{ not json' })).toThrow(
       'the match called x is not readable: delete it, or begin a new match with start-game',
     );
@@ -1165,9 +1166,9 @@ describe('every line names its match', () => {
     expect(bad({ ...whole, decks: { lower: [] } })).toThrow(/its decks are not one list/);
     expect(bad({ ...whole, decks: { lower: [7], upper: [] } })).toThrow(/its decks are not one list/);
     expect(bad({ ...whole, cards: undefined })).toThrow(/it carries no cards/);
-    // ⚠️ **Les réglages sont exigés** (4.2). Les reprendre de `default.json`
-    // quand ils manquent est le défaut que la story ferme : la partie se
-    // rejouerait avec les chiffres du jour sans que rien le dise.
+    // ⚠️ **The settings are demanded** (4.2). Taking them back from
+    // `default.json` when they are missing is the defect this story closes: the
+    // match would be replayed with today's numbers without anything saying so.
     expect(bad({ ...whole, rules: undefined })).toThrow(/it carries no rules/);
     expect(bad({ ...whole, rules: [] })).toThrow(/it carries no rules/);
     expect(bad({ ...whole, rules: null })).toThrow(/it carries no rules/);
@@ -1181,8 +1182,8 @@ describe('every line names its match', () => {
   });
 
   it('says which match is being replayed, and at which move', () => {
-    // Un seul fichier depuis la 4.1.7, et il porte l'identifiant : le dossier
-    // ne le donne plus, puisque le curseur n'est plus dedans.
+    // A single file since 4.1.7, and it carries the identifier: the folder no
+    // longer gives it, since the cursor is no longer inside it.
     expect(openCursor('{"id":"2026-10-04T09-00-00-000Z","at":2}')).toEqual({
       id: '2026-10-04T09-00-00-000Z',
       at: 2,
@@ -1195,8 +1196,8 @@ describe('every line names its match', () => {
     expect(openCursor('{ not json')).toBeUndefined();
     expect(openCursor('{}')).toBeUndefined();
     expect(openCursor('{"at":-1}')).toBeUndefined();
-    // Le coup est là, l'identifiant manque — ou n'est pas une chaîne, ou est
-    // vide. Un signet à moitié écrit n'ouvre rien, et ne casse rien.
+    // The move is there, the identifier is missing — or is not a string, or is
+    // empty. A half-written bookmark opens nothing, and breaks nothing.
     expect(openCursor('{"at":2}')).toBeUndefined();
     expect(openCursor('{"id":"","at":2}')).toBeUndefined();
     expect(openCursor('{"id":7,"at":2}')).toBeUndefined();
@@ -1205,7 +1206,7 @@ describe('every line names its match', () => {
 
 // --------------------------------------------------------------- story 4.1.3
 
-/** Le contexte de ces tests-là : une partie, et les situations qu'on dit exister. */
+/** The context of those tests: a match, and the starts we say exist. */
 const on = (saved?: SavedMatch, held: readonly string[] = []) => ({
   rules: RULES,
   store: STORE,
@@ -1220,7 +1221,7 @@ const on = (saved?: SavedMatch, held: readonly string[] = []) => ({
   },
 });
 
-/** Une partie neuve, et une partie sur laquelle un coup a été joué. */
+/** A new match, and a match on which a move has been played. */
 const freshOne = (): SavedMatch =>
   answer(['start-game', 'a1:thief@lower/hero:thief e8:mage@upper/hero:mage'], on()).match as SavedMatch;
 
@@ -1240,9 +1241,9 @@ describe('deleting a match', () => {
   });
 
   /**
-   * **Un journal illisible s'efface quand même**, et c'est la raison d'être du
-   * découpage de `logOf` : jusqu'ici le message disait *« is not readable:
-   * delete it »* et aucun verbe ne le pouvait.
+   * **An unreadable log is erased all the same**, and that is the reason `logOf`
+   * was split up: until then the message said *« is not readable: delete it »*
+   * and no verb could do it.
    */
   it('deletes a match whose log cannot be read at all', () => {
     const done = answer(['a-broken-one', 'delete-game'], { ...on(), read: () => 'not json at all' });
@@ -1279,7 +1280,7 @@ describe('naming a match', () => {
     expect(done.text).toBe(`renamed ${begun.id} — the mate of the PRD`);
   });
 
-  /** Tapé sans guillemets, le nom est recollé — au lieu de répondre une absurdité. */
+  /** Typed without quotes, the name is joined back up — instead of answering nonsense. */
   it('joins a name typed without quotes', () => {
     const begun = freshOne();
 
@@ -1301,7 +1302,7 @@ describe('naming a match', () => {
     );
   });
 
-  /** Le nom suit la partie **dérivée** : le spread le porte, et l'id dessous les distingue. */
+  /** The name follows the **derived** match: the spread carries it, and the id underneath tells them apart. */
   it('is inherited by a match derived from it', () => {
     const moved = playedOn(freshOne());
     const named = answer([moved.id, 'rename-game', 'mine'], on(moved)).match as SavedMatch;
@@ -1315,7 +1316,7 @@ describe('naming a match', () => {
     expect(derived.id).not.toBe(named.id);
   });
 
-  /** **Aucune migration** : un journal écrit avant la 4.1.3 n'en porte pas, et se lit. */
+  /** **No migration**: a log written before 4.1.3 does not carry one, and reads fine. */
   it('is absent from a log written before it existed, which reads exactly as before', () => {
     const begun = freshOne();
     const { name, ...before } = { ...begun, name: undefined };
@@ -1332,12 +1333,12 @@ describe('naming a match', () => {
 });
 
 /**
- * **Une partie de démonstration** — story 4.3.3.
+ * **A demonstration match** — story 4.3.3.
  *
- * ⚠️ **Ce que ces tests tiennent, et qu'aucun autre ne tenait** : marquer une
- * partie l'empêche de recevoir un coup. Le déclencheur de la base le refuse
- * aussi, mais un test de la base ne dit rien de la phrase que le joueur lit,
- * et la page n'appelle jamais la base dans ses tests.
+ * ⚠️ **What these tests hold, and what no other was holding**: marking a match
+ * stops it from taking a move. The database's trigger refuses it too, but a
+ * test of the database says nothing about the sentence the player reads, and
+ * the page never calls the database in its tests.
  */
 describe('a match kept as a demonstration', () => {
   it('marks it, names it, and says so', () => {
@@ -1350,7 +1351,7 @@ describe('a match kept as a demonstration', () => {
     expect(done.text).toBe(`${begun.id} is a demonstration match now — the mate of the PRD`);
   });
 
-  /** Le nom est obligatoire — décision B du 2026-12-06. */
+  /** The name is mandatory — decision B of 2026-12-06. */
   it('refuses an empty name, and refuses at', () => {
     const begun = freshOne();
     const moved = playedOn(begun);
@@ -1368,9 +1369,9 @@ describe('a match kept as a demonstration', () => {
   });
 
   /**
-   * ⚠️ **LE CAS TÉMOIN EST DANS LE MÊME TEST** : la même ligne, sur la même
-   * partie, passe avant la marque et est refusée après. Sans lui, un refus
-   * qui tomberait pour une autre raison passerait pour une réussite.
+   * ⚠️ **THE CONTROL CASE IS IN THE SAME TEST**: the same line, on the same
+   * match, passes before the mark and is refused after it. Without it, a refusal
+   * falling for some other reason would pass for a success.
    */
   it('is not played on — and the same line passes before it is marked', () => {
     const begun = freshOne();
@@ -1384,7 +1385,7 @@ describe('a match kept as a demonstration', () => {
     );
   });
 
-  /** Et la pioche non plus : la donner écrirait sur la partie. */
+  /** And no deck either: handing one over would write on the match. */
   it('takes no deck either', () => {
     const begun = freshOne();
     const shown = answer([begun.id, 'demo-game', 'the mate'], on(begun)).match as SavedMatch;
@@ -1393,10 +1394,10 @@ describe('a match kept as a demonstration', () => {
   });
 
   /**
-   * **Mais on en DÉRIVE une partie neuve**, et c'est la seconde moitié de la
-   * phrase du refus. La démonstration n'est pas touchée, et la partie qui en
-   * sort n'en est pas une — sinon le coup qu'on vient de taper serait refusé
-   * sur elle, par la base, après que l'écran a dit oui.
+   * **But a new match is DERIVED from it**, and that is the second half of the
+   * refusal's sentence. The demonstration is not touched, and the match that
+   * comes out of it is not one — otherwise the move just typed would be refused
+   * on it, by the database, after the screen had said yes.
    */
   it('derives a playable match, which is no demonstration', () => {
     const moved = playedOn(freshOne());
@@ -1412,13 +1413,13 @@ describe('a match kept as a demonstration', () => {
   });
 
   /**
-   * **Le nom d'une partie dérivée** — décision de l'utilisateur du 2026-12-06,
-   * écrite dans la story : *« elle prend le nom suivi d'une marque (« le mat
-   * du PRD (2) ») oui »*.
+   * **The name of a derived match** — the user's decision of 2026-12-06,
+   * written in the story: *« elle prend le nom suivi d'une marque (« le mat du
+   * PRD (2) ») oui »*.
    *
-   * ⚠️ **La chaîne est éprouvée, pas seulement le premier saut** : dériver de
-   * la dérivée donne `(3)`. Un test qui s'arrêterait à `(2)` passerait avec un
-   * code qui écrit toujours `(2)`.
+   * ⚠️ **The chain is exercised, not only the first step**: deriving from the
+   * derived one gives `(3)`. A test that stopped at `(2)` would pass with code
+   * that always writes `(2)`.
    */
   it('gives a derived match the name of the demonstration, marked apart', () => {
     const moved = playedOn(freshOne());
@@ -1431,15 +1432,15 @@ describe('a match kept as a demonstration', () => {
       .match as SavedMatch;
 
     expect(once.name).toBe('le mat du PRD (2)');
-    // La chaîne se numérote toute seule : la dérivée de la dérivée est (3).
+    // The chain numbers itself: the derived one's derived one is (3).
     expect(again.name).toBe('le mat du PRD (3)');
     expect(markedApart('sans marque')).toBe('sans marque (2)');
   });
 
   /**
-   * ⚠️ **Le cas témoin : une partie ORDINAIRE passe son nom tel quel.** C'est
-   * la décision de la 4.1.3, et la marque ne doit pas la toucher — sans ce
-   * test, marquer toutes les dérivations passerait.
+   * ⚠️ **The control case: an ORDINARY match passes its name through as it
+   * is.** That is the decision of 4.1.3, and the mark must not touch it —
+   * without this test, marking every derivation would pass.
    */
   it('leaves the name of a derived match alone when the source is no demonstration', () => {
     const moved = playedOn(freshOne());
@@ -1463,7 +1464,7 @@ describe('a match kept as a demonstration', () => {
       .toBeDefined();
   });
 
-  /** Elle garde son nom en redevenant jouable : on l'a nommée pour la reconnaître. */
+  /** It keeps its name when it becomes playable again: it was named so as to be recognised. */
   it('keeps its name when it becomes playable again', () => {
     const begun = freshOne();
     const shown = answer([begun.id, 'demo-game', 'the mate'], on(begun)).match as SavedMatch;
@@ -1471,7 +1472,7 @@ describe('a match kept as a demonstration', () => {
     expect(((answer([shown.id, 'undemo-game'], on(shown)).match) as SavedMatch).name).toBe('the mate');
   });
 
-  /** Sur une partie qui n'en est pas une, démarquer passe : l'état demandé est déjà le bon. */
+  /** On a match that is not one, unmarking passes: the state asked for is already the right one. */
   it('passes on a match that was never marked', () => {
     const begun = freshOne();
 
@@ -1487,8 +1488,8 @@ describe('keeping a position as a starting situation', () => {
 
     expect(done.wrote).toEqual({
       name: 'a-start-of-mine',
-      // Écrit en clair : c'est la ligne qu'on relira, et la recalculer avec la
-      // fonction qu'on teste ne prouverait rien.
+      // Written out in full: this is the line that will be read back, and
+      // recomputing it with the function under test would prove nothing.
       written: {
         position: 'a1:thief@lower/hero:thief e8:mage@upper/hero:mage',
         opening: 'lower',
@@ -1502,7 +1503,7 @@ describe('keeping a position as a starting situation', () => {
     ]);
   });
 
-  /** **La même ligne que celle que la commande imprime**, et c'est la promesse. */
+  /** **The very line the command prints**, and that is the promise. */
   it('writes the very line `show board` prints under « to start again from here »', () => {
     const begun = freshOne();
     const shown = answer([begun.id, 'show', 'board'], on(begun)).text;
@@ -1513,7 +1514,7 @@ describe('keeping a position as a starting situation', () => {
     expect(done.wrote?.written.position).toBe(printed);
   });
 
-  /** Le camp au trait, pour que la situation **continue** au lieu de recommencer. */
+  /** The camp to play, so that the situation **carries on** instead of starting over. */
   it('takes the camp to play, not the camp that opened', () => {
     const begun = freshOne();
     const after = answer([playedOn(begun).id, 'lower', 'endTurn'], on(playedOn(begun))).match as SavedMatch;
@@ -1524,7 +1525,7 @@ describe('keeping a position as a starting situation', () => {
     expect(done.wrote?.written.opening).toBe('upper');
   });
 
-  /** Ce qu'un camp **possède** est sa main puis sa pioche : il n'y a pas de clé `hand`. */
+  /** What a camp **owns** is its hand then its deck: there is no `hand` key. */
   it('writes what each camp owns, hand first then deck', () => {
     const begun = freshOne();
     const dealt = answer([begun.id, 'lower', 'deck', 'snare,bolt,archer'], on(begun)).match as SavedMatch;
@@ -1534,7 +1535,7 @@ describe('keeping a position as a starting situation', () => {
     expect(done.wrote?.written.decks).toEqual({ lower: ['snare', 'bolt', 'archer'], upper: [] });
   });
 
-  /** Lue au coup demandé, pas à la fin — `at` est accepté parce que c'est une lecture. */
+  /** Read at the move asked for, not at the end — `at` is accepted because this is a read. */
   it('keeps the board as it stood at the move `at` names', () => {
     const begun = freshOne();
     const moved = playedOn(begun);
@@ -1562,13 +1563,13 @@ describe('keeping a position as a starting situation', () => {
   });
 
   /**
-   * **Un nom déjà pris est refusé, jamais écrasé.** ⚠️ **Et plus parce qu'un
-   * fichier est commité** *(relecture du 2026-12-03, constat 41)* : `save-as`
-   * n'écrit aucun fichier, c'est `starts.keep()` qui écrit une ligne de la
-   * base. La raison est plus simple, et elle suffit : écraser en silence le
-   * début de partie de quelqu'un d'autre est une perte, et taper un autre nom
-   * ne coûte rien — d'où la phrase « pick another name », celle que ce test
-   * épingle huit lignes plus bas.
+   * **A name already taken is refused, never overwritten.** ⚠️ **And no longer
+   * because a file is committed** *(review of 2026-12-03, finding 41)*:
+   * `save-as` writes no file, it is `starts.keep()` that writes a row of the
+   * database. The reason is simpler, and it is enough: silently overwriting
+   * somebody else's start of a match is a loss, and typing another name costs
+   * nothing — hence the sentence "pick another name", the one this test pins
+   * eight lines below.
    */
   it('refuses a name another start of a match already holds', () => {
     const begun = freshOne();
@@ -1576,7 +1577,7 @@ describe('keeping a position as a starting situation', () => {
     expect(() => answer([begun.id, 'save-position', 'armies-deployed'], on(begun, ['armies-deployed']))).toThrow(
       'there is already a start of a match called armies-deployed: pick another name',
     );
-    // Et un nom libre passe, dans le même état du disque.
+    // And a free name passes, with the disk in the same state.
     expect(answer([begun.id, 'save-position', 'free-name'], on(begun, ['armies-deployed'])).wrote?.name).toBe('free-name');
   });
 });
@@ -1588,7 +1589,7 @@ describe('where a replay stands', () => {
     expect(standingIn({ id: moved.id, at: 1 }, moved)).toEqual({ id: moved.id, at: 1, played: 1 });
   });
 
-  /** **Serré**, et serré ici seulement : la page et la commande lisent le même nombre. */
+  /** **Clamped**, and clamped here only: the page and the command read the same number. */
   it('never runs past the last move played', () => {
     const moved = playedOn(freshOne());
 
@@ -1599,7 +1600,7 @@ describe('where a replay stands', () => {
     expect(standingOf({ rules: RULES, store: STORE, read: noPosition })).toBeUndefined();
   });
 
-  /** Un curseur qui pointe sur une partie disparue n'est pas un rejeu en cours. */
+  /** A cursor that points at a match that has gone is not a replay under way. */
   it('is nothing at all when the match it names cannot be read', () => {
     expect(standingOf({ rules: RULES, store: STORE, cursor: { id: 'gone', at: 2 }, read: noPosition })).toBeUndefined();
   });
@@ -1626,7 +1627,7 @@ describe('a match as a list shows it', () => {
     expect(listedMatch(begun.id, JSON.stringify(begun))).toEqual({ id: begun.id, played: 0 });
   });
 
-  /** Un journal abîmé garde sa ligne : c'est en l'ouvrant qu'on veut la phrase du moteur. */
+  /** A damaged log keeps its line: it is on opening it that we want the engine's sentence. */
   it.each([['not json at all'], [undefined], ['{}'], ['{"played":3}'], ['{"played":[],"name":4}']])(
     'counts nothing rather than falling over: %s',
     (text) => {
@@ -1661,7 +1662,7 @@ describe('what a start of a match says of itself', () => {
     });
   });
 
-  /** Sans `opening` ni `seed` écrits, c'est le camp qui ouvre par défaut, et pas de graine. */
+  /** With neither `opening` nor `seed` written, it is the camp that opens by default, and no seed. */
   it('falls back to the opening camp when the file names none', () => {
     const seen = seenPosition('bare', JSON.stringify({ position: 'a1:thief@lower/hero:thief' }));
 
@@ -1671,9 +1672,9 @@ describe('what a start of a match says of itself', () => {
   });
 
   /**
-   * **Elle ne casse jamais.** La page dessine toute la liste à chaque
-   * chargement : un fichier illisible ne doit pas l'emmener avec lui — il rend
-   * la phrase même que la commande aurait imprimée.
+   * **It never breaks.** The page draws the whole list on every load: an
+   * unreadable file must not take it down with it — it gives back the very
+   * sentence the command would have printed.
    */
   it.each([
     ['not json', 'the start of a match called wrong is not readable JSON'],
@@ -1692,12 +1693,12 @@ describe('what a start of a match says of itself', () => {
 });
 
 /**
- * **Les parties écrites AVANT la story 4.1.4** — décision D9, le 2026-10-27.
+ * **The matches written BEFORE story 4.1.4** — decision D9, on 2026-10-27.
  *
- * Leur `cards` porte les cartes **entières**, pas des références. Une partie
- * n'est nulle part ailleurs, et une conversion ratée la perdrait. On lit donc
- * les deux formes,
- * et c'est une branche, pas un script.
+ * Their `cards` carries the **whole** cards, not references. A match is
+ * nowhere else, and a failed conversion would lose it. So both shapes are
+ * read,
+ * and that is a branch, not a script.
  */
 describe('a match written before the versions existed', () => {
   const OLD: SavedMatch = {
@@ -1706,7 +1707,7 @@ describe('a match written before the versions existed', () => {
     opening: 'lower',
     rules: RULES,
     decks: { lower: ['snare', 'bolt'], upper: [] },
-    // La forme d'avant : les corps, recopiés en entier.
+    // The previous shape: the bodies, copied over whole.
     cards: CARDS,
     played: [],
     seed: 2026,
@@ -1731,11 +1732,11 @@ describe('a match written before the versions existed', () => {
   });
 
   /**
-   * ⚠️ **Ce que `show deck` en dit, et c'est la branche que la relecture a
-   * trouvée nue** *(constat 1, le 2026-10-28)*. Une partie d'avant la story n'a
-   * aucune version à montrer : la réponse honnête est le nom tout seul. Le
-   * compte rendu disait l'avoir vu à la main — et *une mesure faite une fois
-   * n'est pas un test*.
+   * ⚠️ **What `show deck` says of it, and this is the branch the review found
+   * bare** *(finding 1, on 2026-10-28)*. A match from before the story has no
+   * version to show: the honest answer is the name on its own. The handover
+   * said it had seen it by hand — and *une mesure faite une fois n'est pas un
+   * test*.
    */
   it('shows its cards by their name alone, because nothing wrote a version down', () => {
     const shown = cardsOf(asMatch(OLD), LOWER, OLD.cards);
@@ -1744,7 +1745,7 @@ describe('a match written before the versions existed', () => {
     expect(shown).not.toContain(' v1');
   });
 
-  /** **Le cas témoin** : la même partie à la forme neuve écrit la version. */
+  /** **The control case**: the same match in the new shape writes the version. */
   it('shows the version as soon as the match carries one', () => {
     const now: SavedMatch = { ...OLD, cards: STORE.latest(['snare', 'bolt']) };
 
@@ -1756,8 +1757,8 @@ describe('a match written before the versions existed', () => {
 
 
 /**
- * **La porte que les deux points d'entrée passent avant d'écrire** — et c'est
- * elle qui empêche un `git status` sale d'être la conséquence d'un clic.
+ * **The gate both entry points pass before writing** — and it is what keeps a
+ * dirty `git status` from being the consequence of a click.
  */
 describe('the gate that keeps a match shipped with the game from being written', () => {
   const SHIPPED = ['mate-in-nine', 'another-one'];
@@ -1768,9 +1769,9 @@ describe('the gate that keeps a match shipped with the game from being written',
   });
 
   /**
-   * **`save-position` sur une partie livrée passe**, et c'est voulu : il écrit une
-   * **situation**, pas la partie. On part de la position du mat du PRD pour en
-   * jouer une autre.
+   * **`save-position` on a shipped match passes**, and that is intended: it
+   * writes a **start**, not the match. One starts from the position of the mate
+   * of the PRD in order to play another one.
    */
   it('lets through save-position on a match the game ships, which writes a start and not the match', () => {
     const wrote: Answer = { text: 'saved', wrote: { name: 'from-the-mate', written: { position: 'a1:x@lower' } as never } };
@@ -1789,9 +1790,9 @@ describe('the gate that keeps a match shipped with the game from being written',
   });
 
   /**
-   * ⚠️ **Sans ce refus, le joueur lirait une erreur de Postgres.** La base
-   * refuse la même chose, par deux déclencheurs, mais son message montre
-   * l'empreinte hexadécimale de la partie au lieu de son nom.
+   * ⚠️ **Without this refusal, the player would read a Postgres error.** The
+   * database refuses the same thing, through two triggers, but its message shows
+   * the match's hexadecimal fingerprint instead of its name.
    */
   it('lets a match of ones own through, whatever it writes', () => {
     const played: Answer = { text: 'played', match: { id: '2026-10-28T11-17-54-595Z' } as SavedMatch };
@@ -1805,11 +1806,11 @@ describe('the gate that keeps a match shipped with the game from being written',
 });
 
 /**
- * **On ne donne pas à une partie le nom d'une autre** — story 4.3.4.
+ * **A match is not given the name of another one** — story 4.3.4.
  *
- * L'utilisateur, le 2026-12-05 : *« on va se retrouver avec 36 parties du
- * meme nom donc »*. L'identifiant affiché à côté du nom sert à **vérifier**
- * qu'on tient la bonne partie, pas à **trouver** laquelle.
+ * The user, on 2026-12-05: *« on va se retrouver avec 36 parties du meme nom
+ * donc »*. The identifier shown beside the name serves to **check** that one
+ * is holding the right match, not to **find** which one.
  */
 describe('the gate that keeps two matches from sharing a name', () => {
   const TAKEN = [
@@ -1824,7 +1825,7 @@ describe('the gate that keeps two matches from sharing a name', () => {
     ).toThrow('there is already a match called test: pick another name');
   });
 
-  /** **Se renommer de son propre nom passe** : rien ne change, donc rien ne gêne. */
+  /** **Renaming oneself to one's own name passes**: nothing changes, so nothing is in the way. */
   it('lets a match keep the name it already has', () => {
     expect(() =>
       checkedToRename(['01a24105-ca05-7a6f-bb2a-cce01c90024b', RENAME_GAME, 'test'], renaming('01a24105-ca05-7a6f-bb2a-cce01c90024b', 'test'), TAKEN),
@@ -1838,9 +1839,9 @@ describe('the gate that keeps two matches from sharing a name', () => {
   });
 
   /**
-   * ⛔ **Le cas témoin, et c'est lui qui compte.** Une partie garde son nom à
-   * chaque coup joué : sans le regard sur le verbe, **jouer** sur une partie
-   * dont une autre porte le nom serait refusé.
+   * ⛔ **The control case, and it is the one that counts.** A match keeps its
+   * name at every move played: without the look at the verb, **playing** on a
+   * match whose name another one carries would be refused.
    */
   it('says nothing of a move played on a match that shares a name', () => {
     expect(() =>
@@ -1854,13 +1855,13 @@ describe('the gate that keeps two matches from sharing a name', () => {
 });
 
 /**
- * **La même porte, sur un début de partie que le jeu livre** — *recette à la
- * main du 2026-12-03*.
+ * **The same gate, on a start of a match the game ships** — *hand check of
+ * 2026-12-03*.
  *
- * Avant, `delete-position armies-deployed` passait le verbe et n'était arrêté
- * qu'en base : le joueur lisait *« delete from match_start failed: … »*, la
- * phrase de Postgres. Le déclencheur reste — c'est lui qui garantit —, mais
- * le joueur lit maintenant une phrase qui parle de son jeu.
+ * Before, `delete-position armies-deployed` got through the verb and was only
+ * stopped in the database: the player read *« delete from match_start failed:
+ * … »*, Postgres's sentence. The trigger stays — it is what guarantees — but
+ * the player now reads a sentence that speaks of their game.
  */
 describe('the gate that keeps a start of a match shipped with the game from being erased', () => {
   const SHIPPED = ['armies-deployed', 'checkmate-in-the-corner'];
@@ -1875,7 +1876,7 @@ describe('the gate that keeps a start of a match shipped with the game from bein
     expect(() => checkedToEraseShipped('from-the-mate', SHIPPED)).not.toThrow();
   });
 
-  /** **Et le verbe la passe**, pas seulement la fonction prise à part. */
+  /** **And the verb passes it**, not only the function taken on its own. */
   it('is passed by delete-position itself, which erases nothing then', () => {
     const context = {
       ...on(undefined, ['armies-deployed', 'from-the-mate']),
@@ -1883,7 +1884,7 @@ describe('the gate that keeps a start of a match shipped with the game from bein
     };
 
     expect(() => answer(['delete-position', 'armies-deployed'], context)).toThrow('shipped with the game');
-    // **Le cas témoin** : un début à soi, dans le même contexte, s'efface.
+    // **The control case**: a start of one's own, in the same context, is erased.
     expect(answer(['delete-position', 'from-the-mate'], context).erased).toBe('from-the-mate');
   });
 });
@@ -1891,20 +1892,19 @@ describe('the gate that keeps a start of a match shipped with the game from bein
 // --------------------------------------------------------------- story 4.1.5
 
 /**
- * **La phrase que `deck` imprime, et les deux listes qu'il rend** — story
- * 4.1.5, demandée le 2026-10-28 : *« Pourquoi après avoir tapé "lower deck
+ * **The sentence `deck` prints, and the two lists it gives back** — story
+ * 4.1.5, asked for on 2026-10-28: *« Pourquoi après avoir tapé "lower deck
  * snare,bolt,archer" je n'ai pas d'info qui s'affiche relative au fait que je
  * viens d'attribuer mes cartes au camp ? On peut pas rajouter ça ? »*
  */
 describe('what a camp was given, said in a sentence', () => {
   /**
-   * ⚠️ **Le cas qui compte, et le seul qui distingue une phrase honnête d'une
-   * phrase recopiée.** Une main est les `handSize` premières cartes de la
-   * pioche — **4** dans les réglages du PRD —, donc trois cartes données
-   * atterrissent **toutes** en main et la pioche reste vide. Une phrase qui
-   * recopierait ce qui a été tapé dirait « 3 in deck », et c'est exactement la
-   * confusion du 2026-10-28 : *« l'affichage me dit que j'ai en main 3 cartes
-   * mais rien dans le deck ??? »*.
+   * ⚠️ **The case that counts, and the only one that tells an honest sentence
+   * from a copied one.** A hand is the first `handSize` cards of the deck —
+   * **4** in the PRD's settings — so three cards handed over land **all** in
+   * hand and the deck stays empty. A sentence that copied what was typed would
+   * say "3 in deck", and that is exactly the confusion of 2026-10-28: *«
+   * l'affichage me dit que j'ai en main 3 cartes mais rien dans le deck ??? »*.
    */
   it('counts the hand and the deck on the engine: three cards all land in hand', () => {
     const { text } = session([
@@ -1915,7 +1915,7 @@ describe('what a camp was given, said in a sentence', () => {
     expect(text.split('\n')[0]).toBe('lower got 3 cards — 3 in hand, 0 in deck');
   });
 
-  /** Le cas témoin : au-delà de la main, le reste va bien dans la pioche. */
+  /** The control case: beyond the hand, the rest does go into the deck. */
   it('splits what is over the hand into the deck: five cards, four in hand', () => {
     const { text } = session([
       ['start-game', BARE, 'lower'],
@@ -1935,7 +1935,7 @@ describe('what a camp was given, said in a sentence', () => {
     expect(text.split('\n')[0]).toBe('upper got 1 card — 1 in hand, 0 in deck');
   });
 
-  /** Elle vient **devant** le plateau, pas à la place : on veut les deux. */
+  /** It comes **before** the board, not instead of it: we want both. */
   it('comes before the board, which is still drawn whole', () => {
     const { text } = session([
       ['start-game', BARE, 'lower'],
@@ -1948,12 +1948,13 @@ describe('what a camp was given, said in a sentence', () => {
 });
 
 /**
- * **Ce que chaque camp tient, rendu et plus seulement imprimé** — story 4.1.5.
+ * **What each camp holds, handed back and no longer merely printed** — story
+ * 4.1.5.
  *
- * La page en fait des pastilles qu'on clique pour ouvrir la carte. Elle ne
- * cherche **pas** les noms de cartes dans le texte imprimé : elle reçoit les
- * listes. Sans ça, `bolt` se ferait attraper au milieu d'un refus, et le jour
- * où une phrase change les pastilles disparaîtraient en silence.
+ * The page turns them into pills one clicks to open the card. It does **not**
+ * look for card names in the printed text: it receives the lists. Without
+ * that, `bolt` would get caught in the middle of a refusal, and the day a
+ * sentence changed the pills would disappear in silence.
  */
 describe('the cards each camp holds, handed back with the answer', () => {
   const dealt = () =>
@@ -1966,34 +1967,31 @@ describe('the cards each camp holds, handed back with the answer', () => {
   it('names them, camp by camp, hand and deck apart — and says which match', () => {
     const { held, saved } = dealt();
 
-    // **Il dit de quelle partie il parle** : un rejeu ne parle pas de celle que
-    // la page a ouverte, et sans ce nom le panneau mentirait sur l'étiquette.
+    // **It says which match it speaks of**: a replay does not speak of the one
+    // the page opened, and without that name the panel would lie on its label.
     expect(held?.id).toBe((saved as SavedMatch).id);
     expect(held?.sides.lower).toEqual({ hand: ['snare', 'bolt'], deck: [] });
-    // **Par la valeur, et dans l'ordre** : la pioche est l'ordre dans lequel
-    // les cartes seront piochées, donc cet ordre est une promesse. Une lecture
-    // qui rendrait la pioche à la place de la main passerait un test qui ne
-    // compte que les longueurs.
+    // **By value, and in order**: the deck is the order in which the cards will
+    // be drawn, so that order is a promise. A read that gave the deck instead of
+    // the hand would pass a test that only counts lengths.
     expect(held?.sides.upper).toEqual({ hand: ['archer', 'retreat', 'blink', 'bolt'], deck: ['snare'] });
   });
 
   /**
-   * ⚠️ **Une lecture, deux lecteurs** — et **les deux côtés sont épinglés sur
-   * des littéraux**.
+   * ⚠️ **One read, two readers** — and **both sides are pinned on literals**.
    *
-   * La version d'avant comparait la ligne imprimée au contenu de `held` : les
-   * deux venaient de `cardsHeld`, donc le test comparait une fonction à
-   * elle-même et ne pouvait tomber que si **les deux** lectures divergeaient à
-   * la fois — ce qui n'arrive jamais quand il n'y a qu'une lecture. *(Relecture
-   * du 2026-10-31, constat 11.)*
+   * The previous version compared the printed line against the contents of
+   * `held`: both came from `cardsHeld`, so the test compared a function against
+   * itself and could only fall if **both** reads diverged at once — which never
+   * happens when there is only one read. *(Review of 2026-10-31, finding 11.)*
    *
-   * Maintenant la même liste écrite à la main est exigée **des deux côtés** :
-   * si l'un des deux lecteurs dérive, l'une des deux assertions tombe.
+   * Now the same list written by hand is demanded **on both sides**: if either
+   * of the two readers drifts, one of the two assertions falls.
    */
   it('are the very lists the drawing prints under the board', () => {
     const { text, held } = dealt();
-    // La ligne du plateau, pas la phrase de `deck` : les deux commencent par
-    // le nom du camp, et c'est le mot « crystals » qui les sépare.
+    // The board's line, not `deck`'s sentence: both begin with the name of the
+    // camp, and it is the word « crystals » that tells them apart.
     const line = text.split('\n').find((one) => one.startsWith('upper') && one.includes('crystals')) as string;
 
     expect(line).toContain('hand archer, retreat, blink, bolt');
@@ -2002,7 +2000,7 @@ describe('the cards each camp holds, handed back with the answer', () => {
     expect(held?.sides.upper.deck).toEqual(['snare']);
   });
 
-  /** Une ligne qui n'écrit rien les rend quand même : elles sont lues du disque. */
+  /** A line that writes nothing gives them back all the same: they are read off the disk. */
   it('come back on a line that changes nothing, like a drawing', () => {
     const begun = session([
       ['start-game', BARE, 'lower'],
@@ -2025,9 +2023,9 @@ describe('the cards each camp holds, handed back with the answer', () => {
   });
 
   /**
-   * **Rien à montrer d'une partie qui vient d'être effacée**, et rien à
-   * montrer d'une ligne qui ne parle d'aucune partie. Sans ces deux-là, la
-   * page tomberait sur le dossier qui n'est plus là.
+   * **Nothing to show of a match that has just been erased**, and nothing to
+   * show of a line that speaks of no match. Without those two, the page would
+   * fall over the folder that is no longer there.
    */
   it('are absent after a delete, and absent on a line that names no match', () => {
     const begun = session([['start-game', BARE, 'lower']]);
@@ -2048,18 +2046,18 @@ describe('the cards each camp holds, handed back with the answer', () => {
       });
 
     expect(ask([saved.id, 'delete-game']).held).toBeUndefined();
-    // Le cas témoin : la même partie, non effacée, les rend.
+    // The control case: the same match, not erased, gives them back.
     expect(ask([saved.id, 'show', 'board']).held).not.toBeUndefined();
-    // Et un verbe qui ne parle d'aucune partie — il en existe un.
+    // And a verb that speaks of no match — there is one.
     expect(ask(['delete-position', 'the-mate']).held).toBeUndefined();
   });
 });
 
 /**
- * **Le défaut que la story 4.2 ferme** : avant elle, une partie ne portait pas
- * ses chiffres. Chaque lecture reprenait `packages/rules/default.json`, donc
- * changer un réglage changeait le rejeu de **toutes les parties passées**, en
- * silence et sans qu'aucun test le voie.
+ * **The defect story 4.2 closes**: before it, a match did not carry its own
+ * numbers. Every read took `packages/rules/default.json` back, so changing one
+ * setting changed the replay of **every past match**, in silence and without
+ * any test seeing it.
  */
 describe('a match carries its own settings', () => {
   it('writes them down the day it is born', () => {
@@ -2069,15 +2067,15 @@ describe('a match carries its own settings', () => {
   });
 
   it('replays with ITS numbers, not with the ones default.json holds today', () => {
-    // ⚠️ **Ce test était FAUX, et c'est le constat 6 de la relecture du
-    // 2026-11-30.** Il fabriquait un `today` qu'il ne passait à personne et
-    // affirmait `expect(today.handSize).toBe(1)`, une tautologie : casser la
-    // lecture des réglages de la partie ne le faisait pas rougir.
+    // ⚠️ **This test was FALSE, and it is finding 6 of the review of
+    // 2026-11-30.** It built a `today` it handed to nobody and asserted
+    // `expect(today.handSize).toBe(1)`, a tautology: breaking the read of the
+    // match's settings did not turn it red.
     //
-    // Ce qui le tient maintenant : la partie porte des chiffres **que
-    // `default.json` ne porte pas**, et on lit ce que la partie en fait. Si la
-    // lecture reprenait les chiffres du jour, les deux nombres du bas
-    // seraient ceux de `RULES`.
+    // What holds it now: the match carries numbers **that `default.json` does
+    // not carry**, and we read what the match makes of them. If the read took
+    // today's numbers back, the two numbers at the bottom would be those of
+    // `RULES`.
     const born = session([
       ['start-game', BARE],
       ['lower', 'deck', 'archer,snare,bolt,escort'],
@@ -2093,8 +2091,8 @@ describe('a match carries its own settings', () => {
   });
 
   it('shows the difference: the same match born with other numbers plays otherwise', () => {
-    // Le témoin de l'autre côté. Sans lui, le test d'au-dessus passerait même
-    // si la main ne venait pas des réglages du tout.
+    // The control from the other side. Without it, the test above would pass
+    // even if the hand did not come from the settings at all.
     const born = session([
       ['start-game', BARE],
       ['lower', 'deck', 'archer,snare,bolt,escort'],
@@ -2107,17 +2105,16 @@ describe('a match carries its own settings', () => {
 });
 
 /**
- * **Ce que le moteur a répondu, gardé coup par coup** — story 4.2, et c'est la
- * phrase centrale de cette story.
+ * **What the engine answered, kept move by move** — story 4.2, and this is
+ * the central sentence of that story.
  *
- * ⚠️ **Elle n'était tenue par AUCUN test.** La relecture du 2026-11-30, constat
- * 3, a vidé `events: played.events` dans `playOn` : **zéro rouge** sur 2627
- * tests, dans un dépôt à 100 %. Tous les tests partaient de `LinePlayed`
- * fabriqués à la main, et le seul test de bout en bout vérifiait que le fichier
- * **existe**.
+ * ⚠️ **It was held by NO test.** The review of 2026-11-30, finding 3, emptied
+ * `events: played.events` in `playOn`: **zero red** out of 2627 tests, in a
+ * repository at 100 %. Every test started from `LinePlayed` built by hand, and
+ * the only end-to-end test checked that the file **exists**.
  *
- * Donc ces tests-ci lisent **le contenu** de ce que le moteur a répondu, sur un
- * vrai coup joué.
+ * So these tests read **the contents** of what the engine answered, on a real
+ * move played.
  */
 describe('what the engine answered, kept move by move', () => {
   const played = (lines: readonly string[][]) => session([['start-game', BARE], ...lines]);
@@ -2134,16 +2131,16 @@ describe('what the engine answered, kept move by move', () => {
     const [only] = done.lines as readonly { side: string; typed: string; events: readonly { type: string }[] }[];
     expect(only?.side).toBe('lower');
     expect(only?.typed).toBe('lower consecrate:white');
-    // ⚠️ **Le contenu, pas le compte.** Ce sont les événements que le moteur
-    // vient de rendre, nommément.
-    // `deckEmpty` suit, parce que la pioche de cette partie est vide : on écrit
-    // les deux, mesurés, plutôt que d'en couper un.
+    // ⚠️ **The contents, not the count.** These are the events the engine has
+    // just given back, by name.
+    // `deckEmpty` follows, because the deck of this match is empty: we write
+    // both, measured, rather than cutting one out.
     expect(only?.events.map((event) => event.type)).toEqual(['consecrated', 'deckEmpty']);
   });
 
   it('keeps a refusal, with the reason the engine gave', () => {
-    // Un refus est un coup comme un autre : on veut savoir ce que le joueur a
-    // essayé, et pourquoi ça n'est pas passé.
+    // A refusal is a move like any other: we want to know what the player tried,
+    // and why it did not get through.
     const begun = played([]).saved as SavedMatch;
     const done = playOn(begun, 'upper', 'endTurn', cardsOfMatch(begun, STORE));
 
@@ -2158,7 +2155,7 @@ describe('what the engine answered, kept move by move', () => {
     const done = playOn(begun, 'lower', 'consecrate:white,endTurn', cardsOfMatch(begun, STORE));
 
     expect(done.lines?.map((one) => one.typed)).toEqual(['lower consecrate:white', 'lower endTurn']);
-    // Le second coup finit le tour : le moteur répond bien autre chose.
+    // The second move ends the turn: the engine does answer something else.
     expect(done.lines?.[1]?.events.map((event) => event.type)).toContain('crystalGained');
   });
 
@@ -2169,8 +2166,8 @@ describe('what the engine answered, kept move by move', () => {
   });
 
   it('leaves no entry at all on a line that plays nothing', () => {
-    // `show` ne joue rien : rien à garder. Une ligne par consultation ferait
-    // un témoin illisible.
+    // `show` plays nothing: nothing to keep. One row per look-up would make an
+    // unreadable witness.
     const begun = played([]).saved as SavedMatch;
     const done = answer([begun.id, 'show', 'board'], {
       rules: RULES,

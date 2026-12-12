@@ -167,37 +167,37 @@ describe('the board the screen draws', () => {
     ).match;
 
   it('folds a Priest’s blessing onto the piece beside him, which his card does not print', () => {
-    // Le Piquier de d2 est voisin du Prêtre de d1 : il porte un jeton
-    // d'armure que sa propre carte n'imprime pas.
+    // The Pikeman on d2 is a neighbour of the Priest on d1: he carries an
+    // armor token that his own card does not print.
     const match = matchOn('d1:priest@lower/hero:priest d2:pikeman@lower e8:mage@upper/hero:mage');
     const d2 = squareFromName('d2')!;
 
-    // ⚠️ **Le cas témoin d'abord.** Sans lui, ce test passerait aussi si
-    // l'armure était imprimée sur la carte du Piquier, et il ne dirait plus
-    // rien du plateau que l'écran choisit.
+    // ⚠️ **The control case first.** Without it, this test would also pass if
+    // the armor were printed on the Pikeman's card, and it would no longer say
+    // anything about the board the screen picks.
     expect(match.board.unitAt(d2)?.armor).toBeUndefined();
     expect(shownBoard(match).unitAt(d2)?.armor).toBe(1);
   });
 
   it('closes an occupied fortress on the screen’s board, and not on the printed one', () => {
-    // Une forteresse vide est ouverte aux deux camps ; celui qui y met une
-    // pièce la prend, et elle barre l'autre. Ça se lit sur l'occupant.
+    // An empty fortress is open to both sides; whoever puts a piece in it
+    // takes it, and it blocks the other. That is read on the occupant.
     const match = matchOn('c4:protects c4:pikeman@lower e1:warrior@lower/hero:warrior e8:mage@upper/hero:mage');
     const c4 = squareFromName('c4')!;
 
-    // Le cas témoin : sur le plateau imprimé, la forteresse est ouverte aux
-    // deux camps — il faut bien pouvoir y entrer pour la prendre.
+    // The control case: on the printed board, the fortress is open to both
+    // sides — one has to be able to enter it in order to take it.
     expect(match.board.terrainAt(c4)?.blocksMovement).toBe(BLOCKS_NOBODY);
 
-    // ⚠️ **Et « à qui elle est » se lit aussi**, une fois l'union resserrée :
-    // `Terrain` DÉCLARE `owner`, sur la branche `blocksMovement:
-    // BLOCKS_ENEMIES` de son union discriminée. Le `TS2339` de ma première
-    // version venait de l'union non resserrée, pas d'un champ absent — j'avais
-    // écrit le contraire ici, sans l'avoir vérifié *(relecture du 2026-11-28,
-    // constat majeur)*.
-    // Le `if` resserre l'union, comme `notation.ts` le fait ; il ne peut rien
-    // cacher, puisque l'assertion du discriminant est juste au-dessus et
-    // ferait échouer le test avant lui.
+    // ⚠️ **And « whose it is » is read too**, once the union is narrowed:
+    // `Terrain` DECLARES `owner`, on the `blocksMovement: BLOCKS_ENEMIES`
+    // branch of its discriminated union. The `TS2339` of my first version came
+    // from the union not being narrowed, not from a missing field — I had
+    // written the opposite here, without having checked it *(review of
+    // 2026-11-28, major finding)*.
+    // The `if` narrows the union, as `notation.ts` does; it cannot hide
+    // anything, since the assertion on the discriminant is right above and
+    // would fail the test before it.
     const taken = shownBoard(match).terrainAt(c4);
     expect(taken?.blocksMovement).toBe(BLOCKS_ENEMIES);
     if (taken?.blocksMovement === BLOCKS_ENEMIES) expect(taken.owner).toBe('lower');
@@ -218,10 +218,10 @@ describe('the board the screen draws', () => {
       .replace(/\/\/[^\n]*/g, '');
 
     expect(code).not.toContain('.board');
-    // Le cas témoin : la fonction qui porte le choix est bien là, et c'est
-    // elle que les deux dessins traversent.
+    // The control case: the function that carries the choice really is there,
+    // and it is the one both drawings go through.
     expect(code).toContain('boardInForce(match)');
-    // Déclarée une fois, appelée deux fois : les deux dessins la traversent.
+    // Declared once, called twice: both drawings go through it.
     expect(code).toContain('export const shownBoard');
     expect(code.match(/shownBoard\(match\)/g)).toHaveLength(2);
   });

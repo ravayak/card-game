@@ -1,10 +1,10 @@
 /**
- * **La porte des parties, et ses deux supports** — story 4.2.
+ * **The door to the matches, and its two backing stores** — story 4.2.
  *
- * ⚠️ **Chaque règle est jugée sur LES DEUX supports**, par la même boucle. Une
- * porte dont les supports ne répondent pas pareil ne sert à rien : l'appelant
- * devrait savoir derrière lequel il est, et c'est exactement ce que la porte
- * promet d'éviter.
+ * ⚠️ **Every rule is judged on BOTH backing stores**, by the same loop. A door
+ * whose backing stores do not answer alike serves no purpose: the caller would
+ * have to know which one it is behind, and that is exactly what the door
+ * promises to avoid.
  */
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -55,11 +55,11 @@ const move = (n: number, typed: string): MoveRecorded => ({
 });
 
 /**
- * Les supports qui se tiennent sans rien installer, nommés pour que l'échec
- * dise lequel a menti.
+ * The backing stores that stand up without installing anything, named so that
+ * a failure says which one lied.
  *
- * ⚠️ **Le support fichier a disparu le 2026-12-01** *(4.3)* : les parties
- * vivent en base. Celle-ci est éprouvée dans `seed.test.ts` et
+ * ⚠️ **The file backing store disappeared on 2026-12-01** *(4.3)*: the matches
+ * live in the database. That one is tried in `seed.test.ts` and
  * `match-store-db.test.ts`.
  */
 const SUPPORTS: readonly (readonly [string, () => MatchStore])[] = [['memory', matchesHeld]];
@@ -102,7 +102,7 @@ describe.each(SUPPORTS)('a match store kept in %s', (_what, open) => {
     await store.append('one', move(1, 'lower endTurn'));
 
     await expect(store.append('one', move(1, 'lower endTurn'))).rejects.toThrow('move 2 was expected, not 1');
-    // Et le coup d'avant est toujours là : un refus n'efface rien.
+    // And the previous move is still there: a refusal erases nothing.
     expect((await store.moves('one')).length).toBe(1);
   });
 
@@ -182,8 +182,8 @@ describe.each(SUPPORTS)('the moves of one typed line, added in %s', (_what, open
   });
 
   it('gives every move of one line the same hour, which is the one it was typed at', async () => {
-    // Un geste du joueur, une heure. Prétendre que deux coups d'une même ligne
-    // sont arrivés à deux millisecondes serait une précision inventée.
+    // One gesture from the player, one hour. Claiming that two moves of the
+    // same line happened two milliseconds apart would be invented precision.
     const store = open();
     await store.keep(saveOne('one'));
 

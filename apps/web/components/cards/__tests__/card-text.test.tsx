@@ -1,15 +1,15 @@
 // @vitest-environment happy-dom
 /**
- * **Une carte écrite pour un joueur, à l'écran** — story 4.1.6.1.
+ * **A card written for a player, on screen** — story 4.1.6.1.
  *
- * `packages/card-text` est éprouvé mot par mot de son côté ; ce fichier-ci ne
- * refait pas ce travail. Il tient les deux choses que **l'écran** ajoute, et
- * que rien ne tenait *(relecture du 2026-11-12, constats 2 et 3 — bloquants)* :
+ * `packages/card-text` is proven word by word on its side; this file does not
+ * redo that work. It holds the two things **the screen** adds, and that
+ * nothing held *(review of 2026-11-12, findings 2 and 3 — blockers)*:
  *
- * - le **retrait** d'une réaction imbriquée, qui est une donnée (`Line.depth`)
- *   et non une marge inventée ;
- * - que `/cards` et la fenêtre de la simulation passent par **le même**
- *   composant — le critère de fin de la story, qui dit *« et un test l'exige »*.
+ * - the **indent** of a nested reaction, which is data (`Line.depth`) and not
+ *   a made-up margin;
+ * - that `/cards` and the simulation window go through **the same** component
+ *   — the story's end criterion, which says *« et un test l'exige »*.
  */
 import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -27,12 +27,12 @@ import { CardSentences } from '../card-text';
 const SHOWN = shownCards(cardsOnDisk());
 const SECTIONS = cardsByClass(SHOWN, HERO_CLASSES);
 
-/** La carte du dépôt dont l'identifiant est celui-ci. */
+/** The card of the repository whose identifier is this one. */
 const shownCard = (id: string) => SHOWN.find((one) => one.card.id === id) as (typeof SHOWN)[number];
 
 afterEach(cleanup);
 
-/** Les lignes de phrases dessinées, avec le retrait de chacune. */
+/** The drawn sentence lines, with the indent of each. */
 const lines = (): readonly { says: string | null; pad: string }[] =>
   Array.from(document.querySelectorAll('[data-slot="card-sentences"] > span')).map((one) => ({
     says: one.textContent,
@@ -40,22 +40,21 @@ const lines = (): readonly { says: string | null; pad: string }[] =>
   }));
 
 /**
- * **Le retrait d'une réaction imbriquée vient de la donnée** — piège 4 de la
+ * **The indent of a nested reaction comes from the data** — trap 4 of the
  * story.
  *
- * Ce que fait une réaction se lit **en retrait** de la phrase qui l'annonce :
- * aplatie, on ne sait plus quoi se produit quand.
+ * What a reaction does is read **indented** under the sentence that announces
+ * it: flattened, one no longer knows what happens when.
  *
- * ⚠️ **Ce test portait sur le Cycle jusqu'au 2026-12-07**, parce qu'il était la
- * seule carte du dépôt à porter trois niveaux. C'était vrai, et c'est
- * précisément pour ça qu'il était illisible : l'utilisateur l'a refusé en le
- * relisant — ses mots sont dans STORY-4.5, décision **D4** *(et non D2, qui
- * est « les cartes sans portée n'en disent rien » — corrigé le 2026-12-08,
- * majeur 65)*. Il écrit sa phrase à la
- * main depuis, d'une seule
- * ligne *(`CardName.spellSays`)*, donc elle ne mesure plus aucun retrait. La
- * **Vieille souche** le fait, elle, et pour de vrai : on choisit un minion,
- * puis ce qui pousse est dit en retrait.
+ * ⚠️ **This test was about Cycle until 2026-12-07**, because it was the only
+ * card of the repository carrying three levels. That was true, and it is
+ * precisely why it was unreadable: the user refused it on reading it back —
+ * his words are in STORY-4.5, decision **D4** *(and not D2, which is « les
+ * cartes sans portée n'en disent rien » — corrected on 2026-12-08, major
+ * 65)*. It has written its sentence by hand since, on a single line
+ * *(`CardName.spellSays`)*, so it no longer measures any indent. The **Old
+ * stump** does it, and for real: a minion is chosen, then what grows is said
+ * indented.
  */
 describe('a reaction inside a reaction, drawn', () => {
   it('rents each line in by its OWN depth', () => {
@@ -69,16 +68,18 @@ describe('a reaction inside a reaction, drawn', () => {
           'Une souche pousse sur une case libre, à 1 case ou moins de cette pièce : elle bloque le passage et ne bougera jamais.',
         pad: 'calc(1 * 1.25rem)',
       },
-      // ⚠️ **À la surface, celle-là** *(4.6, décision H)* : la ligne des
-      // dégâts parle de la carte, pas de la réaction qui précède. Un retrait
-      // la rangerait sous la souche qui pousse, et elle n'en dépend pas.
+      // ⚠️ **At the surface, this one** *(4.6, decision H)*: the damage line
+      // talks about the card, not about the reaction before it. An indent
+      // would file it under the stump that grows, and it does not depend on
+      // it.
       { says: 'Chaque souche a 1 dégât et aucune armure.', pad: 'calc(0 * 1.25rem)' },
     ]);
   });
 
   /**
-   * ⚠️ **Le cas témoin.** Sans lui, un retrait mis à zéro partout laisserait
-   * croire que l'assertion du dessus parle d'autre chose que de la profondeur.
+   * ⚠️ **The control case.** Without it, an indent set to zero everywhere
+   * would let people believe the assertion above talks about something other
+   * than depth.
    */
   it('rents nothing in on a card whose sentences are all at the surface', () => {
     render(<CardSentences text={cardText(shownCard('bolt').card, FRENCH)} />);
@@ -88,13 +89,13 @@ describe('a reaction inside a reaction, drawn', () => {
 });
 
 /**
- * **Les deux écrans, le même composant** — critère de fin de la story, qui dit
- * nommément *« et un test l'exige »*. Il n'existait pas.
+ * **The two screens, the same component** — the story's end criterion, which
+ * says by name *« et un test l'exige »*. It did not exist.
  *
- * ⚠️ **On ne compare pas deux appels à `cardText`** — ça ne prouverait que la
- * fonction. On **dessine les deux écrans** et on confronte ce qui sort du DOM :
- * si l'un des deux se mettait à écrire ses phrases autrement, les deux textes
- * divergeraient ici.
+ * ⚠️ **We do not compare two calls to `cardText`** — that would only prove the
+ * function. We **draw both screens** and confront what comes out of the DOM:
+ * if one of the two started writing its sentences differently, the two texts
+ * would diverge here.
  */
 describe('the same card, on both screens', () => {
   const IN_HAND = {
@@ -102,19 +103,19 @@ describe('the same card, on both screens', () => {
     sides: { lower: { hand: ['cycle'], deck: [] }, upper: { hand: [], deck: [] } },
   };
 
-  /** Ce que la fenêtre de la simulation écrit, pastille cliquée. */
+  /** What the simulation window writes, once a pill is clicked. */
   const fromTheSimulation = async (): Promise<readonly { says: string | null; pad: string }[]> => {
     const user = userEvent.setup();
     render(<SimulationInHand inHand={IN_HAND} cards={SHOWN} />);
-    // **Le panneau est replié au départ** *(2026-12-01)* : on l'ouvre avant de
-    // cliquer une pastille.
+    // **The panel starts folded** *(2026-12-01)*: we open it before clicking
+    // a pill.
     await user.click(screen.getByRole('button', { name: /Les cartes en jeu/ }));
     await user.click(screen.getByRole('button', { name: 'cycle' }));
     await screen.findByText(/repousse aussitôt/);
     return lines();
   };
 
-  /** Ce que `/cards` écrit, dépliant ouvert. */
+  /** What `/cards` writes, with the disclosure open. */
   const fromTheIndex = async (): Promise<readonly { says: string | null; pad: string }[]> => {
     const user = userEvent.setup();
     render(<CardsIndex sections={SECTIONS} scopes={[]} />);
@@ -129,11 +130,11 @@ describe('the same card, on both screens', () => {
     const inTheSimulation = await fromTheSimulation();
 
     expect(inTheSimulation).toEqual(onTheIndex);
-    // Et ce ne sont pas deux listes vides qui se ressemblent. **Deux lignes
-    // depuis la story 4.7** : la carte a été refaite, et sa phrase écrite à la
-    // main dit d'abord ce qu'on choisit, puis ce qui se passe. Elle n'écrit
-    // toujours **aucun chiffre** — elle pose une copie, dont les chiffres sont
-    // ceux de la créature qui est morte.
+    // And these are not two empty lists that look alike. **Two lines since
+    // story 4.7**: the card was redone, and its hand-written sentence says
+    // first what is chosen, then what happens. It still writes **no number** —
+    // it puts down a copy, whose numbers are those of the creature that
+    // died.
     expect(onTheIndex).toHaveLength(2);
   });
 });

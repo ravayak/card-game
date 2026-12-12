@@ -14,31 +14,32 @@ import type { NextConfig } from 'next';
  * version of `apps/web`, which is not the one the player is told about.
  */
 /**
- * **Les variables de la racine, lues ici** — story 4.2.2.
+ * **The variables of the repository root, read here** — story 4.2.2.
  *
- * ⚠️ **Next.js lit `.env.local` du dossier de l'APPLICATION**, et le nôtre est
- * à la racine du dépôt, où `npm run match` et `npm run replay` le lisent déjà.
- * Sans cette ligne, la page refusait d'ouvrir la base — *« the database needs
- * SUPABASE_SERVICE_ROLE_KEY »* — alors que le fichier était là, à deux
- * dossiers de distance. Un second fichier dans `apps/web` aurait recopié une
- * clé à deux endroits.
+ * ⚠️ **Next.js reads the `.env.local` of the APPLICATION folder**, and ours is
+ * at the root of the repository, where `npm run match` and `npm run replay`
+ * already read it. Without this line, the page refused to open the database —
+ * *« the database needs SUPABASE_SERVICE_ROLE_KEY »* — while the file was
+ * right there, two folders away. A second file in `apps/web` would have copied
+ * a key into two places.
  *
- * ⚠️ **Et ça n'expose rien** : Next n'embarque dans le navigateur que les
- * variables dont le nom commence par `NEXT_PUBLIC_`. La clé de service, dont
- * le nom ne commence pas par là, reste du côté du serveur.
+ * ⚠️ **And it exposes nothing**: Next only embeds into the browser the
+ * variables whose name begins with `NEXT_PUBLIC_`. The service key, whose name
+ * does not begin with that, stays on the server side.
  *
- * ⚠️ **Le fichier est facultatif AU BUILD, et seulement là** *(précisé le
- * 2026-12-06, story 4.4 : cette ligne disait « sans base, personne ne le
- * demande », et ce n'est plus vrai)*. Depuis que les cartes vivent en base,
- * `/simulation` **et** `/cards` la lisent à chaque affichage — les deux sont
- * `force-dynamic`, donc le build n'en a pas besoin et rend 0 sans elle
- * *(mesuré)*, mais **les deux pages, elles, ne répondent pas sans base**.
+ * ⚠️ **The file is optional AT BUILD TIME, and only there** *(made precise on
+ * 2026-12-06, story 4.4: this line said « sans base, personne ne le demande »,
+ * and that is no longer true)*. Since the cards live in the database,
+ * `/simulation` **and** `/cards` read it on every render — both are
+ * `force-dynamic`, so the build does not need it and returns 0 without it
+ * *(measured)*, but **the two pages themselves do not answer without a
+ * database**.
  */
 try {
   process.loadEnvFile(join(import.meta.dirname, '../../.env.local'));
 } catch {
-  // Pas de fichier : le build passe quand même — les deux pages sont
-  // `force-dynamic` et ne lisent la base qu'à l'affichage (4.4).
+  // No file: the build goes through anyway — both pages are `force-dynamic`
+  // and only read the database when rendering (4.4).
 }
 
 const version = (JSON.parse(readFileSync(join(import.meta.dirname, '../../package.json'), 'utf8')) as { version: string })
@@ -61,11 +62,11 @@ const nextConfig: NextConfig = {
   transpilePackages: ['@card/engine', '@card/rules', '@card/cards', '@card/simulation'],
   env: {
     NEXT_PUBLIC_GAME_VERSION: version,
-    // **Où `@card/simulation` est sur le disque** (story 4.1.1). Le paquet ne
-    // peut pas le savoir lui-même une fois empaqueté : `import.meta.dirname` y
-    // vaut `undefined`, et la page `/simulation` rendait une 500. L'application, elle,
-    // sait où elle est — c'est le même `import.meta.dirname` qui lit la version
-    // juste au-dessus.
+    // **Where `@card/simulation` is on disk** (story 4.1.1). The package
+    // cannot know it itself once bundled: `import.meta.dirname` is `undefined`
+    // there, and the `/simulation` page returned a 500. The application, on
+    // the other hand, knows where it is — it is the same `import.meta.dirname`
+    // that reads the version just above.
     CARD_SIMULATION_PACKAGE: join(import.meta.dirname, '../../packages/simulation'),
   },
 };

@@ -1,17 +1,17 @@
 /**
- * **La simulation, côté serveur** — story 4.1.1.
+ * **The simulation, server side** — story 4.1.1.
  *
- * Ce que ce fichier prouve : chaque verbe, joué par `await play()`, fait ce qu'il
- * fait au terminal — et **la dernière section compare les deux textes**, suite
- * de lignes contre suite de lignes.
+ * What this file proves: every verb, played through `await play()`, does what
+ * it does in the terminal — and **the last section compares the two texts**,
+ * sequence of lines against sequence of lines.
  *
- * ⚠️ **L'en-tête d'origine annonçait cette comparaison pour *chaque* test, et
- * c'était faux** (relecture 4.1.1, constat 6) : les assertions portaient sur
- * des morceaux de texte, pas sur l'égalité avec `answer()`. La comparaison
- * existe maintenant, elle est à sa place, et elle n'est annoncée que là.
+ * ⚠️ **The original header announced that comparison for *every* test, and it
+ * was false** (review 4.1.1, finding 6): the assertions were about pieces of
+ * text, not about equality with `answer()`. The comparison now exists, it is
+ * in its place, and it is announced only there.
  *
- * Tout se passe dans un dossier temporaire, par `CARD_SIMULATION` : rien
- * n'atterrit dans le dépôt.
+ * Everything happens in a temporary folder, through `CARD_SIMULATION`: nothing
+ * lands in the repository.
  */
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -44,23 +44,23 @@ import type { MatchStore } from '@card/simulation';
 import { REPLAY, cardsScope, cardsScopes, openedOr, play as playOn, simulationNow as nowOn } from '../simulation';
 
 /**
- * **Ces tests jouent en mémoire** — story 4.3.
+ * **These tests play in memory** — story 4.3.
  *
- * ⚠️ **Il n'y a plus de support fichier.** Les parties vivent en base, et la
- * porte tenue en mémoire répond exactement comme elle : un test confronte les
- * supports entre eux, et le seed est éprouvé contre la **vraie** base dans
- * `packages/simulation/src/seed.test.ts`.
+ * ⚠️ **There is no file backend any more.** The matches live in the database,
+ * and the store held in memory answers exactly like it: a test confronts the
+ * backends with each other, and the seed is proven against the **real**
+ * database in `packages/simulation/src/seed.test.ts`.
  *
- * Ce que ces tests-ci regardent est **ce que la page décide** — quel verbe
- * écrit quoi, ce qu'elle garde quand une ligne est refusée, ce que le rejeu
- * montre. Rien de ça ne dépend de qui range les lignes.
+ * What these tests look at is **what the page decides** — which verb writes
+ * what, what it keeps when a line is refused, what the replay shows. None of
+ * that depends on who files the lines away.
  *
- * Les deux enveloppes gardent les soixante-dix appels tels qu'ils étaient.
+ * The two wrappers keep the seventy calls as they were.
  */
 /**
- * **Une heure de naissance écrite en clair** *(relecture du 2026-12-05,
- * constat 2)*. L'horloge de `matchesHeld` se donne, donc la date qu'une liste
- * porte se compare comme le reste au lieu d'être retirée de la comparaison.
+ * **A birth time spelled out** *(review of 2026-12-05, finding 2)*. The clock
+ * of `matchesHeld` is handed over, so the date a list carries is compared like
+ * the rest instead of being taken out of the comparison.
  */
 const BORN = '2026-12-05T09:14:20.778Z';
 const held = (): MatchStore => matchesHeld([], () => BORN);
@@ -69,9 +69,10 @@ let starts = startsHeld();
 
 const here = () => ({ scope: LOCAL, words: [] }) as const;
 /**
- * ⚠️ **Les cartes sont DONNÉES** *(4.4)* : plus rien ne lit `packages/cards/`
- * à l'exécution. Ce test juge la page, pas la base, donc il les prend sur le
- * disque — ce que fait aussi `npm run check-cards`, qui juge le dossier.
+ * ⚠️ **The cards are HANDED OVER** *(4.4)*: nothing reads `packages/cards/` at
+ * run time any more. This test judges the page, not the database, so it takes
+ * them from the disk — which is also what `npm run check-cards` does, since it
+ * judges the folder.
  */
 const CARDS = cardsOnDisk();
 const play = async (words: readonly string[]) =>
@@ -79,7 +80,7 @@ const play = async (words: readonly string[]) =>
 const simulationNow = () => nowOn(store, starts, here(), CARDS);
 
 const BARE = 'd1:king@lower/move-1/hero d8:queen@upper/move-1/hero';
-/** La position du mat au coin, celle que `checkmate-in-the-corner` écrit. */
+/** The position of the mate in the corner, the one `checkmate-in-the-corner` writes. */
 const MATE =
   'a1:thief@lower/move-1/hero:thief a3:archer@upper/ray:1:s c3:pikeman@upper/star:1 h1:archer-2@upper/ray:7:n e8:mage@upper/move-1/hero:mage';
 const was = process.env[HOME_VARIABLE];
@@ -99,7 +100,7 @@ afterEach(() => {
   rmSync(home, { recursive: true, force: true });
 });
 
-/** Commence une partie et rend son identifiant. */
+/** Begins a match and returns its identifier. */
 const begin = async (): Promise<string> => {
   const begun = await play(['start-game', BARE]);
   expect(begun.failed, begun.text).toBe(false);
@@ -107,19 +108,18 @@ const begin = async (): Promise<string> => {
 };
 
 /**
- * **Une partie sous l'identifiant qu'on choisit** — story 4.3.3, *relecture
- * passe 7, constat 30*.
+ * **A match under an identifier we choose** — story 4.3.3, *review pass 7,
+ * finding 30*.
  *
- * ⛔ **Deux `begin()` de suite ne se trient pas.** `newMatchId()` fabrique un
- * `uuid` de version 7 : ses 48 premiers bits sont la milliseconde, et le
- * reste est du hasard. Mesuré par le relecteur sur 2000 paires successives :
- * **1987 partagent la milliseconde**, et **1007 d'entre elles se trient à
- * l'envers**. Un test qui lit un ordre après deux `begin()` tire donc son
- * résultat à pile ou face — deux le faisaient, et les deux étaient commités.
+ * ⛔ **Two `begin()` in a row do not sort.** `newMatchId()` builds a version 7
+ * `uuid`: its first 48 bits are the millisecond, and the rest is randomness.
+ * Measured by the reviewer over 2000 successive pairs: **1987 share the
+ * millisecond**, and **1007 of them sort backwards**. A test that reads an
+ * order after two `begin()` therefore tosses a coin for its result — two did,
+ * and both were committed.
  *
- * Ici les identifiants sont **écrits en clair**, donc l'ordre est un fait et
- * non un tirage. C'est ce que le dossier fait déjà neuf lignes plus bas, avec
- * `broken`.
+ * Here the identifiers are **spelled out**, so the order is a fact and not a
+ * draw. It is what this file already does nine lines below, with `broken`.
  */
 const beginAs = async (id: string): Promise<string> => {
   const begun = await play(['start-game', BARE]);
@@ -140,12 +140,12 @@ describe('the simulation before anything is typed', () => {
     expect(now.matches).toEqual([]);
     expect(now.text).toBe('');
     expect(now.failed).toBe(false);
-    // ⚠️ **Un début de partie n'est plus un nom mais ce qu'on en a lu** : le
-    // nom, et les faits comptés dedans — jamais un champ qui pourrait mentir.
+    // ⚠️ **A saved start is no longer a name but what was read from it**: the
+    // name, and the facts counted inside it — never a field that could lie.
     const seen = now.positions.find((one) => one.name === 'checkmate-in-the-corner');
     expect(seen?.facts?.opening).toBe('lower');
     expect(seen?.facts?.pieces.lower).toBeGreaterThan(0);
-    // Et la page dit que les parties vivent en base, pas dans un dossier.
+    // And the page says the matches live in the database, not in a folder.
     expect(now.where).toBe(`the database — ${LOCAL}`);
   });
 
@@ -158,8 +158,8 @@ describe('a line played on the simulation', () => {
   it('begins a match, keeps it in the store, and says which one it is', async () => {
     const id = await begin();
 
-    // **Un `uuid` de version 7** (4.3) : c'est ce que la base porte, et il se
-    // trie dans l'ordre des naissances.
+    // **A version 7 `uuid`** (4.3): it is what the database carries, and it
+    // sorts in order of birth.
     expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     expect((await store.read(id))?.position).toBe(BARE);
     expect((await simulationNow()).matches).toEqual([{ id, played: 0, born: BORN }]);
@@ -181,11 +181,11 @@ describe('a line played on the simulation', () => {
     const played = await play([id, 'lower', 'consecrate:white']);
 
     expect(played.failed, played.text).toBe(false);
-    // Et c'est une suite, pas un coup isolé : la partie se reprend d'un appel
-    // à l'autre, puisque la porte la garde entre les deux — en mémoire pour ce
-    // test, en base en production. *(« Sur le disque » jusqu'au 2026-12-04,
-    // constat 53 : le fait est vrai, le motif était faux, et ce fichier dit
-    // juste un peu plus haut « les parties vivent en base ».)*
+    // And it is a sequence, not an isolated move: the match is picked up from
+    // one call to the next, since the store keeps it in between — in memory
+    // for this test, in the database in production. *(« Sur le disque » until
+    // 2026-12-04, finding 53: the fact is true, the reason was false, and this
+    // file says just above « les parties vivent en base ».)*
     expect(played.began).toBeUndefined();
     expect((await simulationNow()).matches).toEqual([{ id, played: 1, born: BORN }]);
     expect((await play([id, 'lower', 'endTurn'])).failed).toBe(false);
@@ -199,18 +199,18 @@ describe('a line played on the simulation', () => {
 
     expect(shown.failed, shown.text).toBe(false);
     expect(shown.text).toContain('a  b  c  d  e  f  g  h');
-    // `show` ne joue rien : le compte des lignes n'a pas bougé.
+    // `show` plays nothing: the line count has not moved.
     expect((await simulationNow()).matches).toEqual([{ id, played: 0, born: BORN }]);
   });
 
   /**
-   * **Le refus du moteur est une réponse, pas une panne** — et la page le rend
-   * comme le terminal l'imprime.
+   * **The engine's refusal is an answer, not a failure** — and the page hands
+   * it back the way the terminal prints it.
    *
-   * Mesuré au terminal le 2026-10-25 : `upper endTurn` quand c'est à `lower`
-   * sort en **0**, imprime `refused endTurn by upper: it is not upper to play`
-   * suivi du plateau, **et la ligne est enregistrée dans le journal**. Donc
-   * `failed` est faux ici, et le compte des lignes monte.
+   * Measured in the terminal on 2026-10-25: `upper endTurn` when it is
+   * `lower`'s turn exits with **0**, prints `refused endTurn by upper: it is
+   * not upper to play` followed by the board, **and the line is recorded in
+   * the log**. So `failed` is false here, and the line count goes up.
    */
   it('hands the engine’s refusal back like the terminal prints it', async () => {
     const id = await begin();
@@ -219,15 +219,15 @@ describe('a line played on the simulation', () => {
 
     expect(said.failed).toBe(false);
     expect(said.text).toContain('refused endTurn by upper: it is not upper to play');
-    // Le plateau est là, sous le refus — comme au terminal.
+    // The board is there, under the refusal — as in the terminal.
     expect(said.text).toContain('a  b  c  d  e  f  g  h');
-    // Et la ligne est au journal : c'est ce que fait la commande.
+    // And the line is in the log: that is what the command does.
     expect((await simulationNow()).matches).toEqual([{ id, played: 1, born: BORN }]);
   });
 
   /**
-   * **Ce que `failed` dit, lui** : la commande n'a pas pu prendre la ligne du
-   * tout — sortie d'erreur, code 1 au terminal. Et alors **rien n'est écrit**.
+   * **What `failed` says**: the command could not take the line at all — error
+   * output, exit code 1 in the terminal. And then **nothing is written**.
    */
   it('takes no line it cannot read at all, and writes nothing', async () => {
     const id = await begin();
@@ -255,12 +255,12 @@ describe('a line played on the simulation', () => {
   });
 
   /**
-   * ⚠️ **Les identifiants sont ÉCRITS**, et ce n'est pas du confort : avec
-   * deux `begin()`, ce test échouait **2 fois sur 6** en exécution isolée —
-   * la milliseconde partagée, et l'ordre tiré au sort. C'est une dette de la
-   * story 4.3.4 que la 4.3.3 paie en passant, parce que **la cause est la
-   * même que celle du test d'en dessous** et que la réparer pour un seul des
-   * deux ne tiendrait rien *(relecture 4.3.3, passe 7, constat 30)*.
+   * ⚠️ **The identifiers are SPELLED OUT**, and it is not for comfort: with
+   * two `begin()`, this test failed **2 times out of 6** when run on its own —
+   * the shared millisecond, and the order drawn at random. It is a debt of
+   * story 4.3.4 that 4.3.3 pays in passing, because **the cause is the same as
+   * that of the test below** and repairing it for only one of the two would
+   * hold nothing *(review 4.3.3, pass 7, finding 30)*.
    */
   it('lists the newest match first, which is what the page opens', async () => {
     const older = await beginAs('01a20000-0000-7000-8000-000000000001');
@@ -271,19 +271,19 @@ describe('a line played on the simulation', () => {
   });
 
   /**
-   * **Et les démonstrations aussi, le plus récemment marquée en premier** —
-   * story 4.3.3, *relecture passe 1, constat 1*. L'ordre était écrit en
-   * commentaire et tenu par **rien** : le `.reverse()` retiré, zéro test
-   * rouge. Le témoin était ce test-ci, sept lignes plus haut.
+   * **And the demonstrations too, the most recently marked first** — story
+   * 4.3.3, *review pass 1, finding 1*. The order was written in a comment and
+   * held by **nothing**: with the `.reverse()` removed, zero test went red.
+   * The control was this very test, seven lines above.
    *
-   * ⚠️ **Les deux listes sont lues dans le même test**, parce que marquer une
-   * partie la fait passer de l'une à l'autre : une implémentation qui la
-   * laisserait dans les deux passerait un test qui n'en lirait qu'une.
+   * ⚠️ **Both lists are read in the same test**, because marking a match moves
+   * it from one to the other: an implementation that left it in both would
+   * pass a test that read only one.
    */
   it('lists the newest demonstration first too, and takes it out of your matches', async () => {
-    // ⚠️ **Écrits, pour la même raison que le test du dessus** : deux
-    // `begin()` partageaient la milliseconde, et celui-ci échouait **4 fois
-    // sur 12** en exécution isolée.
+    // ⚠️ **Spelled out, for the same reason as the test above**: two
+    // `begin()` shared the millisecond, and this one failed **4 times out of
+    // 12** when run on its own.
     const older = await beginAs('01a20000-0000-7000-8000-00000000000a');
     const newer = await beginAs('01a20000-0000-7000-8000-00000000000b');
     await play([older, 'demo-game', 'la première']);
@@ -296,8 +296,8 @@ describe('a line played on the simulation', () => {
   });
 
   /**
-   * **Une partie dont les lignes ne sont pas une liste se compte à zéro**, et
-   * reste dans la liste : c'est en l'ouvrant qu'on veut le message.
+   * **A match whose lines are not a list counts as zero**, and stays in the
+   * list: it is when opening it that we want the message.
    */
   it('counts no line for a match whose lines are not a list, and still lists it', async () => {
     await store.keep({ id: 'broken', played: 'nope' } as unknown as Parameters<typeof store.keep>[0]);
@@ -330,21 +330,22 @@ describe('a replay line, on the same files', () => {
   });
 });
 
-/** La racine du dépôt, d'où vitest lance tout. */
+/** The root of the repository, from where vitest launches everything. */
 const ROOT = process.cwd();
 
 /**
- * **La page répond mot pour mot comme la ligne de commande** — le test que la
- * story demandait et qui manquait (relecture 4.1.1, constat 6a).
+ * **The page answers word for word like the command line** — the test the
+ * story asked for and that was missing (review 4.1.1, finding 6a).
  *
- * La **même** suite de lignes est jouée deux fois, sur deux parties séparées :
- * une fois par `await play()`, ce que fait la page ; une fois par `answer()`, ce que
- * fait `scripts/match.ts`. Les deux textes doivent être **identiques**.
+ * The **same** sequence of lines is played twice, on two separate matches:
+ * once through `await play()`, which is what the page does; once through
+ * `answer()`, which is what `scripts/match.ts` does. The two texts must be
+ * **identical**.
  *
- * ⚠️ **Deux parties, pas une** : la ligne porte l'identifiant, et jouer deux
- * fois la même suite sur une seule partie donnerait un refus à la seconde.
- * Les identifiants sont donc retirés des deux textes avant de les comparer —
- * c'est la seule chose qui puisse différer, et c'est dit ici.
+ * ⚠️ **Two matches, not one**: the line carries the identifier, and playing
+ * the same sequence twice on a single match would give a refusal the second
+ * time. The identifiers are therefore removed from both texts before comparing
+ * them — it is the only thing that can differ, and it is said here.
  */
 describe('what the page answers, against what the command answers', () => {
   const LINES = [
@@ -353,25 +354,25 @@ describe('what the page answers, against what the command answers', () => {
     ['lower', 'endTurn'],
     ['upper', 'consecrate:white'],
     ['show', 'board', 'upper'],
-    // Et un refus du moteur, qui est une réponse comme une autre.
+    // And a refusal from the engine, which is an answer like any other.
     ['lower', 'endTurn'],
   ];
 
-  /** Le même texte, l'identifiant de la partie effacé. */
+  /** The same text, with the match identifier erased. */
   const without = (id: string, text: string): string => text.split(id).join('<match>');
 
   it('is the same text, line after line, for the whole sequence', async () => {
     writeFileSync(join(home, CARDS_IN_PLAY), `${JSON.stringify({ cards: [] })}\n`);
 
-    // Côté page.
+    // On the page side.
     const onPage = await play(['start-game', BARE]);
     const pageId = onPage.began as string;
     const byPage: string[] = [];
     for (const words of LINES) byPage.push(without(pageId, (await play([pageId, ...words])).text));
 
-    // Côté commande : le même code que `scripts/match.ts` appelle — avec la
-    // partie posée par l'appelant, comme le point d'entrée la pose depuis la
-    // base (4.3).
+    // On the command side: the same code `scripts/match.ts` calls — with the
+    // match put down by the caller, the way the entry point puts it down from
+    // the database (4.3).
     const begun = answer(['start-game', BARE], contextOnDisk(newMatchId(), 1, CARDS));
     let held = begun.match as SavedMatch;
     const cliId = held.id;
@@ -382,18 +383,18 @@ describe('what the page answers, against what the command answers', () => {
     });
 
     expect(byPage).toEqual(byCommand);
-    // Et la suite a bien tourné : le refus du moteur est dedans.
+    // And the sequence really ran: the engine's refusal is in it.
     expect(byPage.join('\n')).toContain('refused endTurn by lower');
   });
 });
 
 /**
- * **Une partie commencée au TERMINAL s'ouvre dans la page** — l'autre test que
- * la story demandait et qui manquait (relecture 4.1.1, constat 6b).
+ * **A match begun at the TERMINAL opens in the page** — the other test the
+ * story asked for and that was missing (review 4.1.1, finding 6b).
  *
- * ⚠️ **Contre la VRAIE base, et en sous-processus** : c'est la seule façon de
- * prouver que les deux bouts parlent au même endroit, et non à deux endroits
- * qui se ressemblent. Depuis la 4.3, cet endroit est la base.
+ * ⚠️ **Against the REAL database, and in a subprocess**: it is the only way to
+ * prove that the two ends talk to the same place, and not to two places that
+ * look alike. Since 4.3, that place is the database.
  */
 describe('a match begun at the terminal', () => {
   it('is listed, played on and finished by the page', { timeout: 120_000 }, async () => {
@@ -411,11 +412,11 @@ describe('a match begun at the terminal', () => {
     const id = (/saved (\S+)/.exec(begun.stdout) as RegExpExecArray)[1] as string;
 
     try {
-      // La page la voit, sans rien avoir fait : c'est la même base.
+      // The page sees it, without having done anything: it is the same database.
       const seen = () => nowOn(real, started, { scope: LOCAL, words: [] }, CARDS);
       expect((await seen()).matches.map((one) => one.id)).toContain(id);
 
-      // Et elle la mène jusqu'au mat.
+      // And it carries it through to the mate.
       const onIt = async (words: readonly string[]) =>
         playOn(real, started, inHandOf(await started.all()), { scope: LOCAL, words }, CARDS);
       for (const words of [
@@ -460,7 +461,7 @@ describe('a match deleted from the page', () => {
     expect((await simulationNow()).matches.map((one) => one.id)).toEqual([second]);
   });
 
-  /** Et un rejeu ouvert sur elle ne laisse **aucun** état périmé derrière lui. */
+  /** And a replay open on it leaves **no** stale state behind. */
   it('takes the replay that was open on it with it', async () => {
     const id = await begin();
     await play([id, 'lower', 'consecrate:white']);
@@ -476,10 +477,10 @@ describe('a match deleted from the page', () => {
     const done = await play(['nowhere', 'delete-game']);
 
     expect(done.failed).toBe(true);
-    // Le dossier détourné est nommé tel quel : c'est là qu'il faut aller voir.
-    // **Et celui des parties de référence avec lui** (4.1.7) : une partie se
-    // lit la base, et la phrase nomme l'environnement : c'est tout ce qu'il y a
-    // à dire à qui cherche une partie qui n'est pas là.
+    // The redirected folder is named as it is: that is where to go and look.
+    // **And that of the reference matches with it** (4.1.7): a match is read
+    // from the database, and the sentence names the environment: that is all
+    // there is to say to whoever is looking for a match that is not there.
     expect(done.text).toBe(
       `there is no match called nowhere: look in the database — ${LOCAL}`,
     );
@@ -494,7 +495,7 @@ describe('a match named from the page', () => {
 
     expect(done.failed, done.text).toBe(false);
     expect(done.matches).toEqual([{ id, played: 0, name: 'le mat du PRD', born: BORN }]);
-    // Et le nom est sur le disque, pas seulement dans la réponse.
+    // And the name is on the disk, not only in the answer.
     expect((await store.read(id))?.name).toBe('le mat du PRD');
   });
 
@@ -507,10 +508,10 @@ describe('a match named from the page', () => {
   });
 
   /**
-   * ⚠️ **C'est l'APPEL de la porte que ce test tient** *(relecture du
-   * 2026-12-05, constat 4)*. `checkedToRename` était éprouvée dans le paquet,
-   * et son appel ici ne l'était par rien : on pouvait la rendre aveugle —
-   * `words[1] === RENAME_GAME ? [] : []` — sans qu'un seul test rougisse.
+   * ⚠️ **It is the CALL to the gate that this test holds** *(review of
+   * 2026-12-05, finding 4)*. `checkedToRename` was proven inside the package,
+   * and its call here was proven by nothing: it could be made blind —
+   * `words[1] === RENAME_GAME ? [] : []` — without a single test going red.
    */
   it('refuses a name another match already carries', async () => {
     const first = await begin();
@@ -521,18 +522,18 @@ describe('a match named from the page', () => {
 
     expect(done.failed).toBe(true);
     expect(done.text).toBe('there is already a match called essai: pick another name');
-    // Et la seconde partie n'a pas pris le nom au passage.
+    // And the second match did not take the name in passing.
     expect((await store.read(second))?.name).toBeUndefined();
   });
 
   /**
-   * **Et le nom d'une partie de DÉMONSTRATION est pris aussi** — story 4.3.3,
-   * *relecture passe 2, constat 10*.
+   * **And the name of a DEMONSTRATION match is taken too** — story 4.3.3,
+   * *review pass 2, finding 10*.
    *
-   * ⛔ **C'était une régression sur la 4.3.4, close la veille.** `listed()`
-   * écarte les démonstrations depuis cette story, et c'est elle que
-   * `checkedToRename` recevait : le refus était devenu aveugle à la moitié
-   * des parties. Mesuré sur la vraie base par le relecteur.
+   * ⛔ **It was a regression on 4.3.4, closed the day before.** `listed()`
+   * leaves the demonstrations out since that story, and it was that list
+   * `checkedToRename` received: the refusal had become blind to half the
+   * matches. Measured against the real database by the reviewer.
    */
   it('refuses a name a demonstration carries, as much as one of your matches', async () => {
     const shown = await begin();
@@ -547,12 +548,12 @@ describe('a match named from the page', () => {
   });
 
   /**
-   * **Et on ne marque pas deux démonstrations du même nom** — tranché par
-   * l'utilisateur le 2026-12-06 : *« Ça ne doit pas être possible… »*.
+   * **And two demonstrations are not marked under the same name** — settled by
+   * the user on 2026-12-06: *« Ça ne doit pas être possible… »*.
    *
-   * ⚠️ **Le cas témoin est dans le même test** : le même `demo-game`, sous un
-   * nom libre, passe. Sans lui, un refus qui tomberait pour une autre raison
-   * — la partie déjà marquée, par exemple — passerait pour une réussite.
+   * ⚠️ **The control case is in the same test**: the same `demo-game`, under a
+   * free name, goes through. Without it, a refusal falling for another reason
+   * — the match already marked, for instance — would pass for a success.
    */
   it('refuses to keep a second demonstration under a name already taken', async () => {
     const first = await begin();
@@ -564,7 +565,7 @@ describe('a match named from the page', () => {
     expect(done.failed).toBe(true);
     expect(done.text).toBe('there is already a match called le mat du PRD: pick another name');
     expect((await store.read(second))?.demo).not.toBe(true);
-    // Le témoin : sous un autre nom, la même ligne passe.
+    // The control: under another name, the same line goes through.
     expect((await play([second, 'demo-game', 'un autre nom'])).failed).toBe(false);
   });
 });
@@ -580,7 +581,7 @@ describe('a starting situation written from the page', () => {
     expect((await starts.all()).map((one) => one.name)).toContain('a-start-of-mine');
   });
 
-  /** Et elle se rejoue : c'est l'inverse exact de `start-game-from`. */
+  /** And it can be started from: it is the exact inverse of `start-game-from`. */
   it('can be begun from, without a reload', async () => {
     const id = await begin();
     await play([id, 'save-position', 'a-start-of-mine']);
@@ -591,7 +592,7 @@ describe('a starting situation written from the page', () => {
     expect(again.began).toBeDefined();
   });
 
-  /** Et elle s'efface — demandé le 2026-10-27, voir l'annexe 3 de la story. */
+  /** And it is erased — asked for on 2026-10-27, see appendix 3 of the story. */
   it('is erased from the page, and leaves the list in the same answer', async () => {
     const id = await begin();
     await play([id, 'save-position', 'a-start-of-mine']);
@@ -638,14 +639,15 @@ describe('where the replay stands, as the page reads it', () => {
 // --------------------------------------------------------------- story 4.1.7
 
 /**
- * **Les parties de référence, vues de la page** — deux listes, jamais une
- * liste commune avec un drapeau dessus.
+ * **The reference matches, seen from the page** — two lists, never a shared
+ * list with a flag on it.
  */
 describe('the matches shipped with the game, from the page', () => {
-  /** Une partie finie, comme le seed en pose une en base. */
+  /** A finished match, like the one the seed puts in the database. */
   const DEMO = {
-    // **Son identifiant est l'empreinte de son nom**, comme en base : c'est ce
-    // que `idOfShipped()` calcule, et c'est sous ce nom-là qu'on la tape.
+    // **Its identifier is the fingerprint of its name**, as in the database:
+    // it is what `idOfShipped()` computes, and it is under that name that one
+    // types it.
     id: idOfShipped('mate-in-nine'),
     position: BARE,
     opening: 'lower',
@@ -673,7 +675,7 @@ describe('the matches shipped with the game, from the page', () => {
 
     expect(said.failed).toBe(true);
     expect((await simulationNow()).shipped.map((one) => one.id)).toEqual([DEMO.id]);
-    // Et elle n'a pas atterri dans vos parties en passant.
+    // And it did not land in your matches in passing.
     expect((await simulationNow()).matches).toEqual([]);
   });
 
@@ -685,12 +687,11 @@ describe('the matches shipped with the game, from the page', () => {
   });
 
   /**
-   * ⚠️ **Trouvé par une recette à la main, le 2026-12-03.** Une partie livrée
-   * a deux noms qu'on peut taper ; la page comparait le signet du rejeu à la
-   * liste des parties livrées, qui ne porte que l'empreinte. Ouverte par son
-   * nom, la partie du §11 s'affichait donc *« mate-in-nine · une des
-   * vôtres »* — l'étiquette de l'autre liste, sur la seule distinction que la
-   * story 4.3.1 a construite.
+   * ⚠️ **Found by a hand-run recipe, on 2026-12-03.** A shipped match has two
+   * names one can type; the page compared the replay bookmark to the list of
+   * shipped matches, which carries nothing but the fingerprint. Opened by its
+   * name, the §11 match therefore showed *« mate-in-nine · une des vôtres »* —
+   * the label of the other list, on the only distinction story 4.3.1 built.
    */
   it('calls it a match shipped with the game, whichever of its two names was typed', async () => {
     const byName = await play([REPLAY, '--from', 'mate-in-nine']);
@@ -718,14 +719,13 @@ describe('the matches shipped with the game, from the page', () => {
 });
 
 /**
- * **La main et la pioche, rendues à la page** — story 4.1.5, demandée en ces
- * mots le 2026-10-28 : *« ce qui serait fantastique c'est de rajouter un lien
- * par carte dans l'affichage (ou on voir snare, bolt etc) qui ouvre une popup
- * et affiche les caractéristiques de la carte en question »*.
+ * **The hand and the deck, handed back to the page** — story 4.1.5, asked for
+ * in these words on 2026-10-28: *« ce qui serait fantastique c'est de rajouter
+ * un lien par carte dans l'affichage (ou on voir snare, bolt etc) qui ouvre
+ * une popup et affiche les caractéristiques de la carte en question »*.
  *
- * ⚠️ **La page ne cherche aucun nom de carte dans le texte** : elle reçoit les
- * listes. C'est ce que ces tests tiennent — par la valeur, jamais par la
- * longueur.
+ * ⚠️ **The page looks for no card name in the text**: it receives the lists.
+ * That is what these tests hold — by value, never by length.
  */
 describe('the cards each camp holds, as the page receives them', () => {
   it('are absent before anything is typed, like the window is empty', async () => {
@@ -761,23 +761,23 @@ describe('the cards each camp holds, as the page receives them', () => {
   });
 
   /**
-   * ⚠️ **Un rejeu parle de SA partie, au coup où il s'arrête** — pas de celle
-   * que la page a ouverte, et pas de la fin. La partie de référence du dépôt
-   * commence avec deux pioches données : à son premier coup, les deux camps ont
-   * déjà leur main.
+   * ⚠️ **A replay talks about ITS match, at the move it stops on** — not about
+   * the one the page has opened, and not about the end. The repository's
+   * reference match begins with two decks handed out: at its first move, both
+   * sides already have their hand.
    *
-   * ⚠️ **Les deux mains sont écrites en clair, et mesurées** *(corrigé le
-   * 2026-10-30)*. La première version comparait les deux avec un
-   * `.not.toEqual` : elle passait aussi quand `inHand` était **absent**, parce
-   * qu'`undefined` n'est égal à aucune liste. C'est la forme que
-   * `build-test-dev-commands.md` appelle « une assertion qui regarde à côté ».
+   * ⚠️ **Both hands are spelled out, and measured** *(corrected on
+   * 2026-10-30)*. The first version compared the two with a `.not.toEqual`: it
+   * also passed when `inHand` was **absent**, because `undefined` is equal to
+   * no list. It is the shape `build-test-dev-commands.md` calls « une
+   * assertion qui regarde à côté ».
    *
-   * Les deux listes viennent du rejeu de `mate-in-nine`, relevées coup par
-   * coup : **au quatrième coup, le camp bas a pioché `push-back`**, et c'est la
-   * grandeur que la règle change.
+   * Both lists come from the replay of `mate-in-nine`, taken move by move:
+   * **at the fourth move, the lower side drew `push-back`**, and that is the
+   * quantity the rule changes.
    */
   it('follow a replay: its own match, at the move it stopped on', async () => {
-    // **Une partie de démonstration du store**, celle que le seed poserait.
+    // **A demonstration match from the store**, the one the seed would put down.
     const demo = {
       id: '01a23000-0000-7000-8000-00000000d3m0',
       position: BARE,
@@ -794,8 +794,8 @@ describe('the cards each camp holds, as the page receives them', () => {
 
     expect(done.failed, done.text).toBe(false);
     expect(done.inHand?.id).toBe(demo.id);
-    // ⚠️ **Par la valeur, jamais par la longueur** : c'est la main que la
-    // partie donne au camp bas, et c'est la grandeur que la règle change.
+    // ⚠️ **By value, never by length**: it is the hand the match gives to the
+    // lower side, and it is the quantity the rule changes.
     expect(done.inHand?.sides.lower.hand).toEqual(['snare', 'bolt', 'archer']);
 
     const after = await play([REPLAY, 'next']);
@@ -805,12 +805,12 @@ describe('the cards each camp holds, as the page receives them', () => {
   });
 
   /**
-   * **Une ligne refusée ne fait pas clignoter le panneau** — trouvé à la
-   * recette à la main du 2026-10-30, en tapant `replay show`, qui veut
+   * **A refused line does not make the panel flicker** — found during the
+   * hand-run recipe of 2026-10-30, by typing `replay show`, which wants
    * `show board`.
    *
-   * Une ligne refusée ne change aucune partie : celle dont elle parlait est
-   * toujours là, et ses cartes avec.
+   * A refused line changes no match: the one it was talking about is still
+   * there, and its cards with it.
    */
   it('survive a line the command refuses, on a match and on a replay alike', async () => {
     const id = await begin();
@@ -821,8 +821,8 @@ describe('the cards each camp holds, as the page receives them', () => {
     expect(refused.failed).toBe(true);
     expect(refused.inHand?.sides.lower.hand).toEqual(['snare', 'bolt']);
 
-    // Et sur une ligne de rejeu, c'est la partie que le rejeu montre —
-    // **au coup où il s'est arrêté**, pas à la fin de la partie.
+    // And on a replay line, it is the match the replay shows — **at the move
+    // it stopped on**, not at the end of the match.
     const demo = {
       id: '01a23000-0000-7000-8000-00000000d3m0',
       position: BARE,
@@ -840,13 +840,13 @@ describe('the cards each camp holds, as the page receives them', () => {
 
     expect(wrong.failed).toBe(true);
     expect(wrong.inHand?.id).toBe(demo.id);
-    // ⚠️ **Au coup 0**, donc la main du départ. Sans `at`, c'était la main de
-    // la dernière prise de main — **treize** cartes sous une étiquette juste,
-    // vu contre le serveur le 2026-10-31.
+    // ⚠️ **At move 0**, therefore the starting hand. Without `at`, it was the
+    // hand of the last hand-over — **thirteen** cards under a correct label,
+    // seen against the server on 2026-10-31.
     expect(wrong.inHand?.sides.lower.hand).toEqual(['snare', 'bolt', 'archer']);
   });
 
-  /** Et une ligne de rejeu refusée **sans aucun rejeu ouvert** ne garde rien. */
+  /** And a refused replay line **with no replay open** keeps nothing. */
   it('stay absent when a refused replay line has no replay open', async () => {
     const wrong = await play([REPLAY, 'show']);
 
@@ -855,7 +855,7 @@ describe('the cards each camp holds, as the page receives them', () => {
     expect(wrong.inHand).toBeUndefined();
   });
 
-  /** Et rien à garder quand la ligne ne nomme aucune partie lisible. */
+  /** And nothing to keep when the line names no readable match. */
   it('stay absent when the refused line names no match at all', async () => {
     const refused = await play(['start-game']);
 
@@ -874,13 +874,13 @@ describe('the cards each camp holds, as the page receives them', () => {
 });
 
 /**
- * **La page écrit le témoin, par la même porte que le terminal** — story 4.2,
- * relecture du 2026-11-30, constat 4.
+ * **The page writes the witness, through the same store as the terminal** —
+ * story 4.2, review of 2026-11-30, finding 4.
  *
- * ⚠️ **Avant, elle n'en écrivait aucun.** Elle gardait la partie et ajoutait
- * zéro coup : une partie commencée au terminal puis continuée ici voyait son
- * `moves.jsonl` **décrocher en silence** de `match.json`, et le rejeu aurait
- * crié au loup sur une partie saine.
+ * ⚠️ **It used to write none.** It kept the match and added zero moves: a
+ * match begun at the terminal and then carried on here saw its `moves.jsonl`
+ * **silently come loose** from `match.json`, and the replay would have cried
+ * wolf on a healthy match.
  */
 describe('the witness the page writes', () => {
   const movesOf = async (id: string) => store.moves(id);
@@ -896,7 +896,7 @@ describe('the witness the page writes', () => {
       [1, 'lower', 'lower consecrate:white'],
       [2, 'lower', 'lower endTurn'],
     ]);
-    // Le contenu, pas le compte : ce sont les événements du moteur.
+    // The contents, not the count: these are the engine's events.
     expect(kept[0]?.events.map((event) => event.type)).toContain('consecrated');
   });
 
@@ -920,8 +920,8 @@ describe('the witness the page writes', () => {
   });
 
   it('carries on the witness of a match the terminal began', async () => {
-    // ⚠️ **Le cas que le constat 4 nomme** : les deux moitiés ne doivent pas
-    // décrocher quand on passe du terminal à la page.
+    // ⚠️ **The case finding 4 names**: the two halves must not come loose
+    // when going from the terminal to the page.
     const id = (await play(['start-game', BARE])).began as string;
     await play([id, 'lower', 'consecrate:white']);
     const first = (await movesOf(id)).length;
@@ -934,8 +934,8 @@ describe('the witness the page writes', () => {
 });
 
 /**
- * **Ce que la page décide, sur la porte qu'on lui donne** — story 4.2.2,
- * récrite à la 4.3 quand le choix du support a disparu.
+ * **What the page decides, on the store it is given** — story 4.2.2,
+ * rewritten in 4.3 when the choice of backend disappeared.
  */
 describe('what the page decides about the matches it keeps', () => {
   it('gives a new match a uuid, because that is what the base holds', async () => {
@@ -975,8 +975,8 @@ describe('what the page decides about the matches it keeps', () => {
     expect(seen.failed, seen.text).toBe(false);
     expect(seen.replay).toEqual({ id, at: 0, played: 1 });
 
-    // ⚠️ **`--from` est le seul verbe du rejeu qui nomme une partie**, depuis
-    // que `full` est supprimé (4.3.1) : les autres repartent du signet.
+    // ⚠️ **`--from` is the only replay verb that names a match**, since
+    // `full` was removed (4.3.1): the others start again from the bookmark.
     const end = await play([REPLAY, 'end']);
     expect(end.failed, end.text).toBe(false);
     expect(end.text).toContain('1 move');
@@ -1029,17 +1029,17 @@ describe('the starts of a match, kept by the page', () => {
 });
 
 /**
- * **Ce que la page écrit encore sur le DISQUE** — story 4.3, réduit à la 4.3.1.
+ * **What the page still writes on the DISK** — story 4.3, reduced in 4.3.1.
  *
- * Les parties sont en base. **Il ne reste qu'un fichier** *(4.3.1)* : le signet
- * du rejeu, qui ne porte qu'un identifiant et un numéro de coup, et qui est
- * propre à la machine où l'on regarde.
+ * The matches are in the database. **Only one file is left** *(4.3.1)*: the
+ * replay bookmark, which carries nothing but an identifier and a move number,
+ * and which belongs to the machine one is watching from.
  */
 describe('what the page still writes on the disk', () => {
   /**
-   * ⚠️ **`full` est supprimé** *(4.3.1)*. Il écrivait la partie entière dans
-   * deux fichiers d'un dossier supprimé depuis, et l'utilisateur a tranché : *« ça
-   * ne sert à rien »*. Ce test est ce qui l'empêche de revenir en silence.
+   * ⚠️ **`full` is removed** *(4.3.1)*. It wrote the whole match into two files
+   * of a folder that has since been removed, and the user settled it: *« ça ne
+   * sert à rien »*. This test is what stops it coming back in silence.
    */
   it('refuses full, and writes nothing but the bookmark', async () => {
     const id = (await play(['start-game', BARE])).began as string;
@@ -1056,8 +1056,8 @@ describe('what the page still writes on the disk', () => {
 
 
   it('keeps no cards panel when the line names a match nothing holds', async () => {
-    // Le chemin où la partie demandée n'existe pas : la ligne est refusée, et
-    // il n'y a pas de panneau à garder.
+    // The path where the requested match does not exist: the line is refused,
+    // and there is no panel to keep.
     const said = await play(['01a23000-0000-7000-8000-00000000nope'.replace('nope', 'dead'), 'lower', 'endTurn']);
 
     expect(said.failed).toBe(true);
@@ -1066,13 +1066,13 @@ describe('what the page still writes on the disk', () => {
 });
 
 /**
- * **Le panneau des cartes d'une partie que la porte ne rend pas** — 4.3.
+ * **The cards panel of a match the store does not return** — 4.3.
  *
- * ⚠️ **Deux façons de n'avoir pas de partie, et elles se distinguent** : un
- * identifiant que la base ne porte pas, et une partie qu'elle porte mais que
- * le moteur ne sait pas relire. La première rend `undefined` sans casser ; la
- * seconde est attrapée par `heldInMatch`, qui répond `undefined` plutôt que de
- * faire tomber la page.
+ * ⚠️ **Two ways of having no match, and they are told apart**: an identifier
+ * the database does not carry, and a match it does carry but that the engine
+ * cannot read back. The first returns `undefined` without breaking; the second
+ * is caught by `heldInMatch`, which answers `undefined` rather than bringing
+ * the page down.
  */
 describe('the cards panel when the match cannot be read', () => {
   it('shows none for an id the store does not hold', async () => {
@@ -1083,8 +1083,8 @@ describe('the cards panel when the match cannot be read', () => {
   });
 
   it('shows none for a match the store holds but the engine cannot read', async () => {
-    // Une ligne qui est là, et qui n'est pas une partie : `heldInMatch` ne
-    // devine pas, il se tait.
+    // A row that is there, and that is not a match: `heldInMatch` does not
+    // guess, it stays silent.
     const id = '01a23000-0000-7000-8000-0000000000aa';
     await store.keep({ id, position: '' } as unknown as Parameters<typeof store.keep>[0]);
 
@@ -1096,9 +1096,9 @@ describe('the cards panel when the match cannot be read', () => {
 });
 
 /**
- * **Ce qui tient la page debout quand la base est éteinte** — relecture 4.3,
- * constat 15. Le `catch` vivait dans `apps/web/app/simulation/page.tsx`, qui
- * n'est pas mesuré ; il est dans `openedOr` maintenant, et éprouvé ici.
+ * **What keeps the page standing when the database is off** — review 4.3,
+ * finding 15. The `catch` lived in `apps/web/app/simulation/page.tsx`, which
+ * is not measured; it is in `openedOr` now, and proven here.
  */
 describe('opening the page when the base cannot be reached', () => {
   it('shows the sentence the command would print, and does not fall', async () => {
@@ -1108,16 +1108,16 @@ describe('opening the page when the base cannot be reached', () => {
 
     expect(said.failed).toBe(true);
     expect(said.text).toBe('the database needs SUPABASE_SERVICE_ROLE_KEY: set it and try again');
-    // ⚠️ **Et la page dit quand même OÙ les parties vivent** : sans ça son
-    // en-tête serait vide, et le lecteur ne saurait pas quel environnement a
-    // échoué.
+    // ⚠️ **And the page still says WHERE the matches live**: without it its
+    // header would be empty, and the reader would not know which environment
+    // failed.
     expect(said.where).toBe(keptInBase(LOCAL));
     expect(said.matches).toEqual([]);
     expect(said.positions).toEqual([]);
-    // ⚠️ **Et un catalogue vide, pas rien** *(4.4)* : la page montre les
-    // cartes de cette même ouverture, donc elle a besoin d'un store même
-    // quand la base n'a pas répondu. Sans lui elle relisait la table une
-    // seconde fois, par un second client.
+    // ⚠️ **And an empty catalogue, not nothing** *(4.4)*: the page shows the
+    // cards from that same opening, so it needs a store even when the database
+    // has not answered. Without it, it read the table a second time, through a
+    // second client.
     expect(cards.everything()).toEqual([]);
   });
 
@@ -1127,29 +1127,29 @@ describe('opening the page when the base cannot be reached', () => {
     expect(said.failed).toBe(false);
     expect(said.text).toBe('');
     expect(said.where).toBe(keptInBase(LOCAL));
-    // **Les mêmes cartes**, celles de l'ouverture : c'est ce qui évite la
-    // seconde lecture.
+    // **The same cards**, those of the opening: that is what avoids the
+    // second read.
     expect(cards).toBe(CARDS);
   });
 });
 /**
- * **L'environnement que la page des cartes ouvre** — story 4.4, *relecture
- * passe 2, bloquant 14*.
+ * **The environment the cards page opens** — story 4.4, *review pass 2,
+ * blocker 14*.
  *
- * ⛔ **La page a rendu 500 une journée.** Elle passait le paramètre tel quel
- * à la relecture du terminal, qui refuse un environnement absent, et **une
- * adresse sans paramètre doit ouvrir quelque chose** — un signet, une adresse
- * tapée. Le défaut est venu de la correction d'un autre défaut, et il n'avait
- * été rouvert sur aucun serveur.
+ * ⛔ **The page returned 500 for a whole day.** It passed the parameter as it
+ * was to the terminal's reading, which refuses a missing environment, and **an
+ * address without a parameter must open something** — a bookmark, a typed
+ * address. The defect came from the fix of another defect, and it had not been
+ * reopened on any server.
  */
 /**
- * **Les deux liens de la page des cartes** — story 4.4, tranché par
- * l'utilisateur le 2026-12-07 : *« Deux liens en haut »*.
+ * **The two links of the cards page** — story 4.4, settled by the user on
+ * 2026-12-07: *« Deux liens en haut »*.
  *
- * La règle qu'ils posent : *une page qui lit un environnement dit lequel, et
- * on en change depuis la page.* Sans eux, `/cards` s'ouvrait sur `local`
- * **sans le dire**, et les lignes `prod` que le seed pose n'étaient lues par
- * personne.
+ * The rule they set: *a page that reads an environment says which one, and you
+ * change it from the page.* Without them, `/cards` opened on `local`
+ * **without saying so**, and the `prod` rows the seed puts down were read by
+ * nobody.
  */
 describe('the two links the cards page shows', () => {
   it('gives one per environment, each with its address', () => {
@@ -1158,8 +1158,8 @@ describe('the two links the cards page shows', () => {
   });
 
   /**
-   * ⚠️ **Un seul est actif, et c'est celui qu'on lit** — les deux sens dans le
-   * même test : sans ça, une liste qui marquerait **tout** passerait.
+   * ⚠️ **Only one is active, and it is the one being read** — both directions
+   * in the same test: without that, a list marking **everything** would pass.
    */
   it('marks the one being read, and only it', () => {
     expect(cardsScopes(LOCAL).filter((one) => one.active).map((one) => one.scope)).toEqual([LOCAL]);
@@ -1172,15 +1172,15 @@ describe('the environment the cards page opens', () => {
     expect(cardsScope(undefined)).toEqual({ scope: 'local' });
   });
 
-  /** Et c'était tout l'objet du constat 4 : les lignes `prod` sont lisibles. */
+  /** And that was the whole point of finding 4: the `prod` rows are readable. */
   it('is the one asked for, so the prod rows the seed lays are read by someone', () => {
     expect(cardsScope('prod')).toEqual({ scope: 'prod' });
     expect(cardsScope('local')).toEqual({ scope: 'local' });
   });
 
   /**
-   * ⚠️ **Une phrase, pas un 500**, et c'est celle du terminal, mot pour mot :
-   * les deux refusent la même chose de la même façon.
+   * ⚠️ **A sentence, not a 500**, and it is the terminal's, word for word:
+   * both refuse the same thing in the same way.
    */
   it('gives the sentence the command prints when the word means nothing', () => {
     const said = cardsScope('nowhere');

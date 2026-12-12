@@ -1,23 +1,22 @@
 // @vitest-environment happy-dom
 /**
- * **Les deux portes de la page d'accueil** — story 4.4, *relecture passe 6,
- * constat 34*.
+ * **The two doors of the home page** — story 4.4, *review pass 6, finding 34*.
  *
- * ⚠️ **Ce fichier tient UNE chose, et c'est la seule que rien d'autre ne
- * tenait** : le lien vers les cartes porte `?scope=local`. C'est l'une des
- * quatre conséquences de la décision de l'utilisateur du 2026-12-07 — *« Deux
- * liens en haut »* —, et elle était écrite sans témoin : la couverture ne lit
- * pas les `.tsx`, donc ce paramètre pouvait disparaître sans qu'un seul test
- * rougisse.
+ * ⚠️ **This file holds ONE thing, and it is the only one nothing else held**:
+ * the link to the cards carries `?scope=local`. It is one of the four
+ * consequences of the user's decision of 2026-12-07 — *« Deux liens en haut »*
+ * —, and it was written without a witness: coverage does not read `.tsx`
+ * files, so that parameter could disappear without a single test turning red.
  *
- * **Pourquoi il compte même si `local` est le défaut** : l'accueil est le
- * chemin par lequel on arrive sur `/cards`, et un lien nu ferait repasser la
- * page par son défaut au lieu de dire ce qu'il ouvre. Le défaut existe pour
- * les adresses tapées et les signets, pas pour les liens du jeu.
+ * **Why it matters even though `local` is the default**: the home page is the
+ * path by which one arrives on `/cards`, and a bare link would send the page
+ * back through its default instead of saying what it opens. The default exists
+ * for typed addresses and bookmarks, not for the game's own links.
  *
- * ⚠️ **Et l'adresse est écrite en clair ici**, jamais fabriquée depuis
- * `cardsScopes()` : un test qui recompose l'adresse avec le code qu'il juge ne
- * prouve rien *(mémoire du projet, « never test code against itself »)*.
+ * ⚠️ **And the address is written out in plain sight here**, never built from
+ * `cardsScopes()`: a test that recomposes the address with the very code it
+ * judges proves nothing *(project memory, « never test code against
+ * itself »)*.
  */
 import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -38,10 +37,10 @@ describe('the home page', () => {
   });
 
   /**
-   * **Le cas témoin.** La simulation choisit son environnement dans sa propre
-   * liste déroulante, donc son lien n'en porte **pas** : sans cette assertion,
-   * le test du dessus passerait encore si quelqu'un collait `?scope=` sur les
-   * deux liens, et on ne saurait pas lequel des deux il a lu.
+   * **The control case.** The simulation picks its environment in its own
+   * drop-down list, so its link carries **none**: without this assertion, the
+   * test above would still pass if someone stuck `?scope=` on both links, and
+   * we would not know which of the two it read.
    */
   it('leaves the simulation link bare, because that page picks its own', () => {
     render(<Home />);

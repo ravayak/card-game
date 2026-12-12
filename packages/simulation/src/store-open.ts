@@ -1,23 +1,24 @@
 /**
- * **Ouvrir la porte que le choix désigne** — story 4.2.2.
+ * **Open the door the choice designates** — story 4.2.2.
  *
- * `storeChosen()` lit `--scope` ; ce fichier-ci en fait un
- * `MatchStore`, et rend à `answer()` de quoi lire la partie qu'on a chargée.
+ * `storeChosen()` reads `--scope`; this very file turns it into a
+ * `MatchStore`, and gives `answer()` what it needs to read the match we have
+ * loaded.
  *
- * ## ⚠️ Pourquoi ça ne vit ni dans `scripts/` ni dans `apps/web`
+ * ## ⚠️ Why this lives neither in `scripts/` nor in `apps/web`
  *
- * Les trois appelants en ont besoin : `npm run match`, `npm run replay`, et la
- * page `/simulation`. C'était écrit **deux fois** à la story 4.2, dans les deux
- * commandes ; la page en aurait fait une troisième copie. Une règle du dépôt le
- * dit déjà — un verbe de la simulation vit dans `packages/simulation`, jamais
- * ailleurs.
+ * All three callers need it: `npm run match`, `npm run replay`, and the
+ * `/simulation` page. It was written **twice** at story 4.2, in both commands;
+ * the page would have made a third copy of it. A rule of the repository
+ * already says so — a verb of the simulation lives in `packages/simulation`,
+ * never anywhere else.
  *
- * ## ⚠️ La partie est chargée AVANT `answer()`
+ * ## ⚠️ The match is loaded BEFORE `answer()`
  *
- * Lire la base est asynchrone ; `answer()` et `replayAnswer()` sont synchrones
- * et doivent le rester — c'est ce qui garde la ligne de commande, la route web
- * et tous leurs tests simples. Donc on charge **la** partie que la ligne nomme,
- * et on la rend par un lecteur synchrone qui ne connaît qu'elle.
+ * Reading the database is asynchronous; `answer()` and `replayAnswer()` are
+ * synchronous and must stay that way — that is what keeps the command line,
+ * the web route and all their tests simple. So we load **the** match the line
+ * names, and hand it back through a synchronous reader that knows only it.
  */
 import { createClient } from '@supabase/supabase-js';
 
@@ -33,13 +34,13 @@ import { type StartStore, type StartsInHand, inHandOf, startsInDatabase } from '
 import { idOfShipped } from './match-store-db';
 
 /**
- * **La porte que le support choisi ouvre.**
+ * **The door the chosen backing store opens.**
  *
- * ⚠️ **Une conversion, et une seule dans tout le dépôt.** Le type du client
- * Supabase porte quatre paramètres génériques et TypeScript renonce à le
- * comparer à `SupabaseLike` — « type instantiation is excessively deep ». Ce
- * que ce client doit savoir faire est éprouvé à part, contre un client
- * d'essai, dans `match-store-db.test.ts`.
+ * ⚠️ **One cast, and one only in the whole repository.** The Supabase client
+ * type carries four generic parameters and TypeScript gives up comparing it to
+ * `SupabaseLike` — "type instantiation is excessively deep". What that client
+ * must be able to do is proven separately, against a test client, in
+ * `match-store-db.test.ts`.
  */
 export function storeOpened(chosen: Chosen, env: Env, version: string): MatchStore {
   const { url, key } = connectionIn(env);
@@ -48,11 +49,11 @@ export function storeOpened(chosen: Chosen, env: Env, version: string): MatchSto
 }
 
 /**
- * **Les cartes de cet environnement** — story 4.4.
+ * **The cards of this scope** — story 4.4.
  *
- * ⚠️ **Elle existe pour la même raison que `storeOpened`** : trois appelants
- * en ont besoin — les deux commandes et les pages —, et ouvrir un client
- * Supabase à trois endroits ferait trois façons de le configurer.
+ * ⚠️ **It exists for the same reason as `storeOpened`**: three callers need it
+ * — the two commands and the pages —, and opening a Supabase client in three
+ * places would make three ways of configuring it.
  */
 export async function cardsOpened(chosen: Chosen, env: Env): Promise<CardStore> {
   const { url, key } = connectionIn(env);
@@ -60,28 +61,29 @@ export async function cardsOpened(chosen: Chosen, env: Env): Promise<CardStore> 
 }
 
 /**
- * **La partie que la ligne nomme**, ou rien quand elle en crée une.
+ * **The match the line names**, or nothing when the line creates one.
  *
- * Toute ligne sauf `start-game` et `start-game-from` commence par l'identifiant de sa
- * partie *(3.8.4)* — c'est ce qui permet de la charger avant `answer()`.
+ * Every line except `start-game` and `start-game-from` starts with the
+ * identifier of its match *(3.8.4)* — that is what allows loading it before
+ * `answer()`.
  */
 export const namedInLine = (words: readonly string[]): string | undefined =>
   words[0] === START_GAME || words[0] === START_GAME_FROM || words[0] === undefined ? undefined : words[0];
 
 /**
- * **Où les parties vivent, en une phrase** — ce que la page imprime sous sa
- * liste, et ce qu'un refus nomme quand il n'a pas trouvé la partie.
+ * **Where the matches live, in one sentence** — what the page prints under its
+ * list, and what a refusal names when it did not find the match.
  */
 export const keptInBase = (scope: Scope): string => `the database — ${scope}`;
 
 /**
- * **Le contexte, avec la base derrière quand c'est elle qu'on a choisie.**
+ * **The context, with the database behind it when that is what was chosen.**
  *
- * Il sert aux deux formes — celui d'`answer()` et celui de `replayAnswer()` —
- * parce que les deux ne portent qu'une chose en commun : `read`. Avec les
- * fichiers, rien n'est remplacé : le chemin d'origine passe par `checkedLog`,
- * qui dit **quel** fichier n'est pas lisible, et lire deux fois la même partie
- * par deux chemins retirerait ce message.
+ * It serves both shapes — the one of `answer()` and the one of
+ * `replayAnswer()` — because the two carry only one thing in common: `read`.
+ * With files, nothing is replaced: the original path goes through
+ * `checkedLog`, which says **which** file is not readable, and reading the
+ * same match twice by two paths would take that message away.
  */
 export function overStore<T extends { readonly read: (id: string) => string; readonly keptIn?: string | undefined }>(
   chosen: Chosen,
@@ -91,9 +93,9 @@ export function overStore<T extends { readonly read: (id: string) => string; rea
 ): T {
   return {
     ...disk,
-    // **Et le refus dit la base, pas un dossier** (4.2.2). Envoyer quelqu'un
-    // fouiller un dossier pour une partie qui vit en base lui ferait douter
-    // d'un identifiant qui est juste.
+    // **And the refusal says the database, not a folder** (4.2.2). Sending
+    // somebody digging through a folder for a match that lives in the
+    // database would make them doubt an identifier that is correct.
     keptIn: keptInBase(chosen.scope),
     read: (id: string) => {
       if (loaded === undefined || id !== named) throw new Error(`no match is called ${id} in ${chosen.scope}`);
@@ -103,10 +105,10 @@ export function overStore<T extends { readonly read: (id: string) => string; rea
 }
 
 /**
- * **Tout ce qu'une page ou une commande doit ouvrir** — story 4.3.
+ * **Everything a page or a command has to open** — story 4.3.
  *
- * Les parties, les débuts de partie, et les débuts **chargés d'avance** parce
- * que `answer()` est synchrone et que lire la base ne l'est pas.
+ * The matches, the starts of a match, and the starts **loaded in advance**
+ * because `answer()` is synchronous and reading the database is not.
  */
 export async function simulationOpened(
   chosen: Chosen,
@@ -116,27 +118,28 @@ export async function simulationOpened(
   const { url, key } = connectionIn(env);
   const rows = rowsInSupabase(createClient(url, key) as unknown as SupabaseLike);
   const starts = startsInDatabase(rows, chosen.scope);
-  // ⚠️ **Les cartes AUSSI** *(4.4)* : c'était la dernière chose que les
-  // appelants lisaient sur le disque, et une seule ouverture les sert tous.
+  // ⚠️ **The cards TOO** *(4.4)*: this was the last thing the callers read
+  // from the disk, and a single opening serves them all.
   const [all, cards] = await Promise.all([starts.all(), cardsInDatabase(rows, chosen.scope)]);
   return { store: matchesInDatabase(rows, chosen.scope, version), starts, held: inHandOf(all), cards };
 }
 
 /**
- * **Les parties livrées avec le jeu, sous les deux noms qu'on peut taper.**
+ * **The matches shipped with the game, under both names one can type.**
  *
- * La base les range sous une empreinte calculée ; **on les tape par leur nom**
- * — `mate-in-nine`. La porte qui refuse d'écrire dessus compare ce qui a été
- * tapé à cette liste : sans le nom dedans, jouer sur une partie livrée passait
- * la porte et n'était arrêté qu'en base, par un message qui montre l'empreinte
- * au lieu du nom *(relecture du 2026-12-01, bloquant 2)*.
+ * The database stores them under a computed fingerprint; **we type them by
+ * their name** — `mate-in-nine`. The door that refuses to write on them
+ * compares what was typed against this list: without the name in it, playing
+ * on a shipped match went through the door and was only stopped in the
+ * database, by a message that shows the fingerprint instead of the name
+ * *(review of 2026-12-01, blocker 2)*.
  */
 export function shippedAsTyped(words: readonly string[], shipped: readonly string[]): readonly string[] {
-  // ⚠️ **Tous les mots, pas seulement le premier.** Le nom d'une partie livrée
-  // se tape devant la ligne — `mate-in-nine lower endTurn` —, et le regarder
-  // partout ne coûte rien : la liste ne sert qu'à `includes`, donc un nom qui
-  // y figurerait deux fois ne change aucune réponse. *(Elle portait un « et
-  // s'il n'y en a aucun ? » jusqu'à la 4.3.1 ; il n'était atteignable que par
-  // `keep-as`, qui est supprimé.)*
+  // ⚠️ **Every word, not just the first.** The name of a shipped match is
+  // typed at the head of the line — `mate-in-nine lower endTurn` —, and
+  // looking for it everywhere costs nothing: the list is only used by
+  // `includes`, so a name appearing in it twice changes no answer. *(It
+  // carried an "and what if there is none?" up to 4.3.1; that was only
+  // reachable through `keep-as`, which has been removed.)*
   return [...shipped, ...words.filter((word) => shipped.includes(idOfShipped(word)))];
 }

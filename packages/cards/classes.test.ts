@@ -280,10 +280,10 @@ describe('the Priest and the white Druid, from their own files (3.11)', () => {
     expect(cardCalled('grove').cost).toEqual({ green: 4 });
     expect(cardCalled('hardwood').cost).toEqual({ green: 1 });
     expect(cardCalled('awaken').cost).toEqual({ green: 6 });
-    // ⚠️ **Et le Cycle est devenu vert à la story 4.7**, quand la carte a été
-    // refaite : elle ne recycle que des créatures **vertes**, donc une carte
-    // blanche qui agit sur du vert aurait obligé à consacrer deux couleurs pour
-    // en profiter. Son prix est passé de 3 blancs à 4 verts.
+    // ⚠️ **And the Cycle turned green at story 4.7**, when the card was
+    // rewritten: it only recycles **green** creatures, so a white card acting on
+    // green would have forced consecrating two colours to make use of it. Its
+    // price went from 3 white to 4 green.
     expect(cardCalled('cycle').cost).toEqual({ green: 4 });
     // The control case: what stayed white, so the test says a colour and not a
     // blanket. Without it, « everything is green » would pass just as well.
@@ -581,41 +581,39 @@ describe('the Wildfire and the Awaken, from their own files (3.16)', () => {
   });
 
   it('awaken stands up what the card prints: inert, THREE tokens of armour, walking, holding its four neighbours', () => {
-    // ⚠️ **Trois chiffres, et deux ont changé le 2026-12-08** : les arbres
-    // marchent d'une case et encaissent **trois** coups, non plus un. Tranché
-    // par l'utilisateur — *« les arbres peuvent marcher d'une case, c'est un
-    // minion qui peut se déplacer »* — parce que la phrase de la carte
-    // promettait déjà la marche et que la donnée ne la donnait pas. Voir
-    // STORY-4.5, **D7 pour la marche, D11 pour l'armure**.
+    // ⚠️ **Three figures, and two of them changed on 2026-12-08**: trees walk
+    // one square and take **three** blows, no longer one. Settled by the user —
+    // *« les arbres peuvent marcher d'une case, c'est un minion qui peut se
+    // déplacer »* — because the card's sentence already promised the walk and
+    // the data did not give it. See STORY-4.5, **D7 for the walk, D11 for the
+    // armour**.
     //
-    // ⚠️ **Ce commentaire a dit « cinq coups »** jusqu'au 2026-12-08, pendant
-    // que le titre de ce test disait *THREE* et son assertion `toBe(3)` : D7
-    // avait posé 5, **D11** l'a ramenée à 3, et j'avais corrigé le titre et
-    // l'assertion sans relire le commentaire à côté *(majeur 63, passe 7)*.
+    // ⚠️ **This comment said « cinq coups »** until 2026-12-08, while the title
+    // of this test said *THREE* and its assertion `toBe(3)`: D7 had set 5,
+    // **D11** brought it back to 3, and I had corrected the title and the
+    // assertion without rereading the comment beside them *(major 63, pass 7)*.
     const { match, events } = played('awaken', `${GROUND} ${BARE}`, ['c2']);
     const risen = events.filter((event) => event.type === 'summoned').map((event) => (event as { id: string }).id);
 
     expect(new Set(risen).size).toBe(4);
     expect(match.sides.lower.inert).toEqual(risen);
-    // ⚠️ **Trois jetons, et c'est son plancher** — *« Un arbre doit être solide
-    // donc 3 armure minimum »*, le 2026-12-08, après qu'il a refusé le prix que
-    // cinq jetons entraînaient. STORY-4.5, décision D11.
+    // ⚠️ **Three tokens, and that is its floor** — *« Un arbre doit être solide
+    // donc 3 armure minimum »*, on 2026-12-08, after the user refused the price
+    // that five tokens brought along. STORY-4.5, decision D11.
     expect(match.board.unitAt(s('c2'))?.armor).toBe(3);
     expect(match.board.unitAt(s('c2'))?.speed).toBe(1);
     expect(match.board.unitAt(s('c2'))?.coverage).toEqual({ shape: 'cross', range: 1 });
-    // ⚠️ **Et ses DÉGÂTS, qui sont la promesse centrale de la story 4.6** —
-    // majeur 14 de la passe 2 : la ligne qui les pose sur le plateau
-    // *(`summoned`, `spell.ts`)* n'était tenue par **rien**. Supprimée, la suite
-    // restait verte à 2802 — ce test lisait l'armure, la vitesse et la portée,
-    // et pas eux.
+    // ⚠️ **And its DAMAGE, which is the central promise of story 4.6** — major
+    // 14 of pass 2: the line that writes it on the board *(`summoned`,
+    // `spell.ts`)* was held by **nothing**. Removed, the suite stayed green at
+    // 2802 — this test read the armour, the speed and the range, and not it.
     //
-    // C'est **tout le chemin** qui est épinglé ici : la carte de l'Arbre
-    // imprime `damage: 3`, l'effet de l'Animation la **nomme**, et le plateau
-    // le porte.
+    // It is **the whole path** that is pinned here: the Tree's card prints
+    // `damage: 3`, the Awaken's effect **names** it, and the board carries it.
     expect(match.board.unitAt(s('c2'))?.damage).toBe(3);
-    // Et les **quatre** arbres, pas seulement celui de la case visée — les
-    // quatre bois de la zone. `d2` est une **montagne** : elle n'est pas un
-    // bois, l'Animation ne la lève pas, et c'est ce que le test d'à côté dit.
+    // And the **four** trees, not only the one on the square aimed at — the
+    // four woods of the zone. `d2` is a **mountain**: it is not a wood, the
+    // Awaken does not lift it, and that is what the test beside this one says.
     for (const square of ['c1', 'c2', 'c3', 'b2']) {
       expect(match.board.unitAt(s(square))?.damage, square).toBe(3);
     }
@@ -790,27 +788,27 @@ describe('Necrosis, Old Stump and Cycle, from their own file (3.15)', () => {
   });
 
   /**
-   * **Le Cycle, refait à la story 4.7** — l'ancienne carte ne faisait pas ce
-   * qu'elle disait, et elle était incompréhensible pour une raison plus
-   * profonde : elle imprimait un corps dont elle ne se servait que comme
-   * modèle, donc tout ce qu'un joueur lisait sur elle décrivait ce modèle.
+   * **The Cycle, rewritten at story 4.7** — the old card did not do what it
+   * said, and it was unreadable for a deeper reason: it printed a body it only
+   * used as a template, so everything a player read on it described that
+   * template.
    *
-   * La carte neuve, dictée par l'utilisateur le 2026-12-09 : *« le but de
-   * cette carte est de recycler les créatures qui meurent (donc comme une
-   * résurection) mais on ne cible que les créatures avec du mana vert »*.
+   * The new card, dictated by the user on 2026-12-09: *« le but de cette carte
+   * est de recycler les créatures qui meurent (donc comme une résurection) mais
+   * on ne cible que les créatures avec du mana vert »*.
    */
   describe('Cycle — your green-mana creatures come back where they died (4.7)', () => {
     /**
-     * Un piège ennemi sur c4, et un **arbre** à vous qui marche dessus : c'est
-     * ainsi qu'une pièce du camp bas meurt **pendant son propre tour**.
+     * An enemy snare on c4, and a **tree** of yours walking onto it: that is
+     * how a piece of the lower camp dies **during its own turn**.
      *
-     * ⚠️ **L'arbre porte sa couleur sur le plateau** — `/color-green` —, comme
-     * le moteur l'écrit quand il le pose. Sans elle le filtre ne le voit pas,
-     * et c'est tout l'objet de la carte.
+     * ⚠️ **The tree carries its colour on the board** — `/color-green` — just
+     * as the engine writes it when it puts it down. Without it the filter does
+     * not see it, and that is the whole point of the card.
      */
     const GROVE = `c4:killer@upper c3:tree-1@lower/cross:1/move-1/armor-3/damage-3/color-green b5:orc@upper/move-1 ${HEROES}`;
 
-    /** L'arbre marche sur le piège et meurt là. */
+    /** The tree walks onto the snare and dies there. */
     const dies = (match: Match) => walk(match, LOWER, 'c3', 'c4');
 
     it('grows the dead creature back AT ONCE, on its own square', () => {
@@ -818,26 +816,25 @@ describe('Necrosis, Old Stump and Cycle, from their own file (3.15)', () => {
       expect(types(events)).toEqual(['cardPlayed', 'crystalsSpent', 'watchLaid']);
 
       const dead = dies(match);
-      // **Dans le même coup** : il meurt et il revient, sans qu'une seconde
-      // réaction attende le tour suivant — c'est ce que faisait la version 1.
+      // **In the same move**: it dies and it comes back, with no second
+      // reaction waiting for the next turn — which is what version 1 did.
       expect(types(dead.events)).toEqual(['moved', 'activationsSpent', 'sprung', 'killed', 'triggered', 'summoned']);
 
       const grown = dead.match.board.unitAt(s('c4'));
       expect(grown?.side).toBe('lower');
-      // ⚠️ **C'est bien l'ARBRE qui repousse, et pas le Cycle** : les quatre
-      // chiffres sont ceux de la carte de l'Arbre. La version 1 posait une
-      // copie du Cycle lui-même — croix 1, déplacement 1, sans armure —, et
-      // **aucun test ne s'en apercevait**.
+      // ⚠️ **It really is the TREE that grows back, not the Cycle**: the four
+      // figures are those of the Tree's card. Version 1 put down a copy of the
+      // Cycle itself — cross 1, move 1, no armour — and **no test noticed**.
       expect(grown?.coverage).toEqual({ shape: 'cross', range: 1 });
       expect(grown?.speed).toBe(1);
       expect(grown?.armor).toBe(3);
       expect(grown?.damage).toBe(3);
-      // Et il repousse vert, donc le Cycle le reconnaîtra encore.
+      // And it grows back green, so the Cycle will still recognise it.
       expect(grown?.colors).toEqual(['green']);
     });
 
     it('leaves it dead when the card was never played — the control case', () => {
-      // La même position, le même pas, sans le Cycle : rien ne repousse.
+      // The same position, the same step, without the Cycle: nothing grows back.
       const bare = holding(LOWER, 'cycle', GROVE);
       const dead = dies(bare);
 
@@ -846,9 +843,9 @@ describe('Necrosis, Old Stump and Cycle, from their own file (3.15)', () => {
     });
 
     it('gives it back the armour its CARD prints, not the tokens it had left', () => {
-      // L'arbre entre blessé — un seul jeton sur les trois — et repousse
-      // entier : une copie est **sa carte posée à nouveau**, pas la pièce
-      // recopiée. Rien de ce qu'elle a vécu ne revient avec elle.
+      // The tree goes in hurt — one token out of three — and grows back whole:
+      // a copy is **its card put down again**, not the piece copied over.
+      // Nothing of what it lived through comes back with it.
       const hurt = `c4:killer@upper c3:tree-1@lower/cross:1/move-1/armor-1/damage-3/color-green ${HEROES}`;
       const dead = dies(played('cycle', hurt, ['c4']).match);
 
@@ -863,9 +860,9 @@ describe('Necrosis, Old Stump and Cycle, from their own file (3.15)', () => {
     });
 
     it('does NOT grow a creature that is not green — the whole point of the card', () => {
-      // Un piquier gris meurt sur la même case, dans la même zone : rien ne
-      // repousse. ⚠️ **Sans ce test, retirer `color: green` de la carte ne
-      // ferait rougir personne**, et la carte recyclerait tout le plateau.
+      // A grey pikeman dies on the same square, in the same zone: nothing grows
+      // back. ⚠️ **Without this test, removing `color: green` from the card
+      // would turn nobody red**, and the card would recycle the whole board.
       const grey = `c4:killer@upper c3:pikeman@lower/cross:1/move-1 ${HEROES}`;
       const dead = dies(played('cycle', grey, ['c4']).match);
 
@@ -874,10 +871,10 @@ describe('Necrosis, Old Stump and Cycle, from their own file (3.15)', () => {
     });
 
     it('does NOT grow a creature of the other camp, green or not', () => {
-      // L'arbre d'en face meurt dans la zone : ce n'est pas le vôtre, il reste
-      // mort. Le mot est `whose: friend` sur la carte.
-      // Sans armure, pour qu'un seul coup le tue : ce qu'on éprouve ici est
-      // le camp, pas le nombre de coups.
+      // The tree facing you dies in the zone: it is not yours, it stays dead.
+      // The word is `whose: friend` on the card.
+      // No armour, so that a single blow kills it: what is tried out here is
+      // the camp, not the number of blows.
       const theirs = `c3:pikeman@lower/cross:1 c4:tree-9@upper/cross:1/move-1/color-green ${HEROES}`;
       const laid = played('cycle', theirs, ['c4']).match;
       const dead = strike(laid, LOWER, 'c3', 'c4');
@@ -887,22 +884,23 @@ describe('Necrosis, Old Stump and Cycle, from their own file (3.15)', () => {
     });
 
     /**
-     * **La zone fait neuf cases** : celle qu'on vise et ses huit voisines
-     * *(décision D du 2026-12-09)*.
+     * **The zone is nine squares**: the one aimed at and its eight neighbours
+     * *(decision D of 2026-12-09)*.
      *
-     * ⚠️ **Le témoin est la case d'à côté**, et c'est ce qui tient le chiffre :
-     * une mort à distance 1 fait repousser, une mort à distance 2 ne fait rien.
-     * Un test qui ne regarderait que l'intérieur laisserait passer `within: 8`.
+     * ⚠️ **The control case is the square next door**, and that is what holds
+     * the figure: a death at distance 1 grows something back, a death at
+     * distance 2 does nothing. A test looking only at the inside would let
+     * `within: 8` through.
      */
     it('hears a death in the nine squares, and not one square further', () => {
       const far = `c4:killer@upper c3:tree-1@lower/cross:1/move-1/armor-3/color-green ${HEROES}`;
 
-      // La zone posée sur b4 : c4 est à une case d'elle, donc dedans.
+      // The zone laid on b4: c4 is one square from it, so inside.
       const inside = dies(played('cycle', far, ['b4']).match);
       expect(types(inside.events)).toContain('summoned');
 
-      // La même zone posée une case plus loin, sur a4 : c4 est à deux cases,
-      // donc dehors — et rien ne repousse.
+      // The same zone laid one square further, on a4: c4 is two squares away,
+      // so outside — and nothing grows back.
       const outside = dies(played('cycle', far, ['a4']).match);
       expect(types(outside.events)).not.toContain('summoned');
       expect(outside.match.board.unitAt(s('c4'))).toBeUndefined();
@@ -912,50 +910,49 @@ describe('Necrosis, Old Stump and Cycle, from their own file (3.15)', () => {
       const laid = played('cycle', GROVE, ['c4']).match;
       expect(laid.watching).toHaveLength(1);
 
-      // Votre tour, puis celui d'en face : elle tient encore.
+      // Your turn, then the one facing it: it still holds.
       const theirs = handOver(laid, LOWER);
       expect(types(theirs.events)).not.toContain('watchOver');
 
-      // Au début du vôtre, elle lâche — et elle le dit.
+      // At the beginning of yours, it lets go — and it says so.
       const mine = handOver(theirs.match, UPPER);
       expect(types(mine.events)).toContain('watchOver');
       expect(mine.match.watching).toEqual([]);
 
-      // Et de là une mort verte ne fait plus rien pousser : le cas témoin de
-      // la durée, sans quoi `turns` pourrait valoir n'importe quoi.
+      // And from there a green death grows nothing any more: the control case
+      // for the duration, without which `turns` could be worth anything.
       const dead = dies(mine.match);
       expect(types(dead.events)).toEqual(['moved', 'activationsSpent', 'sprung', 'killed']);
     });
 
     /**
-     * **Une mort, une repousse ; deux morts, deux repousses.** Rien ne borne le
-     * nombre de résurrections, et c'est ce qui fixe le prix de la carte.
+     * **One death, one regrowth; two deaths, two regrowths.** Nothing bounds
+     * the number of resurrections, and that is what sets the price of the card.
      *
-     * ⚠️ **Les deux morts tiennent dans la fenêtre** : votre tour, puis celui
-     * d'en face. La première est de votre fait — un arbre marche sur le piège —,
-     * la seconde du leur : `killed` n'est filtré par aucun camp, donc la zone
-     * entend aussi les morts du tour adverse.
+     * ⚠️ **Both deaths fit in the window**: your turn, then the one facing it.
+     * The first is of your doing — a tree walks onto the snare — the second of
+     * theirs: `killed` is filtered by no camp, so the zone hears the deaths of
+     * the enemy turn too.
      */
     /**
-     * **La copie porte un nom que personne n'a porté** — et ce n'est pas une
-     * question d'étiquette : c'est ce qui empêche une réaction morte de
-     * revivre.
+     * **The copy wears a name nobody wore** — and this is not a matter of
+     * labelling: it is what keeps a dead reaction from living again.
      *
-     * ⚠️ **Mesuré à la relecture du 2026-12-10, majeur 5.** `freshId` ne lisait
-     * ni les réactions qu'un sort a posées ni les bénédictions dépensées, donc
-     * la copie reprenait le nom du mort — et une **Vieille souche accrochée à
-     * cet arbre repartait**, puisque la pièce dont elle dépendait avait l'air
-     * d'être debout. Le dépôt dit le contraire : *« toute réaction posée finit :
+     * ⚠️ **Measured at the review of 2026-12-10, major 5.** `freshId` read
+     * neither the reactions a spell has laid nor the blessings spent, so the
+     * copy took back the name of the dead one — and an **Old Stump hung on that
+     * tree started again**, since the piece it depended on looked to be
+     * standing. The repository says the opposite: *« toute réaction posée finit :
      * accrochée à une pièce, ou datée »*.
      *
-     * **Le cas témoin est dans le même test** : sans le Cycle, la souche est
-     * balayée. Avec lui, elle doit l'être aussi.
+     * **The control case is in the same test**: without the Cycle, the stump is
+     * swept. With it, it must be swept too.
      */
     it('comes back under a name nobody wore, so a reaction hung on the dead one ENDS', () => {
-      // Un arbre sans armure, pour qu'un seul coup le tue, et un orc voisin.
+      // A tree with no armour, so that a single blow kills it, and an orc next door.
       const hung = `c3:tree-1@lower/cross:1/move-1/color-green c4:orc@upper/cross:1/move-1 ${HEROES}`;
-      // ⚠️ **La partie est montée à la main** : il faut **deux** cartes en main
-      // et de quoi payer les deux couleurs, ce que `played()` ne sait pas faire.
+      // ⚠️ **The match is set up by hand**: it needs **two** cards in hand and
+      // enough to pay the two colours, which `played()` cannot do.
       const start: Record<'lower' | 'upper', SideStart> = {
         lower: {
           deck: ['one'],
@@ -965,8 +962,8 @@ describe('Necrosis, Old Stump and Cycle, from their own file (3.15)', () => {
         upper: { deck: ['a'] },
       };
       const begun = newMatch(parsePosition(hung), RULES, start, LOWER, CARDS).match;
-      // ⚠️ **On consacre en VERT, pas en blanc** : le `ready` du dessus donne du
-      // blanc, et ce camp n'en a pas besoin — il paie du noir puis du vert.
+      // ⚠️ **We consecrate in GREEN, not in white**: the `ready` above gives
+      // white, and this camp does not need any — it pays black then green.
       const paid = (match: Match, by: typeof LOWER | typeof UPPER) =>
         match.phase === 'consecrating'
           ? play(match, { type: 'consecrate', by, color: 'green' } as Action).match
@@ -976,47 +973,48 @@ describe('Necrosis, Old Stump and Cycle, from their own file (3.15)', () => {
       const pass = (match: Match, by: typeof LOWER | typeof UPPER) =>
         play(paid(match, by), { type: 'endTurn', by } as Action);
 
-      // La Vieille souche s'accroche à l'arbre.
+      // The Old Stump hangs from the tree.
       const stump = card(begun, 'old-stump', 'c3', ['black', 'black', 'black', 'black']);
       expect(stump.match.watching.map((watch) => watch.on)).toEqual(['tree-1']);
 
-      // Deux prises de main plus tard, le Cycle couvre la case de l'arbre.
+      // Two hand-overs later, the Cycle covers the tree's square.
       const mine = pass(pass(stump.match, LOWER).match, UPPER).match;
       const laid = card(mine, 'cycle', 'c3', ['green', 'green', 'green', 'green']);
       expect(types(laid.events)).toEqual(['cardPlayed', 'crystalsSpent', 'watchLaid']);
 
-      // L'orc tue l'arbre sur son tour : il repousse, sous un AUTRE nom.
+      // The orc kills the tree on its turn: it grows back, under ANOTHER name.
       const dead = strike(pass(laid.match, LOWER).match, UPPER, 'c4', 'c3');
       const grown = dead.match.board.unitAt(s('c3'));
-      // ⚠️ **Il repousse pour de vrai** — sans cette ligne, l'assertion du nom
-      // serait vraie d'une case vide, et le test ne prouverait rien.
+      // ⚠️ **It really does grow back** — without this line, the assertion on
+      // the name would be true of an empty square, and the test would prove
+      // nothing.
       expect(grown).toBeDefined();
       expect(grown?.id).not.toBe('tree-1');
 
-      // Et la souche lâche, parce que la pièce qu'elle tenait est bien morte.
+      // And the stump lets go, because the piece it held is indeed dead.
       const swept = pass(dead.match, UPPER);
       expect(types(swept.events)).toContain('watchOver');
       expect(swept.match.watching.map((watch) => watch.card)).toEqual([]);
     });
 
     /**
-     * **Une créature empoisonnée ne revient pas empoisonnée** — la story le
-     * demandait, et le test manquait *(relecture du 2026-12-10, majeur 3)*.
+     * **A poisoned creature does not come back poisoned** — the story asked for
+     * it, and the test was missing *(review of 2026-12-10, major 3)*.
      *
-     * **Joué pour de vrai, avec le poison du Voleur** : il frappe l'arbre, le
-     * Cycle est posé, et le poison le tue au balayage de la prise de main
-     * suivante. Ce qui repousse porte l'armure que **sa carte imprime**, et
-     * **aucun modificateur** — une copie est sa carte posée à nouveau, jamais
-     * la pièce recopiée.
+     * **Played for real, with the Thief's poison**: he strikes the tree, the
+     * Cycle is laid, and the poison kills it at the sweep of the next
+     * hand-over. What grows back carries the armour **its card prints**, and
+     * **no modifier** — a copy is its card put down again, never the piece
+     * copied over.
      *
-     * ⚠️ **L'arbre n'écrit aucune portée ici**, et c'est nécessaire : un arbre
-     * qui tient ses quatre voisines met le héros Voleur en échec sur sa propre
-     * case, et la sanction le tue à la fin de son tour — la partie s'arrêtait
-     * avant le poison. Mesuré.
+     * ⚠️ **The tree writes no range here**, and that is necessary: a tree
+     * holding its four neighbours puts the Thief hero in check on his own
+     * square, and the penalty kills him at the end of his turn — the match
+     * stopped before the poison. Measured.
      *
-     * ⚠️ **Et l'ordre compte** : le poison tue à la troisième prise de main, le
-     * Cycle veille deux prises. Posé avant le poison, il a lâché quand la mort
-     * arrive — mesuré aussi. Donc on empoisonne d'abord.
+     * ⚠️ **And the order matters**: the poison kills at the third hand-over,
+     * the Cycle watches for two. Laid before the poison, it had let go by the
+     * time the death comes — measured too. So we poison first.
      */
     it('does not come back poisoned — a copy is its CARD put down again', () => {
       const bare = 'c3:tree-1@lower/move-1/armor-3/color-green c4:thief@upper/move-1/hero:thief a1:king@lower/move-1/hero';
@@ -1032,11 +1030,11 @@ describe('Necrosis, Old Stump and Cycle, from their own file (3.15)', () => {
         play(green(match, by), { type: 'endTurn', by } as Action).match;
 
       const begun = pass(newMatch(parsePosition(bare), RULES, start, LOWER, CARDS).match, LOWER);
-      // Le Voleur empoisonne l'arbre : un changement `dies`, à sa date.
+      // The Thief poisons the tree: a `dies` change, with its date.
       const hit = play(green(begun, UPPER), { type: 'attack', by: UPPER, from: s('c4'), target: s('c3') } as Action);
       expect(hit.match.modifiers).toEqual([{ change: { does: 'dies' }, on: { unit: 'tree-1' }, until: 3 }]);
 
-      // Le Cycle couvre sa case, et le poison le tue au balayage suivant.
+      // The Cycle covers its square, and the poison kills it at the next sweep.
       const mine = green(pass(hit.match, UPPER), LOWER);
       const laid = play(mine, {
         type: 'playCard',
@@ -1050,7 +1048,7 @@ describe('Necrosis, Old Stump and Cycle, from their own file (3.15)', () => {
       expect(types(swept.events)).toContain('summoned');
       const grown = swept.match.board.unitAt(s('c3'));
       expect(grown?.armor).toBe(3);
-      // ⚠️ **Et plus aucun poison** : ni sur la copie, ni ailleurs.
+      // ⚠️ **And no poison left at all**: neither on the copy, nor anywhere else.
       expect(swept.match.modifiers).toEqual([]);
     });
 
@@ -1060,8 +1058,8 @@ describe('Necrosis, Old Stump and Cycle, from their own file (3.15)', () => {
       expect(types(first.events)).toContain('summoned');
       expect(first.match.board.unitAt(s('c4'))).toBeDefined();
 
-      // Le camp d'en face tue le second arbre sur son propre tour : il repousse
-      // aussi, et pour le camp bas.
+      // The camp facing you kills the second tree on its own turn: it grows
+      // back too, and for the lower camp.
       const theirs = handOver(first.match, LOWER).match;
       const second = strike(theirs, UPPER, 'b4', 'b3');
       expect(types(second.events)).toContain('summoned');

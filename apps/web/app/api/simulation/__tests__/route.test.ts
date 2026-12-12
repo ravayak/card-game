@@ -1,18 +1,19 @@
 /**
- * **La route de la simulation, lancée pour de vrai** — story 4.2.2.
+ * **The simulation route, launched for real** — story 4.2.2.
  *
- * ⚠️ **Elle n'avait aucun test, et elle porte maintenant deux fonctions à
- * elle** *(relecture du 2026-12-01, constat 3)* : remettre les deux champs du
- * choix en options, et fabriquer la réponse d'un refus. **La parité des refus
- * entre la page et le terminal vit là**, et c'est le cœur de cette story.
+ * ⚠️ **It had no test at all, and it now carries two functions of its own**
+ * *(review of 2026-12-01, finding 3)*: turning the two fields of the choice
+ * back into options, and building the answer of a refusal. **The parity of
+ * refusals between the page and the terminal lives there**, and that is the
+ * heart of this story.
  *
- * La règle du dépôt n'exclut un point d'entrée de la couverture qu'à trois
- * conditions, dont *« être lancé pour de vrai par un test »*. Celui-ci l'est
- * désormais — et comme `apps/web/**\/__tests__/**` est déjà dans ce que vitest
- * ramasse, il n'y avait rien à régler.
+ * The repository's rule only excludes an entry point from coverage on three
+ * conditions, one of them *« être lancé pour de vrai par un test »*. This one
+ * now is — and since `apps/web/**\/__tests__/**` is already in what vitest
+ * picks up, there was nothing to set up.
  *
- * ⚠️ **Tout se joue sur les FICHIERS**, dans un dossier temporaire : joindre
- * une base demanderait Docker, et ce n'est pas ce qu'on mesure ici.
+ * ⚠️ **Everything plays out on FILES**, in a temporary folder: reaching a
+ * database would require Docker, and that is not what is measured here.
  */
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -41,13 +42,13 @@ afterEach(() => {
   rmSync(home, { recursive: true, force: true });
 });
 
-/** Une requête POST, comme la page en envoie une. */
+/** A POST request, as the page sends one. */
 const posted = async (body: Record<string, unknown>): Promise<Simulation> =>
   (await (
     await POST(new Request('http://page/api/simulation', { method: 'POST', body: JSON.stringify(body) }))
   ).json()) as Simulation;
 
-/** Une requête GET, comme la page en envoie une en changeant d'endroit. */
+/** A GET request, as the page sends one when moving elsewhere. */
 const asked = async (query: string): Promise<Simulation> =>
   (await (await GET(new Request(`http://page/api/simulation${query}`))).json()) as Simulation;
 
@@ -60,9 +61,9 @@ describe('the route, asked for the state of the simulation', () => {
   });
 
   it('says it cannot guess the environment, word for word as the command says it', async () => {
-    // ⚠️ **La phrase est celle de `storeChosen`**, parce que les deux passent
-    // par la même relecture : la page et le terminal ne peuvent pas refuser
-    // deux choses différentes.
+    // ⚠️ **The sentence is the one from `storeChosen`**, because both go
+    // through the same reading: the page and the terminal cannot refuse two
+    // different things.
     const refused = await asked('');
 
     expect(refused.failed).toBe(true);
@@ -97,9 +98,9 @@ describe('the route, asked to play a line', () => {
 
     expect(refused.failed).toBe(true);
     expect(refused.text).toBe('--scope local or prod is needed: it is never guessed');
-    // ⚠️ **Et la réponse reste une Simulation entière** : la page affiche la
-    // phrase dans sa fenêtre comme n'importe quel refus. Un code 500 lui
-    // ferait dire « quelque chose s'est mal passé ».
+    // ⚠️ **And the answer stays a whole Simulation**: the page shows the
+    // sentence in its window like any other refusal. A 500 code would make it
+    // say « quelque chose s'est mal passé ».
     expect(refused.matches).toEqual([]);
     expect(refused.where).toBe('');
   });

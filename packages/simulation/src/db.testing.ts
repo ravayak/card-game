@@ -1,36 +1,36 @@
 /**
- * **De quoi faire parler un test à la VRAIE base** — story 4.3.
+ * **What it takes to let a test speak to the REAL database** — story 4.3.
  *
- * L'utilisateur l'a tranché le 2026-12-01 : *« c'est intolérable, il faut
- * réaliser des tests qui testent la vraie base »*. Avant ça, les tests qui
- * touchaient la base parlaient à une trentaine de lignes de TypeScript qui
- * rangeaient les lignes dans un tableau — et ce tableau ne connaissait aucune
- * des règles que Postgres impose, donc il acceptait ce qu'elle refuse.
+ * The user settled it on 2026-12-01: *« c'est intolérable, il faut réaliser
+ * des tests qui testent la vraie base »*. Before that, the tests that touched
+ * the database spoke to some thirty lines of TypeScript that stored the rows
+ * in an array — and that array knew none of the rules Postgres imposes, so it
+ * accepted what Postgres refuses.
  *
- * ## ⚠️ Ce fichier n'est pas du code du jeu
+ * ## ⚠️ This file is not game code
  *
- * Il ne sert qu'aux tests, et la mesure de couverture l'exclut pour cette
- * raison — comme elle exclut les points d'entrée des commandes. Il porte
- * `.testing.ts` pour que ça se voie dans son nom.
+ * It only serves the tests, and the coverage measurement excludes it for that
+ * reason — just as it excludes the commands' entry points. It is named
+ * `.testing.ts` so that this shows in its name.
  *
- * ## ⚠️ Les tests du seed travaillent dans `prod`
+ * ## ⚠️ The seed's tests work in `prod`
  *
- * Le seed efface ce qu'il avait écrit avant de réécrire : c'est ce qui permet
- * de le relancer. Lancé dans `local` pendant qu'un autre test y travaille, il
- * emportait ce que celui-là venait d'écrire — mesuré le 2026-12-01, un test
- * rouge une fois sur deux. Ses tests à lui vont donc dans `prod`, que
- * personne d'autre n'emploie.
+ * The seed erases what it had written before rewriting: that is what makes it
+ * possible to run it again. Run in `local` while another test works there, it
+ * carried away what that other test had just written — measured on 2026-12-01,
+ * a red test one time out of two. Its own tests therefore go into `prod`,
+ * which nobody else uses.
  *
- * ⚠️ **Et ce qu'il efface est devenu étroit** *(2026-12-02)* : `{ scope,
- * shipped: true }`, donc **ce qu'il a écrit lui-même** et rien d'autre. Tant
- * que le filtre était `{ scope }` seul, il emportait les débuts de partie que
- * l'utilisateur avait gardés avec `save-as` — c'est le bloquant 1 de la
- * troisième passe de relecture de la story 4.3.
+ * ⚠️ **And what it erases has become narrow** *(2026-12-02)*: `{ scope,
+ * shipped: true }`, so **what it wrote itself** and nothing else. Back when
+ * the filter used to be `{ scope }` alone, it carried away the starts the user
+ * had kept with `save-as` — that is blocker 1 of the third review pass of
+ * story 4.3.
  *
- * ## ⚠️ Un test n'efface jamais ce qu'il n'a pas écrit
+ * ## ⚠️ A test never erases what it did not write
  *
- * La base locale porte vos parties. Chaque test travaille donc sous **un nom
- * à lui**, tiré au hasard, et n'efface que ce qui le porte.
+ * The local database carries your matches. Each test therefore works under **a
+ * name of its own**, drawn at random, and erases only what carries that name.
  */
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
@@ -40,20 +40,20 @@ import { type Rows, type SupabaseLike, MATCH_TABLE, rowsInSupabase } from './mat
 import { START_TABLE } from './start-store';
 import { type Scope, LOCAL } from './store-chosen';
 
-/** La vraie base locale, par les variables de `.env.local`. */
+/** The real local database, through the variables of `.env.local`. */
 export function theBase(): Rows {
   const { url, key } = connectionIn(process.env);
   return rowsInSupabase(createClient(url, key) as unknown as SupabaseLike);
 }
 
-/** Un nom qu'aucun autre test ne porte — pour n'effacer que le sien. */
+/** A name no other test carries — so as to erase only its own. */
 export const aNameOfItsOwn = (): string => `test-${randomUUID()}`;
 
 /**
- * **Efface ce que ce test a écrit, et rien d'autre.**
+ * **Erases what this test wrote, and nothing else.**
  *
- * Les débuts de partie par leur nom, les parties par leur identifiant. Ce qui
- * n'est pas nommé ici survit — y compris les parties de l'utilisateur.
+ * The starts by their name, the matches by their identifier. Whatever is not
+ * named here survives — including the user's matches.
  */
 export async function forgetWhatWasWritten(
   rows: Rows,

@@ -1,34 +1,33 @@
 // @vitest-environment happy-dom
 /**
- * **Le sélecteur de langue, à l'écran** — story 4.1.6.1.
+ * **The language selector, on screen** — story 4.1.6.1.
  *
  * > *« ben non les 2 le but étant de pouvoir basculer dans différentes langues
  * > … il faut que ce soit modulable, on rajoutera d'autres langues par la
- * > suite »* — l'utilisateur, le 2026-11-12.
+ * > suite »* — the user, on 2026-11-12.
  *
  * ## ⚠️ Pourquoi ce fichier existe
  *
- * *(Relecture du 2026-11-12, constat 1 — bloquant.)*
+ * *(Review of 2026-11-12, finding 1 — blocker.)*
  *
- * La demande ci-dessus n'était tenue par **aucun** test. Celui qui prétendait
- * la tenir vivait dans `lib/`, comparait `languagesOffered()` à `LANGUAGES` —
- * deux expressions de la **même** liste —, et surtout **ne regardait jamais
- * l'écran** : une liste `fr / en` recopiée à la main dans le sélecteur passait
- * sans un seul rouge. Mesuré par la relecture.
+ * The request above was held by **no** test. The one that claimed to hold it
+ * lived in `lib/`, compared `languagesOffered()` to `LANGUAGES` — two
+ * expressions of the **same** list —, and above all **never looked at the
+ * screen**: a `fr / en` list copied by hand into the selector went through
+ * without a single red. Measured by the review.
  *
- * Donc le garde-fou est ici, et il **dessine** le sélecteur.
+ * So the guard is here, and it **draws** the selector.
  *
- * ## Ce qu'il peut prouver, et ce qu'il ne peut pas
+ * ## What it can prove, and what it cannot
  *
- * Il prouve que l'écran montre **exactement** les langues du jeu : par le
- * nombre, par les codes, et dans l'ordre. Le jour où une troisième langue
- * entre dans `LANGUAGES`, un sélecteur qui porterait sa liste à la main
- * **rougit ici**.
+ * It proves that the screen shows **exactly** the languages of the game: by
+ * the count, by the codes, and in order. The day a third language enters
+ * `LANGUAGES`, a selector carrying its list by hand **goes red here**.
  *
- * ⚠️ **Il ne peut pas voir une liste recopiée qui est juste aujourd'hui** —
- * aucun test ne peut, et je ne le prétends pas : on ne peut pas ajouter une
- * langue au jeu depuis un test sans fabriquer un faux jeu. C'est la même
- * garantie qu'un test de complétude, pas plus.
+ * ⚠️ **It cannot see a copied list that happens to be right today** — no test
+ * can, and I do not claim otherwise: one cannot add a language to the game
+ * from a test without building a fake game. It is the same guarantee as a
+ * completeness test, no more.
  */
 import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -44,7 +43,7 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
-/** Les boutons du sélecteur, et le code que chacun porte dans le DOM. */
+/** The buttons of the selector, and the code each carries in the DOM. */
 const buttons = (): readonly HTMLElement[] =>
   Array.from(screen.getByLabelText('the language cards are read in').querySelectorAll('button'));
 
@@ -52,8 +51,9 @@ describe('the language selector on the screen', () => {
   it('draws one button per language the game declares, and NOTHING else', () => {
     render(<LanguagePicker language={FRENCH} choose={() => {}} />);
 
-    // ⚠️ Les codes sont lus **sur l'écran**, jamais redemandés à la fonction
-    // qu'on juge : c'est toute la différence avec le test d'avant.
+    // ⚠️ The codes are read **on the screen**, never asked again of the
+    // function under judgement: that is the whole difference with the previous
+    // test.
     expect(buttons().map((one) => one.getAttribute('data-language'))).toEqual(
       LANGUAGES.map((language) => language.code),
     );
@@ -63,9 +63,9 @@ describe('the language selector on the screen', () => {
   it('writes each language’s own name on its button', () => {
     render(<LanguagePicker language={FRENCH} choose={() => {}} />);
 
-    // Écrits à la main : la plateforme les rend, et on vérifie qu'on rend bien
-    // les siens. Une troisième langue fait échouer cette ligne, et c'est le
-    // but — quelqu'un doit venir regarder.
+    // Written by hand: the platform returns them, and we check that we really
+    // return its own. A third language makes this line fail, and that is the
+    // point — somebody must come and look.
     expect(buttons().map((one) => one.textContent)).toEqual(['English', 'Français']);
   });
 
@@ -88,15 +88,15 @@ describe('the language selector on the screen', () => {
 });
 
 /**
- * **Le choix survit au rechargement, et il est le même sur les deux écrans** —
- * story, ligne 69. *(Relecture du 2026-11-12, constat 7.)*
+ * **The choice survives a reload, and it is the same on both screens** —
+ * story, line 69. *(Review of 2026-11-12, finding 7.)*
  *
- * `lib/__tests__/language.test.ts` tient le navigateur lui-même ; ici on tient
- * **le branchement** : que le hook l'écrive quand on clique, et le relise au
- * montage. Un écran remonté est, pour React, exactement un rechargement.
+ * `lib/__tests__/language.test.ts` holds the browser itself; here we hold
+ * **the wiring**: that the hook writes it when one clicks, and reads it back
+ * on mount. A remounted screen is, for React, exactly a reload.
  */
 describe('the choice, from one screen to the other', () => {
-  /** Un écran minuscule qui ne fait que ce que les deux vrais font. */
+  /** A tiny screen that does nothing but what the two real ones do. */
   function Screen() {
     const [language, choose] = useLanguage();
     return (
@@ -120,8 +120,8 @@ describe('the choice, from one screen to the other', () => {
     expect(readIn()).toBe('en');
     expect(window.localStorage.getItem(LANGUAGE_KEPT)).toBe('en');
 
-    // Remonté : c'est ce que fait un rechargement, et ce que fait l'autre
-    // écran quand on y arrive.
+    // Remounted: that is what a reload does, and what the other screen does
+    // when one arrives on it.
     cleanup();
     render(<Screen />);
 

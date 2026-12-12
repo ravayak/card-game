@@ -1,21 +1,21 @@
 /**
- * **`npm run match`, lancé pour de vrai** — le point d'entrée, et lui seul.
+ * **`npm run match`, run for real** — the entry point, and it alone.
  *
- * Ce que la commande **calcule** est éprouvé dans `packages/simulation`, sur
- * des fonctions. Ce fichier-ci prouve l'autre moitié, celle qu'aucune mesure
- * de couverture ne voit : la lecture de `process.argv`, l'écriture des
- * fichiers, ce qui part sur la sortie d'erreur, et le code de sortie.
+ * What the command **computes** is tried in `packages/simulation`, on
+ * functions. This file proves the other half, the one no coverage measurement
+ * sees: the reading of `process.argv`, the writing of the files, what goes out
+ * on the error output, and the exit code.
  *
- * ⚠️ **Il joue dans un dossier temporaire, par `CARD_SIMULATION`** (story
- * 4.1.1). Avant, chaque test posait un `simulation/` et un `matches/` dans son
- * propre dossier courant, et la commande les trouvait parce que ses chemins
- * étaient relatifs. Ils ne le sont plus : ils sont ancrés sur le paquet, et
- * c'est la variable qui les détourne.
+ * ⚠️ **It plays in a temporary folder, through `CARD_SIMULATION`** (story
+ * 4.1.1). Each test used to lay a `simulation/` and a `matches/` inside its
+ * own current directory, and the command found them because its paths were
+ * relative. They no longer are: they are anchored on the package, and it is
+ * the variable that diverts them.
  *
- * **Le dossier ne porte que `cards.json`.** Les positions ne sont pas copiées :
- * ce que la variable ne contient pas est lu dans le paquet, et c'est voulu.
- * La liste de cartes, elle, est écrite — sinon retirer une ligne de la vraie
- * rougirait ces tests, ce que la relecture de la 3.8.2 interdit.
+ * **The folder holds nothing but `cards.json`.** The positions are not copied:
+ * what the variable does not hold is read in the package, and that is on
+ * purpose. The card list, itself, is written — otherwise removing a line from
+ * the real one would turn these tests red, which the review of 3.8.2 forbids.
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -42,12 +42,12 @@ import { aNameOfItsOwn, forgetWhatWasWritten, theBase } from '@card/simulation/t
 const BARE = 'd1:king@lower/move-1/hero d8:queen@upper/move-1/hero';
 
 /**
- * **Les cartes de CES tests, pas celles du dépôt.**
+ * **The cards of THESE tests, not those of the repository.**
  *
- * Juste ce que leurs lignes nomment. Copier la vraie liste faisait dépendre
- * chaque test en sous-processus d'un fichier qui est un terrain de jeu (M4,
- * relecture 3.8.2) — et `checkmate-in-the-corner`, la seule position qu'ils
- * démarrent, ne demande que les deux premières.
+ * Just what their lines name. Copying the real list made every subprocess test
+ * depend on a file that is a playground (M4, review 3.8.2) — and
+ * `checkmate-in-the-corner`, the only position they start from, asks for the
+ * first two only.
  */
 const inPlay = { cards: ['snare', 'bolt', 'archer', 'pikeman', 'escort'] };
 
@@ -63,10 +63,10 @@ const inPlay = { cards: ['snare', 'bolt', 'archer', 'pikeman', 'escort'] };
 const SLOW = { timeout: 120_000 };
 
 /**
- * Un dossier à lui, qui ne porte que la liste de cartes.
+ * A folder of its own, holding nothing but the card list.
  *
- * ⚠️ **Les parties, elles, ne sont plus là** *(4.3)* : elles vivent en base.
- * Ce dossier ne sert plus qu'aux cartes et au signet du rejeu.
+ * ⚠️ **The matches, themselves, are no longer there** *(4.3)*: they live in
+ * the database. This folder now serves the cards and the replay bookmark only.
  */
 const sandbox = (): string => {
   const home = mkdtempSync(join(tmpdir(), 'match-'));
@@ -74,18 +74,18 @@ const sandbox = (): string => {
   return home;
 };
 
-/** La vraie base locale, pour poser ce qu'un test demande et le relire. */
+/** The real local database, to lay down what a test asks for and read it back. */
 const base = () => matchesInDatabase(theBase(), LOCAL, '0.0.0');
 const startsInBase = () => startsInDatabase(theBase(), LOCAL);
 
-/** Tout ce que ces tests ont écrit en base, effacé à la fin — et rien d'autre. */
+/** Everything these tests wrote into the database, erased at the end — and nothing else. */
 const written: { starts: string[]; matches: string[] } = { starts: [], matches: [] };
 
 afterAll(async () => {
   await forgetWhatWasWritten(theBase(), written);
 });
 
-/** Le mat au coin, posé en base sous un nom à ce test. */
+/** The mate in the corner, laid into the database under a name of this test's own. */
 const aStartOfTheMate = async (): Promise<string> => {
   const name = aNameOfItsOwn();
   written.starts.push(name);
@@ -105,8 +105,8 @@ describe('the command itself', () => {
   const run = (home: string, ...args: string[]) =>
     spawnSync('npx', ['tsx', join(process.cwd(), 'scripts/match.ts'), '--scope', 'local', ...args], {
       encoding: 'utf8',
-      // `cwd` ne sert plus à trouver les fichiers — il ne décide plus que du
-      // nom court que la commande imprime dans ses messages.
+      // `cwd` no longer serves to find the files — it decides nothing but the
+      // short name the command prints in its messages.
       cwd: home,
       env: { ...process.env, [HOME_VARIABLE]: home },
     });
@@ -114,10 +114,10 @@ describe('the command itself', () => {
   /**
    * The name `start-game` prints: every other line begins with it (3.8.4).
    *
-   * ⚠️ **Et toute partie qui passe par là est notée pour être effacée** : les
-   * parties vivent en base depuis la 4.3, donc un test qui en crée une et ne
-   * la retire pas la laisse dans la base de l'utilisateur. Six cents en une
-   * journée, mesuré le 2026-12-01.
+   * ⚠️ **And every match that goes through here is noted down to be erased**:
+   * matches have lived in the database since 4.3, so a test that creates one
+   * and does not take it away leaves it in the user's database. Six hundred in
+   * a single day, measured on 2026-12-01.
    */
   const idOf = (said: { stdout: string }): string => {
     const id = (/saved (\S+)/.exec(said.stdout) as RegExpExecArray)[1] as string;
@@ -192,8 +192,8 @@ describe('the command itself', () => {
 
       expect(said.status).toBe(1);
       expect(said.stderr).toContain('there is no start of a match called nope');
-      // ⚠️ **Et plus aucun dossier dans la phrase** (4.3) : un début de partie
-      // est une ligne de la base.
+      // ⚠️ **And no folder in the sentence any more** (4.3): a start of a
+      // match is a row of the database.
       expect(said.stderr).not.toContain('positions');
     } finally {
       rmSync(home, { recursive: true, force: true });
@@ -246,11 +246,11 @@ describe('the command itself', () => {
   });
 
   /**
-   * ⚠️ **Le test « un fichier illisible » a disparu avec les fichiers**
-   * *(4.3)*. Une partie est une ligne de la base, et ses colonnes sont tenues
-   * par des contraintes : il n'y a plus de journal à moitié écrit à lire. Ce
-   * qui reste — une partie que la base ne porte pas — a son test plus bas,
-   * « exits 1 and says so when the line names no match ».
+   * ⚠️ **The test « un fichier illisible » went away with the files**
+   * *(4.3)*. A match is a row of the database, and its columns are held by
+   * constraints: there is no half-written log left to read. What remains — a
+   * match the database does not hold — has its test further down, « exits 1
+   * and says so when the line names no match ».
    */
   /**
    * **The rule the story is about, through the real command** (review 3.8.4,
@@ -263,8 +263,8 @@ describe('the command itself', () => {
       const older = idOf(run(home, 'start-game', BARE));
       const newer = idOf(run(home, 'start-game', BARE));
       written.matches.push(older, newer);
-      // Les identifiants sont des `uuid` de version 7 : ils se trient dans
-      // l'ordre des naissances, donc le second est bien « le plus récent ».
+      // The identifiers are version 7 `uuid`s: they sort in the order of their
+      // births, so the second one really is « le plus récent ».
       expect(newer > older).toBe(true);
       const before = JSON.stringify(await base().read(newer));
 
@@ -296,12 +296,12 @@ describe('the command itself', () => {
 });
 
 /**
- * **Les trois règles neuves de la story 4.1.1, par la commande elle-même.**
+ * **The three new rules of story 4.1.1, through the command itself.**
  *
- * Elles ne portent pas sur ce que le moteur répond : elles portent sur **où la
- * commande va chercher ses fichiers**. Aucune ne pouvait exister avant, parce
- * que les chemins étaient relatifs au dossier courant — c'est-à-dire que la
- * réponse à « où ? » était « ça dépend d'où tu tapes ».
+ * They do not bear on what the engine answers: they bear on **where the
+ * command goes looking for its files**. None of them could exist before,
+ * because the paths were relative to the current directory — that is to say
+ * that the answer to « où ? » was « ça dépend d'où tu tapes ».
  */
 describe('where the command looks for its files', () => {
   const run = (from: string, home: string, ...args: string[]) =>
@@ -318,11 +318,11 @@ describe('where the command looks for its files', () => {
   };
 
   /**
-   * **La règle de la story, et la seule qui ne tient par rien d'autre.**
+   * **The rule of the story, and the only one nothing else holds.**
    *
-   * La partie est créée depuis un dossier, le coup est joué depuis un **autre**
-   * — et c'est la même partie. Avec des chemins relatifs au dossier courant, le
-   * second appel ne trouvait rien du tout.
+   * The match is created from one folder, the move is played from **another**
+   * — and it is the same match. With paths relative to the current directory,
+   * the second call found nothing at all.
    */
   it('plays on the same match from two different directories', SLOW, async () => {
     const home = sandbox();
@@ -330,13 +330,13 @@ describe('where the command looks for its files', () => {
     try {
       const id = idOf(run(home, home, 'start-game', BARE));
 
-      // Le même `CARD_SIMULATION`, un dossier courant tout autre.
+      // The same `CARD_SIMULATION`, an altogether different current directory.
       const played = run(elsewhere, home, id, 'lower', 'consecrate:white');
       expect(played.status, played.stderr).toBe(0);
 
       const log = (await base().read(id)) as SavedMatch;
       expect(log.played).toEqual([{ by: 'lower', action: 'consecrate:white' }]);
-      // Et rien n'a été écrit dans le dossier d'où l'on a tapé.
+      // And nothing was written into the folder we typed from.
       expect(existsSync(join(elsewhere, 'matches'))).toBe(false);
     } finally {
       rmSync(home, { recursive: true, force: true });
@@ -345,8 +345,8 @@ describe('where the command looks for its files', () => {
   });
 
   /**
-   * **Et rien n'atterrit dans le paquet** — c'est tout ce qu'un agent demande,
-   * et c'est ce que `.claude/rules/build-test-dev-commands.md` lui impose.
+   * **And nothing lands in the package** — that is all an agent asks for, and
+   * it is what `.claude/rules/build-test-dev-commands.md` imposes on it.
    */
   it('writes nothing into the package when the variable diverts it', SLOW, async () => {
     const home = sandbox();
@@ -364,12 +364,12 @@ describe('where the command looks for its files', () => {
   });
 
   /**
-   * **Un dossier vide joue quand même** : ce qu'il ne contient pas est lu dans
-   * le paquet. Il ne détourne que ce qu'on **écrit**.
+   * **An empty folder plays all the same**: what it does not hold is read in
+   * the package. It diverts nothing but what we **write**.
    */
   it('plays from an empty folder, reading the cards of the package', SLOW, async () => {
-    // Vide : pas même un `cards.json`. La commande en lit un à chaque appel,
-    // donc si elle démarre, c'est qu'elle a lu celui du paquet.
+    // Empty: not even a `cards.json`. The command reads one at every call, so
+    // if it starts up, it is because it read the one of the package.
     const home = mkdtempSync(join(tmpdir(), 'empty-'));
     try {
       const begun = run(home, home, 'start-game', BARE);
@@ -382,22 +382,21 @@ describe('where the command looks for its files', () => {
   });
 
   /**
-   * **Et la liste du dossier détourné passe devant celle du paquet.**
+   * **And the list of the diverted folder comes before that of the package.**
    *
-   * C'est ce qu'exigeait la relecture de la story 3.8.2 — *« la liste de ces
-   * tests, pas celle du dépôt »* — et sans ça, retirer une ligne de la vraie
-   * liste rougirait des tests qui ne parlent pas d'elle.
+   * That is what the review of story 3.8.2 demanded — *« la liste de ces
+   * tests, pas celle du dépôt »* — and without it, removing a line from the
+   * real list would turn red tests that do not speak of it.
    *
-   * ⚠️ **Prouvé par un REFUS**, et il n'y a pas d'autre façon : une carte que
-   * la liste du test nomme est forcément dans celle du paquet aussi, puisque
-   * les deux ne nomment que des cartes de `packages/cards/`. La seule
-   * différence observable est donc une carte que le test **n'a pas** et que le
-   * paquet **a**.
+   * ⚠️ **Proven by a REFUSAL**, and there is no other way: a card the test's
+   * list names is necessarily in the package's list too, since both name
+   * nothing but cards of `packages/cards/`. The only observable difference is
+   * therefore a card the test **does not have** and the package **does**.
    */
   it('plays the diverted folder’s own card list, not the package’s', SLOW, () => {
     const home = mkdtempSync(join(tmpdir(), 'own-list-'));
     try {
-      // Une liste à laquelle il manque `escort` — que la vraie, elle, contient.
+      // A list that is missing `escort` — which the real one does hold.
       writeFileSync(join(home, CARDS_IN_PLAY), `${JSON.stringify({ cards: ['snare', 'bolt'] })}\n`);
       const id = idOf(run(home, home, 'start-game', BARE));
 
@@ -405,7 +404,7 @@ describe('where the command looks for its files', () => {
       expect(refused.status, 'escort should be unknown to this folder').toBe(1);
       expect(refused.stderr).toContain('escort');
 
-      // Et une carte que la liste du dossier nomme passe, elle.
+      // And a card the folder's list names does go through.
       expect(run(home, home, id, 'lower', 'deck', 'snare').status).toBe(0);
     } finally {
       rmSync(home, { recursive: true, force: true });
@@ -413,17 +412,17 @@ describe('where the command looks for its files', () => {
   });
 
   /**
-   * **Un début de partie vient de la BASE, et le dossier n'y change rien.**
-   * *(Récrit le 2026-12-03, constat 42 : ce commentaire disait « les positions
-   * aussi viennent du paquet », l'inverse de ce que son test vérifie.)* Depuis
-   * la 4.3 un début de partie est une ligne de `match_start` ; le détour
-   * `CARD_SIMULATION` ne détourne plus que le signet du rejeu, donc un dossier
-   * vide en ouvre un quand même — et la dernière assertion le montre.
+   * **A start of a match comes from the DATABASE, and the folder changes
+   * nothing about it.** *(Rewritten on 2026-12-03, finding 42: this comment
+   * said « les positions aussi viennent du paquet », the opposite of what its
+   * test checks.)* Since 4.3 a start of a match is a row of `match_start`; the
+   * `CARD_SIMULATION` detour now diverts nothing but the replay bookmark, so
+   * an empty folder opens one all the same — and the last assertion shows it.
    *
-   * ⚠️ Le dossier porte **sa propre** liste de cartes : le début de partie
-   * nomme `snare` et `bolt`, et dépendre de la vraie liste pour ça rougirait le
-   * jour où quelqu'un en retire une ligne — ce que la relecture de la 3.8.2
-   * interdit.
+   * ⚠️ The folder holds **its own** card list: the start of a match names
+   * `snare` and `bolt`, and depending on the real list for that would turn red
+   * the day somebody removes a line from it — which the review of 3.8.2
+   * forbids.
    */
   it('starts from a start of a match the base holds, whatever the folder holds', SLOW, async () => {
     const home = sandbox();
@@ -435,9 +434,8 @@ describe('where the command looks for its files', () => {
       expect(begun.stdout).toContain(start);
       expect(begun.stdout).toContain('hand snare, bolt · deck 0');
       written.matches.push(idOf(begun));
-      // ⚠️ **Et le dossier ne porte toujours aucune position** : depuis la
-      // 4.3 elles vivent en base, et plus personne ne les cherche sur le
-      // disque.
+      // ⚠️ **And the folder still holds no position at all**: since 4.3 they
+      // live in the database, and nobody looks for them on the disk any more.
       expect(existsSync(join(home, 'positions'))).toBe(false);
     } finally {
       rmSync(home, { recursive: true, force: true });
@@ -462,9 +460,9 @@ describe('the three verbs of 4.1.3, run for real', () => {
   };
 
   /**
-   * **Le dossier part pour de bon**, et c'est le point d'entrée qui l'efface :
-   * `answer()` dit seulement ce qu'il faudrait faire. Aucune mesure de
-   * couverture ne voit cette ligne-là.
+   * **The folder goes for good**, and it is the entry point that erases it:
+   * `answer()` only says what ought to be done. No coverage measurement sees
+   * that line.
    */
   it('deletes a match, folder and all', SLOW, async () => {
     const home = sandbox();
@@ -483,16 +481,16 @@ describe('the three verbs of 4.1.3, run for real', () => {
   });
 
   /**
-   * ⚠️ **C'est l'APPEL de la porte que ce test tient** *(relecture du
-   * 2026-12-05, constat 4)*. `checkedToRename` était éprouvée dans le paquet,
-   * et son appel ici ne l'était par rien : on pouvait la rendre aveugle —
-   * `words[1] === RENAME_GAME ? [] : []` — sans qu'un seul test rougisse.
+   * ⚠️ **It is the CALL of the gate that this test holds** *(review of
+   * 2026-12-05, finding 4)*. `checkedToRename` was tried inside the package,
+   * and its call here was held by nothing: it could be made blind —
+   * `words[1] === RENAME_GAME ? [] : []` — without a single test turning red.
    */
   it('refuses to give a match the name another one already carries', SLOW, async () => {
     const home = sandbox();
-    // ⚠️ **Un nom à ce test, jamais un nom écrit en dur** — la règle de ce
-    // fichier, et elle a été violée ici *(relecture du 2026-12-10)*. Deux tests
-    // partageaient le littéral `essai` dans la **vraie** base locale.
+    // ⚠️ **A name of this test's own, never a name written in plain** — the
+    // rule of this file, and it was broken here *(review of 2026-12-10)*. Two
+    // tests used to share the literal `essai` in the **real** local database.
     const mine = aNameOfItsOwn();
     try {
       const first = idOf(run(home, 'start-game', BARE));
@@ -510,15 +508,15 @@ describe('the three verbs of 4.1.3, run for real', () => {
   });
 
   /**
-   * **Et `demo-game` pose un nom lui aussi** — story 4.3.3, tranché par
-   * l'utilisateur le 2026-12-06 : *« Ça ne doit pas être possible… »*.
+   * **And `demo-game` lays a name down too** — story 4.3.3, settled by the
+   * user on 2026-12-06: *« Ça ne doit pas être possible… »*.
    *
-   * ⛔ **L'appel du terminal n'était tenu par rien** *(relecture 4.3.3, passe
-   * 5, constat 19)* : rendu aveugle — `checkedToKeepAsDemo(words, done, [])`
-   * — les quatre fichiers qui pouvaient le voir donnaient **0 rouge**, et on
-   * pouvait supprimer la ligne sans qu'un seul test bronche. Le cas témoin
-   * était la ligne du dessus, `checkedToRename`, tenue par le test
-   * ci-dessus : c'est le même, pour le second verbe.
+   * ⛔ **The call from the terminal was held by nothing** *(review 4.3.3, pass
+   * 5, finding 19)*: made blind — `checkedToKeepAsDemo(words, done, [])` —
+   * the four files that could see it gave **0 reds**, and the line could be
+   * deleted without a single test flinching. The control case was the line
+   * above, `checkedToRename`, held by the test above: it is the same one, for
+   * the second verb.
    */
   it('refuses to keep a demonstration under a name another match carries', SLOW, async () => {
     const home = sandbox();
@@ -532,7 +530,7 @@ describe('the three verbs of 4.1.3, run for real', () => {
 
       expect(said.status).not.toBe(0);
       expect(`${said.stdout}${said.stderr}`).toContain(`there is already a match called ${mine}: pick another name`);
-      // Et elle n'est pas devenue une démonstration au passage.
+      // And it did not become a demonstration along the way.
       expect(((await base().read(second)) as SavedMatch).demo).not.toBe(true);
     } finally {
       rmSync(home, { recursive: true, force: true });
@@ -542,13 +540,13 @@ describe('the three verbs of 4.1.3, run for real', () => {
   it('writes a name into the log, and keeps the folder where it was', SLOW, async () => {
     const home = sandbox();
     /**
-     * ⚠️ **Un nom à ce test, et c'est ce qui le rend sûr** — il portait le
-     * littéral `le mat du PRD` *(relecture du 2026-12-10)*, et `rename-game`
-     * **refuse un nom qu'une autre partie porte déjà** *(4.3.4)*. Mesuré : une
-     * seule partie de ce nom posée dans la base locale — par un reste
-     * d'exécution, par la main de quelqu'un — et ce test sortait **1** à chaque
-     * fois, jusqu'à ce qu'on l'efface. L'utilisateur, le 2026-12-10 : *« bah
-     * non tu corrige immédiatement un test qui plante »*.
+     * ⚠️ **A name of this test's own, and that is what makes it safe** — it
+     * carried the literal `le mat du PRD` *(review of 2026-12-10)*, and
+     * `rename-game` **refuses a name another match already carries**
+     * *(4.3.4)*. Measured: a single match of that name laid into the local
+     * database — by the leftovers of a run, by somebody's hand — and this test
+     * came out **1** every time, until it was erased. The user, on 2026-12-10:
+     * *« bah non tu corrige immédiatement un test qui plante »*.
      */
     const mine = aNameOfItsOwn();
     try {
@@ -566,15 +564,15 @@ describe('the three verbs of 4.1.3, run for real', () => {
     }
   });
 
-  /** **Et la situation gardée se rejoue** : c'est l'inverse exact de `start-game-from`. */
+  /** **And the kept position plays back**: it is the exact reverse of `start-game-from`. */
   it('keeps a position, which start-game-from then plays back', SLOW, async () => {
     const home = sandbox();
-    // ⚠️ **Un nom par test, jamais le même** *(2026-12-02)*. Les quatre tests
-    // de `save-as` partageaient `a-start-of-mine` dans la **vraie** base, et
-    // n'effaçaient qu'à la fin du fichier : chacun trouvait le nom pris par
-    // celui d'avant, et ils ne passaient que dans l'ordre. Une exécution
-    // interrompue laissait le nom en base et faisait rougir le premier au
-    // lancement suivant — vécu.
+    // ⚠️ **One name per test, never the same one** *(2026-12-02)*. The four
+    // tests of `save-as` used to share `a-start-of-mine` in the **real**
+    // database, and erased only at the end of the file: each one found the
+    // name taken by the one before, and they went through in order only. An
+    // interrupted run left the name in the database and turned the first one
+    // red at the next launch — lived through.
     const mine = aNameOfItsOwn();
     written.starts.push(mine);
     try {
@@ -584,9 +582,10 @@ describe('the three verbs of 4.1.3, run for real', () => {
       expect(kept.status).toBe(0);
       expect((await startsInBase().all()).map((one) => one.name)).toContain(mine);
 
-      // ⚠️ **La phrase ne nomme plus aucun fichier** *(4.3)* : un début de
-      // partie vit en base, et imprimer un chemin enverrait fouiller un
-      // dossier vide. Elle nomme le début, qui est ce qu'on retapera.
+      // ⚠️ **The sentence names no file any more** *(4.3)*: a start of a match
+      // lives in the database, and printing a path would send somebody digging
+      // through an empty folder. It names the start, which is what we shall
+      // type again.
       expect(kept.stdout).toContain(`saved the start of a match called ${mine}`);
       expect(kept.stdout).not.toContain('.json');
 
@@ -601,13 +600,13 @@ describe('the three verbs of 4.1.3, run for real', () => {
   });
 
   /**
-   * ### ⚠️ **`delete-position` efface POUR DE VRAI** — relecture du 2026-10-27
+   * ### ⚠️ **`delete-position` erases FOR REAL** — review of 2026-10-27
    *
-   * La ligne `forgetPosition(done.erased)` de `scripts/match.ts` n'était tenue
-   * par rien : la retirer ne faisait rougir **aucun** des 2 184 tests. Ses
-   * trois frères — `keepMatch`, `forgetMatch`, `keepPosition` — sont tous
-   * lancés en sous-processus ; celui-là ne l'était pas, et le point d'entrée
-   * est **hors couverture** par construction.
+   * The `forgetPosition(done.erased)` line of `scripts/match.ts` was held by
+   * nothing: removing it turned **none** of the 2 184 tests red. Its three
+   * brothers — `keepMatch`, `forgetMatch`, `keepPosition` — are all run in a
+   * subprocess; that one was not, and the entry point is **out of coverage**
+   * by construction.
    */
   it('erases a kept position, file and all', SLOW, async () => {
     const home = sandbox();
@@ -622,16 +621,16 @@ describe('the three verbs of 4.1.3, run for real', () => {
 
       expect(said.status).toBe(0);
       expect(said.stdout).toContain('erased');
-      // **La ligne, pas seulement la phrase.**
+      // **The row, not only the sentence.**
       expect((await startsInBase().all()).map((one) => one.name)).not.toContain(mine);
-      // Et `start-game-from` ne la retrouve plus.
+      // And `start-game-from` does not find it again.
       expect(run(home, 'start-game-from', mine).status).toBe(1);
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
   });
 
-  /** **La porte étroite, depuis la commande** : un chemin n'efface rien. */
+  /** **The narrow gate, from the command**: a path erases nothing. */
   it('refuses a name the folder does not list, and erases nothing', SLOW, async () => {
     const home = sandbox();
     const mine = aNameOfItsOwn();
@@ -658,16 +657,17 @@ describe('the three verbs of 4.1.3, run for real', () => {
       const id = idOf(run(home, 'start-game', BARE));
       expect(run(home, id, 'save-position', mine).status).toBe(0);
       /**
-       * ⚠️ **LE SIEN, jamais toute la table** *(relecture du 2026-12-10,
-       * constat 24)*. Ce test photographiait `match_start` **en entier** et
-       * exigeait qu'elle soit identique après — pendant que
-       * `packages/simulation/src/start-store.test.ts` y écrit, et rien ne borne
-       * le parallélisme entre fichiers. **Mesuré : 4 rouges sur 7 exécutions**,
-       * dont 3 sur 3 en lançant ce fichier avec celui-là.
+       * ⚠️ **ITS OWN, never the whole table** *(review of 2026-12-10, finding
+       * 24)*. This test used to photograph `match_start` **in full** and
+       * demand that it be identical afterwards — while
+       * `packages/simulation/src/start-store.test.ts` writes into it, and
+       * nothing bounds the parallelism between files. **Measured: 4 reds out
+       * of 7 runs**, including 3 out of 3 when running this file together with
+       * that one.
        *
-       * ⚠️ **Et son nom n'y était pour rien** : il portait déjà
-       * `aNameOfItsOwn()`. Une lecture **globale** d'une table partagée est une
-       * seconde façon de dépendre des autres, et c'était la dernière du dépôt.
+       * ⚠️ **And its name had nothing to do with it**: it already carried
+       * `aNameOfItsOwn()`. A **global** read of a shared table is a second way
+       * of depending on the others, and it was the last one in the repository.
        */
       const onlyMine = async (): Promise<string> =>
         JSON.stringify((await startsInBase().all()).filter((one) => one.name === mine));
@@ -685,33 +685,33 @@ describe('the three verbs of 4.1.3, run for real', () => {
 });
 
 /**
- * **L'en-tête du fichier liste les formes de la commande, et rien ne l'en
- * empêchait de rouiller.** `delete-position` y a manqué le jour où le verbe est
- * né — relevé à la cinquième relecture de la story 4.1.3, pas par une mesure.
+ * **The header of the file lists the shapes of the command, and nothing kept
+ * it from rusting.** `delete-position` was missing from it the day the verb
+ * was born — spotted at the fifth review of story 4.1.3, not by a measurement.
  *
- * Les deux tests lisent l'en-tête et en tirent le **premier mot utile** de
- * chaque ligne — l'identifiant de partie et le camp retirés —, puis le
- * confrontent à `MATCH_VERBS` **dans les deux sens** :
+ * The two tests read the header and draw from it the **first useful word** of
+ * every line — the match identifier and the camp taken away — then set it
+ * against `MATCH_VERBS` **both ways round**:
  *
- * | Le test | Ce qu'il attrape |
+ * | The test | What it catches |
  * |---|---|
- * | *names every verb of a match* | un verbe **neuf** qu'on a oublié d'écrire dans l'en-tête |
- * | *names no verb a match does not have* | une ligne **périmée**, qui montre un verbe retiré depuis |
+ * | *names every verb of a match* | a **new** verb we forgot to write into the header |
+ * | *names no verb a match does not have* | an **outdated** line, showing a verb retired since |
  *
- * ⚠️ **Il a fallu les deux, et la sixième relecture de la 4.1.3 l'a dit** : le
- * premier seul laisse passer l'oubli inverse, puisqu'un en-tête qui montre
- * trop le satisfait toujours.
+ * ⚠️ **Both were needed, and the sixth review of 4.1.3 said so**: the first
+ * one alone lets the opposite oversight through, since a header that shows too
+ * much always satisfies it.
  *
- * ⚠️ **La comparaison est de MOT, jamais de sous-chaîne** : un en-tête qui
- * n'écrirait que `delete-position` ne couvre pas `delete-game`. Une expression
- * `\bdelete\b` l'aurait trouvé **à l'intérieur** de `delete-position` — le
- * tiret est une frontière de mot — et le test aurait menti.
+ * ⚠️ **The comparison is by WORD, never by substring**: a header that wrote
+ * only `delete-position` does not cover `delete-game`. A `\bdelete\b`
+ * expression would have found it **inside** `delete-position` — the dash is a
+ * word boundary — and the test would have lied.
  */
 describe('the header of scripts/match.ts', () => {
   const FORM = /^ \*     npm run match -- (.+)$/;
   const A_MATCH = '<match>';
 
-  /** Les lignes d'exemple de l'en-tête, débarrassées de l'identifiant et du camp. */
+  /** The example lines of the header, rid of the identifier and of the camp. */
   const formsNamed = (): readonly string[] => {
     const source = readFileSync('scripts/match.ts', 'utf8');
     const header = source.slice(0, source.indexOf('*/'));
@@ -725,12 +725,12 @@ describe('the header of scripts/match.ts', () => {
     return named;
   };
 
-  /** Ce qu'une ligne de l'en-tête a le droit de nommer en premier, et rien d'autre. */
+  /** What a line of the header is allowed to name first, and nothing else. */
   const MAY_BEGIN_A_FORM: readonly string[] = [
     ...MATCH_VERBS.map((verb) => verb.words.replace(`<camp> `, '')),
-    // `at <coup>` se glisse devant une action, donc il ouvre une ligne sans être un verbe.
+    // `at <coup>` slips in front of an action, so it opens a line without being a verb.
     AT,
-    // Et `<camp> <action>` se montre par une action réelle, prise au moteur.
+    // And `<camp> <action>` shows itself through a real action, taken from the engine.
     ...CAMP_ACTIONS,
   ];
 
@@ -739,7 +739,7 @@ describe('the header of scripts/match.ts', () => {
 
     expect(named.length).toBeGreaterThan(0);
     for (const verb of MATCH_VERBS) {
-      // `<camp> <action>` n'a pas de mot à chercher : les actions sont celles du moteur.
+      // `<camp> <action>` has no word to look for: the actions are the engine's.
       const word = verb.words.replace(`<camp> `, '');
       if (word.startsWith('<')) continue;
       expect(named, `${verb.words} is missing from the header of scripts/match.ts`).toContain(word);
@@ -751,13 +751,13 @@ describe('the header of scripts/match.ts', () => {
 
     expect(named.length).toBeGreaterThan(0);
     for (const word of named) {
-      // L'option de la story 4.2 n'est pas un verbe : elle dit DANS QUEL
-      // environnement la partie est gardée, pas ce qu'on joue.
+      // The option of story 4.2 is not a verb: it says IN WHICH environment the
+      // match is kept, not what is being played.
       if (word.startsWith('--')) {
         expect([SCOPE_OPTION], `the header shows the option ${word}`).toContain(word);
         continue;
       }
-      // `consecrate:white` est une action avec ses arguments : le mot est devant les deux-points.
+      // `consecrate:white` is an action with its arguments: the word is in front of the colon.
       const first = word.split(':')[0] ?? word;
       expect(MAY_BEGIN_A_FORM, `the header of scripts/match.ts shows ${word}, which no verb takes`).toContain(first);
     }
@@ -765,14 +765,14 @@ describe('the header of scripts/match.ts', () => {
 });
 
 /**
- * **Le journal technique, lu sur la vraie sortie d'erreur** — story 4.2.
+ * **The technical log, read on the real error output** — story 4.2.
  *
- * ⚠️ **Rien n'est supposé ici.** La story demande que *chaque message
- * technique porte l'identifiant de la partie* : la seule façon de le savoir
- * est de lancer la commande et de lire ce qui sort.
+ * ⚠️ **Nothing is assumed here.** The story demands that *every technical
+ * message carry the match's id*: the only way to know it is to run the command
+ * and read what comes out.
  */
 describe('the technical log of the command', () => {
-  /** Toute partie créée ici est notée, pour être effacée à la fin. */
+  /** Every match created here is noted down, to be erased at the end. */
   const idOf = (said: { stdout: string }): string => {
     const id = (/saved (\S+)/.exec(said.stdout) as RegExpExecArray)[1] as string;
     written.matches.push(id);
@@ -787,12 +787,11 @@ describe('the technical log of the command', () => {
     });
 
   /**
-   * Les lignes du journal, et elles seules.
+   * The lines of the log, and them alone.
    *
-   * ⚠️ **La sortie d'erreur en porte d'une autre sorte** : le message que la
-   * commande imprime quand elle échoue, en clair, pour qu'un humain le lise.
-   * Le journal est du JSON, donc ses lignes commencent par une accolade — et
-   * c'est ce qui les sépare.
+   * ⚠️ **The error output carries another kind as well**: the message the
+   * command prints when it fails, in plain words, for a human to read. The log
+   * is JSON, so its lines start with a brace — and that is what separates them.
    */
   const linesOf = (said: { stderr: string }): readonly Record<string, unknown>[] =>
     said.stderr
@@ -806,20 +805,20 @@ describe('the technical log of the command', () => {
       const begun = run(home, 'start-game', BARE);
       const id = idOf(begun);
 
-      // ⚠️ **La réponse du joueur est intouchée.** C'est la raison du
-      // descripteur 2 : une quinzaine de tests de ce fichier lisent `stdout`
-      // mot pour mot.
+      // ⚠️ **The player's answer is untouched.** That is the reason for
+      // descriptor 2: some fifteen tests of this file read `stdout` word for
+      // word.
       expect(begun.stdout).not.toContain('"says"');
       expect(begun.stdout).not.toContain('match began');
 
       const lines = linesOf(begun);
       expect(lines.length).toBe(1);
-      // `start-game` fait naître une partie : elle ne « joue » rien.
+      // `start-game` gives birth to a match: it does not « play » anything.
       expect(lines[0]?.says).toBe('match began');
       expect(lines[0]?.match).toBe(id);
       expect(lines[0]?.typed).toBe(`start-game ${BARE}`);
-      // Une seule gravité par ligne : pino écrit la sienne, et la nôtre
-      // donnait un second `level` dans le même objet.
+      // A single severity per line: pino writes its own, and ours gave a second
+      // `level` in the same object.
       expect(lines[0]?.level).toBe(30);
       expect((begun.stderr.match(/"level"/g) as string[]).length).toBe(1);
     } finally {
@@ -837,8 +836,8 @@ describe('the technical log of the command', () => {
       const gone = run(home, id, 'delete-game');
 
       expect(linesOf(played).map((one) => [one.match, one.says])).toEqual([[id, 'match played']]);
-      // **Un affichage ne laisse rien** : `show` est tapé dix fois pour un
-      // coup joué, et une ligne par consultation noierait les autres.
+      // **A display leaves nothing behind**: `show` is typed ten times for one
+      // move played, and a line per consultation would drown the others.
       expect(shown.stderr).toBe('');
       expect(linesOf(gone).map((one) => [one.match, one.says])).toEqual([[id, 'match forgotten']]);
     } finally {
@@ -847,39 +846,39 @@ describe('the technical log of the command', () => {
   });
 
   /**
-   * **On n'efface pas un début de partie que le jeu livre, et c'est le verbe
-   * qui le dit** — *récrit à la recette du 2026-12-03*.
+   * **A start of a match the game ships is not erased, and it is the verb that
+   * says so** — *rewritten at the acceptance of 2026-12-03*.
    *
-   * ⚠️ **Ce test prouvait autre chose jusqu'à ce jour-là.** Le verbe laissait
-   * passer, la base refusait par son déclencheur, et le programme imprimait
-   * *« delete from match_start failed: … »* en posant une ligne `warn` au
-   * journal — c'est ce qui avait révélé, à la passe 1 de la relecture, que le
-   * journal était muet sur les débuts de partie. **La ligne `warn` et
-   * `startNotKept` restent**, pour une base qui tombe pendant une écriture ;
-   * ce qui change, c'est qu'**aucune ligne tapée ne mène plus là**, parce que
-   * la porte du programme arrête celle-ci avant toute écriture.
+   * ⚠️ **This test proved something else until that day.** The verb let it
+   * through, the database refused by its trigger, and the program printed
+   * *« delete from match_start failed: … »* while laying a `warn` line down in
+   * the log — that is what revealed, at pass 1 of the review, that the log was
+   * mute about starts of matches. **The `warn` line and `startNotKept` stay**,
+   * for a database that falls over during a write; what changes is that **no
+   * typed line leads there any more**, because the program's gate stops this one
+   * before any write.
    *
-   * Ce qu'on vérifie donc ici : la phrase est celle du jeu, le code de sortie
-   * dit que ça a raté, **rien n'a été tenté** — donc pas de ligne `warn` —, et
-   * le début est toujours en base.
+   * So what is checked here: the sentence is the game's, the exit code says it
+   * failed, **nothing was attempted** — hence no `warn` line —, and the start is
+   * still in the database.
    */
   it('refuses to erase a start of a match the game ships, in words of its own', SLOW, async () => {
     const home = sandbox();
     try {
       const refused = run(home, 'delete-position', 'armies-deployed');
 
-      // Le code de sortie dit que ça a raté.
+      // The exit code says it failed.
       expect(refused.status).toBe(1);
-      // **La phrase du jeu, pas celle de Postgres.**
+      // **The game's sentence, not Postgres's.**
       expect(refused.stderr).toContain(
         'armies-deployed is a start of a match shipped with the game: it can be started from, not erased',
       );
       expect(refused.stderr).not.toContain('delete from match_start failed');
 
-      // **Rien n'a été tenté**, donc le journal n'a aucune écriture ratée à dire.
+      // **Nothing was attempted**, so the log has no failed write to report.
       expect(linesOf(refused).find((one) => one.says === 'start of a match not kept')).toBeUndefined();
 
-      // **Et il est toujours en base** : c'est la seule chose qui compte.
+      // **And it is still in the database**: that is the only thing that matters.
       const names = (await startsInBase().all()).map((one) => one.name);
       expect(names).toContain('armies-deployed');
     } finally {

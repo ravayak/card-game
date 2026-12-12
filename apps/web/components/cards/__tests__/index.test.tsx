@@ -1,17 +1,17 @@
 // @vitest-environment happy-dom
 /**
- * **Ce que la page des cartes montre** — story 4.1.5.
+ * **What the cards page shows** — story 4.1.5.
  *
- * `lib/cards.ts` est mesuré et éprouvé fonction par fonction ; ce fichier-ci ne
- * refait pas ce travail. Il tient le **critère de fin** de la story, que rien
- * d'autre ne tient :
+ * `lib/cards.ts` is measured and proven function by function; this file does
+ * not redo that work. It holds the story's **end criterion**, which nothing
+ * else holds:
  *
- * > `/cards` liste les six classes et les 39 cartes, chacune dans un dépliant
- * > qui montre son JSON.
+ * > `/cards` lists the six classes and the 39 cards, each in a disclosure that
+ * > shows its JSON.
  *
- * ⚠️ **Avec les vraies cartes du dépôt**, pas une liste inventée : ce que la
- * page doit montrer, c'est le catalogue. Un corps fabriqué ici prouverait
- * seulement que le composant sait dessiner ce qu'on lui donne.
+ * ⚠️ **With the real cards of the repository**, not an invented list: what the
+ * page must show is the catalogue. A body built here would only prove that the
+ * component can draw what it is given.
  */
 import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -36,13 +36,14 @@ const SCOPES = [
 const draw = () => render(<CardsIndex sections={SECTIONS} scopes={SCOPES} />);
 
 /**
- * **Les deux liens, à l'écran** — story 4.4, tranché le 2026-12-07.
+ * **The two links, on screen** — story 4.4, settled on 2026-12-07.
  *
- * ⚠️ **Ce qui est jugé ici est le DESSIN**, pas la décision : `cardsScopes()`
- * décide lequel est actif, et il est mesuré dans `apps/web/lib/`. Ce test dit
- * que la page les montre, qu'ils mènent où il faut, et que l'actif se
- * reconnaît — sans quoi « elle dit sur quel environnement elle est » ne
- * serait tenu par rien.
+ * ⚠️ **What is judged here is the DRAWING**, not the decision:
+ * `cardsScopes()` decides which one is active, and it is measured in
+ * `apps/web/lib/`. This test says that the page shows them, that they lead
+ * where they should, and that the active one can be recognised — without
+ * which « elle dit sur quel environnement elle est » would be held by
+ * nothing.
  */
 describe('the environment the cards page says it is on', () => {
   it('shows one link per environment, pointing at it', () => {
@@ -54,7 +55,7 @@ describe('the environment the cards page says it is on', () => {
     expect(links.map((one) => one.getAttribute('href'))).toEqual(['/cards?scope=local', '/cards?scope=prod']);
   });
 
-  /** L'actif se reconnaît — et le témoin est dans le même test : l'autre, non. */
+  /** The active one is recognisable — and the control is in the same test: the other is not. */
   it('marks the one being read, and leaves the other plain', () => {
     draw();
 
@@ -73,7 +74,7 @@ describe('the index of the cards', () => {
     for (const title of ['Guerrier', 'Mage', 'Chasseur', 'Voleur', 'Prêtre', 'Druide']) {
       expect(screen.getByText(title), `${title} has no section`).toBeInTheDocument();
     }
-    // Une classe sans carte le dit, au lieu de laisser une carte vide muette.
+    // A class with no card says so, instead of leaving an empty card silent.
     expect(screen.getAllByText('aucune carte pour l’instant').length).toBeGreaterThan(0);
   });
 
@@ -86,11 +87,12 @@ describe('the index of the cards', () => {
   });
 
   /**
-   * **Le dépliant montre le fichier** — *« de manière brute ce que présente la
-   * carte dans le json »*, le 2026-10-28.
+   * **The disclosure shows the file** — *« de manière brute ce que présente la
+   * carte dans le json »*, on 2026-10-28.
    *
-   * ⚠️ **Et il ne le montre qu'ouvert.** Un bloc de JSON par carte, fabriqués d'un coup,
-   * c'est lourd pour rien : c'est le cas témoin de la première assertion.
+   * ⚠️ **And it only shows it when open.** One block of JSON per card, all
+   * built at once, is heavy for nothing: that is the control case of the first
+   * assertion.
    */
   it('shows a card’s json once it is unfolded, and not before', async () => {
     const user = userEvent.setup();
@@ -99,9 +101,9 @@ describe('the index of the cards', () => {
     expect(screen.queryByText(/"killer"/)).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /^Piège/ }));
-    // ⚠️ **Deux plis depuis la 4.1.6.1** : le dépliant montre les phrases, et
-    // le fichier est replié dessous. Il ne disparaît pas — c'est le piège 3 de
-    // cette story-là.
+    // ⚠️ **Two folds since 4.1.6.1**: the disclosure shows the sentences, and
+    // the file is folded underneath. It does not disappear — that is trap 3 of
+    // that story.
     await user.click(screen.getByRole('button', { name: 'le fichier' }));
 
     const json = await screen.findByText(/"killer"/);
@@ -110,18 +112,18 @@ describe('the index of the cards', () => {
   });
 
   /**
-   * ⚠️ **Deux cartes de LA MÊME section restent ouvertes ensemble** — c'est le
-   * piège 2 de la story, et c'est `type="multiple"` qui le tient.
+   * ⚠️ **Two cards of THE SAME section stay open together** — that is trap 2 of
+   * the story, and it is `type="multiple"` that holds it.
    *
-   * **La version d'avant ouvrait `archer` et `snare`** — les cartes communes et
-   * le Chasseur, donc **deux `Accordion` différents** : les deux restaient
-   * ouverts quel que soit le réglage, et la mutation `type="single"` ne faisait
-   * rougir **aucun** test sur 2330. C'est la forme *« une assertion qui regarde
-   * à côté »* de `build-test-dev-commands.md`, et c'est la relecture du
-   * 2026-10-31 qui l'a trouvée *(constat 5)*.
+   * **The previous version opened `archer` and `snare`** — the common cards
+   * and the Hunter, therefore **two different `Accordion`s**: both stayed open
+   * whatever the setting, and the `type="single"` mutation made **no** test go
+   * red out of 2330. It is the *« une assertion qui regarde à côté »* shape
+   * from `build-test-dev-commands.md`, and it was the review of 2026-10-31
+   * that found it *(finding 5)*.
    *
-   * `archer` et `sentinel` sont **tous deux des cartes communes**, donc dans le
-   * même dépliant : sous `type="single"`, ouvrir le second referme le premier.
+   * `archer` and `sentinel` are **both common cards**, therefore in the same
+   * disclosure: under `type="single"`, opening the second closes the first.
    */
   it('keeps two cards of the SAME section open at once', async () => {
     const user = userEvent.setup();
@@ -132,21 +134,21 @@ describe('the index of the cards', () => {
 
     expect(screen.getByRole('button', { name: /^Archer/ })).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('button', { name: /^Sentinelle/ })).toHaveAttribute('aria-expanded', 'true');
-    // Et leurs deux textes sont à l'écran en même temps, ce qui est tout
-    // l'intérêt : on compare deux cartes côte à côte.
+    // And both their texts are on screen at the same time, which is the whole
+    // point: two cards are compared side by side.
     expect(screen.getByText('Portée rayon 4')).toBeInTheDocument();
     expect(screen.getByText('Portée croix 2')).toBeInTheDocument();
   });
 
   /**
-   * **Et une carte de chaque section aussi** — deux classes se comparent côte à
-   * côte.
+   * **And one card from each section too** — two classes are compared side by
+   * side.
    *
-   * ⚠️ **Ce test ne tient PAS le découpage en un `Accordion` par section**, et
-   * il ne faut pas le lui faire dire : sous `type="multiple"`, rien ne se
-   * referme jamais, donc un `Accordion` unique pour la page se comporterait
-   * exactement pareil. Le découpage reste un choix de **lisibilité** — une
-   * carte shadcn par section —, pas une règle qu'un test peut attraper.
+   * ⚠️ **This test does NOT hold the split into one `Accordion` per section**,
+   * and it must not be made to say so: under `type="multiple"`, nothing ever
+   * closes, so a single `Accordion` for the page would behave exactly the
+   * same. The split stays a **readability** choice — one shadcn card per
+   * section —, not a rule a test can catch.
    */
   it('keeps a card of one section open while another section is opened', async () => {
     const user = userEvent.setup();
@@ -160,16 +162,16 @@ describe('the index of the cards', () => {
   });
 
   /**
-   * ⚠️ **Ce que la ligne repliée porte a changé à la 4.1.6.1.** Elle portait le
-   * prix et ce que la carte est, en données brutes — `3 generic`, `unité`.
-   * Elle porte maintenant **le nom de la carte dans la langue choisie**, et le
-   * prix traduit est descendu dans le dépliant, avec les phrases.
+   * ⚠️ **What the folded line carries changed in 4.1.6.1.** It carried the
+   * price and what the card is, as raw data — `3 generic`, `unité`. It now
+   * carries **the name of the card in the chosen language**, and the
+   * translated price has moved down into the disclosure, with the sentences.
    */
   it('writes the card’s NAME on its folded line, in the chosen language', () => {
     draw();
 
-    // `snare` → « Piège » : un nom qui n'est pas son identifiant, sinon le
-    // test passerait aussi sans traduction.
+    // `snare` → « Piège »: a name that is not its identifier, otherwise the
+    // test would also pass without translation.
     const line = screen.getByRole('button', { name: /^Piège/ });
 
     expect(within(line).getByText('Piège')).toBeInTheDocument();
@@ -177,17 +179,16 @@ describe('the index of the cards', () => {
   });
 
   /**
-   * **Une carte qui en invoque une autre dit ses dégâts et son armure** —
-   * story 4.6, décisions G et H.
+   * **A card that summons another says its damage and its armour** — story
+   * 4.6, decisions G and H.
    *
-   * ⚠️ **Rien ne tenait ça.** La liste des cartes que cette page passe au
-   * lecteur vit dans un `.tsx`, donc **hors de la couverture**, et le
-   * troisième paramètre de `cardText` est facultatif : le retirer laissait le
-   * compilateur et le lint muets, à **0 rouge** *(relecture du 2026-12-09,
-   * constat 21)*.
+   * ⚠️ **Nothing held this.** The list of cards this page passes to the reader
+   * lives in a `.tsx` file, therefore **outside coverage**, and the third
+   * parameter of `cardText` is optional: removing it left the compiler and the
+   * linter silent, at **0 red** *(review of 2026-12-09, finding 21)*.
    *
-   * L'Animation nomme l'Arbre, qui est **une carte à part** : sans la liste
-   * entière, le dépliant s'ouvre et cette ligne manque.
+   * Animation names the Tree, which is **a card of its own**: without the
+   * whole list, the disclosure opens and this line is missing.
    */
   it('reads the stats of the creature a card summons, which lives on another card', async () => {
     const user = userEvent.setup();
@@ -210,33 +211,33 @@ describe('the index of the cards', () => {
   });
 
   /**
-   * ⚠️ **Le sélecteur est construit sur `LANGUAGES`**, et c'est ce que la
-   * story appelle « modulable » *(l'utilisateur, le 2026-11-12)*. Que les
-   * boutons soient exactement les langues du jeu est tenu par
-   * `__tests__/language.test.tsx`, qui dessine le sélecteur ; ici on vérifie
-   * qu'en changer un **change ce qu'on lit**.
+   * ⚠️ **The selector is built on `LANGUAGES`**, and that is what the story
+   * calls « modulable » *(the user, on 2026-11-12)*. That the buttons are
+   * exactly the languages of the game is held by
+   * `__tests__/language.test.tsx`, which draws the selector; here we check
+   * that changing one **changes what we read**.
    *
-   * ⚠️ **On lit une PHRASE, pas seulement le nom** *(relecture du 2026-11-12,
-   * constat 5)*. La version d'avant n'assurait que le nom de la ligne
-   * repliée : traduire le nom et laisser les phrases en français passait à
-   * **0 rouge** — son titre disait « les cartes », son assertion disait « le
-   * nom ». C'est la forme *« une assertion qui regarde à côté »*.
+   * ⚠️ **We read a SENTENCE, not only the name** *(review of 2026-11-12,
+   * finding 5)*. The previous version only asserted the name of the folded
+   * line: translating the name and leaving the sentences in French passed at
+   * **0 red** — its title said « les cartes », its assertion said « le nom ».
+   * It is the *« une assertion qui regarde à côté »* shape.
    */
   it('reads the cards in the language one picks — the sentences, not just the name', async () => {
     const user = userEvent.setup();
     draw();
 
     await user.click(screen.getByRole('button', { name: /^Archer/ }));
-    // En français d'abord : le cas témoin de la bascule.
+    // In French first: the control case of the switch.
     expect(await screen.findByText('Portée rayon 4')).toBeInTheDocument();
     expect(screen.getByText('3 cristaux gris')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'English' }));
 
-    // Le nom de la ligne repliée suit…
+    // The name of the folded line follows…
     expect(screen.getByRole('button', { name: /^Snare/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Piège/ })).not.toBeInTheDocument();
-    // …**et les phrases du dépliant aussi**, ce qui est tout le propos.
+    // …**and the sentences of the disclosure too**, which is the whole point.
     expect(await screen.findByText('Reach ray 4')).toBeInTheDocument();
     expect(screen.getByText('3 grey crystals')).toBeInTheDocument();
     expect(screen.queryByText('Portée rayon 4')).not.toBeInTheDocument();

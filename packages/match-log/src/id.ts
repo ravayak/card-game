@@ -1,61 +1,62 @@
 /**
- * **L'identifiant d'une partie** — story 4.2.
+ * **A match's identifier** — story 4.2.
  *
- * C'est un UUID de **version 7** : ses six premiers octets sont l'heure de sa
- * naissance, en millisecondes, et le reste est tiré au hasard. Deux
- * conséquences, et ce sont les deux raisons de le choisir :
+ * It is a **version 7** UUID: its first six bytes are the time of its birth,
+ * in milliseconds, and the rest is drawn at random. Two consequences, and they
+ * are the two reasons for choosing it:
  *
- * - **deux identifiants nés dans l'ordre se rangent dans cet ordre**, même
- *   comparés comme du texte. La base écrit donc à la fin de son index au lieu
- *   de le fragmenter, et « les dernières parties » se lit sans trier ;
- * - **on retrouve l'heure dans l'identifiant**, sans aller lire la ligne.
+ * - **two identifiers born in order sort in that order**, even compared as
+ *   text. The database therefore writes at the end of its index instead of
+ *   fragmenting it, and "the latest matches" is read without sorting;
+ * - **the time is found again inside the identifier**, without going to read
+ *   the row.
  *
- * ## ⚠️ Pourquoi c'est ici et pas dans la base
+ * ## ⚠️ Why this is here and not in the database
  *
- * Postgres sait fabriquer un UUID au hasard (`gen_random_uuid()`), mais pas un
- * UUID de version 7 : il faudrait l'extension `pg_uuidv7`, et **elle n'est pas
- * livrée dans l'image Supabase** — mesuré le 2026-11-29, `create extension`
- * répond *« extension "pg_uuidv7" is not available »*. L'`uuidv7()` natif de
- * Postgres n'arrive qu'en version 18, et nous sommes en 17.
+ * Postgres knows how to make a random UUID (`gen_random_uuid()`), but not a
+ * version 7 UUID: it would take the `pg_uuidv7` extension, and **it is not
+ * shipped in the Supabase image** — measured on 2026-11-29, `create extension`
+ * answers *« extension "pg_uuidv7" is not available »*. Postgres's own
+ * `uuidv7()` only arrives in version 18, and we are on 17.
  *
- * L'avoir voudrait donc dire fabriquer notre propre image Postgres, et parier
- * qu'elle existe aussi côté hébergé. Quinze lignes ici coûtent moins cher, et
- * c'est déjà le serveur qui crée la partie.
+ * Having it would therefore mean building our own Postgres image, and betting
+ * that it exists on the hosted side too. Fifteen lines here cost less, and it
+ * is already the server that creates the match.
  *
- * ## ⚠️ L'heure et le hasard sont des PARAMÈTRES
+ * ## ⚠️ The time and the randomness are PARAMETERS
  *
- * `matchIdFrom` ne lit ni l'horloge ni le générateur de hasard : on les lui
- * donne. C'est ce qui la rend entièrement vérifiable — un identifiant attendu
- * s'écrit en dur dans un test. `newMatchId` est la seule à toucher à la
- * plateforme, et elle ne fait que ça.
+ * `matchIdFrom` reads neither the clock nor the random generator: they are
+ * given to it. That is what makes it entirely verifiable — an expected
+ * identifier is written out literally in a test. `newMatchId` is the only one
+ * that touches the platform, and it does nothing else.
  *
- * C'est la même frontière que dans le moteur, qui reçoit sa graine au lieu de
- * la tirer.
+ * It is the same boundary as in the engine, which receives its seed instead of
+ * drawing it.
  */
 
-/** Combien d'octets de hasard un identifiant demande. */
+/** How many random bytes an identifier asks for. */
 export const RANDOM_BYTES = 10;
 
-/** La plus grande milliseconde qui tienne sur les 48 bits réservés à l'heure. */
+/** The largest millisecond that fits in the 48 bits reserved for the time. */
 export const LAST_MILLISECOND = 2 ** 48 - 1;
 
-/** Le numéro de version, dans les quatre bits de poids fort du septième octet. */
+/** The version number, in the four high bits of the seventh byte. */
 const VERSION = 0x70;
 
-/** Les deux bits qui disent « c'est un UUID », dans le neuvième octet. */
+/** The two bits that say "this is a UUID", in the ninth byte. */
 const VARIANT = 0x80;
 
-/** Où les tirets tombent dans les trente-deux caractères. */
+/** Where the dashes fall among the thirty-two characters. */
 const DASHES = [8, 13, 18, 23] as const;
 
 const hex = (byte: number): string => byte.toString(16).padStart(2, '0');
 
 /**
- * **L'identifiant d'une partie, à cette heure, avec ce hasard.**
+ * **A match's identifier, at that time, with that randomness.**
  *
- * Elle refuse une heure ou un hasard qu'elle ne peut pas écrire, plutôt que de
- * rendre un identifiant tronqué : un identifiant faux est pire qu'une erreur,
- * parce qu'il s'écrit en base et qu'on ne s'en aperçoit jamais.
+ * It refuses a time or a randomness it cannot write, rather than give back a
+ * truncated identifier: a wrong identifier is worse than an error, because it
+ * is written to the database and nobody ever notices.
  */
 export function matchIdFrom(at: number, random: Uint8Array): string {
   if (!Number.isInteger(at)) throw new Error(`match id needs a whole millisecond, not ${at}`);
@@ -64,22 +65,21 @@ export function matchIdFrom(at: number, random: Uint8Array): string {
 
   const bytes = new Uint8Array(16);
 
-  // Les six premiers octets : l'heure, du poids le plus fort au plus faible.
-  // `Math.floor(at / 2 ** 8)` plutôt qu'un décalage de bits : un décalage
-  // travaille sur 32 bits en JavaScript, et une milliseconde en demande 48.
+  // The first six bytes: the time, from the most significant to the least.
+  // `Math.floor(at / 2 ** 8)` rather than a bit shift: a shift works on 32
+  // bits in JavaScript, and a millisecond asks for 48.
   let left = at;
   for (let i = 5; i >= 0; i -= 1) {
     bytes[i] = left % 256;
     left = Math.floor(left / 256);
   }
 
-  // Le septième octet porte la version dans ses quatre bits de poids fort, et
-  // du hasard dans les quatre autres.
+  // The seventh byte carries the version in its four high bits, and
+  // randomness in the four others.
   bytes[6] = VERSION | ((random[0] as number) & 0x0f);
   bytes[7] = random[1] as number;
 
-  // Le neuvième porte les deux bits de variante, et du hasard dans les six
-  // autres.
+  // The ninth carries the two variant bits, and randomness in the six others.
   bytes[8] = VARIANT | ((random[2] as number) & 0x3f);
 
   for (let i = 0; i < 7; i += 1) bytes[9 + i] = random[3 + i] as number;
@@ -94,24 +94,25 @@ export function matchIdFrom(at: number, random: Uint8Array): string {
 }
 
 /**
- * ⚠️ **Il y avait ici un lecteur, `timeOfMatchId`, qui relisait la milliseconde
- * d'un identifiant. Il a été retiré le 2026-11-30 : personne ne l'appelait, et
- * un lecteur que rien ne lit est du code mort** — relecture de la story 4.2,
- * constat 7.
+ * ⚠️ **There used to be a reader here, `timeOfMatchId`, which read back the
+ * millisecond of an identifier. It was removed on 2026-11-30: nobody called
+ * it, and a reader nothing reads is dead code** — review of story 4.2, finding
+ * 7.
  *
- * Ce qu'il prouvait est prouvé autrement, et mieux : les tests de ce fichier
- * confrontent `matchIdFrom` à des identifiants **écrits en dur**, donc la place
- * de la milliseconde est épinglée sans qu'aucun code du dépôt la relise. Le
- * jour où quelqu'un en aura besoin — pour dater une partie sans ouvrir sa ligne
- * — il se récrit en six lignes.
+ * What it proved is proved otherwise, and better: the tests of this file
+ * confront `matchIdFrom` with identifiers **written out literally**, so the
+ * place of the millisecond is pinned without any code of the repository
+ * reading it back. The day somebody needs it — to date a match without opening
+ * its row — it can be rewritten in six lines.
  */
 
 /**
- * **Un identifiant neuf**, à l'heure qu'il est.
+ * **A fresh identifier**, at the time it is now.
  *
- * ⚠️ **La seule fonction de ce paquet qui touche la plateforme.** `crypto` et
- * `Date` y sont, comme `Math` — ce ne sont pas des dépendances, et c'est ce qui
- * garde ce paquet utilisable au terminal, dans le navigateur et sur le serveur.
+ * ⚠️ **The only function of this package that touches the platform.** `crypto`
+ * and `Date` are in it, like `Math` — these are not dependencies, and that is
+ * what keeps this package usable in the terminal, in the browser and on the
+ * server.
  */
 export function newMatchId(): string {
   return matchIdFrom(Date.now(), crypto.getRandomValues(new Uint8Array(RANDOM_BYTES)));

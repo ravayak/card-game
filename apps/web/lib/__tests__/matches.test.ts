@@ -1,16 +1,16 @@
 /**
- * **Ce qu'une ligne de la liste des parties dit** — story 4.3.4.
+ * **What a row of the match list says** — story 4.3.4.
  *
- * ⛔ **Ce que ces tests tiennent, et pourquoi ils existent.** La liste
- * n'affichait qu'un nom, ou qu'un identifiant de trente-six caractères : deux
- * parties à zéro coup étaient indiscernables, et l'utilisateur a conclu qu'un
- * renommage fabriquait un doublon.
+ * ⛔ **What these tests hold, and why they exist.** The list showed only a
+ * name, or only a thirty-six character identifier: two matches with zero moves
+ * were indistinguishable, and the user concluded that a rename was producing a
+ * duplicate.
  */
 import { describe, expect, it } from 'vitest';
 import type { MatchListed } from '@card/simulation';
 import { aboutToErase, bornOn, howMany, howManyMatches, rowOf, rowSays, shortId, titleOf } from '../matches';
 
-/** Une partie de la base, telle que la liste la reçoit. */
+/** A match from the database, as the list receives it. */
 const ONE: MatchListed = {
   id: '01a2457b-a4e2-7665-92be-707e1e01cac2',
   played: 3,
@@ -20,9 +20,9 @@ const ONE: MatchListed = {
 
 describe('the short form of an identifier', () => {
   /**
-   * ⚠️ **Douze caractères, et c'est assez** : les 48 premiers bits d'un `uuid`
-   * de version 7 sont la milliseconde de naissance, donc deux parties ne
-   * peuvent pas partager ce début.
+   * ⚠️ **Twelve characters, and that is enough**: the first 48 bits of a
+   * version 7 `uuid` are the millisecond of birth, so two matches cannot share
+   * that beginning.
    */
   it('keeps the milliseconds of its birth, and nothing else', () => {
     expect(shortId(ONE.id)).toBe('01a2457b-a4e2');
@@ -35,30 +35,30 @@ describe('the short form of an identifier', () => {
 
 describe('when a match was born, written for a human', () => {
   /**
-   * ⚠️ **L'assertion ne se compare plus à elle-même** *(relecture du
-   * 2026-12-05, constat 13)*. Elle valait
-   * `bornOn(x) === bornOn(new Date(x).toISOString())` — les deux membres sont
-   * le même appel sur la même valeur, donc elle était vraie quoi que `bornOn`
-   * fasse. Ce qui tient la règle est la forme, écrite en clair.
+   * ⚠️ **The assertion no longer compares itself to itself** *(review of
+   * 2026-12-05, finding 13)*. It read
+   * `bornOn(x) === bornOn(new Date(x).toISOString())` — both sides are the
+   * same call on the same value, so it was true whatever `bornOn` did. What
+   * holds the rule is the shape, written out in plain sight.
    */
   it('is the day and the hour, without the year', () => {
     const says = bornOn('2026-12-05T09:14:20.778Z');
 
     expect(says).toMatch(/^\d{2}\/12 \d{2}:\d{2}$/);
-    // Onze caractères : deux, un trait, deux, une espace, deux, deux points,
-    // deux. Une année en ajouterait cinq.
+    // Eleven characters: two, a slash, two, a space, two, a colon, two. A
+    // year would add five more.
     expect(says).toHaveLength(11);
     expect(says).not.toContain('2026');
   });
 
-  /** **Le 5 s'écrit `05`**, sinon deux lignes ne s'alignent pas. */
+  /** **The 5 is written `05`**, otherwise two rows do not line up. */
   it('pads the day, the month, the hour and the minute', () => {
     const says = bornOn('2026-01-05T04:07:00.000Z');
 
     expect(says).toMatch(/^05\/01 \d{2}:07$/);
   });
 
-  /** Une date illisible se rend telle quelle — jamais `Invalid Date`. */
+  /** An unreadable date is handed back as is — never `Invalid Date`. */
   it('hands back what it cannot read', () => {
     expect(bornOn('pas une date')).toBe('pas une date');
   });
@@ -74,8 +74,8 @@ describe('how many moves a match holds', () => {
 
 describe('the row of a match', () => {
   /**
-   * ✅ **L'identifiant est TOUJOURS là** — tranché par l'utilisateur le
-   * 2026-12-05. C'est lui qu'on recopie pour taper une commande au terminal.
+   * ✅ **The identifier is ALWAYS there** — settled by the user on 2026-12-05.
+   * It is the one copied to type a command in the terminal.
    */
   it('carries the identifier even when the match has a name', () => {
     const row = rowOf(ONE);
@@ -90,7 +90,7 @@ describe('the row of a match', () => {
     expect(rowOf({ id: ONE.id, played: 0 })).toEqual({ id: '01a2457b-a4e2', played: '0 coups' });
   });
 
-  /** **Deux parties à zéro coup se distinguent**, et c'est tout le sujet. */
+  /** **Two matches with zero moves are told apart**, and that is the whole point. */
   it('tells two matches of the same name apart', () => {
     const other: MatchListed = { ...ONE, id: '01a24105-ca05-7a6f-bb2a-cce01c90024b', played: 0 };
 
@@ -105,8 +105,8 @@ describe('the row of a match', () => {
 
 describe('what a grouped delete is about to erase', () => {
   /**
-   * ⚠️ **Elle les NOMME, elle ne les compte pas** : « supprimer 3 parties ? »
-   * ne dit pas lesquelles, et une case cochée par erreur ne se verrait jamais.
+   * ⚠️ **It NAMES them, it does not count them**: « supprimer 3 parties ? »
+   * does not say which ones, and a box ticked by mistake would never be seen.
    */
   it('names every match, one per line', () => {
     const says = aboutToErase([ONE, { id: '01a24105-ca05-7a6f-bb2a-cce01c90024b', played: 0 }]);
@@ -135,9 +135,9 @@ describe('how a match is called on screen', () => {
   });
 
   /**
-   * ⚠️ **Et son identifiant court sinon, jamais les trente-six caractères**
-   * *(relecture du 2026-12-05, constat 11)*. Un `asClock` ne savait lire que
-   * l'ancien identifiant d'horloge et rendait un `uuid` tel quel.
+   * ⚠️ **And its short identifier otherwise, never the thirty-six characters**
+   * *(review of 2026-12-05, finding 11)*. An `asClock` could only read the old
+   * clock identifier and handed a `uuid` back as is.
    */
   it('is its short identifier when it has no name', () => {
     expect(titleOf({ id: ONE.id, played: 0 })).toBe('01a2457b-a4e2');

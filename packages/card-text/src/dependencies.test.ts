@@ -8,15 +8,14 @@ import manifest from '../package.json';
 const SRC = join(import.meta.dirname, '.');
 
 /**
- * **Ce paquet tourne partout** — au terminal, dans le navigateur, et demain sur
- * le serveur Colyseus. Donc il n'importe que le moteur, qui n'importe rien
- * lui-même, et rien d'autre : pas de `node:fs`, pas de DOM, aucune
- * bibliothèque d'internationalisation.
+ * **This package runs everywhere** — in the terminal, in the browser, and
+ * tomorrow on the Colyseus server. So it imports only the engine, which itself
+ * imports nothing, and nothing else: no `node:fs`, no DOM, no
+ * internationalisation library.
  *
- * ⚠️ **`Intl` n'est pas une dépendance** : `Intl.PluralRules` et
- * `Intl.ListFormat` sont dans la plateforme, comme `Math`. C'est précisément ce
- * qui permet d'écrire le sous-ensemble d'ICU dont ces cartes ont besoin sans
- * rien installer.
+ * ⚠️ **`Intl` is not a dependency**: `Intl.PluralRules` and `Intl.ListFormat`
+ * are in the platform, like `Math`. That is precisely what makes it possible to
+ * write the subset of ICU these cards need without installing anything.
  */
 const ALLOWED = '@card/engine';
 
@@ -45,8 +44,8 @@ describe('the card-text package', () => {
     const offenders: string[] = [];
 
     for (const file of productionFiles(SRC)) {
-      // Les commentaires en parlent — ce fichier-ci le fait aussi. On lit donc
-      // le code, commentaires retirés.
+      // The comments mention them — this very file does too. So the code is
+      // read with its comments stripped out.
       const source = readFileSync(file, 'utf8').replaceAll(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '');
       for (const forbidden of ['document', 'window', 'process', 'require(']) {
         if (source.includes(forbidden)) offenders.push(`${file.slice(SRC.length + 1)} names "${forbidden}"`);
@@ -57,7 +56,7 @@ describe('the card-text package', () => {
   });
 });
 
-/** Tout ce que le paquet livre : ses `.ts`, les tests retirés. */
+/** Everything the package ships: its `.ts` files, tests left out. */
 function productionFiles(folder: string): readonly string[] {
   return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
     const path = join(folder, entry.name);

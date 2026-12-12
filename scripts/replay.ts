@@ -11,13 +11,13 @@
  *     npm run replay -- --scope local show deck lower
  *     npm run replay -- --scope local full 01a22806-e06e-7ccb-b84a-e83665923523
  *
- * **`--scope` est obligatoire** *(story 4.3)* : la même base porte les deux
- * environnements, donc une valeur devinée ferait lire `local` à qui voulait
- * `prod`.
+ * **`--scope` is mandatory** *(story 4.3)*: the same database carries both
+ * environments, so a guessed value would make someone who wanted `prod` read
+ * `local`.
  *
- * ⚠️ **Le signet du rejeu reste sur le disque**, même pour une partie que la
- * base porte. Où l'on en est de sa lecture est une affaire de cette machine :
- * deux personnes qui revoient la même partie ne se suivent pas à la trace.
+ * ⚠️ **The replay's bookmark stays on disk**, even for a match the database
+ * carries. Where one stands in reading it is a matter for this machine: two
+ * people reviewing the same match do not trail each other.
  *
  * ⚠️ **Where the files are is NOT a question for this file** (story 4.1.1) —
  * see `scripts/match.ts`.
@@ -39,14 +39,14 @@ import {
   storeOpened,
 } from '@card/simulation';
 
-/** Les deux variables de la base — voir `scripts/match.ts`. */
+/** The database's two variables — see `scripts/match.ts`. */
 try {
   process.loadEnvFile(join(import.meta.dirname, '../.env.local'));
 } catch {
   // Pas de fichier : voir ci-dessus.
 }
 
-/** La version du jeu — voir `scripts/match.ts`. Un rejeu n'en écrit aucune. */
+/** The game's version — see `scripts/match.ts`. A replay writes none. */
 const VERSION = (
   JSON.parse(readFileSync(join(import.meta.dirname, '../package.json'), 'utf8')) as { version: string }
 ).version;
@@ -54,15 +54,15 @@ const VERSION = (
 try {
   const chosen = storeChosen(process.argv.slice(2));
   const { words } = chosen;
-  // **Les cartes viennent de la base** *(4.4)* — plus rien ne lit
-  // `packages/cards/` à l'exécution. Chargées avant, comme la partie : une
-  // lecture en base est asynchrone, et `replayAnswer()` est synchrone.
+  // **The cards come from the database** *(4.4)* — nothing reads
+  // `packages/cards/` at run time any more. Loaded beforehand, like the match:
+  // a read in the database is asynchronous, and `replayAnswer()` is synchronous.
   const cards = await cardsOpened(chosen, process.env);
   const disk = replayingOnDisk(cards);
 
-  // **La partie que la ligne revoit** : celle que `--from` nomme, sinon celle
-  // où le signet en est. Chargée **avant** `replayAnswer()`, qui est synchrone
-  // et doit le rester.
+  // **The match the line reviews**: the one `--from` names, otherwise the one
+  // the bookmark stands on. Loaded **before** `replayAnswer()`, which is
+  // synchronous and must stay so.
   const named = words[0] === FROM ? words[1] : disk.cursor?.id;
   const store = storeOpened(chosen, process.env, VERSION);
   const loaded = named === undefined ? undefined : await store.read(named);
@@ -73,13 +73,12 @@ try {
   if (done.cursor !== undefined) keepCursor(done.cursor.id, done.cursor.at);
   console.log(done.text);
 
-  // **LE REJEU REDONNE-T-IL CE QUI S'EST PASSÉ ?** (4.2) — la question pour
-  // laquelle le témoin existe, et le critère de fin n° 3 de la story.
+  // **DOES THE REPLAY GIVE BACK WHAT HAPPENED?** (4.2) — the question the
+  // witness exists for, and the story's third end criterion.
   //
-  // ⚠️ **Après la réponse, et seulement sur `--from`.** C'est le moment où l'on
-  // ouvre une partie : le poser sur `next` le redirait à chaque coup. Et le
-  // silence est la bonne réponse — on ne fait lever les yeux que sur un
-  // désaccord.
+  // ⚠️ **After the answer, and only on `--from`.** That is the moment a match
+  // is opened: putting it on `next` would say it again at every move. And
+  // silence is the right answer — eyes are only raised on a disagreement.
   if (words[0] === FROM && named !== undefined) {
     const saved = loaded ?? checkedLog(named, JSON.parse(replaying.read(named)));
     for (const said of driftIn(saved, cardsOfMatch(saved, cards), await store.moves(named))) {

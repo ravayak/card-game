@@ -1,17 +1,17 @@
 /**
- * **Ce qui empêche le mémo de la page de rouiller** — story 4.1.3.
+ * **What keeps the page's memo from rusting** — story 4.1.3.
  *
- * Le mémo de `/simulation` est dessiné depuis `MATCH_VERBS` et `REPLAY_VERBS`. Un
- * mémo écrit à la main se périme en trois semaines sans que rien ne rougisse,
- * et c'est précisément ce qu'on cherche à éviter : **l'utilisateur recopie ses
- * exemples**.
+ * The memo of `/simulation` is drawn from `MATCH_VERBS` and `REPLAY_VERBS`. A
+ * memo written by hand goes stale in three weeks without anything turning red,
+ * and that is precisely what we are trying to avoid: **the user copies its
+ * examples**.
  *
- * Trois garanties, et la troisième est la vraie :
+ * Three guarantees, and the third one is the real one:
  *
- * 1. chaque verbe est **nommé par le refus** qui liste les verbes ;
- * 2. les actions d'un camp sont **celles du moteur**, jamais une copie ;
- * 3. **chaque exemple est joué pour de vrai**, et ne doit se faire refuser par
- *    aucune des phrases qui disent « je ne connais pas ce mot ».
+ * 1. every verb is **named by the refusal** that lists the verbs;
+ * 2. the actions of a camp are **the engine's**, never a copy;
+ * 3. **every example is played for real**, and must not be refused by any of
+ *    the sentences that say "I do not know that word".
  */
 import { describe, expect, it } from 'vitest';
 import { ACTIONS, type Rules } from '@card/engine';
@@ -33,19 +33,20 @@ const RULES = defaultRules as Rules;
 const STORE = cardsOnDisk();
 const inPlay = { cards: ['archer', 'snare', 'bolt', 'pikeman'] };
 
-/** Un début de partie écrit à la main, pour que `start-game-from` ait de quoi partir. */
+/** A start written by hand, so that `start-game-from` has something to start from. */
 const A_START = JSON.stringify({
   position: 'a1:thief@lower/hero:thief e8:mage@upper/hero:mage',
   decks: { lower: ['snare', 'bolt'], upper: [] },
 });
 
 /**
- * Une partie fabriquée comme la commande la fabrique, sa pioche donnée.
+ * A match built the way the command builds it, its deck handed over.
  *
- * ⚠️ **Aucun coup joué dessus, et c'est volontaire.** `<camp> deck` ne vaut
- * qu'**avant le premier coup** — la commande le dit : *« the match has begun: a
- * deck is only given before the first move »*. Une partie entamée aurait donc
- * fait échouer un exemple parfaitement juste. Trouvé en resserrant ce test.
+ * ⚠️ **No move played on it, and that is deliberate.** `<camp> deck` only
+ * holds **before the first move** — the command says so: *« the match has
+ * begun: a deck is only given before the first move »*. A match already under
+ * way would therefore have made a perfectly correct example fail. Found while
+ * tightening this test.
  */
 const aMatch = (): SavedMatch => {
   const base = context([]);
@@ -73,7 +74,7 @@ const context = (held: readonly string[], saved?: SavedMatch): Context => ({
   seed: 2026,
 });
 
-/** Ce qu'une ligne dit, qu'elle casse ou non. */
+/** What a line says, whether it breaks or not. */
 const says = (run: () => unknown): string => {
   try {
     run();
@@ -85,8 +86,8 @@ const says = (run: () => unknown): string => {
 
 describe('the two ways of joining a list', () => {
   /**
-   * Écrites en clair : ce sont **deux** ponctuations, et les uniformiser
-   * changerait quatre lignes épinglées par `documented-errors.test.ts`.
+   * Written out in full: these are **two** punctuations, and making them
+   * uniform would change four lines pinned by `documented-errors.test.ts`.
    */
   it('are not the same one — the replay sentences carry a comma, the match ones do not', () => {
     expect(orLast(['a', 'b', 'c'])).toBe('a, b or c');
@@ -101,23 +102,24 @@ describe('the two ways of joining a list', () => {
 });
 
 describe('the catalogue of verbs', () => {
-  /** Une liste qui rétrécit en silence est une liste qui ment. */
+  /** A list that shrinks in silence is a list that lies. */
   it('says how long it is', () => {
-    // 12 verbes de partie depuis la 4.3.3, qui ajoute `demo-game` et
-    // `undemo-game`. Ils étaient 10 depuis la 4.3.1 : `keep-as` était sorti,
-    // et avec lui le dernier verbe qui écrivait une partie dans un dossier.
-    // 5 verbes de rejeu : `full` est sorti pour la même raison.
+    // 12 match verbs since 4.3.3, which adds `demo-game` and `undemo-game`.
+    // There were 10 of them since 4.3.1: `keep-as` had gone out, and with it
+    // the last verb that wrote a match into a folder.
+    // 5 replay verbs: `full` went out for the same reason.
     expect(MATCH_VERBS).toHaveLength(12);
     expect(REPLAY_VERBS).toHaveLength(5);
     expect(VERBS).toHaveLength(17);
   });
 
   /**
-   * ### La première garantie
+   * ### The first guarantee
    *
-   * Le refus qui **liste** les verbes est composé sur cette même liste. Si un
-   * verbe y entre sans que la phrase le cite, c'est que la phrase ne lit plus
-   * la liste — et le mémo dirait alors autre chose que la commande.
+   * The refusal that **lists** the verbs is composed from that very list. If a
+   * verb enters it without the sentence quoting it, the sentence is no longer
+   * reading the list — and the memo would then say something other than the
+   * command.
    */
   it('is named, verb by verb, by the refusal that lists the verbs', () => {
     const asked = says(() => answer([], context([])));
@@ -131,7 +133,7 @@ describe('the catalogue of verbs', () => {
     }
   });
 
-  /** Et ce qu'une ligne peut écrire **après avoir nommé sa partie** y est aussi. */
+  /** And what a line may write **after naming its match** is in there too. */
   it('is named again by the refusal a named match answers', () => {
     const saved = aMatch();
     const asked = says(() => answer([saved.id], context([], saved)));
@@ -142,21 +144,21 @@ describe('the catalogue of verbs', () => {
   });
 
   /**
-   * ### La deuxième garantie
+   * ### The second guarantee
    *
-   * Les actions ne sont pas recopiées : c'est **la liste du moteur**. Le jour
-   * où il renomme `consecrate`, le mémo le dit sans qu'on y touche.
+   * The actions are not copied over: this is **the engine's list**. The day it
+   * renames `consecrate`, the memo says so without anybody touching it.
    *
-   * ⚠️ **`toBe`, et non `toEqual`.** Le titre promet qu'il n'y a **aucune
-   * copie** ; `toEqual` compare les valeurs, donc une copie en dur des dix
-   * chaînes le satisfaisait et le test passait en disant le contraire de ce
-   * qu'il annonce *(relevé par la septième passe de relecture de la 4.1.3,
-   * le 2026-10-27, qui a remplacé l'alias par une copie : 2 188 tests, 0
-   * échec)*. Seule l'identité de référence dit « c'est la liste du moteur ».
+   * ⚠️ **`toBe`, and not `toEqual`.** The title promises there is **no copy**;
+   * `toEqual` compares values, so a hard-coded copy of the ten strings
+   * satisfied it and the test passed while saying the opposite of what it
+   * announces *(found by the seventh review pass of 4.1.3, on 2026-10-27,
+   * which replaced the alias with a copy: 2,188 tests, 0 failure)*. Only
+   * reference identity says « c'est la liste du moteur ».
    */
   it('takes the actions of a camp from the engine, never a copy', () => {
     expect(CAMP_ACTIONS).toBe(ACTIONS);
-    // Et l'exemple du verbe `<camp> <action>` joue une action qui existe.
+    // And the example of the `<camp> <action>` verb plays an action that exists.
     const [form] = MATCH_VERBS.filter((verb) => verb.after === 'an action')[0]?.forms ?? [];
     const action = (form?.example ?? '').split(' ')[2]?.split(':')[0];
     expect(ACTIONS, `« ${action} » is not an action of the engine`).toContain(action);
@@ -164,30 +166,30 @@ describe('the catalogue of verbs', () => {
 });
 
 /**
- * ### La troisième garantie — **et c'est elle qui compte**
+ * ### The third guarantee — **and it is the one that counts**
  *
- * Chaque exemple est **joué**. Un exemple qui ne marche pas est celui que
- * l'utilisateur recopiera d'un clic : il doit donc traverser toutes les
- * phrases qui disent « je ne connais pas ce mot ».
+ * Every example is **played**. An example that does not work is the one the
+ * user will copy with a single click: it must therefore get through every
+ * sentence that says "I do not know that word".
  *
- * ⚠️ **Il doit passer, pas seulement être compris.** Ma première version de ce
- * test cherchait une liste de phrases de grammaire — « no such verb », « not a
- * side »… — et **une mutation l'a traversée** : remplacer l'exemple de
- * `save-as` par `Mon_Essai` faisait répondre *« a position name holds lowercase
- * letters… »*, qui n'était dans aucune de ces phrases. Zéro rouge.
+ * ⚠️ **It must pass, not merely be understood.** My first version of this test
+ * looked for a list of grammar sentences — "no such verb", "not a side"… — and
+ * **a mutation got through it**: replacing the example of `save-as` (used to
+ * be a verb) with `Mon_Essai` made it answer *« a position name holds
+ * lowercase letters… »*, which was in none of those sentences. Zero red.
  *
- * ⚠️ **Et « rien n'a été jeté » ne suffisait pas non plus.** Seconde version du
- * même défaut, trouvée par la relecture : faussé en `consecrate:purple`,
- * l'exemple d'une action **ne jette rien** — une couleur inconnue est un
- * **refus**, et `answer()` le rend dans son texte : *« refused consecrate
- * purple by lower: nothing to consecrate »*. Zéro rouge, encore.
+ * ⚠️ **And "nothing was thrown" was not enough either.** A second version of
+ * the same defect, found by the review: faked into `consecrate:purple`, the
+ * example of an action **throws nothing** — an unknown colour is a **refusal**,
+ * and `answer()` gives it back in its text: *« refused consecrate purple by
+ * lower: nothing to consecrate »*. Zero red, again.
  *
- * La promesse de la page est plus simple que tout ça : **on clique l'exemple,
- * et la ligne est jouée**. Il faut donc les deux assertions — rien n'a été
- * jeté, **et** le moteur n'a rien refusé.
+ * The page's promise is simpler than all that: **you click the example, and
+ * the line is played**. So both assertions are needed — nothing was thrown,
+ * **and** the engine refused nothing.
  */
 
-/** Ce qu'une ligne produit : ce qu'elle a jeté, ou ce qu'elle a imprimé. */
+/** What a line produces: what it threw, or what it printed. */
 const ran = (run: () => { readonly text: string }): { threw: string; text: string } => {
   try {
     return { threw: '', text: run().text };
@@ -196,7 +198,7 @@ const ran = (run: () => { readonly text: string }): { threw: string; text: strin
   }
 };
 
-/** Ce que le moteur imprime quand il refuse — jamais un jet, toujours du texte. */
+/** What the engine prints when it refuses — never a throw, always text. */
 const REFUSED = /^refused /m;
 
 describe('every example of the memo', () => {
@@ -208,11 +210,11 @@ describe('every example of the memo', () => {
       const words = (line.match(/"[^"]*"|\S+/g) ?? []).map((word) =>
         word.startsWith('"') && word.endsWith('"') ? word.slice(1, -1) : word,
       );
-      // ⚠️ **Deux situations, et il en faut deux** : `save-position` refuse un nom
-      // déjà pris, `delete-position` refuse un nom qui n'existe pas. Un seul
-      // nom ferait échouer l'un des deux exemples quoi qu'on fasse. Et aucun
-      // des deux n'existe réellement en base : un exemple cliquable qui efface
-      // le début de partie de quelqu'un serait un piège.
+      // ⚠️ **Two situations, and two are needed**: `save-position` refuses a
+      // name already taken, `delete-position` refuses a name that does not
+      // exist. A single name would make one of the two examples fail whatever
+      // we did. And neither of the two really exists in the database: a
+      // clickable example that erases somebody's start would be a trap.
       const done = ran(() => answer(words, context(['armies-deployed', 'an-old-start'], saved)));
       expect(done.threw, `« ${line} » does not work`).toBe('');
       expect(done.text, `« ${line} » is refused by the engine`).not.toMatch(REFUSED);
@@ -241,13 +243,13 @@ describe('every example of the memo', () => {
   );
 
   /**
-   * **Chaque paramètre OBLIGATOIRE s'écrit quelque part** — dans la forme, ou
-   * dans l'exemple. Sinon le dépliant explique un mot que personne ne voit.
+   * **Every MANDATORY parameter is written somewhere** — in the form, or in
+   * the example. Otherwise the panel explains a word nobody sees.
    *
-   * ⚠️ **Les facultatifs, non**, et c'est ce qui les définit : `at <n>` ne
-   * figure ni dans `show board` ni dans son exemple, puisqu'on peut s'en
-   * passer. Exiger le contraire était ma première version de ce test, et elle
-   * demandait à une option d'être obligatoire.
+   * ⚠️ **The optional ones, no**, and that is what defines them: `at <n>`
+   * appears neither in `show board` nor in its example, since one can do
+   * without it. Demanding the opposite was my first version of this test, and
+   * it asked an option to be mandatory.
    */
   it.each(VERBS.flatMap((verb) => verb.forms.map((form) => [form.words, form] as const)))(
     'writes every parameter it needs: "%s"',
@@ -263,45 +265,44 @@ describe('every example of the memo', () => {
 });
 
 /**
- * **Le mémo ne nomme aucun verbe retiré** — story 4.3.2, relecture passe 1,
- * constat 2.
+ * **The memo names no retired verb** — story 4.3.2, review pass 1, finding 2.
  *
- * ⚠️ **Ce que ce test attrape, et que rien d'autre n'attrapait.** Le mémo est
- * **affiché au joueur** : la page rend `verb.does` et le `says` de chaque
- * paramètre. Après le renommage des cinq verbes, deux de ces phrases disaient
- * encore *« réutilisable par `start-from` »* — un verbe refusé. Les exemples,
- * eux, étaient justes et rejoués un par un : **la prose était le seul endroit
- * sans garde-fou**, et c'est exactement là que la faute est restée.
+ * ⚠️ **What this test catches, and what nothing else was catching.** The memo
+ * is **shown to the player**: the page renders `verb.does` and the `says` of
+ * every parameter. After the five verbs were renamed, two of those sentences
+ * still said *« réutilisable par `start-from` »* — a verb retired back then.
+ * The examples themselves were correct and replayed one by one: **the prose
+ * was the only place without a guard rail**, and that is exactly where the
+ * fault stayed.
  *
- * ⚠️ **Pourquoi une liste de morts, et non « tout mot qui ressemble à un
- * verbe ».** C'est ce que la relecture recommandait, et je l'ai écrit :
- * `/\b[a-z]+(?:-[a-z]+)+\b/` attrape `celle-ci` et `coup-là`, qui sont du
- * français. Mesuré — deux verbes rouges pour cette seule raison. Une liste de
- * mots morts, elle, ne se trompe jamais, et **elle s'allonge au prochain
- * renommage**, dans le même commit que lui.
+ * ⚠️ **Why a list of dead words, and not "any word that looks like a verb".**
+ * That is what the review recommended, and I wrote it:
+ * `/\b[a-z]+(?:-[a-z]+)+\b/` catches `celle-ci` and `coup-là`, which are
+ * French. Measured — two verbs red for that reason alone. A list of dead
+ * words, on the other hand, is never wrong, and **it grows at the next
+ * renaming**, in the same commit as it.
  */
 /**
- * **La décision C de la story 4.3.2, lue sur les données** — relecture passe
- * 3, constat 28.
+ * **Decision C of story 4.3.2, read off the data** — review pass 3, finding
+ * 28.
  *
- * ⛔ **Cette frontière a été écrite fausse trois fois** : *« tout verbe, sans
- * exception »*, puis *« les autres se tapent après l'identifiant »* — faux
- * pour les cinq verbes du rejeu —, puis la même dans un docblock. Chaque fois
- * elle a été jugée à l'œil, parce que **rien ne la tenait**.
+ * ⛔ **This boundary has been written wrong three times**: *« tout verbe, sans
+ * exception »*, then *« les autres se tapent après l'identifiant »* — false
+ * for the five replay verbs —, then the same thing in a docblock. Each time it
+ * was judged by eye, because **nothing was holding it**.
  *
- * Elle est une affirmation sur `MATCH_VERBS`, donc elle se vérifie :
+ * It is a claim about `MATCH_VERBS`, so it can be checked:
  *
- * > Dans `npm run match`, un verbe qui s'écrit **en tête de ligne**
- * > *(`needsMatch: false`)* nomme son objet — une partie, ou un début de
- * > partie.
+ * > In `npm run match`, a verb written **at the head of the line**
+ * > *(`needsMatch: false`)* names what it acts on — a match, or a start.
  *
- * ⚠️ **Et le cas témoin est dans le test** : les verbes du rejeu s'écrivent
- * seuls eux aussi et ne nomment rien. C'est ce qui prouve que la règle est
- * **bornée à `match`**, et non pas vraie partout — l'erreur des trois
- * versions précédentes.
+ * ⚠️ **And the control case is in the test**: the replay verbs are written
+ * alone too and name nothing. That is what proves the rule is **bounded to
+ * `match`**, and not true everywhere — the error of the three previous
+ * versions.
  */
 describe('a verb that opens a line of `match` names what it acts on', () => {
-  /** Ce qu'un verbe peut viser : une partie, ou un début de partie. */
+  /** What a verb may aim at: a match, or a start. */
   const names = (verb: Verb): boolean => /game|position/.test(verb.words);
 
   const OPENS_A_LINE = MATCH_VERBS.filter((verb) => !verb.needsMatch);
@@ -314,17 +315,17 @@ describe('a verb that opens a line of `match` names what it acts on', () => {
   });
 
   /**
-   * **Le cas témoin.** Les cinq verbes du rejeu s'écrivent seuls et ne nomment
-   * rien : le nom de la commande, `npm run replay`, l'a déjà dit. Si ce test
-   * passait au vert en nommant leur objet, c'est que la règle aurait été
-   * élargie — et elle serait fausse une quatrième fois.
+   * **The control case.** The five replay verbs are written alone and name
+   * nothing: the name of the command, `npm run replay`, has already said it.
+   * If this test went green while naming what they act on, the rule would have
+   * been widened — and it would be wrong a fourth time.
    */
   it('is NOT the rule for the verbs of replay, which name nothing', () => {
     expect(REPLAY_VERBS.every((verb) => !verb.needsMatch)).toBe(true);
     expect(REPLAY_VERBS.filter(names)).toEqual([]);
   });
 
-  /** Et il y en a dix-sept en tout depuis la 4.3.3 — le compte mesuré ici, pas recopié. */
+  /** And there are seventeen of them in all since 4.3.3 — the number measured here, not copied. */
   it('counts seventeen verbs, twelve of match and five of replay', () => {
     expect(MATCH_VERBS).toHaveLength(12);
     expect(REPLAY_VERBS).toHaveLength(5);
@@ -334,12 +335,12 @@ describe('a verb that opens a line of `match` names what it acts on', () => {
 
 describe('the prose of the memo', () => {
   /**
-   * Les verbes retirés, et la story qui les a retirés. **Une ligne de plus à
-   * chaque renommage** : c'est le prix, et il est payé une fois.
+   * The retired verbs, and the story that retired them. **One more line at
+   * every renaming**: that is the price, and it is paid once.
    */
   const RETIRED = ['save-as', 'start-from', 'start', 'delete', 'rename'] as const; // 4.3.2
 
-  /** Tout ce que la page affiche d'un verbe : sa phrase, et celles de ses paramètres. */
+  /** Everything the page shows of a verb: its sentence, and those of its parameters. */
   const proseOf = (verb: Verb): readonly string[] => [
     verb.words,
     verb.does,
@@ -349,8 +350,8 @@ describe('the prose of the memo', () => {
   it.each(VERBS.map((verb) => [verb.words, verb] as const))('names no verb that was retired: "%s"', (_words, verb) => {
     for (const says of proseOf(verb)) {
       for (const dead of RETIRED) {
-        // ⚠️ **Entouré de limites de mot** : le mot nu ne doit pas rougir à
-        // l'intérieur du verbe qui lui a succédé, ni dans delete-position.
+        // ⚠️ **Surrounded by word boundaries**: the bare word must not turn
+        // red inside the verb that succeeded it, nor inside delete-position.
         expect(says, `« ${dead} » is written in the memo and is no verb any more`).not.toMatch(
           new RegExp(`(^|[^a-z-])${dead}([^a-z-]|$)`),
         );
@@ -361,9 +362,9 @@ describe('the prose of the memo', () => {
 
 describe('the words of the engine', () => {
   /**
-   * Les dix-huit listes, mesurées. **Elles ne sont pas recopiées ici** : elles
-   * sont celles du moteur, et `scripts/engine-reference.test.ts` lit la même
-   * table pour tenir le §8 de `Docs/moteur/reference.md`.
+   * The eighteen lists, measured. **They are not copied over here**: they are
+   * the engine's, and `scripts/engine-reference.test.ts` reads the same table
+   * to hold §8 of `Docs/moteur/reference.md`.
    */
   it('are eighteen lists, and none of them is empty', () => {
     expect(ENGINE_WORDS).toHaveLength(18);
@@ -373,7 +374,7 @@ describe('the words of the engine', () => {
     }
   });
 
-  /** 183 mots au total — mesuré, jamais recompté : la 4.7 en a ajouté deux. */
+  /** 183 words in all — measured, never recounted: 4.7 added two of them. */
   it('hold 183 words between them', () => {
     expect(ENGINE_WORDS.reduce((sum, list) => sum + list.words.length, 0)).toBe(183);
   });

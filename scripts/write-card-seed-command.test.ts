@@ -1,23 +1,23 @@
 /**
- * **La commande `npm run write-card-seed`, lancée POUR DE VRAI.**
+ * **The `npm run write-card-seed` command, run FOR REAL.**
  *
- * C'est la condition à laquelle un point d'entrée échappe à la mesure de
- * couverture *(`.claude/rules/build-test-dev-commands.md`)* : lire
- * `process.argv`, imprimer, rendre un code de sortie — et être lancé par un
- * test, en sous-processus.
+ * This is the condition under which an entry point escapes the coverage
+ * measurement *(`.claude/rules/build-test-dev-commands.md`)*: read
+ * `process.argv`, print, return an exit code — and be launched by a test, in a
+ * subprocess.
  *
- * ⚠️ **Les DEUX chemins sont joués** *(relecture passe 1, constat 7)* : le
- * refus de branche, et **l'écriture**. La première version ne jouait que le
- * refus, donc le chemin qui écrit n'était ni mesuré ni éprouvé — et c'est par
- * là que le doublon de migration du constat 1 est passé.
+ * ⚠️ **BOTH paths are played** *(review pass 1, finding 7)*: the branch refusal,
+ * and **the writing**. The first version played only the refusal, so the path
+ * that writes was neither measured nor proven — and that is where the duplicate
+ * migration of finding 1 slipped through.
  *
- * ⚠️ **Et l'écriture se fait AILLEURS QUE DANS LE DÉPÔT** *(passe 2, majeur
- * 16)*. Elle écrivait dans `supabase/migrations/` pour de vrai, en se faisant
- * passer pour `main` : `npm test` pouvait donc réécrire une migration
- * commitée, et contourner la porte de branche que l'utilisateur a demandée.
- * La commande prend maintenant **où écrire** en argument, et le test lui donne
- * un dossier temporaire — puis compare au fichier que le dépôt livre, ce qui
- * est la même garantie sans le danger.
+ * ⚠️ **And the writing happens SOMEWHERE OTHER THAN THE REPOSITORY** *(pass 2,
+ * major 16)*. It used to write into `supabase/migrations/` for real, while
+ * passing itself off as `main`: `npm test` could therefore rewrite a committed
+ * migration, and get around the branch gate the user asked for. The command now
+ * takes **where to write** as an argument, and the test gives it a temporary
+ * folder — then compares with the file the repository ships, which is the same
+ * guarantee without the danger.
  */
 import { spawnSync } from 'node:child_process';
 import { chmodSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -29,9 +29,9 @@ import { SEED_FILE } from './card-seed';
 const ROOT = join(import.meta.dirname, '..');
 
 /**
- * **Un `git` d'essai qui répond ce qu'on veut**, posé devant le vrai dans le
- * `PATH`. C'est la seule façon de jouer « on n'est pas sur `main` » sans
- * changer la branche du dépôt sous les pieds de qui travaille.
+ * **A test `git` that answers whatever we want**, put in front of the real one
+ * in the `PATH`. It is the only way to play « we are not on `main` » without
+ * changing the repository's branch under the feet of whoever is working.
  */
 const gitSaying = (branch: string): string => {
   const folder = mkdtempSync(join(tmpdir(), 'card-git-'));
@@ -44,10 +44,10 @@ const SEED = join(ROOT, 'supabase', 'migrations', SEED_FILE);
 
 describe('npm run write-card-seed', () => {
   it('writes the seed, under the one name, and exactly what the repository ships', () => {
-    // ⚠️ **DANS UN DOSSIER TEMPORAIRE** *(relecture passe 2, majeur 16)*. Il
-    // écrivait dans `supabase/migrations/` pour de vrai : `npm test` pouvait
-    // donc réécrire une migration commitée en se faisant passer pour `main`,
-    // et la porte de branche que l'utilisateur a demandée était contournée.
+    // ⚠️ **IN A TEMPORARY FOLDER** *(review pass 2, major 16)*. It used to write
+    // into `supabase/migrations/` for real: `npm test` could therefore rewrite a
+    // committed migration while passing itself off as `main`, and the branch gate
+    // the user asked for was being got around.
     const elsewhere = mkdtempSync(join(tmpdir(), 'card-seed-'));
     const shipped = readFileSync(SEED, 'utf8');
 
@@ -59,11 +59,12 @@ describe('npm run write-card-seed', () => {
 
     expect(ran.status, ran.stderr).toBe(0);
     expect(ran.stdout).toContain(SEED_FILE);
-    // **Sous le nom fixe**, et au caractère près ce que le dépôt livre : une
-    // carte corrigée sans que le seed soit réécrit fait rougir ce test.
+    // **Under the fixed name**, and character for character what the repository
+    // ships: a card corrected without the seed being rewritten makes this test
+    // go red.
     expect(readdirSync(elsewhere)).toEqual([SEED_FILE]);
     expect(readFileSync(join(elsewhere, SEED_FILE), 'utf8')).toBe(shipped);
-    // Et la migration du dépôt n'a pas bougé d'un octet.
+    // And the repository's migration has not moved by a single byte.
     expect(readFileSync(SEED, 'utf8')).toBe(shipped);
   });
 
@@ -76,7 +77,7 @@ describe('npm run write-card-seed', () => {
 
     expect(ran.status).toBe(1);
     expect(ran.stderr).toContain('the card seed is written from main, not from a-branch-of-mine');
-    // Et il n'a rien imprimé sur la sortie normale : rien n'a été écrit.
+    // And it printed nothing on the normal output: nothing was written.
     expect(ran.stdout).toBe('');
   });
 });

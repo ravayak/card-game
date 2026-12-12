@@ -1,84 +1,85 @@
 /**
- * **Quelle langue les écrans lisent les cartes dans** — story 4.1.6.1.
+ * **Which language the screens read the cards in** — story 4.1.6.1.
  *
- * ⚠️ **Le paquet ne choisit jamais.** `cardText(carte, langue)` exige sa
- * langue, et `languageCalled(code)` rend `undefined` quand il ne la trouve
- * pas : c'est l'appelant qui décide, et l'appelant c'est l'écran. Ce fichier
- * est cette décision, et rien d'autre.
+ * ⚠️ **The package never chooses.** `cardText(card, language)` requires its
+ * language, and `languageCalled(code)` returns `undefined` when it cannot find
+ * it: the caller decides, and the caller is the screen. This file is that
+ * decision, and nothing else.
  *
- * ## ⚠️ La simulation n'est pas le jeu
+ * ## ⚠️ The simulation is not the game
  *
- * *Tranché par l'utilisateur le 2026-11-12 :*
+ * *Settled by the user on 2026-11-12:*
  *
  * > *« On doit différencier la simulation du jeu, où le jeu est identifié par
  * > un compte. On en est à la simulation […] qui reste un outil de test. »*
  *
- * `/simulation` et `/cards` **n'ont pas d'utilisateur** — `needsNoAccount` les
- * laisse passer le proxy exprès. Le choix vit donc dans **le navigateur**, et
- * ce n'est pas une solution d'attente : il n'y aura jamais personne à
- * reconnaître sur ces deux écrans-là. Le jeu, lui, lira la langue **du
- * compte** quand les comptes existeront (Epic 5), en appelant le même lecteur.
+ * `/simulation` and `/cards` **have no user** — `needsNoAccount` lets them
+ * through the proxy on purpose. The choice therefore lives in **the browser**,
+ * and this is not a stopgap: there will never be anybody to recognise on those
+ * two screens. The game itself will read the language **of the account** once
+ * accounts exist (Epic 5), by calling the same reader.
  *
- * ## ⚠️ Et une langue de plus est une DONNÉE de plus
+ * ## ⚠️ And one more language is one more piece of DATA
  *
  * *« il faut que ce soit modulable, on rajoutera d'autres langues par la
- * suite »* — l'utilisateur, le 2026-11-12.
+ * suite »* — the user, on 2026-11-12.
  *
- * Rien ici n'écrit `fr` ni `en` : la liste offerte **est** `LANGUAGES`, et le
- * nom affiché vient de la plateforme. Inscrire `de.ts` dans `LANGUAGES` fait
- * apparaître le bouton, sans toucher une ligne d'écran — et un test l'exige.
+ * Nothing here writes `fr` or `en`: the list offered **is** `LANGUAGES`, and
+ * the displayed name comes from the platform. Listing `de.ts` in `LANGUAGES`
+ * makes the button appear, without touching a line of screen code — and a test
+ * requires it.
  */
 import { type Dictionary, LANGUAGES } from '@card/card-text';
 
-/** Où le navigateur garde le choix. Un seul endroit, lu par les deux écrans. */
+/** Where the browser keeps the choice. A single place, read by both screens. */
 export const LANGUAGE_KEPT = 'card-game.language';
 
 /**
- * **La langue de départ** — ✅ confirmé par l'utilisateur le 2026-11-12 :
+ * **The starting language** — ✅ confirmed by the user on 2026-11-12:
  * *« Ok pour français langue de départ, je suis français »*.
  */
 export const STARTS_IN = 'fr';
 
-/** Une langue telle qu'un bouton la propose : son code, et son nom à elle. */
+/** A language as a button offers it: its code, and its own name. */
 export type LanguageOffered = {
   readonly code: string;
   readonly says: string;
 };
 
 /**
- * **Le nom d'une langue, dans cette langue** — « Français », « English »,
+ * **The name of a language, in that language** — « Français », « English »,
  * « Deutsch ».
  *
- * `Intl.DisplayNames` est dans la plateforme et les connaît toutes : personne
- * n'écrit ces noms, et une langue ajoutée demain se nomme toute seule. La
- * majuscule suit ce que la langue dit d'elle-même, comme les phrases des
- * cartes — le français rend « français », et un bouton veut « Français ».
+ * `Intl.DisplayNames` is in the platform and knows them all: nobody writes
+ * these names, and a language added tomorrow names itself. The capital follows
+ * what the language says about itself, like the sentences on the cards —
+ * French gives « français », and a button wants « Français ».
  */
 export function nameOf(language: Dictionary): string {
-  // ⚠️ `fallback: 'none'` — sans lui, la plateforme **invente** un nom pour un
-  // code qu'elle ne connaît pas (« zz-made-up » devient « Zz (Made, UP) »).
-  // On préfère montrer le code tel quel : c'est faux, mais ça se voit.
+  // ⚠️ `fallback: 'none'` — without it, the platform **invents** a name for a
+  // code it does not know (« zz-made-up » becomes « Zz (Made, UP) »).
+  // We would rather show the code as it is: it is wrong, but it shows.
   const named = new Intl.DisplayNames([language.locale], { type: 'language', fallback: 'none' });
   const said = named.of(language.code) ?? language.code;
   return language.capitalizes ? said.charAt(0).toLocaleUpperCase(language.locale) + said.slice(1) : said;
 }
 
-/** Ce que le sélecteur propose : les langues du jeu, et rien qu'elles. */
+/** What the selector offers: the languages of the game, and nothing else. */
 export function languagesOffered(): readonly LanguageOffered[] {
   return LANGUAGES.map((language) => ({ code: language.code, says: nameOf(language) }));
 }
 
 /**
- * **Ce que le navigateur a gardé du dernier passage**, ou `null`.
+ * **What the browser kept from the last visit**, or `null`.
  *
- * ⚠️ **Ici et pas dans un composant** *(relecture du 2026-11-12, constat 7)* :
- * « un seul choix, qui survit au rechargement » est une **décision**, et ce
- * qui décide vit dans `apps/web/lib/`, qui est mesuré. Dans un `.tsx`, le
- * `catch` ci-dessous était une branche que rien ne jouait.
+ * ⚠️ **Here and not in a component** *(review of 2026-11-12, finding 7)*:
+ * « a single choice, which survives a reload » is a **decision**, and what
+ * decides lives in `apps/web/lib/`, which is measured. In a `.tsx` file, the
+ * `catch` below was a branch nothing ever ran.
  *
- * Un navigateur peut refuser son propre stockage — fenêtre privée, cookies
- * bloqués —, et alors on reste dans la langue de départ : un outil ne tombe
- * pas pour un bouton.
+ * A browser may refuse its own storage — private window, cookies blocked —,
+ * and then we stay in the starting language: a tool does not fall over for a
+ * button.
  */
 export function languageFromBrowser(): string | null {
   try {
@@ -89,25 +90,25 @@ export function languageFromBrowser(): string | null {
 }
 
 /**
- * **Garder le choix pour le prochain passage**, et pour l'autre écran.
+ * **Keep the choice for the next visit**, and for the other screen.
  *
- * Refusé par le navigateur, le choix tient pour cette visite et c'est tout —
- * ce que l'appelant vient de poser dans son état reste juste.
+ * Refused by the browser, the choice holds for this visit and that is all —
+ * what the caller has just put in its state stays correct.
  */
 export function keepLanguage(code: string): void {
   try {
     window.localStorage.setItem(LANGUAGE_KEPT, code);
   } catch {
-    // Même raison que ci-dessus : rien à rattraper, rien à dire.
+    // Same reason as above: nothing to recover, nothing to say.
   }
 }
 
 /**
- * La langue que ce code nomme, ou celle de départ.
+ * The language this code names, or the starting one.
  *
- * `kept` est ce que le navigateur a gardé : absent au premier passage, et
- * périmé le jour où une langue est retirée du jeu. Les deux cas rendent la
- * langue de départ plutôt que de laisser un écran sans mots.
+ * `kept` is what the browser kept: absent on the first visit, and out of date
+ * the day a language is removed from the game. Both cases return the starting
+ * language rather than leaving a screen without words.
  */
 export function languageKept(kept: string | null): Dictionary {
   return LANGUAGES.find((language) => language.code === kept) ?? (LANGUAGES.find((language) => language.code === STARTS_IN) as Dictionary);

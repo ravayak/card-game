@@ -1,8 +1,8 @@
 /**
- * **Ce qu'une partie enregistrée contient** — story 4.2.
+ * **What a recorded match contains** — story 4.2.
  *
- * Aucune dépendance, aucun accès au disque, aucun accès à la base : le serveur
- * Colyseus reprendra ce paquet tel quel.
+ * No dependency, no access to the disk, no access to the database: the
+ * Colyseus server will take this package over as it stands.
  */
 export { LAST_MILLISECOND, RANDOM_BYTES, matchIdFrom, newMatchId } from './id';
 export {

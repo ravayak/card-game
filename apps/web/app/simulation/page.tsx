@@ -13,53 +13,54 @@ import { shownCards } from '@/lib/cards';
 import { openedOr } from '@/lib/simulation';
 
 /**
- * **La simulation sur une page** — story 4.1.1, refaite à la 4.1.3.
+ * **The simulation on a page** — story 4.1.1, redone in 4.1.3.
  *
- * Tout ce que `npm run match` et `npm run replay` font, dans le navigateur,
- * avec le même plateau en texte et les mêmes verbes. Elle lit **la même base**
- * que la ligne de commande : une partie commencée au terminal s'ouvre ici, et
- * une partie commencée ici se continue au terminal.
+ * Everything `npm run match` and `npm run replay` do, in the browser, with the
+ * same board in text and the same verbs. It reads **the same database** as the
+ * command line: a match started in the terminal opens here, and a match
+ * started here carries on in the terminal.
  *
- * ⚠️ **Elle ne marche qu'en local**, et c'est voulu : la base qu'elle sait
- * joindre est celle de la machine.
+ * ⚠️ **It only works locally**, and that is deliberate: the database it knows
+ * how to reach is the one on the machine.
  *
- * ⚠️ **Jamais pré-fabriquée** : son contenu est l'état de la base au moment où
- * on l'ouvre.
+ * ⚠️ **Never prerendered**: its contents are the state of the database at the
+ * moment it is opened.
  *
- * ⚠️ **Le catalogue est lu ici aussi** (4.1.5), et pour la même raison : les
- * pastilles de la main ouvrent la carte, donc le navigateur a besoin des
- * cartes, et il ne lit pas le disque. Une carte change au déploiement, pas
- * pendant une partie — donc cette lecture-là ne repart pas à chaque ligne.
+ * ⚠️ **The catalogue is read here too** (4.1.5), and for the same reason: the
+ * pills of the hand open the card, so the browser needs the cards, and it does
+ * not read the disk. A card changes at deployment, not during a match — so
+ * that read does not start again on every line.
  *
- * ⚠️ **C'est ici que le mémo est lu** (4.1.3), et pas dans le composant :
- * l'index de `@card/simulation` réexporte `on-disk.ts`, qui importe `node:fs`.
- * Cette page tourne sur le serveur, donc elle peut le lire et le passer en
- * prop. Et comme c'est une constante, elle ne repart pas à chaque ligne tapée.
+ * ⚠️ **It is here that the cheat sheet is read** (4.1.3), and not in the
+ * component: the index of `@card/simulation` re-exports `on-disk.ts`, which
+ * imports `node:fs`. This page runs on the server, so it can read it and pass
+ * it as a prop. And since it is a constant, it does not start again on every
+ * typed line.
  *
- * ⚠️ **Et elle ne porte aucune logique** *(4.3, relecture constat 15)* : le
- * repli qui tient la page debout quand la base est éteinte est `openedOr`,
- * dans `apps/web/lib/simulation.ts`, qui est mesuré et éprouvé par un test.
+ * ⚠️ **And it carries no logic** *(4.3, review finding 15)*: the fallback that
+ * keeps the page standing when the database is off is `openedOr`, in
+ * `apps/web/lib/simulation.ts`, which is measured and proven by a test.
  */
 export const dynamic = 'force-dynamic';
 
-/** La version du jeu, posée au build — elle est écrite sur toute partie neuve. */
+/** The version of the game, set at build time — it is written on every new match. */
 const VERSION = process.env.NEXT_PUBLIC_GAME_VERSION ?? 'unknown';
 
 /**
- * **La page s'ouvre sur `local`** (4.3), l'environnement où l'on essaie —
- * jamais sur celui des vraies parties. Il se change sur l'écran, et chaque
- * requête repart avec celui qu'on a choisi.
+ * **The page opens on `local`** (4.3), the environment where we try things —
+ * never on the one holding the real matches. It is changed on screen, and
+ * every request goes out again with the one chosen.
  */
 const AT_FIRST = { scope: LOCAL, words: [] } as const;
 
 export default async function Simulation() {
-  // ⚠️ **Les cartes viennent de la base** *(4.4)*, et la page les ouvre une
-  // fois pour les deux usages : le mémo des cartes en main, et ce que la
-  // simulation joue. Lue avec la clé de service, comme tout ce que cette
-  // page lit — elle passe sans compte.
-  // ⚠️ **UNE ouverture, pas deux** *(relecture passe 1, constat 12)* : elle
-  // appelait `cardsOpened` en plus, donc la table était lue deux fois par
-  // affichage, par deux clients Supabase différents.
+  // ⚠️ **The cards come from the database** *(4.4)*, and the page opens them
+  // once for both uses: the cheat sheet of the cards in hand, and what the
+  // simulation plays. Read with the service key, like everything this page
+  // reads — it goes through without an account.
+  // ⚠️ **ONE opening, not two** *(review pass 1, finding 12)*: it called
+  // `cardsOpened` on top, so the table was read twice per render, by two
+  // different Supabase clients.
   const { opening, cards } = await openedOr(() => simulationOpened(AT_FIRST, process.env, VERSION), AT_FIRST);
   return (
     <SimulationScreen

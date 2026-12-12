@@ -1,34 +1,33 @@
 /**
- * **Ce que la mesure de couverture prend, et ce qu'elle laisse** — story 4.1.1.
+ * **What the coverage measure takes, and what it leaves out** — story 4.1.1.
  *
- * Trois fichiers ont déménagé de `scripts/` vers `packages/simulation/src/`.
- * **Un fichier sorti de la mesure ne fait pas baisser le pourcentage** — il
- * disparaît du calcul, et la commande reste verte à 100 %. C'est le piège que
- * la story 4.1.1 nomme, et c'est le même que la story 2.8 avait trouvé avec un
- * fichier mort.
+ * Three files moved from `scripts/` to `packages/simulation/src/`. **A file
+ * taken out of the measure does not lower the percentage** — it disappears from
+ * the computation, and the command stays green at 100 %. That is the trap story
+ * 4.1.1 names, and it is the same one story 2.8 had found with a dead file.
  *
- * Donc on ne mesure pas la mesure : on **nomme** les fichiers, et on exige que
- * la configuration les prenne et qu'ils soient là.
+ * So the measure is not measured: the files are **named**, and the
+ * configuration is required to take them and they are required to be there.
  *
- * ⚠️ **Ce test ne lit pas `coverage/coverage-summary.json`**, et c'est
- * volontaire : ce fichier n'existe qu'après `npm run coverage`, donc un test
- * qui en dépend passerait trivialement le reste du temps. La vérification par
- * le résumé reste à la main, et [`Docs/commandes/README.md`](../Docs/commandes/README.md)
- * dit comment la faire.
+ * ⚠️ **This test does not read `coverage/coverage-summary.json`**, and that is
+ * deliberate: that file only exists after `npm run coverage`, so a test
+ * depending on it would pass trivially the rest of the time. Checking through
+ * the summary stays a manual job, and
+ * [`Docs/commandes/README.md`](../Docs/commandes/README.md) says how to do it.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-/** La configuration réelle, lue comme du texte : c'est elle qui décide. */
+/** The real configuration, read as text: it is the one that decides. */
 const CONFIG = readFileSync(join(process.cwd(), 'vitest.config.ts'), 'utf8');
 
 /**
- * **Les trois fichiers déménagés par la story 4.1.1**, à leur nouveau chemin.
+ * **The three files story 4.1.1 moved**, at their new path.
  *
- * Écrits en clair, pas déduits d'un `readdirSync` : une liste qui se calcule
- * toute seule se vide toute seule le jour où le dossier change de nom.
+ * Written in plain words, not derived from a `readdirSync`: a list that
+ * computes itself empties itself the day the folder is renamed.
  */
 const MOVED = [
   'packages/simulation/src/saved-match.ts',
@@ -39,8 +38,8 @@ const MOVED = [
 describe('the three files the simulation moved', () => {
   it('are where the story says, and not where they were', () => {
     for (const file of MOVED) expect(existsSync(join(process.cwd(), file)), file).toBe(true);
-    // Et nulle part ailleurs : une copie laissée dans `scripts/` serait deux
-    // sources pour une seule chose, ce que la décision de la story interdit.
+    // And nowhere else: a copy left in `scripts/` would be two sources for a
+    // single thing, which the story's decision forbids.
     for (const file of MOVED) {
       const old = join(process.cwd(), 'scripts', file.split('/').pop() as string);
       expect(existsSync(old), old).toBe(false);
@@ -48,22 +47,22 @@ describe('the three files the simulation moved', () => {
   });
 
   it('are inside what the coverage measures', () => {
-    // `packages/**/*.ts` les couvre — et c'est la ligne à ne pas resserrer en
-    // `packages/*/src/**`, qui laisserait sortir un fichier posé ailleurs.
+    // `packages/**/*.ts` covers them — and that is the line not to tighten
+    // into `packages/*/src/**`, which would let a file laid elsewhere escape.
     expect(CONFIG).toContain("include: ['packages/**/*.ts'");
   });
 
   it('are outside what the coverage excludes', () => {
-    // Les trois points d'entrée exclus sont nommés un par un ; aucun des trois
-    // fichiers déménagés ne doit avoir rejoint cette liste au passage.
+    // The three excluded entry points are named one by one; none of the three
+    // moved files must have joined that list along the way.
     for (const file of MOVED) expect(CONFIG).not.toContain(`'${file}'`);
-    // Et le dossier entier non plus, par un motif.
+    // And neither the whole folder, through a pattern.
     expect(CONFIG).not.toContain("'packages/simulation/src/**'");
     expect(CONFIG).not.toContain("'packages/simulation/**'");
   });
 
   it('left the four command entry points, and only those, excluded', () => {
-    // Ce que la règle du dépôt autorise à sortir de la mesure, et rien de plus.
+    // What the repository's rule allows out of the measure, and nothing more.
     for (const entry of ['show-board', 'check-cards', 'match', 'replay']) {
       expect(CONFIG).toContain(`'scripts/${entry}.ts'`);
       expect(existsSync(join(process.cwd(), 'scripts', `${entry}.ts`)), entry).toBe(true);

@@ -1,115 +1,116 @@
 /**
- * **Où vivent les fichiers de la simulation** — et le nom qu'on en imprime.
+ * **Where the simulation's files live** — and the name we print for them.
  *
- * Deux questions, et il faut les séparer (story 4.1.1) :
+ * Two questions, and they must be kept apart (story 4.1.1):
  *
- * - **le chemin qu'on OUVRE** : absolu, ancré sur ce paquet, donc le même
- *   d'où que la commande soit lancée. C'est ce qui permet à la route web de
- *   lire les mêmes cartes que `npm run match` : le serveur Next tourne dans
- *   `apps/web`, et un chemin relatif l'enverrait chercher `apps/web/cards.json` ;
- * - **le nom qu'on IMPRIME** : court et lisible. `check-cards` l'écrit en
- *   tête de ce qu'il a lu — `packages/cards/` se lit, là où
- *   `/home/…/packages/cards/` ne se lit plus. *(L'exemple d'avant était le
- *   refus `no card is called X: look in packages/cards/` ; il n'envoie plus
- *   fouiller aucun dossier depuis la 4.4, puisque les cartes sont en base.)*
+ * - **the path we OPEN**: absolute, anchored on this package, hence the same
+ *   wherever the command is launched from. That is what lets the web route
+ *   read the same cards as `npm run match`: the Next server runs in
+ *   `apps/web`, and a relative path would send it looking for
+ *   `apps/web/cards.json`;
+ * - **the name we PRINT**: short and readable. `check-cards` writes it at the
+ *   head of what it read — `packages/cards/` reads well, where
+ *   `/home/…/packages/cards/` no longer does. *(The earlier example was the
+ *   refusal `no card is called X: look in packages/cards/`; it no longer sends
+ *   anyone digging through a folder since 4.4, as the cards are in the
+ *   database.)*
  *
- * Avant la story 4.1.1 les deux étaient la même chaîne, et c'est précisément ce
- * qui ne pouvait pas survivre au déménagement.
+ * Before story 4.1.1 the two were the same string, and that is precisely what
+ * could not survive the move.
  *
- * ⚠️ **Il ne reste que deux fichiers** *(4.3.1)* : la liste des cartes en jeu,
- * et le signet du rejeu. Les parties, leurs coups et les débuts de partie sont
- * des lignes de la base.
+ * ⚠️ **Only two files are left** *(4.3.1)*: the list of cards in play, and the
+ * replay bookmark. Matches, their moves and the starts of a match are rows of
+ * the database.
  */
 import { existsSync } from 'node:fs';
 import { isAbsolute, join, relative } from 'node:path';
 
 /**
- * **La variable qui déplace la simulation ailleurs.**
+ * **The variable that moves the simulation somewhere else.**
  *
- * Elle existe pour **deux** usages, et pas un de plus :
+ * It exists for **two** uses, and not one more:
  *
- * | Qui s'en sert | Pourquoi |
+ * | Who uses it | Why |
  * |---|---|
- * | **les tests** | ils jouent de vraies parties en sous-processus, et sans elle ils écriraient dans le vrai dossier de l'utilisateur |
- * | **un agent** | `.claude/rules/build-test-dev-commands.md` lui interdit de laisser une partie derrière lui |
+ * | **the tests** | they play real matches in subprocesses, and without it they would write into the user's real folder |
+ * | **an agent** | `.claude/rules/build-test-dev-commands.md` forbids it to leave a match behind |
  *
- * ⚠️ **Elle remplace le lien symbolique** que cette règle décrivait
- * (`ln -sfn <dépôt>/simulation simulation`). Le lien marchait parce que les
- * chemins étaient relatifs au dossier courant ; ils ne le sont plus.
+ * ⚠️ **It replaces the symbolic link** that rule used to describe
+ * (`ln -sfn <repository>/simulation simulation`). The link worked because the
+ * paths were relative to the current folder; they no longer are.
  */
 export const HOME_VARIABLE = 'CARD_SIMULATION';
 
 /**
- * **Où ce paquet est, quand l'appelant doit le dire.**
+ * **Where this package is, when the caller has to say it.**
  *
- * ⚠️ **`import.meta.dirname` vaut `undefined` dans un paquet compilé par
- * Next** — mesuré le 2026-10-25, sur le serveur de développement : la page
- * `/simulation` rendait une 500, *« The "path" argument must be of type string.
- * Received undefined »*. Le code est empaqueté, et le chemin de son fichier
- * source n'existe plus à l'exécution.
+ * ⚠️ **`import.meta.dirname` is `undefined` in a package compiled by Next** —
+ * measured on 2026-10-25, on the development server: the `/simulation` page
+ * returned a 500, *« The "path" argument must be of type string. Received
+ * undefined »*. The code is bundled, and the path of its source file no longer
+ * exists at run time.
  *
- * C'est donc l'application qui le dit, **une fois**, dans son
- * `next.config.ts` : elle sait où elle est, et Next remplace cette lecture par
- * la chaîne au moment du build. Hors d'un bundle — la ligne de commande, les
- * tests — la variable n'existe pas, et `import.meta.dirname` répond.
+ * So it is the application that says it, **once**, in its `next.config.ts`: it
+ * knows where it is, and Next replaces this read with the string at build
+ * time. Outside a bundle — the command line, the tests — the variable does not
+ * exist, and `import.meta.dirname` answers.
  *
- * ⚠️ **Écrite en entier, jamais `process.env[UNE_CONSTANTE]`.** Next remplace
- * le **texte** `process.env.CARD_SIMULATION_PACKAGE` au moment du build ; une
- * lecture par clé calculée ne serait pas remplacée, vaudrait `undefined` dans
- * le bundle, et la page rendrait de nouveau une 500. C'est ce qui sépare cette
- * variable de `CARD_SIMULATION`, qui est lue à l'exécution et dont la clé peut,
- * elle, être calculée.
+ * ⚠️ **Written out in full, never `process.env[A_CONSTANT]`.** Next replaces
+ * the **text** `process.env.CARD_SIMULATION_PACKAGE` at build time; a read by
+ * a computed key would not be replaced, would be `undefined` in the bundle,
+ * and the page would return a 500 again. That is what separates this variable
+ * from `CARD_SIMULATION`, which is read at run time and whose key may indeed
+ * be computed.
  *
- * ⚠️ **Et aucune constante ne porte ce nom.** Une `PACKAGE_VARIABLE` exportée a
- * existé une journée : personne ne la lisait, et elle invitait précisément à la
- * faute ci-dessus — relecture 4.1.1, constat 3. Ce que la ligne a de fragile est
- * tenu par un test qui **lit ce fichier en texte** (`home.test.ts`), sur le
- * modèle de celui qui tient la version dans `next.config.ts`.
+ * ⚠️ **And no constant carries that name.** An exported `PACKAGE_VARIABLE`
+ * lived for one day: nobody read it, and it invited precisely the mistake
+ * above — review 4.1.1, finding 3. What is fragile about the line is held by a
+ * test that **reads this file as text** (`home.test.ts`), on the model of the
+ * one that holds the version in `next.config.ts`.
  */
 
-/** Ce paquet, sur le disque : `packages/simulation/`. */
+/** This package, on the disk: `packages/simulation/`. */
 const inThisPackage = (): string => process.env.CARD_SIMULATION_PACKAGE ?? join(import.meta.dirname, '..');
 
 /**
- * **Le dépôt** : deux dossiers au-dessus de ce paquet, qui vit dans
- * `packages/simulation/`. Sert uniquement à **nommer** un chemin, jamais à en
- * ouvrir un.
+ * **The repository**: two folders above this package, which lives in
+ * `packages/simulation/`. Used only to **name** a path, never to open one.
  */
 const theRepository = (): string => join(inThisPackage(), '..', '..');
 
 /**
- * **Où la simulation vit** : la variable si elle est posée, sinon ce paquet.
+ * **Where the simulation lives**: the variable if it is set, otherwise this
+ * package.
  *
- * ⛔ **Ce dossier ne met AUCUNE partie à l'abri** *(récrit le 2026-12-04,
- * constat 46 : il disait l'inverse, et c'était dangereux)*. Son seul appelant
- * de production est `cursorAt()` — `on-disk.ts` —, qui nomme `replay.json`, le
- * signet du rejeu : **le seul fichier que la simulation écrive encore**. Les
- * parties sont des lignes de la base depuis la 4.3, et **cette variable ne
- * détourne pas la base**.
+ * ⛔ **This folder puts NO match out of harm's way** *(rewritten on 2026-12-04,
+ * finding 46: it said the opposite, and that was dangerous)*. Its only
+ * production caller is `cursorAt()` — `on-disk.ts` —, which names
+ * `replay.json`, the replay bookmark: **the only file the simulation still
+ * writes**. Matches have been rows of the database since 4.3, and **this
+ * variable does not divert the database**.
  *
- * ⚠️ **Donc un agent qui travaille sous `CARD_SIMULATION` écrit quand même
- * dans les parties de l'utilisateur**, et il doit effacer celles qu'il crée.
- * C'est la règle, et elle a été récrite pour le dire :
+ * ⚠️ **So an agent working under `CARD_SIMULATION` still writes into the
+ * user's matches**, and it must erase the ones it creates. That is the rule,
+ * and it was rewritten to say so:
  * `.claude/rules/build-test-dev-commands.md`, *« un agent efface les parties
- * qu'il a créées »*. Ce commentaire-ci la contredisait mot pour mot.
+ * qu'il a créées »*. This very comment contradicted it word for word.
  */
 export const simulationHome = (): string => process.env[HOME_VARIABLE] ?? inThisPackage();
 
 /**
- * **Une donnée commitée** — aujourd'hui **les cartes, et elles seules** :
- * cherchée d'abord dans le dossier détourné, **sinon dans le paquet**.
+ * **A committed piece of data** — today **the cards, and them alone**: looked
+ * for first in the diverted folder, **otherwise in the package**.
  *
- * ⚠️ *(Récrit le 2026-12-03, constat 43 : ce commentaire nommait aussi « les
- * positions », et elles ne sont plus une donnée du disque depuis la 4.3 — un
- * début de partie est une ligne de `match_start`.)* `cardsInPlayAt()` est donc
- * le seul appelant, et cette fonction reste générale parce que la question
- * qu'elle pose — le détour d'abord, le paquet ensuite — ne dépend pas de ce
- * qu'on cherche.
+ * ⚠️ *(Rewritten on 2026-12-03, finding 43: this comment also named "the
+ * positions", and they are no longer data on the disk since 4.3 — a start of a
+ * match is a row of `match_start`.)* `cardsInPlayAt()` is therefore the only
+ * caller, and this function stays general because the question it asks — the
+ * detour first, the package next — does not depend on what we are looking for.
  *
- * C'est ce qui rend un dossier temporaire **vide** utilisable : il ne détourne
- * que ce qu'on écrit, et joue avec les vraies cartes. Et un test qui pose son
- * propre `cards.json` dedans le voit passer devant — ce qu'exigeait la
- * relecture de la story 3.8.2, *« la liste de ces tests, pas celle du dépôt »*.
+ * That is what makes an **empty** temporary folder usable: it only diverts
+ * what we write, and plays with the real cards. And a test that puts its own
+ * `cards.json` in there sees it take precedence — which is what the review of
+ * story 3.8.2 demanded, *« la liste de ces tests, pas celle du dépôt »*.
  */
 export function dataAt(...parts: readonly string[]): string {
   const detour = process.env[HOME_VARIABLE];
@@ -120,21 +121,21 @@ export function dataAt(...parts: readonly string[]): string {
   return join(inThisPackage(), ...parts);
 }
 
-/** Où la liste des cartes en jeu se lit. */
+/** Where the list of cards in play is read. */
 export const cardsInPlayAt = (): string => dataAt(CARDS_IN_PLAY);
 
 /**
- * **Les dossiers où les cartes se lisent, dans l'ordre où on les regarde** (4.1.4).
+ * **The folders where the cards are read, in the order we look at them** (4.1.4).
  *
- * Les cartes vivent dans `packages/cards/`, un dossier par carte et un fichier
- * par version. Ce n'est **pas** un dossier de `packages/simulation`, donc
- * `dataAt()` ne peut pas s'en charger : c'est un paquet voisin.
+ * The cards live in `packages/cards/`, one folder per card and one file per
+ * version. That is **not** a folder of `packages/simulation`, so `dataAt()`
+ * cannot take care of it: it is a neighbouring package.
  *
- * ⚠️ **Le détour s'applique quand même, et il est VERSION PAR VERSION.** Un
- * `cards/archer/2.json` posé dans le dossier détourné s'ajoute au `1.json` du
- * dépôt au lieu de cacher la carte entière — c'est ce qui permet d'écrire une
- * version neuve dans un bac à sable, et c'est la recette de la story. Le détour
- * passe devant à numéro égal.
+ * ⚠️ **The detour applies all the same, and it is VERSION BY VERSION.** A
+ * `cards/archer/2.json` placed in the diverted folder adds itself to the
+ * repository's `1.json` instead of hiding the whole card — that is what allows
+ * writing a new version in a sandbox, and it is the story's recipe. At equal
+ * numbers, the detour takes precedence.
  */
 export const cardRoots = (): readonly string[] => {
   const detour = process.env[HOME_VARIABLE];
@@ -142,55 +143,55 @@ export const cardRoots = (): readonly string[] => {
   return detour === undefined ? [inTheRepository] : [join(detour, CARDS), inTheRepository];
 };
 
-/** Le dossier des cartes, nommé pour être imprimé. */
+/** The cards folder, named so it can be printed. */
 export const cardsNamed = (): string => named(join(inThisPackage(), '..', CARDS));
 
 /**
- * **Le nom qu'on imprime pour un chemin**, dans cet ordre : écrit depuis le
- * dossier courant s'il est dedans, sinon depuis le dépôt s'il est dedans,
- * sinon en entier.
+ * **The name we print for a path**, in this order: written from the current
+ * folder if it is inside it, otherwise from the repository if it is inside it,
+ * otherwise in full.
  *
- * | D'où ça parle | Ce qui est imprimé |
+ * | Where it speaks from | What is printed |
  * |---|---|
- * | la commande, lancée du dépôt | `packages/cards` |
- * | la commande, lancée de `packages/` | `cards` |
- * | **la page web**, servie depuis `apps/web` | `packages/cards` |
- * | un dossier hors du dépôt | le chemin entier |
+ * | the command, launched from the repository | `packages/cards` |
+ * | the command, launched from `packages/` | `cards` |
+ * | **the web page**, served from `apps/web` | `packages/cards` |
+ * | a folder outside the repository | the whole path |
  *
- * ⚠️ **La troisième ligne est la raison du deuxième recours** — relecture
- * 4.1.1, constat 11. Le serveur Next tourne dans `apps/web`, d'où ce dossier ne
- * s'écrit qu'avec deux `..` ; sans ce recours la page imprimait le chemin
- * absolu, dossier personnel compris.
+ * ⚠️ **The third line is the reason for the second fallback** — review 4.1.1,
+ * finding 11. The Next server runs in `apps/web`, from where this folder can
+ * only be written with two `..`; without that fallback the page printed the
+ * absolute path, home folder included.
  *
- * Et `..` n'est jamais imprimé : `../../packages/cards` ne dit rien à qui lit un
- * message d'erreur.
+ * And `..` is never printed: `../../packages/cards` says nothing to whoever
+ * reads an error message.
  *
- * ⚠️ **Un seul appelant depuis la 4.3.1** : `cardsNamed()`, dans le refus
- * « aucune carte ne s'appelle X ». Les quatre autres sont partis avec leurs
- * dossiers — voir la nécrologie plus bas.
+ * ⚠️ **A single caller since 4.3.1**: `cardsNamed()`, in the refusal "no card
+ * is called X". The other four left with their folders — see the obituary
+ * further down.
  */
 export const named = (where: string): string =>
   under(process.cwd(), where) ?? under(theRepository(), where) ?? where;
 
 /**
- * **Le chemin écrit depuis ce dossier** — ou rien s'il n'est pas dedans.
+ * **The path written from this folder** — or nothing if it is not inside it.
  *
- * Le dossier lui-même n'est pas « dedans » : `relative()` en rend la chaîne
- * vide, et un message d'erreur qui cite un dossier par rien ne se lit pas.
+ * The folder itself is not "inside": `relative()` returns the empty string for
+ * it, and an error message that names a folder with nothing does not read.
  */
 function under(folder: string, where: string): string | undefined {
   const here = relative(folder, where);
   return here === '' || here.startsWith('..') || isAbsolute(here) ? undefined : here;
 }
 
-// ⚠️ **Les fonctions qui nommaient un dossier sont toutes parties** — en deux
-// fois. `positionsNamed` et `replaysNamed` le 2026-12-01 *(4.3)*, parce qu'un
-// début de partie était devenu une ligne de la base et qu'aucun refus
-// n'envoyait plus fouiller un dossier. Puis `matchesNamed`, `matchesAt`,
-// `positionAt`, `replayAt` et `replaysToWriteAt` le 2026-12-02 *(4.3.1)*, avec
-// les dossiers eux-mêmes. Il ne reste que les deux noms de fichiers ci-dessous.
+// ⚠️ **The functions that named a folder have all gone** — in two steps.
+// `positionsNamed` and `replaysNamed` on 2026-12-01 *(4.3)*, because a start
+// of a match had become a row of the database and no refusal sent anyone
+// digging through a folder any more. Then `matchesNamed`, `matchesAt`,
+// `positionAt`, `replayAt` and `replaysToWriteAt` on 2026-12-02 *(4.3.1)*,
+// along with the folders themselves. Only the two file names below are left.
 
-/** La liste des cartes qu'on veut dans la simulation — un fichier commité. */
+/** The list of cards we want in the simulation — a committed file. */
 export const CARDS_IN_PLAY = 'cards.json';
-/** Le paquet des cartes elles-mêmes — un dossier par carte, un fichier par version (4.1.4). */
+/** The package of the cards themselves — one folder per card, one file per version (4.1.4). */
 export const CARDS = 'cards';

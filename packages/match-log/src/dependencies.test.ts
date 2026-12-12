@@ -8,22 +8,21 @@ import manifest from '../package.json';
 const SRC = join(import.meta.dirname, '.');
 
 /**
- * **Ce paquet tournera sur le serveur Colyseus tel quel** — c'est toute la
- * raison de le séparer. Donc il n'importe que le moteur, qui n'importe rien
- * lui-même, et rien d'autre : pas de `node:fs`, pas de client de base de
- * données, pas de DOM.
+ * **This package will run on the Colyseus server as it stands** — that is the
+ * whole reason for separating it. So it imports the engine, which imports
+ * nothing itself, and nothing else: no `node:fs`, no database client, no DOM.
  *
- * Écrire le fichier est le travail de `packages/simulation` ; écrire la ligne
- * en base est celui de l'application. Ici on ne décrit que **ce qu'une partie
- * enregistrée contient**, et on le compare.
+ * Writing the file is the work of `packages/simulation`; writing the row in
+ * the database is the application's. Here we only describe **what a recorded
+ * match contains**, and we compare it.
  *
- * ⚠️ **`crypto` et `Date` ne sont pas des dépendances** : ils sont dans la
- * plateforme, comme `Math`. C'est ce qui permet de fabriquer un identifiant au
- * terminal, dans le navigateur et sur le serveur sans rien installer.
+ * ⚠️ **`crypto` and `Date` are not dependencies**: they are in the platform,
+ * like `Math`. That is what makes it possible to build an identifier in the
+ * terminal, in the browser and on the server without installing anything.
  */
 const ALLOWED = '@card/engine';
 
-/** Ce qu'on ne doit trouver nulle part dans ce que le paquet livre. */
+/** What must be found nowhere in what the package ships. */
 const BANNED = [
   ['node:', 'un module de Node'],
   ['supabase', 'un client de base de données'],
@@ -71,8 +70,8 @@ describe('the match-log package', () => {
     const offenders: string[] = [];
 
     for (const file of productionFiles(SRC)) {
-      // Les commentaires nomment `node:fs` et Supabase pour expliquer qu'on ne
-      // s'en sert pas : on lit le code, pas ce qui l'explique.
+      // The comments name `node:fs` and Supabase to explain that we do not
+      // use them: we read the code, not what explains it.
       const code = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
       for (const [word, what] of BANNED) {
         if (new RegExp(`\\b${word}`).test(code)) offenders.push(`${file.slice(SRC.length + 1)} names ${what} ("${word}")`);

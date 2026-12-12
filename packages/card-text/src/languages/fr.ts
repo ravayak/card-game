@@ -1,19 +1,18 @@
 /**
- * **Le français — une traduction de l'anglais**, qui est la langue de base du
- * jeu *(tranché le 2026-11-03)*.
+ * **French — a translation of English**, which is the game's base language
+ * *(settled on 2026-11-03)*.
  *
- * Rien de ce fichier n'est exécuté : pas une ligne, pas une condition. C'est
- * une table de modèles, et le lecteur ne fait qu'en remplir les trous.
+ * Nothing in this file is executed: not a line, not a condition. It is a table
+ * of templates, and the reader only fills their holes.
  *
- * ⚠️ **Ce sont les modèles qui décident de l'ordre des mots.** Le français
- * pose l'adjectif après le nom et l'accorde — « une unité amie », « un minion
- * ennemi » — là où l'anglais le pose avant et choisit son article. Mêmes
- * trous, deux phrases ; c'est la seule forme qui survive à une deuxième
- * langue.
+ * ⚠️ **It is the templates that decide the order of the words.** French puts
+ * the adjective after the noun and makes it agree — « une unité amie », « un
+ * minion ennemi » — where English puts it before and picks its article. Same
+ * holes, two sentences; it is the only shape that survives a second language.
  *
- * ⚠️ **Un « tour » est le tour d'un camp**, comme un joueur compte : le tien,
- * puis celui d'en face. Le moteur appelle ça une prise de main, et un tour
- * plein en vaut deux.
+ * ⚠️ **A « tour » is one camp's turn**, the way a player counts: yours, then
+ * the one facing you. The engine calls it a hand-over, and a full turn is
+ * worth two.
  */
 import { EMPTY } from '@card/engine';
 
@@ -25,9 +24,9 @@ export const FRENCH: Dictionary = {
   capitalizes: true,
   vowels: 'aàâeéèêëiîïoôuûùy',
 
-  // « libre » est un adjectif : il se colle au nom. Toutes les autres
-  // conditions sont des propositions — *« qui porte un bois »* — et
-  // prennent « et » entre elles. Relevé par l'utilisateur le 2026-11-13.
+  // « libre » is an adjective: it sticks to the noun. Every other condition is
+  // a clause — *« qui porte un bois »* — and they take « et » between them.
+  // Pointed out by the user on 2026-11-13.
   attaches: [EMPTY],
 
   does: {
@@ -39,9 +38,9 @@ export const FRENCH: Dictionary = {
     armor: 'Donnez {count, plural, one {un jeton} other {# jetons}} d’armure à {to}.',
     kill: 'Tuez {what}.',
     teleport: 'Téléportez votre héros sur {to}.',
-    // ⚠️ **Le complément passe devant la cible** *(2026-12-07)* : la cible
-    // porte son incise de distance, donc « Repoussez {who} d'une case »
-    // rejetait « d'une case » à onze mots de son verbe.
+    // ⚠️ **The complement comes before the target** *(2026-12-07)*: the target
+    // carries its distance clause, so « Repoussez {who} d'une case » threw
+    // « d'une case » eleven words away from its verb.
     push: 'Repoussez d’une case {who}.',
     swapPlaces:
       '{same, select, yes {Échangez les places de {a}.} other {Échangez les places {aVowel, select, yes {d’} other {de }}{a} et {bVowel, select, yes {d’} other {de }}{b}.}}',
@@ -125,20 +124,20 @@ export const FRENCH: Dictionary = {
 
     target:
       '{noun}{whose, select, friend {{gender, select, f { amie} other { ami}}} enemy {{gender, select, f { ennemie} other { ennemi}}} other {}}{must}{where}{sight}{ground}',
-    // ⚠️ **« à N cases ou moins », en incise** — tranché par l'utilisateur le
-    // 2026-12-07, deux fois. D'abord parce qu'« à portée 4 » dit une distance
-    // exacte là où c'est un maximum ; puis parce que le « jusqu'à portée 4 »
-    // qui l'avait remplacé se percutait avec ce qui l'entoure dans cinq
-    // phrases — *« une case libre que l'autre camp ne tient pas jusqu'à portée
-    // 3 »* se lit « ne tient pas jusqu'à une distance de 3 ». La virgule
-    // détache la distance du groupe qu'elle qualifiait par erreur.
+    // ⚠️ **« à N cases ou moins », as a set-off clause** — settled by the user
+    // on 2026-12-07, twice. First because « à portée 4 » states an exact
+    // distance where it is a maximum; then because the « jusqu'à portée 4 »
+    // that had replaced it collided with its surroundings in five sentences —
+    // *« une case libre que l'autre camp ne tient pas jusqu'à portée 3 »* reads
+    // as « ne tient pas jusqu'à une distance de 3 ». The comma detaches the
+    // distance from the group it was qualifying by mistake.
     'target.range': ', à {range, plural, one {# case} other {# cases}} ou moins de {from},',
     'target.at.hero': ' sur la case de votre héros',
     'target.at.self': ' sur sa propre case',
     'target.at.event': ' là où ça vient de se passer',
-    // ⚠️ **« qu'occupait », et non « où se tient »** : cette tournure ne sert
-    // qu'à une réaction à une mort, et *« une case libre où se tient ce
-    // minion »* se contredisait — relecture du 2026-12-07, constat 23.
+    // ⚠️ **« qu'occupait », and not « où se tient »**: this turn of phrase
+    // serves only a reaction to a death, and *« une case libre où se tient ce
+    // minion »* contradicted itself — review of 2026-12-07, finding 23.
     'target.at.target': ' qu’occupait {from}',
     'target.same': '{from}{must}',
     'target.two':
@@ -157,19 +156,19 @@ export const FRENCH: Dictionary = {
     'zone.centre.unit': 'la case {vowel, select, yes {d’} other {de }}{around}',
     'zone.neighbours.square': '{what} parmi {middle} et ses voisines',
     'zone.neighbours.unit': '{what} sur {middle} et sur ses voisines',
-    // ⚠️ **La SECONDE branche du patron de l'utilisateur** *(2026-12-08,
-    // STORY-4.5 décision D8)* : *« sur cette case et ses voisines (si ce sont
-    // toutes les cases voisines) ou sur cette case et la zone représentée »*.
-    // Les deux modèles au-dessus disent la première branche, l'étoile de 1 ;
-    // ces deux-ci disent la seconde, pour **toute autre forme**. Ils ont dit
-    // « jusqu'à portée N », puis « les cases en croix à 2 cases ou moins » :
-    // les deux sont refusés, le premier par D3, le second par D8.
+    // ⚠️ **The SECOND branch of the user's pattern** *(2026-12-08, STORY-4.5
+    // décision D8)*: *« sur cette case et ses voisines (si ce sont toutes les
+    // cases voisines) ou sur cette case et la zone représentée »*. The two
+    // templates above state the first branch, the star of 1; these two state
+    // the second, for **any other shape**. They said « jusqu'à portée N », then
+    // « les cases en croix à 2 cases ou moins »: both are rejected, the first
+    // by D3, the second by D8.
     //
-    // ⚠️ **Aucune carte ne les atteint aujourd'hui** — mesuré : les trois
-    // zones du dépôt sont des **étoiles de 1**. Ils sont gardés et tenus par un
-    // test, et non supprimés : le chemin est vivant, `text.ts` construit la
-    // clé à l'exécution, donc la première carte à porter une autre forme les
-    // emploiera sans que personne n'ait à y penser.
+    // ⚠️ **No card reaches them today** — measured: the repository's three
+    // zones are **stars of 1**. They are kept and held by a test, not deleted:
+    // the path is alive, `text.ts` builds the key at run time, so the first
+    // card to carry another shape will use them without anyone having to think
+    // about it.
     'zone.shape.square': '{what} parmi {middle} et la zone représentée',
     'zone.shape.unit': '{what} sur {middle} et la zone représentée',
 
@@ -215,10 +214,10 @@ export const FRENCH: Dictionary = {
   },
 
   grounds: {
-    // ⚠️ **« un bois », au singulier** : chaque phrase parle d'**une** case, et
-    // c'est le mot des documents de conception — *« Détruisez un bois à portée
-    // 4 »*, *« une case portant un bois »*. Le seul « des bois » qu'ils
-    // écrivent est celui de la Futaie, qui en pose sur **plusieurs** cases.
+    // ⚠️ **« un bois », in the singular**: every sentence speaks of **one**
+    // square, and it is the word of the design documents — *« Détruisez un bois
+    // à portée 4 »*, *« une case portant un bois »*. The only « des bois » they
+    // write is the Futaie's, which lays some on **several** squares.
     wood: 'un bois',
     fortress: 'une forteresse',
     marsh: 'un marais',
@@ -231,46 +230,45 @@ export const FRENCH: Dictionary = {
     awaken: {
       says: 'Animation',
       gender: FEMININE,
-      // ⚠️ **Dictées par l'utilisateur**, après **quatre** formulations
-      // refusées — la décision, ses mots entiers et sa raison sont dans
+      // ⚠️ **Dictated by the user**, after **four** rejected formulations — the
+      // decision, his words in full and his reason are in
       // [STORY-4.5](../../../../artifacts/stories/STORY-4.5-le-texte-des-cartes.md),
       // décisions D5 et D7.
       //
-      // ⚠️ **RÉCRITES le 2026-12-08.** La version précédente promettait des
-      // *« arbres qui marchent »* et la carte n'imprimait **aucun** `speed` :
-      // ils n'atteignaient aucune case *(majeur 43 de la relecture)*. C'est la
-      // **carte** qui a changé, pas la phrase — les arbres marchent d'une case
-      // et encaissent **trois** coups *(5 sous D7, ramenés à 3 par **D11** le
-      // même jour — « Un arbre doit être solide donc 3 armure minimum »)* —
-      // et l'utilisateur a profité de l'occasion
-      // pour donner le verbe : **animer**, et le mot **bois**. Sa raison, ses
-      // mots : *« Lever une futaie en arbres n'a pas de sens, une futaie est
-      // composée d'arbres »*.
+      // ⚠️ **REWRITTEN on 2026-12-08.** The previous version promised
+      // *« arbres qui marchent »* and the card printed **no** `speed`: they
+      // reached no square *(major 43 of the review)*. It is the **card** that
+      // changed, not the sentence — the trees walk one square and take
+      // **three** blows *(5 under D7, brought down to 3 by **D11** the same day
+      // — « Un arbre doit être solide donc 3 armure minimum »)* — and the user
+      // took the opportunity to give the verb: **animer**, and the word
+      // **bois**. His reason, his words: *« Lever une futaie en arbres n'a pas
+      // de sens, une futaie est composée d'arbres »*.
       //
-      // Elles **nomment** la créature que les bois deviennent, ce qu'il a
-      // demandé expressément ; ses chiffres, eux, sont déjà sur l'étiquette de
-      // la carte, et les répéter était le mineur 14 de la relecture.
+      // They **name** the creature the woods become, which is what he expressly
+      // asked for; its figures, for their part, are already on the card's
+      // label, and repeating them was minor 14 of the review.
       //
       //
-      // ⚠️ **Le pluriel, et la zone DITE** — arbitrage du 2026-12-08,
-      // STORY-4.5 décision **D8**. *« vos bois »* au pluriel : plusieurs arbres
-      // se lèvent. Et **tout sort de zone dit sa zone sur la carte**, ses
-      // mots : *« LEs sorts de zone doivent préciser qu'ils sont des sorts de
-      // zone sur la carte, c'est pourtant clair »*. *« vos bois »* dit sur
-      // **quoi** l'effet porte, jamais **où** — *« ca cible rien »*.
+      // ⚠️ **The plural, and the zone STATED** — ruling of 2026-12-08,
+      // STORY-4.5 décision **D8**. *« vos bois »* in the plural: several trees
+      // rise. And **every zone spell states its zone on the card**, his words:
+      // *« LEs sorts de zone doivent préciser qu'ils sont des sorts de zone sur
+      // la carte, c'est pourtant clair »*. *« vos bois »* says **what** the
+      // effect bears on, never **where** — *« ca cible rien »*.
       //
-      // ⚠️ **Et la fin dépend de la forme** : *« sur cette case et ses
-      // voisines »* quand la zone est l'étoile de 1 — *« si ce sont toutes
-      // les cases voisines »*, ses mots —, *« sur cette case et la zone
-      // représentée »* sinon.
+      // ⚠️ **And the ending depends on the shape**: *« sur cette case et ses
+      // voisines »* when the zone is the star of 1 — *« si ce sont toutes les
+      // cases voisines »*, his words —, *« sur cette case et la zone
+      // représentée »* otherwise.
       //
-      // ⚠️ **Cette carte est repassée par les DEUX branches en un jour.** Elle
-      // a porté une croix de 1 quelques heures, pour tenir son prix *(D7)*, et
-      // disait alors *« la zone représentée »* — *« ses voisines »* y aurait
-      // été faux, une croix n'en touche que quatre sur huit. L'utilisateur est
-      // revenu à l'étoile : *« retire la forme de la croix finalement, il faut
-      // que ce soit une zone complète autour »* — **D11** —, donc la première
-      // branche s'applique de nouveau.
+      // ⚠️ **This card went through BOTH branches in one day.** It carried a
+      // cross of 1 for a few hours, to hold its price *(D7)*, and said at the
+      // time *« la zone représentée »* — *« ses voisines »* would have been
+      // false there, a cross touches only four out of eight. The user came back
+      // to the star: *« retire la forme de la croix finalement, il faut que ce
+      // soit une zone complète autour »* — **D11** —, so the first branch
+      // applies again.
       spellSays: [
         'Choisissez une case, à 4 cases ou moins de votre héros.',
         'Animez vos bois sur cette case et ses voisines.',
@@ -286,17 +284,16 @@ export const FRENCH: Dictionary = {
     cycle: {
       says: 'Cycle',
       gender: MASCULINE,
-      // ⚠️ **La carte a été REFAITE à la story 4.7**, et sa phrase avec elle.
-      // La version 1 disait *« une créature identique à celle-ci pousse sur sa
-      // case au début de votre tour suivant »* — quatre fautes dans une
-      // phrase, parce que la carte se servait de son propre corps imprimé
-      // comme modèle. L'utilisateur, le 2026-12-09 : *« Bref tout est faux et
-      // extremement mal concu. »*
+      // ⚠️ **The card was REMADE at story 4.7**, and its sentence with it.
+      // Version 1 said *« une créature identique à celle-ci pousse sur sa case
+      // au début de votre tour suivant »* — four mistakes in one sentence,
+      // because the card used its own printed body as a model. The user, on
+      // 2026-12-09: *« Bref tout est faux et extremement mal concu. »*
       //
-      // ⚠️ **« à mana vert » et non « vertes »** — les mots de l'utilisateur,
-      // le 2026-12-09. Une créature n'est pas verte : c'est **son prix** qui
-      // est en mana vert, et c'est ce que le moteur lit. Dire « verte » ferait
-      // chercher au joueur une couleur sur la créature, où il n'y en a pas.
+      // ⚠️ **« à mana vert » and not « vertes »** — the user's words, on
+      // 2026-12-09. A creature is not green: it is **its price** that is in
+      // green mana, and that is what the engine reads. Saying « verte » would
+      // make the player look for a color on the creature, where there is none.
       spellSays: [
         'Choisissez une case, à 4 cases ou moins de votre héros.',
         'Jusqu’au début de votre tour suivant, chacune de vos créatures à mana vert qui meurt sur cette case ou sur une case voisine repousse aussitôt sur sa case.',
@@ -315,11 +312,11 @@ export const FRENCH: Dictionary = {
     necrosis: {
       says: 'Nécrose',
       gender: FEMININE,
-      // La carte s'invoque elle-même, et son corps n'a AUCUNE caractéristique :
-      // il fallait dire ce qui apparaît. L'utilisateur : *« il manque un
-      // morceau »* (2026-11-13).
+      // The card summons itself, and its body has NO characteristic at all: it
+      // had to say what appears. The user: *« il manque un morceau »*
+      // (2026-11-13).
       instead: { summon: 'Un spore pousse sur {where} : il bloque le passage et ne bougera jamais.' },
-      // Le mot de sa propre phrase, repris par la ligne des dégâts — 4.6, H.
+      // The word of its own sentence, picked up by the damage line — 4.6, H.
       creature: 'spore',
     },
     'old-stump': {
@@ -346,32 +343,32 @@ export const FRENCH: Dictionary = {
     wildfire: {
       says: 'Incendie',
       gender: MASCULINE,
-      // ⚠️ **« Brûlez », pas « Détruisez »** — tranché par l'utilisateur le
-      // 2026-12-08, STORY-4.5 décision **D9**. Ses mots : *« Détruisez ce
-      // bois. => Brulez ce bois. »* Le modèle générique de `raze` vaut pour
-      // **toute** carte qui détruit un terrain, donc il ne sait dire que
-      // *« Détruisez »* ; un incendie, lui, brûle. L'accent circonflexe est de
-      // moi : il ne l'a pas tapé, et le français le demande.
+      // ⚠️ **« Brûlez », not « Détruisez »** — settled by the user on
+      // 2026-12-08, STORY-4.5 décision **D9**. His words: *« Détruisez ce
+      // bois. => Brulez ce bois. »* The generic template of `raze` holds for
+      // **every** card that destroys a terrain, so it can say no more than
+      // *« Détruisez »*; a wildfire, for its part, burns. The circumflex is
+      // mine: he did not type it, and French calls for it.
       //
-      // ⚠️ **Et c'est `spellSays`, pas `instead` — MESURÉ.** Sa dictée porte
-      // **deux** phrases : *« Choisissez une case qui porte un bois, à 4 cases
-      // ou moins de votre héros. Brulez ce bois. »* Or `instead` remplace le
-      // modèle de `raze`, **qui porte le choix à l'intérieur de sa phrase**
-      // — `'Détruisez le terrain {vowel}{where}.'` —, donc un `instead` de
-      // *« Brûlez ce bois. »* rendait la carte entière à une seule ligne et
-      // **le joueur ne savait plus où cliquer** : essayé, et lu. Seul
-      // `spellSays` écrit les deux lignes.
+      // ⚠️ **And it is `spellSays`, not `instead` — MEASURED.** His dictation
+      // carries **two** sentences: *« Choisissez une case qui porte un bois, à
+      // 4 cases ou moins de votre héros. Brulez ce bois. »* But `instead`
+      // replaces the `raze` template, **which carries the choice inside its
+      // sentence** — `'Détruisez le terrain {vowel}{where}.'` —, so an
+      // `instead` of *« Brûlez ce bois. »* returned the whole card as a single
+      // line and **the player no longer knew where to click**: tried, and read.
+      // Only `spellSays` writes the two lines.
       //
-      // *« ce bois »* renvoie à la ligne du choix, qui vient de le nommer —
-      // comme *« cette unité »* ailleurs.
+      // *« ce bois »* refers back to the choice's line, which has just named it
+      // — like *« cette unité »* elsewhere.
       //
-      // ⚠️ **Et « qui porte » est devenu le mot du modèle générique aussi**
-      // *(mineur 52 de la passe 5)*. Le modèle disait *« qui contient »*, donc
-      // le Bélier disait *« une case qui contient une forteresse »* pendant que
-      // l'Incendie, dicté par l'utilisateur, disait *« qui porte »* : **un
-      // concept, deux mots**. Le glossaire tranche — *« le sol **porte** du
-      // terrain »*, `language.md` — et l'anglais disait déjà *« carrying »*
-      // dans les deux.
+      // ⚠️ **And « qui porte » has become the generic template's word too**
+      // *(minor 52 of pass 5)*. The template said *« qui contient »*, so the
+      // Bélier said *« une case qui contient une forteresse »* while the
+      // Incendie, dictated by the user, said *« qui porte »*: **one concept,
+      // two words**. The glossary settles it — *« le sol **porte** du
+      // terrain »*, `language.md` — and English already said *« carrying »* in
+      // both.
       spellSays: [
         'Choisissez une case qui porte un bois, à 4 cases ou moins de votre héros.',
         'Brûlez ce bois.',

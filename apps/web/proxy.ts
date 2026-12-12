@@ -3,9 +3,9 @@ import { needsNoAccount } from '@/lib/no-account';
 import { NextResponse, type NextRequest } from 'next/server';
 
 export async function proxy(request: NextRequest) {
-  // **La simulation et l'index des cartes passent sans session** (4.1.1, 4.1.5) :
-  // ce sont des outils de développement local sur les fichiers du disque, ils
-  // n'ont pas d'utilisateur. Le pourquoi est écrit dans `lib/no-account.ts`.
+  // **The simulation and the card index go through without a session**
+  // (4.1.1, 4.1.5): they are local development tools on the files of the disk,
+  // they have no user. The why is written in `lib/no-account.ts`.
   if (needsNoAccount(request.nextUrl.pathname)) return NextResponse.next({ request });
 
   return await updateSession(request);

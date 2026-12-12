@@ -494,8 +494,8 @@ describe('the whole case, the way the story writes it', () => {
   const run = (home: string, which: 'match' | 'replay', ...args: string[]) =>
     spawnSync('npx', ['tsx', join(process.cwd(), `scripts/${which}.ts`), '--scope', 'local', ...args], {
       encoding: 'utf8',
-      // `cwd` ne sert plus qu'au nom court imprimé dans les messages : depuis
-      // la story 4.1.1, c'est `CARD_SIMULATION` qui dit où sont les fichiers.
+      // `cwd` now serves only the short name printed in the messages: since
+      // story 4.1.1, it is `CARD_SIMULATION` that says where the files are.
       cwd: home,
       env: { ...process.env, [HOME_VARIABLE]: home },
     });
@@ -508,17 +508,17 @@ describe('the whole case, the way the story writes it', () => {
     return home;
   };
 
-  /** Toute partie que ces tests créent est notée, pour être effacée à la fin. */
+  /** Every match these tests create is noted down, to be erased at the end. */
   const idOf = (said: { stdout: string }): string => {
     const id = (/saved (\S+)/.exec(said.stdout) as RegExpExecArray)[1] as string;
     written.push(id);
     return id;
   };
 
-  /** La vraie base locale : les parties y vivent depuis la 4.3. */
+  /** The real local database: matches live there since 4.3. */
   const base = () => matchesInDatabase(theBase(), LOCAL, '0.0.0');
 
-  /** Tout ce que ces tests ont écrit en base, effacé à la fin — et rien d'autre. */
+  /** Everything these tests wrote in the database, erased at the end — and nothing else. */
   const written: string[] = [];
 
   afterAll(async () => {
@@ -593,7 +593,7 @@ describe('the whole case, the way the story writes it', () => {
       // The mother keeps her own five, untouched.
       expect((await movesOf(id)).map((one) => one.n)).toEqual([1, 2, 3, 4, 5]);
 
-      // Les deux parties sont en base, chacune sous son identifiant.
+      // Both matches are in the database, each under its own id.
       expect([...(await base().list())].filter((one) => one === id || one === branchId).sort()).toEqual([id, branchId].sort());
       // **`match` writes no bookmark** (3.8.4), and **no folder holds one
       // since 4.1.7**: the cursor is one file at the root of the simulation.
@@ -701,12 +701,12 @@ describe('the whole case, the way the story writes it', () => {
   });
 
   /**
-   * **Plus rien de la simulation n'écrit une partie sur le disque** — 4.3.1.
+   * **Nothing in the simulation writes a match to disk any more** — 4.3.1.
    *
-   * Le verbe `full` écrivait la partie entière dans deux fichiers de
-   * `matches/<partie>/`. Il est supprimé : la partie vit en base, et personne
-   * n'a besoin d'une copie sur le disque. Ce test est ce qui l'empêche de
-   * revenir en silence.
+   * The `full` verb used to write the whole match into two files of
+   * `matches/<match>/`. It is deleted: the match lives in the database, and
+   * nobody needs a copy on disk. This test is what stops it from coming back in
+   * silence.
    */
   it('refuses full, and leaves no matches folder behind', SLOW, async () => {
     const home = sandbox();
@@ -719,7 +719,7 @@ describe('the whole case, the way the story writes it', () => {
 
       expect(gone.status).toBe(1);
       expect(gone.stderr).toContain('no such verb: full');
-      // **Le seul fichier que la simulation écrive encore est le signet.**
+      // **The only file the simulation still writes is the bookmark.**
       expect(existsSync(join(home, 'matches'))).toBe(false);
     } finally {
       rmSync(home, { recursive: true, force: true });
@@ -727,17 +727,17 @@ describe('the whole case, the way the story writes it', () => {
   });
 
   /**
-   * ### ⚠️ **Les deux tests du « journal abîmé » sont partis avec les
-   * fichiers** *(4.3)*
+   * ### ⚠️ **The two tests of the damaged journal went away with the files**
+   * *(4.3)*
    *
-   * Ils écrivaient `{ not json` puis `{}` dans `match.json` et vérifiaient que
-   * `full` refusait en nommant le fichier. Une partie est maintenant une ligne
-   * de la base, et ses colonnes sont tenues par des contraintes : `position`
-   * ne peut pas être vide, `played` ne peut pas être autre chose qu'une liste.
-   * **Il n'y a plus de journal à moitié écrit à lire.**
+   * They used to write `{ not json` then `{}` into `match.json` and check that
+   * `full` refused while naming the file. A match is now a row of the database,
+   * and its columns are held by constraints: `position` cannot be empty,
+   * `played` cannot be anything other than a list. **There is no longer a
+   * half-written journal to read.**
    *
-   * Ce que `checkedLog` protégeait reste éprouvé là où il s'appelle encore —
-   * `saved-match.test.ts`, sur des textes qu'on lui donne.
+   * What `checkedLog` protected is still proven where it is still called —
+   * `saved-match.test.ts`, on texts given to it.
    */
 
   it('plays on the match it is told, whatever a replay is showing', SLOW, async () => {

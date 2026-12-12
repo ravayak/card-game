@@ -1,11 +1,11 @@
 /**
- * **Le rejeu redonne-t-il ce qui s'est passé ?** — story 4.2, critère de fin
- * n° 3.
+ * **Does the replay give back what happened?** — story 4.2, end criterion
+ * no. 3.
  *
- * ⚠️ **Ces tests existent parce que la relecture du 2026-11-30 a trouvé que
- * `driftOf` et `theyAgree` n'étaient appelés par personne** (constats 4 et 7) :
- * la story promettait que la duplication des lignes tapées était « gardée par
- * un test », et rien ne la gardait.
+ * ⚠️ **These tests exist because the review of 2026-11-30 found that `driftOf`
+ * and `theyAgree` were called by nobody** (findings 4 and 7): the story
+ * promised that the duplication of the typed lines was « gardée par un test »,
+ * and nothing was holding it.
  */
 import type { Card, Event } from '@card/engine';
 import type { MoveRecorded } from '@card/match-log';
@@ -18,7 +18,7 @@ import { RULES } from './on-disk';
 
 const STORE = cardsOnDisk();
 
-/** Une partie de deux coups, jouée pour de vrai sur le moteur. */
+/** A two-move match, played for real against the engine. */
 const PLAYED: SavedMatch = {
   id: 'a-match',
   position: 'd1:king@lower/move-1/hero d8:queen@upper/move-1/hero',
@@ -43,13 +43,13 @@ describe('a match replayed, move by move', () => {
       [1, 'lower', 'lower consecrate:white'],
       [2, 'lower', 'lower endTurn'],
     ]);
-    // Le contenu, pas le compte : ce sont les événements du moteur.
+    // The content, not the count: these are the engine's events.
     expect(now[0]?.events.map((e) => e.type)).toContain('consecrated');
   });
 
   it('carries no hour at all, because the engine does not know the hour', () => {
-    // Et c'est pour ça que la comparaison l'ignore : deux rejeux ne tombent
-    // jamais à la même milliseconde.
+    // And that is why the comparison ignores it: two replays never fall on
+    // the same millisecond.
     expect(replayedMoves(PLAYED, CARDS).map((one) => one.at)).toEqual([NO_HOUR, NO_HOUR]);
   });
 
@@ -58,28 +58,28 @@ describe('a match replayed, move by move', () => {
   });
 });
 
-/** Le témoin, tel qu'il aurait été écrit le jour où la partie a été jouée. */
+/** The witness, as it would have been written the day the match was played. */
 const recordedOf = (saved: SavedMatch): readonly MoveRecorded[] =>
   replayedMoves(saved, CARDS).map((one) => ({ ...one, at: '2026-11-29T14:00:00.000Z' }));
 
 describe('what we say when a match is reopened', () => {
   it('says nothing at all when the replay gives back exactly what happened', () => {
-    // ⚠️ **Le silence est la bonne réponse.** Une ligne « tout va bien » à
-    // chaque rejeu serait du bruit.
+    // ⚠️ **Silence is the right answer.** An "all is well" line on every
+    // replay would be noise.
     expect(driftIn(PLAYED, CARDS, recordedOf(PLAYED))).toEqual([]);
   });
 
   it('says nothing for a match that carries no witness', () => {
-    // Toute partie écrite avant cette story n'en a pas, et les parties que le
-    // jeu livre non plus — le fichier de seed écrit leurs lignes tapées, jamais
-    // un coup par coup. Crier au loup sur elles serait crier au loup sur les
-    // seules parties que le dépôt livre.
+    // No match written before this story has one, and neither do the matches
+    // the game ships — the seed file writes their typed lines, never one move
+    // per row. Crying wolf over them would mean crying wolf over the only
+    // matches the repository ships.
     expect(driftIn(PLAYED, CARDS, [])).toEqual([]);
   });
 
   it('names the move where the engine no longer answers the same thing', () => {
-    // ⚠️ **Le cas que la story demande** : une partie dont un événement a été
-    // changé à la main est signalée **au bon coup**.
+    // ⚠️ **The case the story asks for**: a match one of whose events was
+    // changed by hand is reported **at the right move**.
     const recorded = recordedOf(PLAYED);
     const meddled = [...recorded];
     meddled[1] = {
@@ -96,9 +96,9 @@ describe('what we say when a match is reopened', () => {
   });
 
   it('says the two halves no longer line up when the witness lost a move', () => {
-    // Comparer les événements n'aurait alors aucun sens : on comparerait deux
-    // coups différents. C'est exactement le défaut que la relecture a mesuré en
-    // base — quatre commandes, un coup gardé.
+    // Comparing the events would then make no sense: we would be comparing
+    // two different moves. That is exactly the defect the review measured
+    // against the database — four commands, one move kept.
     const said = driftIn(PLAYED, CARDS, recordedOf(PLAYED).slice(0, 1));
 
     expect(said.length).toBe(1);
@@ -116,17 +116,17 @@ describe('what we say when a match is reopened', () => {
 });
 
 /**
- * **Une partie dérivée** — repartie d'un coup antérieur.
+ * **A derived match** — restarted from an earlier move.
  *
- * ⚠️ **Elle porte dans `played` les lignes de sa mère**, ce qui est exactement
- * ce qui justifie la colonne. Mais elles ont été jouées sous un AUTRE
- * identifiant, donc son témoin ne les porte pas.
+ * ⚠️ **It carries its mother's lines in `played`**, which is exactly what
+ * justifies the column. But those were played under ANOTHER identifier, so its
+ * witness does not carry them.
  *
- * Sans ce décalage, **toute dérivée qui avait joué un coup était signalée**
- * comme ayant décroché — relecture du 2026-11-30, seconde passe.
+ * Without that offset, **every derived match that had played a move was
+ * reported** as having decoupled — review of 2026-11-30, second pass.
  */
 describe('a match derived from another one', () => {
-  /** Les deux lignes de la mère, plus une à elle. */
+  /** The mother's two lines, plus one of its own. */
   const BRANCH: SavedMatch = {
     ...PLAYED,
     id: 'a-branch',
@@ -141,10 +141,10 @@ describe('a match derived from another one', () => {
   });
 
   it('says nothing when its witness holds exactly those moves', () => {
-    // ⚠️ **Le témoin est écrit à la main, jamais fabriqué par la fonction que
-    // ce test juge.** Le construire avec `replayedMoves` faisait glisser les
-    // deux côtés ensemble : casser le décalage ne faisait plus rougir ce
-    // test-là — mesuré, une seule ligne rouge au lieu de deux.
+    // ⚠️ **The witness is written by hand, never built by the function this
+    // test judges.** Building it with `replayedMoves` made both sides slide
+    // together: breaking the offset no longer turned that particular test red
+    // — measured, a single red line instead of two.
     const witness: readonly MoveRecorded[] = [
       {
         n: 1,
@@ -159,8 +159,8 @@ describe('a match derived from another one', () => {
   });
 
   it('says it decoupled when the witness holds its MOTHER’s lines too', () => {
-    // ⚠️ **Le cas que le défaut produisait.** Compter depuis la première ligne
-    // de la mère donne trois lignes pour un témoin d'un seul coup.
+    // ⚠️ **The case the defect produced.** Counting from the mother's first
+    // line gives three lines for a witness of a single move.
     const witness: readonly MoveRecorded[] = [
       { n: 1, at: 'x', side: 'lower', typed: 'lower consecrate:white', events: [] },
       { n: 2, at: 'x', side: 'lower', typed: 'lower endTurn', events: [] },
@@ -171,7 +171,7 @@ describe('a match derived from another one', () => {
   });
 
   it('still says it when ITS own moves no longer line up', () => {
-    // Le cas témoin : le décalage ne doit pas rendre la comparaison aveugle.
+    // The control case: the offset must not make the comparison blind.
     const witness: readonly MoveRecorded[] = [
       { n: 1, at: 'x', side: 'upper', typed: 'upper consecrate:white', events: [] },
     ];
@@ -185,18 +185,19 @@ describe('a match derived from another one', () => {
 });
 
 /**
- * **La comparaison traverse les trois supports** — et c'est ce qui manquait.
+ * **The comparison goes across all three supports** — and that is what was
+ * missing.
  *
- * ⚠️ **Le défaut de la seconde passe était invisible en fichiers.** Un fichier
- * garde l'ordre d'écriture des clés d'un événement ; une colonne `jsonb` les
- * réordonne. La comparaison se faisait sur du texte, donc **toute** partie de
- * la base avait l'air d'avoir dérivé — et aucun test ne pouvait le voir, parce
- * qu'aucun ne faisait passer le témoin par la base.
+ * ⚠️ **The defect of the second pass was invisible with files.** A file keeps
+ * the order in which an event's keys were written; a `jsonb` column reorders
+ * them. The comparison was done on text, so **every** match from the database
+ * looked as if it had drifted — and no test could see it, because none made
+ * the witness come back through the database.
  */
 describe('the comparison, with the witness coming back from each support', () => {
   const AT = '2026-11-30T14:00:00.000Z';
 
-  /** Ce que la base rend : les mêmes événements, les clés rangées autrement. */
+  /** What the database gives back: the same events, the keys ordered otherwise. */
   const asJsonbWould = (moves: readonly MoveRecorded[]): readonly MoveRecorded[] =>
     moves.map((one) => ({
       ...one,
@@ -210,13 +211,13 @@ describe('the comparison, with the witness coming back from each support', () =>
   it('says nothing when the witness came back from a jsonb column', () => {
     const witness = asJsonbWould(replayedMoves(PLAYED, CARDS));
 
-    // Les deux textes DIFFÈRENT, et c'est tout le piège.
+    // The two texts DIFFER, and that is the whole trap.
     expect(JSON.stringify(witness[0]?.events)).not.toBe(JSON.stringify(replayedMoves(PLAYED, CARDS)[0]?.events));
     expect(driftIn(PLAYED, CARDS, witness)).toEqual([]);
   });
 
   it('still sees a real drift when the witness came back from a jsonb column', () => {
-    // Le cas témoin : la correction ne doit pas rendre la comparaison aveugle.
+    // The control case: the fix must not make the comparison blind.
     const witness = [...asJsonbWould(replayedMoves(PLAYED, CARDS))];
     witness[1] = { ...(witness[1] as MoveRecorded), events: [{ type: 'moved' } as unknown as Event] };
 

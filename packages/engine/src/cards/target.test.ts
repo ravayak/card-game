@@ -390,17 +390,17 @@ describe('a choice that names a terrain', () => {
 });
 
 /**
- * **La couleur qu'un choix exige** (4.7) — quatre formes, et l'utilisateur a
- * demandé les quatre le 2026-12-09 : une couleur nommée, **`same`** (ma
- * couleur), **`other`** (une autre), et la clé absente, qui veut dire
- * n'importe laquelle.
+ * **The colour a choice demands** (4.7) — four shapes, and the user asked for
+ * all four on the 2026-12-09: a named colour, **`same`** (my colour),
+ * **`other`** (another one), and the key left out, which means any colour at
+ * all.
  *
- * ⚠️ **Les couleurs sont sur la PIÈCE**, écrites quand on la pose, et `acts`
- * porte celles de ce qui agit — la carte jouée, ou la carte de la pièce qui se
- * sert de son pouvoir.
+ * ⚠️ **The colours are on the PIECE**, written when it is put down, and `acts`
+ * carries those of what is acting — the card played, or the card of the piece
+ * using its power.
  */
 describe('the colour a choice asks for (4.7)', () => {
-  /** Un arbre vert, un piquier blanc, et un corps sans couleur — plus les deux héros. */
+  /** A green tree, a white pikeman, and a colourless body — plus the two heroes. */
   const TINTS =
     'd4:king@lower/hero c4:tree@lower/color-green e4:pike@lower/color-white f4:slab@lower d8:queen@upper/hero';
   const reached = (color: string | undefined, acts: readonly string[] = []) =>
@@ -414,8 +414,8 @@ describe('the colour a choice asks for (4.7)', () => {
   it('names a colour, and only pieces wearing it answer', () => {
     expect(reached('green')).toEqual(['c4']);
     expect(reached('white')).toEqual(['e4']);
-    // Le cas témoin : sans la clé, les trois répondent — donc c'est bien la
-    // couleur qui filtre, et non la portée ou le camp.
+    // The control case: with no key, all three answer — so it really is the
+    // colour that filters, and not the range or the camp.
     expect(reached(undefined)).toEqual(['c4', 'e4', 'f4']);
   });
 
@@ -426,60 +426,60 @@ describe('the colour a choice asks for (4.7)', () => {
   it('`same` is MY colour — shares at least one with what is acting', () => {
     expect(reached('same', ['green'])).toEqual(['c4']);
     expect(reached('same', ['white'])).toEqual(['e4']);
-    // **Une carte à deux couleurs touche les deux** — la décision de
-    // l'utilisateur : *« elle pourra affecter toutes les couleurs dont elle est
-    // composée »*. Donc partager UNE couleur suffit.
+    // **A two-colour card touches both** — the user's decision: *« elle pourra
+    // affecter toutes les couleurs dont elle est composée »*. So sharing ONE
+    // colour is enough.
     expect(reached('same', ['green', 'white'])).toEqual(['c4', 'e4']);
   });
 
   it('`other` is another colour — shares none with what is acting', () => {
     expect(reached('other', ['green'])).toEqual(['e4']);
     expect(reached('other', ['white'])).toEqual(['c4']);
-    // Et une carte bicolore ne trouve personne d'autre ici : les deux pièces
-    // colorées partagent chacune une de ses couleurs.
+    // And a two-colour card finds nobody else here: each of the two coloured
+    // pieces shares one of its colours.
     expect(reached('other', ['green', 'white'])).toEqual([]);
   });
 
   /**
-   * ⚠️ **Une pièce sans couleur n'est NI `same` NI `other`**, et c'est une
-   * décision, pas un accident : le héros ne vient d'aucune carte, donc il n'en
-   * porte aucune. Sans cette règle, `other` — *« elle ne partage aucune
-   * couleur avec moi »* — serait **vrai du héros**, et le pouvoir d'une
-   * créature se mettrait à viser le héros adverse sans que personne l'ait voulu.
+   * ⚠️ **A colourless piece is NEITHER `same` NOR `other`**, and that is a
+   * decision, not an accident: the hero comes from no card, so he carries none.
+   * Without this rule `other` — *« elle ne partage aucune couleur avec moi »* —
+   * would be **true of the hero**, and a creature's power would start aiming at
+   * the enemy hero without anybody having wanted it.
    */
   it('matches a colourless piece with NEITHER `same` NOR `other`', () => {
-    // `f4:slab` ne porte aucune couleur, et il est le témoin : il répond quand
-    // la clé est absente, et à aucune des deux formes réservées.
+    // `f4:slab` carries no colour at all, and it is the control case: it answers
+    // when the key is left out, and to neither of the two reserved words.
     expect(reached(undefined)).toContain('f4');
     expect(reached('same', ['green'])).not.toContain('f4');
     expect(reached('other', ['green'])).not.toContain('f4');
   });
 
   it('matches nobody at all when what is acting has no colour either', () => {
-    // Le héros en est le cas : son pouvoir ne porte aucune couleur, donc ni
-    // `same` ni `other` ne désignent personne.
+    // The hero is the case in point: his power carries no colour, so neither
+    // `same` nor `other` names anybody.
     expect(reached('same')).toEqual([]);
     expect(reached('other')).toEqual([]);
   });
 
   it('matches nobody when nothing says WHAT is acting at all', () => {
-    // ⚠️ **`acts` absent, et non vide** : c'est ce que reçoit tout appelant qui
-    // ne s'en sert pas — l'écran qui allume les cases d'une carte sans couleur,
-    // et les deux zones d'un effet. La réponse doit être la même que pour une
-    // liste vide, sans quoi une carte à couleur se comporterait autrement selon
-    // qui l'interroge.
+    // ⚠️ **`acts` left out, and not empty**: that is what every caller that does
+    // not use it gets — the screen that lights up the squares of a colourless
+    // card, and the two zones of an effect. The answer has to be the same as for
+    // an empty list, or a coloured card would behave differently depending on
+    // who asks it.
     const asked = (color: string) =>
       names(squaresFor({ what: UNIT, whose: FRIEND, role: MINION, from: FROM_HERO, range: 3, color }, on(TINTS)));
 
     expect(asked('same')).toEqual([]);
     expect(asked('other')).toEqual([]);
-    // Le témoin : une couleur nommée, elle, répond sans rien savoir de ce qui agit.
+    // The control case: a named colour answers without knowing anything of what is acting.
     expect(asked('green')).toEqual(['c4']);
   });
 
   it('asks nothing of a square — a square has no colour', () => {
-    // Le validateur refuse la clé sur un choix de case ; le moteur, lui, ne la
-    // lit tout simplement pas, et c'est ce qui le garde sans surprise.
+    // The validator refuses the key on a square choice; the engine, for its
+    // part, simply does not read it, and that is what keeps it free of surprises.
     const squares = names(
       squaresFor({ what: SQUARE, from: FROM_HERO, range: 1, color: 'green' } as never, { ...on(TINTS), acts: ['green'] }),
     );

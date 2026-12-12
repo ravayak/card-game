@@ -132,15 +132,15 @@ const asShowBoardWould = (command: string): [string, string[]] => {
  * file forgotten here is eleven sentences nobody checks (review 3.8.1).
  */
 const REFUSING = [
-  // Trois ont déménagé dans `packages/simulation/src/` à la story 4.1.1 ;
-  // `card-report.ts` est resté, il parle des cartes et non de la simulation.
+  // Three moved into `packages/simulation/src/` at story 4.1.1;
+  // `card-report.ts` stayed, it speaks of the cards and not of the simulation.
   'packages/simulation/src/board-views.ts',
   'packages/simulation/src/actions.ts',
   'packages/simulation/src/saved-match.ts',
-  // ⚠️ **Ajouté le 2026-10-28, et il manquait** : la story 4.1.4 a écrit quatre
-  // phrases de refus ici sans les faire entrer dans cette liste, donc sans que
-  // rien ne vérifie qu'elles sont documentées. C'est exactement le défaut de la
-  // relecture 3.8.1, une story plus tard (constat 2, relecture 4.1.4).
+  // ⚠️ **Added on 2026-10-28, and it was missing**: story 4.1.4 wrote four
+  // refusal sentences here without bringing them into this list, so with
+  // nothing checking that they are documented. It is exactly the defect of
+  // review 3.8.1, one story later (finding 2, review 4.1.4).
   'packages/simulation/src/card-store.ts',
   'scripts/card-report.ts',
 ];
@@ -249,15 +249,15 @@ function whatMatchSays(command: string): string[] {
     // The starts of a match the game ships: `save-position` refuses a name taken
     // among these, and one row of the document leans on that.
     positions: ['checkmate-in-the-corner', 'armies-deployed', 'from-the-mate'],
-    // **Et ceux que le jeu livre** *(recette du 2026-12-03)* : `delete-position`
-    // les refuse, et une ligne du document s'appuie dessus.
+    // **And the ones the game ships** *(acceptance run of 2026-12-03)*:
+    // `delete-position` refuses them, and one row of the document leans on that.
     shippedPositions: ['checkmate-in-the-corner', 'armies-deployed'],
     read: noPosition,
     seed: 2026,
     // The name the rows of the document use: the match they speak of is this one.
     now: DOCUMENTED_MATCH,
-    // Là où les parties vivent (4.3) : la phrase qu'un refus imprime quand il
-    // envoie regarder ailleurs. En production elle vient de `overStore`.
+    // Where the matches live (4.3): the sentence a refusal prints when it
+    // sends you looking elsewhere. In production it comes from `overStore`.
     keptIn: keptInBase(LOCAL),
   };
   const bare = 'd1:king@lower/move-1/hero d8:queen@upper/move-1/hero';
@@ -285,12 +285,12 @@ const reading = (saved: SavedMatch) => (id: string) => {
 
 /**
  * The words of a `npm run match` or `npm run replay` line, as the shell splits
- * them — **`--scope local` retiré** (4.3).
+ * them — **`--scope local` removed** (4.3).
  *
- * ⚠️ **Pourquoi le retirer ici.** C'est `storeChosen(argv)` qui lit cette
- * option, dans le point d'entrée, et `answer()` ne la voit jamais. La ligne du
- * document la porte parce qu'un lecteur qui la recopie sans elle se fait
- * refuser pour une autre raison que celle de la ligne.
+ * ⚠️ **Why it is removed here.** It is `storeChosen(argv)` that reads this
+ * option, in the entry point, and `answer()` never sees it. The document's row
+ * carries it because a reader who copies it without it gets refused for a
+ * reason other than the row's.
  */
 function wordsOf(command: string, which: string): string[] {
   const words = (command.replace(`npm run ${which}`, '').replace(/^\s*--\s*/, '').match(/"[^"]*"|\S+/g) ?? []).map(

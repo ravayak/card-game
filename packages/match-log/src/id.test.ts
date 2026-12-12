@@ -3,16 +3,18 @@ import { describe, expect, it } from 'vitest';
 import { LAST_MILLISECOND, RANDOM_BYTES, matchIdFrom, newMatchId } from './id';
 
 /**
- * ⚠️ **Les identifiants attendus sont écrits en dur**, jamais recalculés par le
- * test. Un test qui refait le calcul de la fonction qu'il juge ne prouve rien —
- * c'est la règle du dépôt, « ne jamais tester le code contre lui-même ».
+ * ⚠️ **The expected identifiers are written out literally**, never recomputed
+ * by the test. A test that redoes the computation of the function it judges
+ * proves nothing — it is the rule of the repository, « ne jamais tester le code
+ * contre lui-même ».
  */
 const TEN = Uint8Array.from([0x0a, 0x1b, 0x2c, 0x3d, 0x4e, 0x5f, 0x60, 0x71, 0x82, 0x93]);
 
 describe('the identifier of a match', () => {
   it('writes the millisecond in its first six bytes', () => {
-    // 1731000000000 ms s'écrit 019307a3de00 en hexadécimal — vérifié à part,
-    // pas calculé de tête : ma première version de ce littéral était fausse.
+    // 1731000000000 ms is written 019307a3de00 in hexadecimal — checked
+    // separately, not computed from memory: my first version of this literal
+    // was wrong.
     expect(matchIdFrom(1731000000000, TEN)).toBe('019307a3-de00-7a1b-ac3d-4e5f60718293');
   });
 
@@ -23,10 +25,10 @@ describe('the identifier of a match', () => {
     expect(zeros).toBe('019307a3-de00-7000-8000-000000000000');
     expect(ones).toBe('019307a3-de00-7fff-bfff-ffffffffffff');
 
-    // Le chiffre de version est le quatorzième caractère : toujours 7.
-    // La variante est le dix-neuvième, et ce sont ses DEUX bits de poids fort
-    // qui sont imposés, pas les quatre — d'où quatre valeurs possibles, et pas
-    // une. Mon premier écrivait `8` pour les deux, et le hasard à `ff` donne
+    // The version digit is the fourteenth character: always 7.
+    // The variant is the nineteenth, and it is its TWO high bits that are
+    // imposed, not the four — hence four possible values, and not one. My
+    // first version wrote `8` for both, and randomness set to `ff` gives
     // `b`.
     for (const id of [zeros, ones]) {
       expect(id.charAt(14)).toBe('7');
@@ -43,8 +45,8 @@ describe('the identifier of a match', () => {
   });
 
   it('sorts in the order the matches were born, compared as plain text', () => {
-    // C'est toute la raison de la version 7, et ça se lit sans décoder :
-    // le tri du texte suffit.
+    // That is the whole reason for version 7, and it reads without decoding:
+    // sorting the text is enough.
     const born = [1731000000000, 1731000000001, 1731000060000, 1799999999999];
     const ids = born.map((at) => matchIdFrom(at, TEN));
 
@@ -52,8 +54,8 @@ describe('the identifier of a match', () => {
   });
 
   it('refuses an hour it cannot write, rather than cutting it', () => {
-    // Un identifiant tronqué s'écrirait en base sans que personne s'en
-    // aperçoive. Une erreur se voit.
+    // A truncated identifier would be written to the database without anybody
+    // noticing. An error is seen.
     expect(() => matchIdFrom(-1, TEN)).toThrow('cannot hold the millisecond -1');
     expect(() => matchIdFrom(LAST_MILLISECOND + 1, TEN)).toThrow('cannot hold the millisecond');
     expect(() => matchIdFrom(1.5, TEN)).toThrow('needs a whole millisecond, not 1.5');
@@ -69,10 +71,10 @@ describe('the identifier of a match', () => {
 
 describe('a brand new identifier', () => {
   it('is made at the hour it is, and is never the same twice', () => {
-    // ⚠️ **L'heure se lit sans décodeur** : les douze premiers caractères sont
-    // la milliseconde en hexadécimal, et on les confronte à ceux que
-    // `matchIdFrom` donne pour l'heure qu'il est. Aucun lecteur du dépôt n'est
-    // appelé ici — c'était `timeOfMatchId`, retiré comme code mort le
+    // ⚠️ **The time reads without a decoder**: the first twelve characters
+    // are the millisecond in hexadecimal, and they are confronted with those
+    // `matchIdFrom` gives for the time it is now. No reader of the repository
+    // is called here — it used to be `timeOfMatchId`, removed as dead code on
     // 2026-11-30.
     const before = Date.now();
     const mine = newMatchId();

@@ -1,45 +1,45 @@
 'use client';
 
 /**
- * **La simulation** — story 4.1.1, refaite à la 4.1.3.
+ * **The simulation** — story 4.1.1, redone in 4.1.3.
  *
- * Elle assemble, elle ne dessine plus tout. Sept morceaux :
+ * It assembles, it no longer draws everything. Seven pieces:
  *
  * | | |
  * |---|---|
- * | `simulation/positions.tsx` | les situations sauvegardées, ce qu'elles tiennent, et comment on en efface une |
- * | `simulation/matches.tsx` | la liste déroulante des parties, et ce qu'on en fait — **deux fois** : les vôtres, et celles du dépôt (4.1.7) |
- * | `simulation/in-hand.tsx` | la main et la pioche de chaque camp, en pastilles qu'on clique (4.1.5) |
- * | `simulation/replay-bar.tsx` | le rejeu, avec ses flèches et son compte de coups |
- * | la fenêtre | **une seule**, et tout y passe : la ligne tapée, puis la réponse entière |
- * | `simulation/memo.tsx` | le mémo des commandes, et l'index des mots du moteur |
+ * | `simulation/positions.tsx` | the saved starts, what they hold, and how one is erased |
+ * | `simulation/matches.tsx` | the drop-down list of matches, and what is done with them — **twice**: yours, and the repository's (4.1.7) |
+ * | `simulation/in-hand.tsx` | the hand and the deck of each side, as pills you click (4.1.5) |
+ * | `simulation/replay-bar.tsx` | the replay, with its arrows and its move count |
+ * | the window | **a single one**, and everything goes through it: the typed line, then the whole answer |
+ * | `simulation/memo.tsx` | the cheat sheet of the commands, and the index of the engine's words |
  *
- * ⚠️ **Une seule fenêtre, depuis le 2026-10-27.** Il y en avait deux : un
- * plateau redessiné en place, et le journal sous lui. Mais **chaque réponse de
- * la commande porte déjà le plateau** — donc la page le demandait une seconde
- * fois et l'affichait deux fois. *« tout se répète, c'est complètement
- * stupide ???? pourquoi tu n'affiches pas tout dans la même fenêtre ??? »*,
- * l'utilisateur, le 2026-10-27. Le second affichage est retiré, et avec lui un
- * aller-retour au serveur par ligne jouée.
+ * ⚠️ **A single window, since 2026-10-27.** There used to be two: a board
+ * redrawn in place, and the log under it. But **every answer from the command
+ * already carries the board** — so the page asked for it a second time and
+ * showed it twice. *« tout se répète, c'est complètement stupide ???? pourquoi
+ * tu n'affiches pas tout dans la même fenêtre ??? »*, the user, on 2026-10-27.
+ * The second display is removed, and with it one round trip to the server per
+ * line played.
  *
- * ⚠️ **Aucune règle ici, et aucun verbe.** Ce composant met l'identifiant de la
- * partie ouverte devant la ligne tapée, l'envoie, et affiche ce qui revient. Il
- * ne sait pas ce qu'est un camp, une phase ni une action : **il n'en nomme
- * aucune**, et un test le vérifie en lisant **dix** fichiers, commentaires
- * retirés — les six de la page, et les quatre que la story 4.1.5 a ajoutés
- * *(le compte disait encore six ; relecture du 2026-10-31, constat 8)*.
+ * ⚠️ **No rule here, and no verb.** This component puts the identifier of the
+ * open match in front of the typed line, sends it, and shows what comes back.
+ * It does not know what a side, a phase or an action is: **it names none of
+ * them**, and a test checks it by reading **ten** files, comments removed —
+ * the six of the page, and the four story 4.1.5 added *(the count still said
+ * six; review of 2026-10-31, finding 8)*.
  *
- * ⚠️ **L'identifiant est donné à CHAQUE appel**, et la règle de la story 3.8.4
- * tient mot pour mot : *« `match` ne devine jamais de quelle partie on parle.
- * On le lui dit, à chaque commande. »* C'est la page qui le dit, pas les doigts
- * de celui qui tape.
+ * ⚠️ **The identifier is given on EVERY call**, and the rule from story 3.8.4
+ * holds word for word: *« `match` ne devine jamais de quelle partie on parle.
+ * On le lui dit, à chaque commande. »* It is the page that says it, not the
+ * fingers of whoever types.
  */
 import { useEffect, useRef, useState } from 'react';
 import type { EngineWords } from '@card/simulation';
 import type { CardShown } from '@/lib/cards';
-// **Un seul chemin vers `titleOf`** *(relecture du 2026-12-05, R2)* : il
-// passait par le composant, qui le réexportait — donc à travers un fichier que
-// la couverture ne mesure pas.
+// **A single path to `titleOf`** *(review of 2026-12-05, R2)*: it used to go
+// through the component, which re-exported it — therefore through a file
+// coverage does not measure.
 import { titleOf } from '@/lib/matches';
 import type { Simulation } from '@/lib/simulation';
 import { fromGroup, takesNoMatchId, wordsOf } from '@/lib/simulation-line';
@@ -54,11 +54,11 @@ import { SimulationReplayBar } from '@/components/simulation/replay-bar';
 import { SimulationWhere } from '@/components/simulation/where';
 
 /**
- * Une ligne du journal : ce qu'on a tapé, et ce qui est revenu.
+ * A line of the log: what was typed, and what came back.
  *
- * ⚠️ `failed` dit que la **commande** n'a pas pris la ligne, pas que le moteur
- * a refusé l'action — ce refus-là est une réponse normale, il se lit dans
- * `text` comme au terminal.
+ * ⚠️ `failed` says that the **command** did not take the line, not that the
+ * engine refused the action — that refusal is a normal answer, it is read in
+ * `text` as in the terminal.
  */
 type Said = {
   readonly typed: string;
@@ -67,12 +67,12 @@ type Said = {
 };
 
 /**
- * **Où les parties sont gardées, envoyé à chaque fois** — story 4.2.2.
+ * **Where the matches are kept, sent every time** — story 4.2.2.
  *
- * ⚠️ **Le choix voyage, il ne se range pas.** Si le serveur gardait « cette
- * page est en base » dans son coin, une requête perdue laisserait les deux
- * côtés en désaccord sur l'endroit où vit la partie. Il part donc avec chaque
- * ligne, comme les deux options partent avec chaque commande au terminal.
+ * ⚠️ **The choice travels, it is not stored.** If the server kept « this page
+ * is on the database » in its corner, a lost request would leave the two sides
+ * disagreeing about where the match lives. So it goes out with every line, as
+ * both options go out with every command in the terminal.
  */
 async function ask(scope: string, words: readonly string[]): Promise<Simulation> {
   const said = await fetch('/api/simulation', {
@@ -83,7 +83,7 @@ async function ask(scope: string, words: readonly string[]): Promise<Simulation>
   return (await said.json()) as Simulation;
 }
 
-/** L'état d'un environnement, sans rien jouer — ce qu'on demande en changeant d'environnement. */
+/** The state of an environment, without playing anything — what we ask for when changing environment. */
 async function askWhere(scope: string): Promise<Simulation> {
   return (await (await fetch(`/api/simulation?${new URLSearchParams({ scope }).toString()}`)).json()) as Simulation;
 }
@@ -101,31 +101,32 @@ export function SimulationScreen({
   readonly memo: Memo;
   readonly words: readonly EngineWords[];
   /**
-   * **Le catalogue, pour ouvrir la carte d'une pastille** (4.1.5) — chargé par
-   * la page, qui tourne sur le serveur. Le navigateur ne lit aucun fichier.
+   * **The catalogue, to open the card behind a pill** (4.1.5) — loaded by the
+   * page, which runs on the server. The browser reads no file.
    */
   readonly cards: readonly CardShown[];
-  /** Le verbe qui commence une partie depuis une situation — lu dans le paquet. */
+  /** The verb that starts a match from a saved start — read from the package. */
   readonly startFrom: string;
-  /** Le verbe qui efface une situation — lu dans le paquet lui aussi. */
+  /** The verb that erases a saved start — read from the package as well. */
   readonly deletePosition: string;
-  /** Les environnements de la base — lus dans le paquet (4.2.2). */
+  /** The environments of the database — read from the package (4.2.2). */
   readonly scopes: readonly string[];
 }) {
   const [simulation, setSimulation] = useState(opening);
   /**
-   * **L'environnement, et lui seul** *(2026-12-01)*. Le support ne se choisit
-   * plus : les parties vont dans la base. Celui de départ est le premier de la
-   * liste — `local`, celui où l'on essaie, jamais celui des vraies parties.
+   * **The environment, and it alone** *(2026-12-01)*. The backend is no longer
+   * chosen: the matches go into the database. The starting one is the first of
+   * the list — `local`, the one where we try things, never the one with the
+   * real matches.
    */
   const [scope, setScope] = useState<string>(scopes[0] as string);
   const [open, setOpen] = useState<string | undefined>(opening.matches[0]?.id);
   const [journal, setJournal] = useState<readonly Said[]>([]);
   const [line, setLine] = useState('');
-  /** Les lignes déjà tapées, et où l'on en est dans leur rappel — flèche haut. */
+  /** The lines already typed, and where we stand in recalling them — up arrow. */
   const before = useRef<readonly string[]>([]);
   const back = useRef(0);
-  /** La fenêtre elle-même : elle suit le bas, comme un terminal. */
+  /** The window itself: it follows the bottom, like a terminal. */
   const pane = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -134,32 +135,32 @@ export function SimulationScreen({
   }, [journal]);
 
   /**
-   * **Envoie des mots déjà faits, et met le journal à jour.**
+   * **Sends words already made, and updates the log.**
    *
-   * Tout passe par là — ce qu'on tape comme ce qu'on clique —, donc il n'y a
-   * qu'un seul endroit où une ligne part.
+   * Everything goes through here — what is typed as well as what is clicked —,
+   * so there is only one place from which a line leaves.
    */
   /**
-   * ⚠️ **Elle rend le refus** *(2026-12-06)* — la phrase quand la ligne a été
-   * refusée, rien quand elle est passée. Le journal la porte comme avant ; ce
-   * qui change, c'est qu'un bouton qui a ouvert un champ peut la **montrer
-   * là où le joueur regarde**, au lieu de la laisser au bas de l'écran : *« ça
-   * devrait être dans une modale qui s'affiche »*.
+   * ⚠️ **It returns the refusal** *(2026-12-06)* — the sentence when the line
+   * was refused, nothing when it went through. The log carries it as before;
+   * what changes is that a button that opened a field can **show it where the
+   * player is looking**, instead of leaving it at the bottom of the screen:
+   * *« ça devrait être dans une modale qui s'affiche »*.
    */
   const run = async (words: readonly string[], typed: string): Promise<string | undefined> => {
     if (words.length === 0) return undefined;
     const said = await ask(scope, words);
     setSimulation(said);
     setJournal((was) => [...was, { typed, text: said.text, failed: said.failed }]);
-    // **Chaque réponse porte déjà le plateau** — c'est ce que la commande
-    // imprime, et c'est pour ça qu'il n'y a plus de second affichage : la
-    // page ne redemande rien, elle montre la réponse telle quelle.
+    // **Every answer already carries the board** — it is what the command
+    // prints, and that is why there is no second display any more: the page
+    // asks for nothing again, it shows the answer as it is.
     if (said.began !== undefined) {
       setOpen(said.began);
       return undefined;
     }
-    // Une partie effacée n'est plus ouverte : la page la referme, et ouvre ce
-    // qui reste.
+    // An erased match is no longer open: the page closes it, and opens what
+    // is left.
     if (said.removed !== undefined && said.removed === open) {
       const left = said.matches[0]?.id;
       setOpen(left);
@@ -169,15 +170,14 @@ export function SimulationScreen({
   };
 
   /**
-   * Dessine le plateau d'une partie **dans la fenêtre**, comme une ligne de plus.
+   * Draws the board of a match **in the window**, as one more line.
    *
-   * ⚠️ **Et il pose la réponse, comme `run` le fait** *(4.1.5, relecture
-   * constats 3 et 4)*. Il ne la posait pas : il n'alimentait que le journal,
-   * parce qu'avant cette story une réponse ne portait rien d'autre que du
-   * texte. Depuis qu'elle porte **la main et la pioche**, ne pas la poser
-   * coûtait deux choses : le panneau des cartes n'apparaissait pas tant qu'on
-   * n'avait pas **tapé** une ligne, et passer d'une partie à l'autre par la
-   * liste laissait le panneau sur la précédente — **avec son étiquette**.
+   * ⚠️ **And it sets the answer, as `run` does** *(4.1.5, review findings 3
+   * and 4)*. It did not set it: it only fed the log, because before this story
+   * an answer carried nothing but text. Since it carries **the hand and the
+   * deck**, not setting it cost two things: the cards panel did not appear
+   * until a line had been **typed**, and moving from one match to another
+   * through the list left the panel on the previous one — **with its label**.
    */
   const draw = async (id: string): Promise<void> => {
     setOpen(id);
@@ -191,7 +191,7 @@ export function SimulationScreen({
     await draw(id);
   };
 
-  /** Ce qu'on tape : l'identifiant passe devant, sauf pour les trois verbes qui n'en veulent pas. */
+  /** What is typed: the identifier goes in front, except for the three verbs that do not want it. */
   const typeIt = async (event: React.FormEvent): Promise<void> => {
     event.preventDefault();
     const typed = line;
@@ -201,16 +201,16 @@ export function SimulationScreen({
     back.current = 0;
     setLine('');
 
-    // **Et elle commence les parties**, depuis le 2026-10-27 : il n'y a plus
-    // qu'un champ, donc plus de question sur lequel sert. `takesNoMatchId`
-    // reconnaît `start-game`, `start-game-from` et le rejeu, qui partent sans
-    // identifiant devant.
+    // **And it starts matches too**, since 2026-10-27: there is only one
+    // field left, so no more question about which one is used.
+    // `takesNoMatchId` recognises `start-game`, `start-game-from` and the
+    // replay, which go out without an identifier in front.
     if (takesNoMatchId(said)) {
       await run(said, typed);
       return;
     }
-    // **Sans partie ouverte, la page ne devine rien** — elle le dit, comme la
-    // ligne de commande le refuse.
+    // **Without an open match, the page guesses nothing** — it says so, just
+    // as the command line refuses.
     if (open === undefined) {
       setJournal((was) => [...was, { typed, text: 'choose a match first, or begin one', failed: true }]);
       return;
@@ -218,7 +218,7 @@ export function SimulationScreen({
     await run([open, ...said], typed);
   };
 
-  /** Flèche haut, flèche bas : les coups précédents se rappellent, comme dans un shell. */
+  /** Up arrow, down arrow: the previous lines are recalled, as in a shell. */
   const recall = (event: React.KeyboardEvent<HTMLInputElement>): void => {
     const lines = before.current;
     if (lines.length === 0) return;
@@ -235,10 +235,10 @@ export function SimulationScreen({
   };
 
   /**
-   * **Changer d'endroit redemande tout** : la liste des parties n'est pas la
-   * même, donc celle qui était ouverte ne l'est plus. Le journal garde les
-   * lignes déjà jouées et en reçoit une de plus — y compris quand le choix est
-   * refusé, parce qu'un refus est une réponse.
+   * **Changing place asks for everything again**: the list of matches is not
+   * the same, so the one that was open no longer is. The log keeps the lines
+   * already played and receives one more — including when the choice is
+   * refused, because a refusal is an answer.
    */
   const pick = async (picked: string): Promise<void> => {
     setScope(picked);
@@ -250,43 +250,43 @@ export function SimulationScreen({
   };
 
   /**
-   * **Vider ce qu'on voit, sans rien effacer.** Il n'y a plus qu'une fenêtre
-   * depuis le 2026-10-27, donc il n'y a plus qu'une chose à vider — *« tout
-   * se répète … pourquoi tu n'affiches pas tout dans la même fenêtre ? »*.
-   * La partie ouverte le reste, et son dossier n'est pas touché : c'est
-   * `delete-game` qui efface, jamais ce bouton.
+   * **Empty what is seen, without erasing anything.** There has been only one
+   * window since 2026-10-27, so there is only one thing to empty — *« tout se
+   * répète … pourquoi tu n'affiches pas tout dans la même fenêtre ? »*. The
+   * open match stays open, and its data is not touched: it is `delete-game`
+   * that erases, never this button.
    */
   const clear = (): void => setJournal([]);
 
   const chosen = simulation.matches.find((one) => one.id === open);
 
   /**
-   * **Le nom d'une partie, où qu'elle soit** — dans les vôtres ou dans celles
-   * de démonstration. La barre de rejeu n'affichait que l'identifiant, et
-   * `mate-in-nine` ne ressemble à rien de ce qu'on vient de cliquer.
+   * **The name of a match, wherever it is** — among yours or among the
+   * demonstration ones. The replay bar showed nothing but the identifier, and
+   * `mate-in-nine` looks like nothing anyone has just clicked.
    */
   const nameOf = (said: Simulation, id: string): string =>
     titleOf([...said.matches, ...said.demos, ...said.shipped].find((one) => one.id === id) ?? { id, played: 0 });
 
   return (
     <main className="mx-auto flex max-w-[96rem] flex-col gap-4 p-6 text-sm">
-      {/* ⚠️ **Le titre ne dit plus où les parties sont gardées**
-          *(2026-12-01)*. Il l'écrivait en anglais, et le choix de
-          l'environnement est juste à côté : deux fois la même chose.
+      {/* ⚠️ **The title no longer says where the matches are kept**
+          *(2026-12-01)*. It wrote it in English, and the environment choice is
+          right next to it: the same thing twice.
 
-          ⚠️ **Et l'environnement n'a plus sa carte** *(2026-12-06)* : *« rend
-          le card environnement de base beaucoup plus discret, d'ailleurs vire
-          le et conserve la sélection du scope discrète dans un coin, ça
-          bouffe un espace totalement déraisonnable »*. Une liste déroulante
-          dans le coin du titre, et rien de plus. */}
+          ⚠️ **And the environment no longer has its own card** *(2026-12-06)*:
+          *« rend le card environnement de base beaucoup plus discret,
+          d'ailleurs vire le et conserve la sélection du scope discrète dans un
+          coin, ça bouffe un espace totalement déraisonnable »*. A drop-down
+          list in the corner of the title, and nothing more. */}
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-lg font-bold">La simulation</h1>
         <SimulationWhere scopes={scopes} scope={scope} onPick={(picked) => void pick(picked)} />
       </div>
 
-      {/* **Le mémo est passé en tête de page, replié** *(2026-12-06)* : il
-          tenait une colonne de 22 rem sur la droite, et c'est elle qui
-          serrait tout le reste. */}
+      {/* **The cheat sheet has moved to the top of the page, folded**
+          *(2026-12-06)*: it took a 22 rem column on the right, and that column
+          was what squeezed everything else. */}
       <SimulationMemo memo={memo} words={words} onPick={(said) => setLine(said)} />
 
       <div className="grid gap-4">
@@ -299,9 +299,9 @@ export function SimulationScreen({
             onLine={(said, typed) => void run(said, typed)}
           />
 
-          {/* ⚠️ **`run` tel quel, sans `void` devant** *(relecture du
-              2026-12-05, constat 3)* : la suppression groupée attend chaque
-              ligne, donc il lui faut la promesse. */}
+          {/* ⚠️ **`run` as it is, without `void` in front** *(review of
+              2026-12-05, finding 3)*: the bulk deletion awaits each line, so
+              it needs the promise. */}
           <SimulationMatches
             matches={simulation.matches}
             open={open}
@@ -309,12 +309,11 @@ export function SimulationScreen({
             onLine={run}
           />
 
-          {/* ⚠️ **Les démonstrations ET les parties livrées, dans la même
-              carte** *(4.3.3)* : on ne fait que les regarder, les deux. Ce qui
-              les sépare est ce qu'on peut en faire, et chaque ligne le porte —
-              une démonstration a ses quatre boutons, une partie livrée aucun.
-              Les vôtres d'abord : c'est celle qu'on vient de marquer qu'on
-              veut montrer. */}
+          {/* ⚠️ **The demonstrations AND the shipped matches, in the same
+              card** *(4.3.3)*: we only watch both. What separates them is what
+              can be done with them, and every row carries it — a demonstration
+              has its four buttons, a shipped match none. Yours first: the one
+              just marked is the one we want to show. */}
           <SimulationMatches
             kind="shipped"
             matches={[...simulation.demos, ...simulation.shipped]}
@@ -332,9 +331,8 @@ export function SimulationScreen({
             />
           )}
 
-          {/* **Sous la barre de rejeu** *(2026-12-01)* : trente pastilles
-              au-dessus de ce qu'on regarde poussaient le plateau hors de
-              l'écran. */}
+          {/* **Under the replay bar** *(2026-12-01)*: thirty pills above what
+              we are looking at pushed the board off the screen. */}
           {simulation.inHand === undefined ? null : (
             <SimulationInHand inHand={simulation.inHand} cards={cards} name={nameOf(simulation, simulation.inHand.id)} />
           )}
@@ -363,9 +361,9 @@ export function SimulationScreen({
                 ) : (
                   <ol className="flex flex-col gap-4 font-mono text-xs leading-tight">
                     {journal.map((said, at) => (
-                      // L'index fait la clé : la fenêtre ne se réordonne jamais,
-                      // on y ajoute en bas, et deux lignes identiques sont deux
-                      // entrées.
+                      // The index makes the key: the window never reorders
+                      // itself, we append at the bottom, and two identical
+                      // lines are two entries.
                       <li key={at}>
                         <p className="text-primary">&gt; {said.typed}</p>
                         <pre className={said.failed ? 'text-destructive' : undefined}>{said.text}</pre>

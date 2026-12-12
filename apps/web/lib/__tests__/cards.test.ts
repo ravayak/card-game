@@ -1,15 +1,15 @@
 /**
- * **Ce que l'index des cartes décide** — story 4.1.5.
+ * **What the card index decides** — story 4.1.5.
  *
- * Trois choses, et ce sont les trois que le composant ne saurait pas tenir :
- * ranger les cartes par classe, résumer un prix, et découper le JSON en
- * morceaux colorés.
+ * Three things, and they are the three the component would not know how to
+ * hold: sorting the cards by class, summarising a price, and cutting the JSON
+ * into coloured pieces.
  *
- * ⚠️ **Le catalogue réel ET un catalogue fabriqué.** Les faits du dépôt — sept
- * sections, dix-sept cartes communes — se lisent sur les vraies cartes, parce
- * que c'est ce que la page montrera. Les numéros de version, eux, se vérifient
- * sur un catalogue fabriqué à la main : épingler « archer est en v1 » rendrait
- * le jour où l'archer passe en v2 indistinguable d'une panne.
+ * ⚠️ **The real catalogue AND a made-up one.** The facts of the repository —
+ * seven sections, seventeen common cards — are read on the real cards, because
+ * that is what the page will show. The version numbers, on the other hand, are
+ * checked against a catalogue built by hand: pinning « archer est en v1 »
+ * would make the day the archer moves to v2 indistinguishable from a failure.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -43,9 +43,9 @@ describe('the catalogue as the page shows it', () => {
   });
 
   /**
-   * **Le numéro est celui de la version COURANTE**, et son cas témoin est la
-   * carte restée en v1 : sans lui, une lecture qui rendrait toujours `1`
-   * passerait.
+   * **The number is that of the CURRENT version**, and its control case is the
+   * card that stayed at v1: without it, a reading that always returned `1`
+   * would pass.
    */
   it('gives the newest version of each card, not the first', () => {
     const one = (v: number, card: Card) => [v, card] as const;
@@ -60,7 +60,7 @@ describe('the catalogue as the page shows it', () => {
 
     expect(shown.find((each) => each.card.id === 'moved-on')?.v).toBe(3);
     expect(shown.find((each) => each.card.id === 'stayed')?.v).toBe(1);
-    // Et c'est bien le CORPS de la v3 qui est montré, pas celui de la v1.
+    // And it really is the BODY of v3 that is shown, not that of v1.
     expect(shown.find((each) => each.card.id === 'moved-on')?.card.cost).toEqual({ [GENERIC]: 2 });
   });
 });
@@ -69,9 +69,9 @@ describe('the cards ranked by class', () => {
   const sections = cardsByClass(SHOWN, HERO_CLASSES);
 
   /**
-   * ⚠️ **Toutes les classes, même vides.** Le Guerrier et le Voleur n'ont
-   * aucune carte, et une page qui les cacherait laisserait croire que le jeu en
-   * compte quatre.
+   * ⚠️ **Every class, even empty ones.** The Warrior and the Thief have no
+   * card, and a page that hid them would let people believe the game counts
+   * four.
    */
   it('makes one section for the common cards and one per class, empty ones included', () => {
     expect(sections).toHaveLength(HERO_CLASSES.length + 1);
@@ -84,7 +84,7 @@ describe('the cards ranked by class', () => {
       'Prêtre',
       'Druide',
     ]);
-    // La classe sans carte a bien sa section, et elle est vide.
+    // The class with no card does have its section, and it is empty.
     expect(sections.find((one) => one.title === 'Guerrier')?.cards).toEqual([]);
   });
 
@@ -93,7 +93,7 @@ describe('the cards ranked by class', () => {
 
     expect(common.cards.map((one) => one.card.id)).toContain('archer');
     expect(common.cards.every((one) => one.card.heroClass === undefined)).toBe(true);
-    // Le cas témoin : une carte de classe n'y est pas, elle est dans la sienne.
+    // The control case: a class card is not there, it is in its own section.
     expect(common.cards.map((one) => one.card.id)).not.toContain('snare');
     expect(
       (sections.find((one) => one.title === 'Chasseur')?.cards ?? []).map((one) => one.card.id),
@@ -108,7 +108,7 @@ describe('the cards ranked by class', () => {
     expect(count('Mage')).toBe(7);
     expect(count('Druide')).toBe(8);
     expect(count('Prêtre')).toBe(1);
-    // Et la somme est le catalogue entier : aucune carte ne tombe à côté.
+    // And the sum is the whole catalogue: no card falls beside it.
     expect(sections.reduce((all, one) => all + one.cards.length, 0)).toBe(SHOWN.length);
   });
 
@@ -123,9 +123,9 @@ describe('what a card is, and what it costs', () => {
   it.each([
     ['archer', 'unité'],
     ['snare', 'sort'],
-    // ⚠️ **La Nécrose et non le Cycle** : le Cycle était la carte à deux
-    // natures du dépôt, et la story 4.7 en a fait un sort pur. La Nécrose,
-    // elle, imprime un corps **et** porte un sort.
+    // ⚠️ **Necrosis and not Cycle**: Cycle used to be the repository's card
+    // with two natures, and story 4.7 made it a pure spell. Necrosis prints a
+    // body **and** carries a spell.
     ['necrosis', 'unité et sort'],
   ])('says %s is a %s', (id, said) => {
     expect(whatItIs(called(id))).toBe(said);
@@ -137,12 +137,12 @@ describe('what a card is, and what it costs', () => {
   });
 
   /**
-   * **Un coût à deux couleurs est légal** — le validateur ne vérifie que deux
-   * choses : chaque couleur est connue des réglages, et le total vaut de 1 au
-   * plafond de cristaux *(`problemsWith`, `badCost`)*. Aucune carte du dépôt
-   * n'en porte aujourd'hui, donc **rien d'autre n'éprouve l'ordre des
-   * pastilles** : il est celui du fichier, clé par clé, et c'est le seul ordre
-   * que la carte écrive.
+   * **A cost with two colours is legal** — the validator checks only two
+   * things: each colour is known to the settings, and the total is between 1
+   * and the crystal cap *(`problemsWith`, `badCost`)*. No card of the
+   * repository carries one today, so **nothing else proves the order of the
+   * pills**: it is the file's order, key by key, and it is the only order the
+   * card writes.
    */
   it('writes one pill per colour of a cost that names two, in the order the card writes them', () => {
     expect(priceOf({ white: 2, blue: 1 })).toEqual([
@@ -152,9 +152,10 @@ describe('what a card is, and what it costs', () => {
   });
 
   /**
-   * ⚠️ **La couleur n'est pas traduite, et c'est voulu** : la liste des
-   * couleurs n'est pas fermée, elle vient des réglages. Une couleur qu'aucune
-   * carte du dépôt ne porte s'écrit donc telle quelle, sans rien casser.
+   * ⚠️ **The colour is not translated, and that is deliberate**: the list of
+   * colours is not closed, it comes from the settings. A colour no card of the
+   * repository carries is therefore written as it is, without breaking
+   * anything.
    */
   it('writes a colour nothing in the repository uses, just as it is spelt', () => {
     expect(priceOf({ chartreuse: 4 })).toEqual([{ color: 'chartreuse', count: 4, says: '4 chartreuse' }]);
@@ -169,9 +170,9 @@ describe('the json of a card, cut into coloured pieces', () => {
   });
 
   /**
-   * **Rien ne se perd** — mais ce test ne prouve que ça : il passerait aussi
-   * si tout était rendu en un seul morceau sans couleur. Les deux suivants
-   * sont ceux qui tiennent la couleur.
+   * **Nothing is lost** — but this test only proves that: it would also pass
+   * if everything were returned as a single colourless piece. The two that
+   * follow are the ones that hold the colour.
    */
   it('loses nothing: the pieces put back together are the json again', () => {
     expect(piecesOf(json).map((one) => one.text).join('')).toBe(json);
@@ -182,7 +183,7 @@ describe('the json of a card, cut into coloured pieces', () => {
 
     expect(pieces.find((one) => one.text === '"id"')?.is).toBe(KEY);
     expect(pieces.find((one) => one.text === '"sentinel"')?.is).toBe(TEXT);
-    // Les accolades et l'indentation sont du texte nu, et elles sont là.
+    // The braces and the indentation are bare text, and they are there.
     expect(pieces.filter((one) => one.is === PLAIN).map((one) => one.text)).toEqual(['{\n  ', ': ', '\n}']);
   });
 
@@ -198,10 +199,10 @@ describe('the json of a card, cut into coloured pieces', () => {
   });
 
   /**
-   * ⚠️ **Un mot de JSON écrit DANS une chaîne reste une chaîne**, et deux
-   * points dans une chaîne n'en font pas une clé. Sans ça, une carte dont une
-   * valeur contient un `:` — une notation de position, un jour — se colorerait
-   * de travers.
+   * ⚠️ **A JSON word written INSIDE a string stays a string**, and a colon
+   * inside a string does not make it a key. Without this, a card one of whose
+   * values contains a `:` — a position notation, one day — would be coloured
+   * wrongly.
    */
   it('is not fooled by a json word or a colon inside a string', () => {
     const pieces = piecesOf('{\n  "says": "true: null"\n}');
@@ -211,11 +212,11 @@ describe('the json of a card, cut into coloured pieces', () => {
   });
 
   /**
-   * ⚠️ **Aucun morceau vide.** Un JSON qui commence par une valeur — `"x"`, et
-   * non une accolade — n'a rien avant son premier jeton : sans le garde, un
-   * morceau de texte vide partirait devant, et la page dessinerait un `<span>`
-   * pour rien. C'est la seule entrée qui le montre, et c'est pour elle que le
-   * garde existe.
+   * ⚠️ **No empty piece.** A JSON that begins with a value — `"x"`, and not a
+   * brace — has nothing before its first token: without the guard, an empty
+   * piece of text would go out in front, and the page would draw a `<span>`
+   * for nothing. It is the only input that shows it, and it is for that input
+   * that the guard exists.
    */
   it('yields no empty piece, even when the json begins with a value', () => {
     expect(piecesOf('"x"')).toEqual([{ text: '"x"', is: TEXT }]);
@@ -228,16 +229,16 @@ describe('the json of a card, cut into coloured pieces', () => {
   });
 
   /**
-   * **« de manière brute ce que présente la carte dans le json »** — les mots
-   * de l'utilisateur, le 2026-10-28. Donc ce que la page montre doit être le
-   * fichier, et pas une réécriture qui lui ressemble.
+   * **« de manière brute ce que présente la carte dans le json »** — the user's
+   * words, on 2026-10-28. So what the page shows must be the file, and not a
+   * rewriting that looks like it.
    *
-   * ⚠️ **Ce que ce test attrape, et que rien d'autre n'attrape.** La page
-   * n'affiche pas le fichier : elle affiche `JSON.stringify` de ce que le store
-   * a chargé. Les deux coïncident **parce que les 39 fichiers sont écrits comme
-   * `JSON.stringify(…, 2)` les écrit** — un fichier indenté à quatre espaces,
-   * ou avec ses clés dans un autre ordre, ferait mentir la page en silence. Ce
-   * test est ce qui rend la promesse vraie, carte par carte.
+   * ⚠️ **What this test catches, and nothing else catches.** The page does not
+   * display the file: it displays `JSON.stringify` of what the store loaded.
+   * The two coincide **because the 39 files are written the way
+   * `JSON.stringify(…, 2)` writes them** — a file indented with four spaces,
+   * or with its keys in another order, would make the page lie in silence.
+   * This test is what makes the promise true, card by card.
    */
   it('is the file itself, character for character, for every card of the repository', () => {
     const [root] = cardRoots();

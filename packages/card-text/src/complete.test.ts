@@ -18,16 +18,16 @@ import { GENDERS, NOUNS, PHRASES, type Dictionary } from './dictionary';
 import { LANGUAGES, languageCalled } from './languages';
 
 /**
- * **Le test qui empêche le dictionnaire de pourrir — le cœur de la story.**
+ * **The test that keeps the dictionary from rotting — the heart of the story.**
  *
- * Pour chaque mot de chaque liste du moteur, **chaque langue** a une phrase.
- * Un effet ajouté au moteur casse ce test jusqu'à ce que quelqu'un ait écrit
- * ce qu'il raconte au joueur. Sans lui, la quinzième carte qui emploie un
- * effet neuf s'afficherait avec un trou, et personne ne le verrait.
+ * For every word of every list of the engine, **each language** has a sentence.
+ * An effect added to the engine breaks this test until someone has written what
+ * it tells the player. Without it, the fifteenth card using a new effect would
+ * show up with a hole in it, and nobody would see it.
  *
- * ⚠️ **Et il nomme la langue qui manque.** Une langue à moitié traduite est
- * pire qu'une langue absente : l'écran montrerait un mélange des deux sans
- * rien dire.
+ * ⚠️ **And it names the language that is missing.** A half-translated language
+ * is worse than a missing one: the screen would show a mix of the two without
+ * saying anything.
  */
 const LISTS: Readonly<Record<string, readonly string[]>> = {
   does: DOES,
@@ -98,16 +98,16 @@ describe('the list of languages', () => {
 });
 
 /**
- * **Les noms français existent déjà dans les documents de conception**, à côté
- * de leur `id` — `**Onction** \`anointing\``. Les recopier à la main est
- * l'erreur à ne pas faire : ce test confronte les deux, sinon le jeu et les
- * documents diront deux noms différents sans que personne s'en aperçoive.
+ * **The French names already exist in the design documents**, next to their
+ * `id` — `**Onction** \`anointing\``. Copying them by hand is the mistake not
+ * to make: this test confronts the two, otherwise the game and the documents
+ * would state two different names without anyone noticing.
  */
 /**
- * ⚠️ **Ce test ne vaut QUE pour le français.** Les documents de conception sont
- * écrits en français ; l'anglais, qui est pourtant la langue de base du jeu,
- * n'y est écrit nulle part. Ses noms sont posés dans `en.ts`, et `en.ts` est
- * leur seule source.
+ * ⚠️ **This test holds ONLY for French.** The design documents are written in
+ * French; English, which is nonetheless the game's base language, is written
+ * nowhere in them. Its names are laid down in `en.ts`, and `en.ts` is their
+ * only source.
  */
 describe('the French names, against the design documents', () => {
   const DOCS = join(import.meta.dirname, '../../../Docs');

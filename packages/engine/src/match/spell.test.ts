@@ -110,7 +110,7 @@ const CARDS: readonly Card[] = [
       ],
     },
   },
-  // Une carte qui invoque pour de vrai — `ghost-summon` prints no unit on
+  // A card that really summons — `ghost-summon` prints no unit on
   // purpose, to be refused. This one puts a pikeman down in your own camp.
   {
     id: 'call-pikeman',
@@ -1600,7 +1600,7 @@ describe('a power that would turn a shooter', () => {
 });
 
 /**
- * Donner de l'armure, et l'effet de zone (3.11).
+ * Giving armour, and the zone effect (3.11).
  *
  * The three cards are written **as data** in `CARDS` above, and nowhere in the
  * engine: if they play, they play without a line of code of their own.
@@ -1697,7 +1697,7 @@ describe('a token of armour, and the zone (3.11)', () => {
 
     it('can be narrowed to the minions, leaving the hero out', () => {
       // The zone carries `role` like a choice does. The Bark does **not** — it
-      // touches the hero on purpose (ACTÉ 2026-10-03) — so a card that wanted
+      // touches the hero on purpose (SETTLED 2026-10-03) — so a card that wanted
       // the other reading writes the word, and this is it.
       const minionsOnly: Card = {
         id: 'rough-bark',
@@ -2264,12 +2264,11 @@ describe('a token of armour, and the zone (3.11)', () => {
 });
 
 /**
- * **Un `summon` qui pose la copie d'une pièce** (4.7) — et les deux erreurs
- * qu'il déclare, celles que le validateur ne peut pas voir venir.
+ * **A `summon` that puts down the copy of a piece** (4.7) — and the two errors
+ * it declares, the ones the validator cannot see coming.
  *
- * Les deux sont **déclarées** dans `caught-first.test.ts`, et jouées ici : une
- * erreur déclarée qui n'est jamais atteinte est une phrase qu'on croit sur
- * parole.
+ * Both are **declared** in `caught-first.test.ts`, and played here: a declared
+ * error that is never reached is a sentence taken on trust.
  */
 describe('a summon that copies a piece, and what it cannot do', () => {
   const COPIER: Card = {
@@ -2293,15 +2292,15 @@ describe('a summon that copies a piece, and what it cannot do', () => {
   };
 
   /**
-   * **La couleur voyage de la carte à la pièce, puis au filtre** — et c'est la
-   * chaîne entière de la décision H, qu'aucun test ne tenait d'un bout à
-   * l'autre : la pièce posée **par le moteur** doit porter la couleur de sa
-   * carte, et un choix qui demande cette couleur doit la trouver.
+   * **The colour travels from the card to the piece, then to the filter** — and
+   * that is the whole chain of decision H, which no test held from one end to
+   * the other: the piece put down **by the engine** must carry the colour of its
+   * card, and a choice that asks for that colour must find it.
    *
-   * ⚠️ **Deux cartes faites pour ça**, et c'est voulu : aucune carte du dépôt
-   * n'invoque une créature de couleur **et** ne filtre dessus dans la même
-   * partie. Une position écrite à la main porterait la couleur à la main, donc
-   * elle ne prouverait rien du chemin.
+   * ⚠️ **Two cards made for this**, and on purpose: no card of the repository
+   * summons a coloured creature **and** filters on it in the same match. A
+   * position written by hand would carry the colour by hand, so it would prove
+   * nothing of the chain.
    */
   it('carries a card’s colour onto the piece it summons, where a colour filter finds it', () => {
     const SPROUT: Card = { id: 'sprout', cost: { red: 1 }, unit: { speed: 1 } };
@@ -2314,7 +2313,7 @@ describe('a summon that copies a piece, and what it cannot do', () => {
         effects: [{ does: 'summon', where: 0, card: 'sprout' }],
       },
     };
-    /** Il ne tue que du ROUGE : la couleur de `sprout`, qui n'est écrite nulle part ailleurs. */
+    /** It kills RED only: the colour of `sprout`, which is written nowhere else. */
     const REAPER: Card = {
       id: 'reaper',
       cost: { [GENERIC]: 1 },
@@ -2333,26 +2332,26 @@ describe('a summon that copies a piece, and what it cannot do', () => {
 
     const grown = play(started, card(LOWER, 'caller', ['d3'], ['red']));
     expect(types(grown.events)).toEqual(['cardPlayed', 'crystalsSpent', 'summoned']);
-    // La pièce porte le rouge de `sprout`, et non le gris de la carte jouée.
+    // The piece carries the red of `sprout`, and not the grey of the card played.
     expect(grown.match.board.unitAt(s('d3'))?.colors).toEqual(['red']);
 
-    // Et le filtre la trouve : le choix n'allume que du rouge.
+    // And the filter finds it: the choice lights up red only.
     const reaped = play(grown.match, card(LOWER, 'reaper', ['d3'], ['red']));
     expect(types(reaped.events)).toEqual(['cardPlayed', 'crystalsSpent', 'killed']);
     expect(reaped.match.board.unitAt(s('d3'))).toBeUndefined();
 
-    // ⚠️ **Le cas témoin** : le garde sur c4 vient d'une carte **grise**, donc
-    // il ne porte aucune couleur — et le même sort le refuse.
+    // ⚠️ **The control case**: the guard on c4 comes from a **grey** card, so
+    // it carries no colour at all — and the very same spell refuses it.
     const refused = play(grown.match, card(LOWER, 'reaper', ['c4'], ['red']));
     expect(types(refused.events)).toEqual(['refused']);
   });
 
   it('puts down a copy of the piece a choice designates', () => {
-    // `call-pikeman` est une carte de la liste, et la pièce sur c4 en vient :
-    // la copie est **sa carte posée à nouveau**, donc elle porte ce que la
-    // carte imprime — et non ce que la pièce avait vécu. ⚠️ **Et la pièce
-    // entre SANS portée**, ce que la carte imprime : si la copie la porte,
-    // c'est qu'elle est venue de la carte et non de la pièce.
+    // `call-pikeman` is a card of the list, and the piece on c4 comes from it:
+    // the copy is **its card put down again**, so it carries what the card
+    // prints — and not what the piece had lived through. ⚠️ **And the piece
+    // comes in WITH NO reach**, which is what the card prints: if the copy
+    // carries one, it came from the card and not from the piece.
     const standing = 'd4:king@lower/move-1/hero c4:call-pikeman-1@lower/move-1 d8:queen@upper/move-1/hero';
     const started = match(COPIER, standing);
     const { events, match: after } = play(started, card(LOWER, 'copier', ['c4', 'd3'], ['red']));
@@ -2361,22 +2360,22 @@ describe('a summon that copies a piece, and what it cannot do', () => {
     const copy = after.board.unitAt(s('d3'));
     expect(copy?.side).toBe(LOWER);
     expect(copy?.speed).toBe(1);
-    // ⚠️ **La portée que la CARTE imprime**, que la pièce copiée ne portait
-    // pas : c'est ce qui prouve qu'une copie est sa carte posée à nouveau.
+    // ⚠️ **The reach the CARD prints**, which the copied piece did not carry:
+    // that is what proves a copy is its card put down again.
     expect(copy?.coverage).toEqual({ shape: 'cross', range: 1 });
-    // Une pièce neuve, et pas celle qu'on a copiée.
+    // A brand-new piece, and not the one that was copied.
     expect(copy?.id).not.toBe('call-pikeman-1');
   });
 
   /**
-   * ⚠️ **Les deux erreurs se jouent sur `apply`, et non par une carte**, et il
-   * faut dire pourquoi : aucune carte ne les atteint, et c'est bien ce que
-   * `caught-first.test.ts` déclare. Un sort lit la pièce sur **le plateau que
-   * la carte a trouvé**, donc elle y est toujours ; une réaction la lit sur le
-   * plateau qu'elle a entendu, où le mort est remis. Les deux garde-fous sont
-   * là pour un appelant qui se tromperait de plateau — le serveur demain, un
-   * effet neuf après-demain —, et une erreur déclarée qu'aucun test n'atteint
-   * est une phrase qu'on croit sur parole.
+   * ⚠️ **Both errors are played on `apply`, and not through a card**, and it
+   * has to be said why: no card reaches them, and that is exactly what
+   * `caught-first.test.ts` declares. A spell reads the piece on **the board the
+   * card found**, so it is still there; a reaction reads it on the board it
+   * heard, where the dead piece is put back. Both guards are there for a caller
+   * that would hand in the wrong board — the server tomorrow, a brand-new
+   * effect the day after — and a declared error no test reaches is a sentence
+   * taken on trust.
    */
   it('breaks the match when nothing stands on the square it was told to copy', () => {
     const started = match(COPIER, 'd4:king@lower/move-1/hero c4:call-pikeman-1@lower/move-1 d8:queen@upper/move-1/hero');
@@ -2397,9 +2396,9 @@ describe('a summon that copies a piece, and what it cannot do', () => {
   });
 
   it('breaks the match when the piece comes from no card of the match', () => {
-    // `slab` n'est la carte de personne : c'est une position écrite à la main,
-    // ce qu'aucune partie jouée ne produit — la mise en place refuse une carte
-    // que la liste ne connaît pas.
+    // `slab` is nobody's card: it is a position written by hand, which no match
+    // ever played produces — the deployment refuses a card the list does not
+    // know.
     const odd = 'd4:king@lower/move-1/hero c4:slab@lower d8:queen@upper/move-1/hero';
     const started = match(COPIER, odd);
 

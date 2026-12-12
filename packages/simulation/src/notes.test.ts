@@ -1,8 +1,8 @@
 /**
- * **Le journal technique** — story 4.2.
+ * **The technical log** — story 4.2.
  *
- * Ce fichier juge **ce qui est décidé**, pas la mise en forme : pino imprime,
- * et il n'a rien à décider.
+ * This file judges **what is decided**, not the formatting: pino prints, and it
+ * has nothing to decide.
  */
 import { describe, expect, it } from 'vitest';
 
@@ -39,8 +39,8 @@ const answer = (more: Partial<Answer>): Answer => ({ text: 'ok', ...more });
 
 describe('what a typed line leaves in the technical log', () => {
   it('leaves nothing for a line that only shows something', () => {
-    // ⚠️ Une ligne par consultation noierait les trois qui comptent : `show`
-    // est tapé dix fois pour un coup joué.
+    // ⚠️ One line per lookup would drown the three that count: `show` is typed
+    // ten times for one move played.
     expect(notesFor(['a-match', 'show', 'board'], answer({}))).toEqual([]);
   });
 
@@ -61,15 +61,15 @@ describe('what a typed line leaves in the technical log', () => {
 
 
   it('leaves nothing for a line that is about no match at all', () => {
-    // `delete-position` et `save-position` parlent d'une situation de départ. Une
-    // ligne sans identifiant de partie n'est pas écrite — c'est la règle.
+    // `delete-position` and `save-position` speak of a start of a match. A line
+    // without a match identifier is not written — that is the rule.
     expect(notesFor(['delete-position', 'an-old-start'], answer({ erased: 'an-old-start' }))).toEqual([]);
     expect(notesFor(['a', 'save-position', 'b'], answer({ wrote: { name: 'b', written: { position: 'x' } } }))).toEqual([]);
   });
 
 
   it('carries an identifier on every line it writes, whatever was typed', () => {
-    // La règle de la story, tenue sur tout ce que cette fonction peut rendre.
+    // The story's rule, held over everything this function can give back.
     const every = [
       ...notesFor(
         ['x', 'lower', 'endTurn'],
@@ -79,7 +79,7 @@ describe('what a typed line leaves in the technical log', () => {
     ];
 
     expect(every.length).toBe(2);
-    // ⚠️ **`Note.match`, et jamais `Note.start`** : `notesFor` ne parle que de parties.
+    // ⚠️ **`Note.match`, and never `Note.start`**: `notesFor` speaks only of matches.
     for (const note of every) {
       expect(note.match?.length).toBeGreaterThan(0);
       expect(note.start).toBeUndefined();
@@ -87,11 +87,12 @@ describe('what a typed line leaves in the technical log', () => {
   });
 
   /**
-   * ⚠️ **Un début de partie qu'on n'a pas pu garder ou effacer** (4.3.1).
+   * ⚠️ **A start of a match that could not be kept or erased** (4.3.1).
    *
-   * Il porte **`Note.start`, jamais `Note.match`** — tranché par la relecture, passe 2 :
-   * un `match` qui vaudrait `armies-deployed` ferait mentir la définition de ce
-   * champ, et le dépôt sépare `match` et `match_start` partout ailleurs.
+   * It carries **`Note.start`, never `Note.match`** — settled by the review,
+   * pass 2: a `match` holding `armies-deployed` would make that field's
+   * definition lie, and the repository separates `match` and `match_start`
+   * everywhere else.
    */
   it('says which start of a match could not be kept, at the warn level', () => {
     const note = startNotKept('armies-deployed', new Error('a start of a match shipped with the game is not changed'));
@@ -102,12 +103,12 @@ describe('what a typed line leaves in the technical log', () => {
       says: NOT_KEPT_START,
       why: 'a start of a match shipped with the game is not changed',
     });
-    // **Et pas le champ d'une partie** : les deux se cherchent séparément.
+    // **And not a match's field**: the two are looked up separately.
     expect(note.match).toBeUndefined();
     expect(NOT_KEPT_START).not.toBe(NOT_KEPT);
   });
 
-  /** Le cas témoin : une PARTIE qu'on n'a pas pu garder porte `Note.match`, pas `Note.start`. */
+  /** The control case: a MATCH that could not be kept carries `Note.match`, not `Note.start`. */
   it('says which match could not be kept, under the other field', () => {
     const note = notKept('01a238d7-480e-757d-a8f4-1cb14fed87d4', new Error('the base is down'));
 
@@ -127,7 +128,7 @@ describe('the line as the log repeats it', () => {
   });
 
   it('keeps every word when the line does not begin with it', () => {
-    // `start-game` et `start-game-from` ne nomment aucune partie : elles la créent.
+    // `start-game` and `start-game-from` name no match: they create it.
     expect(typedIn(['start-game', 'd1:king@lower/hero'], 'a-match')).toBe('start-game d1:king@lower/hero');
   });
 });
@@ -155,8 +156,8 @@ describe('the gravities a technical log has', () => {
 
 describe('a line that changes a match without playing anything', () => {
   it('says that it changed, never that it was played', () => {
-    // ⚠️ **Constat 14 de la relecture du 2026-11-30** : le journal disait
-    // « match played » pour un renommage, qui ne joue rien.
+    // ⚠️ **Finding 14 of the review of 2026-11-30**: the log said
+    // « match played » for a rename, which plays nothing.
     const notes = notesFor(['a-match', 'rename-game', 'le mat du PRD'], answer({ match: saved('a-match') }));
 
     expect(notes).toEqual([
@@ -174,14 +175,14 @@ describe('a line that changes a match without playing anything', () => {
   });
 
   it('says it only changed when the line played no move at all', () => {
-    // Le cas témoin : une liste vide est un « rien joué », comme une absence.
+    // The control case: an empty list is a « nothing played », like an absence.
     expect(notesFor(['a', 'x'], answer({ match: saved('a'), lines: [] }))[0]?.says).toBe(CHANGED);
   });
 });
 
 describe('a line that brings a match into the world', () => {
   it('says it was born, not that it was played or changed', () => {
-    // `start-game` ne joue aucun coup, mais ce n'est pas un simple changement.
+    // `start-game` plays no move, but it is not a mere change.
     expect(notesFor(['start-game', 'd1:king@lower/hero'], answer({ match: saved('new') }))[0]?.says).toBe(BEGAN);
     expect(notesFor(['start-game-from', 'a-start'], answer({ match: saved('new') }))[0]?.says).toBe(BEGAN);
   });

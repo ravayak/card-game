@@ -1,23 +1,23 @@
 'use client';
 
 /**
- * **Une carte, telle que son fichier l'écrit** — story 4.1.5.
+ * **A card, as its file writes it** — story 4.1.5.
  *
  * *« juste un lien qui ouvre la carte et affiche de manière brute ce que
  * présente la carte dans le json. […] Présenté de façon un peu plus
- * présentable. »* — l'utilisateur, le 2026-10-28.
+ * présentable. »* — the user, on 2026-10-28.
  *
- * « Un peu plus présentable » veut dire **trois choses et pas une de plus** :
- * indenté, coloré, et copiable. Rien n'est traduit ni réordonné — écrire une
- * carte en français est la story 4.1.6.
+ * « Un peu plus présentable » means **three things and not one more**:
+ * indented, colored, and copyable. Nothing is translated or reordered —
+ * writing a card in French is story 4.1.6.
  *
- * ⚠️ **La coloration ne fabrique aucun HTML.** Le JSON est découpé en morceaux
- * par `lib/cards.ts`, et chaque morceau sort dans un `<span>` comme du texte :
- * pas de `dangerouslySetInnerHTML`, donc rien qu'une carte puisse injecter.
+ * ⚠️ **The coloring builds no HTML.** The JSON is cut into pieces by
+ * `lib/cards.ts`, and each piece comes out in a `<span>` as text: no
+ * `dangerouslySetInnerHTML`, so there is nothing a card could inject.
  *
- * ⚠️ **Et ce composant ne décide rien** : la couverture ne mesure pas les
- * `.tsx`. Le découpage, le prix et ce qu'une carte est vivent dans
- * `apps/web/lib/cards.ts`, qui est mesuré.
+ * ⚠️ **And this component decides nothing**: coverage does not measure
+ * `.tsx` files. The cutting, the price and what a card is live in
+ * `apps/web/lib/cards.ts`, which is measured.
  */
 import { useState } from 'react';
 import { CheckIcon, CopyIcon } from 'lucide-react';
@@ -38,13 +38,12 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
 /**
- * La couleur de chaque sorte de morceau — une classe Tailwind, et rien d'autre.
+ * The color of each kind of piece — a Tailwind class, and nothing else.
  *
- * ⚠️ **Les clés sont les constantes de `lib/cards.ts`**, jamais les mots en
- * clair : c'est la règle « Pas de chaîne de caractères en dur » de
- * `.claude/rules/language.md`, et un renommage de morceau se fait alors à un
- * seul endroit. *(Elles étaient écrites en clair ; relecture du 2026-10-31,
- * constat 9.)*
+ * ⚠️ **The keys are the constants of `lib/cards.ts`**, never the words
+ * spelled out: that is the « Pas de chaîne de caractères en dur » rule of
+ * `.claude/rules/language.md`, and renaming a kind of piece is then done in a
+ * single place. *(They were spelled out; review of 2026-10-31, finding 9.)*
  */
 const PAINTED: Readonly<Record<Morsel, string>> = {
   [KEY]: 'text-primary',
@@ -54,7 +53,7 @@ const PAINTED: Readonly<Record<Morsel, string>> = {
   [PLAIN]: 'text-muted-foreground',
 };
 
-/** Ce qu'une carte montre repliée : son prix, et ce qu'elle est. */
+/** What a card shows when folded: its price, and what it is. */
 export function CardSummary({ shown }: { readonly shown: CardShown }) {
   return (
     <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -74,9 +73,9 @@ export function CardJson({ shown }: { readonly shown: CardShown }) {
   const json = jsonOf(shown.card);
 
   /**
-   * **Le presse-papier n'existe pas partout** — pas sans HTTPS, pas dans
-   * certains navigateurs. On ne fait donc rien d'autre que ne pas afficher la
-   * coche : un outil de développement n'a pas à tomber pour un bouton.
+   * **The clipboard does not exist everywhere** — not without HTTPS, not in
+   * some browsers. So we do nothing other than not show the check mark: a
+   * development tool has no business falling over for a button.
    */
   const copy = (): void => {
     void navigator.clipboard?.writeText(json).then(() => setCopied(true));
@@ -100,8 +99,8 @@ export function CardJson({ shown }: { readonly shown: CardShown }) {
       </div>
       <pre className="overflow-x-auto rounded-md border bg-muted/40 p-3 font-mono text-xs leading-tight">
         {piecesOf(json).map((piece, at) => (
-          // L'index fait la clé : les morceaux d'un JSON ne se réordonnent
-          // jamais, et deux morceaux identiques sont deux morceaux.
+          // The index is the key: the pieces of a JSON document never
+          // reorder themselves, and two identical pieces are two pieces.
           <span key={at} className={PAINTED[piece.is]}>
             {piece.text}
           </span>

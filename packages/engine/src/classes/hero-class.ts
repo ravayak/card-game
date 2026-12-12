@@ -206,7 +206,7 @@ const ONE_PIECE = 1;
 const TWO_PIECES = 2;
 
 /**
- * How long a blow that does not kill holds — **ACTÉ by the user 2026-10-17**:
+ * How long a blow that does not kill holds — **SETTLED by the user 2026-10-17**:
  * *the piece misses one turn*. In hand-overs, which is what the engine counts,
  * that is **two**: the one its bearer is playing, and the whole turn facing it.
  *

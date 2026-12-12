@@ -106,31 +106,30 @@ export type SavedMatch = {
    */
   readonly name?: string;
   /**
-   * **Cette partie est une partie de démonstration** (4.3.3) — on la regarde,
-   * on n'y joue plus. Absent veut dire « une partie comme les autres », et
-   * c'est le cas de toutes celles écrites avant cette story.
+   * **This match is a demonstration match** (4.3.3) — we watch it, we no
+   * longer play on it. Absent means "a match like any other", and that is the
+   * case of every match written before this story.
    *
-   * ⚠️ **Ce n'est pas `shipped`.** Une partie livrée avec le jeu est écrite en
-   * SQL, la même pour tout le monde, et rien ne peut la changer. Une
-   * démonstration est marquée par un joueur : il la démarque, la renomme et
-   * l'efface quand il veut *(décisions A et D, tranchées le 2026-12-06)*.
+   * ⚠️ **This is not `shipped`.** A match shipped with the game is written in
+   * SQL, the same for everybody, and nothing can change it. A demonstration is
+   * marked by a player: he unmarks it, renames it and erases it whenever he
+   * wants *(decisions A and D, settled on 2026-12-06)*.
    */
   readonly demo?: boolean;
   readonly position: string;
   readonly opening: Side;
   /**
-   * **Les chiffres de CETTE partie** (4.2) — le plafond de cristaux, la taille
-   * de la main, les activations par tour, tout ce que `Rules` porte.
+   * **The numbers of THIS match** (4.2) — the crystal cap, the hand size, the
+   * activations per turn, everything `Rules` carries.
    *
-   * ⚠️ **Ils sont écrits à la naissance de la partie, et plus jamais relus
-   * ailleurs.** Avant la 4.2 ils n'étaient pas écrits du tout : chaque lecture
-   * d'une partie reprenait `packages/rules/default.json`, donc **changer un
-   * chiffre changeait le rejeu de toutes les parties passées**, en silence et
-   * sans qu'aucun test le voie. Une partie de la veille se rejouait avec les
-   * règles du jour.
+   * ⚠️ **They are written at the birth of the match, and never read back from
+   * anywhere else.** Before 4.2 they were not written at all: every read of a
+   * match took `packages/rules/default.json` again, so **changing a number
+   * changed the replay of every past match**, in silence and without any test
+   * seeing it. Yesterday's match replayed with today's rules.
    *
-   * C'est le même raisonnement que `cards` : la partie dit avec quoi elle a
-   * été jouée, et rien d'extérieur ne peut le contredire plus tard.
+   * It is the same reasoning as `cards`: the match says what it was played
+   * with, and nothing from outside can contradict that later.
    */
   readonly rules: Rules;
   readonly decks: Readonly<Record<Side, readonly CardId[]>>;
@@ -237,8 +236,8 @@ const POSITION_KEYS: readonly string[] = ['position', 'opening', 'decks', 'seed'
  * person would hunt for the missing cards in the engine.
  */
 export function positionIn(name: string, text: string): SavedPosition {
-  // ⚠️ **Plus aucun chemin de fichier** *(4.3)* : un début de partie est une
-  // ligne de la base, et nommer un dossier enverrait fouiller du vide.
+  // ⚠️ **No file path any more** *(4.3)*: a start of a match is a row of the
+  // database, and naming a folder would send people digging through nothing.
   const where = `the start of a match called ${name}`;
   let read: unknown;
   try {
@@ -442,12 +441,12 @@ export function whatLineDid(
 }
 
 /**
- * **Ce qu'un camp tient** : sa main, et sa pioche dans l'ordre où elle sera
- * piochée — story 4.1.5.
+ * **What a camp holds**: its hand, and its deck in the order it will be drawn
+ * from — story 4.1.5.
 
  *
- * Deux listes, pas deux comptes : la page en fait des pastilles qu'on clique
- * pour ouvrir la carte, et un compte ne se clique pas.
+ * Two lists, not two counts: the page makes clickable chips of them to open a
+ * card, and a count cannot be clicked.
  */
 export type Held = {
   readonly hand: readonly CardId[];
@@ -455,12 +454,12 @@ export type Held = {
 };
 
 /**
- * **Ce que chaque camp tient, et dans quelle partie** — story 4.1.5.
+ * **What each camp holds, and in which match** — story 4.1.5.
  *
- * ⚠️ **L'identifiant en fait partie**, et ce n'est pas une décoration : un
- * rejeu ne parle pas de la partie que la page a ouverte, donc sans ce nom le
- * panneau des cartes dirait la main d'une partie en se faisant passer pour une
- * autre. Il dit de laquelle il parle.
+ * ⚠️ **The identifier is part of it**, and it is not decoration: a replay does
+ * not speak of the match the page has opened, so without that name the cards
+ * panel would show the hand of one match while passing itself off as another.
+ * It says which one it is speaking of.
  */
 export type HeldInMatch = {
   readonly id: string;
@@ -468,13 +467,13 @@ export type HeldInMatch = {
 };
 
 /**
- * **Ce que chaque camp tient, lu sur le moteur** — story 4.1.5.
+ * **What each camp holds, read off the engine** — story 4.1.5.
  *
- * ⚠️ **Une lecture, deux lecteurs.** Le dessin d'un plateau imprime déjà ces
- * deux listes, en bas, dans `lower crystals … · hand snare, bolt · deck 0` :
- * il les composait et les perdait aussitôt, et la page n'avait que la phrase.
- * `standing()` passe par ici maintenant, donc la ligne imprimée et les
- * pastilles de la page ne peuvent plus dire deux choses différentes.
+ * ⚠️ **One reading, two readers.** The drawing of a board already prints these
+ * two lists, at the bottom, in `lower crystals … · hand snare, bolt · deck 0`:
+ * it composed them and lost them straight away, and the page had only the
+ * sentence. `standing()` goes through here now, so the printed line and the
+ * page's chips can no longer say two different things.
  */
 export const cardsHeld = (match: Match): Readonly<Record<Side, Held>> =>
   Object.fromEntries(
@@ -482,18 +481,18 @@ export const cardsHeld = (match: Match): Readonly<Record<Side, Held>> =>
   ) as Readonly<Record<Side, Held>>;
 
 /**
- * **Ce que `deck` répond, avant le plateau** — story 4.1.5.
+ * **What `deck` answers, before the board** — story 4.1.5.
  *
- * Demandé le 2026-10-28 : *« Pourquoi après avoir tapé "lower deck
+ * Asked for on 2026-10-28: *« Pourquoi après avoir tapé "lower deck
  * snare,bolt,archer" je n'ai pas d'info qui s'affiche relative au fait que je
  * viens d'attribuer mes cartes au camp ? On peut pas rajouter ça ? »*
  *
- * ⚠️ **Les trois nombres sont comptés sur le moteur**, jamais recopiés de ce
- * qui a été tapé. Une main est les `handSize` premières cartes de la pioche
- * *(4 dans les réglages du PRD)* : donner trois cartes les met **toutes** en
- * main et laisse la pioche vide, et c'est la confusion du même jour —
- * *« l'affichage me dit que j'ai en main 3 cartes mais rien dans le deck
- * ??? »*. La phrase dit les deux nombres côte à côte.
+ * ⚠️ **The three numbers are counted off the engine**, never copied from what
+ * was typed. A hand is the first `handSize` cards of the deck *(4 in the PRD's
+ * rules)*: handing over three cards puts them **all** in hand and leaves the
+ * deck empty, and that is the confusion of the same day — *« l'affichage me
+ * dit que j'ai en main 3 cartes mais rien dans le deck ??? »*. The sentence
+ * says both numbers side by side.
  */
 export const gotCards = (side: Side, held: Held): string => {
   const count = held.hand.length + held.deck.length;
@@ -547,10 +546,10 @@ export function playOn(
   // keeps it (3.8.2) — but `at` needs to know, so that a typo does not leave a
   // whole new match behind (review 3.8.4, m8).
   let took = false;
-  // **Ce que le moteur a répondu, gardé tel quel** (4.2). Il sert de témoin au
-  // rejeu : on recalcule, on compare, et le premier coup qui diffère est le
-  // défaut. Les refus en font partie — on veut savoir ce que le joueur a
-  // essayé.
+  // **What the engine answered, kept as is** (4.2). It serves as the witness
+  // at replay time: we recompute, we compare, and the first move that differs
+  // is the defect. Refusals are part of it — we want to know what the player
+  // tried.
   const recorded: LinePlayed[] = [];
 
   for (const line of lines) {
@@ -688,9 +687,9 @@ function standing(match: Match, seenBy?: Side): string[] {
     ...SIDES.map((side) => {
       const camp = match.sides[side];
       const crystals = camp.crystals.available.length === 0 ? 'none' : camp.crystals.available.join(', ');
-      // **Les deux listes viennent de `cardsHeld`** (4.1.5), que la page lit
-      // aussi : une lecture, deux lecteurs, donc la ligne imprimée ici et les
-      // pastilles de la page ne peuvent plus se contredire.
+      // **Both lists come from `cardsHeld`** (4.1.5), which the page reads
+      // too: one reading, two readers, so the line printed here and the
+      // page's chips can no longer contradict each other.
       const own = held[side];
       const hand = own.hand.length === 0 ? 'none' : own.hand.join(', ');
       return `${side.padEnd(6)} crystals ${crystals} · hand ${hand} · deck ${own.deck.length}`;
@@ -794,13 +793,13 @@ function freeLetter(id: string, isLower: boolean, taken: Set<string>): string {
 export type Context = {
   readonly rules: Rules;
   /**
-   * **Où regarder quand une partie n'est pas là** (4.2.2) — la phrase que le
-   * refus imprime.
+   * **Where to look when a match is not there** (4.2.2) — the sentence the
+   * refusal prints.
    *
-   * ⚠️ **Tout appelant de production la pose** — `overStore` la met sur les
-   * deux contextes. Absente, le refus ne nomme aucun endroit plutôt que d'en
-   * inventer un : le repli qui nommait les deux dossiers est parti avec eux
-   * (relecture du 2026-12-01, constats 4 et 8).
+   * ⚠️ **Every production caller sets it** — `overStore` puts it on both
+   * contexts. Absent, the refusal names no place rather than inventing one:
+   * the fallback that named the two folders went away with them (review of
+   * 2026-12-01, findings 4 and 8).
    */
   readonly keptIn?: string | undefined;
   /**
@@ -827,11 +826,11 @@ export type Context = {
    */
   readonly positions: readonly string[];
   /**
-   * **Ceux d'entre eux que le jeu livre** — `delete-position` les refuse
-   * *(recette du 2026-12-03)*. La base le refuse déjà, par un déclencheur ;
-   * celui-ci existe pour que le joueur lise une phrase qui parle de son jeu
-   * au lieu d'une erreur de Postgres, exactement comme `checkedToWrite` pour
-   * une partie livrée.
+   * **Those among them the game ships** — `delete-position` refuses them
+   * *(recipe of 2026-12-03)*. The database already refuses it, through a
+   * trigger; this one exists so that the player reads a sentence that speaks
+   * of their game instead of a Postgres error, exactly like `checkedToWrite`
+   * for a shipped match.
    */
   readonly shippedPositions: readonly string[];
   /**
@@ -868,26 +867,26 @@ export type Answer = {
   /** A starting situation whose file goes away — `delete-position`, and nothing else. */
   readonly erased?: string | undefined;
   /**
-   * **Ce que chaque camp tient dans la partie que la ligne concerne** — story
-   * 4.1.5. La page en fait des pastilles qu'on clique pour ouvrir la carte.
+   * **What each camp holds in the match the line concerns** — story 4.1.5. The
+   * page makes clickable chips of them to open a card.
    *
-   * ⚠️ **Rempli à un seul endroit**, par `answer()` au-dessus de tout le
-   * reste : chaque verbe le remplirait sinon, et le premier qui l'oublierait
-   * ferait disparaître le panneau sans que rien ne rougisse.
+   * ⚠️ **Filled in in a single place**, by `answer()` above everything else:
+   * every verb would fill it in otherwise, and the first one to forget would
+   * make the panel disappear without anything turning red.
    *
-   * Absent quand la ligne ne concerne aucune partie lisible — `delete-game`, qui
-   * vient de l'effacer, et `delete-position`, qui ne parle pas d'une partie.
+   * Absent when the line concerns no readable match — `delete-game`, which has
+   * just erased it, and `delete-position`, which does not speak of a match.
    */
   readonly held?: HeldInMatch | undefined;
   /**
-   * **Les coups que cette ligne a joués, avec ce que le moteur a répondu** —
-   * story 4.2. Un par action : `consecrate:white,endTurn` en donne deux.
+   * **The moves this line played, with what the engine answered** — story 4.2.
+   * One per action: `consecrate:white,endTurn` gives two.
    *
-   * ⚠️ **Sans numéro et sans heure**, et c'est voulu : le numéro n'est connu
-   * que de ce qui garde la partie, l'heure que de l'hôte. `answer()` ne connaît
-   * ni l'un ni l'autre, et c'est ce qui la garde pure.
+   * ⚠️ **Without a number and without an hour**, and that is deliberate: the
+   * number is known only to whatever keeps the match, the hour only to the
+   * host. `answer()` knows neither, and that is what keeps it pure.
    *
-   * Absent quand la ligne n'a joué aucun coup — `show`, `where`, `rename-game`.
+   * Absent when the line played no move — `show`, `where`, `rename-game`.
    */
   readonly lines?: readonly LinePlayed[] | undefined;
   readonly text: string;
@@ -921,22 +920,21 @@ export function answer(args: readonly string[], context: Context): Answer {
 }
 
 /**
- * **Ce que chaque camp tient après cette ligne** — ou rien, quand la ligne ne
- * parle d'aucune partie lisible (4.1.5).
+ * **What each camp holds after this line** — or nothing, when the line speaks
+ * of no readable match (4.1.5).
  *
- * La partie est celle que la ligne a écrite quand elle en a écrit une, et
- * sinon celle que son premier mot nomme. Un `delete-game` ne rend rien : son
- * dossier vient de s'en aller.
+ * The match is the one the line wrote when it wrote one, and otherwise the one
+ * its first word names. A `delete-game` returns nothing: its row has just gone
+ * away.
  *
- * ⚠️ **Elle est rejouée une seconde fois pour ça**, après l'avoir été pour
- * composer la réponse. C'est le prix d'un seul endroit où ce champ se remplit,
- * et c'est celui d'un outil de développement : la page rejoue déjà la partie
- * entière à chaque ligne tapée.
+ * ⚠️ **It is replayed a second time for this**, after having been replayed to
+ * compose the answer. That is the price of a single place where this field is
+ * filled in, and it is the price of a development tool: the page already
+ * replays the whole match on every typed line.
  *
- * ⚠️ **Et c'est la partie ENTIÈRE, même après un `at <n>`.** Le plateau
- * imprimé est alors celui du coup `n`, et les pastilles restent celles du
- * dernier coup — `at` est un coup d'œil dans le passé, le panneau dit où la
- * partie en est.
+ * ⚠️ **And it is the WHOLE match, even after an `at <n>`.** The printed board
+ * is then the one of move `n`, and the chips stay those of the last move —
+ * `at` is a glance into the past, the panel says where the match stands.
  */
 function heldAfter(args: readonly string[], done: Answer, context: Context): HeldInMatch | undefined {
   const saved = concerns(args, done, context);
@@ -944,61 +942,60 @@ function heldAfter(args: readonly string[], done: Answer, context: Context): Hel
 }
 
 /**
- * **Ce que chaque camp tient dans la partie nommée** — ou rien, si elle ne se
- * lit pas (4.1.5).
+ * **What each camp holds in the named match** — or nothing, if it cannot be
+ * read (4.1.5).
  *
- * Ce que la page demande quand la ligne qu'on vient de taper a été **refusée** :
- * la partie dont elle parlait est toujours là, donc son panneau de cartes n'a
- * aucune raison de clignoter. `answer()` n'a rien répondu, donc personne ne le
- * remplit — et sans ça, une faute de frappe effaçait le panneau jusqu'à la
- * ligne suivante *(trouvé à la recette à la main du 2026-10-30)*.
+ * What the page asks for when the line just typed has been **refused**: the
+ * match it spoke of is still there, so its cards panel has no reason to
+ * flicker. `answer()` answered nothing, so nobody fills it in — and without
+ * this, a typo wiped the panel until the next line *(found during the manual
+ * recipe of 2026-10-30)*.
  */
 export function heldInMatch(
   id: string,
   context: Holding,
-  /** Le coup où s'arrêter — absent, la partie entière. */
+  /** The move to stop at — absent, the whole match. */
   upTo?: number,
 ): HeldInMatch | undefined {
   try {
     return heldOf(logOf(id, context.read, context.keptIn), context, upTo);
   } catch {
-    // Ce mot ne nomme aucune partie lisible — `delete-position`, un verbe du
-    // rejeu, une partie qui vient d'être effacée. On ne dit rien plutôt que
-    // de deviner.
+    // This word names no readable match — `delete-position`, a replay verb, a
+    // match that has just been erased. We say nothing rather than guess.
     return undefined;
   }
 }
 
-/** Ce qu'il faut pour rejouer une partie et lire ses mains — `Context` et `Replaying` le satisfont tous deux. */
+/** What it takes to replay a match and read its hands — `Context` and `Replaying` both satisfy it. */
 type Holding = {
   readonly rules: Rules;
   readonly store: CardStore;
   readonly read: (id: string) => string;
-  /** Voir `Context.keptIn` — les deux contextes qui le portent passent par ici. */
+  /** See `Context.keptIn` — the two contexts that carry it go through here. */
   readonly keptIn?: string | undefined;
 };
 
 /**
- * **Ce que chaque camp tient dans cette partie, à ce coup** — la seule fabrique,
- * et ses trois lecteurs : la réponse d'une ligne, celle d'un rejeu, et le
- * panneau que la page garde quand une ligne a été refusée.
+ * **What each camp holds in this match, at this move** — the single factory,
+ * and its three readers: the answer of a line, that of a replay, and the panel
+ * the page keeps when a line has been refused.
  */
 const heldOf = (saved: SavedMatch, context: Holding, upTo?: number): HeldInMatch => ({
   id: saved.id,
   sides: cardsHeld(matchOf(saved, cardsOfMatch(saved, context.store), upTo)),
 });
 
-/** La partie dont cette ligne parle, telle qu'elle est après — ou rien. */
+/** The match this line speaks of, as it stands afterwards — or nothing. */
 function concerns(args: readonly string[], done: Answer, context: Context): SavedMatch | undefined {
   if (done.removed !== undefined) return undefined;
   if (done.match !== undefined) return done.match;
   try {
-    // **Il y a forcément un premier mot** : `answered` refuse une ligne sans
-    // aucun, et c'est ce mot qui nomme la partie depuis la 3.8.4.
+    // **There is necessarily a first word**: `answered` refuses a line with
+    // none, and it is that word that names the match since 3.8.4.
     return logOf(args[0] as string, context.read, context.keptIn);
   } catch {
-    // Le premier mot n'est pas une partie : `delete-position`, et `start-game` quand
-    // il a échoué. On ne dit rien plutôt que de deviner.
+    // The first word is not a match: `delete-position`, and `start-game` when
+    // it failed. We say nothing rather than guess.
     return undefined;
   }
 }
@@ -1063,8 +1060,9 @@ function answered(args: readonly string[], context: Context): Answer {
     const given = list.split(ACTION_SEPARATOR).filter((id) => id.length > 0);
     const after = withDeck(saved, side, given, context.store, cardsInPlay(context.inPlay, context.store));
     const cards = cardsOfMatch(after, context.store);
-    // **La phrase qui dit que c'est fait** (4.1.5), devant le plateau — comme
-    // `delete-game`, `rename-game` et `save-position` en ont une depuis la 4.1.3.
+    // **The sentence that says it is done** (4.1.5), in front of the board —
+    // as `delete-game`, `rename-game` and `save-position` have had one since
+    // 4.1.3.
     const played = matchOf(after, cards);
     return { match: after, text: [gotCards(side, cardsHeld(played)[side]), '', drawMatch(played, cards)].join('\n') };
   }
@@ -1099,15 +1097,15 @@ function answered(args: readonly string[], context: Context): Answer {
     const branch: SavedMatch = {
       ...saved,
       id: context.now,
-      // ⚠️ **Une partie tirée d'une démonstration n'en est pas une** (4.3.3) :
-      // c'est une partie neuve, qu'on joue. Sans cette ligne elle héritait de
-      // la marque, et le coup qu'on vient de taper aurait été refusé sur
-      // elle — par le déclencheur de la base, après que l'écran a dit oui.
+      // ⚠️ **A match derived from a demonstration is not one** (4.3.3): it is
+      // a brand new match, which one plays. Without this line it inherited the
+      // mark, and the move just typed would have been refused on it — by the
+      // database trigger, after the screen had said yes.
       demo: false,
-      // **Et elle ne porte pas le même nom qu'elle** — décision du 2026-12-06,
-      // écrite dans la story. Une partie ordinaire, elle, passe son nom tel
-      // quel : c'est la décision de la 4.1.3, et personne n'a demandé à la
-      // changer.
+      // **And it does not carry the same name as it** — decision of
+      // 2026-12-06, written in the story. An ordinary match, for its part,
+      // passes its name on as is: that is the decision of 4.1.3, and nobody
+      // has asked to change it.
       ...(saved.demo === true && saved.name !== undefined ? { name: markedApart(saved.name) } : {}),
       played: saved.played.slice(0, upTo),
       derivedFrom: { id: saved.id, atMove: upTo },
@@ -1120,12 +1118,12 @@ function answered(args: readonly string[], context: Context): Answer {
     if (!played.took) {
       return { text: [`${saved.id} derives nothing at move ${upTo}: the move was refused`, '', played.text].join('\n') };
     }
-    // ⚠️ **`lines` passe, comme sur n'importe quel coup** *(relecture du
-    // 2026-11-30, troisième passe)*. Sans ça, une partie dérivée était gardée
-    // **sans aucun coup dans son témoin** : une ligne jouée, zéro coup
-    // enregistré, et le rejeu criait au loup sur le désaccord des comptes
-    // avant d'avoir cherché la moindre dérive du moteur. Le défaut était dans
-    // les deux supports, fichiers compris.
+    // ⚠️ **`lines` goes through, as on any other move** *(review of
+    // 2026-11-30, third pass)*. Without this, a derived match was kept **with
+    // no move at all in its witness**: one line played, zero move recorded,
+    // and the replay cried wolf over the disagreement of the counts before
+    // having looked for the slightest drift of the engine. The defect was in
+    // both backing stores, files included.
     return {
       match: played.match,
       lines: played.lines,
@@ -1205,10 +1203,10 @@ function deleted(id: string, rest: readonly string[], text: string): Answer {
     held = undefined;
   }
   const far = held === undefined ? '' : `${howMany(held.played.length)}, and `;
-  // ⚠️ **Plus « son dossier entier »** *(relecture du 2026-11-30, constat 14)* :
-  // une partie que la base porte n'a pas de dossier, et `answer()` est pure —
-  // elle ne sait pas quel support l'appelle. On dit donc ce qui est vrai des
-  // deux : tout ce qui était gardé d'elle s'en va.
+  // ⚠️ **No more "its whole folder"** *(review of 2026-11-30, finding 14)*: a
+  // match the database carries has no folder, and `answer()` is pure — it does
+  // not know which backing store is calling it. So we say what is true of
+  // both: everything that was kept of it goes away.
   return { removed: id, text: `deleted ${id} — ${far}everything that was kept of it` };
 }
 
@@ -1224,11 +1222,11 @@ function deleted(id: string, rest: readonly string[], text: string): Answer {
  * log the moment it begins — that is why the log is as big as it is — so
  * erasing the situation it came from leaves every match replayable.
  *
- * ⚠️ **Et le recours n'est plus `git checkout`** *(relecture du 2026-12-02,
- * constat 5)* : un début de partie est une **ligne de la base**, aucun fichier
- * ne bouge. **Et celui que le dépôt livre ne s'efface pas du tout** *(4.3.1)* :
- * la base le refuse, par un déclencheur. Celui qu'on a écrit soi-même s'efface
- * et ne revient pas. La phrase, elle, ne dit que ce qui est parti.
+ * ⚠️ **And the way back is no longer `git checkout`** *(review of 2026-12-02,
+ * finding 5)*: a start of a match is a **row of the database**, no file moves.
+ * **And the one the repository ships cannot be erased at all** *(4.3.1)*: the
+ * database refuses it, through a trigger. The one written by hand is erased
+ * and does not come back. The sentence, for its part, only says what has gone.
  */
 function erasedPosition(args: readonly string[], context: Context): Answer {
   const [name, ...rest] = args;
@@ -1256,13 +1254,13 @@ export function checkedToErase(name: string, listed: readonly string[]): void {
 }
 
 /**
- * **On n'efface pas un début de partie que le jeu livre** *(recette du
+ * **We do not erase a start of a match the game ships** *(recipe of
  * 2026-12-03)*.
  *
- * ⚠️ **Elle double un déclencheur de la base, et c'est voulu** — le même pli
- * que `checkedToWrite` pour une partie livrée. Sans elle, la base refusait
- * bien l'effacement, mais le joueur lisait *« delete from match_start failed:
- * … »* : la phrase de Postgres, pas celle de son jeu.
+ * ⚠️ **It doubles a trigger of the database, and that is deliberate** — the
+ * same fold as `checkedToWrite` for a shipped match. Without it, the database
+ * did refuse the erasure, but the player read *« delete from match_start
+ * failed: … »*: Postgres's sentence, not the one of their game.
  */
 export function checkedToEraseShipped(name: string, shipped: readonly string[]): void {
   if (shipped.includes(name)) {
@@ -1271,59 +1269,59 @@ export function checkedToEraseShipped(name: string, shipped: readonly string[]):
 }
 
 /**
- * ⚠️ **`checkedToBeHere` est parti le 2026-12-01** *(4.3)*. jusqu'à ce
- * jour-là, il empêchait un agent travaillant sous `CARD_SIMULATION` d'effacer
- * une situation
- * **commitée** du dépôt : les fichiers du paquet servaient de recours quand le
- * détour n'en avait pas. Un début de partie est maintenant une **ligne de la
- * base**, propre à son environnement — il n'y a plus de recours, donc plus
- * rien à protéger de cette façon.
+ * ⚠️ **`checkedToBeHere` left on 2026-12-01** *(4.3)*. Back then, up until
+ * that day, it used to keep an agent working under `CARD_SIMULATION` from
+ * erasing a start of a match that was **committed** in the repository: the
+ * package's files served as a fallback when the detour had none. A start of a
+ * match is now a **row of the database**, belonging to its own scope — there
+ * is no fallback any more, so nothing left to protect that way.
  */
 
 
 /**
- * ⚠️ **`checkedToForget` est parti le 2026-12-01** *(4.3, relecture constat
- * 8)*. Il tenait une porte étroite devant `rmSync` : seul un nom que le
- * dossier listait lui-même pouvait être effacé, ce qui fermait la traversée de
- * chemin. **Il n'y a plus de dossier** — effacer une partie est une suppression
- * de lignes par égalité sur une colonne, et aucun chemin n'est construit à
- * partir de ce qu'on tape. `checkedToErase`, juste au-dessus, reste : il tient
- * la même règle sur les débuts de partie, pour lesquels le nom tapé **est** la
- * clé.
+ * ⚠️ **`checkedToForget` left on 2026-12-01** *(4.3, review finding 8)*. It
+ * held a narrow door in front of `rmSync`: only a name the folder listed
+ * itself could be erased, which closed path traversal. **There is no folder
+ * any more** — erasing a match is a deletion of rows by equality on a column,
+ * and no path is built from what one types. `checkedToErase`, just above,
+ * stays: it holds the same rule on the starts of a match, for which the typed
+ * name **is** the key.
  */
 
 /**
- * **On ne joue pas sur une partie que le jeu livre** — la porte, et les deux
- * points d'entrée la passent avant d'écrire *(4.1.7, récrite à la 4.3.1)*.
+ * **We do not play on a match the game ships** — the door, and both entry
+ * points go through it before writing *(4.1.7, rewritten at 4.3.1)*.
  *
- * Elle refuse une ligne qui **nomme** une partie livrée et qui veut l'écrire :
- * jouer un coup dessus, la renommer, l'effacer. Le nom se tape sous ses deux
- * formes — `mate-in-nine` et l'empreinte que la base range —, et
- * `shippedAsTyped()` les donne toutes les deux.
+ * It refuses a line that **names** a shipped match and wants to write it:
+ * playing a move on it, renaming it, erasing it. The name is typed in both its
+ * shapes — `mate-in-nine` and the fingerprint the database stores —, and
+ * `shippedAsTyped()` gives both of them.
  *
- * ⚠️ **Ce n'est pas le seul rempart, et c'est voulu.** La base refuse la même
- * chose, par deux déclencheurs : l'un sur les coups, l'autre sur la ligne de
- * la partie, en UPDATE **et** en DELETE *(4.3.1)* — les deux événements de Postgres, pas des verbes de la simulation. Celui-ci existe pour
- * que le joueur lise **une phrase qui parle de son jeu** — *« nothing changes
- * it — watch it with --from mate-in-nine »* — au lieu d'une erreur de
- * Postgres qui lui montre une empreinte hexadécimale.
+ * ⚠️ **It is not the only rampart, and that is deliberate.** The database
+ * refuses the same thing, through two triggers: one on the moves, the other on
+ * the row of the match, on UPDATE **and** on DELETE *(4.3.1)* — the two events
+ * of Postgres, not verbs of the simulation. This one exists so that the player
+ * reads **a sentence that speaks of their game** — *« nothing changes it —
+ * watch it with --from mate-in-nine »* — instead of a Postgres error that
+ * shows them a hexadecimal fingerprint.
  *
- * ⚠️ **Et elle ne dit plus « not played »** *(recette du 2026-12-03)*. Trois
- * gestes passent par ici — jouer un coup, renommer, effacer —, et répondre
- * *« it can be replayed, not played »* à qui vient de taper `delete-game` répond à
- * côté : il n'a pas demandé à jouer. La phrase dit maintenant ce qui vaut
- * pour les trois.
+ * ⚠️ **And it no longer says "not played"** *(recipe of 2026-12-03)*. Three
+ * gestures go through here — playing a move, renaming, erasing —, and
+ * answering *« it can be replayed, not played »* to somebody who has just
+ * typed `delete-game` answers beside the point: they did not ask to play. The
+ * sentence now says what holds for all three.
  *
- * ⚠️ **Ce que ça n'interdit pas**, et c'est voulu : `show`, `where` et
- * `save-position` passent. Les deux premiers sont des lectures ; le troisième écrit
- * un **début de partie**, pas la partie.
+ * ⚠️ **What it does not forbid**, and that is deliberate: `show`, `where` and
+ * `save-position` go through. The first two are readings; the third writes a
+ * **start of a match**, not the match.
  *
- * ⚠️ **Appelée par l'entrée, pas par `answer()`.** `answer()` reste pure : elle
- * ne sait pas ce que le dépôt livre, elle dit seulement ce qu'il faudrait
- * écrire. C'est la doctrine de la 4.1.3, et elle ne bouge pas.
+ * ⚠️ **Called by the entry point, not by `answer()`.** `answer()` stays pure:
+ * it does not know what the repository ships, it only says what ought to be
+ * written. That is the doctrine of 4.1.3, and it does not move.
  *
- * *(jusqu'à la 4.3.1 elle gardait un dossier commité, `replays/`, et portait
- * un second refus pour `keep-as` ; le dossier et le verbe sont supprimés.)*
+ * *(Up until 4.3.1 it used to guard a committed folder, `replays/`, and
+ * carried a second refusal for `keep-as`; the folder and the verb have been
+ * removed.)*
  */
 export function checkedToWrite(words: readonly string[], done: Answer, shipped: readonly string[]): void {
   const [id] = words;
@@ -1334,19 +1332,19 @@ export function checkedToWrite(words: readonly string[], done: Answer, shipped: 
 }
 
 /**
- * **Le nom d'une partie tirée d'une démonstration** — story 4.3.3, décision de
- * l'utilisateur du 2026-12-06 : *« elle prend le nom suivi d'une marque (« le
- * mat du PRD (2) ») oui »*.
+ * **The name of a match derived from a demonstration** — story 4.3.3, user's
+ * decision of 2026-12-06: *« elle prend le nom suivi d'une marque (« le mat du
+ * PRD (2) ») oui »*.
  *
- * Une démonstration porte **toujours** un nom *(décision B)*, donc sans cette
- * marque chaque dérivation fabriquait deux lignes du même nom — ce que
- * `rename-game` refuse par ailleurs.
+ * A demonstration **always** carries a name *(decision B)*, so without this
+ * mark every derivation made two rows of the same name — which `rename-game`
+ * refuses elsewhere.
  *
- * ⚠️ **Le numéro est celui de la source, augmenté de un**, et c'est ma lecture
- * de « une marque », écrite dans la story : une chaîne de dérivations se
- * numérote toute seule, et rien n'a besoin de la liste des parties, que cette
- * fonction n'a pas. **Ce que ça laisse passer** : dériver deux fois de la même
- * partie donne deux `(2)`.
+ * ⚠️ **The number is the source's, increased by one**, and that is my reading
+ * of "a mark", written in the story: a chain of derivations numbers itself,
+ * and nothing needs the list of matches, which this function does not have.
+ * **What that lets through**: deriving twice from the same match gives two
+ * `(2)`.
  */
 export function markedApart(name: string): string {
   const found = /^(.*) \((\d+)\)$/.exec(name);
@@ -1354,15 +1352,16 @@ export function markedApart(name: string): string {
 }
 
 /**
- * **On ne joue pas sur une partie de démonstration** (4.3.3).
+ * **We do not play on a demonstration match** (4.3.3).
  *
- * ⚠️ **Le refus est ici ET dans la base**, et c'est voulu : le déclencheur est
- * le rempart, celui-ci est la phrase. Sans lui le joueur lirait une violation
- * de contrainte Postgres avec une empreinte hexadécimale dedans.
+ * ⚠️ **The refusal is here AND in the database**, and that is deliberate: the
+ * trigger is the rampart, this one is the sentence. Without it the player
+ * would read a Postgres constraint violation with a hexadecimal fingerprint in
+ * it.
  *
- * ⚠️ **Et il ne couvre que ce qui écrit SUR ELLE.** Avec `at <n>`, le coup
- * part dans une partie neuve et la démonstration n'est pas touchée : c'est
- * même la façon de repartir d'une position qu'on montre.
+ * ⚠️ **And it only covers what writes ON IT.** With `at <n>`, the move goes
+ * into a brand new match and the demonstration is not touched: that is even
+ * the way to start again from a position one is showing.
  */
 function playable(saved: SavedMatch): void {
   if (saved.demo !== true) return;
@@ -1372,12 +1371,12 @@ function playable(saved: SavedMatch): void {
 }
 
 /**
- * `<match> demo-game "<nom>"` — **elle quitte vos parties pour les
- * démonstrations**, et elle prend ce nom.
+ * `<match> demo-game "<nom>"` — **it leaves your matches for the
+ * demonstrations**, and it takes that name.
  *
- * ⚠️ **Le nom est obligatoire** *(décision B du 2026-12-06)* : une liste de
- * démonstrations qui n'afficherait que des uuid ne servirait à rien. La base
- * l'exige aussi, par une contrainte — ici c'est la phrase qu'on lit.
+ * ⚠️ **The name is compulsory** *(decision B of 2026-12-06)*: a list of
+ * demonstrations showing nothing but uuids would be of no use. The database
+ * demands it too, through a constraint — here it is the sentence one reads.
  */
 function keptAsDemo(saved: SavedMatch, parts: readonly string[], upTo: number): Answer {
   if (upTo < saved.played.length) throw new Error(`${DEMO_GAME} takes no ${AT}: a match is marked whole`);
@@ -1389,13 +1388,13 @@ function keptAsDemo(saved: SavedMatch, parts: readonly string[], upTo: number): 
 }
 
 /**
- * `<match> undemo-game` — **elle redevient une partie qu'on joue**, sous le
- * même nom.
+ * `<match> undemo-game` — **it becomes a match one plays again**, under the
+ * same name.
  *
- * ⚠️ **Sur une partie qui n'est pas une démonstration, elle passe quand même**
- * : ce que la ligne demande est un état, pas un changement, et cet état est
- * déjà le bon. Refuser n'apprendrait rien à personne — et le bouton de la page
- * n'existe que sur une démonstration.
+ * ⚠️ **On a match that is not a demonstration, it goes through all the same**:
+ * what the line asks for is a state, not a change, and that state is already
+ * the right one. Refusing would teach nobody anything — and the page's button
+ * only exists on a demonstration.
  */
 function playableAgain(saved: SavedMatch, upTo: number): Answer {
   if (upTo < saved.played.length) throw new Error(`${UNDEMO_GAME} takes no ${AT}: a match is unmarked whole`);
@@ -1418,27 +1417,27 @@ function renamed(saved: SavedMatch, parts: readonly string[], upTo: number): Ans
 }
 
 /**
- * **On ne donne pas à une partie le nom d'une autre** — story 4.3.4, tranché
- * par l'utilisateur le 2026-12-05.
+ * **We do not give a match the name of another** — story 4.3.4, settled by the
+ * user on 2026-12-05.
  *
- * ⛔ **Pourquoi, et pourquoi j'avais recommandé le contraire.** J'avais dit de
- * laisser faire : une fois l'identifiant affiché à côté du nom, deux lignes
- * `test` se distinguent. L'utilisateur a répondu *« on va se retrouver avec 36
- * parties du meme nom donc »*, et il a raison — **l'identifiant sert à
- * vérifier qu'on tient la bonne partie, pas à trouver laquelle**. Trente-six
- * lignes du même nom sont illisibles quoi qu'on écrive à côté.
+ * ⛔ **Why, and why I had recommended the opposite.** I had said to let it be:
+ * once the identifier is shown beside the name, two `test` rows can be told
+ * apart. The user answered *« on va se retrouver avec 36 parties du meme nom
+ * donc »*, and he is right — **the identifier serves to check that one is
+ * holding the right match, not to find which one**. Thirty-six rows of the
+ * same name are unreadable whatever is written beside them.
  *
- * ⚠️ **C'est le verbe qui refuse, pas la base.** L'index de `match` sur
- * `(scope, name)` n'est pas unique et ne le devient pas : le joueur doit lire
- * une phrase qui parle de son jeu, pas une violation de contrainte. Même
- * raisonnement que `checkedToWrite` pour une partie livrée *(4.3.1)*.
+ * ⚠️ **It is the verb that refuses, not the database.** The index of `match`
+ * on `(scope, name)` is not unique and does not become so: the player must
+ * read a sentence that speaks of their game, not a constraint violation. Same
+ * reasoning as `checkedToWrite` for a shipped match *(4.3.1)*.
  *
- * ⚠️ **Et seulement sur `rename-game`.** Une partie garde son nom à chaque
- * coup joué : regarder `done.match.name` sans regarder le verbe refuserait de
- * **jouer** sur une partie dont une autre porte déjà le nom.
+ * ⚠️ **And only on `rename-game`.** A match keeps its name on every move
+ * played: looking at `done.match.name` without looking at the verb would
+ * refuse to **play** on a match whose name another already carries.
  *
- * ⚠️ **Se renommer de son propre nom passe** : ce n'est pas un conflit, c'est
- * une ligne qui ne change rien.
+ * ⚠️ **Renaming oneself to one's own name goes through**: that is not a
+ * conflict, it is a line that changes nothing.
  */
 export function checkedToRename(words: readonly string[], done: Answer, taken: readonly MatchListed[]): void {
   if (words[1] !== RENAME_GAME) return;
@@ -1446,21 +1445,20 @@ export function checkedToRename(words: readonly string[], done: Answer, taken: r
 }
 
 /**
- * **Et on ne marque pas deux démonstrations du même nom** — story 4.3.3,
- * tranché par l'utilisateur le 2026-12-06 : *« Ça ne doit pas être
- * possible… »*.
+ * **And we do not mark two demonstrations of the same name** — story 4.3.3,
+ * settled by the user on 2026-12-06: *« Ça ne doit pas être possible… »*.
  *
- * ⚠️ **Une porte à elle, et pas une condition de plus dans `checkedToRename`**
- * : les deux verbes posent un nom, mais ils ne le posent pas pour la même
- * raison, et une porte qui lirait deux verbes se lirait deux fois moins bien.
- * Le corps, lui, est partagé — c'est la même question.
+ * ⚠️ **A door of its own, and not one more condition inside
+ * `checkedToRename`**: both verbs lay down a name, but they do not lay it down
+ * for the same reason, and a door that read two verbs would read half as well.
+ * The body, for its part, is shared — it is the same question.
  */
 export function checkedToKeepAsDemo(words: readonly string[], done: Answer, taken: readonly MatchListed[]): void {
   if (words[1] !== DEMO_GAME) return;
   refusedIfTaken(done, taken);
 }
 
-/** Le nom que la ligne vient de poser est-il déjà porté par une AUTRE partie ? */
+/** Is the name the line has just laid down already carried by ANOTHER match? */
 function refusedIfTaken(done: Answer, taken: readonly MatchListed[]): void {
   const name = done.match?.name;
   if (name === undefined) return;
@@ -1503,27 +1501,29 @@ function savedAs(saved: SavedMatch, parts: readonly string[], context: Context, 
   }
   if (more.length > 0) throw new Error(`${SAVE_POSITION} takes one name`);
   if (!A_TYPED_NAME.test(name)) {
-    // ⚠️ **Le mot du glossaire, ici aussi** *(relecture du 2026-12-02, constat
-    // 4)* : les deux autres phrases de `save-as` disent « début de partie »
-    // depuis la veille, celle-ci disait encore « position ». Un concept, un mot.
+    // ⚠️ **The glossary's word, here too** *(review of 2026-12-02, finding
+    // 4)*: the two other sentences of `save-as` have said "start of a match"
+    // since the day before, this one still said "position". One concept, one
+    // word.
     throw new Error(`the name of a start of a match holds lowercase letters, digits and hyphens, as in a-start-of-mine`);
   }
-  // **Taken is refused, never overwritten.** ⚠️ **Et plus parce qu'un fichier
-  // est commité** *(relecture du 2026-12-02, constat 4)* : `save-as` n'écrit
-  // plus aucun fichier, c'est `starts.keep()` qui écrit une ligne de la base.
-  // La raison est devenue plus simple, et elle suffit : écraser en silence le
-  // début de partie de quelqu'un d'autre est une perte, et taper un autre nom
-  // ne coûte rien. Ce que le dépôt livre, lui, ne peut être ni écrasé ni
-  // effacé : la base le refuse *(4.3.1)*.
+  // **Taken is refused, never overwritten.** ⚠️ **And no longer because a
+  // file is committed** *(review of 2026-12-02, finding 4)*: `save-as` no
+  // longer writes any file, it is `starts.keep()` that writes a row of the
+  // database. The reason has become simpler, and it is enough: silently
+  // overwriting somebody else's start of a match is a loss, and typing another
+  // name costs nothing. What the repository ships, for its part, can be
+  // neither overwritten nor erased: the database refuses it *(4.3.1)*.
   //
   // ⚠️ **No auto-numbering, unlike `freeName`.** That one turns a taken match
   // id into `<id>-2`, because the CLOCK chose that name. A position name is
   // TYPED: handing back `a-start-of-mine-2` would give a name nobody asked for
   // and would hide the collision.
   if (context.positions.includes(name)) {
-    // ⚠️ **Plus de nom de fichier, et le mot du glossaire** *(relecture du
-    // 2026-12-01, constats 9 et 12)* : un début de partie est une ligne de la
-    // base, et « position » n'est plus le mot — c'est **début de partie**.
+    // ⚠️ **No file name any more, and the glossary's word** *(review of
+    // 2026-12-01, findings 9 and 12)*: a start of a match is a row of the
+    // database, and "position" is no longer the word — it is **start of a
+    // match**.
     throw new Error(`there is already a start of a match called ${name}: pick another name`);
   }
 
@@ -1544,8 +1544,9 @@ function savedAs(saved: SavedMatch, parts: readonly string[], context: Context, 
   return {
     wrote: { name, written },
     text: [
-      // ⚠️ **Plus de nom de fichier** *(4.3)* : un début de partie vit en
-      // base, et imprimer un chemin enverrait fouiller un dossier vide.
+      // ⚠️ **No file name any more** *(4.3)*: a start of a match lives in the
+      // database, and printing a path would send people digging through an
+      // empty folder.
       `saved the start of a match called ${name} — ${pieces} pieces, ${match.toPlay} opens, seed ${saved.seed}`,
       `start again with: ${START_GAME_FROM} ${name}`,
       'crystals and the turn are not kept: a situation is a start',
@@ -1561,11 +1562,11 @@ function begun(written: SavedPosition, context: Context, from?: string): Answer 
     const seed = written.seed ?? context.seed;
     // **A fresh match carries no card**, and that is the point: at `start-game`
     // nobody knows yet which ones it will use. `withDeck` writes them down.
-    // ⚠️ **La SEULE lecture des réglages de départ, et elle est ici** (4.2).
-    // `context.rules` vient de `packages/rules/default.json`. Il est recopié
-    // sur la partie, une fois, à sa naissance — ensuite plus rien ne le
-    // regarde, et c'est ce qui rend un rejeu insensible à un chiffre qui
-    // change dans ce fichier.
+    // ⚠️ **The ONLY read of the starting rules, and it is here** (4.2).
+    // `context.rules` comes from `packages/rules/default.json`. It is copied
+    // onto the match, once, at its birth — after that nothing looks at it any
+    // more, and that is what makes a replay insensitive to a number that
+    // changes in that file.
     let saved = freshMatch(context.now, written.position, written.opening ?? OPENING_SIDE, [], seed, context.rules);
     for (const side of SIDES) {
       const deck = written.decks?.[side];
@@ -1635,9 +1636,10 @@ function shown(saved: SavedMatch, cards: readonly Card[], upTo: number, rest: re
  * structural: there is no second cursor to be possible, so there is nothing
  * left to erase.
  */
-// ⚠️ **`LOG = 'match.json'` est supprimé** *(4.3.1, relecture passe 3, constat
-// 25)*. C'était le nom du fichier d'une partie, et son dernier lecteur part
-// dans ce lot même : une partie est une ligne de la base depuis la 4.3.
+// ⚠️ **`LOG = 'match.json'` used to be here and was removed on 2026-12-02**
+// *(4.3.1, review pass 3, finding 25)*. It used to be the file name of a
+// match, and its last reader left in that very batch: a match has been a row
+// of the database since 4.3.
 export const CURSOR = 'replay.json';
 
 /**
@@ -1661,20 +1663,20 @@ export function openCursor(text: string | undefined): Cursor | undefined {
 }
 
 /**
- * ⚠️ **`freeName` et `SAME_MILLISECOND` sont partis le 2026-12-01** *(4.3,
- * relecture constat 8)*. Ils désencombraient un nom daté déjà pris à la même
- * milliseconde, en le suffixant `-2`. Une partie neuve porte un `uuid` de
- * version 7 : deux parties nées la même milliseconde se distinguent par les
- * quatre-vingts bits de hasard qui suivent, et il n'y a plus rien à
- * désencombrer.
+ * ⚠️ **`freeName` and `SAME_MILLISECOND` left on 2026-12-01** *(4.3, review
+ * finding 8)*. They cleared a dated name already taken on the same
+ * millisecond, by suffixing it `-2`. A brand new match carries a version-7
+ * `uuid`: two matches born on the same millisecond are told apart by the
+ * eighty bits of randomness that follow, and there is nothing left to clear.
  */
 
 
 /** That match's log, read through the entry point, and said plainly if it is not one. */
 function logIn(id: string, read: (id: string) => string): SavedMatch {
-  // ⚠️ **Plus aucun chemin de fichier** *(4.3, relecture constat 4)* : une
-  // partie est une ligne de la base, et nommer `matches/<id>/match.json`
-  // enverrait fouiller un dossier qui n'existe plus.
+  // ⚠️ **No file path any more** *(4.3, review finding 4)*: a match is a row
+  // of the database, and naming the `matches/<id>/match.json` that used to be
+  // there, back then, would send people digging through a folder that no
+  // longer exists.
   const where = `the match called ${id}`;
   let held: unknown;
   try {
@@ -1711,9 +1713,9 @@ export function checkedLog(where: string, held: unknown): SavedMatch {
   }
   if (log.name !== undefined && typeof log.name !== 'string') no('its name is not a line of text');
   if (!Array.isArray(log.cards)) no('it carries no cards');
-  // ⚠️ **Exigés, jamais devinés** (4.2). Les reprendre de `default.json`
-  // quand ils manquent est exactement le défaut que cette story ferme : la
-  // partie se rejouerait avec les chiffres du jour, sans que rien le dise.
+  // ⚠️ **Demanded, never guessed** (4.2). Taking them from `default.json`
+  // when they are missing is exactly the defect this story closes: the match
+  // would replay with today's numbers, without anything saying so.
   if (typeof log.rules !== 'object' || log.rules === null || Array.isArray(log.rules)) no('it carries no rules');
   if (!Array.isArray(log.played) || !log.played.every(isTyped)) no('its played lines are not lines');
   return log as unknown as SavedMatch;
@@ -1748,30 +1750,29 @@ export type Replayed = {
   /** Absent when the line moved nothing — `show` moves nothing. */
   readonly cursor?: Cursor;
   /**
-   * **Ce que chaque camp tenait au coup où le rejeu s'est arrêté** — story
-   * 4.1.5, et c'est bien **au coup**, pas à la fin : on regarde la partie se
-   * dérouler, donc la main est celle de ce moment-là.
+   * **What each camp held at the move the replay stopped on** — story 4.1.5,
+   * and it really is **at the move**, not at the end: we watch the match
+   * unfold, so the hand is the one of that moment.
    *
-   * ⚠️ **Toujours là** *(4.3.1)*. Elle était facultative, et son « et s'il n'y
-   * en a pas ? » n'était atteignable que par le verbe `full`, qui répondait
-   * sans qu'un rejeu soit ouvert. Toute ligne du rejeu se lit maintenant sur
-   * un rejeu ouvert, donc il y a toujours une main à montrer.
+   * ⚠️ **Always there** *(4.3.1)*. It used to be optional, and its "and what
+   * if there is none?" was only reachable through the `full` verb, which
+   * answered without a replay being open. Every replay line is now read off an
+   * open replay, so there is always a hand to show.
    */
   readonly held: HeldInMatch;
   readonly text: string;
 };
 
 /**
- * ⚠️ **Un rejeu ne joue rien, donc il ne porte aucun coup.** Une clé `lines`
- * avait été posée ici aussi, par symétrie avec `Answer` : personne ne la
- * remplissait jamais, et c'était du code mort déclaré sur un type — relecture
- * du 2026-11-30, constat 7.
+ * ⚠️ **A replay plays nothing, so it carries no move.** A `lines` key had been
+ * put here too, out of symmetry with `Answer`: nobody ever filled it in, and
+ * it was dead code declared on a type — review of 2026-11-30, finding 7.
  */
 
 /** What `npm run replay` knows: the rules, where it stands, and how to read a log. */
 export type Replaying = {
   readonly rules: Rules;
-  /** Où regarder quand une partie n'est pas là — voir `Context.keptIn` (4.2.2). */
+  /** Where to look when a match is not there — see `Context.keptIn` (4.2.2). */
   readonly keptIn?: string | undefined;
   /** Absent before the first `--from`. */
   readonly cursor?: Cursor | undefined;
@@ -1817,19 +1818,18 @@ export function standingOf(context: Replaying): Standing | undefined {
 }
 
 /**
- * **Le rejeu ouvert : son curseur et la partie qu'il montre — ou rien du
- * tout.**
+ * **The open replay: its cursor and the match it shows — or nothing at all.**
  *
- * ⚠️ **Une question, deux lecteurs** (4.1.7). `standingOf` — ce que la page
- * affiche — et `replayAnswer` — ce que la commande répond — la posent tous
- * deux. Ils ne la posaient pas pareil : la page disait « aucun rejeu » quand
- * la partie montrée n'était plus là, et la commande, elle, allait la lire et
- * répondait *« there is no match called … »*. Deux réponses pour un même
- * disque, et c'est exactement la divergence que ce paquet existe pour éviter.
+ * ⚠️ **One question, two readers** (4.1.7). `standingOf` — what the page shows
+ * — and `replayAnswer` — what the command answers — both ask it. They did not
+ * ask it alike: the page said "no replay" when the shown match was no longer
+ * there, while the command went to read it and answered *« there is no match
+ * called … »*. Two answers for one and the same disk, and that is exactly the
+ * divergence this package exists to avoid.
  *
- * **Un signet sur une partie qui n'est plus là n'est pas un rejeu en cours** —
- * et rien ne devient inatteignable pour autant : `--from` en rouvre un, et
- * `delete-game` efface même un journal illisible depuis la 4.1.3.
+ * **A bookmark on a match that is no longer there is not a replay in
+ * progress** — and nothing becomes unreachable for all that: `--from` opens
+ * one again, and `delete-game` erases even an unreadable log since 4.1.3.
  */
 function replayOpen(context: Replaying): { cursor: Cursor; saved: SavedMatch } | undefined {
   const { cursor } = context;
@@ -1845,11 +1845,11 @@ function replayOpen(context: Replaying): { cursor: Cursor; saved: SavedMatch } |
  * A match as a list shows it: its id, how far it was played, its free name,
  * and when it was born.
  *
- * ⚠️ **`born` est arrivé à la 4.3.4** : sans lui, deux parties à zéro coup
- * sont indiscernables dans la liste, et l'utilisateur a cru qu'un renommage
- * fabriquait un doublon. C'est la colonne `created_at` de la base, lue telle
- * quelle — **pas** l'heure décodée de l'identifiant, qui dirait la même chose
- * d'une façon que personne ne peut vérifier.
+ * ⚠️ **`born` arrived at 4.3.4**: without it, two matches at zero moves are
+ * indistinguishable in the list, and the user believed a rename was making a
+ * duplicate. It is the `created_at` column of the database, read as is — **not**
+ * the hour decoded from the identifier, which would say the same thing in a way
+ * nobody can check.
  */
 export type MatchListed = {
   readonly id: string;
@@ -1857,10 +1857,10 @@ export type MatchListed = {
   readonly name?: string;
   readonly born?: string;
   /**
-   * **C'est une partie de démonstration** (4.3.3). La page en a besoin sur la
-   * ligne elle-même : les démonstrations et les parties livrées avec le jeu
-   * sont dans la même carte — on ne fait que les regarder — mais une
-   * démonstration porte quatre boutons de plus, et une partie livrée aucun.
+   * **This is a demonstration match** (4.3.3). The page needs it on the row
+   * itself: demonstrations and matches shipped with the game are in the same
+   * card — we only watch them — but a demonstration carries four more buttons,
+   * and a shipped match none.
    */
   readonly demo?: boolean;
 };
@@ -1964,8 +1964,8 @@ export function replayAnswer(args: readonly string[], context: Replaying): Repla
     throw new Error(`a verb is needed: ${orLastWithComma(REPLAY_WORDS)}`);
   }
 
-  // **`--from` ouvre le rejeu** : c'est le seul verbe qui nomme la partie, et
-  // le seul qui réponde sans qu'un rejeu soit déjà ouvert.
+  // **`--from` opens the replay**: it is the only verb that names the match,
+  // and the only one that answers without a replay already being open.
   if (verb === FROM) {
     const { done, saved } = replayFrom(rest, context);
     return { ...done, held: heldOf(saved, context, 0) };
@@ -1975,24 +1975,24 @@ export function replayAnswer(args: readonly string[], context: Replaying): Repla
   if (open === undefined) throw new Error(`no replay in progress: begin one with ${FROM} <match>`);
 
   const done = onOpenReplay(open, verb, rest, context);
-  // ⚠️ **Le curseur que la ligne vient de poser, sinon celui qui était là** :
-  // `show` ne bouge rien et doit pourtant répondre pour l'endroit où l'on se
-  // tient. **Et le rejeu est forcément ouvert ici** — `replayOpen` l'a dit
-  // deux lignes plus haut —, ce qui est tout l'intérêt de l'avoir demandé une
-  // seule fois *(4.3.1 : la version d'avant le redemandait, et son « et s'il
-  // n'y en a pas ? » n'était atteignable que par le verbe `full`)*.
+  // ⚠️ **The cursor the line has just laid down, otherwise the one that was
+  // there**: `show` moves nothing and yet must answer for the place where one
+  // stands. **And the replay is necessarily open here** — `replayOpen` said so
+  // two lines above —, which is the whole point of having asked once only
+  // *(4.3.1: the previous version asked again, and its "and what if there is
+  // none?" was only reachable through the `full` verb)*.
   const at = standingIn(done.cursor ?? open.cursor, open.saved).at;
   return { ...done, held: heldOf(open.saved, context, at) };
 }
 
 /**
- * **Ce qu'un verbe du rejeu répond, avant qu'on y ajoute la main** : le
- * curseur s'il en pose un, et le texte. La main est posée à un seul endroit,
- * par `replayAnswer`, pour qu'aucun verbe ne puisse l'oublier.
+ * **What a replay verb answers, before the hand is added to it**: the cursor
+ * if it lays one down, and the text. The hand is laid down in a single place,
+ * by `replayAnswer`, so that no verb can forget it.
  */
 type ReplayedStep = Omit<Replayed, 'held'>;
 
-/** `--from <partie>` : la partie qu'on ouvre, et le rejeu posé à son coup 0. */
+/** `--from <partie>`: the match one opens, and the replay set at its move 0. */
 function replayFrom(
   rest: readonly string[],
   context: Replaying,
@@ -2012,7 +2012,7 @@ function replayFrom(
   };
 }
 
-/** Tous les autres verbes : ils se lisent sur le rejeu déjà ouvert. */
+/** All the other verbs: they are read off the already open replay. */
 function onOpenReplay(
   open: { cursor: Cursor; saved: SavedMatch },
   verb: string,
@@ -2068,10 +2068,11 @@ function textOf(id: string, read: (id: string) => string, keptIn?: string): stri
   try {
     return read(id);
   } catch {
-    // ⚠️ **Plus de repli qui nomme un dossier** *(4.3, relecture constat 8)* :
-    // il n'existait plus que pour les tests qui ne posent pas `keptIn`, et il
-    // envoyait fouiller `matches/`, qui n'existe plus. Sans cette phrase, le
-    // refus dit ce qu'il sait : il n'y a pas de partie de ce nom.
+    // ⚠️ **No more fallback that names a folder** *(4.3, review finding 8)*:
+    // it existed only for the tests that do not set `keptIn`, and it sent
+    // people digging through `matches/`, which n'existe plus. Without that
+    // sentence, the refusal says what it knows: there is no match by that
+    // name.
     throw new Error(`there is no match called ${id}${keptIn === undefined ? '' : `: look in ${keptIn}`}`);
   }
 }

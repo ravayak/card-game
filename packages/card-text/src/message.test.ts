@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { fill } from './message';
 
 /**
- * ⚠️ **La langue d'essai à trois formes est ici, et nulle part ailleurs.**
+ * ⚠️ **The three-form test language lives here, and nowhere else.**
  *
- * Le russe distingue `one`, `few` et `many` — « 1 жетон », « 2 жетона »,
- * « 5 жетонов ». C'est ce qui prouve que le pluriel n'est pas un `n > 1 ? …`
- * déguisé. Elle **n'entre pas dans `LANGUAGES`** *(story 4.1.6, tranché le
- * 2026-11-03)* : la liste du jeu n'y porte que des langues complètes, et
- * personne n'a à traduire 39 cartes en russe pour éprouver un pluriel.
+ * Russian distinguishes `one`, `few` and `many` — « 1 жетон », « 2 жетона »,
+ * « 5 жетонов ». That is what proves the plural is not a disguised
+ * `n > 1 ? …`. It **does not enter `LANGUAGES`** *(story 4.1.6, settled on
+ * 2026-11-03)*: the game's list carries only complete languages, and nobody
+ * has to translate 39 cards into Russian to put a plural to the test.
  */
 const THREE_FORMS = new Intl.PluralRules('ru-RU');
 const FRENCH = new Intl.PluralRules('fr-FR');
@@ -26,8 +26,8 @@ describe('a named hole', () => {
   });
 
   it('is printed as it stands when nothing was given for it', () => {
-    // Un trou sans valeur est une faute d'écriture : elle doit se **voir**,
-    // pas se taire. Et elle ne doit pas abattre la carte.
+    // A hole with no value is a writing mistake: it must **show**, not stay
+    // silent. And it must not take the card down.
     expect(fill('la cible {n}', {})).toBe('la cible {n}');
   });
 

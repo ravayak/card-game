@@ -1,41 +1,39 @@
 /**
- * **Écrit la migration de seed des cartes** — story 4.4.
+ * **Writes the cards' seed migration** — story 4.4.
  *
  *     npm run write-card-seed
- *     npm run write-card-seed -- <dossier>   # pour écrire ailleurs
+ *     npm run write-card-seed -- <folder>    # to write elsewhere
  *
- * Elle lit `packages/cards/`, la **source** *(tranché le 2026-12-06 : « le
- * dépôt reste la source »)*, et écrit le SQL qui pose ces cartes dans les deux
- * environnements. Le fichier est ensuite **relu et commité** comme n'importe
- * quel code : c'est lui qui part en production, pas le dossier.
+ * It reads `packages/cards/`, the **source** *(settled on 2026-12-06: « le
+ * dépôt reste la source »)*, and writes the SQL that lays those cards down in
+ * both environments. The file is then **read again and committed** like any
+ * other code: it is the one that goes to production, not the folder.
  *
- * ⚠️ **Pourquoi un script et pas une migration tapée à la main.** Le fichier
- * porte **toutes les versions** de chaque carte, une ligne par version et par
- * environnement — **86** aujourd'hui, pour 43 versions et deux environnements.
- * À la main, c'est une faute de frappe qui ne se verrait qu'à la lecture, dans
- * le moteur.
+ * ⚠️ **Why a script and not a migration typed by hand.** The file carries
+ * **every version** of each card, one row per version and per environment —
+ * **86** today, for 43 versions and two environments. By hand, that is a typo
+ * that would only show up on reading, inside the engine.
  *
- * *(Cette phrase a dit « 39 cartes × 2 = 76 lignes » : faux deux fois — ce ne
- * sont pas les cartes qu'on compte mais leurs **versions**, et 39 × 2 ne fait
- * pas 76. La même faute vivait dans `Docs/commandes/README.md`.)*
+ * *(This sentence used to say « 39 cartes × 2 = 76 lignes »: wrong twice — it
+ * is not the cards that are counted but their **versions**, and 39 × 2 is not
+ * 76. The same mistake lived in `Docs/commandes/README.md`.)*
  *
- * ⚠️ **Elle RÉÉCRIT le même fichier**, sous le nom fixe `SEED_FILE`. Un nom
- * horodaté en fabriquait un de plus à chaque exécution, et `db:reset` cassait
- * sur le second — relecture passe 1, constats 1 et 2.
+ * ⚠️ **It REWRITES the same file**, under the fixed name `SEED_FILE`. A
+ * timestamped name made one more of them at every run, and `db:reset` broke on
+ * the second — review pass 1, findings 1 and 2.
  *
- * ⚠️ **Pourquoi pas `supabase/seeds/`.** `[db.seed]` n'est joué qu'au
- * `db reset` **local** : une migration part dans tous les environnements, et
- * les cartes sont le jeu — sans elles, un environnement distant n'a rien à
- * jouer. Même raisonnement que le seed des parties *(4.3.1)*.
+ * ⚠️ **Why not `supabase/seeds/`.** `[db.seed]` is only played at the **local**
+ * `db reset`: a migration goes to every environment, and the cards are the
+ * game — without them, a remote environment has nothing to play. Same
+ * reasoning as the matches' seed *(4.3.1)*.
  *
- * ⚠️ **Et seulement depuis `main`** — demandé par l'utilisateur le 2026-12-06 :
- * *« uniquement à partir de la branche main »*. Un seed engendré depuis une
- * branche de travail figerait en base des cartes qui ne sont pas encore celles
- * du dépôt.
+ * ⚠️ **And only from `main`** — asked for by the user on 2026-12-06: *«
+ * uniquement à partir de la branche main »*. A seed generated from a working
+ * branch would freeze into the database cards that are not yet the
+ * repository's.
  *
- * **Ce fichier ne porte aucune logique** : il lit `process.argv`, appelle
- * `cardSeed()` et écrit. Ce qui calcule est dans `scripts/card-seed.ts`, qui
- * est mesuré.
+ * **This file holds no logic**: it reads `process.argv`, calls `cardSeed()`
+ * and writes. What computes is in `scripts/card-seed.ts`, which is measured.
  */
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
@@ -49,13 +47,13 @@ if (branch !== MAIN) {
   process.exit(1);
 }
 
-// **Où écrire** : le dossier des migrations, ou celui qu'on donne.
+// **Where to write**: the migrations folder, or the one that is handed in.
 //
-// ⚠️ **L'argument existe pour que le TEST n'écrive pas dans le dépôt**
-// *(relecture passe 2, majeur 16)*. Sans lui, le test de cette commande
-// réécrivait `supabase/migrations/` pour de vrai en se faisant passer pour
-// `main` : `npm test` pouvait donc changer une migration commitée, et la
-// porte de branche que l'utilisateur a demandée était contournée.
+// ⚠️ **The argument exists so that the TEST does not write into the
+// repository** *(review pass 2, major 16)*. Without it, this command's test
+// rewrote `supabase/migrations/` for real while passing itself off as `main`:
+// `npm test` could therefore change a committed migration, and the branch gate
+// the user asked for was bypassed.
 const folder = process.argv[2] ?? join(import.meta.dirname, '..', 'supabase', 'migrations');
 const file = join(folder, SEED_FILE);
 writeFileSync(file, cardSeed(everyVersionOnDisk()));

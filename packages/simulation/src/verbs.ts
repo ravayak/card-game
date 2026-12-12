@@ -1,27 +1,28 @@
 /**
- * **Tous les mots qu'on tape, en un seul endroit** — story 4.1.3.
+ * **Every word one types, in a single place** — story 4.1.3.
  *
- * Deux lecteurs, et c'est tout l'intérêt :
+ * Two readers, and that is the whole point:
  *
- * | Qui la lit | Pour quoi faire |
+ * | Who reads it | What for |
  * |---|---|
- * | `saved-match.ts` | composer les phrases de refus qui **listent les verbes** |
- * | la page `/simulation` | dessiner son mémo, un dépliant par verbe |
+ * | `saved-match.ts` | composing the refusal sentences that **list the verbs** |
+ * | the `/simulation` page | drawing its memo, one panel per verb |
  *
- * Une liste, deux lecteurs : **le message d'erreur et le mémo ne peuvent plus
- * se contredire**. Et l'ordre des tableaux ci-dessous **est** l'ordre dans
- * lequel les phrases citent les verbes, donc une phrase change le jour où la
- * liste change.
+ * One list, two readers: **the error message and the memo can no longer
+ * contradict each other**. And the order of the tables below **is** the order
+ * in which the sentences quote the verbs, so a sentence changes the day the
+ * list changes.
  *
- * ⚠️ **Ce fichier n'importe que le moteur.** Jamais `home.ts` ni `on-disk.ts`,
- * qui touchent `node:fs` : un composant serveur de l'application lit cette
- * liste pour la passer à la page, et il ne doit rien entraîner avec elle.
+ * ⚠️ **This file imports nothing but the engine.** Never `home.ts` nor
+ * `on-disk.ts`, which touch `node:fs`: a server component of the application
+ * reads this list to pass it to the page, and it must not drag anything along
+ * with it.
  *
- * ⚠️ **Les phrases sont en français, les mots tapés en anglais.** C'est une
- * exception assumée à `.claude/rules/language.md`, posée le 2026-10-26 : le
- * mémo est de la documentation, et la documentation de ce dépôt est en
- * français ; ce qu'on tape reste de l'anglais, parce que ce sont les mots du
- * moteur.
+ * ⚠️ **The sentences are in French, the typed words in English.** That is a
+ * deliberate exception to `.claude/rules/language.md`, laid down on
+ * 2026-10-26: the memo is documentation, and the documentation of this
+ * repository is in French; what one types stays English, because those are the
+ * words of the engine.
  */
 import {
   ACTIONS,
@@ -47,80 +48,79 @@ import {
 // ------------------------------------------------------------------ les mots
 
 /**
- * Commencer une partie sur un plateau écrit à la main.
+ * Begin a match on a board written by hand.
  *
- * ⚠️ **Il s'appelait `start` jusqu'à la 4.3.2.** Dans `npm run match`, un
- * verbe qui s'écrit **en tête de ligne** nomme son objet — là, et là
- * seulement, deux choses différentes peuvent être visées : une partie, ou un
- * début de partie. Les cinq verbes du rejeu, eux, ne nomment rien : le nom de
- * la commande l'a déjà dit. La décision et les mots de l'utilisateur sont
- * dans STORY-4.3.2 §« Les décisions de l'utilisateur ».
+ * ⚠️ **It used to be called `start`, until 4.3.2.** In `npm run match`, a verb written
+ * **at the head of a line** names its object — there, and only there, two
+ * different things can be aimed at: a match, or a start of a match. The five
+ * replay verbs, on the other hand, name nothing: the name of the command has
+ * already said it. The decision and the user's own words are in
+ * STORY-4.3.2 §« Les décisions de l'utilisateur ».
  */
 export const START_GAME = 'start-game';
-/** Commencer une partie sur un début de partie que la base garde. */
+/** Begin a match from a start of a match the database keeps. */
 export const START_GAME_FROM = 'start-game-from';
 export const SHOW = 'show';
 export const BOARD = 'board';
 export const DECK = 'deck';
 export const WHERE = 'where';
-/** `<match> at <n> …` — la ligne tombe après le coup n, pas à la fin (3.8.4). */
+/** `<match> at <n> …` — the line lands after move n, not at the end (3.8.4). */
 export const AT = 'at';
 /**
- * Effacer une partie : sa ligne et tous ses coups (4.1.3, en base depuis la 4.3).
+ * Erase a match: its row and all its moves (4.1.3, in the database since 4.3).
  *
- * ⚠️ **`delete-game` depuis la 4.3.2.** Il fait paire avec `delete-position`,
- * qui disait son objet quand lui ne le disait pas.
+ * ⚠️ **`delete-game` since 4.3.2.** It pairs with `delete-position`, which
+ * said its object when this one did not.
  */
 export const DELETE_GAME = 'delete-game';
-/** Poser un nom libre sur une partie (4.1.3). */
+/** Put a free name on a match (4.1.3). */
 export const RENAME_GAME = 'rename-game';
 /**
- * **Marquer une partie comme partie de démonstration** (4.3.3).
+ * **Mark a match as a demonstration match** (4.3.3).
  *
- * Elle quitte la liste des parties qu'on joue, rejoint celle des
- * démonstrations, et plus aucun coup ne s'y ajoute : un déclencheur de la base
- * le refuse, et `answer()` le refuse avant lui, en français.
+ * It leaves the list of matches one plays, joins the list of demonstrations,
+ * and no move is added to it any more: a trigger of the database refuses it,
+ * and `answer()` refuses it before that, in French.
  *
- * ⚠️ **Le suffixe `-game` dit l'objet**, comme `rename-game` et `delete-game`
- * — règle de la story 4.3.2. Un début de partie ne se marque pas : il n'a pas
- * de coups à regarder.
+ * ⚠️ **The `-game` suffix says the object**, like `rename-game` and
+ * `delete-game` — rule of story 4.3.2. A start of a match is not marked: it
+ * has no moves to watch.
  */
 export const DEMO_GAME = 'demo-game';
-/** **La démarquer** (4.3.3, décision A) — un clic de trop n'est pas définitif. */
+/** **Unmark it** (4.3.3, decision A) — one click too many is not final. */
 export const UNDEMO_GAME = 'undemo-game';
 /**
- * **Faire un début de partie de la position où une partie en est** (4.1.3).
+ * **Make a start of a match out of the position a match has reached** (4.1.3).
  *
- * ⚠️ **Il s'appelait `save-as` jusqu'à la 4.3.2, et personne ne pouvait
- * deviner ce qu'il faisait.** Les mots de l'utilisateur, le 2026-12-04 : *« elle
- * sauvegarde la partie ou elle sauvegarde une position de départ à partir
- * d'une partie ? les nuances sont importantes et ça t'échappe
- * complètement »*. « Save as » se lit
- * « enregistrer sous » — **exactement ce que ce verbe ne fait pas** : une
- * partie se garde toute seule à chaque coup, et celui-ci ne la sauvegarde
- * pas. Il **produit autre chose** : un début de partie.
+ * ⚠️ **It was called `save-as` up to 4.3.2, and nobody could guess what it
+ * did.** The user's own words, on 2026-12-04: *« elle sauvegarde la partie ou
+ * elle sauvegarde une position de départ à partir d'une partie ? les nuances
+ * sont importantes et ça t'échappe complètement »*. "Save as" reads as
+ * « enregistrer sous » — **exactly what this verb does not do**: a match keeps
+ * itself on every move, and this one does not save it. It **produces
+ * something else**: a start of a match.
  */
 export const SAVE_POSITION = 'save-position';
 /**
- * **Effacer une situation de départ** (recette du 2026-10-27).
+ * **Erase a start of a match** (recipe of 2026-10-27).
  *
- * ⚠️ **L'inverse de l'arbitrage du 2026-10-25**, et c'est l'utilisateur qui est
- * revenu dessus — voir l'annexe 3 de la story 4.1.3. Il avait d'abord répondu
- * *« non — git s'en occupe »* ; une fois la page utilisée, il a demandé *« une
- * liste déroulante qu'on doit également pouvoir supprimer »*.
+ * ⚠️ **The opposite of the ruling of 2026-10-25**, and it is the user who went
+ * back on it — see annex 3 of story 4.1.3. He had first answered *« non — git
+ * s'en occupe »*; once the page had been used, he asked for *« une liste
+ * déroulante qu'on doit également pouvoir supprimer »*.
  *
- * ⚠️ **Le mot est long exprès**, et son jumeau l'est devenu *(4.3.2)* :
- * effacer une partie s'écrit `delete-game`, effacer un début de partie
- * `delete-position`. Deux verbes dont seule la place distinguerait l'effet,
- * sur deux choses différentes, est exactement la confusion qu'on ne veut pas
- * sur un verbe qui efface.
+ * ⚠️ **The word is long on purpose**, and its twin has become so *(4.3.2)*:
+ * erasing a match is written `delete-game`, erasing a start of a match
+ * `delete-position`. Two verbs whose effect only their position would
+ * distinguish, on two different things, is exactly the confusion we do not
+ * want on a verb that erases.
  *
- * ⚠️ *(Récrit le 2026-12-03, constat 44 : cet argument opposait « l'une est
- * commitée dans git et l'autre non ». Les deux vivent en base depuis la 4.3 —
- * une partie dans `match`, un début dans `match_start` —, donc ce qui les
- * sépare n'est plus leur support. Ce qui reste, et qui suffit : ce ne sont pas
- * les mêmes choses, et l'une s'efface par son identifiant, l'autre par son
- * nom.)*
+ * ⚠️ *(Rewritten on 2026-12-03, finding 44: this argument set "one is
+ * committed in git and the other is not" against each other. Both live in the
+ * database since 4.3 — a match in `match`, a start in `match_start` —, so what
+ * separates them is no longer their backing store. What is left, and it is
+ * enough: they are not the same things, and one is erased by its identifier,
+ * the other by its name.)*
  */
 export const DELETE_POSITION = 'delete-position';
 
@@ -129,52 +129,52 @@ export const NEXT = 'next';
 export const BACK = 'back';
 export const END = 'end';
 
-// ------------------------------------------------------------------ la forme
+// ------------------------------------------------------------------- the shape
 
-/** Un paramètre d'un verbe : son écriture, et ce qu'il veut dire. */
+/** A parameter of a verb: how it is written, and what it means. */
 export type Parameter = {
-  /** Tel qu'il s'écrit dans la ligne : `<match>`, `<camp>`, `"<position>"`. */
+  /** As it is written in the line: `<match>`, `<camp>`, `"<position>"`. */
   readonly written: string;
-  /** Une phrase, en français. */
+  /** A sentence, in French. */
   readonly says: string;
 };
 
 /**
- * **Une façon d'écrire un verbe** : ce qui le suit, et une ligne qui marche.
+ * **One way of writing a verb**: what follows it, and a line that works.
  *
- * ⚠️ **`example` est la ligne que la COMMANDE prend**, pas celle qu'on tape
- * dans la page. Les deux ne diffèrent que pour le rejeu, où la page met
- * `replay` devant — c'est elle qui l'ajoute, puisque c'est elle qui sait
- * qu'elle dessine la liste du rejeu. Un test **joue** chaque exemple : un
- * exemple qui ment est celui que l'utilisateur recopiera.
+ * ⚠️ **`example` is the line the COMMAND takes**, not the one typed in the
+ * page. The two differ only for the replay, where the page puts `replay` in
+ * front — it is the page that adds it, since it is the page that knows it is
+ * drawing the replay list. A test **plays** every example: an example that
+ * lies is the one the user will copy.
  */
 export type Form = {
   /** `show board <camp>` · `<camp> deck <cartes>`. */
   readonly words: string;
   readonly needs: readonly Parameter[];
-  /** Ce qu'on peut glisser en plus, comme `at <n>`. */
+  /** What can be slipped in on top, such as `at <n>`. */
   readonly takes: readonly Parameter[];
   readonly does: string;
-  /** `<match>` y est remplacé par l'identifiant de la partie ouverte. */
+  /** `<match>` is replaced in it by the identifier of the open match. */
   readonly example: string;
 };
 
-/** Un verbe, tel que les refus le nomment et tel que le mémo le déplie. */
+/** A verb, as the refusals name it and as the memo unfolds it. */
 export type Verb = {
-  /** Ce que la phrase qui **liste** les verbes imprime de lui. */
+  /** What the sentence that **lists** the verbs prints of it. */
   readonly words: string;
-  /** La ligne nomme sa partie en premier (3.8.4). */
+  /** The line names its match first (3.8.4). */
   readonly needsMatch: boolean;
   /**
-   * Comment la phrase `<match> what?` le nomme **après un camp** — `deck`,
-   * `where`, `an action`. Absent quand le verbe ne suit aucun camp.
+   * How the `<match> what?` sentence names it **after a side** — `deck`,
+   * `where`, `an action`. Absent when the verb follows no side.
    */
   readonly after?: string;
   readonly does: string;
   readonly forms: readonly Form[];
 };
 
-// ------------------------------------------------------------- les paramètres
+// -------------------------------------------------------------- the parameters
 
 const A_MATCH: Parameter = { written: '<match>', says: "l'uuid de la partie" };
 const A_SIDE: Parameter = { written: '<camp>', says: 'lower ou upper' };
@@ -185,12 +185,12 @@ const AT_A_MOVE: Parameter = {
 };
 
 /**
- * **La position d'essai qu'on montre en exemple** — deux héros, rien d'autre.
+ * **The test position we show as an example** — two heroes, nothing else.
  *
- * ⚠️ **Exportée exprès.** Le champ « commencer une partie » de la page la
- * montrait en invite, **recopiée octet pour octet** : rien ne liait les deux, et
- * changer l'une laissait l'autre en arrière. Relevé à la relecture de la 4.1.3.
- * La page la lit désormais ici, comme elle lit le reste du mémo.
+ * ⚠️ **Exported on purpose.** The page's "begin a match" field showed it as a
+ * placeholder, **copied byte for byte**: nothing tied the two together, and
+ * changing one left the other behind. Reported at the review of 4.1.3. The
+ * page now reads it here, as it reads the rest of the memo.
  */
 export const AN_EXAMPLE_BOARD = 'a1:thief@lower/hero:thief e8:mage@upper/hero:mage';
 
@@ -391,7 +391,7 @@ export const MATCH_VERBS: readonly Verb[] = [
   },
 ];
 
-// --------------------------------------------------------- les verbes du rejeu
+// ---------------------------------------------------------- the replay verbs
 
 export const REPLAY_VERBS: readonly Verb[] = [
   {
@@ -449,84 +449,84 @@ export const REPLAY_VERBS: readonly Verb[] = [
   },
 ];
 
-/** Les deux familles, réunies — ce que le mémo déroule. */
+/** The two families, brought together — what the memo unrolls. */
 export const VERBS: readonly Verb[] = [...MATCH_VERBS, ...REPLAY_VERBS];
 
 /**
- * **Toutes les actions qu'un camp peut recevoir** : la liste du moteur, jamais
- * une copie. Le jour où le moteur en renomme une, le mémo rougit.
+ * **Every action a side can receive**: the engine's list, never a copy. The
+ * day the engine renames one, the memo turns red.
  */
 export const CAMP_ACTIONS: readonly string[] = ACTIONS;
 
 // ----------------------------------------------------------- les deux jointures
 
 /**
- * `a, b or c` — **sans virgule avant le `or`**, comme les phrases de partie
- * l'écrivent depuis toujours.
+ * `a, b or c` — **without a comma before the `or`**, as the match sentences
+ * have always written it.
  */
 export const orLast = (names: readonly string[]): string =>
   names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} or ${names[names.length - 1] as string}`;
 
 /**
- * `a, b, or c` — **avec la virgule**, comme les phrases du rejeu l'écrivent.
+ * `a, b, or c` — **with the comma**, as the replay sentences write it.
  *
- * ⚠️ Deux jointures et non une : les deux familles ne ponctuent pas pareil, et
- * les uniformiser changerait quatre lignes épinglées par
- * `scripts/documented-errors.test.ts` pour rien.
+ * ⚠️ Two joins and not one: the two families do not punctuate alike, and
+ * making them uniform would change four lines pinned down by
+ * `scripts/documented-errors.test.ts` for nothing.
  */
 export const orLastWithComma = (names: readonly string[]): string =>
   names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')}, or ${names[names.length - 1] as string}`;
 
 /**
- * **Les verbes qui ne nomment aucune partie** : les deux qui en créent une, et
- * celui qui efface une situation. C'est la phrase « a verb is needed » qui les
- * cite, et elle les lit ici plutôt que de les écrire.
+ * **The verbs that name no match**: the two that create one, and the one that
+ * erases a start of a match. It is the "a verb is needed" sentence that quotes
+ * them, and it reads them here rather than writing them out.
  */
 export const WITHOUT_A_MATCH: readonly string[] = MATCH_VERBS.filter((verb) => !verb.needsMatch).map(
   (verb) => verb.words,
 );
 
-/** Les verbes qu'une ligne peut écrire après avoir nommé sa partie, sans camp. */
+/** The verbs a line can write after naming its match, with no side. */
 export const AFTER_A_MATCH: readonly string[] = MATCH_VERBS.filter(
   (verb) => verb.needsMatch && verb.after === undefined,
 ).map((verb) => verb.words);
 
-/** Ce qu'un camp peut recevoir, tel que la phrase `<match> what?` le nomme. */
+/** What a side can receive, as the `<match> what?` sentence names it. */
 export const AFTER_A_SIDE: readonly string[] = MATCH_VERBS.filter((verb) => verb.after !== undefined).map(
   (verb) => verb.after as string,
 );
 
-/** Tout ce qu'une ligne peut écrire après sa partie — les camps compris. */
+/** Everything a line can write after its match — the sides included. */
 export const AFTER_A_MATCH_OR_SIDE: readonly string[] = MATCH_VERBS.filter((verb) => verb.needsMatch).map(
   (verb) => verb.words,
 );
 
-/** Les verbes du rejeu, avec ce qu'ils attendent — `--from <match>`, `next`, … */
+/** The replay verbs, with what they expect — `--from <match>`, `next`, … */
 export const REPLAY_WORDS: readonly string[] = REPLAY_VERBS.map((verb) => verb.words);
 
 /**
- * Les mêmes, **réduits à leur premier mot** — `--from`, `next`, … C'est ainsi
- * que le refus « no such verb » les cite : il répond à un mot, donc il en
- * propose des mots.
+ * The same ones, **cut down to their first word** — `--from`, `next`, … That
+ * is how the "no such verb" refusal quotes them: it answers a word, so it
+ * offers words.
  */
 export const REPLAY_BARE_WORDS: readonly string[] = REPLAY_VERBS.map((verb) => verb.words.split(' ')[0] as string);
 
-// ------------------------------------------------------- les mots du moteur
+// -------------------------------------------------------- the engine's words
 
-/** Une liste du moteur, sous le nom français que le document lui donne. */
+/** A list of the engine's, under the French name the document gives it. */
 export type EngineWords = {
   readonly says: string;
   readonly words: readonly string[];
 };
 
 /**
- * **Les dix-huit listes du moteur, et leurs mots.**
+ * **The engine's eighteen lists, and their words.**
  *
- * Trois lecteurs : `Docs/moteur/reference.md` §8, le test qui tient ce
- * document (`scripts/engine-reference.test.ts`), et le mémo de la page. **Donc
- * l'index de la page ne peut pas rouiller** : il n'y a aucune copie à mettre à
- * jour, et un mot ajouté au moteur fait déjà échouer `npm test` jusqu'à ce que
- * le document soit corrigé.
+ * Three readers: `Docs/moteur/reference.md` §8, the test that holds that
+ * document (`scripts/engine-reference.test.ts`), and the page's memo. **So the
+ * page's index cannot go stale**: there is no copy to update, and a word added
+ * to the engine already makes `npm test` fail until the document is
+ * corrected.
  */
 export const ENGINE_WORDS: readonly EngineWords[] = [
   { says: 'camps', words: SIDES },

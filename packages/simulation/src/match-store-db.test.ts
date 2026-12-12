@@ -1,11 +1,11 @@
 /**
- * **La porte des parties, sur la base** — story 4.2.
+ * **The door to the matches, on the database** — story 4.2.
  *
- * ⚠️ **Aucun de ces tests ne demande Docker.** Ils jugent **la traduction** —
- * quelle table, quelles colonnes, quel filtre — contre une base d'essai qui
- * garde ce qu'on lui passe. C'est là que les fautes vivent : une requête qui
- * oublie `scope` traverserait les deux environnements en silence, et seul un
- * test qui lit le filtre peut le voir.
+ * ⚠️ **None of these tests needs Docker.** They judge **the translation** —
+ * which table, which columns, which filter — against a test database that
+ * keeps whatever is handed to it. That is where the faults live: a query that
+ * forgets `scope` would cross both environments in silence, and only a test
+ * that reads the filter can see it.
  */
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -33,7 +33,7 @@ import { HOME_VARIABLE } from './home';
 import type { SavedMatch } from './saved-match';
 
 const ENGINE = '0.36.0';
-/** Une heure de naissance **écrite en clair** : la date se compare, elle ne se devine pas. */
+/** An hour of birth **written out in full**: the date is compared, it is not guessed. */
 const BORN = '2026-12-05T09:14:20.778Z';
 const MOTHER = '01a23000-0000-7000-8000-00000000a0a0';
 const CHILD = '01a23000-0000-7000-8000-00000000c41d';
@@ -41,15 +41,15 @@ const MINE = '01a23000-0000-7000-8000-00000000m1ne'.replace(/[mn]/g, 'd');
 const THEIRS = '01a23000-0000-7000-8000-00000000d1e5';
 
 /**
- * ⚠️ **Les identifiants sont des `uuid`**, et pas `'one'` comme avant *(4.3)*.
- * La porte de la base refuse maintenant ce qui n'en est pas un, sans aller le
- * demander : taper `lower endTurn` sans nommer sa partie faisait répondre
- * Postgres — *« invalid input syntax for type uuid »* — au milieu d'une partie.
+ * ⚠️ **The identifiers are `uuid`s**, and not `'one'` as before *(4.3)*. The
+ * door to the database now refuses what is not one, without going off to ask:
+ * typing `lower endTurn` without naming its match made Postgres answer —
+ * *« invalid input syntax for type uuid »* — in the middle of a match.
  */
 
 /**
- * Le support « fichiers » écrit sur le disque : chaque test travaille dans un
- * dossier temporaire, et rien n'atterrit dans le dépôt.
+ * The "files" support writes on the disk: every test works inside a temporary
+ * folder, and nothing lands in the repository.
  */
 const was = process.env[HOME_VARIABLE];
 let home = '';
@@ -86,23 +86,23 @@ const move = (n: number, typed: string): MoveRecorded => ({
 });
 
 /**
- * **Une base d'essai qui garde les lignes**, et note chaque requête qu'on lui
- * a faite. Les filtres sont ce qu'on vient lire.
+ * **A test database that keeps the rows**, and notes every query made to it.
+ * The filters are what we come here to read.
  *
- * ## ⚠️ Elle cascade, parce que la vraie cascade
+ * ## ⚠️ It cascades, because the real one cascades
  *
- * `match_move.match_id` est `on delete cascade`, et les tests pgTAP le prouvent
- * — *« effacer une partie efface ses coups »*. La première version de cette
- * fausse base ne le faisait pas, et c'est **exactement** ce qui a laissé passer
- * un `keep()` qui effaçait la ligne de la partie avant de la réécrire : tous
- * les coups partaient avec elle, le test passait au vert, et la vraie base
- * disait le contraire *(relecture du 2026-11-30, constats 1 et 5)*.
+ * `match_move.match_id` is `on delete cascade`, and the pgTAP tests prove it —
+ * *« effacer une partie efface ses coups »*. The first version of this fake
+ * database did not do it, and that is **exactly** what let through a `keep()`
+ * that deleted the match's row before writing it again: all its moves went
+ * with it, the test went green, and the real database said the opposite
+ * *(review of 2026-11-30, findings 1 and 5)*.
  *
- * **Le dépôt portait les deux moitiés de la preuve, dans deux langages, et
- * personne ne les avait mises face à face.**
+ * **The repository held both halves of the proof, in two languages, and nobody
+ * had put them face to face.**
  */
 const aDatabase = (
-  /** L'horloge de `created_at` — donnée, pour qu'une date se compare *(4.3.4, relecture)*. */
+  /** The clock of `created_at` — handed in, so that a date can be compared *(4.3.4, review)*. */
   now: () => string = () => new Date().toISOString(),
 ) => {
   const tables = new Map<string, Record<string, unknown>[]>();
@@ -113,10 +113,10 @@ const aDatabase = (
   const rows: Rows = {
     async insert(table, given) {
       asked.push({ what: 'insert', table });
-      // ⚠️ **`created_at` se pose à l'insertion** *(4.3.4)*, comme le `default
-      // now()` de la vraie table : sans lui, cette imitation répondrait sans
-      // date là où Postgres en donne une, et la comparaison des deux supports
-      // ne vaudrait rien.
+      // ⚠️ **`created_at` is set at insertion** *(4.3.4)*, like the `default
+      // now()` of the real table: without it, this imitation would answer
+      // without a date where Postgres gives one, and the comparison of the two
+      // supports would be worthless.
       const born = now();
       const rows = (given as Record<string, unknown>[]).map((row) => ({ created_at: born, ...row }));
       tables.set(table, [...(tables.get(table) ?? []), ...rows]);
@@ -139,8 +139,8 @@ const aDatabase = (
       asked.push({ what: 'remove', table, where });
       const gone = (tables.get(table) ?? []).filter((row) => matches(row, where));
       tables.set(table, (tables.get(table) ?? []).filter((row) => !matches(row, where)));
-      // **La cascade**, comme en base : les coups d'une partie effacée partent
-      // avec elle.
+      // **The cascade**, as in the database: the moves of a deleted match go
+      // with it.
       if (table === MATCH_TABLE) {
         const ids = new Set(gone.map((row) => row.id));
         tables.set(MOVE_TABLE, (tables.get(MOVE_TABLE) ?? []).filter((row) => !ids.has(row.match_id)));
@@ -203,10 +203,10 @@ describe('a match written to the database', () => {
   });
 
   it('NEVER deletes the match row to write it again, which would take its moves', async () => {
-    // ⚠️ **Le défaut de la relecture du 2026-11-30, constat 1**, et le test qui
-    // le tient. `match_move` cascade sur `match` : un `remove` suivi d'un
-    // `insert` emportait tous les coups déjà enregistrés. Quatre commandes
-    // laissaient **un** coup en base.
+    // ⚠️ **The defect of the review of 2026-11-30, finding 1**, and the test
+    // that holds it. `match_move` cascades on `match`: a `remove` followed by
+    // an `insert` took away every move already recorded. Four commands left
+    // **one** move in the database.
     const db = aDatabase();
     const store = matchesInDatabase(db.rows, LOCAL, ENGINE);
     await store.keep(saved('01a23000-0000-7000-8000-000000000001'));
@@ -217,13 +217,13 @@ describe('a match written to the database', () => {
     await store.append('01a23000-0000-7000-8000-000000000001', move(3, 'lower move d2 d3'));
 
     expect((await store.moves('01a23000-0000-7000-8000-000000000001')).map((m) => m.n)).toEqual([1, 2, 3]);
-    // Et aucun effacement n'a été demandé sur la table des parties.
+    // And no deletion was asked for on the table of matches.
     expect(db.asked.filter((one) => one.what === 'remove' && one.table === MATCH_TABLE)).toEqual([]);
   });
 
   it('leaves the hour of birth alone, so the list keeps its order', async () => {
-    // `created_at` donne l'ordre de `list()`. Réécrire la ligne le remettait à
-    // maintenant, donc une partie renommée repassait en dernier.
+    // `created_at` gives the order of `list()`. Writing the row again reset it
+    // to now, so a renamed match went back to last place.
     const db = aDatabase();
     const store = matchesInDatabase(db.rows, LOCAL, ENGINE);
     await store.keep(saved('01a23000-0000-7000-8000-000000000001'));
@@ -232,18 +232,18 @@ describe('a match written to the database', () => {
     await store.keep(saved('01a23000-0000-7000-8000-000000000001', { name: 'a name' }));
 
     const now = (db.tables.get(MATCH_TABLE) as Record<string, unknown>[]) [0] as Record<string, unknown>;
-    // Rien de ce que l'insertion avait posé n'a changé, hors le nom — et rien
-    // n'a été réinséré, donc `created_at`, que la vraie base pose au défaut,
-    // garde sa valeur de naissance.
+    // Nothing the insertion had set has changed, except the name — and nothing
+    // was inserted again, so `created_at`, which the real database sets by
+    // default, keeps its birth value.
     const { updated_at: _touched, ...rest } = now;
     expect({ ...rest, name: null }).toEqual(born);
     expect(typeof now.updated_at).toBe('string');
   });
 
   it('keeps both halves of a derivation, and still holds them a move later', async () => {
-    // ⚠️ **Constat 2.** `matchOfRow` ne relisait que l'identifiant ; comme
-    // `keep()` réécrit la partie depuis ce qu'il a relu, le lien entier
-    // disparaissait au coup suivant.
+    // ⚠️ **Finding 2.** `matchOfRow` only read the identifier back; since
+    // `keep()` writes the match again from what it has read, the whole link
+    // disappeared at the next move.
     const db = aDatabase();
     const store = matchesInDatabase(db.rows, LOCAL, ENGINE);
     const branch = saved(CHILD, { derivedFrom: { id: MOTHER, atMove: 3 } });
@@ -287,18 +287,18 @@ describe('a match written to the database', () => {
     await store.forget('01a23000-0000-7000-8000-000000000001');
 
     expect(await store.read('01a23000-0000-7000-8000-000000000001')).toBeUndefined();
-    // Les coups partent avec elle, par `on delete cascade` : rien ici ne les
-    // efface, et les effacer serait une seconde vérité sur ce qu'effacer veut
-    // dire.
+    // The moves go with it, through `on delete cascade`: nothing here deletes
+    // them, and deleting them would be a second truth about what deleting
+    // means.
     expect(db.asked.filter((one) => one.what === 'remove').every((one) => one.table === MATCH_TABLE)).toBe(true);
   });
 });
 
 describe('the matches, as a list shows them', () => {
   it('asks ONE query, and gives the free name with the number of lines', async () => {
-    // ⚠️ **Une requête, pas une par partie** (4.2.2) : lire chaque partie
-    // entière pour n'en compter que les lignes ramènerait ses cartes et ses
-    // réglages pour rien.
+    // ⚠️ **One query, not one per match** (4.2.2): reading every match whole
+    // just to count its lines would bring back its cards and its settings for
+    // nothing.
     const db = aDatabase(() => BORN);
     const store = matchesInDatabase(db.rows, LOCAL, ENGINE);
     await store.keep({ ...saved('01a23000-0000-7000-8000-000000000001'), name: 'the mate of the PRD', played: [{ by: 'lower', action: 'endTurn' }] });
@@ -307,18 +307,18 @@ describe('the matches, as a list shows them', () => {
 
     const listed = await store.listed();
 
-    // ⚠️ **La date de naissance se compare comme le reste** *(relecture du
-    // 2026-12-05, R1)*. Ce commentaire disait l'inverse — *« c'est une
-    // horloge, on vérifie qu'elle y est puis on l'écarte »* — et c'est le
-    // raisonnement que la passe 1 avait démonté : l'horloge se donne.
+    // ⚠️ **The birth date is compared like the rest** *(review of 2026-12-05,
+    // R1)*. This comment used to say the opposite — *« c'est une horloge, on
+    // vérifie qu'elle y est puis on l'écarte »* — and that is the reasoning
+    // pass 1 had taken apart: the clock is handed in.
     expect(listed).toEqual([
       { id: '01a23000-0000-7000-8000-000000000001', played: 1, name: 'the mate of the PRD', born: BORN },
       { id: '01a23000-0000-7000-8000-000000000002', played: 0, born: BORN },
     ]);
     expect(db.asked).toEqual([
-      // ⚠️ **`shipped: false` et `demo: false`** (4.3, puis 4.3.3) : cette
-      // liste est celle de VOS parties — celles qu'on joue. Les parties
-      // livrées avec le jeu et les démonstrations ont chacune la leur.
+      // ⚠️ **`shipped: false` and `demo: false`** (4.3, then 4.3.3): this list
+      // is the list of YOUR matches — the ones one plays. The matches shipped
+      // with the game and the demonstrations each have their own.
       {
         what: 'select',
         table: MATCH_TABLE,
@@ -338,8 +338,8 @@ describe('the matches, as a list shows them', () => {
 
 describe('the environment, on every single request', () => {
   it('is in the filter of every read, every write and every delete', async () => {
-    // ⚠️ **La règle de la story.** La même base porte les deux environnements :
-    // une seule requête qui l'oublierait les ferait traverser en silence.
+    // ⚠️ **The rule of the story.** The same database holds both environments:
+    // a single query that forgot it would make them cross in silence.
     const db = aDatabase();
     const store = matchesInDatabase(db.rows, PROD, ENGINE);
 
@@ -358,7 +358,7 @@ describe('the environment, on every single request', () => {
   });
 
   it('keeps the two environments apart in the same base', async () => {
-    // Le cas témoin, et il est tout l'intérêt de la colonne.
+    // The control case, and it is the whole point of the column.
     const db = aDatabase();
     const here = matchesInDatabase(db.rows, LOCAL, ENGINE);
     const there = matchesInDatabase(db.rows, PROD, ENGINE);
@@ -388,8 +388,8 @@ describe('a match and a row, one turned into the other', () => {
       derived_from: null,
       derived_from_move: null,
       played: [],
-      // **Une partie qu'on joue ne vient pas avec le jeu** (4.3), et ce n'est
-      // pas une démonstration tant que personne ne l'a marquée (4.3.3).
+      // **A match one plays does not come with the game** (4.3), and it is not
+      // a demonstration until somebody has marked it (4.3.3).
       shipped: false,
       demo: false,
     });
@@ -403,8 +403,8 @@ describe('a match and a row, one turned into the other', () => {
   });
 
   it('writes the match a derivation came from, and only that', () => {
-    // ⚠️ La colonne ne porte pas le numéro du coup : il se lit sur la partie
-    // d'origine, qui garde toutes ses lignes.
+    // ⚠️ The column does not carry the number of the move: it is read on the
+    // original match, which keeps all its lines.
     const row = rowOfMatch(saved('01a23000-0000-7000-8000-000000000001', { derivedFrom: { id: 'older', atMove: 3 } }), LOCAL, ENGINE);
 
     expect(row.derived_from).toBe('older');
@@ -417,10 +417,10 @@ describe('a match and a row, one turned into the other', () => {
   });
 
   /**
-   * **L'aller-retour d'une démonstration** *(4.3.3)* — et le cas témoin avec,
-   * dans le même test : une partie ordinaire ne porte pas la marque du tout,
-   * elle ne la porte pas « à `false` ». C'est ce qui permet au reste du code
-   * d'écrire `demo === true` sans jamais se demander si la clé existe.
+   * **A demonstration written then read back** *(4.3.3)* — and the control case
+   * with it, in the same test: an ordinary match does not carry the mark at all,
+   * it does not carry it "set to `false`". That is what lets the rest of the code
+   * write `demo === true` without ever wondering whether the key exists.
    */
   it('reads the demonstration mark back, and leaves it off a match that has none', () => {
     const shown = saved('01a23000-0000-7000-8000-000000000001', { name: 'a name', demo: true });
@@ -431,8 +431,8 @@ describe('a match and a row, one turned into the other', () => {
   });
 
   it('leaves the environment and the engine version off the match', () => {
-    // Elles disent d'où la ligne vient, pas ce que la partie est : les
-    // remettre dessus ferait deux parties différentes selon le support.
+    // They say where the row comes from, not what the match is: putting them
+    // back on it would make two different matches depending on the support.
     const read = matchOfRow({ ...rowOfMatch(saved('01a23000-0000-7000-8000-000000000001'), PROD, ENGINE), played: [] });
 
     expect('scope' in read).toBe(false);
@@ -446,16 +446,16 @@ describe('a match and a row, one turned into the other', () => {
   });
 
   it('reads a seed back as a number, which a bigint column gives as text', () => {
-    // ⚠️ `bigint` revient en chaîne du pilote Postgres, et un ensemencement en
-    // chaîne ferait tirer autre chose — ou rien.
+    // ⚠️ `bigint` comes back as a string from the Postgres driver, and a seed
+    // as a string would draw something else — or nothing.
     const read = matchOfRow({ ...rowOfMatch(saved('01a23000-0000-7000-8000-000000000001'), LOCAL, ENGINE), seed: '7', played: [] });
 
     expect(read.seed).toBe(7);
   });
 
   it('reads the played lines the column always carries', () => {
-    // La colonne est `not null default '[]'`, donc elle est toujours là : une
-    // partie neuve porte une liste vide, pas rien.
+    // The column is `not null default '[]'`, so it is always there: a new
+    // match carries an empty list, not nothing.
     expect(matchOfRow(rowOfMatch(saved('01a23000-0000-7000-8000-000000000001'), LOCAL, ENGINE)).played).toEqual([]);
     const two = [{ by: 'lower' as const, action: 'endTurn' }];
     expect(matchOfRow(rowOfMatch(saved('01a23000-0000-7000-8000-000000000001', { played: two }), LOCAL, ENGINE)).played).toEqual(two);
@@ -487,31 +487,31 @@ describe('a move and a row, one turned into the other', () => {
 });
 
 /**
- * **Les quatre appels au client Supabase.**
+ * **The four calls made to the Supabase client.**
  *
- * ⚠️ **Mesurés contre un client d'essai, et ce n'est pas du zèle.** Un nom de
- * méthode mal tapé, un `eq` oublié, un `error` ignoré sont des fautes qu'aucun
- * autre test ne verrait — et la dernière est la pire : on croit avoir écrit, la
- * ligne n'est pas là, et personne ne le sait avant des semaines.
+ * ⚠️ **Measured against a test client, and that is not zeal.** A mistyped
+ * method name, a forgotten `eq`, an ignored `error` are faults no other test
+ * would see — and the last one is the worst: one believes one has written, the
+ * row is not there, and nobody knows for weeks.
  */
 /**
- * **Les trois supports, confrontés** — et c'est le constat 5 de la relecture du
- * 2026-11-30 qui l'impose.
+ * **The three supports, set against each other** — and it is finding 5 of the
+ * review of 2026-11-30 that makes it necessary.
  *
- * ⚠️ **La comparaison d'avant ne portait que sur les fichiers et la mémoire** —
- * jamais sur la base, qui était **le seul support où l'égalité était fausse**.
- * Une porte dont les supports ne répondent pas pareil ne sert à rien.
+ * ⚠️ **The previous comparison only covered the files and the memory** — never
+ * the database, which was **the only support where the equality was false**. A
+ * door whose supports do not answer the same way is useless.
  */
 describe('what the TWO supports must answer identically', () => {
   const AT = '2026-11-29T14:00:00.000Z';
   const line = (typed: string) => ({ side: 'lower' as const, typed, events: [{ type: 'moved' } as never] });
 
   it('gives the same match, the same moves, the same list AND the same listing', async () => {
-    // ⚠️ **Une seule horloge, donnée aux deux** *(relecture du 2026-12-05,
-    // constat 2)*. C'est ce qui met la date de naissance **dans** la
-    // comparaison : avant, elle en était retirée au motif que deux horloges ne
-    // tombent pas à la même milliseconde — vrai, et c'était une raison de
-    // donner l'horloge, pas d'écarter la valeur.
+    // ⚠️ **One single clock, handed to both** *(review of 2026-12-05, finding
+    // 2)*. That is what puts the birth date **inside** the comparison: before,
+    // it was taken out of it on the grounds that two clocks do not fall on the
+    // same millisecond — true, and that was a reason to hand in the clock, not
+    // to set the value aside.
     const stores: readonly (readonly [string, MatchStore])[] = [
       ['memory', matchesHeld([], () => BORN)],
       ['database', matchesInDatabase(aDatabase(() => BORN).rows, LOCAL, ENGINE)],
@@ -521,8 +521,8 @@ describe('what the TWO supports must answer identically', () => {
     for (const [, store] of stores) {
       await store.keep(one);
       await appendAll(store, one.id, [line('lower consecrate:white'), line('lower endTurn')], AT);
-      // La partie garde ses lignes tapées : c'est le point d'entrée qui le
-      // fait, et la comparaison doit le faire aussi.
+      // The match keeps its typed lines: it is the entry point that does it,
+      // and the comparison must do it too.
       await store.keep({ ...one, played: [{ by: 'lower', action: 'consecrate:white' }, { by: 'lower', action: 'endTurn' }] });
     }
 
@@ -533,16 +533,16 @@ describe('what the TWO supports must answer identically', () => {
           read: await store.read(one.id),
           moves: await store.moves(one.id),
           list: await store.list(),
-          // ⚠️ **La septième question, et c'est cette story qui l'ajoute**
-          // *(relecture du 2026-12-01, constat 4)*. Elle manquait ici, et
-          // c'est pourtant cette comparaison qui autorise les tests de la page
-          // à remplacer la base par la mémoire.
-          // ⚠️ **La date de naissance comprise** *(relecture du 2026-12-05,
-          // constat 2)* : l'un la lit dans `created_at`, l'autre la pose à la
-          // première écriture, et les deux doivent en dire la même chose.
+          // ⚠️ **The seventh question, and it is this story that adds it**
+          // *(review of 2026-12-01, finding 4)*. It was missing here, and yet
+          // it is this comparison that allows the page's tests to replace the
+          // database with the memory.
+          // ⚠️ **The birth date included** *(review of 2026-12-05, finding
+          // 2)*: one reads it in `created_at`, the other sets it at the first
+          // write, and both must say the same thing about it.
           listed: await store.listed(),
-          // **Et les démonstrations** *(4.3.3)* : une huitième question, qui
-          // doit répondre pareil des deux côtés comme les sept autres.
+          // **And the demonstrations** *(4.3.3)*: an eighth question, which
+          // must answer the same way on both sides like the other seven.
           demos: await store.demos(),
         },
       ] as const),
@@ -551,20 +551,19 @@ describe('what the TWO supports must answer identically', () => {
     for (const [what, given] of answers) {
       expect(given, `${what} answers otherwise than ${first?.[0]}`).toEqual(first?.[1]);
     }
-    // Et ce n'est pas une égalité de riens : les deux coups sont bien là, et
-    // la liste porte le nom libre de la partie avec son nombre de lignes.
+    // And this is not an equality of nothings: both moves are really there,
+    // and the list carries the free name of the match with its number of lines.
     expect(first?.[1].moves.map((m) => m.n)).toEqual([1, 2]);
     expect(first?.[1].listed).toEqual([{ id: one.id, played: 2, name: 'a name', born: BORN }]);
     expect(first?.[1].demos).toEqual([]);
   });
 
   /**
-   * **Une partie marquée quitte vos parties pour les démonstrations** — story
-   * 4.3.3, et les deux supports doivent le dire de la même façon.
+   * **A marked match leaves your matches for the demonstrations** — story
+   * 4.3.3, and both supports must say it the same way.
    *
-   * ⚠️ **Les deux listes sont lues, pas seulement celle qui gagne** : une
-   * implémentation qui mettrait la partie dans les deux passerait un test qui
-   * ne lirait que `demos()`.
+   * ⚠️ **Both lists are read, not only the one that wins**: an implementation
+   * that put the match in both would pass a test that only read `demos()`.
    */
   it('moves a marked match out of your matches and into the demonstrations, the same way on both doors', async () => {
     const db = aDatabase(() => BORN);
@@ -590,7 +589,7 @@ describe('what the TWO supports must answer identically', () => {
     }
   });
 
-  /** La question que la base pose pour les démonstrations — une requête, deux filtres. */
+  /** The question the database asks for the demonstrations — one query, two filters. */
   it('asks for the demonstrations of this environment alone', async () => {
     const db = aDatabase(() => BORN);
     const store = matchesInDatabase(db.rows, LOCAL, ENGINE);
@@ -609,11 +608,11 @@ describe('what the TWO supports must answer identically', () => {
   });
 
   /**
-   * ⚠️ **Les parties livrées avec le jeu aussi** *(relecture du 2026-12-05,
-   * constat 8)*. La comparaison ci-dessus ne porte que sur **vos** parties, et
-   * la mémoire répondait sans date là où la base en lit une dans `created_at` :
-   * la carte « partie de démonstration » montrait donc une date avec l'une et
-   * rien avec l'autre, sans qu'aucun test ne le dise.
+   * ⚠️ **The matches shipped with the game too** *(review of 2026-12-05,
+   * finding 8)*. The comparison above only covers **your** matches, and the
+   * memory answered without a date where the database reads one in
+   * `created_at`: the "demonstration match" card therefore showed a date with
+   * one and nothing with the other, without any test saying so.
    */
   it('gives a shipped match the same way, birth date included', async () => {
     const demo = saved('01a22806-e06e-7ccb-b84a-e8366592ffff', { name: 'le mat du §11 du PRD' });
@@ -631,12 +630,12 @@ describe('what the TWO supports must answer identically', () => {
   });
 
   it('puts the matches in the same ORDER, whatever holds them', async () => {
-    // ⚠️ **Les trois trient par des champs différents** — les fichiers par le
-    // nom du dossier, la mémoire par identifiant, la base par `created_at` —
-    // et c'est précisément pourquoi il faut le vérifier : la page montre cette
-    // liste à l'envers, donc « la plus récente » doit vouloir dire la même
-    // chose partout. Les identifiants de version 7 se trient dans l'ordre des
-    // naissances, ce qui fait coïncider les trois.
+    // ⚠️ **The three of them sort by different fields** — the files by the name
+    // of the folder, the memory by identifier, the database by `created_at` —
+    // and that is precisely why it must be checked: the page shows this list
+    // the other way round, so "the most recent" must mean the same thing
+    // everywhere. Version 7 identifiers sort in the order of births, which
+    // makes all three coincide.
     const older = '01a22806-e06e-7ccb-b84a-e83665923523';
     const newer = '01a22807-0000-7ccb-b84a-e83665923523';
 
@@ -659,7 +658,7 @@ describe('what the TWO supports must answer identically', () => {
 });
 
 describe('the four calls made to the Supabase client', () => {
-  /** Un client d'essai, qui note la requête qu'on a bâtie. */
+  /** A test client, which notes the query that was built. */
   const aClient = (answer: { data?: unknown[] | null; error?: { message: string } } = {}) => {
     const built: string[] = [];
     const query = () => {
@@ -673,10 +672,10 @@ describe('the four calls made to the Supabase client', () => {
           return self;
         },
         then: (resolve: (given: unknown) => unknown) =>
-          // ⚠️ **`data` vaut `null`, pas `[]`, quand rien n'est demandé** —
-          // c'est ce que le vrai client rend, et c'est ce qui éprouve le
-          // `?? []` de la porte. Mettre `[]` ici rendait cette branche
-          // inatteignable, et la couverture l'a dit.
+          // ⚠️ **`data` is `null`, not `[]`, when nothing is asked for** —
+          // that is what the real client gives back, and that is what
+          // exercises the `?? []` of the door. Putting `[]` here made that
+          // branch unreachable, and the coverage said so.
           Promise.resolve({ data: answer.data ?? null, error: answer.error ?? null }).then(resolve),
       };
       return self;
@@ -733,8 +732,8 @@ describe('the four calls made to the Supabase client', () => {
   });
 
   it('gives an empty list where the base gives nothing at all', async () => {
-    // `data` est `null` quand la requête ne rend rien, et un `null` qui
-    // remonte jusqu'à la porte casserait le `.map` qui suit.
+    // `data` is `null` when the query gives nothing back, and a `null`
+    // reaching the door would break the `.map` that follows.
     const it = aClient({ data: null });
 
     expect(await it.rows.select(MATCH_TABLE, {})).toEqual([]);
@@ -757,8 +756,8 @@ describe('the four calls made to the Supabase client', () => {
   });
 
   it('breaks on an error the base reports, rather than carrying on', async () => {
-    // ⚠️ `@supabase/supabase-js` NE LÈVE PAS : il rend `{ data, error }`.
-    // Ignorer `error` est la faute classique, et elle est silencieuse.
+    // ⚠️ `@supabase/supabase-js` DOES NOT THROW: it gives back `{ data, error }`.
+    // Ignoring `error` is the classic fault, and it is silent.
     const broken = () => aClient({ error: { message: 'new row violates row-level security policy' } });
 
     await expect(broken().rows.insert(MATCH_TABLE, [{}])).rejects.toThrow(

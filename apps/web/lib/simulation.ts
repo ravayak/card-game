@@ -1,24 +1,23 @@
 /**
- * **La simulation, côté serveur** — story 4.1.1.
+ * **The simulation, server side** — story 4.1.1.
  *
- * Le navigateur ne parle pas à la base : la clé qui l'ouvre est la clé de
- * service, et elle ne doit jamais partir au navigateur. Donc la page envoie la
- * ligne qu'on a tapée, et ce fichier-ci fait pour elle ce que
- * `scripts/match.ts` fait pour le terminal : il répond, et il garde.
+ * The browser does not talk to the database: the key that opens it is the
+ * service key, and it must never go out to the browser. So the page sends the
+ * line that was typed, and this file does for it what `scripts/match.ts` does
+ * for the terminal: it answers, and it keeps.
  *
- * ⚠️ *(Récrit le 2026-12-04, constat 48 : le motif écrit était « le navigateur
- * ne lit pas le disque, et les parties sont des fichiers ». La prémisse est
- * fausse depuis la 4.3 — une partie est une ligne de `match` — et c'était elle
- * qui servait de raison à tout le fichier. La conclusion, elle, ne change
- * pas.)*
+ * ⚠️ *(Rewritten on 2026-12-04, finding 48: the reason written here was « le
+ * navigateur ne lit pas le disque, et les parties sont des fichiers ». The
+ * premise has been false since 4.3 — a match is a row of `match` — and it was
+ * the one serving as the reason for the whole file. The conclusion does not
+ * change.)*
  *
- * ⚠️ **Il n'écrit aucun verbe et aucune règle.** `answer()` et
- * `replayAnswer()` sont dans `@card/simulation`, et c'est le même code que la
- * ligne de commande appelle, à la lettre. Si une ligne de logique de jeu
- * apparaît ici, la story est ratée.
+ * ⚠️ **It writes no verb and no rule.** `answer()` and `replayAnswer()` are in
+ * `@card/simulation`, and it is the same code the command line calls, to the
+ * letter. If a line of game logic appears here, the story has failed.
  *
- * ⚠️ **Il tourne sur le serveur, jamais dans le navigateur** : il touche au
- * disque, par le paquet. La route qui l'appelle est la frontière.
+ * ⚠️ **It runs on the server, never in the browser**: it touches the disk,
+ * through the package. The route that calls it is the border.
  */
 import { randomInt } from 'node:crypto';
 import {
@@ -61,95 +60,97 @@ import { type LinePlayed, newMatchId } from '@card/match-log';
 import type { ScopeLink } from './cards';
 import { DEMO_GAME, REPLAY, beginsAMatch } from './simulation-line';
 
-/** Ce que la page reçoit à chaque échange : le texte, et de quoi se redessiner. */
+/** What the page receives on each exchange: the text, and enough to redraw itself. */
 export type Simulation = {
-  /** Ce que la commande aurait imprimé — refus compris. */
+  /** What the command would have printed — refusals included. */
   readonly text: string;
   /**
-   * **Vrai quand la commande n'a pas pu prendre la ligne du tout** — ce qu'elle
-   * aurait imprimé sur sa sortie d'erreur, avec un code de sortie 1 : un verbe
-   * qu'elle ne connaît pas, une partie qui n'existe pas, un journal abîmé.
+   * **True when the command could not take the line at all** — what it would
+   * have printed on its error output, with exit code 1: a verb it does not
+   * know, a match that does not exist, a damaged log.
    *
-   * ⚠️ **Le refus du MOTEUR n'est pas ça.** Jouer `upper endTurn` quand c'est
-   * à `lower` sort en 0 au terminal, imprime `refused endTurn by upper: it is
-   * not upper to play` suivi du plateau, **et la ligne est enregistrée dans le
-   * journal de la partie** — mesuré le 2026-10-25. C'est une réponse, pas une
-   * panne, et elle arrive donc dans `text` comme toutes les autres.
+   * ⚠️ **The ENGINE's refusal is not this.** Playing `upper endTurn` when it
+   * is `lower`'s turn exits with 0 in the terminal, prints `refused endTurn by
+   * upper: it is not upper to play` followed by the board, **and the line is
+   * recorded in the match log** — measured on 2026-10-25. It is an answer, not
+   * a failure, and it therefore arrives in `text` like all the others.
    */
   readonly failed: boolean;
-  /** Les parties de cet environnement, la plus récente en premier. */
+  /** The matches of this environment, the most recent first. */
   readonly matches: readonly MatchListed[];
   /**
-   * **Les parties que le jeu livre**, par leur nom (4.1.7) — on les rejoue, on
-   * n'y joue pas, et la base le refuse par deux déclencheurs.
+   * **The matches shipped with the game**, by their name (4.1.7) — we replay
+   * them, we do not play in them, and the database refuses it through two
+   * triggers.
    *
-   * ⚠️ **Deux listes, et jamais un drapeau sur une liste commune.** La page en
-   * fait deux cartes ; un drapeau obligerait chaque lecteur à refaire le tri,
-   * et le premier qui l'oublierait montrerait les boutons d'écriture sur une
-   * partie livrée.
+   * ⚠️ **Two lists, and never a flag on a shared list.** The page makes two
+   * cards out of them; a flag would force every reader to redo the sorting,
+   * and the first one to forget it would show the writing buttons on a shipped
+   * match.
    */
   readonly shipped: readonly MatchListed[];
   /**
-   * **Les parties de démonstration** (4.3.3) — marquées depuis la page, dans
-   * cet environnement. La carte « Regarder une partie de démonstration » les
-   * montre avec celles que le jeu livre : on ne fait que les regarder, les
-   * deux. Ce qui les sépare, c'est ce qu'on peut en faire — et chaque ligne
-   * le porte, par `MatchListed.demo`.
+   * **The demonstration matches** (4.3.3) — marked from the page, in this
+   * environment. The card « Regarder une partie de démonstration » shows them
+   * together with those the game ships: we only watch both. What separates
+   * them is what can be done with them — and every row carries it, through
+   * `MatchListed.demo`.
    */
   readonly demos: readonly MatchListed[];
   /**
-   * Les débuts de partie, **résumés** — ce que la page montre au survol. Tout y
-   * est compté de leur ligne, rien n'y est écrit, et un début illisible porte
-   * la phrase de la commande au lieu de faire tomber la page.
+   * The saved starts, **summarised** — what the page shows on hover. Everything
+   * is counted from their row, nothing is written there, and an unreadable
+   * start carries the command's sentence instead of bringing the page down.
    */
   readonly positions: readonly PositionSeen[];
   /**
-   * **Où le rejeu en est** — absent quand aucun n'est ouvert, ce qui est l'état
-   * normal. `at === 0` grise *back*, `at === played` grise *next* et *end*.
+   * **Where the replay stands** — absent when none is open, which is the normal
+   * state. `at === 0` greys out *back*, `at === played` greys out *next* and
+   * *end*.
    */
   readonly replay?: Standing;
-  /** La partie que la ligne a créée, s'il y en a une — la page l'ouvre. */
+  /** The match the line created, if there is one — the page opens it. */
   readonly began?: string;
-  /** La partie que la ligne a effacée, s'il y en a une — la page la referme. */
+  /** The match the line erased, if there is one — the page closes it. */
   readonly removed?: string;
   /**
-   * **La main et la pioche de chaque camp**, pour la partie dont la dernière
-   * ligne a parlé — story 4.1.5. La page en fait des pastilles qu'on clique
-   * pour ouvrir la carte.
+   * **The hand and the deck of each side**, for the match the last line talked
+   * about — story 4.1.5. The page turns them into pills you click to open the
+   * card.
    *
-   * ⚠️ **Elles ne sont JAMAIS cherchées dans le texte imprimé.** Y retrouver
-   * `snare` et `bolt` voudrait dire que la page apprenne la forme des phrases
-   * du paquet : `bolt` se ferait attraper au milieu d'un refus ou d'un
-   * identifiant de pièce, et le jour où une phrase change les pastilles
-   * disparaîtraient **en silence**.
+   * ⚠️ **They are NEVER looked for in the printed text.** Finding `snare` and
+   * `bolt` in there would mean the page learning the shape of the package's
+   * sentences: `bolt` would get caught in the middle of a refusal or of a piece
+   * identifier, and the day a sentence changes the pills would disappear **in
+   * silence**.
    *
-   * ⚠️ **Et elles portent le nom de leur partie** : un rejeu ne parle pas de
-   * celle que la page a ouverte.
+   * ⚠️ **And they carry the name of their match**: a replay does not talk about
+   * the one the page has opened.
    *
-   * Absentes avant qu'une ligne ait été jouée, comme la fenêtre est vide avant
-   * qu'une ligne ait été jouée.
+   * Absent before a line has been played, just as the window is empty before a
+   * line has been played.
    */
   readonly inHand?: HeldInMatch;
-  /** Le dossier des parties, pour que la page dise où elles vivent. */
+  /** The matches folder, so that the page can say where they live. */
   readonly where: string;
 };
 
 /**
- * **L'état de la simulation à l'ouverture, ou la phrase qui dit pourquoi on ne
- * l'a pas** *(4.3, relecture constat 15)*.
+ * **The state of the simulation at opening, or the sentence that says why we do
+ * not have it** *(4.3, review finding 15)*.
  *
- * ⚠️ **La base peut ne pas tourner**, et la page ne doit pas tomber pour
- * autant : elle affiche alors ce que la commande imprimerait — par exemple
- * qu'il manque une variable, ou qu'on ne joint personne.
+ * ⚠️ **The database may not be running**, and the page must not fall over for
+ * that: it then shows what the command would print — for example that a
+ * variable is missing, or that nobody answers.
  *
- * ⚠️ **Elle vit ici, et non dans `page.tsx`.** Une page Next est un point
- * d'entrée : elle ne porte aucune logique, et rien ne la mesure. Ce `catch`
- * est la seule chose qui tient la page debout quand la base est éteinte — donc
- * il lui faut un test, et pour ça il lui faut être dans un fichier mesuré.
+ * ⚠️ **It lives here, and not in `page.tsx`.** A Next page is an entry point:
+ * it carries no logic, and nothing measures it. This `catch` is the only thing
+ * that keeps the page standing when the database is off — so it needs a test,
+ * and for that it needs to be in a measured file.
  *
- * `open` est passée en argument plutôt qu'appelée ici pour la même raison
- * qu'ailleurs dans ce fichier : un test donne une fonction qui casse, et il
- * n'a besoin ni de base ni d'environnement pour éprouver le repli.
+ * `open` is passed as an argument rather than called here for the same reason
+ * as elsewhere in this file: a test hands over a function that breaks, and it
+ * needs neither a database nor an environment to prove the fallback.
  */
 export async function openedOr(
   open: () => Promise<{ store: MatchStore; starts: StartStore; cards: CardStore }>,
@@ -159,10 +160,10 @@ export async function openedOr(
     const { store, starts, cards } = await open();
     return { opening: await simulationNow(store, starts, chosen, cards), cards };
   } catch (error) {
-    // ⚠️ **Et un catalogue vide, pas rien** *(4.4, relecture passe 1, constat
-    // 12)* : la page montre les cartes de la même ouverture, donc elle a
-    // besoin d'un store même quand la base n'a pas répondu. Sans ça elle
-    // relisait la table une seconde fois, par un second client.
+    // ⚠️ **And an empty catalogue, not nothing** *(4.4, review pass 1,
+    // finding 12)*: the page shows the cards from the same opening, so it
+    // needs a store even when the database has not answered. Without this it
+    // read the table a second time, through a second client.
     return {
       opening: {
         text: (error as Error).message,
@@ -179,25 +180,25 @@ export async function openedOr(
 }
 
 /**
- * **Une partie livrée avec le jeu, sous l'identifiant que la base lui donne**
- * — *recette à la main du 2026-12-03, et rien d'autre ne l'a vue.*
+ * **A match shipped with the game, under the identifier the database gives it**
+ * — *hand-run recipe of 2026-12-03, and nothing else saw it.*
  *
- * Une partie livrée a **deux noms qu'on peut taper** : `mate-in-nine`, et
- * l'empreinte que `idOfShipped()` en calcule, qui est sa clé en base. Le
- * signet du rejeu garde **ce qui a été tapé**. La page, elle, compare cet
- * identifiant à la liste des parties livrées, qui ne porte que l'empreinte —
- * donc, ouverte par son nom, la partie du §11 s'affichait *« mate-in-nine ·
- * une des vôtres »*, et par son empreinte *« le mat du §11 du PRD · une
- * partie livrée avec le jeu »*. **La même partie, deux étiquettes, dont une
- * fausse** — et c'est précisément la distinction que la 4.3.1 a construite.
+ * A shipped match has **two names you can type**: `mate-in-nine`, and the
+ * fingerprint `idOfShipped()` computes from it, which is its key in the
+ * database. The replay bookmark keeps **what was typed**. The page, for its
+ * part, compares that identifier to the list of shipped matches, which carries
+ * nothing but the fingerprint — so, opened by its name, the §11 match showed
+ * *« mate-in-nine · une des vôtres »*, and by its fingerprint *« le mat du §11
+ * du PRD · une partie livrée avec le jeu »*. **The same match, two labels, one
+ * of them false** — and that is exactly the distinction 4.3.1 built.
  *
- * ⚠️ **Ici, et pas dans le paquet.** Ce que le terminal imprime suit ce qu'on
- * a tapé, et c'est bien : *« replaying mate-in-nine »* répond à la ligne. La
- * page, elle, ne cherche pas à répéter la ligne — elle **désigne une partie**
- * dans une liste, et il lui faut la clé de cette liste.
+ * ⚠️ **Here, and not in the package.** What the terminal prints follows what
+ * was typed, and that is right: *« replaying mate-in-nine »* answers the line.
+ * The page does not try to repeat the line — it **points at a match** in a
+ * list, and it needs the key of that list.
  *
- * ⚠️ **Et l'empreinte d'un identifiant qui n'est pas un nom livré ne figure
- * dans aucune liste**, donc une partie à soi traverse sans rien changer.
+ * ⚠️ **And the fingerprint of an identifier that is not a shipped name appears
+ * in no list**, so one of your own matches goes through unchanged.
  */
 const asTheBaseKnowsThem = (said: Simulation): Simulation => {
   const real = (id: string): string => {
@@ -212,28 +213,28 @@ const asTheBaseKnowsThem = (said: Simulation): Simulation => {
 };
 
 /**
- * **L'environnement, relu comme le terminal le relit.**
+ * **The environment, read back the way the terminal reads it back.**
  *
- * Il arrive en un champ — un paramètre de requête, un champ de formulaire —
- * et on le remet en option pour le passer à `storeChosen` : **une seule
- * relecture** pour le terminal et pour la page, donc les deux refusent
- * exactement la même chose — un environnement qu'on ne connaît pas, ou pas
- * d'environnement du tout.
+ * It arrives as one field — a query parameter, a form field — and we turn it
+ * back into an option to pass it to `storeChosen`: **a single reading** for
+ * the terminal and for the page, so both refuse exactly the same things — an
+ * environment we do not know, or no environment at all.
  *
- * ⚠️ **Ici, et plus dans la route** *(4.4, relecture passe 1, constat 4)* :
- * la page des cartes en a besoin elle aussi, et elle écrivait `local` en dur
- * — donc les lignes `prod` que le seed pose n'étaient lues par personne.
+ * ⚠️ **Here, and no longer in the route** *(4.4, review pass 1, finding 4)*:
+ * the cards page needs it too, and it wrote `local` in hard — so the `prod`
+ * rows the seed puts down were read by nobody.
  */
 export const chosenIn = (scope: string | undefined, words: readonly string[]): Chosen =>
   storeChosen([...(scope === undefined ? [] : ['--scope', scope]), ...words]);
 
 /**
- * L'état de la simulation, sans rien jouer — ce que la page demande en s'ouvrant.
+ * The state of the simulation, without playing anything — what the page asks
+ * for when it opens.
  *
- * ⚠️ **Il ne compte et ne résume plus rien lui-même** (4.1.3). Lire un journal
- * sans lui faire confiance et compter les pièces d'une position sont le métier
- * du paquet, pas celui de l'application : la ligne de commande veut les mêmes
- * réponses.
+ * ⚠️ **It no longer counts or summarises anything itself** (4.1.3). Reading a
+ * log without trusting it and counting the pieces of a position are the
+ * package's job, not the application's: the command line wants the same
+ * answers.
  */
 export async function simulationNow(
   store: MatchStore,
@@ -241,29 +242,30 @@ export async function simulationNow(
   chosen: Chosen,
   cards: CardStore,
 ): Promise<Simulation> {
-  // ⚠️ **Le rejeu se lit sur la porte choisie, lui aussi** (4.2.2). Le signet
-  // reste un fichier — il n'y en a qu'un, et il ne porte qu'un identifiant —
-  // mais **la partie qu'il montre** vit là où le choix dit. Sans ça, ouvrir un
-  // rejeu sur une partie de la base n'affichait aucune barre de rejeu : la
-  // page allait chercher un fichier qui n'existe pas.
+  // ⚠️ **The replay is read through the chosen store too** (4.2.2). The
+  // bookmark stays a file — there is only one, and it carries only one
+  // identifier — but **the match it points at** lives where the choice says.
+  // Without this, opening a replay on a match from the database showed no
+  // replay bar at all: the page went looking for a file that does not exist.
   const replay = standingOf(await replayingOver(store, chosen, cards));
   return asTheBaseKnowsThem({
     text: '',
     failed: false,
-    // ⚠️ **Par la porte, pas par le disque** (4.2.2). C'est ce qui fait que
-    // choisir la base change ce que la liste déroulante montre — sinon le
-    // choix n'aurait d'effet que sur l'écriture, et la page proposerait des
-    // parties qu'elle ne sait plus ouvrir.
+    // ⚠️ **Through the store, not through the disk** (4.2.2). That is what
+    // makes choosing the database change what the drop-down list shows —
+    // otherwise the choice would only affect writing, and the page would offer
+    // matches it no longer knows how to open.
     matches: [...(await store.listed())].reverse(),
-    // **Par leur nom, pas à l'envers** : un nom n'est pas une horloge, donc le
-    // plus récent ne veut rien dire ici.
-    // **Les parties livrées avec le jeu, et les débuts de partie** — lus en
-    // base depuis la 4.3, comme tout le reste. C'est la **migration de seed**
-    // qui les y pose, jouée par `npm run db:reset` *(4.3.1)*.
+    // **By their name, not reversed**: a name is not a clock, so "the most
+    // recent" means nothing here.
+    // **The matches shipped with the game, and the saved starts** — read from
+    // the database since 4.3, like everything else. It is the **seed
+    // migration** that puts them there, played by `npm run db:reset`
+    // *(4.3.1)*.
     shipped: [...(await store.shipped())],
-    // **Les démonstrations, les plus récentes en premier** — comme vos
-    // parties, et pour la même raison : c'est celle qu'on vient de marquer
-    // qu'on veut montrer.
+    // **The demonstrations, the most recent first** — like your own matches,
+    // and for the same reason: the one you have just marked is the one you
+    // want to show.
     demos: [...(await store.demos())].reverse(),
     positions: [...seenOf(await starts.all())],
     ...(replay === undefined ? {} : { replay }),
@@ -272,15 +274,15 @@ export async function simulationNow(
 }
 
 /**
- * **Le contexte d'un rejeu, par la porte choisie.**
+ * **The context of a replay, through the chosen store.**
  *
- * La partie que le signet montre est chargée avant, parce que `standingOf` et
- * `replayAnswer` sont synchrones — c'est le même pli qu'au terminal.
+ * The match the bookmark points at is loaded beforehand, because `standingOf`
+ * and `replayAnswer` are synchronous — it is the same fold as in the terminal.
  */
 async function replayingOver(store: MatchStore, chosen: Chosen, cards: CardStore): Promise<Replaying> {
-  // ⚠️ **Plus d'exception pour les parties livrées avec le jeu** (4.3) :
-  // elles sont en base comme les autres, donc la porte les rend comme les
-  // autres. C'est tout ce que « tout en base » voulait dire.
+  // ⚠️ **No more exception for matches shipped with the game** (4.3): they
+  // are in the database like the others, so the store returns them like the
+  // others. That is all « tout en base » meant.
   const disk = replayingOnDisk(cards);
   const on = disk.cursor?.id;
   const named = on;
@@ -289,20 +291,21 @@ async function replayingOver(store: MatchStore, chosen: Chosen, cards: CardStore
 }
 
 /**
- * **Où les parties vivent, dit à la page** — la base et son environnement, et
- * rien d'autre *(corrigé le 2026-12-04, constat 49 : il annonçait « un
- * dossier, ou la base », et la branche du dossier est morte avec le support
- * fichier à la 4.3 — le corps n'est que `keptInBase(chosen.scope)`)*. La page l'imprime sous la liste, et elle disait « les
- * fichiers » quoi qu'il arrive avant la 4.2.2.
+ * **Where the matches live, told to the page** — the database and its
+ * environment, and nothing else *(corrected on 2026-12-04, finding 49: it
+ * announced « un dossier, ou la base », and the folder branch died with the
+ * file backend in 4.3 — the body is nothing but
+ * `keptInBase(chosen.scope)`)*. The page prints it under the list, and it said
+ * « les fichiers » whatever happened before 4.2.2.
  */
 export const whereMatchesLive = (chosen: Chosen): string => keptInBase(chosen.scope);
 
 /**
- * **Une ligne, jouée.**
+ * **A line, played.**
  *
- * Les mots sont ceux du terminal, à l'identique. Un refus n'est pas une panne :
- * la commande casse par une exception, et on rend son message comme la commande
- * l'imprime sur sa sortie d'erreur.
+ * The words are the terminal's, identically. A refusal is not a failure: the
+ * command breaks through an exception, and we return its message the way the
+ * command prints it on its error output.
  */
 export async function play(
   store: MatchStore,
@@ -323,13 +326,13 @@ export async function play(
         : await onMatch(store, starts, held, shipped, chosen, cards, words);
     return asTheBaseKnowsThem({ ...(await simulationNow(store, starts, chosen, cards)), ...done });
   } catch (error) {
-    // ⚠️ **Pas de second cas, et c'est voulu.** Tout ce qui est jeté ici est
-    // une `Error` : le paquet n'en jette pas d'autre, et `JSON.parse` jette une
-    // `SyntaxError`, qui en est une. Un `error instanceof Error ? … : …` ajoute
-    // une branche qu'aucun test ne peut atteindre — du code mort, dans un dépôt
-    // à 100 %. Et `String(error)` ne ferait pas l'affaire : il rendrait
-    // « Error: there is no match called… », là où la commande imprime le
-    // message nu, et la page doit répondre **mot pour mot** comme elle.
+    // ⚠️ **No second case, and that is deliberate.** Everything thrown here
+    // is an `Error`: the package throws nothing else, and `JSON.parse` throws
+    // a `SyntaxError`, which is one. An `error instanceof Error ? … : …` adds
+    // a branch no test can reach — dead code, in a repository at 100%. And
+    // `String(error)` would not do: it would give « Error: there is no match
+    // called… », where the command prints the bare message, and the page must
+    // answer **word for word** like it.
     return asTheBaseKnowsThem({
       ...now,
       text: (error as Error).message,
@@ -340,15 +343,15 @@ export async function play(
 }
 
 /**
- * **Ce que le panneau des cartes garde quand la ligne a été refusée** (4.1.5).
+ * **What the cards panel keeps when the line has been refused** (4.1.5).
  *
- * Une ligne refusée ne change aucune partie : celle dont elle parlait est
- * toujours là, et son panneau n'a aucune raison de clignoter. Sans ça, une
- * faute de frappe l'effaçait jusqu'à la ligne suivante — **trouvé à la recette
- * à la main du 2026-10-30**, en tapant `replay show`, qui veut `show board`.
+ * A refused line changes no match: the one it was talking about is still
+ * there, and its panel has no reason to flicker. Without this, a typo erased
+ * it until the next line — **found during the hand-run recipe of 2026-10-30**,
+ * by typing `replay show`, which wants `show board`.
  *
- * La partie est celle que la ligne nomme, et pour une ligne de rejeu celle que
- * le rejeu montre.
+ * The match is the one the line names, and for a replay line the one the
+ * replay shows.
  */
 async function stillHeld(
   store: MatchStore,
@@ -357,18 +360,18 @@ async function stillHeld(
   words: readonly string[],
   now: Simulation,
 ): Promise<{ inHand?: HeldInMatch }> {
-  // **Et au coup où le rejeu s'est arrêté**, pas à la fin de la partie
-  // *(2026-10-31)* : sans `at`, une faute de frappe pendant un rejeu faisait
-  // sauter le panneau à la main de la dernière prise de main — treize cartes
-  // au lieu de quatre, sous une étiquette juste. Vu contre le serveur.
+  // **And at the move where the replay stopped**, not at the end of the match
+  // *(2026-10-31)*: without `at`, a typo during a replay made the panel jump
+  // to the hand of the last hand-over — thirteen cards instead of four, under
+  // a correct label. Seen against the server.
   const replaying = words[0] === REPLAY ? now.replay : undefined;
-  // `play` a déjà rendu la main sur une ligne sans aucun mot, donc il y en a un.
+  // `play` has already returned on a line without any word, so there is one.
   const id = replaying?.id ?? (words[0] as string);
-  // **La partie vient de la base** (4.3) : on la charge, puis on lit sa main.
-  // Elle peut ne pas exister — la ligne vient d'être refusée, après tout — et
-  // la porte répond alors « rien », sans casser : il n'y a pas de panneau à
-  // garder. ⚠️ **Et on n'attrape rien ici** : une base injoignable doit se
-  // voir, pas se perdre dans un panneau qui ne s'affiche pas.
+  // **The match comes from the database** (4.3): we load it, then we read its
+  // hand. It may not exist — the line has just been refused, after all — and
+  // the store then answers « nothing », without breaking: there is no panel to
+  // keep. ⚠️ **And we catch nothing here**: an unreachable database must show,
+  // not get lost in a panel that does not appear.
   const loaded = await store.read(id);
   const context = overStore(chosen, contextOnDisk(id, randomInt(0, 2 ** 32), cards), id, loaded);
   const inHand = loaded === undefined ? undefined : heldInMatch(id, context, replaying?.at);
@@ -376,18 +379,18 @@ async function stillHeld(
 }
 
 /**
- * **Les mots qui décident sont dans `lib/simulation-line.ts`**, que le composant lit
- * aussi — ce fichier-ci touche au disque, donc le navigateur ne peut pas
- * l'importer. Une liste, deux lecteurs.
+ * **The words that decide are in `lib/simulation-line.ts`**, which the
+ * component reads as well — this file touches the disk, so the browser cannot
+ * import it. One list, two readers.
  */
 export { REPLAY } from './simulation-line';
 
 /**
- * Une ligne de `npm run match`, jouée et gardée.
+ * A line of `npm run match`, played and kept.
  *
- * ⚠️ **C'est ici qu'on touche au disque, et nulle part ailleurs.** `answer()`
- * est pure : elle dit ce qu'il faudrait écrire ou effacer, et ces trois lignes
- * le font — exactement comme `scripts/match.ts` les fait de son côté.
+ * ⚠️ **This is where we touch the disk, and nowhere else.** `answer()` is
+ * pure: it says what should be written or erased, and these three lines do it
+ * — exactly as `scripts/match.ts` does on its side.
  */
 async function onMatch(
   store: MatchStore,
@@ -403,55 +406,55 @@ async function onMatch(
   removed?: string;
   inHand?: HeldInMatch;
 }> {
-  // **L'identifiant d'une partie neuve est un `uuid`**, comme au terminal.
+  // **The identifier of a new match is a `uuid`**, as in the terminal.
   const now = newMatchId();
 
-  // ⚠️ **La partie ET les débuts de partie sont chargés AVANT `answer()`**,
-  // qui est synchrone et doit le rester. Lire la base ne l'est pas.
+  // ⚠️ **The match AND the saved starts are loaded BEFORE `answer()`**, which
+  // is synchronous and must stay so. Reading the database is not.
   const named = namedInLine(words);
   const loaded = named === undefined ? undefined : await store.read(named);
   const disk = contextOnDisk(now, randomInt(0, 2 ** 32), cards);
   const context = {
     ...overStore(chosen, disk, named, loaded),
-    // **Les débuts de partie viennent de la base** (4.3), plus d'aucun dossier.
+    // **The saved starts come from the database** (4.3), no longer from any folder.
     readPosition: held.read,
     positions: held.names,
     shippedPositions: held.shipped,
   };
   const done = answer(words, context);
 
-  // **La même porte que `scripts/match.ts`, au même endroit** (4.1.7) : avant
-  // la première écriture. En oublier une des deux laisserait le défaut
-  // silencieux dans la moitié de l'application.
+  // **The same gate as `scripts/match.ts`, in the same place** (4.1.7): before
+  // the first write. Forgetting one of the two would leave the defect silent
+  // in half the application.
   checkedToWrite(words, done, shippedAsTyped(words, shipped));
 
-  // **Et on ne donne pas à une partie le nom d'une autre** (4.3.4).
+  // **And we do not give a match the name of another** (4.3.4).
   //
-  // ⚠️ **Deux requêtes, et seulement pour les deux verbes qui posent un nom**
-  // — `rename-game` et `demo-game` *(4.3.3, relecture
-  // passe 2, constat 10)*. Ce commentaire disait *« la page a déjà la liste
-  // sous la main, donc elle ne redemande rien à la base »* — et c'était vrai
-  // tant que `listed()` portait toutes les parties. Depuis que les
-  // démonstrations en sont sorties, la liste affichée n'en est plus que la
-  // moitié : `everyNameTaken()` lit les deux, sans quoi le refus est aveugle
-  // à l'autre moitié. Mesuré sur la vraie base par la relecture.
+  // ⚠️ **Two queries, and only for the two verbs that set a name** —
+  // `rename-game` and `demo-game` *(4.3.3, review pass 2, finding 10)*. This
+  // comment used to say *« la page a déjà la liste sous la main, donc elle ne
+  // redemande rien à la base »* — and that was true as long as `listed()`
+  // carried every match. Since the demonstrations left it, the displayed list
+  // is only half of them: `everyNameTaken()` reads both, without which the
+  // refusal is blind to the other half. Measured against the real database by
+  // the review.
   const naming = words[1] === RENAME_GAME || words[1] === DEMO_GAME ? await everyNameTaken(store) : [];
   checkedToRename(words, done, naming);
-  // **Et `demo-game` pose un nom lui aussi** *(4.3.3, tranché le 2026-12-06)*.
+  // **And `demo-game` sets a name too** *(4.3.3, settled on 2026-12-06)*.
   checkedToKeepAsDemo(words, done, naming);
 
-  // ⚠️ **PAR LA PORTE, comme le terminal** (4.2, relecture du 2026-11-30,
-  // constat 4). Avant, cette page écrivait la partie avec `keepMatch` et
-  // n'ajoutait **aucun coup au témoin** : une partie commencée au terminal puis
-  // continuée ici voyait son témoin décrocher en silence de ses lignes tapées,
-  // et le rejeu aurait crié au loup sur une partie saine.
+  // ⚠️ **THROUGH THE STORE, like the terminal** (4.2, review of 2026-11-30,
+  // finding 4). Before, this page wrote the match with `keepMatch` and added
+  // **no move to the witness**: a match started in the terminal and then
+  // carried on here saw its witness silently come loose from its typed lines,
+  // and the replay would have cried wolf on a healthy match.
   await keptBy(store, done);
   if (done.removed !== undefined) await store.forget(done.removed);
   if (done.wrote !== undefined) await starts.keep({ name: done.wrote.name, written: done.wrote.written });
   if (done.erased !== undefined) await starts.forget(done.erased);
 
-  // Une partie neuve est celle que la ligne a nommée elle-même : `start-game` et
-  // `start-game-from` sont les deux seuls verbes qui en créent une.
+  // A new match is the one the line named itself: `start-game` and
+  // `start-game-from` are the only two verbs that create one.
   const began = done.match !== undefined && beginsAMatch(words) ? done.match.id : undefined;
   return {
     text: done.text,
@@ -462,13 +465,13 @@ async function onMatch(
 }
 
 /**
- * **La partie, et les coups qu'elle vient de jouer, gardés par la porte.**
+ * **The match, and the moves it has just played, kept through the store.**
  *
- * ⚠️ **Une fonction à elle, et pas deux `if` dans `onMatch`.** L'outil de
- * couverture comptait **−67** passages dans le `else` d'un `if` pourtant joué
- * cent fois : `v8-to-istanbul` attribue mal les régions d'un `if` qui attend,
- * dans une fonction qui a déjà attendu. Sortir les deux lignes d'ici lui rend
- * une mesure juste — et le fichier se lit mieux.
+ * ⚠️ **A function of its own, and not two `if`s in `onMatch`.** The coverage
+ * tool counted **−67** passes through the `else` of an `if` that was played a
+ * hundred times: `v8-to-istanbul` misattributes the regions of an `if` that
+ * awaits, inside a function that has already awaited. Taking the two lines out
+ * of there gives it a correct measure — and the file reads better.
  */
 async function keptBy(
   store: MatchStore,
@@ -479,71 +482,70 @@ async function keptBy(
   if (done.lines !== undefined) await appendAll(store, done.match.id, done.lines, new Date().toISOString());
 }
 
-/** Une ligne de `npm run replay`, jouée et gardée. */
+/** A line of `npm run replay`, played and kept. */
 async function onReplay(
   store: MatchStore,
   chosen: Chosen,
   cards: CardStore,
   words: readonly string[],
 ): Promise<{ text: string; inHand?: HeldInMatch }> {
-  // **La partie que la ligne revoit** : celle que `--from` nomme, sinon celle
-  // où le signet en est — chargée avant, pour la même raison que ci-dessus.
+  // **The match the line looks back over**: the one `--from` names, otherwise
+  // the one the bookmark stands on — loaded beforehand, for the same reason as
+  // above.
   const disk = await replayingOver(store, chosen, cards);
-  // ⚠️ **Le seul verbe du rejeu qui NOMME une partie** : `--from`. Les autres
-  // repartent du signet.
+  // ⚠️ **The only replay verb that NAMES a match**: `--from`. The others start
+  // again from the bookmark.
   const asked = words[0] === FROM ? words[1] : undefined;
   const loaded = asked === undefined ? undefined : await store.read(asked);
   const done = replayAnswer(words, asked === undefined ? disk : overStore(chosen, disk, asked, loaded));
   if (done.cursor !== undefined) keepCursor(done.cursor.id, done.cursor.at);
-  // ⚠️ **Toujours une main** *(4.3.1)* : toute ligne du rejeu se lit sur un
-  // rejeu ouvert, donc `Replayed.held` n'est plus facultative.
+  // ⚠️ **Always a hand** *(4.3.1)*: every replay line is read on an open
+  // replay, so `Replayed.held` is no longer optional.
   return { text: done.text, inHand: done.held };
 }
 
 /**
- * Ce que les types du paquet nomment, réexportés pour la route et pour la page.
+ * What the package's types name, re-exported for the route and for the page.
  *
- * ⚠️ **Aucun n'est redéfini ici.** `MatchListed` portait un second nom —
- * `MatchOnTable` — jusqu'au renommage du 2026-10-27 : deux noms pour une
- * partie telle que la liste la montre, alors que `listedMatch` est le seul
- * lecteur et qu'il sert trois appelants, la liste, le compte que `delete-game`
- * imprime, et la page.
+ * ⚠️ **None of them is redefined here.** `MatchListed` carried a second name —
+ * `MatchOnTable` — until the rename of 2026-10-27: two names for a match as
+ * the list shows it, while `listedMatch` is the only reader and it serves
+ * three callers, the list, the count `delete-game` prints, and the page.
  */
 export type { HeldInMatch, MatchListed, PositionSeen, SavedMatch, Standing };
 
 /**
- * **L'environnement que la page des cartes ouvre** — story 4.4, *relecture
- * passe 2, bloquant 14*.
+ * **The environment the cards page opens** — story 4.4, *review pass 2,
+ * blocker 14*.
  *
- * ⚠️ **Ici, et pas dans le `.tsx`.** La couverture ne mesure pas les `.tsx` ;
- * ce qui décide vit donc dans `apps/web/lib/`, qui est à 100 %. C'est la règle
- * qui a déjà servi deux fois cette semaine.
+ * ⚠️ **Here, and not in the `.tsx`.** Coverage does not measure `.tsx` files;
+ * what decides therefore lives in `apps/web/lib/`, which is at 100%. It is the
+ * rule that has already served twice this week.
  *
- * ⚠️ **Et dans CE fichier-ci, pas dans `lib/cards.ts`.** Je l'y avais mise, et
- * le serveur de développement est tombé au premier affichage : *« the chunking
- * context does not support external modules (request: node:fs) »*.
- * `lib/cards.ts` est lu par un composant **client**, donc il ne peut pas
- * importer `@card/simulation`, qui touche au disque. Ce fichier-ci, lui, ne
- * tourne que sur le serveur — c'est écrit en tête.
+ * ⚠️ **And in THIS file, not in `lib/cards.ts`.** I had put it there, and the
+ * development server fell over on the first render: *« the chunking context
+ * does not support external modules (request: node:fs) »*. `lib/cards.ts` is
+ * read by a **client** component, so it cannot import `@card/simulation`,
+ * which touches the disk. This file runs only on the server — it is written at
+ * the top.
  *
- * ⚠️ **`local` par défaut, et il le faut.** La page a répondu **500** une
- * journée parce qu'elle passait le paramètre tel quel à la relecture du
- * terminal, qui refuse un environnement absent — *« --scope local or prod is
- * needed: it is never guessed »*. Or **une adresse sans paramètre doit
- * ouvrir quelque chose** : tapée à la main, mise en signet, recopiée d'un
- * compte rendu.
+ * ⚠️ **`local` by default, and it is needed.** The page answered **500** for a
+ * whole day because it passed the parameter as it was to the terminal's
+ * reading, which refuses a missing environment — *« --scope local or prod is
+ * needed: it is never guessed »*. Yet **an address without a parameter must
+ * open something**: typed by hand, bookmarked, copied from a report.
  *
- * *(Cette raison disait « la page d'accueil met `/cards` en lien tout
- * court » jusqu'au 2026-12-07 ; l'accueil porte `?scope=local` depuis les
- * deux liens, et le défaut reste nécessaire pour tous les autres chemins.)*
+ * *(This reason said « la page d'accueil met `/cards` en lien tout court »
+ * until 2026-12-07; the home page carries `?scope=local` on both links, and
+ * the default stays necessary for every other path.)*
  *
- * **Pourquoi `local` et pas `prod`** : c'est l'environnement où l'on essaie,
- * jamais celui des vraies données — la même raison qu'`AT_FIRST` sur
- * `/simulation`. Et `?scope=prod` ouvre l'autre, ce qui était tout l'objet du
- * constat 4 : les lignes `prod` que le seed pose sont lisibles.
+ * **Why `local` and not `prod`**: it is the environment where we try things,
+ * never the one with the real data — the same reason as `AT_FIRST` on
+ * `/simulation`. And `?scope=prod` opens the other, which was the whole point
+ * of finding 4: the `prod` rows the seed puts down are readable.
  *
- * ⚠️ **Un mot inconnu rend une PHRASE, pas un 500** : celle du terminal,
- * mot pour mot, et la page la montre à la place des cartes.
+ * ⚠️ **An unknown word returns a SENTENCE, not a 500**: the terminal's, word
+ * for word, and the page shows it in place of the cards.
  */
 export function cardsScope(asked: string | undefined): { readonly scope: Scope } | { readonly wrong: string } {
   if (asked === undefined) return { scope: LOCAL };
@@ -555,20 +557,20 @@ export function cardsScope(asked: string | undefined): { readonly scope: Scope }
 }
 
 /**
- * **Les deux liens que la page des cartes montre** — story 4.4, tranché par
- * l'utilisateur le 2026-12-07 : *« Deux liens en haut »*.
+ * **The two links the cards page shows** — story 4.4, settled by the user on
+ * 2026-12-07: *« Deux liens en haut »*.
  *
- * **La règle que ça pose** : *une page qui lit un environnement dit lequel, et
- * on en change depuis la page.* `/cards` s'ouvrait sur `local` **sans le
- * dire**, et on n'en changeait qu'en tapant une adresse — donc les lignes
- * `prod` que le seed pose n'étaient lues par personne.
+ * **The rule this sets**: *a page that reads an environment says which one,
+ * and you change it from the page.* `/cards` opened on `local` **without
+ * saying so**, and you could only change it by typing an address — so the
+ * `prod` rows the seed puts down were read by nobody.
  *
- * ⚠️ **Des liens, pas une liste déroulante** : la page est un composant
- * serveur, et un lien ne demande aucun JavaScript. La liste déroulante de
- * `/simulation`, elle, en a besoin — elle rejoue une ligne à chaque choix.
+ * ⚠️ **Links, not a drop-down list**: the page is a server component, and a
+ * link asks for no JavaScript. The drop-down list of `/simulation` does need
+ * it — it replays a line on each choice.
  *
- * ⚠️ **Et ici, pas dans le `.tsx`** : la couverture ne mesure pas les `.tsx`.
- * Le composant reçoit trois faits par lien et n'a rien à décider.
+ * ⚠️ **And here, not in the `.tsx`**: coverage does not measure `.tsx` files.
+ * The component receives three facts per link and has nothing to decide.
  */
 export const cardsScopes = (active: Scope): readonly ScopeLink[] =>
   SCOPES.map((scope) => ({ scope, href: `/cards?scope=${scope}`, active: scope === active }));

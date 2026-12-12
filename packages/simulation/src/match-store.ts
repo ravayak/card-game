@@ -1,124 +1,125 @@
 /**
- * **Où les parties sont gardées** — la porte de la story 4.2.
+ * **Where the matches are kept** — the door of story 4.2.
  *
- * Le dépôt a déjà résolu cette question pour les cartes, à la story 4.1.4 :
- * `CardStore` est une porte, et derrière c'est un dossier aujourd'hui, une
- * table demain. **Aucun appelant ne construit de chemin de fichier.** C'est
- * l'[ADR-20](../../../Docs/architecture.md).
+ * The repository has already settled this question for the cards, at story
+ * 4.1.4: `CardStore` is a door, and behind it there is a folder today, a table
+ * tomorrow. **No caller builds a file path.** That is
+ * [ADR-20](../../../Docs/architecture.md).
  *
- * On fait pareil pour les parties :
+ * We do the same for the matches:
  *
  * ```
- *   npm run match  ·  /simulation  ·  demain le serveur
+ *   npm run match  ·  /simulation  ·  tomorrow the server
  *                       ↓
  *                  MatchStore
  *                  ↙        ↘
- *       des fichiers       la base
+ *          files            the database
  * ```
  *
- * ## Pourquoi les fichiers restent derrière la porte
+ * ## Why the files stay behind the door
  *
- * Aujourd'hui `npm run match` et toute la suite de tests tournent **sans rien
- * installer**. Si la base devenait obligatoire, il faudrait Docker et
- * `supabase start` pour jouer un coup. La porte laisse le choix, et c'est ce
- * qui garde le dépôt jouable par n'importe qui — un agent compris.
+ * Today `npm run match` and the whole test suite run **without installing
+ * anything**. If the database became compulsory, Docker and `supabase start`
+ * would be needed to play a single move. The door leaves the choice, and that
+ * is what keeps the repository playable by anybody — an agent included.
  *
- * ## ⚠️ Pourquoi elle est asynchrone, là où `CardStore` est synchrone
+ * ## ⚠️ Why it is asynchronous, where `CardStore` is synchronous
  *
- * `CardStore` a été gardé synchrone exprès *(tranché le 2026-10-27)* : il
- * charge tout le catalogue au démarrage, et c'est ce qui laisse `answer()`
- * synchrone. **Une écriture en base, elle, ne peut pas l'être** : le client
- * Supabase rend une promesse, et aucune astuce ne la rend immédiate.
+ * `CardStore` was kept synchronous on purpose *(settled on 2026-10-27)*: it
+ * loads the whole catalogue at start-up, and that is what leaves `answer()`
+ * synchronous. **A write to the database, on the other hand, cannot be**: the
+ * Supabase client returns a promise, and no trick makes it immediate.
  *
- * Ça ne contamine pas `answer()`, parce que **ce n'est pas `answer()` qui
- * écrit**. L'enchaînement est celui que la story décrit : le programme répond
- * au joueur, **puis** il garde. L'écriture est hors du chemin de la réponse,
- * donc son attente ne se voit pas en jouant.
+ * That does not contaminate `answer()`, because **it is not `answer()` that
+ * writes**. The sequence is the one the story describes: the program answers
+ * the player, **then** it keeps. The write is off the answer's path, so
+ * waiting for it is not noticeable while playing.
  *
- * ## Deux choses gardées, jamais une seule
+ * ## Two things kept, never just one
  *
- * - **la mise en place**, écrite une fois à la naissance de la partie ;
- * - **un coup**, qui **s'ajoute**. Il ne réécrit rien, donc un programme coupé
- *   en plein coup garde tous les précédents.
+ * - **the set-up**, written once at the birth of the match;
+ * - **a move**, which is **appended**. It rewrites nothing, so a program cut
+ *   off in the middle of a move keeps all the previous ones.
  *
- * C'est la correction d'un défaut de Duelyst, mesuré dans
- * [l'étude](../../../artifacts/etudes/etude-journalisation-jeu-deploye.md) :
- * ils n'enregistraient qu'à chaque **fin de tour**, donc un serveur qui tombait
- * perdait le tour entier.
+ * It is the correction of a defect of Duelyst's, measured in
+ * [the study](../../../artifacts/etudes/etude-journalisation-jeu-deploye.md):
+ * they only recorded at each **end of turn**, so a server that fell over lost
+ * the whole turn.
  */
 import { type LinePlayed, type MoveRecorded, checkedToAppend, moveRecorded, nextMoveNumber } from '@card/match-log';
 import { idOfShipped } from './match-store-db';
 import { type MatchListed, type SavedMatch, listedMatch } from './saved-match';
 
 /**
- * **La porte.** Sept questions, et pas une de plus — c'est tout ce dont jouer,
- * rejouer, lister et effacer ont besoin. *(Six jusqu'à la 4.2.2, qui ajoute
- * `listed` : sans elle, choisir la base ne changeait que l'écriture, et la
- * page proposait des parties qu'elle ne savait plus ouvrir.)*
+ * **The door.** Seven questions, and not one more — that is all that playing,
+ * replaying, listing and erasing need. *(Six up to 4.2.2, which adds
+ * `listed`: without it, choosing the database changed only the writing, and
+ * the page offered matches it no longer knew how to open.)*
  */
 export type MatchStore = {
-  /** **Garde la mise en place** d'une partie : sa naissance. */
+  /** **Keeps the set-up** of a match: its birth. */
   keep(saved: SavedMatch): Promise<void>;
   /**
-   * **Ajoute un coup.** Son numéro doit être le suivant — ni un déjà pris, ni
-   * un qui laisse un trou.
+   * **Appends a move.** Its number must be the next one — neither one already
+   * taken, nor one that leaves a hole.
    */
   append(id: string, move: MoveRecorded): Promise<void>;
-  /** **La partie**, ou rien si personne ne la garde. */
+  /** **The match**, or nothing if nobody keeps it. */
   read(id: string): Promise<SavedMatch | undefined>;
-  /** **Ses coups**, dans l'ordre où ils ont été joués. */
+  /** **Its moves**, in the order they were played. */
   moves(id: string): Promise<readonly MoveRecorded[]>;
-  /** **Les identifiants des parties gardées**, du plus ancien au plus récent. */
+  /** **The identifiers of the kept matches**, from the oldest to the newest. */
   list(): Promise<readonly string[]>;
   /**
-   * **Les parties telles qu'une liste les montre** : leur nom libre, et
-   * combien de coups elles portent — story 4.2.2.
+   * **The matches as a list shows them**: their free name, and how many moves
+   * they carry — story 4.2.2.
    *
-   * ⚠️ **Ce n'est pas `list()` plus une lecture par partie.** La base y répond
-   * d'une seule requête, là où lire chaque partie en ferait une par ligne. Et
-   * c'est la page qui en a besoin : sans elle, choisir la base ne changerait
-   * rien à ce que la liste déroulante montre.
+   * ⚠️ **This is not `list()` plus one read per match.** The database answers
+   * it with a single query, where reading each match would make one per row.
+   * And it is the page that needs it: without it, choosing the database would
+   * change nothing to what the drop-down list shows.
    */
   listed(): Promise<readonly MatchListed[]>;
   /**
-   * **Les parties livrées avec le jeu** — story 4.3. Elles sont finies, on
-   * les regarde coup par coup, et rien ne peut y jouer : la base le refuse.
+   * **The matches shipped with the game** — story 4.3. They are finished, we
+   * watch them move by move, and nothing can play on them: the database
+   * refuses it.
    *
-   * ⚠️ **Deux listes, jamais un drapeau sur une liste commune.** La page en
-   * fait deux cartes ; un drapeau obligerait chaque lecteur à refaire le tri,
-   * et le premier qui l'oublierait montrerait les boutons d'écriture sur une
-   * partie qu'on ne joue pas.
+   * ⚠️ **Two lists, never a flag on a common list.** The page makes two cards
+   * of them; a flag would force every reader to redo the sorting, and the
+   * first one to forget would show the writing buttons on a match one does not
+   * play.
    */
   shipped(): Promise<readonly MatchListed[]>;
   /**
-   * **Les parties de démonstration** — story 4.3.3. Marquées depuis la page,
-   * dans cet environnement : on les regarde, on n'y joue plus.
+   * **The demonstration matches** — story 4.3.3. Marked from the page, in this
+   * scope: we watch them, we no longer play on them.
    *
-   * ⚠️ **Une question à elle, et pas `shipped()`.** Les deux listes se
-   * montrent dans la même carte, mais ce qu'on en fait diffère : une
-   * démonstration se démarque, se renomme et s'efface ; une partie livrée,
-   * non. Les mélanger dans la porte obligerait chaque appelant à refaire le
-   * tri — et le premier qui l'oublierait proposerait d'effacer la partie du
-   * §11 du PRD.
+   * ⚠️ **A question of its own, and not `shipped()`.** Both lists are shown in
+   * the same card, but what we do with them differs: a demonstration can be
+   * unmarked, renamed and erased; a shipped match cannot. Mixing them in the
+   * door would force every caller to redo the sorting — and the first one to
+   * forget would offer to erase the match of §11 of the PRD.
    */
   demos(): Promise<readonly MatchListed[]>;
-  /** **Efface une partie, et ses coups avec elle.** */
+  /** **Erases a match, and its moves with it.** */
   forget(id: string): Promise<void>;
 };
 
 /**
- * **Tous les noms déjà portés** — les parties qu'on joue **et** les
- * démonstrations.
+ * **Every name already taken** — the matches we play **and** the
+ * demonstrations.
  *
- * ⚠️ **Elle existe à cause d'une régression** *(4.3.3, relecture passe 2,
- * constat 10)*. `listed()` écarte les démonstrations depuis cette story, et
- * c'est elle que `checkedToRename` recevait : le refus de nom en double,
- * posé à la 4.3.4, était devenu **aveugle aux démonstrations** — renommer une
- * partie du nom d'une démonstration passait. Mesuré sur la vraie base.
+ * ⚠️ **It exists because of a regression** *(4.3.3, review pass 2, finding
+ * 10)*. `listed()` leaves the demonstrations out since that story, and it was
+ * `listed()` that `checkedToRename` received: the refusal of a duplicate name,
+ * laid down at 4.3.4, had become **blind to the demonstrations** — renaming a
+ * match with the name of a demonstration went through. Measured on the real
+ * database.
  *
- * ⚠️ **Deux requêtes, et seulement pour les deux verbes qui posent un nom** —
- * `rename-game` et `demo-game`. Les deux points d'entrée ne l'appellent que
- * là, parce que `show board` n'a que faire de la liste.
+ * ⚠️ **Two queries, and only for the two verbs that lay down a name** —
+ * `rename-game` and `demo-game`. The two entry points only call it there,
+ * because `show board` has no use for the list.
  */
 export async function everyNameTaken(store: MatchStore): Promise<readonly MatchListed[]> {
   const [yours, shown] = await Promise.all([store.listed(), store.demos()]);
@@ -126,64 +127,65 @@ export async function everyNameTaken(store: MatchStore): Promise<readonly MatchL
 }
 
 /**
- * ### ⚠️ **`MOVES`, `movesIn` et `moveWritten` sont partis le 2026-12-01**
- * *(4.3, relecture constat 8)*
+ * ### ⚠️ **`MOVES`, `movesIn` and `moveWritten` left on 2026-12-01**
+ * *(4.3, review finding 8)*
  *
- * Ils lisaient et écrivaient `moves.jsonl`, un objet JSON par ligne. Le
- * fichier n'existe plus : un coup est une ligne de `match_move`. Les trois
- * n'avaient plus d'appelant qu'en test — du code qui ne prouvait plus que
- * lui-même.
+ * They read and wrote `moves.jsonl`, one JSON object per line. The file no
+ * longer exists: a move is a row of `match_move`. The three of them had no
+ * caller left outside the tests — code that no longer proved anything but
+ * itself.
  */
 
 /**
- * ### ⚠️ **Le support FICHIER a été retiré le 2026-12-01** — story 4.3
+ * ### ⚠️ **The FILE backing store was removed on 2026-12-01** — story 4.3
  *
- * `matchesInFiles()` vivait ici. L'utilisateur l'a tranché : *« on va
+ * `matchesInFiles()` used to live here. The user settled it: *« on va
  * transférer les parties dans la base je ne veux plus de fichier en local »*.
  *
- * Ce qu'on y perd, dit franchement : **jouer un coup demande maintenant que la
- * base tourne**, donc Docker. C'était la raison d'être de ce support à la
- * story 4.2, et on revient dessus sciemment.
+ * What we lose by it, said frankly: **playing a move now requires the database
+ * to be running**, hence Docker. That was the whole reason this backing store
+ * existed at story 4.2, and we are going back on it knowingly.
  *
- * Restent deux supports : la **base**, et la **mémoire** — qui n'est pas un
- * faux-semblant pour les tests, mais le support d'une partie en cours côté
- * serveur.
+ * Two backing stores are left: the **database**, and **memory** — which is not
+ * a pretence for the tests, but the backing store of a match in progress on
+ * the server side.
  */
 
 /**
- * **La porte, tenue en mémoire** — sans disque et sans base.
+ * **The door, held in memory** — without a disk and without a database.
  *
- * ⚠️ **Ce n'est pas un faux-semblant pour les tests.** C'est ce qui rend la
- * porte mesurable sans rien installer, et c'est le support du serveur quand une
- * partie est en cours : la story
+ * ⚠️ **It is not a pretence for the tests.** It is what makes the door
+ * measurable without installing anything, and it is the server's backing store
+ * while a match is in progress: the story
  * [« les parties en cours survivent au serveur »](../../../artifacts/stories/STORY-les-parties-en-cours-survivent-au-serveur.md)
- * part de là.
+ * starts from it.
  *
- * Elle refuse exactement ce que les deux autres refusent, et c'est le point :
- * trois supports qui se comportent pareil, ou la porte ne sert à rien.
+ * It refuses exactly what the other two refuse, and that is the point: three
+ * backing stores that behave alike, or the door is of no use.
  */
 export function matchesHeld(
   comesWithTheGame: readonly SavedMatch[] = [],
   /**
-   * **L'horloge, et on peut la donner** *(relecture du 2026-12-05, constat
-   * 2)*. Sans ce paramètre, la date de naissance ne pouvait être comparée à
-   * aucune valeur écrite en clair : la comparaison des deux supports l'écartait
-   * donc, et plus rien ne disait qu'ils y mettent la même chose. Une horloge
-   * donnée rend la date comparable, et les deux supports se confrontent entier.
+   * **The clock, and it can be handed in** *(review of 2026-12-05, finding
+   * 2)*. Without this parameter, the birth date could not be compared to any
+   * value written in plain sight: the comparison of the two backing stores
+   * therefore left it out, and nothing said any more that they put the same
+   * thing in it. A given clock makes the date comparable, and the two backing
+   * stores are confronted in full.
    */
   now: () => string = () => new Date().toISOString(),
 ): MatchStore {
   const kept = new Map<string, SavedMatch>();
-  // **Quand chaque partie est née** — la base le sait par `created_at`, et
-  // cette porte doit répondre comme elle *(4.3.4)*.
+  // **When each match was born** — the database knows it through
+  // `created_at`, and this door must answer like it *(4.3.4)*.
   const born = new Map<string, string>();
-  // **Ce que le jeu apporte** (4.3) : gardé à part, comme la base le garde à
-  // part — `listed()` montre vos parties, `shipped()` celles-là.
+  // **What the game brings along** (4.3): kept apart, as the database keeps
+  // it apart — `listed()` shows your matches, `shipped()` shows those.
   const given = new Map(comesWithTheGame.map((one) => [one.id, one]));
-  // ⚠️ **Une partie livrée porte une date aussi** *(relecture du 2026-12-05,
-  // constat 8)* : la base la lit dans `created_at` de sa ligne, et cette porte
-  // répondait sans date — donc la carte « partie de démonstration » montrait
-  // une date avec la base et aucune avec la mémoire.
+  // ⚠️ **A shipped match carries a date too** *(review of 2026-12-05, finding
+  // 8)*: the database reads it in the `created_at` of its row, and this door
+  // answered without a date — so the "demonstration match" card showed a date
+  // with the database and none with memory.
   for (const one of comesWithTheGame) born.set(one.id, now());
   const played = new Map<string, MoveRecorded[]>();
 
@@ -199,12 +201,12 @@ export function matchesHeld(
       played.set(id, moves);
     },
     async read(id) {
-      // ⚠️ **Une partie livrée se lit aussi par son nom** *(recette du
-      // 2026-12-03)*, parce que c'est ce qu'on tape — `--from mate-in-nine`.
-      // La base le fait depuis le 2026-12-01, par `asked()` ; cette porte-ci
-      // ne le faisait pas, alors que son métier est de **répondre comme la
-      // base**. Un test de la page ne pouvait donc pas ouvrir une partie
-      // livrée comme un joueur l'ouvre.
+      // ⚠️ **A shipped match is also read by its name** *(recipe of
+      // 2026-12-03)*, because that is what one types — `--from mate-in-nine`.
+      // The database has done so since 2026-12-01, through `asked()`; this
+      // very door did not, whereas its whole business is to **answer like the
+      // database**. A test of the page could therefore not open a shipped
+      // match the way a player opens it.
       return kept.get(id) ?? given.get(id) ?? given.get(idOfShipped(id));
     },
     async moves(id) {
@@ -214,8 +216,8 @@ export function matchesHeld(
       return [...kept.keys()].sort();
     },
     async listed() {
-      // ⚠️ **Les démonstrations n'y sont pas** (4.3.3) : elles ont leur
-      // question, comme les parties livrées ont la leur.
+      // ⚠️ **The demonstrations are not in it** (4.3.3): they have their own
+      // question, as the shipped matches have theirs.
       return [...kept.keys()]
         .filter((id) => kept.get(id)?.demo !== true)
         .sort()
@@ -240,18 +242,18 @@ export function matchesHeld(
 }
 
 /**
- * **Les coups d'une ligne tapée, ajoutés à la partie** — numérotés ici, à
- * l'heure que l'hôte donne.
+ * **The moves of a typed line, appended to the match** — numbered here, at the
+ * hour the host gives.
  *
- * ⚠️ **Le comptage vit à UN seul endroit.** Il faut, pour chaque coup, un
- * numéro d'un de plus que ce qui est gardé ; le faire dans chaque point
- * d'entrée donnerait deux comptages qui peuvent se décaler, et un décalage
- * laisse un trou que rien ne signale au rejeu.
+ * ⚠️ **The counting lives in ONE single place.** Each move needs a number one
+ * greater than what is kept; doing it in every entry point would give two
+ * counts that can drift apart, and a drift leaves a hole that nothing reports
+ * at replay time.
  *
- * ⚠️ **Et l'heure est la même pour tous les coups d'une ligne.** Celle du
- * moment où la ligne a été tapée : `consecrate:white,endTurn` est **un** geste
- * du joueur, et prétendre que les deux coups sont arrivés à deux
- * millisecondes serait une précision inventée.
+ * ⚠️ **And the hour is the same for every move of a line.** The hour at which
+ * the line was typed: `consecrate:white,endTurn` is **one** gesture of the
+ * player's, and pretending that the two moves arrived two milliseconds apart
+ * would be invented precision.
  */
 export async function appendAll(
   store: MatchStore,

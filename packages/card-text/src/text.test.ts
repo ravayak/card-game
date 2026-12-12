@@ -5,14 +5,14 @@ import { ENGLISH, FRENCH } from './languages';
 import { cardText } from './text';
 
 /**
- * **Tout se juge par la valeur.** Pas une assertion ne compte des lignes ni ne
- * mesure une longueur : chacune nomme la phrase attendue, pour qu'un effet
- * rendu sur la mauvaise cible fasse rougir quelque chose.
+ * **Everything is judged by value.** Not one assertion counts lines or measures
+ * a length: each names the expected sentence, so that an effect rendered on the
+ * wrong target makes something go red.
  *
- * ⚠️ **Et les deux langues sont éprouvées sur les mêmes cartes**, parce que
- * c'est là que la conception se prouve : l'anglais pose l'adjectif avant le
- * nom, le français après et l'accorde. Un lecteur qui concatènerait rendrait
- * l'un des deux faux.
+ * ⚠️ **And both languages are put to the test on the same cards**, because that
+ * is where the design proves itself: English puts the adjective before the
+ * noun, French after it and makes it agree. A reader that concatenated would
+ * make one of the two wrong.
  */
 const fr = (card: Card) => cardText(card, FRENCH);
 const en = (card: Card) => cardText(card, ENGLISH);
@@ -23,8 +23,8 @@ const firstEn = (card: Card) => saidEn(card)[0] as string;
 
 describe('what a card is', () => {
   it('is a creature as soon as it prints one, spell or no spell', () => {
-    // « unité et sort » ne voulait rien dire pour un joueur. Un serviteur avec
-    // un cri de guerre reste un serviteur.
+    // « unité et sort » meant nothing to a player. A minion with a battlecry
+    // is still a minion.
     expect(fr({ id: 'cycle', cost: {}, unit: {}, spell: { choices: [], effects: [] } }).type).toBe('Créature');
     expect(fr({ id: 'archer', cost: {}, unit: {} }).type).toBe('Créature');
     expect(fr({ id: 'bolt', cost: {}, spell: { choices: [], effects: [] } }).type).toBe('Sort');
@@ -50,26 +50,26 @@ describe('a creature’s labels', () => {
   it('are labels, not sentences — the « 3/4 » of this game', () => {
     const unit = { coverage: { shape: 'cross', range: 2 }, speed: 3, armor: 1 } as const;
 
-    // ⚠️ **La portée est une étiquette, et elle n'a plus de phrase** — tranché
-    // le 2026-12-07, après trois formulations refusées. La carte dit sa portée
-    // comme son déplacement et son armure.
-    // ⚠️ **Les dégâts et l'armure s'écrivent toujours** *(4.7)*, dans cet
-    // ordre : ce qu'elle donne, puis ce qu'elle encaisse. Cette carte ne dit
-    // aucun dégât, donc l'étiquette dit **le défaut du moteur**, un.
+    // ⚠️ **The reach is a label, and it no longer has a sentence** — settled
+    // on 2026-12-07, after three rejected formulations. The card states its
+    // reach as it states its movement and its armour.
+    // ⚠️ **Damage and armour are always written** *(4.7)*, in this order: what
+    // it deals, then what it takes. This card states no damage, so the label
+    // states **the engine's default**, one.
     expect(fr(card(unit)).stats).toEqual(['Portée croix 2', 'Déplacement 3', 'Dégâts 1', 'Armure 1']);
     expect(en(card(unit)).stats).toEqual(['Reach cross 2', 'Speed 3', 'Damage 1', 'Armour 1']);
-    // le cas témoin : plus une seule phrase de portée, dans aucune langue
+    // the control case: not a single reach sentence left, in either language
     expect(fr(card(unit)).text).toEqual([]);
   });
 
   it('say « Obstacle » for a body that prints nothing at all', () => {
-    // « un corps : il n'atteint aucune case et ne se déplace pas » ne voulait
-    // rien dire. Un mot-clé s'explique une fois, pas sur chaque carte.
+    // « un corps : il n'atteint aucune case et ne se déplace pas » meant
+    // nothing. A keyword is explained once, not on every card.
     expect(fr(card({})).keywords).toEqual(['Obstacle']);
     expect(en(card({})).keywords).toEqual(['Obstacle']);
-    // ⚠️ **Mais elle dit quand même ses deux chiffres** *(4.7)* : un corps qui
-    // n'imprime rien retire un jeton et n'en porte aucun, et un joueur ne peut
-    // le deviner d'aucune autre façon.
+    // ⚠️ **But it states its two numbers all the same** *(4.7)*: a body that
+    // prints nothing takes one token away and carries none, and a player has
+    // no other way of guessing it.
     expect(fr(card({})).stats).toEqual(['Dégâts 1', 'Armure 0']);
     expect(en(card({})).stats).toEqual(['Damage 1', 'Armour 0']);
   });
@@ -120,8 +120,8 @@ describe('a creature’s labels', () => {
       [0, 'Chaque fois qu’une pièce est invoquée à 2 cases ou moins :'],
       [1, 'Jetez la carte que vous venez de piocher et piochez-en une autre.'],
     ]);
-    // ⚠️ **Et la même distance en anglais**, qui n'était tenue par rien
-    // *(mineur 45 du 2026-12-07)*.
+    // ⚠️ **And the same distance in English**, which nothing was holding
+    // *(mineur 45 of 2026-12-07)*.
     expect(
       en(card({ triggers: [{ when: 'summoned', within: 2, does: { choices: [], effects: [{ does: 'discard' }] } }] }))
         .text.map((line) => [line.depth, line.says]),
@@ -141,8 +141,8 @@ describe('the target, inside the sentence that touches it', () => {
   const kill = (choice: Record<string, unknown>) => spell(choice, { does: 'kill', what: 0 });
 
   it('is never announced and then pointed at by a number', () => {
-    // « 1. Choisissez un minion ennemi · → tue la cible 1 » : deux phrases pour
-    // une idée, et un numéro de JSON au milieu.
+    // « 1. Choisissez un minion ennemi · → tue la cible 1 »: two sentences for
+    // one idea, with a JSON number in the middle.
     expect(firstFr(kill({ what: 'unit', role: 'minion', whose: 'enemy', range: 4 }))).toBe(
       'Tuez un minion ennemi, à 4 cases ou moins de votre héros.',
     );
@@ -184,10 +184,10 @@ describe('the target, inside the sentence that touches it', () => {
   });
 
   it('says a square at range zero of a unit is the square that unit stands on', () => {
-    // ⚠️ **Deux phrases depuis le 2026-12-07** : l'unité est annoncée d'abord,
-    // parce qu'un autre choix compte sa distance depuis elle, et la case qu'elle
-    // occupe est dite ensuite. `firstFr` ne rend que la première ligne, d'où
-    // `saidFr` ici.
+    // ⚠️ **Two sentences since 2026-12-07**: the unit is announced first,
+    // because another choice counts its distance from it, and the square it
+    // occupies is stated afterwards. `firstFr` returns only the first line,
+    // hence `saidFr` here.
     expect(saidFr({
       id: 'probe',
       cost: {},
@@ -202,8 +202,8 @@ describe('the target, inside the sentence that touches it', () => {
   });
 
   it('says a square at range zero of ANOTHER square is that same square', () => {
-    // La forme exacte de *Cycle* : le filtre nomme la case, et la seconde
-    // n'est pas une autre case — c'est la même.
+    // The exact shape of *Cycle*: the filter names the square, and the second
+    // is not another square — it is the same one.
     const said = saidFr({
       id: 'probe',
       cost: {},
@@ -239,9 +239,10 @@ describe('the target, inside the sentence that touches it', () => {
   });
 
   it('joins several conditions the way the language joins a list', () => {
-    // ⚠️ **Et un choix à plus d'une condition se dit dans sa propre phrase**
-    // *(2026-12-07)* : c'est ce qui a sorti les 27 mots du Piège de sa phrase
-    // unique. La liste, elle, se joint toujours comme la langue le veut.
+    // ⚠️ **And a choice with more than one condition is stated in a sentence
+    // of its own** *(2026-12-07)*: that is what took the Piège's 27 words out
+    // of its single sentence. The list, for its part, is still joined the way
+    // the language wants it.
     expect(saidFr(kill({ what: 'square', must: ['empty', 'homeZone', 'hidesNothing'] }))).toEqual([
       'Choisissez une case libre dans votre camp et où aucun piège n’est déjà posé.',
       'Tuez cette case.',
@@ -331,11 +332,11 @@ describe('what an effect touches around its target', () => {
   });
 
   it('touches the ZONE, and the target is only its centre', () => {
-    // « la cible, ainsi que les unités voisines » disait que la cible était
-    // touchée aussi. Elle ne l'est pas : elle n'est que le centre.
-    // ⚠️ **La forme RÉELLE de la carte** — `whose: 'friend'`. Sans lui, le test
-    // portait le nom de l'Écorce sans éprouver l'Écorce, et c'est ce qui a
-    // rendu le défaut invisible *(relecture du 2026-11-03, constat 10)*.
+    // « la cible, ainsi que les unités voisines » said the target was touched
+    // too. It is not: it is only the centre.
+    // ⚠️ **The card's REAL shape** — `whose: 'friend'`. Without it, the test
+    // bore the Écorce's name without putting the Écorce to the test, and that
+    // is what made the defect invisible *(review of 2026-11-03, finding 10)*.
     const real = { what: 'unit', whose: 'friend', shape: 'star', range: 1 };
 
     expect(saidFr(bark(real))[1]).toBe(
@@ -347,10 +348,9 @@ describe('what an effect touches around its target', () => {
   });
 
   it('keeps the zone’s OWN conditions — they are not the choice’s', () => {
-    // ⚠️ Une fiche attrape une dérive, jamais une erreur du jour : le bloquant
-    // de la première relecture était invisible **alors que la fiche existait**
-    // *(2e passe, 2026-11-03)*. Ces conditions sont donc tenues ici, par la
-    // valeur.
+    // ⚠️ A sheet catches a drift, never the day's mistake: the blocker of the
+    // first review was invisible **even though the sheet existed** *(2nd pass,
+    // 2026-11-03)*. So these conditions are held here, by value.
     expect(saidFr(bark({ what: 'square', must: ['empty'], shape: 'star', range: 1 }))[1]).toContain('chaque case libre');
     expect(saidFr(bark({ what: 'unit', role: 'minion', whose: 'enemy', shape: 'star', range: 1 }))[1]).toContain(
       'chaque minion ennemi',
@@ -383,35 +383,35 @@ describe('what an effect touches around its target', () => {
         },
       });
 
-    // « sur la case de ce minion », jamais « d’ce minion ».
+    // « sur la case de ce minion », never « d’ce minion ».
     expect(grove({ what: 'unit', role: 'minion', whose: 'friend' })[1]).toBe(
       'Détruisez le terrain de chaque case parmi la case de ce minion et ses voisines.',
     );
   });
 
   it('says a zone that is not the neighbours by pointing at what the screen draws', () => {
-    // ⚠️ **Les cinq assertions de ce test datent du mineur 45** *(2026-12-07)* :
-    // les six modèles de distance avaient été récrits ensemble et **deux
-    // seulement** étaient tenus par un test. Elles ont changé de valeur le
-    // 2026-12-08, pas de raison d'être.
+    // ⚠️ **This test's five assertions date from mineur 45** *(2026-12-07)*:
+    // the six distance templates had been rewritten together and **only two**
+    // were held by a test. They changed value on 2026-12-08, not their reason
+    // for being.
     //
-    // ⚠️ **La seconde branche du patron de l'utilisateur** *(D8)* : *« sur
-    // cette case et ses voisines (si ce sont toutes les cases voisines) ou sur
-    // cette case et la zone représentée »*. Une croix n'est pas toutes les
-    // voisines, donc la phrase renvoie à ce que l'écran dessine — elle disait
-    // *« les cases en croix à 2 cases ou moins »* jusqu'à cette décision.
+    // ⚠️ **The second branch of the user's pattern** *(D8)*: *« sur cette case
+    // et ses voisines (si ce sont toutes les cases voisines) ou sur cette case
+    // et la zone représentée »*. A cross is not all the neighbours, so the
+    // sentence refers to what the screen draws — it said *« les cases en croix
+    // à 2 cases ou moins »* until that decision.
     //
-    // ⚠️ **Aucune carte du dépôt ne passe par ici** — mesuré le 2026-12-08 :
-    // les trois zones sont des étoiles de 1. Le chemin est vivant pour autant,
-    // `text.ts` construit la clé à l'exécution, donc ce test est **tout ce qui
-    // tient ces deux modèles**.
+    // ⚠️ **No card in the repository goes through here** — measured on
+    // 2026-12-08: the three zones are stars of 1. The path is alive all the
+    // same, `text.ts` builds the key at run time, so this test is **all that
+    // holds these two templates**.
     expect(saidFr(bark({ what: 'square', shape: 'cross', range: 2 }))[1]).toBe(
       'Donnez un jeton d’armure à chaque case parmi cette case et la zone représentée.',
     );
     expect(saidEn(bark({ what: 'square', shape: 'cross', range: 2 }))[1]).toBe(
       'Give an armour token to each square among that square and the zone shown.',
     );
-    // Ce que la zone TOUCHE est une unité : l'autre modèle, *« sur »* et non
+    // What the zone TOUCHES is a unit: the other template, *« sur »* and not
     // *« parmi »*.
     expect(saidFr(bark({ what: 'unit', whose: 'friend', shape: 'cross', range: 2 }))[1]).toBe(
       'Donnez un jeton d’armure à chaque unité amie sur cette case et la zone représentée.',
@@ -419,8 +419,8 @@ describe('what an effect touches around its target', () => {
     expect(saidEn(bark({ what: 'unit', whose: 'friend', shape: 'cross', range: 2 }))[1]).toBe(
       'Give an armour token to each friendly unit on that square and in the zone shown.',
     );
-    // ⚠️ **Et la première branche est juste à côté** : la même carte en
-    // étoile de 1 nomme les voisines, parce qu'elles y sont toutes.
+    // ⚠️ **And the first branch is right next door**: the same card as a star
+    // of 1 names the neighbours, because they are all in it.
     expect(saidFr(bark({ what: 'unit', whose: 'friend', shape: 'star', range: 1 }))[1]).toBe(
       'Donnez un jeton d’armure à chaque unité amie sur cette case et sur ses voisines.',
     );
@@ -497,8 +497,8 @@ describe('a reaction', () => {
   });
 
   it('weaves the event filter INTO the sentence when it names a piece', () => {
-    // Le premier choix d'un déclencheur n'est pas un choix du joueur : c'est
-    // le filtre de l'événement.
+    // A trigger's first choice is not a choice of the player's: it is the
+    // event's filter.
     const said = saidFr({
       id: 'necrosis',
       cost: {},
@@ -548,13 +548,13 @@ describe('a reaction', () => {
   });
 
   it('reads Nécrose in English without piling two relatives', () => {
-    // *« on a square that is empty that minion stands on »* empilait deux
-    // relatives *(relecture, constat 5, traité à moitié la première fois)*.
+    // *« on a square that is empty that minion stands on »* piled up two
+    // relative clauses *(review, finding 5, half-handled the first time)*.
     //
-    // ⚠️ **Et l'anglais ne dit plus « Summon Necrosis on … »** — un verbe du
-    // code et un nom de carte donnés comme instruction, là où le français
-    // disait ce qui pousse *(relecture du 2026-12-07, constat 23)*. La langue
-    // de base ne peut pas être plus pauvre que sa traduction.
+    // ⚠️ **And English no longer says « Summon Necrosis on … »** — a word of
+    // the code and a card name given as an instruction, where the French said
+    // what grows *(review of 2026-12-07, finding 23)*. The base language
+    // cannot be poorer than its own translation.
     const said = saidEn({
       id: 'necrosis',
       cost: {},
@@ -583,9 +583,9 @@ describe('a reaction', () => {
   });
 
   it('indents a reaction inside a reaction rather than flattening it', () => {
-    // ⚠️ **Un id qu'aucune langue ne nomme**, et c'est voulu : le Cycle écrit
-    // sa propre phrase depuis le 2026-12-07 *(`CardName.spellSays`)*, donc un
-    // test qui porterait son id mesurerait cette phrase et non l'emboîtement.
+    // ⚠️ **An id no language names**, and that is wanted: the Cycle writes its
+    // own sentence since 2026-12-07 *(`CardName.spellSays`)*, so a test
+    // bearing its id would measure that sentence and not the nesting.
     const said = fr({
       id: 'nested-reaction',
       cost: {},
@@ -625,9 +625,9 @@ describe('a reaction', () => {
       unit: { triggers: [{ when: 'entered', does: { choices: [], effects: [{ does: 'discard' }] } }] },
     });
 
-    // ⚠️ **La première ligne, et plus la seconde** *(2026-12-07)* : la portée
-    // n'écrit plus de phrase, donc une créature qui n'en imprime pas n'écrit
-    // plus rien avant son déclencheur.
+    // ⚠️ **The first line, and no longer the second** *(2026-12-07)*: the
+    // reach no longer writes a sentence, so a creature that prints none writes
+    // nothing at all before its trigger.
     expect(said[0]).toBe('Chaque fois qu’une pièce arrive sur une case :');
   });
 });
@@ -641,7 +641,7 @@ describe('the effects that only move pieces about', () => {
     expect(one({ does: 'raise', where: 0 }, { what: 'square' })).toBe('Une case se lève en probe.');
     expect(one({ does: 'teleport', who: 'hero', to: 0 }, { what: 'square' })).toBe('Téléportez votre héros sur une case.');
     expect(one({ does: 'push', who: 0 })).toBe('Repoussez d’une case une unité.');
-    // La même place en anglais : la particule et la distance devant la cible.
+    // The same placement in English: the particle and the distance before the target.
     expect(
       saidEn({ id: 'probe', cost: {}, spell: { choices: [{ what: 'unit' }] as never, effects: [{ does: 'push', who: 0 }] as never } })[0],
     ).toBe('Push back by one square a unit.');
@@ -679,13 +679,13 @@ describe('the effects that only move pieces about', () => {
     const held = (change: Record<string, unknown>) => one({ does: 'hold', change, on: 0, turns: 1 });
 
     expect(held({ does: 'cannotWalk' })).toBe('Une unité ne peut plus marcher jusqu’à la fin de votre tour.');
-    // ⚠️ Une DATE, pas une durée : ces deux-là n'arrivent qu'au bout.
+    // ⚠️ A DATE, not a duration: these two only happen at the end.
     expect(held({ does: 'dies' })).toBe('Une unité meurt à la fin de votre tour.');
     expect(held({ does: 'unground' })).toBe('Une unité retrouve son terrain d’origine à la fin de votre tour.');
-    // ⚠️ **`freed` se pose sur une CASE, jamais sur une unité** : il dit que
-    // le camp d'en face ne la tient plus, donc que votre héros peut y entrer.
-    // Sa phrase a donc une case pour sujet depuis le 2026-12-07, et la lire
-    // sur une unité ne voulait rien dire — ni avant, ni après.
+    // ⚠️ **`freed` is laid on a SQUARE, never on a unit**: it says the camp
+    // facing you no longer holds it, so your hero may step onto it. Its
+    // sentence therefore has a square for a subject since 2026-12-07, and
+    // reading it on a unit meant nothing — neither before nor after.
     expect(one({ does: 'hold', change: { does: 'freed' }, on: 0, turns: 1 }, { what: 'square' })).toBe(
       'Une case devient accessible à votre héros jusqu’à la fin de votre tour, même si l’ennemi la tient.',
     );
@@ -722,8 +722,8 @@ describe('what a card written wrong does not do', () => {
   });
 
   it('says nothing for an effect that points at a choice the card does not carry', () => {
-    // Le validateur refuse une telle carte. Le lecteur, lui, en reçoit une
-    // comme valeur — d'où ce garde : il écrit moins, il ne tombe pas.
+    // The validator rejects such a card. The reader, for its part, receives
+    // one as a value — hence this guard: it writes less, it does not fall over.
     expect(firstFr({ id: 'probe', cost: {}, spell: { choices: [], effects: [{ does: 'kill', what: 3 }] } })).toBe(
       'Tuez .',
     );
@@ -755,10 +755,10 @@ describe('the corners each language turns on its own', () => {
   });
 
   it('leaves a sentence lowercase in a language that does not capitalise', () => {
-    // La majuscule est de la TYPOGRAPHIE, et elle appartient à la langue :
-    // une écriture sans casse dirait non.
-    // Sur une phrase qui COMMENCE par sa cible : c'est le seul cas où la
-    // majuscule ne peut pas vivre dans le modèle.
+    // The capital is TYPOGRAPHY, and it belongs to the language: a caseless
+    // script would say no.
+    // On a sentence that STARTS with its target: it is the only case where the
+    // capital cannot live in the template.
     const flat = { ...FRENCH, capitalizes: false };
     const card: Card = {
       id: 'dispel',
@@ -779,12 +779,12 @@ describe('the corners each language turns on its own', () => {
 });
 
 /**
- * ⚠️ **`turns` compte des PRISES DE MAIN, pas des tours de jeu.**
+ * ⚠️ **`turns` counts HAND-OVERS, not turns of play.**
  *
- * `Docs/classes/mage.md` l'a acté le 2026-09-26 : *« "2 tours" se lit ainsi,
- * et pas "deux tours pleins", qui en ferait quatre »*. Les imprimer tels quels
- * annonçait des durées **deux fois trop longues** sur sept cartes — relevé par
- * la relecture du 2026-11-03.
+ * `Docs/classes/mage.md` settled it on 2026-09-26: *« "2 tours" se lit ainsi,
+ * et pas "deux tours pleins", qui en ferait quatre »*. Printing them as they
+ * stand announced durations **twice too long** on seven cards — found by the
+ * review of 2026-11-03.
  */
 describe('how long a change lasts, in a player’s words', () => {
   const held = (turns: number) =>
@@ -801,8 +801,8 @@ describe('how long a change lasts, in a player’s words', () => {
     expect(held(1)).toContain('jusqu’à la fin de votre tour');
     expect(held(2)).toContain('jusqu’à la fin du tour adverse');
     expect(held(3)).toContain('jusqu’à la fin de votre deuxième tour');
-    // Cycle imprime 4, et `Docs/classes/druid.md` dit « pendant deux de tes
-    // tours » : c'est le même moment, et c'est le facteur deux.
+    // Cycle prints 4, and `Docs/classes/druid.md` says « pendant deux de tes
+    // tours »: it is the same moment, and that is the factor of two.
     expect(held(4)).toContain('jusqu’à la fin du deuxième tour adverse');
   });
 
@@ -811,10 +811,10 @@ describe('how long a change lasts, in a player’s words', () => {
   });
 
   it('still says something for a duration no card prints yet', () => {
-    // ⚠️ Le recours de la table : `turns` au-delà de 4. Aucune carte ne
-    // l'imprime, et c'est **exactement** pourquoi il faut un test — sans lui,
-    // la branche n'est jamais jouée et le jour où une carte l'emploie
-    // personne ne l'aura lue *(relecture du 2026-11-03, 3e passe)*.
+    // ⚠️ The table's fallback: `turns` beyond 4. No card prints it, and that
+    // is **exactly** why a test is needed — without it, the branch is never
+    // played and the day a card uses it nobody will have read it *(review of
+    // 2026-11-03, 3rd pass)*.
     expect(held(5)).toContain('jusqu’à la fin du 5e tour à venir');
     expect(held(7)).toContain('jusqu’à la fin du 7e tour à venir');
   });
@@ -842,14 +842,13 @@ describe('a choice no effect ever names', () => {
 });
 
 /**
- * **Ce qu'une carte dit de la créature qu'elle invoque** — ses dégâts et son
- * armure *(4.6, décision G)*. Les mots de l'utilisateur, le 2026-12-09 :
- * *« la carte indique qu'elle invoque des arbres 3/3 3 attaque 3 armure. point
- * final »*.
+ * **What a card says of the creature it summons** — its damage and its armour
+ * *(4.6, décision G)*. The user's words, on 2026-12-09: *« la carte indique
+ * qu'elle invoque des arbres 3/3 3 attaque 3 armure. point final »*.
  *
- * ⚠️ **La ligne est engendrée, lue sur la carte nommée**, et c'est tout son
- * intérêt : elle ne peut pas mentir quand la créature change, là où une phrase
- * écrite à la main le peut.
+ * ⚠️ **The line is generated, read off the named card**, and that is its whole
+ * point: it cannot lie when the creature changes, where a hand-written
+ * sentence can.
  */
 describe('what a card says of the creature it summons', () => {
   const tree = (unit: Record<string, unknown>): Card => ({ id: 'tree', cost: { green: 3 }, unit } as never);
@@ -876,9 +875,9 @@ describe('what a card says of the creature it summons', () => {
   });
 
   it('falls back on the rule when the creature prints neither — one damage, no armour', () => {
-    // ⚠️ **Les deux défauts du jeu, dits en clair** : un coup retire **un**
-    // jeton, et une créature sans armure n'en a **aucune**. La ligne les écrit
-    // plutôt que de les taire, puisque le joueur ne les devine pas.
+    // ⚠️ **The two defaults of the game, said in plain words**: a blow takes
+    // **one** token away, and a creature with no armour has **none**. The line
+    // writes them rather than keeping quiet, since the player cannot guess them.
     const bare = [tree({ coverage: { shape: 'cross', range: 1 } })];
 
     expect(cardText(namer(), FRENCH, bare).text.map((one) => one.says)).toContain(
@@ -908,11 +907,11 @@ describe('what a card says of the creature it summons', () => {
   });
 
   it('falls back on the id when the language does not name the creature', () => {
-    // ⚠️ **Aucune carte du dépôt n'est dans ce cas** — un test l'interdit, et
-    // il doit l'interdire. Mais le recours est une branche vivante : le paquet
-    // reçoit **une carte comme valeur**, et rien ne l'empêche d'en recevoir une
-    // que la langue ne connaît pas. Sans ce `?? named`, la phrase écrirait
-    // *« Chaque undefined »*.
+    // ⚠️ **No card in the repository is in this case** — a test forbids it,
+    // and it must forbid it. But the fallback is a living branch: the package
+    // receives **a card as a value**, and nothing stops it from receiving one
+    // the language does not know. Without this `?? named`, the sentence would
+    // write *« Chaque undefined »*.
     const ghost = { id: 'ghost', cost: { green: 1 }, unit: { armor: 2 } } as never as Card;
 
     expect(cardText(namer('ghost'), FRENCH, [ghost]).text.map((one) => one.says)).toContain(
@@ -921,9 +920,9 @@ describe('what a card says of the creature it summons', () => {
   });
 
   it('says nothing when the named card is not handed over, or prints no unit', () => {
-    // ⚠️ **Et la carte se lit quand même.** Le paquet ne sait pas où les cartes
-    // vivent : on les lui donne, et un appelant qui n'en donne aucune obtient
-    // la carte sans cette ligne, jamais une carte cassée.
+    // ⚠️ **And the card still reads.** The package does not know where the
+    // cards live: they are given to it, and a caller that gives none gets the
+    // card without this line, never a broken card.
     expect(cardText(namer(), FRENCH).text.map((one) => one.says).join(' ')).not.toContain('dégâts');
     expect(
       cardText(namer(), FRENCH, [{ id: 'tree', cost: { green: 3 } } as never])
@@ -933,18 +932,18 @@ describe('what a card says of the creature it summons', () => {
   });
 
   /**
-   * **Une carte qui imprime sa propre unité le dit aussi** — décision H,
-   * tranchée par l'utilisateur le 2026-12-09.
+   * **A card that prints its own unit says it too** — décision H, settled by
+   * the user on 2026-12-09.
    *
-   * ⚠️ **Ce test disait l'inverse jusqu'à cette date**, et sa raison était
-   * **fausse** : *« son étiquette le montre déjà »*. Mesuré sur les feuilles,
-   * elle ne le montre pas — l'étiquette des dégâts ne s'écrit que quand la
-   * carte porte `damage`, et celle de l'armure que quand elle porte `armor`.
-   * Les trois cartes du dépôt dans ce cas n'en portent aucun, donc elles ne
-   * disaient ni l'un ni l'autre *(relecture du 2026-12-09, constat 22)*.
+   * ⚠️ **This test said the opposite until that date**, and its reason was
+   * **false**: *« son étiquette le montre déjà »*. Measured on the sheets, it
+   * does not show it — the damage label is written only when the card carries
+   * `damage`, and the armour one only when it carries `armor`. The three cards
+   * of the repository in this case carry neither, so they stated neither one
+   * nor the other *(review of 2026-12-09, finding 22)*.
    *
-   * ⚠️ **Et c'est le MÊME chemin** : une seule fonction écrit la phrase, pour
-   * la créature nommée comme pour celle que la carte imprime.
+   * ⚠️ **And it is the SAME path**: a single function writes the sentence, for
+   * the named creature as for the one the card prints.
    */
   it('says it for a card that prints its OWN unit, by the same path', () => {
     const own = {
@@ -954,17 +953,18 @@ describe('what a card says of the creature it summons', () => {
       spell: { choices: [{ what: 'square', must: ['empty'] }], effects: [{ does: 'summon', where: 0 }] },
     } as never as Card;
 
-    // Les chiffres sont lus sur SON unité, pas sur l'Arbre qu'on lui donne en
-    // plus — le cas témoin est que l'Arbre est là et n'est pas nommé.
+    // The numbers are read off ITS unit, not off the Arbre handed over as
+    // well — the control case is that the Arbre is there and is not named.
     expect(cardText(own, FRENCH, [tree({ damage: 5, armor: 1 })]).text.map((one) => one.says)).toContain(
       'Chaque own a 3 dégâts et 3 jetons d’armure.',
     );
   });
 
   /**
-   * **Les deux défauts du jeu se disent en clair** — une créature sans
-   * `damage` retire **un** jeton, et une créature sans `armor` n'en porte
-   * aucun. C'est le cas des trois cartes du dépôt qui impriment leur unité.
+   * **The game's two defaults are said in plain words** — a creature with no
+   * `damage` takes **one** token away, and a creature with no `armor` carries
+   * none. That is the case of the three cards of the repository that print
+   * their own unit.
    */
   it('says the two defaults in plain words for a body with neither', () => {
     const body = {
@@ -978,11 +978,11 @@ describe('what a card says of the creature it summons', () => {
   });
 
   /**
-   * **Le nom que la langue donne à la créature**, quand ce n'est pas celui de
-   * la carte : la Nécrose fait pousser *« un spore »*, pas *« une Nécrose »*.
+   * **The name the language gives the creature**, when it is not the card's:
+   * the Nécrose grows *« un spore »*, not *« une Nécrose »*.
    *
-   * ⚠️ **Et le cas témoin est dans le même test** : sans ce mot, c'est le nom
-   * de la carte qui sert — jamais son identifiant.
+   * ⚠️ **And the control case is in the same test**: without that word, it is
+   * the card's name that serves — never its identifier.
    */
   it('names the creature as the language names it, and falls back on the card’s name', () => {
     const grows = (id: string) =>
@@ -993,7 +993,7 @@ describe('what a card says of the creature it summons', () => {
         spell: { choices: [{ what: 'square', must: ['empty'] }], effects: [{ does: 'summon', where: 0 }] },
       }) as never as Card;
 
-    // `necrosis` porte `creature: 'spore'` en français ; `archer`, non.
+    // `necrosis` carries `creature: 'spore'` in French; `archer` does not.
     expect(cardText(grows('necrosis'), FRENCH).text.map((one) => one.says)).toContain(
       'Chaque spore a 1 dégât et aucune armure.',
     );
@@ -1003,20 +1003,19 @@ describe('what a card says of the creature it summons', () => {
   });
 
   /**
-   * **Une carte qui pose une COPIE ne dit aucun chiffre** — et c'est lu sur la
-   * donnée depuis la story 4.7, plus sur une liste de noms.
+   * **A card that lays down a COPY states no number** — and that is read off
+   * the data since story 4.7, no longer off a list of names.
    *
-   * La décision de l'utilisateur, le 2026-12-09 : *« ca n'a absolument aucun
-   * sens »*, parce que les chiffres *« sont ceux de la créature ciblée »*,
-   * inconnus au moment où la carte s'écrit. La story 4.6 l'avait tenue par une
-   * liste d'un seul nom — `COPIES` —, **parce que la donnée du Cycle mentait** :
-   * son `summon` ne nommait personne, donc elle disait *« pose le corps que
-   * j'imprime »*. Le `like` de la 4.7 dit enfin *« une copie »*, et la liste
-   * est supprimée.
+   * The user's decision, on 2026-12-09: *« ca n'a absolument aucun sens »*,
+   * because the numbers *« sont ceux de la créature ciblée »*, unknown at the
+   * moment the card is written. Story 4.6 had held it by a list of a single
+   * name — `COPIES` —, **because the Cycle's data was lying**: its `summon`
+   * named nobody, so it said *« pose le corps que j'imprime »*. The `like` of
+   * 4.7 says *« une copie »* at last, and the list is removed.
    *
-   * ⚠️ **Et le cas témoin est dans le même test** : la Nécrose, qui pose le
-   * corps qu'elle imprime, garde sa ligne. Sans lui, un lecteur qui n'écrirait
-   * plus jamais cette ligne passerait.
+   * ⚠️ **And the control case is in the same test**: the Nécrose, which lays
+   * down the body it prints, keeps its line. Without it, a reader that never
+   * wrote this line again would pass.
    */
   it('says nothing for a card that poses a COPY of another creature', () => {
     const body = { coverage: { shape: 'cross', range: 1 }, speed: 1 } as const;

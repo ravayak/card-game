@@ -2,24 +2,24 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 
 /**
- * **La page d'accueil : une porte, et rien d'autre.**
+ * **The home page: a door, and nothing else.**
  *
- * Elle a porté le plateau en texte de la story 4.1, le temps de prouver quatre
- * branchements — Next sert, le moteur s'importe depuis l'application, Legend
- * State tient l'état, et la version arrive à l'écran. La position qu'elle
- * dessinait n'a jamais été une partie : `lib/game.ts` l'appelle *« une image
- * pour avoir quelque chose à l'écran »*. Retirée le 2026-10-28, à la demande
- * de l'utilisateur — *« c'est inutile »*.
+ * It carried the text board of story 4.1, long enough to prove four
+ * connections — Next serves, the engine imports from the application, Legend
+ * State holds the state, and the version reaches the screen. The position it
+ * drew was never a match: `lib/game.ts` calls it *« une image pour avoir
+ * quelque chose à l'écran »*. Removed on 2026-10-28, at the user's request —
+ * *« c'est inutile »*.
  *
- * Les quatre branchements restent tenus par les tests de `apps/web/lib/`, qui
- * sont mesurés ; le composant, lui, ne l'était pas.
+ * The four connections are still held by the tests of `apps/web/lib/`, which
+ * are measured; the component itself was not.
  *
- * **Le vrai plateau arrive aux stories 4.2 à 4.4**, en Babylon. D'ici là, ce
- * qu'on peut utiliser est `/simulation` — et, depuis la story 4.1.5, `/cards`,
- * qui montre les 39 cartes du dépôt telles que leurs fichiers les écrivent.
+ * **The real board arrives in stories 4.2 to 4.4**, in Babylon. Until then,
+ * what can be used is `/simulation` — and, since story 4.1.5, `/cards`, which
+ * shows the 39 cards of the repository as their files write them.
  *
- * ⚠️ **La version est injectée par `next.config.ts`**, depuis le
- * `package.json` de la racine — jamais retapée ici
+ * ⚠️ **The version is injected by `next.config.ts`**, from the root
+ * `package.json` — never retyped here
  * *(`.claude/rules/version-bump.md`)*.
  */
 export default function Home() {

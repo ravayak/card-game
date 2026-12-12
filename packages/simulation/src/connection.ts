@@ -1,42 +1,42 @@
 /**
- * **Comment on joint la base** — story 4.2.
+ * **How we reach the database** — story 4.2.
  *
- * ## ⚠️ La clé de service, et pas celle du navigateur
+ * ## ⚠️ The service key, and not the browser's one
  *
- * Les deux tables ont RLS **activé et forcé**, et tous les droits sont retirés
- * à `anon` et `authenticated` : la clé publiable du navigateur ne peut ni les
- * lire ni les écrire. C'est voulu — l'authentification des joueurs est l'Epic
- * 5, et d'ici là seule une clé de service entre.
+ * Both tables have RLS **enabled and forced**, and every right is revoked from
+ * `anon` and `authenticated`: the browser's publishable key can neither read
+ * nor write them. That is deliberate — player authentication is Epic 5, and
+ * until then only a service key gets in.
  *
- * C'est le même raisonnement que `needsNoAccount` : la simulation est un outil
- * de développement, elle n'a pas d'utilisateur.
+ * It is the same reasoning as `needsNoAccount`: the simulation is a development
+ * tool, it has no user.
  *
- * ⚠️ **Donc cette clé ne part JAMAIS au navigateur.** Son nom ne commence pas
- * par `NEXT_PUBLIC_`, et c'est ce qui l'empêche : Next.js n'embarque que
- * celles-là dans ce qu'il envoie.
+ * ⚠️ **So this key NEVER goes to the browser.** Its name does not begin with
+ * `NEXT_PUBLIC_`, and that is what prevents it: Next.js only embeds those in
+ * what it sends.
  *
- * ## Pourquoi une fonction, et pas deux `process.env` à l'appel
+ * ## Why a function, and not two `process.env` at the call site
  *
- * Pour qu'un oubli se dise en clair. Sans ça, `createClient(undefined,
- * undefined)` part et la première requête échoue sur un message du client
- * Supabase, qui ne dit pas quelle variable manque.
+ * So that an omission says itself plainly. Without it, `createClient(undefined,
+ * undefined)` goes off and the first request fails on a message from the
+ * Supabase client, which does not say which variable is missing.
  */
 
-/** L'adresse de la base — le même nom que l'application emploie déjà. */
+/** The database's address — the same name the application already uses. */
 export const URL_VARIABLE = 'NEXT_PUBLIC_SUPABASE_URL';
 
-/** La clé qui passe le RLS. **Jamais `NEXT_PUBLIC_`** — voir plus haut. */
+/** The key that gets past RLS. **Never `NEXT_PUBLIC_`** — see above. */
 export const KEY_VARIABLE = 'SUPABASE_SERVICE_ROLE_KEY';
 
 export type Connection = { readonly url: string; readonly key: string };
 
 /**
- * **L'adresse et la clé, ou un refus qui nomme ce qui manque.**
+ * **The address and the key, or a refusal that names what is missing.**
  *
- * L'environnement est **donné**, pas lu ici : c'est ce qui rend la fonction
- * mesurable sans toucher à celui de la machine.
+ * The environment is **given**, not read here: that is what makes the function
+ * measurable without touching the machine's own.
  */
-/** Ce qu'on lit l'environnement : `process.env`, ou une table d'essai. */
+/** What we read the environment from: `process.env`, or a test table. */
 export type Env = Readonly<Record<string, string | undefined>>;
 
 export function connectionIn(env: Env): Connection {

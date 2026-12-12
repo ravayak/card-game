@@ -217,9 +217,9 @@ describe('the 64-bit invariant', () => {
     }
   });
 
-  // Documentation exécutable, pas un garde-fou : ce test ne peut pas échouer,
-  // il ne peut que bloquer. Le vrai garde est le masque du constructeur, dont
-  // la suppression fige la suite entière (voir la story 1.2).
+  // Executable documentation, not a guard rail: this test cannot fail, it can
+  // only hang. The real guard is the mask in the constructor, whose removal
+  // freezes the whole suite (see story 1.2).
   it('always terminates, even after chained complements', () => {
     // Clearing the lowest lit bit of a negative BigInt never reaches zero:
     // the value goes -1, -2, -4, -8, doubling forever. These walks would not

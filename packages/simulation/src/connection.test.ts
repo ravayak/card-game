@@ -1,5 +1,5 @@
 /**
- * **Comment on joint la base** — story 4.2.
+ * **How we reach the database** — story 4.2.
  */
 import { describe, expect, it } from 'vitest';
 
@@ -35,14 +35,14 @@ describe('the address and the key of the database', () => {
   });
 
   it('never names the key with the prefix Next.js ships to the browser', () => {
-    // ⚠️ **La règle qui compte ici.** Next.js embarque dans ce qu'il envoie au
-    // navigateur TOUTE variable dont le nom commence par `NEXT_PUBLIC_`. Une
-    // clé de service qui porterait ce préfixe serait publiée, et elle passe le
-    // RLS.
+    // ⚠️ **The rule that counts here.** Next.js embeds in what it sends to the
+    // browser EVERY variable whose name begins with `NEXT_PUBLIC_`. A service
+    // key carrying that prefix would be published, and it gets past RLS.
     expect(KEY_VARIABLE.startsWith('NEXT_PUBLIC_')).toBe(false);
     expect(KEY_VARIABLE).toBe('SUPABASE_SERVICE_ROLE_KEY');
-    // L'adresse, elle, est publique, et c'est celle que l'application emploie
-    // déjà : deux noms pour une même chose se contrediraient un jour.
+    // The address, for its part, is public, and it is the one the application
+    // already uses: two names for the same thing would contradict each other
+    // one day.
     expect(URL_VARIABLE).toBe('NEXT_PUBLIC_SUPABASE_URL');
   });
 });

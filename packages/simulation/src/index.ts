@@ -1,20 +1,20 @@
 /**
- * **Ce que le paquet expose** — et rien d'autre : il réexporte ses fichiers.
+ * **What the package exposes** — and nothing else: it re-exports its files.
  *
- * Deux sortes de choses sortent d'ici :
+ * Two sorts of things come out of here:
  *
- * - **ce qui calcule** — `answer()`, `replayAnswer()`, et tout ce qu'ils
- *   emploient. Des fonctions pures : on leur donne un `Context`, elles rendent
- *   du texte. C'est ce que la ligne de commande et la route web appellent
- *   toutes les deux ;
- * - **où sont les fichiers** — `simulationHome()` et ce qui en découle. Le
- *   paquet dit **où** ; ce sont le point d'entrée et la route web qui
- *   **lisent** (story 4.1.1) ;
- * - **ce qu'on peut taper** — `VERBS` et `ENGINE_WORDS`, que la page lit pour
- *   dessiner son mémo, et sur quoi `saved-match.ts` compose ses refus (4.1.3).
+ * - **what computes** — `answer()`, `replayAnswer()`, and everything they use.
+ *   Pure functions: they are given a `Context`, they give back text. That is
+ *   what the command line and the web route both call;
+ * - **where the files are** — `simulationHome()` and what follows from it. The
+ *   package says **where**; the entry point and the web route are the ones that
+ *   **read** (story 4.1.1);
+ * - **what can be typed** — `VERBS` and `ENGINE_WORDS`, which the page reads to
+ *   draw its cheat sheet, and on which `saved-match.ts` composes its refusals
+ *   (4.1.3).
  *
- * ⚠️ **`verbs.ts` n'importe que le moteur**, pour qu'un composant serveur
- * puisse lire cette liste sans entraîner `node:fs` avec elle.
+ * ⚠️ **`verbs.ts` imports nothing but the engine**, so that a server component
+ * can read that list without dragging `node:fs` along with it.
  */
 export * from './card-store';
 export * from './verbs';

@@ -1,17 +1,16 @@
 /**
- * **Une langue, comme donnée.** Aucune phrase du jeu ne vit dans le code.
+ * **A language, as data.** No sentence of the game lives in the code.
  *
- * Une langue porte un modèle par mot que le moteur peut imprimer sur une carte,
- * la glu qui les tient en phrases, et un nom par carte. Toute table dont la
- * liste du moteur est **fermée** l'est ici aussi : ajouter un effet au moteur
- * casse la compilation de **chaque** langue jusqu'à ce que quelqu'un ait dit ce
- * qu'il raconte au joueur.
+ * A language carries one template per word the engine can print on a card, the
+ * glue that holds them into sentences, and one name per card. Every table whose
+ * engine list is **closed** is closed here too: adding an effect to the engine
+ * breaks the compilation of **every** language until someone has said what it
+ * tells the player.
  *
- * Trois tables restent **ouvertes**, pour la raison qui les laisse ouvertes
- * dans le moteur : les **couleurs** viennent des réglages (ADR-17), les **noms
- * de terrain** sont des données depuis la 3.16, et les **noms de carte** sont
- * ce que la langue ajoute. Un mot sans phrase s'affiche en anglais, et la
- * partie continue.
+ * Three tables stay **open**, for the reason that leaves them open in the
+ * engine: the **colors** come from the settings (ADR-17), the **terrain names**
+ * have been data since 3.16, and the **card names** are what the language adds.
+ * A word with no sentence shows up in English, and the match goes on.
  */
 import {
   type CardId,
@@ -25,11 +24,11 @@ import {
 } from '@card/engine';
 
 /**
- * Le genre d'un nom, parce que les mots qui l'entourent s'y accordent — « la
- * case choisie », « le minion choisi ».
+ * The gender of a noun, because the words around it agree with it — « la case
+ * choisie », « le minion choisi ».
  *
- * Il appartient à la **langue**, jamais à la carte : le moteur ne sait pas ce
- * qu'est un genre, et l'anglais n'en a pas.
+ * It belongs to the **language**, never to the card: the engine does not know
+ * what a gender is, and English has none.
  */
 export const FEMININE = 'f';
 export const MASCULINE = 'm';
@@ -38,161 +37,160 @@ export const GENDERS = Object.freeze([FEMININE, MASCULINE, NEUTER] as const);
 export type Gender = (typeof GENDERS)[number];
 
 /**
- * Un nom : comme on le nomme la première fois, comme on y renvoie ensuite, et
- * ce avec quoi il s'accorde.
+ * A noun: how it is named the first time, how it is referred back to
+ * afterwards, and what it agrees with.
  *
- * ⚠️ **`again` est ce qui tue « la cible 1 ».** Une carte qui touche deux fois
- * la même chose la nomme, puis dit « cette unité » — jamais un numéro.
+ * ⚠️ **`again` is what kills « la cible 1 ».** A card that touches the same
+ * thing twice names it, then says « cette unité » — never a number.
  */
 export type Noun = {
   readonly says: string;
   readonly again: string;
-  /** Le nom nu, sans article — « chaque unité amie ». */
+  /** The bare noun, with no article — « chaque unité amie ». */
   readonly bare: string;
-  /** Le nom au pluriel — « deux unites amies ». */
+  /** The noun in the plural — « deux unites amies ». */
   readonly many: string;
   readonly gender: Gender;
 };
 
-/** Le nom d'une carte, et son genre. Pas de renvoi : une carte se nomme. */
+/** A card's name, and its gender. No back-reference: a card names itself. */
 export type CardName = {
   readonly says: string;
   readonly gender: Gender;
   /**
-   * **Une phrase propre a cette carte**, qui remplace celle du mot du moteur,
-   * sous le mot qu'elle remplace.
+   * **A sentence of this card's own**, replacing the engine word's one, filed
+   * under the word it replaces.
    *
-   * ⚠️ **Elle existe parce qu'un mot du moteur est generique et qu'une langue
-   * ne l'est pas.** `raise` vaut pour toute carte qui leve un terrain en
-   * creature, donc son modele ne peut pas dire mieux que *« se leve en X »* ;
-   * le francais, lui, a un verbe pour l'Animation — *« s'anime »* — et
-   * l'utilisateur l'a tranche le 2026-11-05 : *« on ne traduit pas
-   * litteralement »*. Pareil pour `unground`, qui disait *« perd son
-   * terrain »* la ou la carte perd **son mur de force**.
+   * ⚠️ **It exists because an engine word is generic and a language is not.**
+   * `raise` holds for any card that raises a terrain into a creature, so its
+   * template can say no better than *« se leve en X »*; French, on the other
+   * hand, has a verb for the Animation — *« s'anime »* — and the user settled
+   * it on 2026-11-05: *« on ne traduit pas litteralement »*. Same for
+   * `unground`, which said *« perd son terrain »* where the card loses **its
+   * force wall**.
    *
-   * Les deux listes du moteur ne partagent aucun mot, donc une seule table
-   * suffit pour un effet comme pour un changement.
+   * The engine's two lists share no word, so a single table is enough for an
+   * effect as well as for a change.
    */
   readonly instead?: Readonly<Partial<Record<Does | ChangeType, string>>>;
   /**
-   * **Le sort de cette carte, dit à la main, en entier** — une ligne par
-   * entrée, toutes au même niveau.
+   * **This card's spell, written by hand, in full** — one line per entry, all
+   * at the same level.
    *
-   * ⚠️ **Trois cartes en ont besoin.** Deux pour une raison de forme : le
-   * **Cycle**, parce qu'**aucun mot du moteur ne dit « une copie »** — `like`
-   * est le numéro d'un choix, pas une phrase —, et l'**Animation**, qui
-   * empilait une phrase de vingt mots avant son verbe. Les modèles du moteur
-   * sont justes dans les deux cas, et l'ensemble illisible.
+   * ⚠️ **Three cards need it.** Two for a reason of shape: the **Cycle**,
+   * because — in the words of `Docs/moteur/lire-une-carte.md` —
+   * **aucun mot du moteur ne dit « une copie »**, `like` being the number of a
+   * choice, not a sentence —, and the **Animation**, which piled up a
+   * twenty-word sentence before its verb. The engine's templates are correct in
+   * both cases, and the whole is unreadable.
    *
-   * ⚠️ **La raison du Cycle a changé à la story 4.7**, et ces deux lignes
-   * disaient encore l'ancienne : il était *« la seule du dépôt dont une
-   * réaction pose une réaction »*, et la carte **refaite ne les emboîte plus**.
-   * **Aucune carte du dépôt ne le fait**, et `every-card.test.ts` le dit —
-   * *« is the only card whose reaction puts down a COPY… »*, dont la première
-   * assertion est `expect(nested).toEqual([])`. La troisième, l'**Incendie**, parce que l'utilisateur
-   * a **dicté deux phrases** et son propre verbe — *« Brûlez ce bois »*, D9 —
-   * et qu'un `instead` les rendait à une seule ligne, sans la ligne du choix.
-   * Une carte à un seul niveau — la Nécrose, la Vieille souche — se lit très
-   * bien, et remplace **un seul mot** par `instead`.
+   * ⚠️ **The Cycle's reason changed at story 4.7**, and these two lines still
+   * stated the old one: it was *« la seule du dépôt dont une réaction pose une
+   * réaction »*, and the **remade card no longer nests them**. **No card in the
+   * repository does**, and `every-card.test.ts` says so — *« is the only card
+   * whose reaction puts down a COPY… »*, whose first assertion is
+   * `expect(nested).toEqual([])`. The third, the **Incendie**, because the user
+   * **dictated two sentences** and his own verb — *« Brûlez ce bois »*, D9 —
+   * and an `instead` returned them as a single line, without the choice's line.
+   * A card with a single level — the Nécrose, the Vieille souche — reads very
+   * well, and replaces **a single word** through `instead`.
    *
-   * ⚠️ **Le compte se mesure, il ne se recopie pas** : il s'est fauxé **cinq
-   * fois** dans la seule story 4.5. La liste qui fait foi est épinglée par
+   * ⚠️ **The count is measured, it is not copied by hand**: it went wrong
+   * **five times** in story 4.5 alone. The list that stands is pinned by
    * `every-card.test.ts`, *« names every card that writes its own sentence, and
    * every card that replaces one word »*.
    *
-   * ⚠️ **Elle ne couvre que `Card.spell`**, pas le pouvoir d'une pièce posée :
-   * aucun pouvoir n'emboîte de réaction, donc rien ne le demande.
+   * ⚠️ **It covers only `Card.spell`**, not the power of a piece on the board:
+   * no power nests a reaction, so nothing calls for it.
    *
-   * ⚠️ **Le prix de ce champ est qu'il peut mentir** : la phrase ne se recalcule
-   * pas quand la carte change. C'est le même prix qu'`instead`, et il est payé
-   * par les garde-fous de `every-card.test.ts` — les chiffres des phrases, la
-   * créature que la carte imprime, les mots qu'elles affirment du plateau, la
-   * forme qui les rend nécessaires, et la liste des cartes qui en portent une.
-   * **Ils sont nommés un par un, et comptés, à un seul endroit** :
+   * ⚠️ **The price of this field is that it can lie**: the sentence is not
+   * recomputed when the card changes. It is the same price as `instead`, and it
+   * is paid by the guard rails of `every-card.test.ts` — the figures in the
+   * sentences, the creature the card prints, the words they assert about the
+   * board, the shape that makes them necessary, and the list of the cards that
+   * carry one. **They are named one by one, and counted, in a single place**:
    * [`Docs/moteur/lire-une-carte.md`](../../../Docs/moteur/lire-une-carte.md).
    *
-   * La décision, ses mots et les trois formulations refusées sont dans
+   * The decision, its wording and the three rejected formulations are in
    * [STORY-4.5](../../../artifacts/stories/STORY-4.5-le-texte-des-cartes.md).
    */
   readonly spellSays?: readonly string[];
   /**
-   * **Comment s'appelle la créature que cette carte pose**, quand ce n'est pas
-   * la carte elle-même qu'on nomme *(4.6, décision H)*.
+   * **What the creature this card lays down is called**, when it is not the
+   * card itself that is named *(4.6, decision H)*.
    *
-   * ⚠️ **Deux cartes en portent une.** La Nécrose fait pousser *« un spore »*
-   * et la Vieille souche *« une souche »* : leurs phrases emploient déjà ces
-   * mots, et la ligne des dégâts les reprend. Le **Cycle**, lui, pose une
-   * créature *« identique à celle-ci »* — aucun mot à emprunter, donc il n'en
-   * porte pas, et la ligne reprend le nom de la carte.
+   * ⚠️ **Two cards carry one.** The Nécrose grows *« un spore »* and the
+   * Vieille souche *« une souche »*: their sentences already use these words,
+   * and the damage line picks them up again. The **Cycle**, for its part, lays
+   * down a creature *« identique à celle-ci »* — no word to borrow, so it
+   * carries none, and the line picks up the card's name.
    *
-   * ⚠️ **Absent, c'est `says` qui sert** — jamais l'identifiant. Et une carte
-   * qui NOMME une autre carte n'a rien à voir ici : la ligne lit alors le nom
-   * de la carte nommée, l'Arbre pour l'Animation.
+   * ⚠️ **When absent, `says` serves** — never the identifier. And a card that
+   * NAMES another card has nothing to do here: the line then reads the named
+   * card's name, the Arbre for the Animation.
    *
-   * La décision et ses mots sont dans
+   * The decision and its wording are in
    * [STORY-4.6](../../../artifacts/stories/STORY-4.6-les-degats-et-la-carte-de-l-arbre.md).
    */
   readonly creature?: string;
 };
 
 /**
- * **Les quatre noms sur lesquels un choix se construit.** Ce sont les mots des
- * deux listes du moteur : `WHATS` pour une case ou une unité, `ROLES` pour un
- * héros ou un minion.
+ * **The four nouns a choice is built on.** They are the words of the engine's
+ * two lists: `WHATS` for a square or a unit, `ROLES` for a hero or a minion.
  */
 export const NOUNS = Object.freeze(['square', 'unit', 'hero', 'minion'] as const);
 export type NounKey = (typeof NOUNS)[number];
 
 /**
- * **La glu** — tout modèle que le lecteur demande et qui n'est pas un mot du
- * moteur.
+ * **The glue** — every template the reader asks for that is not an engine word.
  *
- * Liste fermée, parce que le test de complétude la parcourt : une clé que le
- * lecteur réclame et qu'une langue n'a pas écrite sortirait en `{…}` sur une
- * carte, et seulement sur celle qui l'emploie.
+ * A closed list, because the completeness test walks through it: a key the
+ * reader calls for and that a language has not written would come out as `{…}`
+ * on a card, and only on the one that uses it.
  */
 export const PHRASES = Object.freeze([
-  /** Ce que la carte EST — « Créature » ou « Sort », jamais « unité et sort ». */
+  /** What the card IS — « Créature » or « Sort », never « unité et sort ». */
   'type.unit',
   'type.spell',
-  /** Un prix, une ligne par couleur. */
+  /** A price, one line per color. */
   'cost',
-  /** Les étiquettes d'une créature — le « 3/4 » de Hearthstone. */
+  /** A creature's labels — Hearthstone's « 3/4 ». */
   'stat.reach',
   'stat.speed',
   'stat.armor',
   /**
-   * **« Dégâts 3 »** — combien de jetons d'armure son coup retire (4.6).
-   * Écrit seulement quand la carte le dit : un coup en retire **un** sans
-   * l'écrire, et une étiquette qui répète la règle ne dit rien.
+   * **« Dégâts 3 »** — how many armor tokens its blow takes away (4.6).
+   * Written only when the card says so: a blow takes **one** away without
+   * writing it, and a label that repeats the rule says nothing.
    *
-   * Le mot est **dégâts**, tranché deux fois par l'utilisateur — *« non on
-   * garde degats »* — contre « la force d'un coup » et « Coup 3 ».
+   * The word is **dégâts**, settled twice by the user — *« non on garde
+   * degats »* — against « la force d'un coup » and « Coup 3 ».
    */
   'stat.damage',
   /**
-   * **Ce qu'une carte qui invoque une créature NOMMÉE dit d'elle** — ses dégâts
-   * et son armure (4.6, décision G). *« Chaque Arbre a 3 dégâts et 3 jetons
+   * **What a card summoning a NAMED creature says about it** — its damage and
+   * its armor (4.6, decision G). *« Chaque Arbre a 3 dégâts et 3 jetons
    * d'armure. »*
    *
-   * Les mots de l'utilisateur, le 2026-12-09 : *« la carte indique qu'elle
-   * invoque des arbres 3/3 3 attaque 3 armure. point final »*, et *« chaque
-   * fois qu'on invoquera une créature via un sort on indiquera attaque/armure
-   * de cette manière »*.
+   * The user's words, on 2026-12-09: *« la carte indique qu'elle invoque des
+   * arbres 3/3 3 attaque 3 armure. point final »*, and *« chaque fois qu'on
+   * invoquera une créature via un sort on indiquera attaque/armure de cette
+   * manière »*.
    *
-   * ⚠️ **La ligne est ENGENDRÉE, lue sur la carte nommée**, et elle s'ajoute
-   * **après** une phrase écrite à la main : c'est ce qui l'empêche de mentir
-   * quand la créature change. Une carte qui imprime sa **propre** unité n'en a
-   * pas besoin — son étiquette les montre déjà.
+   * ⚠️ **The line is GENERATED, read off the named card**, and it is appended
+   * **after** a hand-written sentence: that is what keeps it from lying when
+   * the creature changes. A card that prints its **own** unit does not need it
+   * — its label already shows them.
    *
-   * ⚠️ **Les icônes épée et bouclier qu'il demande sont de l'ÉCRAN**, pas
-   * d'ici : ces feuilles sont du texte pour un terminal, et aucun caractère
-   * d'icône n'y est inventé. Epic 5.
+   * ⚠️ **The sword and shield icons he asks for belong to the SCREEN**, not
+   * here: these sheets are text for a terminal, and no icon character is made
+   * up in them. Epic 5.
    */
   'summons.stats',
-  /** Le mot-clé d'un corps qui ne fait qu'occuper sa case. */
+  /** The keyword of a body that does nothing but occupy its square. */
   'keyword.obstacle',
-  /** Ce qu'une créature est, en une phrase, quand ce n'est pas une étiquette. */
+  /** What a creature is, in one sentence, when it is not a label. */
   'unit.controlsNothingAfterMoving',
   'unit.followsHero',
   'unit.letsHeroThrough',
@@ -200,7 +198,7 @@ export const PHRASES = Object.freeze([
   'unit.gives.speed',
   'unit.gives.crystalsIfHeroStayed',
   'unit.power',
-  /** Une cible, telle qu'elle se lit DANS la phrase qui la touche. */
+  /** A target, as it reads INSIDE the sentence that touches it. */
   'target',
   'target.range',
   'target.at.hero',
@@ -217,38 +215,38 @@ export const PHRASES = Object.freeze([
   'target.ground',
   'target.named',
   /**
-   * Ce qu'un effet touche : **la zone, le centre compris** — `squaresOfZone`
-   * fait `.with(around)`. Deux tournures, selon que le centre est une case ou
-   * une pièce : « sur une case … et sur ses voisines » contre « sur la case
-   * d'un minion … et sur ses voisines ».
+   * What an effect touches: **the zone, the centre included** — `squaresOfZone`
+   * does `.with(around)`. Two turns of phrase, depending on whether the centre
+   * is a square or a piece: « sur une case … et sur ses voisines » against
+   * « sur la case d'un minion … et sur ses voisines ».
    */
   'zone.each',
-  /** Comment on nomme le centre : une case telle quelle, une pièce par sa case. */
+  /** How the centre is named: a square as it is, a piece by its square. */
   'zone.centre.square',
   'zone.centre.unit',
   /**
-   * Et la préposition, qui dépend de ce que la zone **touche** : une unité est
-   * **sur** une case, une case est **parmi** les cases touchées.
+   * And the preposition, which depends on what the zone **touches**: a unit is
+   * **on** a square, a square is **among** the squares touched.
    */
   'zone.neighbours.square',
   'zone.neighbours.unit',
   'zone.shape.square',
   'zone.shape.unit',
-  /** Une réaction : quand elle part, ce qui la retient, combien de temps. */
+  /** A reaction: when it fires, what holds it, and for how long. */
   'trigger.piece',
   'trigger.within',
   'watch.while',
   'watch.there',
   'watch.turns',
   /**
-   * **Combien de temps un changement tient, dans les mots d'un joueur.**
-   * `turns` compte des prises de main : `2` couvre ton tour et celui d'en
-   * face. Une table, deux emplois — une durée (« jusqu'à la fin … ») et une
-   * date (« à la fin … »), pour un changement qui n'arrive qu'alors.
+   * **How long a change holds, in a player's words.** `turns` counts hand-overs:
+   * `2` covers your turn and the opponent's. One table, two uses — a duration
+   * (« jusqu'à la fin … ») and a date (« à la fin … »), for a change that
+   * happens only then.
    */
   'endOf',
   'duration',
-  /** Ce qu'une carte pose. */
+  /** What a card lays down. */
   'hidden',
   'ground',
   'ground.blocksNobody',
@@ -258,42 +256,41 @@ export const PHRASES = Object.freeze([
   'ground.moveCost',
   'ground.rangeBonus',
   'ground.named',
-  /** Et le terrain qui n'a pas de nom : la langue le nomme. */
+  /** And the terrain that has no name: the language names it. */
   'ground.anonymous',
   'ground.traits',
-  /** Le filet de sécurité : un choix qu'aucun effet ne nomme. */
+  /** The safety net: a choice no effect names. */
   'choose',
 ] as const);
 export type Phrase = (typeof PHRASES)[number];
 
 /**
- * Une langue.
+ * A language.
  *
- * `locale` part à `Intl.PluralRules` et `Intl.ListFormat`, qui savent déjà que
- * le français a deux formes de pluriel et le russe trois. Rien ici ne les
- * compte.
+ * `locale` goes to `Intl.PluralRules` and `Intl.ListFormat`, which already know
+ * that French has two plural forms and Russian three. Nothing here counts them.
  *
- * `capitalizes` dit si une phrase prend une majuscule à son premier mot. C'est
- * de la **typographie**, et elle appartient à la langue : les écritures latines
- * disent oui, une écriture sans casse dirait non.
+ * `capitalizes` says whether a sentence takes a capital on its first word. That
+ * is **typography**, and it belongs to the language: Latin scripts say yes, a
+ * caseless script would say no.
  */
 export type Dictionary = {
   readonly code: string;
   readonly locale: string;
   readonly capitalizes: boolean;
   /**
-   * Les lettres devant lesquelles cette langue elide. Le code ne connait pas
-   * l'elision : il dit seulement si le mot insere commence par l'une d'elles,
-   * et c'est le modele qui en tire « de » ou « d' ». Vide : la langue n'elide
-   * jamais, comme l'anglais.
+   * The letters before which this language elides. The code does not know what
+   * elision is: it only says whether the inserted word starts with one of them,
+   * and it is the template that draws « de » or « d' » from it. Empty: the
+   * language never elides, as English does not.
    */
   readonly vowels: string;
   readonly does: Readonly<Record<Does, string>>;
   readonly musts: Readonly<Record<Must, string>>;
   /**
-   * **Les conditions qui se collent au nom**, sans conjonction — « une case
-   * libre ». Les autres sont des propositions et prennent « et » entre elles.
-   * Une langue qui n'en a aucune laisse la liste vide.
+   * **The conditions that stick to the noun**, with no conjunction — « une case
+   * libre ». The others are clauses and take « et » between them. A language
+   * that has none leaves the list empty.
    */
   readonly attaches: readonly Must[];
   readonly changes: Readonly<Record<ChangeType, string>>;
@@ -303,10 +300,10 @@ export type Dictionary = {
   readonly items: Readonly<Record<ItemKind, string>>;
   readonly says: Readonly<Record<Phrase, string>>;
   readonly nouns: Readonly<Record<NounKey, Noun>>;
-  /** Ouverte : les réglages listent les couleurs, le moteur n'en connaît aucune. */
+  /** Open: the settings list the colors, the engine knows none of them. */
   readonly colors: Readonly<Record<string, string>>;
-  /** Ouverte : un terrain est nommé par la carte qui le pose, depuis la 3.16. */
+  /** Open: a terrain is named by the card that lays it, since 3.16. */
   readonly grounds: Readonly<Record<string, string>>;
-  /** Une par carte du dépôt — le test de complétude n'accepte aucun trou. */
+  /** One per card of the repository — the completeness test accepts no hole. */
   readonly cards: Readonly<Record<CardId, CardName>>;
 };

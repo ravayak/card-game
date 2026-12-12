@@ -1339,12 +1339,12 @@ describe('a card that lays a reaction', () => {
 });
 
 /**
- * **La classe d'une carte, et ce qu'elle amène** — story 4.1.4.
+ * **The class of a card, and what it brings** — story 4.1.4.
  *
- * Deux clés que le moteur **ne lit jamais** : il les vérifie, et
- * `packages/simulation` s'en sert. Les vérifier ici est ce qui empêche une
- * carte de nommer une carte qui n'existe pas — et ça se juge sur la liste
- * entière, ce que seul `problemsWith` a sous la main.
+ * Two keys the engine **never reads**: it checks them, and
+ * `packages/simulation` uses them. Checking them here is what stops a card from
+ * naming a card that does not exist — and that is judged on the whole list,
+ * which only `problemsWith` has to hand.
  */
 describe('the class of a card, and what it brings', () => {
   const A_CARD = { id: 'wolf-caller', cost: { generic: 3 }, unit: { speed: 1 } };
@@ -1422,7 +1422,7 @@ describe('the class of a card, and what it brings', () => {
 
 describe('a card brought twice by two different cards', () => {
   it('is looked at once, and that is not a circle', () => {
-    // A → B et A → C, puis B → D et C → D : D est atteint deux fois.
+    // A → B and A → C, then B → D and C → D: D is reached twice.
     const a = { id: 'a-card', cost: { generic: 1 }, brings: ['b-card', 'c-card'], unit: {} };
     const b = { id: 'b-card', cost: { generic: 1 }, brings: ['d-card'], unit: {} };
     const c = { id: 'c-card', cost: { generic: 1 }, brings: ['d-card'], unit: {} };
@@ -1433,8 +1433,8 @@ describe('a card brought twice by two different cards', () => {
 });
 
 /**
- * **Un choix qui exige une couleur** (4.7) — trois choses peuvent être fausses,
- * et le validateur les nomme toutes les trois.
+ * **A choice that demands a colour** (4.7) — three things can be wrong, and the
+ * validator names all three.
  */
 describe('a choice that asks for a colour', () => {
   const asking = (color: unknown, what: string = 'unit') => ({
@@ -1452,23 +1452,23 @@ describe('a choice that asks for a colour', () => {
   });
 
   it('is right with the two reserved words', () => {
-    // `same` et `other` sont réservés, comme `hero`, `self` et `event` le sont
-    // sur `from` : ils ne sont pas des couleurs et ils n'ont pas à être listés.
+    // `same` and `other` are reserved, the way `hero`, `self` and `event` are on
+    // `from`: they are not colours, and they have no business being listed.
     expect(problemsWith([asking('same')], RULES)).toEqual([]);
     expect(problemsWith([asking('other')], RULES)).toEqual([]);
   });
 
   it('refuses a colour the rules do not list', () => {
-    // ⚠️ **`unknownWord`, le mot générique d'un choix** — et non
-    // `unknownCostColor`, qui nomme un **prix** que les réglages ne listent
-    // pas. Une couleur demandée par un choix n'est pas un prix.
+    // ⚠️ **`unknownWord`, the generic word of a choice** — and not
+    // `unknownCostColor`, which names a **price** the rules do not list. A
+    // colour a choice asks for is no price.
     expect(kinds(asking('green'))).toEqual(['unknownWord']);
     expect(says(asking('green'))).toEqual(['a choice asks for the colour green, which the rules do not list']);
   });
 
   it('refuses `generic` — grey is the ABSENCE of a colour, so nobody wears it', () => {
-    // Une pièce ne porte jamais `generic` : `colorsOf` l'écarte, parce que gris
-    // veut dire sans couleur. Un choix qui le demanderait ne viserait personne.
+    // A piece never carries `generic`: `colorsOf` leaves it out, because grey
+    // means no colour. A choice that asked for it would aim at nobody.
     expect(kinds(asking('generic'))).toEqual(['unknownWord']);
   });
 
@@ -1479,20 +1479,20 @@ describe('a choice that asks for a colour', () => {
   });
 
   it('refuses it on a SQUARE — a square has no colour', () => {
-    // ⚠️ **Deux problèmes et non un** : l'effet `kill` de cette carte veut une
-    // pièce lui aussi, donc il se plaint du même choix. On lit la phrase, qui
-    // ne se confond avec aucune autre.
+    // ⚠️ **Two problems and not one**: the `kill` effect of this card wants a
+    // piece too, so it complains about the same choice. The sentence is what is
+    // read, and it cannot be mistaken for any other.
     expect(says(asking('red', 'square'))).toContain(
       'a choice asks for the colour red and does not aim at a unit: a square has no colour',
     );
-    // Le témoin : sur une pièce, cette phrase-là n'est pas dite.
+    // The control case: on a piece, that sentence is not said.
     expect(says(asking('red'))).toEqual([]);
   });
 });
 
 /**
- * **Un `summon` qui pose la COPIE d'une pièce** (4.7) — `like` est le numéro
- * d'un choix, et ce choix doit viser une **pièce**.
+ * **A `summon` that puts down the COPY of a piece** (4.7) — `like` is the
+ * number of a choice, and that choice has to aim at a **piece**.
  */
 describe('a summon that copies a piece', () => {
   const copying = (like: unknown, what: string = 'unit', extra: Record<string, unknown> = {}) => ({
@@ -1509,9 +1509,9 @@ describe('a summon that copies a piece', () => {
   });
 
   /**
-   * ⚠️ **Et la carte n'a besoin d'imprimer AUCUNE unité**, puisque ce qu'elle
-   * pose est la copie d'autre chose. C'est le témoin du troisième cas : sans
-   * `like`, cette même carte serait refusée.
+   * ⚠️ **And the card needs to print NO unit at all**, since what it puts down
+   * is the copy of something else. That is the control case of the third one:
+   * without `like`, this very card would be refused.
    */
   it('needs no unit of its own, where the same card without `like` would be refused', () => {
     expect(problemsWith([copying(0)], RULES)).toEqual([]);

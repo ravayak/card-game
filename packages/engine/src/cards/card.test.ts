@@ -30,13 +30,13 @@ describe('what a card costs in all', () => {
 });
 
 /**
- * **Les couleurs d'un prix** (4.7) — ce qui s'écrit sur une pièce quand on la
- * pose, et ce que `same` et `other` comparent.
+ * **The colours a cost is made of** (4.7) — what gets written on a piece when
+ * it is laid down, and what `same` and `other` compare.
  *
- * ⚠️ **Les trois règles de cette fonction sont éprouvées une par une**, parce
- * que son commentaire les énonce comme des règles et que **deux d'entre elles
- * ne faisaient rougir personne** — relecture du 2026-12-10, majeur 4. Une ligne
- * exécutée à 100 % n'est pas une ligne éprouvée.
+ * ⚠️ **The three rules of this function are each proved one by one**, because
+ * its comment states them as rules and **two of them turned nobody red** —
+ * review of 2026-12-10, major 4. A line executed at 100 % is not a line that
+ * has been proved.
  */
 describe('the colours a cost is made of', () => {
   it('gives the colours, and nothing for a cost of nothing', () => {
@@ -45,20 +45,20 @@ describe('the colours a cost is made of', () => {
   });
 
   /**
-   * **Triées**, parce qu'une position canonique est unique : deux pièces aux
-   * mêmes couleurs doivent s'écrire de la même façon, quel que soit l'ordre
-   * dans lequel leur carte a écrit son prix.
+   * **Sorted**, because a canonical position is unique: two pieces wearing the
+   * same colours must be written the same way, whatever the order in which
+   * their card wrote its cost.
    */
   it('sorts them, whatever order the cost was written in', () => {
     expect(colorsOf({ white: 1, green: 2, black: 1 })).toEqual(['black', 'green', 'white']);
-    // Le témoin : l'ordre d'écriture est bien l'inverse de celui qu'on obtient.
+    // The control case: the order it was written in is indeed the reverse of the one we get.
     expect(Object.keys({ white: 1, green: 2, black: 1 })).toEqual(['white', 'green', 'black']);
   });
 
   /**
-   * **Une couleur à zéro n'est pas une couleur.** Le validateur refuse
-   * `{ green: 0 }` sur une carte, mais un prix monté à la main peut le dire, et
-   * une pièce ne doit pas en sortir verte.
+   * **A colour at zero is not a colour.** The validator refuses `{ green: 0 }`
+   * on a card, but a cost built by hand can say it, and a piece must not come
+   * out green from it.
    */
   it('leaves out a colour the cost asks none of', () => {
     expect(colorsOf({ green: 0 })).toEqual([]);
@@ -66,9 +66,9 @@ describe('the colours a cost is made of', () => {
   });
 
   /**
-   * ⚠️ **Le gris n'est pas une couleur** — c'est l'absence de couleur. Donc la
-   * créature d'une carte commune n'en porte aucune, exactement comme le héros,
-   * et `same` comme `other` ne la désignent jamais.
+   * ⚠️ **Grey is not a colour** — it is the absence of a colour. So the
+   * creature of a generic card wears none at all, exactly like the hero, and
+   * neither `same` nor `other` ever designates it.
    */
   it('leaves out `generic` — grey is the absence of a colour', () => {
     expect(colorsOf({ generic: 3 })).toEqual([]);
@@ -77,14 +77,14 @@ describe('the colours a cost is made of', () => {
 });
 
 /**
- * **La carte dont une pièce est faite** (4.7) — son identifiant, puis son
- * identifiant sans son numéro, parce qu'une pièce posée est numérotée.
+ * **The card a piece is made from** (4.7) — its id, then its id without its
+ * number, because a piece that has been laid down is numbered.
  */
 describe('the card a piece was made from', () => {
   it('reads the id, then the id without its number', () => {
     expect(cardOfUnit('wall', CARDS)?.id).toBe('wall');
     expect(cardOfUnit('wall-3', CARDS)?.id).toBe('wall');
-    // Le témoin : un nom que la liste ne connaît pas ne rend rien.
+    // The control case: a name the list does not know gives nothing back.
     expect(cardOfUnit('ghost-1', CARDS)).toBeUndefined();
   });
 

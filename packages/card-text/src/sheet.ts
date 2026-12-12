@@ -1,14 +1,14 @@
 /**
- * **Une carte mise à plat, en texte** — ce qu'on lit pour juger la langue.
+ * **A card laid flat, as text** — what one reads to judge the language.
  *
- * Les phrases ne se jugent pas à l'exécution : elles se lisent. D'où
- * `cards.en.txt` et `cards.fr.txt`, commités, que `every-card.test.ts`
- * refabrique à chaque `npm test` et confronte aux fichiers du dépôt. **Une
- * tournure qui se dégrade se voit alors dans le diff du commit**, et pas trois
- * semaines plus tard sur un écran.
+ * Sentences are not judged at run time: they are read. Hence `cards.en.txt`
+ * and `cards.fr.txt`, committed, which `every-card.test.ts` rebuilds on every
+ * `npm test` and confronts with the repository's files. **A turn of phrase
+ * that degrades is then visible in the commit's diff**, and not three weeks
+ * later on a screen.
  *
- * C'est aussi ce dont `npm run check-cards` se servira pour imprimer une carte
- * en clair à côté de son problème *(story 4.1.6 §8)*.
+ * It is also what `npm run check-cards` will use to print a card in plain
+ * words next to its problem *(story 4.1.6 §8)*.
  */
 import { type Card } from '@card/engine';
 
@@ -18,7 +18,7 @@ import { cardText, type CardText, type Line } from './text';
 const STEP = '  ';
 const BETWEEN = ' · ';
 
-/** Une carte, telle qu'on la lit dans un terminal. */
+/** A card, as one reads it in a terminal. */
 export function cardSheet(card: Card, words: Dictionary, brought: readonly Card[] = []): string {
   const said = cardText(card, words, brought);
   const prices = said.cost.map((price) => price.says).join(' + ');
@@ -31,15 +31,15 @@ export function cardSheet(card: Card, words: Dictionary, brought: readonly Card[
   ].join('\n');
 }
 
-/** Toutes les cartes, dans l'ordre où on les reçoit, une section par carte. */
+/** Every card, in the order they are received, one section per card. */
 export function cardsSheet(cards: readonly Card[], words: Dictionary): string {
-  // ⚠️ **Chaque carte reçoit la liste entière** *(4.6, décision G)* : une carte
-  // qui invoque une créature nommée doit dire ses dégâts et son armure, et il
-  // faut pour ça lire la carte nommée. C'est le seul endroit qui les a toutes.
+  // ⚠️ **Every card receives the whole list** *(4.6, decision G)*: a card that
+  // summons a named creature must state its damage and its armor, and for that
+  // the named card has to be read. This is the only place that holds them all.
   return `${cards.map((card) => cardSheet(card, words, cards)).join('\n\n')}\n`;
 }
 
-/** Une ligne : son retrait dit sa profondeur, et rien d'autre ne la décore. */
+/** A line: its indent states its depth, and nothing else decorates it. */
 function written(line: Line): string {
   return `${STEP.repeat(line.depth + 1)}${line.says}`;
 }

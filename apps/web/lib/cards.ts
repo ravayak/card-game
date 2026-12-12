@@ -1,7 +1,7 @@
 /**
- * **Ce que l'index des cartes décide** — story 4.1.5.
+ * **What the card index decides** — story 4.1.5.
  *
- * Demandé par l'utilisateur le 2026-10-28, en deux temps :
+ * Asked for by the user on 2026-10-28, in two steps:
  *
  * > *« juste un lien qui ouvre la carte et affiche de manière brute ce que
  * > présente la carte dans le json. […] Présenté de façon un peu plus
@@ -11,16 +11,16 @@
  * > veux avoir un visuel par classe et par carte avec un dépliant pour chacune
  * > des cartes »*
  *
- * **Rien n'est traduit ici.** Écrire une carte en français est la story 4.1.6,
- * et l'utilisateur l'a mise après celle-ci en ces mots : *« ca on peut le faire
- * dans la prochaine story et le moteur d'avant dans une story plus tardive »*.
- * Cette story-ci montre la donnée, point.
+ * **Nothing is translated here.** Writing a card in French is story 4.1.6, and
+ * the user put it after this one in these words: *« ca on peut le faire dans la
+ * prochaine story et le moteur d'avant dans une story plus tardive »*. This
+ * story shows the data, full stop.
  *
- * ⚠️ **Et tout ce qui décide est ici, pas dans un composant** : la couverture ne
- * mesure pas les `.tsx` *(voir `.claude/rules/build-test-dev-commands.md`)*.
- * Le rangement par classe, le résumé d'un prix et le découpage du JSON en
- * morceaux colorés vivent donc dans ce fichier, qui est à 100 %. Le composant
- * reçoit des listes et les dessine.
+ * ⚠️ **And everything that decides is here, not in a component**: coverage does
+ * not measure `.tsx` files *(see `.claude/rules/build-test-dev-commands.md`)*.
+ * The sorting by class, the summary of a price and the cutting of the JSON into
+ * coloured pieces therefore live in this file, which is at 100%. The component
+ * receives lists and draws them.
  */
 import {
   type Card,
@@ -36,12 +36,12 @@ import {
 import type { CardStore, Scope } from '@card/simulation';
 
 /**
- * **Une carte telle que la page la montre** : la carte, et le numéro de sa
- * version (4.1.4).
+ * **A card as the page shows it**: the card, and the number of its version
+ * (4.1.4).
  *
- * ⚠️ **Le numéro ne vit pas sur `Card`** — le moteur reçoit une carte et n'a
- * aucune raison de savoir d'où elle sort. C'est `CardStore` qui le dit, et
- * c'est ici qu'on le pose à côté.
+ * ⚠️ **The number does not live on `Card`** — the engine receives a card and
+ * has no reason to know where it comes from. It is `CardStore` that says it,
+ * and it is here that we put it alongside.
  */
 export type CardShown = {
   readonly card: Card;
@@ -49,38 +49,37 @@ export type CardShown = {
 };
 
 /**
- * **Le catalogue, chaque carte avec le numéro de sa version courante.**
+ * **The catalogue, each card with the number of its current version.**
  *
- * ⚠️ **Il passe par `CardStore` et ne construit aucun chemin de fichier**
- * (ADR-20) : un dossier aujourd'hui, une table demain, et cette page ne bouge
- * pas. `latest()` est ce qui rend les numéros ; `everything()` ne les porte
- * pas, parce qu'il rend des cartes et qu'une carte ne connaît pas son numéro.
+ * ⚠️ **It goes through `CardStore` and builds no file path** (ADR-20): a folder
+ * today, a table tomorrow, and this page does not move. `latest()` is what
+ * returns the numbers; `everything()` does not carry them, because it returns
+ * cards and a card does not know its number.
  */
 export function shownCards(store: CardStore): readonly CardShown[] {
   const cards = store.everything();
   const versions = new Map(store.latest(cards.map((one) => one.id)).map((ref) => [ref.id, ref.v]));
-  // Chaque identifiant vient d'être demandé, donc chacun a sa réponse : c'est
-  // `latest()` qui jetterait, et pour une carte que le catalogue ne porte pas.
+  // Every identifier has just been asked for, so each has its answer: it is
+  // `latest()` that would throw, and for a card the catalogue does not carry.
   return cards.map((card) => ({ card, v: versions.get(card.id) as number }));
 }
 
-/** Une section de l'index : son titre, et les cartes qui s'y rangent. */
+/** A section of the index: its title, and the cards that go in it. */
 export type CardsSection = {
   readonly title: string;
   readonly cards: readonly CardShown[];
 };
 
-/** Le titre de la section des cartes qui ne nomment aucune classe. */
+/** The title of the section for cards that name no class. */
 export const COMMON = 'Cartes communes';
 
 /**
- * **Le nom de chaque classe, écrit pour un humain.**
+ * **The name of each class, written for a human.**
  *
- * ⚠️ **Les clés sont les constantes du moteur**, jamais les mots en clair
- * *(`.claude/rules/language.md`, « Pas de chaîne de caractères en dur »)* : une
- * classe renommée se renomme ici toute seule, et une classe ajoutée à
- * `HERO_CLASSES` **casse la compilation** jusqu'à ce que quelqu'un lui donne un
- * nom.
+ * ⚠️ **The keys are the engine's constants**, never the words spelled out
+ * *(`.claude/rules/language.md`, « Pas de chaîne de caractères en dur »)*: a
+ * renamed class renames itself here, and a class added to `HERO_CLASSES`
+ * **breaks compilation** until somebody gives it a name.
  */
 const CALLED: Readonly<Record<HeroClassId, string>> = {
   [WARRIOR]: 'Guerrier',
@@ -92,15 +91,15 @@ const CALLED: Readonly<Record<HeroClassId, string>> = {
 };
 
 /**
- * **Les sections de l'index** : les cartes communes d'abord, puis une par
- * classe, dans l'ordre que `HERO_CLASSES` donne.
+ * **The sections of the index**: the common cards first, then one per class, in
+ * the order `HERO_CLASSES` gives.
  *
- * ⚠️ **Toutes les classes sont nommées, même vides.** Le Guerrier et le Voleur
- * n'ont aucune carte au 2026-10-30, et une page qui les cacherait laisserait
- * croire que le jeu en compte quatre.
+ * ⚠️ **All the classes are named, even empty ones.** The Warrior and the Thief
+ * have no card as of 2026-10-30, and a page that hid them would let people
+ * believe the game counts four.
  *
- * ⚠️ **La liste des classes est reçue**, pas lue ici : c'est le moteur qui la
- * tient, et la retaper en ferait une seconde liste à mettre à jour.
+ * ⚠️ **The list of classes is received**, not read here: it is the engine that
+ * holds it, and retyping it would make a second list to keep up to date.
  */
 export function cardsByClass(
   cards: readonly CardShown[],
@@ -108,8 +107,8 @@ export function cardsByClass(
 ): readonly CardsSection[] {
   const sorted = [...cards].sort((a, b) => a.card.id.localeCompare(b.card.id));
   return [
-    // Une carte qui ne nomme aucune classe est **commune** — c'est ce que
-    // `generic` veut dire partout ailleurs (4.1.4).
+    // A card that names no class is **common** — that is what `generic` means
+    // everywhere else (4.1.4).
     { title: COMMON, cards: sorted.filter((one) => one.card.heroClass === undefined) },
     ...classes.map((heroClass) => ({
       title: CALLED[heroClass],
@@ -118,7 +117,7 @@ export function cardsByClass(
   ];
 }
 
-/** Ce qu'une carte est : elle pose une pièce, elle fait quelque chose, ou les deux. */
+/** What a card is: it puts down a piece, it does something, or both. */
 export const whatItIs = (card: Card): string =>
   card.unit !== undefined && card.spell !== undefined
     ? 'unité et sort'
@@ -126,7 +125,7 @@ export const whatItIs = (card: Card): string =>
       ? 'unité'
       : 'sort';
 
-/** Une pastille de prix : la couleur, combien, et la phrase à écrire. */
+/** A price pill: the colour, how many, and the sentence to write. */
 export type Pill = {
   readonly color: string;
   readonly count: number;
@@ -134,19 +133,18 @@ export type Pill = {
 };
 
 /**
- * **Le prix d'une carte, pastille par pastille.**
+ * **The price of a card, pill by pill.**
  *
- * ⚠️ **La couleur s'écrit avec le mot de la carte**, pas traduite. La liste des
- * couleurs **n'est pas fermée** : elle vient des réglages, et le moteur n'en
- * connaît aucune *(`.claude/rules/language.md`)*. Une table de noms français
- * dans l'application se périmerait en silence à la première couleur ajoutée —
- * et cette page-ci existe justement pour montrer la donnée telle qu'elle est
- * écrite.
+ * ⚠️ **The colour is written with the card's own word**, not translated. The
+ * list of colours **is not closed**: it comes from the settings, and the engine
+ * knows none of them *(`.claude/rules/language.md`)*. A table of French names
+ * in the application would go stale in silence at the first colour added — and
+ * this page exists precisely to show the data as it is written.
  */
 export const priceOf = (cost: Cost): readonly Pill[] =>
   Object.entries(cost).map(([color, count]) => ({ color, count, says: `${count} ${color}` }));
 
-/** Ce qu'un morceau de JSON est — ce qui décide de sa couleur. */
+/** What a piece of JSON is — what decides its colour. */
 export const KEY = 'key';
 export const TEXT = 'text';
 export const NUMBER = 'number';
@@ -155,34 +153,35 @@ export const PLAIN = 'plain';
 export const MORSELS = Object.freeze([KEY, TEXT, NUMBER, WORD, PLAIN] as const);
 export type Morsel = (typeof MORSELS)[number];
 
-/** Un morceau de JSON, et de quoi il est fait. */
+/** A piece of JSON, and what it is made of. */
 export type Piece = {
   readonly text: string;
   readonly is: Morsel;
 };
 
 /**
- * **Le JSON d'une carte, indenté à deux espaces** — et c'est le fichier au
- * caractère près : un test de `packages/cards/` tient cette égalité, carte par
- * carte.
+ * **The JSON of a card, indented with two spaces** — and it is the file
+ * character for character: a test in `packages/cards/` holds that equality,
+ * card by card.
  */
 export const jsonOf = (card: Card): string => JSON.stringify(card, undefined, 2);
 
-/** Une chaîne, un nombre, ou un des trois mots que JSON écrit nus. */
+/** A string, a number, or one of the three words JSON writes bare. */
 const TOKEN = /"(?:[^"\\]|\\.)*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null/g;
 
 /**
- * **Le JSON découpé en morceaux, chacun sachant ce qu'il est** — de quoi le
- * colorer sans jamais fabriquer de HTML.
+ * **The JSON cut into pieces, each one knowing what it is** — enough to colour
+ * it without ever building any HTML.
  *
- * ⚠️ **Une fonction, pas une bibliothèque.** Découper du JSON tient en vingt
- * lignes et se teste ; un coloriseur syntaxique complet serait une dépendance
- * de plus pour un seul format.
+ * ⚠️ **A function, not a library.** Cutting JSON up fits in twenty lines and
+ * can be tested; a full syntax colouriser would be one more dependency for a
+ * single format.
  *
- * ⚠️ **Et rien ne se perd** : recoller les morceaux rend le JSON de départ,
- * caractère pour caractère. C'est ce qu'un test vérifie — mais il ne prouve que
- * ça, donc les morceaux sont aussi vérifiés **un par un, nommément** : qu'une
- * clé soit reconnue comme une clé est une autre question que de ne rien perdre.
+ * ⚠️ **And nothing is lost**: gluing the pieces back together gives the
+ * starting JSON, character for character. That is what a test checks — but it
+ * only proves that, so the pieces are also checked **one by one, by name**:
+ * that a key is recognised as a key is a different question from losing
+ * nothing.
  */
 export function piecesOf(json: string): readonly Piece[] {
   const pieces: Piece[] = [];
@@ -190,8 +189,8 @@ export function piecesOf(json: string): readonly Piece[] {
   for (const found of json.matchAll(TOKEN)) {
     const text = found[0];
     const from = found.index;
-    // Tout ce qui sépare deux jetons — les accolades, les virgules, les
-    // espaces de l'indentation — part tel quel.
+    // Everything that separates two tokens — the braces, the commas, the
+    // spaces of the indentation — goes out as it is.
     if (from > at) pieces.push({ text: json.slice(at, from), is: PLAIN });
     at = from + text.length;
     pieces.push({ text, is: morselOf(text, json, at) });
@@ -201,11 +200,11 @@ export function piecesOf(json: string): readonly Piece[] {
 }
 
 /**
- * De quoi un jeton est fait.
+ * What a token is made of.
  *
- * ⚠️ **Une clé se reconnaît à ce qui la SUIT**, pas à elle-même : `"id"` et
- * `"sentinel"` sont la même chaîne pour JSON, et seuls les deux points qui
- * viennent après font de la première une clé.
+ * ⚠️ **A key is recognised by what FOLLOWS it**, not by itself: `"id"` and
+ * `"sentinel"` are the same kind of string to JSON, and only the colon that
+ * comes after makes the first one a key.
  */
 const morselOf = (text: string, json: string, after: number): Morsel => {
   if (!text.startsWith('"')) return /^[a-z]/.test(text) ? WORD : NUMBER;
@@ -213,22 +212,22 @@ const morselOf = (text: string, json: string, after: number): Morsel => {
 };
 
 /**
- * **Un des deux environnements, tel que la page des cartes le montre** —
- * story 4.4, décision de l'utilisateur du 2026-12-07.
+ * **One of the two environments, as the cards page shows it** — story 4.4,
+ * decision of the user on 2026-12-07.
  *
- * ⚠️ **Le type vit ICI, et pas dans `lib/simulation.ts`** : c'est le composant
- * de l'index qui le lit, et il tourne dans le **navigateur**. `lib/cards.ts`
- * est le seul des deux qu'il puisse importer — l'autre touche à la base, et
- * l'y faire entrer a déjà fait tomber le serveur une fois.
+ * ⚠️ **The type lives HERE, and not in `lib/simulation.ts`**: it is the index
+ * component that reads it, and it runs in the **browser**. `lib/cards.ts` is
+ * the only one of the two it can import — the other touches the database, and
+ * letting it in has already brought the server down once.
  *
- * **Ce que la liste porte, et rien de plus** : le mot, l'adresse, et lequel
- * est ouvert. Le composant n'a aucune décision à prendre.
+ * **What the list carries, and nothing more**: the word, the address, and
+ * which one is open. The component has no decision to take.
  *
- * ⚠️ **`scope` est un `Scope`, pas une chaîne** *(relecture passe 6)* : la
- * liste des environnements est fermée, et un `string` laisserait fabriquer un
- * lien vers un mot que la page refuserait ensuite. Le type s'importe comme
- * `CardStore` juste au-dessus — `import type`, qui s'efface à la
- * compilation : c'est ce qui permet de nommer un type de `@card/simulation`
- * sans en faire entrer une ligne dans le navigateur.
+ * ⚠️ **`scope` is a `Scope`, not a string** *(review pass 6)*: the list of
+ * environments is closed, and a `string` would let someone build a link to a
+ * word the page would then refuse. The type is imported like `CardStore` just
+ * above — `import type`, which is erased at compilation: that is what allows
+ * naming a type from `@card/simulation` without letting a line of it into the
+ * browser.
  */
 export type ScopeLink = { readonly scope: Scope; readonly href: string; readonly active: boolean };

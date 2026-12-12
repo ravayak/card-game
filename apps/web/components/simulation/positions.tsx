@@ -1,26 +1,26 @@
 'use client';
 
 /**
- * **Les situations sauvegardées** — la liste déroulante, ce qu'elles tiennent, et
- * comment on en efface une.
+ * **The saved starts** — the drop-down list, what they hold, and how one is
+ * erased.
  *
- * ⚠️ **Il n'y a plus de carte « Commencer une partie »**, depuis la recette du
- * 2026-10-27 : *« vire cet input … c'est plus source d'erreurs qu'autre chose,
- * c'est très mal conçu. Quand on démarre une partie on la démarre en tapant
- * toute la commande et non pas seulement "a1:thief@lower/hero:thief
- * e8:mage@upper/hero:mage" dans l'input en faisant "sauter" le start !!!! On
- * garde qu'un seul input »*. Un champ qui prenait une position **sans** son
- * verbe apprenait une syntaxe qui n'existe nulle part ailleurs.
+ * ⚠️ **There is no « Commencer une partie » card any more**, since the
+ * hand-run of 2026-10-27: *« vire cet input … c'est plus source d'erreurs
+ * qu'autre chose, c'est très mal conçu. Quand on démarre une partie on la
+ * démarre en tapant toute la commande et non pas seulement
+ * "a1:thief@lower/hero:thief e8:mage@upper/hero:mage" dans l'input en faisant
+ * "sauter" le start !!!! On garde qu'un seul input »*. A field that took a
+ * position **without** its verb taught a syntax that exists nowhere else.
  *
- * **Donc une partie se commence en tapant `start-game` ou `start-game-from`**, dans la
- * ligne du bas, comme tout le reste. Cette carte ne commence rien : elle dit
- * **ce qu'on a sous la main**, et le bouton écrit la ligne au lieu de la
- * jouer — c'est au doigt de l'utilisateur d'appuyer sur « jouer ».
+ * **So a match is started by typing `start-game` or `start-game-from`**, in
+ * the bottom line, like everything else. This card starts nothing: it says
+ * **what we have at hand**, and the button writes the line instead of playing
+ * it — it is up to the user's finger to press « jouer ».
  *
- * ⚠️ **Et on peut en effacer une.** L'utilisateur avait répondu *« non — git
- * s'en occupe »* le 2026-10-25, puis demandé le contraire le 2026-10-27, après
- * usage : *« une liste déroulante qu'on doit également pouvoir supprimer »*.
- * Les deux phrases sont dans la story, annexe 3.
+ * ⚠️ **And one can be erased.** The user had answered *« non — git s'en
+ * occupe »* on 2026-10-25, then asked for the opposite on 2026-10-27, after
+ * use: *« une liste déroulante qu'on doit également pouvoir supprimer »*. Both
+ * sentences are in the story, appendix 3.
  */
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
@@ -40,7 +40,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
-/** Ce qu'on sait d'un début de partie, écrit en clair — tout est compté de sa ligne. */
+/** What we know of a saved start, spelled out — everything is counted from its row. */
 function Facts({ seen }: { readonly seen: PositionSeen }) {
   if (seen.facts === undefined) {
     return <p className="font-mono text-xs text-destructive">{seen.wrong}</p>;
@@ -60,26 +60,25 @@ function Facts({ seen }: { readonly seen: PositionSeen }) {
           .map(([side, count]) => `${count} cartes ${side}`)
           .join(' · ')}
         {facts.seed === undefined ? null : (
-          // ⚠️ **Le mot du code, pas une périphrase** *(2026-12-06)*. « graine
-          // 2026 » puis « les tirages partent de 2026 » ont été refusés tous
-          // les deux ; et à la question « quel est l'intérêt produit ? », la
-          // réponse est : **cette page n'a pas de joueur**. *« on ne parle pas
-          // de joueur ici, on parle de quelqu'un qui réalise une simulation,
+          // ⚠️ **The word from the code, not a paraphrase** *(2026-12-06)*.
+          // « graine 2026 » and then « les tirages partent de 2026 » were both
+          // refused; and to the question « quel est l'intérêt produit ? », the
+          // answer is: **this page has no player**. *« on ne parle pas de
+          // joueur ici, on parle de quelqu'un qui réalise une simulation,
           // c'est-à-dire un testeur ; les joueurs n'auront pas accès à ça,
-          // donc typiquement moi seul pour le moment »*. Celui qui lit cette
-          // ligne lit aussi la colonne `seed` de `match_start` : c'est donc ce
-          // mot-là qu'il faut écrire, et lui seul permet de faire le lien.
+          // donc typiquement moi seul pour le moment »*. Whoever reads this
+          // line also reads the `seed` column of `match_start`: so it is that
+          // word that must be written, and it alone lets them make the link.
           <span title="Le nombre dont partent tous les tirages de la partie — les pioches, les deux forteresses, les cibles d’un balayage. Même seed, mêmes tirages. Absent : les tirages ne se reproduisent pas.">
             {' '}
             · <span className="font-mono">seed {facts.seed}</span>
           </span>
         )}
       </p>
-      {/* ⚠️ **Repliée au départ** *(2026-12-06)* : une position tient trois
-          lignes de mots collés, et l'utilisateur l'a dit — *« ça nuit à la
-          lisibilité du card d'emblée »*. Ce qu'on lit d'un coup d'œil, ce
-          sont les deux lignes au-dessus ; la position, on la déplie quand on
-          la veut. */}
+      {/* ⚠️ **Folded at first** *(2026-12-06)*: a position takes three lines
+          of run-together words, and the user said so — *« ça nuit à la
+          lisibilité du card d'emblée »*. What is read at a glance is the two
+          lines above; the position is unfolded when wanted. */}
       <Collapsible>
         <CollapsibleTrigger className="group flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
           <ChevronDown className="size-3 transition-transform group-data-[state=open]:rotate-180" />
@@ -101,22 +100,22 @@ export function SimulationPositions({
   onLine,
 }: {
   readonly positions: readonly PositionSeen[];
-  /** Le verbe qui commence une partie depuis une situation — il vient du paquet. */
+  /** The verb that starts a match from a saved start — it comes from the package. */
   readonly startFrom: string;
-  /** Le verbe qui en efface une — du paquet lui aussi. */
+  /** The verb that erases one — from the package as well. */
   readonly deletePosition: string;
-  /** La ligne **posée** dans le champ du bas, pas jouée. */
+  /** The line **put** in the bottom field, not played. */
   readonly onPick: (line: string) => void;
-  /** Une ligne à jouer, mots déjà faits — la page ne met rien devant. */
+  /** A line to play, words already made — the page puts nothing in front. */
   readonly onLine: (words: readonly string[], typed: string) => void;
 }) {
   const [chosen, setChosen] = useState<string | undefined>(positions[0]?.name);
   const [asking, setAsking] = useState(false);
   /**
-   * ⚠️ **Celui qu'on vient d'effacer n'est plus dans la liste** *(recette du
-   * 2026-12-04)*. Sans ce repli, supprimer le début de partie choisi laissait
-   * la section **vide** — plus de liste déroulante remplie, plus de bouton —
-   * alors que les autres étaient toujours là, et il fallait recharger la page.
+   * ⚠️ **The one just erased is no longer in the list** *(hand-run of
+   * 2026-12-04)*. Without this fallback, deleting the chosen saved start left
+   * the section **empty** — no filled drop-down list any more, no button —
+   * while the others were still there, and the page had to be reloaded.
    */
   const seen = positions.find((one) => one.name === chosen) ?? positions[0];
 

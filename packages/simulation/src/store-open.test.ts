@@ -1,12 +1,11 @@
 /**
- * **Ouvrir ce qu'une commande ou une page doit ouvrir** — story 4.2.2,
- * réduite à la 4.3.
+ * **Opening what a command or a page must open** — story 4.2.2, cut down at
+ * 4.3.
  *
- * ⚠️ **Rien ici ne joint une base.** `createClient` fabrique un objet, il
- * n'ouvre aucune connexion : ce qui est éprouvé là, c'est **le branchement**,
- * et ce qu'un contexte répond quand on lui demande une partie qu'il ne porte
- * pas. Ce que le client doit savoir faire est éprouvé contre la vraie base,
- * dans `seed.test.ts`.
+ * ⚠️ **Nothing here reaches a database.** `createClient` builds an object, it
+ * opens no connection: what is tried here is **the wiring**, and what a context
+ * answers when asked for a match it does not carry. What the client must be
+ * able to do is tried against the real database, in `seed.test.ts`.
  */
 import { describe, expect, it } from 'vitest';
 
@@ -16,10 +15,10 @@ import { LOCAL } from './store-chosen';
 import type { SavedMatch } from './saved-match';
 
 const ENGINE = '0.36.0';
-/** Une adresse où rien n'écoute : la porte s'ouvre, et toute question casse. */
+/** An address where nothing listens: the door opens, and every question breaks. */
 const NOWHERE = { [URL_VARIABLE]: 'http://127.0.0.1:1', [KEY_VARIABLE]: 'a-key' };
 
-/** Une partie, réduite à ce que ces tests lisent. */
+/** A match, cut down to what these tests read. */
 const A_MATCH = { id: 'one', position: 'd1:king@lower/hero' } as unknown as SavedMatch;
 
 describe('the store a command opens', () => {
@@ -35,11 +34,11 @@ describe('the store a command opens', () => {
 });
 
 /**
- * **Les cartes s'ouvrent par la même porte** — story 4.4.
+ * **The cards open through the same door** — story 4.4.
  *
- * ⚠️ **Et elles vont vraiment sur le réseau** : c'est tout ce que ce test
- * peut dire sans base, et c'est ce qui compte — une fabrique qui lirait
- * encore le disque répondrait sans casser, et personne ne le verrait.
+ * ⚠️ **And they really do go over the network**: that is all this test can say
+ * without a database, and it is what counts — a factory that still read the
+ * disk would answer without breaking, and nobody would see it.
  */
 describe('the cards a command opens', () => {
   it('goes out on the network, because the cards live in the base too', async () => {

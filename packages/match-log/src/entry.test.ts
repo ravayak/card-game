@@ -15,7 +15,7 @@ const move = (n: number, typed: string, events: readonly Event[]): MoveRecorded 
   events,
 });
 
-/** Une partie de trois coups, qui sert de référence à tous les tests. */
+/** A three-move match, which every test here uses as its reference. */
 const PLAYED: readonly MoveRecorded[] = [
   move(1, 'lower consecrate:white', [{ type: 'consecrated', side: 'lower', count: 1 } as unknown as Event]),
   move(2, 'lower move d2 d3', [moved, spent]),
@@ -32,9 +32,9 @@ describe('a match that replays exactly as it was played', () => {
   });
 
   it('does not care about the hour, which the host posed and not the engine', () => {
-    // ⚠️ Le cas qui compte : deux rejeux ne tombent jamais à la même
-    // milliseconde. Si l'heure entrait dans la comparaison, TOUTE partie
-    // aurait l'air d'avoir dérivé, et le garde-fou ne servirait à rien.
+    // ⚠️ The case that matters: two replays never fall on the same
+    // millisecond. If the time entered the comparison, EVERY match would look
+    // to have drifted, and the guard would be good for nothing.
     const later = PLAYED.map((one) => ({ ...one, at: '2027-01-01T00:00:00.000Z' }));
 
     expect(driftOf(PLAYED, later)).toBeUndefined();
@@ -85,17 +85,17 @@ describe('where a replay no longer gives the same thing', () => {
   });
 
   it('stops at the FIRST move that differs, not the last', () => {
-    // Une fois la partie partie de travers, tout diffère. Une liste de
-    // cinquante divergences ne dit rien de plus que la première, et elle
-    // cacherait celle qu'on cherche.
+    // Once the match has gone astray, everything differs. A list of fifty
+    // divergences says nothing more than the first one, and it would hide the
+    // one we are looking for.
     const now = PLAYED.map((one) => move(one.n, one.typed, [refused]));
 
     expect(driftOf(PLAYED, now)?.n).toBe(1);
   });
 
   it('sees a refusal that was not refused before', () => {
-    // Le cas le plus probable d'un vrai défaut : une règle a changé, et un
-    // coup qui passait est maintenant refusé.
+    // The likeliest case of a real defect: a rule has changed, and a move
+    // that used to go through is now refused.
     const now = [...PLAYED];
     now[1] = move(2, 'lower move d2 d3', [refused]);
 
@@ -125,7 +125,7 @@ describe('what we print when a match has drifted', () => {
 
     expect(says).toContain('…');
     expect(says).toContain('characters)');
-    // Coupé, mais pas au point qu'on ne voie plus de quoi on parle.
+    // Cut, but not so far that we can no longer see what it is about.
     expect(says).toContain('summoned');
   });
 });
@@ -156,10 +156,10 @@ describe('the door a move goes through before it is kept', () => {
   });
 
   it('refuses a hole, which nothing would say at the replay', () => {
-    // ⚠️ Le cas qui justifie la porte : un coup 5 posé après le coup 3 donne
-    // une partie dont il manque un coup au milieu. Un doublon se verrait ;
-    // un trou, non — le quatrième coup rejoué ne serait pas celui qu'on
-    // avait tapé, et rien ne le signalerait.
+    // ⚠️ The case that justifies the gate: a move 5 written after move 3
+    // gives a match with a move missing in the middle. A duplicate would be
+    // seen; a gap would not — the fourth move replayed would not be the one
+    // that had been typed, and nothing would point it out.
     expect(() => checkedToAppend(move(5, 'lower endTurn', []), 3)).toThrow('move 4 was expected, not 5');
   });
 
@@ -215,9 +215,9 @@ describe('a line just played, made into a kept move', () => {
   });
 
   it('carries nothing of its own beyond those five things', () => {
-    // ⚠️ Le cas témoin : une clé de plus glissée dans la ligne jouée ne doit
-    // pas se retrouver dans la ligne gardée — c'est une colonne de la base,
-    // et une clé inconnue y est refusée.
+    // ⚠️ The control case: one extra key slipped into the line played must
+    // not end up in the line kept — it is a column of the database, and an
+    // unknown key is refused there.
     const line = { side: 'lower' as const, typed: 'x', events: [], took: true } as never;
 
     expect(Object.keys(moveRecorded(line, 1, 'now')).sort()).toEqual(['at', 'events', 'n', 'side', 'typed']);
@@ -226,9 +226,9 @@ describe('a line just played, made into a kept move', () => {
 
 describe('an event written the same way whatever its keys', () => {
   it('writes the same text for two objects that differ only by the order of their keys', () => {
-    // ⚠️ **Le défaut que ça ferme** : une colonne `jsonb` de Postgres ne garde
-    // pas l'ordre des clés. Sans ça, TOUTE partie de la base avait l'air
-    // d'avoir dérivé.
+    // ⚠️ **The defect this closes**: a Postgres `jsonb` column does not keep
+    // the order of the keys. Without this, EVERY match of the database looked
+    // to have drifted.
     expect(written({ type: 'moved', side: 'lower', to: 12 })).toBe(written({ to: 12, side: 'lower', type: 'moved' }));
     expect(written({ type: 'moved', side: 'lower' })).toBe('{"side":"lower","type":"moved"}');
   });
@@ -257,8 +257,8 @@ describe('an event written the same way whatever its keys', () => {
 
 describe('a replay whose events came back from a jsonb column', () => {
   it('has drifted nowhere, although every key came back in another order', () => {
-    // Le cas réel, et il était systématique : la base rend les mêmes
-    // événements, rangés autrement.
+    // The real case, and it was systematic: the database gives back the same
+    // events, arranged differently.
     const shuffled = PLAYED.map((one) => ({
       ...one,
       events: one.events.map((event) => {

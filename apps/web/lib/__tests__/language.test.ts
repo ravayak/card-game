@@ -1,15 +1,16 @@
 // @vitest-environment happy-dom
 /**
- * **Quelle langue les écrans lisent les cartes dans** — story 4.1.6.1.
+ * **Which language the screens read the cards in** — story 4.1.6.1.
  *
- * ⚠️ **`happy-dom` pour `window.localStorage`** : la survie du choix au
- * rechargement est une décision, elle vit ici, et elle se joue pour de vrai
- * *(relecture du 2026-11-12, constat 7)*.
+ * ⚠️ **`happy-dom` for `window.localStorage`**: the choice surviving a reload
+ * is a decision, it lives here, and it is played for real *(review of
+ * 2026-11-12, finding 7)*.
  *
- * ⚠️ **Ce fichier ne dit rien de l'écran.** Que le sélecteur montre bien ces
- * langues-là est tenu par `components/cards/__tests__/language.test.tsx`, qui
- * dessine les boutons. Un test d'ici ne pourrait pas le voir — et c'est
- * exactement la faute que la relecture a trouvée *(constat 1)*.
+ * ⚠️ **This file says nothing about the screen.** That the selector really
+ * shows those languages is held by
+ * `components/cards/__tests__/language.test.tsx`, which draws the buttons. A
+ * test from here could not see it — and that is exactly the fault the review
+ * found *(finding 1)*.
  */
 import { ENGLISH, FRENCH, LANGUAGES } from '@card/card-text';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
@@ -30,18 +31,18 @@ afterEach(() => {
 });
 
 /**
- * **Un espion sur le stockage du navigateur, défait quoi qu'il arrive.**
+ * **A spy on the browser's storage, undone whatever happens.**
  *
- * ⚠️ **`vi.restoreAllMocks()` ne le défait PAS** — mesuré le 2026-12-09, sur
- * `vitest` 4.1.11 : un espion posé sur `window.localStorage` survit à
- * l'`afterEach` ci-dessus, et seul le `mockRestore()` de cet espion-là le
- * retire. C'est ce qui faisait tomber **deux** tests de ce fichier en ordre
- * mélangé : les deux qui **écrivent** dans le navigateur échouaient si l'un des
- * deux tests qui le font **refuser** avait été joué avant eux.
+ * ⚠️ **`vi.restoreAllMocks()` does NOT undo it** — measured on 2026-12-09, on
+ * `vitest` 4.1.11: a spy placed on `window.localStorage` survives the
+ * `afterEach` above, and only that spy's own `mockRestore()` removes it. That
+ * is what made **two** tests of this file fall over in shuffled order: the two
+ * that **write** to the browser failed if either of the two tests that make it
+ * **refuse** had been played before them.
  *
- * `onTestFinished` plutôt qu'un `mockRestore()` en fin de test : une assertion
- * qui échoue interrompt le test, et le ménage écrit à la dernière ligne ne se
- * fait jamais.
+ * `onTestFinished` rather than a `mockRestore()` at the end of the test: a
+ * failing assertion interrupts the test, and the cleanup written on the last
+ * line never happens.
  */
 const refusing = (what: 'getItem' | 'setItem'): void => {
   const spy = vi.spyOn(window.localStorage, what).mockImplementation(() => {
@@ -52,38 +53,39 @@ const refusing = (what: 'getItem' | 'setItem'): void => {
 
 describe('what the selector offers', () => {
   /**
-   * ⚠️ **Des valeurs écrites à la main, et c'est voulu.** La version d'avant
-   * comparait `languagesOffered()` à `LANGUAGES` — or `languagesOffered` **est**
-   * `LANGUAGES.map(…)` : les deux côtés sortaient de la même liste, donc
-   * l'assertion était vraie par construction. C'est « tester le code contre
-   * lui-même », et la relecture du 2026-11-12 l'a relevé *(constat 1)*.
+   * ⚠️ **Values written by hand, and that is deliberate.** The previous version
+   * compared `languagesOffered()` to `LANGUAGES` — but `languagesOffered`
+   * **is** `LANGUAGES.map(…)`: both sides came out of the same list, so the
+   * assertion was true by construction. That is « tester le code contre
+   * lui-même », and the review of 2026-11-12 pointed it out *(finding 1)*.
    *
-   * Ce test-ci est à l'inverse **un test de complétude** : le jour où une
-   * troisième langue entre dans le jeu, il échoue, et quelqu'un doit venir
-   * écrire son nom ici. C'est la même forme que le test de complétude des
-   * dictionnaires.
+   * This test is, on the contrary, **a completeness test**: the day a third
+   * language enters the game, it fails, and somebody has to come and write its
+   * name here. It is the same shape as the completeness test of the
+   * dictionaries.
    */
   it('names each language in that language, and a language added to the game breaks this line', () => {
     expect(languagesOffered()).toEqual([
       { code: 'en', says: 'English' },
       { code: 'fr', says: 'Français' },
     ]);
-    // Et le compte, dit à part : une langue en trop ou en moins se voit ici
-    // même si quelqu'un répare la liste ci-dessus sans réfléchir.
+    // And the count, said separately: one language too many or too few shows
+    // here even if somebody repairs the list above without thinking.
     expect(LANGUAGES).toHaveLength(2);
   });
 
   it('capitalises a name only where the language capitalises', () => {
-    // Le français rend « français », et un bouton veut « Français ». C'est la
-    // même règle que les phrases des cartes, et elle appartient à la langue.
+    // French gives « français », and a button wants « Français ». It is the
+    // same rule as the sentences of the cards, and it belongs to the
+    // language.
     expect(nameOf(FRENCH)).toBe('Français');
     expect(nameOf({ ...FRENCH, capitalizes: false })).toBe('français');
   });
 
   it('falls back on the code for a language the platform cannot name', () => {
-    // `zz` n'est la langue de personne : la plateforme ne rend rien, et on
-    // montre le code tel quel — faux, mais visible. La majuscule s'applique
-    // comme à n'importe quel nom, parce que c'en est un, faute de mieux.
+    // `zz` is nobody's language: the platform returns nothing, and we show
+    // the code as it is — wrong, but visible. The capital applies as to any
+    // other name, because it is one, for want of better.
     expect(nameOf({ ...FRENCH, code: 'zz', capitalizes: false })).toBe('zz');
     expect(nameOf({ ...ENGLISH, code: 'zz' })).toBe('Zz');
   });
@@ -101,8 +103,8 @@ describe('what the browser kept', () => {
   });
 
   it('is French again when it kept a language the game no longer has', () => {
-    // Une langue retirée du jeu laisse un code périmé dans le navigateur. On
-    // rend la langue de départ plutôt qu'un écran sans mots.
+    // A language removed from the game leaves a stale code in the browser. We
+    // return the starting language rather than a screen without words.
     expect(languageKept('de')).toBe(FRENCH);
   });
 
@@ -112,8 +114,8 @@ describe('what the browser kept', () => {
 });
 
 /**
- * **Un seul choix, qui survit au rechargement** — story, et rien ne le tenait
- * *(relecture du 2026-11-12, constat 7)*.
+ * **A single choice, which survives a reload** — the story said so, and
+ * nothing held it *(review of 2026-11-12, finding 7)*.
  */
 describe('the choice surviving a reload', () => {
   it('reads back the language that was kept, as the other screen would', () => {
@@ -121,7 +123,7 @@ describe('the choice surviving a reload', () => {
 
     keepLanguage('en');
 
-    // Relu depuis le navigateur — c'est ce que fait l'autre écran au montage.
+    // Read back from the browser — that is what the other screen does on mount.
     expect(languageFromBrowser()).toBe('en');
     expect(languageKept(languageFromBrowser())).toBe(ENGLISH);
   });
@@ -129,15 +131,15 @@ describe('the choice surviving a reload', () => {
   it('writes under the shared key, and not somewhere of its own', () => {
     keepLanguage('en');
 
-    // Lu **sans** passer par notre lecteur : c'est la clé qui est partagée,
-    // et un lecteur qui se tromperait de clé passerait le test du dessus.
+    // Read **without** going through our reader: it is the key that is
+    // shared, and a reader that got the key wrong would pass the test above.
     expect(window.localStorage.getItem(LANGUAGE_KEPT)).toBe('en');
   });
 
   /**
-   * ⚠️ **Un navigateur peut refuser son propre stockage** — fenêtre privée,
-   * cookies bloqués : l'accès **jette**. Les deux `catch` étaient, jusqu'ici,
-   * deux branches que rien ne jouait.
+   * ⚠️ **A browser may refuse its own storage** — private window, cookies
+   * blocked: the access **throws**. Until now, the two `catch` blocks were two
+   * branches nothing ever ran.
    */
   it('stays on the starting language when the browser refuses to be read', () => {
     refusing('getItem');
@@ -149,8 +151,8 @@ describe('the choice surviving a reload', () => {
   it('does not fall over when the browser refuses to be written', () => {
     refusing('setItem');
 
-    // Le choix ne tient pas pour la prochaine visite, et c'est tout ce qu'on
-    // perd : un outil ne tombe pas pour un bouton.
+    // The choice does not hold for the next visit, and that is all we lose: a
+    // tool does not fall over for a button.
     expect(() => keepLanguage('en')).not.toThrow();
   });
 });

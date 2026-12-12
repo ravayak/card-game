@@ -1,43 +1,42 @@
 /**
- * **Les cartes, lues dans la base** — story 4.4.
+ * **The cards, read from the database** — story 4.4.
  *
- * Le pendant du store du disque, et la seconde implémentation de `CardStore` :
- * aucun appelant ne change, parce qu'aucun appelant ne construit de chemin de
- * fichier — c'est ce que l'ADR-20 promettait, et c'est ici qu'on l'encaisse.
+ * The counterpart of the disk store, and the second implementation of
+ * `CardStore`: no caller changes, because no caller builds a file path — that
+ * is what ADR-20 promised, and this is where we collect on it.
  *
- * ## ⚠️ Asynchrone pour charger, synchrone pour répondre
+ * ## ⚠️ Asynchronous to load, synchronous to answer
  *
- * Le store reste **synchrone** *(décision D8 du 2026-10-27 : « le store reste
- * synchrone et charge tout le catalogue au démarrage »)*. Une lecture en base
- * ne l'est pas, donc la **fabrique** est asynchrone : elle lit la table une
- * fois, puis rend un `CardStore` ordinaire. C'est le même pli que pour les
- * parties — ce qui touche la base est attendu avant `answer()`, qui reste pur.
+ * The store stays **synchronous** *(decision D8 of 2026-10-27: « le store reste
+ * synchrone et charge tout le catalogue au démarrage »)*. A database read is
+ * not, so the **factory** is asynchronous: it reads the table once, then gives
+ * back an ordinary `CardStore`. It is the same fold as for the matches — what
+ * touches the database is awaited before `answer()`, which stays pure.
  *
- * ## ⚠️ Elle ne construit rien elle-même
+ * ## ⚠️ It builds nothing itself
  *
- * Le catalogue et les trois questions sont ceux de `card-store.ts`, partagés
- * mot pour mot avec le disque. Deux implémentations qui répondraient chacune à
- * leur façon seraient deux jeux de règles, et un test ne pourrait plus les
- * confronter.
+ * The catalogue and the three questions are those of `card-store.ts`, shared
+ * word for word with the disk. Two implementations each answering in their own
+ * way would be two sets of rules, and a test could no longer confront them.
  */
 import type { Card } from '@card/engine';
 import { type CardStore, type Catalogue, cardStore } from './card-store';
 import type { Rows } from './match-store-db';
 import type { Scope } from './store-chosen';
 
-/** La table des cartes. */
+/** The cards table. */
 export const CARD_TABLE = 'card';
 
 /**
- * **Le catalogue d'un environnement, lu d'une seule requête.**
+ * **The catalogue of one scope, read in a single query.**
  *
- * ⚠️ **Une requête, pas une par carte.** `latest(ids)` suit les cartes qu'une
- * carte en amène, donc une lecture par identifiant ferait une requête par
- * maillon — et le nombre de maillons n'est pas connu d'avance.
+ * ⚠️ **One query, not one per card.** `latest(ids)` follows the cards a card
+ * brings with it, so one read per identifier would make one query per link —
+ * and the number of links is not known in advance.
  *
- * ⚠️ **Le numéro de version vient de la COLONNE**, jamais du corps. C'est la
- * même règle que sur le disque, où il est le nom du fichier : l'écrire aussi
- * dans le JSON ferait deux endroits qui peuvent se contredire.
+ * ⚠️ **The version number comes from the COLUMN**, never from the body. It is
+ * the same rule as on disk, where it is the file's name: writing it in the JSON
+ * as well would make two places that can contradict each other.
  */
 export async function cardsInDatabase(rows: Rows, scope: Scope): Promise<CardStore> {
   const found = await rows.select(CARD_TABLE, { scope });

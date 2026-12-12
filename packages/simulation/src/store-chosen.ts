@@ -1,31 +1,31 @@
 /**
- * **Quel environnement** — la seule option que toute commande qui touche la
- * base reçoit, story 4.2, réduite à la 4.3.
+ * **Which scope** — the only option every command that touches the database
+ * receives, story 4.2, cut down at 4.3.
  *
  * ```bash
  * npm run match -- --scope local start "…"
  * npm run replay -- --scope local --from <uuid>
  * ```
  *
- * ## ⚠️ Il n'y a plus de choix de support
+ * ## ⚠️ There is no longer a choice of backing store
  *
- * `--store file` et `--store db` ont existé entre la 4.2 et la 4.3.
- * L'utilisateur a tranché le 2026-12-01 : *« on va transférer les parties
- * dans la base je ne veux plus de fichier en local »*. **Les parties vivent
- * en base, et seulement là.**
+ * `--store file` and `--store db` existed between 4.2 and 4.3. The user settled
+ * it on 2026-12-01: *« on va transférer les parties dans la base je ne veux
+ * plus de fichier en local »*. **The matches live in the database, and only
+ * there.**
  *
- * ## ⚠️ L'environnement se tape, il ne se devine pas
+ * ## ⚠️ The scope is typed, it is not guessed
  *
- * *Demandé par l'utilisateur le 2026-11-29 : « il faudra préciser le scope
- * dans la commande et documenter la commande dans `Docs/commandes/` ».*
+ * *Asked by the user on 2026-11-29: « il faudra préciser le scope dans la
+ * commande et documenter la commande dans `Docs/commandes/` ».*
  *
- * **Aucune valeur par défaut**, et c'est la seule décision qui compte ici : la
- * même base porte les deux environnements, donc une valeur devinée ferait lire
- * `local` à qui voulait `prod` — ou, dans l'autre sens, **écrire dans les
- * vraies parties**. La commande refuse et dit les deux valeurs possibles.
+ * **No default value**, and that is the only decision that counts here: the
+ * same database carries both scopes, so a guessed value would make someone who
+ * wanted `prod` read `local` — or, the other way round, **write into the real
+ * matches**. The command refuses and names both possible values.
  */
 
-/** Les deux environnements. En ajouter un est une ligne de migration. */
+/** The two scopes. Adding one is a line of migration. */
 export const LOCAL = 'local';
 export const PROD = 'prod';
 export const SCOPES = [LOCAL, PROD] as const;
@@ -33,10 +33,10 @@ export type Scope = (typeof SCOPES)[number];
 
 export const SCOPE_OPTION = '--scope';
 
-/** Ce qu'on a tapé, une fois l'option mise de côté. */
+/** What was typed, once the option has been set aside. */
 export type Chosen = {
   readonly scope: Scope;
-  /** Les mots qui restent : ce que la commande lit ensuite. */
+  /** The words that are left: what the command reads next. */
   readonly words: readonly string[];
 };
 
@@ -47,11 +47,11 @@ const theOne = (what: string, given: string | undefined, among: readonly string[
 };
 
 /**
- * **L'option, retirée de la ligne** — et ce qui reste rendu tel quel.
+ * **The option, taken out of the line** — and what is left given back as is.
  *
- * ⚠️ **Elle est lue n'importe où dans la ligne**, pas seulement au début :
- * `npm run match -- <partie> lower endTurn --scope local` marche, parce que
- * c'est l'ordre dans lequel on l'ajoute quand on dépanne.
+ * ⚠️ **It is read anywhere in the line**, not only at the beginning:
+ * `npm run match -- <match> lower endTurn --scope local` works, because that is
+ * the order in which one adds it when troubleshooting.
  */
 export function storeChosen(argv: readonly string[]): Chosen {
   const words: string[] = [];

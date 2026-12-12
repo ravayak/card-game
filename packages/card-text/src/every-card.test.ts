@@ -11,30 +11,30 @@ import { cardSheet, cardsSheet } from './sheet';
 import { cardText } from './text';
 
 /**
- * **Les 39 cartes du dépôt, rendues pour de vrai** — pas une carte d'essai, pas
- * une carte fabriquée pour l'occasion.
+ * **The 39 cards of the repository, rendered for real** — not a test card, not
+ * a card made up for the occasion.
  *
- * Le critère est celui de l'utilisateur, le 2026-10-28 : *« langage humain
- * compréhensible »*. Il ne se mesure pas, il se lit — d'où `cards.fr.txt`,
- * commité à côté, que ce test refabrique et confronte au fichier. Une tournure
- * qui se dégrade se voit dans le diff du commit.
+ * The criterion is the user's, on 2026-10-28: *« langage humain
+ * compréhensible »*. It cannot be measured, it is read — hence `cards.fr.txt`,
+ * committed beside this package, which this test rebuilds and confronts with
+ * the file. A turn of phrase that degrades shows up in the commit diff.
  */
 const CARDS: readonly Card[] = cardsOnDisk().everything();
 
-/** L'anglais est la langue de base, le francais la premiere traduction. */
+/** English is the base language, French the first translation. */
 const EN = LANGUAGES[0] as Dictionary;
 const FR = LANGUAGES[1] as Dictionary;
 
-/** Les phrases d'une carte, dans une langue — sans ses étiquettes. */
+/** The sentences of a card, in one language — without its labels. */
 const said = (id: string, words: Dictionary): readonly string[] =>
   cardText(CARDS.find((card) => card.id === id) as Card, words).text.map((line) => line.says);
 
 describe.each(LANGUAGES.map((language) => [language.code, language] as const))('every card, in %s', (code, words) => {
   it('is read without a single hole left unfilled', () => {
-    // Un `{` survivant est la trace d'un trou que personne n'a rempli, ou d'une
-    // clé qu'une langue n'a pas. C'est le garde-fou qui attrape ce que le test
-    // de complétude ne peut pas voir : une clé que le lecteur demande et que
-    // `PHRASES` aurait oublié de lister.
+    // A surviving `{` is the trace of a hole nobody filled, or of a key one
+    // language does not have. This is the guard-rail that catches what the
+    // completeness test cannot see: a key the reader asks for and that
+    // `PHRASES` would have forgotten to list.
     const holes = CARDS.filter((card) => cardSheet(card, words).includes('{')).map((card) => card.id);
 
     expect(holes, `${code} leaves a hole on: ${holes.join(', ')}`).toEqual([]);
@@ -65,24 +65,23 @@ describe.each(LANGUAGES.map((language) => [language.code, language] as const))('
   });
 
   it('never says a word of the code to a player', () => {
-    // Les mots du JSON — « cible 1 », « surveille » — sont exactement ce que
-    // la premiere version disait, et ce qui l'a fait refuser le 2026-11-03.
+    // The words of the JSON — « cible 1 », « surveille » — are exactly what
+    // the first version said, and what got it refused on 2026-11-03.
     //
-    // ⚠️ **« zone » était de cette liste, et il en SORT le 2026-12-08** : ce
-    // n'est plus un mot du code seul, l'utilisateur l'emploie lui-même comme
-    // mot du joueur, deux fois. *« LEs sorts de zone doivent préciser qu'ils
-    // sont des sorts de zone sur la carte, c'est pourtant clair »*, et la fin
-    // de phrase qu'il dicte : *« sur cette case et la zone représentée »*.
-    // Voir STORY-4.5, décision **D8**. Les six autres mots restent interdits,
-    // et le filtre les cherche toujours.
-    // ⚠️ **Sur les PHRASES, jamais sur l'en-tête** : l'en-tête porte l'id de la
-    // carte, et `watchtower` contient `watch`.
-    // ⚠️ **« portée 0 » se cherche SANS son « jusqu'à »** — mineur 17 de la
-    // relecture du 2026-12-07. Le filtre avait suivi la décision D3 et ne
-    // cherchait plus que « jusqu'à portée 0 » : un retour en arrière sur
-    // `target.range` aurait fait réapparaître « à portée 0 » sans qu'il le
-    // voie. La portée 0 est la case elle-même, et aucune carte ne doit
-    // l'écrire comme une distance.
+    // ⚠️ **« zone » was on this list, and it LEAVES it on 2026-12-08**: it is
+    // no longer a word of the code alone, the user employs it himself as a
+    // player's word, twice. *« LEs sorts de zone doivent préciser qu'ils
+    // sont des sorts de zone sur la carte, c'est pourtant clair »*, and the
+    // end of sentence he dictates: *« sur cette case et la zone représentée »*.
+    // See STORY-4.5, decision **D8**. The six other words stay forbidden,
+    // and the filter still looks for them.
+    // ⚠️ **On the SENTENCES, never on the header**: the header carries the id
+    // of the card, and `watchtower` contains `watch`.
+    // ⚠️ **« portée 0 » is looked for WITHOUT its « jusqu'à »** — minor 17 of
+    // the review of 2026-12-07. The filter had followed decision D3 and only
+    // looked for « jusqu'à portée 0 »: a step back on `target.range` would
+    // have brought « à portée 0 » back without it seeing anything. Range 0 is
+    // the square itself, and no card must write it as a distance.
     const banned = /cible \d|surveille|unité et sort|\bwatch\b|portée 0|within 0/iu;
     const slips = CARDS.flatMap((card) =>
       cardText(card, words)
@@ -97,9 +96,9 @@ describe.each(LANGUAGES.map((language) => [language.code, language] as const))('
 
 describe('a card with no price at all', () => {
   it('is written without a dangling dash', () => {
-    // Aucune carte du dépôt n'est gratuite, et le validateur l'interdirait. La ligne
-    // existe quand même, parce qu'une carte est une valeur et qu'on peut en
-    // recevoir une d'ailleurs — c'est tout le propos du paquet.
+    // No card of the repository is free, and the validator would forbid it. The
+    // line exists all the same, because a card is a value and one can be
+    // received from elsewhere — that is the whole point of the package.
     expect(cardSheet({ id: 'archer', cost: {} }, LANGUAGES[0]!)).toBe('Archer (archer) — Spell');
   });
 });
@@ -110,9 +109,9 @@ describe.each(LANGUAGES.map((language) => [language.code, language] as const))(
     const sheet = () => readFileSync(join(import.meta.dirname, '..', `cards.${code}.txt`), 'utf8');
 
     it('is what the reader produces today, card for card', () => {
-      // Si ce test tombe : relire la différence, et si elle est voulue,
-      // réécrire le fichier. C'est la relecture de la langue, et elle passe
-      // par un diff de commit.
+      // If this test falls: read the difference, and if it is wanted, rewrite
+      // the file. This is the review of the language, and it goes through a
+      // commit diff.
       expect(cardsSheet(CARDS, words)).toBe(sheet());
     });
 
@@ -124,33 +123,32 @@ describe.each(LANGUAGES.map((language) => [language.code, language] as const))(
 
 describe('Cycle, the hardest card to read', () => {
   /**
-   * **Ce test disait le contraire de la vérité jusqu'au 2026-12-07.** Il
-   * épinglait les trois lignes emboîtées du Cycle et concluait : *« si elle se
-   * lit, les 37 autres se lisent »*. Elle ne se lisait pas : l'utilisateur l'a
-   * refusée en la relisant — ses mots sont dans STORY-4.5, décision **D4** :
+   * **This test said the opposite of the truth until 2026-12-07.** It pinned
+   * the three nested lines of the Cycle and concluded: *« si elle se lit, les
+   * 37 autres se lisent »*. It did not read: the user refused it on reading it
+   * again — his words are in STORY-4.5, decision **D4**:
    * *« Ca ne veut strictement rien dire … Personne n'est capable de
-   * comprendre ce que fait cette carte »*. *(Ce renvoi a dit **D2** jusqu'au
-   * 2026-12-08 ; D2 est « les cartes sans portée n'en disent rien », et ne
-   * porte pas ces mots — majeur 65 de la passe 7.)*
+   * comprendre ce que fait cette carte »*. *(This reference said **D2** until
+   * 2026-12-08; D2 is « les cartes sans portée n'en disent rien », and does
+   * not carry those words — major 65 of pass 7.)*
    *
-   * ⚠️ **C'est un faux test de la première sorte** *(cf.
-   * `build-test-dev-commands.md`)* : son assertion était **vraie** — le
-   * lecteur produisait bien ces trois lignes — mais elle portait sur un fait
-   * **voisin** de ce que le titre annonçait. Rendre trois lignes emboîtées
-   * n'est pas se lire.
+   * ⚠️ **This is a false test of the first kind** *(see
+   * `build-test-dev-commands.md`)*: its assertion was **true** — the reader
+   * did produce those three lines — but it bore on a fact **neighbouring**
+   * what the title announced. Rendering three nested lines is not reading.
    *
-   * Ce qu'il épingle maintenant, en deux moitiés :
-   * la **phrase** écrite à la main, et la **forme de la carte** qui la rend
-   * nécessaire — une réaction dans une réaction. Si quelqu'un simplifie le
-   * Cycle, la seconde moitié tombe, et il faudra relire la phrase.
+   * What it pins now, in two halves:
+   * the hand-written **sentence**, and the **shape of the card** that makes it
+   * necessary — a reaction inside a reaction. If someone simplifies the
+   * Cycle, the second half falls, and the sentence will have to be read again.
    */
   it('says the Cycle in two sentences, because its shape has two levels', () => {
     expect(cardSheet(CARDS.find((card) => card.id === 'cycle') as Card, LANGUAGES[1]!)).toBe(
       [
-        // ⚠️ **Un SORT, et plus une créature** *(4.7)* : la carte a été refaite.
-        // Elle imprimait un corps dont elle ne se servait que comme modèle, et
-        // tout ce que le joueur lisait sur elle décrivait ce modèle — « Portée
-        // croix 1 · Déplacement 1 » étaient les chiffres de la copie.
+        // ⚠️ **A SPELL, and no longer a creature** *(4.7)*: the card was
+        // remade. It printed a body it only used as a template, and everything
+        // the player read on it described that template — « Portée croix 1 ·
+        // Déplacement 1 » were the numbers of the copy.
         'Cycle (cycle) — Sort — 4 cristaux verts',
         '  Choisissez une case, à 4 cases ou moins de votre héros.',
         '  Jusqu’au début de votre tour suivant, chacune de vos créatures à mana vert qui meurt sur cette case ou sur une case voisine repousse aussitôt sur sa case.',
@@ -159,21 +157,22 @@ describe('Cycle, the hardest card to read', () => {
   });
 
   /**
-   * **Ce qui rend une phrase écrite à la main nécessaire : une réaction qui
-   * pose une réaction.** Lu sur la carte, pas sur du JSON sérialisé — un
-   * `includes` sur le texte comptait deux `watch` **côte à côte** comme un
-   * emboîtement, et c'était le majeur 11 de la relecture du 2026-12-07.
+   * **What makes a hand-written sentence necessary: a reaction that puts down
+   * a reaction.** Read on the card, not on serialised JSON — an `includes` on
+   * the text counted two `watch` **side by side** as a nesting, and that was
+   * major 11 of the review of 2026-12-07.
    *
-   * Si quelqu'un aplatit le Cycle, ce test tombe, et sa phrase est à relire.
+   * If someone flattens the Cycle, this test falls, and its sentence is to be
+   * read again.
    */
   it('is the only card whose reaction puts down a COPY, and it is the one that writes its own sentence', () => {
-    // ⚠️ **La forme a changé à la story 4.7, et la raison avec elle.** Jusque
-    // là le Cycle était *« la seule carte dont une réaction pose une
-    // réaction »*, et c'était ce qui rendait les modèles du moteur illisibles.
-    // La carte refaite ne les emboîte plus : **aucune carte du dépôt ne le
-    // fait**, et ce test le dit. Ce qui rend sa phrase nécessaire maintenant
-    // est qu'**aucun mot du moteur ne dit « une copie »** — `like` est un
-    // numéro de choix, pas une phrase.
+    // ⚠️ **The shape changed at story 4.7, and the reason with it.** Until
+    // then the Cycle was *« la seule carte dont une réaction pose une
+    // réaction »*, and that was what made the engine's templates unreadable.
+    // The remade card no longer nests them: **no card of the repository does
+    // it**, and this test says so. What makes its sentence necessary now is
+    // that **no word of the engine says « une copie »** — `like` is a choice
+    // number, not a sentence.
     const posesAWatch = (spell: Card['spell']): boolean =>
       (spell?.effects ?? []).some((effect) => effect.does === 'watch');
     const nested = CARDS.filter((card) =>
@@ -194,16 +193,16 @@ describe('Cycle, the hardest card to read', () => {
     expect(copies).toEqual(['cycle']);
 
     /**
-     * ⚠️ **Et les trois fichiers qui expliquent cette phrase disent la bonne
-     * raison** *(relecture du 2026-12-10, constat 26)*. Deux d'entre eux ont
-     * porté l'ancienne — *« la seule du dépôt dont une réaction pose une
-     * réaction »* — **pendant que ce test prouvait le contraire**, et mon
-     * compte rendu affirmait les avoir corrigés : la correction avait été
-     * faite dans **un fichier sur trois**.
+     * ⚠️ **And the three files that explain this sentence say the right
+     * reason** *(review of 2026-12-10, finding 26)*. Two of them carried the
+     * old one — *« la seule du dépôt dont une réaction pose une réaction »* —
+     * **while this test proved the opposite**, and my handover claimed to have
+     * corrected them: the correction had been made in **one file out of
+     * three**.
      *
-     * **L'assertion est POSITIVE, et c'est voulu** : on exige la raison
-     * d'aujourd'hui, au lieu d'interdire celle d'hier. Un fichier qui
-     * reviendrait à l'ancienne devrait effacer celle-ci, et il rougirait.
+     * **The assertion is POSITIVE, and that is wanted**: today's reason is
+     * required, instead of yesterday's being forbidden. A file that went back
+     * to the old one would have to erase this one, and it would go red.
      */
     const explaining = [
       join(import.meta.dirname, 'dictionary.ts'),
@@ -215,101 +214,101 @@ describe('Cycle, the hardest card to read', () => {
         'aucun mot du moteur ne dit « une copie »',
       );
     }
-    // ⚠️ **Et c'est bien CETTE carte qui écrit sa phrase.** Sans cette moitié,
-    // le test parlerait d'une forme sans rien dire de ce qu'on en a fait.
-    // **Deux lignes depuis la 4.7** : la carte a été refaite, et elle dit
-    // d'abord ce qu'on choisit, puis ce qui se passe.
+    // ⚠️ **And it really is THIS card that writes its sentence.** Without this
+    // half, the test would speak of a shape without saying anything of what
+    // was done with it. **Two lines since 4.7**: the card was remade, and it
+    // says first what one chooses, then what happens.
     expect(FR.cards.cycle?.spellSays).toHaveLength(2);
     expect(EN.cards.cycle?.spellSays).toHaveLength(2);
   });
 
   /**
-   * **Qui écrit sa phrase à la main, et qui remplace un seul mot** — les deux
-   * listes, épinglées, parce que **trois documents les recopient** :
-   * `Docs/moteur/lire-une-carte.md`, `.claude/rules/language.md` et
+   * **Which card writes its sentence by hand, and which replaces a single
+   * word** — both lists, pinned, because **three documents copy them**:
+   * `Docs/moteur/lire-une-carte.md`, `.claude/rules/language.md` and
    * `STORY-4.5`.
    *
-   * ⚠️ **Rien ne tenait ce compte, et il s'est fauxé trois fois dans cette
-   * seule story** — « deux cartes » puis « une seule » pour `instead`,
-   * « trois tests » pour `spellSays`. Un nombre recopié à la main dans trois
-   * fichiers se refausse au prochain ajout : celui-ci rougit à la place.
+   * ⚠️ **Nothing held this count, and it went wrong three times in this one
+   * story** — « deux cartes » then « une seule » for `instead`, « trois
+   * tests » for `spellSays`. A number copied by hand into three files goes
+   * wrong again at the next addition: this one goes red in its place.
    *
-   * ⚠️ **Et les deux langues portent les mêmes cartes.** Une phrase écrite
-   * dans une langue et oubliée dans l'autre laisse la carte parler le modèle
-   * générique d'un côté et sa propre phrase de l'autre, sans que rien ne le
-   * dise — c'est arrivé trois fois dans ce lot, toujours sur l'anglais.
+   * ⚠️ **And both languages carry the same cards.** A sentence written in one
+   * language and forgotten in the other leaves the card speaking the generic
+   * template on one side and its own sentence on the other, without anything
+   * saying so — it happened three times in this batch, always on English.
    */
   /**
-   * **Les quatre cartes qui posent une créature, rangées par ce qu'elles
-   * disent d'elle** — 4.6, décisions G et H, et l'exception du Cycle.
+   * **The four cards that put down a creature, sorted by what they say of
+   * it** — 4.6, decisions G and H, and the exception of the Cycle.
    *
-   * ⚠️ **Ce test EST la mesure.** La relecture a demandé de compter au lieu de
-   * deviner, et un nombre retapé dans une story est faux au premier ajout.
-   * Celui-ci rougit à sa place.
+   * ⚠️ **This test IS the measure.** The review asked for counting instead of
+   * guessing, and a number retyped into a story is wrong at the first
+   * addition. This one goes red in its place.
    *
-   * | Ce que la carte fait | Dit-elle les chiffres ? |
+   * | What the card does | Does it say the numbers? |
    * |---|---|
-   * | elle **nomme** la carte posée *(l'Animation nomme l'Arbre)* | oui, lus sur elle |
-   * | elle **imprime** le corps qu'elle pose *(la Nécrose, la Vieille souche)* | oui, lus sur elle-même |
-   * | elle pose une **copie** d'une autre créature *(le Cycle)* | **non** — ils sont ceux de la copiée, inconnus ici |
+   * | it **names** the card put down *(Awaken names the Tree)* | yes, read on it |
+   * | it **prints** the body it puts down *(Necrosis, the Old stump)* | yes, read on itself |
+   * | it puts down a **copy** of another creature *(the Cycle)* | **no** — they are those of the copied one, unknown here |
    */
   /**
-   * **Les deux étiquettes, sur CHAQUE créature du dépôt** — 4.7, demandé par
-   * l'utilisateur le 2026-12-09 : *« il y a plein de cartes qui n'affichent pas
-   * encore leurs degats … il faut toute les faire »*, puis *« ni leur armure
+   * **The two labels, on EVERY creature of the repository** — 4.7, asked for by
+   * the user on 2026-12-09: *« il y a plein de cartes qui n'affichent pas
+   * encore leurs degats … il faut toute les faire »*, then *« ni leur armure
    * d'ailleurs »*.
    *
-   * ⚠️ **Ce test EST le compte.** La story l'annonçait et il manquait
-   * *(relecture du 2026-12-10, majeur 3)* — et le nombre écrit dans sa prose
-   * était faux : **dix-huit**, pas dix-neuf. La dix-neuvième était le Cycle,
-   * que cette même story a cessé de faire imprimer une unité. Un compte dans
-   * une phrase se refausse ; celui-ci rougit à la place.
+   * ⚠️ **This test IS the count.** The story announced it and it was missing
+   * *(review of 2026-12-10, major 3)* — and the number written in its prose
+   * was wrong: **eighteen**, not nineteen. The nineteenth was the Cycle, which
+   * that same story stopped having print a unit. A count in a sentence goes
+   * wrong again; this one goes red in its place.
    *
-   * ⚠️ **Et les deux étiquettes disent le défaut du moteur** quand la carte se
-   * tait : *« Dégâts 1 »*, *« Armure 0 »*. Sans ce test, retirer un `??` ne
-   * faisait rougir que les deux feuilles, qui ne nomment aucune règle.
+   * ⚠️ **And the two labels say the engine's default** when the card stays
+   * silent: *« Dégâts 1 »*, *« Armure 0 »*. Without this test, removing a `??`
+   * only made the two sheets go red, and they name no rule.
    */
   /**
-   * **Les chiffres de `Docs/moteur/lire-une-carte.md`, confrontés à la donnée.**
+   * **The numbers of `Docs/moteur/lire-une-carte.md`, confronted with the data.**
    *
-   * ⚠️ **Posé le 2026-12-10, parce que ce document a été pris en défaut huit
-   * fois en trois stories** — quatre passes à la 4.5, deux à la 4.6, deux à la
-   * 4.7. Chaque fois le même mécanisme : un nombre juste le jour où on le
-   * tape, faux à la story suivante. **Corriger la ligne ne corrigeait rien** :
-   * ce qui le fait rouiller est qu'il **retape à la main des nombres qui se
-   * lisent dans la donnée**, et que **rien ne les vérifie**.
+   * ⚠️ **Posed on 2026-12-10, because that document was caught out eight times
+   * in three stories** — four passes at 4.5, two at 4.6, two at 4.7. Each time
+   * the same mechanism: a number right the day it is typed, wrong at the next
+   * story. **Correcting the line corrected nothing**: what makes it rust is
+   * that it **retypes by hand numbers that can be read in the data**, and that
+   * **nothing checks them**.
    *
-   * Donc ils vivent dans une table, en chiffres, et ce test la lit. C'est ce que
-   * `scripts/engine-reference.test.ts` fait du §8 de `reference.md`.
+   * So they live in a table, in figures, and this test reads it. That is what
+   * `scripts/engine-reference.test.ts` does with §8 of `reference.md`.
    */
   /**
-   * **Les sept garde-fous que `lire-une-carte.md` nomme sont des tests qui
-   * existent** — et chacun n'en désigne qu'un.
+   * **The seven guard-rails that `lire-une-carte.md` names are tests that
+   * exist** — and each names only one.
    *
-   * ⚠️ **Pris sur la recommandation de la relecture du 2026-12-10** : *« un
+   * ⚠️ **Taken on the recommendation of the review of 2026-12-10**: *« un
    * test pourrait tenir une moitié de ce critère — lire les sept titres et
    * exiger que chacun soit le titre d'un test du fichier. Aujourd'hui,
-   * renommer un de ces sept ne rougit rien. »* C'était vrai : j'ai renommé
-   * deux de ces tests dans ce lot, et seule une relecture l'a vu.
+   * renommer un de ces sept ne rougit rien. »* It was true: I renamed two of
+   * those tests in this batch, and only a review saw it.
    *
-   * ⚠️ **Ça ne tient PAS le nombre sept**, et il ne faut pas le lui faire
-   * dire : la table reste une **sélection par sujet**, et son critère se relit
-   * à la main. Ce test tient l'autre moitié — que les titres cités soient
-   * réels — et c'est la moitié qui rouille le plus vite.
+   * ⚠️ **It does NOT hold the number seven**, and it must not be made to say
+   * so: the table stays a **selection by subject**, and its criterion is read
+   * again by hand. This test holds the other half — that the quoted titles are
+   * real — and that is the half that rusts fastest.
    *
-   * **Les titres se lisent dans la source de ce fichier-ci.** Ce n'est pas un
-   * `grep` qui compte des tests *(ce que le dépôt interdit, parce qu'une boucle
-   * en engendre)* : c'est la recherche d'un littéral, comme
-   * `caught-first.test.ts` lit les phrases que le moteur lève.
+   * **The titles are read in the source of this very file.** This is not a
+   * `grep` counting tests *(which the repository forbids, because a loop
+   * generates some)*: it is the search for a literal, as
+   * `caught-first.test.ts` reads the sentences the engine raises.
    */
   it('names seven guard-rails of lire-une-carte.md that really are tests of this file', () => {
     const here = join(import.meta.dirname, 'every-card.test.ts');
     const titles = [...readFileSync(here, 'utf8').matchAll(/\bit\('((?:[^'\\]|\\.)*)'/g)].map((found) => found[1] as string);
     const doc = readFileSync(join(import.meta.dirname, '..', '..', '..', 'Docs', 'moteur', 'lire-une-carte.md'), 'utf8');
     /**
-     * Les lignes `| *« un titre »* | ce qu'il lit |` **de la table des
-     * garde-fous, et d'aucune autre** : le document en porte d'autres de la
-     * même forme, et la première version de ce test en ramassait onze.
+     * The lines `| *« un titre »* | ce qu'il lit |` **of the guard-rail table,
+     * and of no other**: the document carries others of the same shape, and
+     * the first version of this test picked up eleven of them.
      */
     const after = doc.split('Chacun des sept lit une chose différente').at(1) ?? '';
     const rows = after.split('\n').filter((line) => line.startsWith('| '));
@@ -317,11 +316,12 @@ describe('Cycle, the hardest card to read', () => {
       .map((line) => /^\| \*« (.+?) »\* \|/u.exec(line)?.[1]?.trim())
       .filter((said): said is string => said !== undefined);
 
-    // ⚠️ **Sept, et c'est la seule chose que ce test dit du nombre** : il lit la
-    // table telle qu'elle est, et si elle grandit il faudra venir ici.
+    // ⚠️ **Seven, and that is the only thing this test says about the
+    // number**: it reads the table as it stands, and if it grows someone will
+    // have to come here.
     expect(quoted).toHaveLength(7);
     for (const said of quoted) {
-      // Un titre peut être abrégé par des points de suspension, aux deux bouts.
+      // A title may be shortened by an ellipsis, at either end.
       const bit = said.replace(/^…\s*/u, '').replace(/\s*…$/u, '');
       const found = titles.filter((title) => title.includes(bit));
       expect(found, `« ${bit} » names ${found.length} tests of this file`).toHaveLength(1);
@@ -333,10 +333,10 @@ describe('Cycle, the hardest card to read', () => {
     /**
      * `| ce qui est compté | 18 |` → 18.
      *
-     * ⚠️ **Une ligne de DEUX colonnes dont la seconde est un nombre nu**, et pas
-     * seulement une ligne qui contient le libellé : le mot `instead` paraît dans
-     * trois autres tables de ce document, et la première rencontrée n'était pas
-     * la bonne — mesuré en écrivant ce test.
+     * ⚠️ **A row of TWO columns whose second one is a bare number**, and not
+     * merely a row that contains the label: the word `instead` appears in
+     * three other tables of this document, and the first one met was not the
+     * right one — measured while writing this test.
      */
     const counted = (what: string): number | undefined => {
       const rows = doc.split('\n').filter((line) => /^\| .* \| \d+ \|$/.test(line) && line.includes(what));
@@ -346,8 +346,8 @@ describe('Cycle, the hardest card to read', () => {
     const carrying = (key: 'spellSays' | 'instead' | 'creature'): number =>
       Object.keys(FR.cards).filter((id) => FR.cards[id]?.[key] !== undefined).length;
 
-    // ⚠️ **La table doit exister** : un libellé renommé rendrait `undefined`,
-    // et sans cette ligne le test passerait sur rien.
+    // ⚠️ **The table must exist**: a renamed label would give `undefined`,
+    // and without this line the test would pass over nothing.
     for (const what of ['les cartes du dépôt', 'posent une créature', '`spellSays`', '`instead`', '`creature`']) {
       expect(counted(what), `no row says « ${what} »`).toBeDefined();
     }
@@ -357,9 +357,9 @@ describe('Cycle, the hardest card to read', () => {
     expect(counted('`spellSays`')).toBe(carrying('spellSays'));
     expect(counted('`instead`')).toBe(carrying('instead'));
     expect(counted('`creature`')).toBe(carrying('creature'));
-    // ⚠️ **Le nombre de tests de ce fichier n'est PAS dans la table** : un test
-    // ne peut pas se compter lui-même, et `grep` rate ceux qu'une boucle
-    // engendre. Il reste mesuré à la main, avec vitest, et le document le dit.
+    // ⚠️ **The number of tests of this file is NOT in the table**: a test
+    // cannot count itself, and `grep` misses those a loop generates. It stays
+    // measured by hand, with vitest, and the document says so.
   });
 
   it('writes the two numbers on every creature of the repository, defaults and all', () => {
@@ -374,14 +374,14 @@ describe('Cycle, the hardest card to read', () => {
       }
     }
 
-    // **Et les deux défauts sont dits en clair** : l'Archer n'écrit ni l'un ni
-    // l'autre sur sa carte, et sa ligne les donne quand même.
+    // **And the two defaults are said in plain words**: the Archer writes
+    // neither of them on its card, and its line gives them all the same.
     const archer = CARDS.find((one) => one.id === 'archer') as Card;
     expect(archer.unit?.damage).toBeUndefined();
     expect(archer.unit?.armor).toBeUndefined();
     expect(cardText(archer, FR, CARDS).stats).toContain('Dégâts 1');
     expect(cardText(archer, FR, CARDS).stats).toContain('Armure 0');
-    // Le témoin : l'Arbre, qui les écrit tous les deux, dit SES chiffres.
+    // The control case: the Tree, which writes both of them, says ITS numbers.
     expect(cardText(CARDS.find((one) => one.id === 'tree') as Card, FR, CARDS).stats).toContain('Dégâts 3');
   });
 
@@ -391,7 +391,7 @@ describe('Cycle, the hardest card to read', () => {
       cardText(card, FR, CARDS).text.some((line) => line.says.startsWith('Chaque '));
 
     expect(poses.map((card) => card.id).sort()).toEqual(['awaken', 'cycle', 'necrosis', 'old-stump']);
-    // **Trois disent leurs chiffres, une non** — et c'est le Cycle, nommément.
+    // **Three say their numbers, one does not** — and it is the Cycle, by name.
     expect(poses.filter(says).map((card) => card.id).sort()).toEqual(['awaken', 'necrosis', 'old-stump']);
     expect(poses.filter((card) => !says(card)).map((card) => card.id)).toEqual(['cycle']);
   });
@@ -404,190 +404,189 @@ describe('Cycle, the hardest card to read', () => {
 
     for (const words of [FR, EN]) {
       expect(carrying(words, 'spellSays')).toEqual(['awaken', 'cycle', 'wildfire']);
-      // ⚠️ **TROIS, et les documents en annonçaient UNE** — *« une seule carte
-      // en porte une depuis le 2026-12-07, le Mur de force »*, écrit dans
-      // `language.md` **et** dans `lire-une-carte.md`. C'était faux avant ce
-      // lot : la Nécrose et la Vieille souche en portent une sur `summon`
-      // depuis le 2026-11-05. **C'est ce test qui l'a trouvé**, à la minute
-      // où il a été écrit, et c'est exactement ce qu'on lui demande.
+      // ⚠️ **THREE, and the documents announced ONE** — *« une seule carte
+      // en porte une depuis le 2026-12-07, le Mur de force »*, written in
+      // `language.md` **and** in `lire-une-carte.md`. It was false before this
+      // batch: Necrosis and the Old stump carry one on `summon` since
+      // 2026-11-05. **It is this test that found it**, the minute it was
+      // written, and that is exactly what is asked of it.
       expect(carrying(words, 'instead')).toEqual(['force-wall', 'necrosis', 'old-stump']);
-      // ⚠️ **Et le nom de la créature qu'une carte fait pousser** *(4.6,
-      // décision H)*. Deux cartes en portent un — *« un spore »*, *« une
-      // souche »* —, et le **Cycle n'en porte pas** : sa créature est
-      // identique à lui, donc c'est son nom qui sert. Sans cette ligne, en
-      // ajouter un troisième dans une seule langue ferait dire deux mots
-      // différents à la même carte, et rien ne le dirait.
+      // ⚠️ **And the name of the creature a card makes grow** *(4.6,
+      // decision H)*. Two cards carry one — *« un spore »*, *« une souche »* —,
+      // and the **Cycle carries none**: its creature is identical to itself,
+      // so it is its own name that serves. Without this line, adding a third
+      // one in a single language would make the same card say two different
+      // words, and nothing would say so.
       expect(carrying(words, 'creature')).toEqual(['necrosis', 'old-stump']);
     }
   });
 
   /**
-   * **Les chiffres d'une phrase écrite à la main sont confrontés à la carte** —
-   * bloquant 1 de la relecture du 2026-12-07, qui l'a mesuré : en posant
-   * `range: 3` sur `awaken/2.json`, **aucun** des 2780 tests ne tombait, et les
-   * deux phrases continuaient d'annoncer « portée 4 ».
+   * **The numbers of a hand-written sentence are confronted with the card** —
+   * blocker 1 of the review of 2026-12-07, which measured it: by posing
+   * `range: 3` on `awaken/2.json`, **none** of the 2780 tests fell, and the
+   * two sentences went on announcing « portée 4 ».
    *
-   * Une phrase à la main ne se recalcule pas : c'est son prix, et c'est ici
-   * qu'il se paie. Chaque chiffre que la carte porte est épinglé **sur un
-   * littéral**, à côté de ce que la phrase en dit.
+   * A hand-written sentence does not recompute itself: that is its price, and
+   * this is where it is paid. Every number the card carries is pinned **on a
+   * literal**, beside what the sentence says of it.
    */
   it('keeps the hand-written sentences in step with the numbers on their card', () => {
     const card = (id: string): Card => CARDS.find((one) => one.id === id) as Card;
 
-    // L'Animation : une seule portée, et les deux phrases la disent.
+    // Awaken: a single range, and both sentences say it.
     expect(card('awaken').spell?.choices[0]?.range).toBe(4);
     expect(said('awaken', FR).join(' ')).toContain('à 4 cases ou moins de votre héros');
     expect(said('awaken', EN).join(' ')).toContain('within 4 squares of your hero');
 
-    // L'Incendie : la même portée, dite par les deux phrases écrites à la main.
+    // Wildfire: the same range, said by both hand-written sentences.
     expect(card('wildfire').spell?.choices[0]?.range).toBe(4);
     expect(said('wildfire', FR).join(' ')).toContain('à 4 cases ou moins de votre héros');
     expect(said('wildfire', EN).join(' ')).toContain('within 4 squares of your hero');
 
-    // **Le Cycle, refait à la 4.7** — trois chiffres, et la phrase dit les trois.
+    // **The Cycle, remade at 4.7** — three numbers, and the sentence says all three.
     const watch = card('cycle').spell?.effects[0];
-    // La portée : jusqu'où le héros pose la zone.
+    // The range: how far the hero puts the zone down.
     expect(card('cycle').spell?.choices[0]?.range).toBe(4);
     expect(said('cycle', FR).join(' ')).toContain('à 4 cases ou moins de votre héros');
     expect(said('cycle', EN).join(' ')).toContain('within 4 squares of your hero');
-    // La durée : deux prises de main, soit votre tour et celui d'en face —
+    // The duration: two hand-overs, that is your turn and the opposing one —
     // « jusqu'au début de votre tour suivant ».
     expect(watch?.does === 'watch' ? watch.turns : undefined).toBe(2);
     expect(said('cycle', FR).join(' ')).toContain('début de votre tour suivant');
     expect(said('cycle', EN).join(' ')).toContain('start of your next turn');
-    // La zone : la case visée et ses voisines, donc une distance de 1.
+    // The zone: the aimed square and its neighbours, so a distance of 1.
     expect(watch?.does === 'watch' ? watch.trigger.within : undefined).toBe(1);
     expect(said('cycle', FR).join(' ')).toContain('sur cette case ou sur une case voisine');
     expect(said('cycle', EN).join(' ')).toContain('on that square or next to it');
-    // ⚠️ **Et la couleur, qui est toute la carte** : la phrase promet « vos
-    // créatures à mana vert », donc le choix doit le demander.
+    // ⚠️ **And the colour, which is the whole card**: the sentence promises
+    // « vos créatures à mana vert », so the choice must ask for it.
     //
-    // ⚠️ **« à mana vert » et non « vertes »** — tranché par l'utilisateur le
-    // 2026-12-09. Ce n'est pas la créature qui est verte, c'est **son prix**,
-    // et c'est exactement ce que le moteur lit : les couleurs de sa carte.
+    // ⚠️ **« à mana vert » and not « vertes »** — settled by the user on
+    // 2026-12-09. It is not the creature that is green, it is **its price**,
+    // and that is exactly what the engine reads: the colours of its card.
     expect(watch?.does === 'watch' ? watch.trigger.does.choices[0]?.color : undefined).toBe('green');
     expect(said('cycle', FR).join(' ')).toContain('créatures à mana vert');
     expect(said('cycle', EN).join(' ')).toContain('green-mana creatures');
   });
 
   /**
-   * **Et pas seulement le sort : la CRÉATURE que la carte imprime** — majeur 43
-   * de la relecture du 2026-12-07, qui a mesuré le trou : les trois garde-fous
-   * d'à côté lisent `card.spell` et **aucun** ne lit `card.unit`. Or les deux
-   * phrases écrites à la main parlent de la créature : *« des arbres qui
-   * marchent »*, *« des créatures à vous »*. Retirer une clé de `unit` ne
-   * faisait rougir personne.
+   * **And not only the spell: the CREATURE the card prints** — major 43 of
+   * the review of 2026-12-07, which measured the hole: the three guard-rails
+   * next door read `card.spell` and **none** reads `card.unit`. Yet both
+   * hand-written sentences speak of the creature: *« des arbres qui
+   * marchent »*, *« des créatures à vous »*. Removing a key from `unit` made
+   * nobody go red.
    *
-   * **Ce que la phrase PROMET de la créature, la carte doit l'imprimer.** La
-   * phrase de l'Animation disait des arbres *« qui marchent »* pendant que
-   * `awaken/2.json` n'imprimait **aucun** `speed` : ses arbres n'atteignaient
-   * aucune case. L'utilisateur a tranché le 2026-12-08 — *« les arbres peuvent
-   * marcher d'une case, c'est un minion qui peut se déplacer »* —, donc c'est
-   * la **carte** qui a changé, et la phrase disait vrai avant elle.
+   * **What the sentence PROMISES of the creature, the card must print.** The
+   * sentence of Awaken said trees *« qui marchent »* while `awaken/2.json`
+   * printed **no** `speed` at all: its trees reached no square. The user
+   * settled it on 2026-12-08 — *« les arbres peuvent marcher d'une case, c'est
+   * un minion qui peut se déplacer »* —, so it is the **card** that changed,
+   * and the sentence was telling the truth before it.
    */
   it('keeps the hand-written sentences in step with the CREATURE their card prints', () => {
-    // ⚠️ **La créature de l'Animation n'est plus sur l'Animation** *(4.6)* :
-    // elle **nomme** l'Arbre, qui est une carte à lui, et c'est la seule façon
-    // qu'une autre carte — celle de feu, PRD §12 — ait un nom à viser. Donc ce
-    // garde-fou lit **la carte nommée**, et il épingle le lien : si l'effet
-    // cessait de la nommer, ou la nommait autrement, la phrase ne parlerait
-    // plus de rien.
+    // ⚠️ **The creature of Awaken is no longer on Awaken** *(4.6)*: it
+    // **names** the Tree, which is a card of its own, and that is the only way
+    // another card — the fire one, PRD §12 — has a name to aim at. So this
+    // guard-rail reads **the named card**, and it pins the link: if the effect
+    // stopped naming it, or named another one, the sentence would speak of
+    // nothing any more.
     const raise = (CARDS.find((one) => one.id === 'awaken') as Card).spell?.effects[0];
     expect(raise?.does === 'raise' ? raise.card : undefined).toBe('tree');
     expect((CARDS.find((one) => one.id === 'awaken') as Card).brings).toEqual(['tree']);
     const tree = (CARDS.find((one) => one.id === 'tree') as Card).unit;
 
-    // « Portée croix 1 · Déplacement 1 · Armure 3 · Dégâts 3 » : l'étiquette de
-    // la carte de l'**Arbre**, et D5 dit que les chiffres ne sont pas répétés
-    // dans la phrase parce qu'ils sont sur une étiquette.
+    // « Portée croix 1 · Déplacement 1 · Armure 3 · Dégâts 3 »: the label of
+    // the **Tree**'s card, and D5 says the numbers are not repeated in the
+    // sentence because they are on a label.
     //
-    // ⚠️ **L'armure a valu 1, puis 5, puis 3**, en deux jours : l'utilisateur a
-    // refusé le prix que cinq jetons entraînaient et posé son plancher —
+    // ⚠️ **The armour was worth 1, then 5, then 3**, in two days: the user
+    // refused the price five tokens entailed and set his floor —
     // *« Un arbre doit être solide donc 3 armure minimum »*, D11.
     expect(tree).toEqual({ coverage: { shape: 'cross', range: 1 }, speed: 1, armor: 3, damage: 3 });
-    // ⚠️ **La règle, et pas seulement la donnée** : la phrase promet que les
-    // arbres **se déplacent et attaquent**, donc la carte nommée doit imprimer
-    // une vitesse, et des dégâts qui valent quelque chose. Sans ces lignes,
-    // retirer `speed` rendait la phrase fausse en silence — et c'est exactement
-    // ce qui est arrivé, pendant une journée.
+    // ⚠️ **The rule, and not only the data**: the sentence promises that the
+    // trees **move and strike**, so the named card must print a speed, and
+    // damage worth something. Without these lines, removing `speed` made the
+    // sentence false in silence — and that is exactly what happened, for a
+    // whole day.
     expect(said('awaken', FR).join(' ')).toContain('peuvent se déplacer et attaquer');
     expect(said('awaken', EN).join(' ')).toContain('creatures that can move and strike');
     expect(tree?.speed).toBeGreaterThan(0);
     expect(tree?.damage).toBeGreaterThan(1);
-    // Le verbe que l'utilisateur a donné — **animer** — et le **pluriel**
-    // qu'il a corrigé le 2026-12-08 : *« animez vos bois »*, plusieurs arbres
-    // se lèvent.
+    // The verb the user gave — **animer** — and the **plural** he corrected on
+    // 2026-12-08: *« animez vos bois »*, several trees rise.
     //
-    // ⚠️ **Et la phrase DIT sa zone** — *« … sur cette case et ses voisines »*,
-    // décision **D8** : *tout sort de zone dit sa zone sur la carte, aucune
-    // exception*. Le garde-fou de la forme, juste en dessous, épingle les deux
-    // moitiés ensemble. *(Cette ligne a dit « le complément qui décrivait la
-    // zone est parti — décision D8 » pendant une journée : D8 dit le
-    // **contraire**, et c'est elle qui l'a remis — majeur 72 de la passe 9.)*
+    // ⚠️ **And the sentence SAYS its zone** — *« … sur cette case et ses
+    // voisines »*, decision **D8**: *every zone spell says its zone on the
+    // card, no exception*. The guard-rail of the shape, just below, pins both
+    // halves together. *(This line said « le complément qui décrivait la zone
+    // est parti — décision D8 » for a whole day: D8 says the **opposite**, and
+    // it is D8 that put it back — major 72 of pass 9.)*
     expect(said('awaken', FR).join(' ')).toContain('Animez vos bois');
     expect(said('awaken', EN).join(' ')).toContain('Bring your woods to life');
 
-    // ⚠️ **Le Cycle n'imprime PLUS de créature** *(4.7)*, et c'est le garde-fou
-    // de sa phrase refaite : elle ne parle d'aucun corps à lui, elle parle de
-    // ce qui **repousse**. Un `unit` qui reviendrait sur cette carte rendrait
-    // « Sort » faux et remettrait les étiquettes de la copie sur la carte —
-    // la faute même que la story 4.7 a réparée.
+    // ⚠️ **The Cycle NO LONGER prints a creature** *(4.7)*, and this is the
+    // guard-rail of its remade sentence: it speaks of no body of its own, it
+    // speaks of what **grows back**. A `unit` coming back on this card would
+    // make « Sort » false and would put the labels of the copy back on the
+    // card — the very fault story 4.7 repaired.
     expect((CARDS.find((one) => one.id === 'cycle') as Card).unit).toBeUndefined();
     expect(said('cycle', FR).join(' ')).toContain('repousse aussitôt sur sa case');
     expect(said('cycle', EN).join(' ')).toContain('grows back on its own square at once');
   });
 
   /**
-   * **Et pas seulement les chiffres : la forme, le terrain, l'occupation, le
-   * camp et le moment** — majeur 22 de la relecture du 2026-12-07, qui a mesuré
-   * le trou : **neuf** mutations d'une clé à la fois, **0 rouge** chacune. La
-   * pire était `shape: star → cross` sur `awaken/2.json`, qui fait passer la
-   * zone de huit voisines à quatre — 0 rouge sur la suite entière.
+   * **And not only the numbers: the shape, the terrain, the occupation, the
+   * side and the moment** — major 22 of the review of 2026-12-07, which
+   * measured the hole: **nine** mutations of one key at a time, **0 red**
+   * each. The worst was `shape: star → cross` on `awaken/2.json`, which takes
+   * the zone from eight neighbours to four — 0 red on the whole suite.
    *
-   * Chaque mot que les phrases écrites à la main affirment du plateau est donc
-   * épinglé ici, **sur un littéral**, à côté de ce que la phrase en dit.
+   * Every word the hand-written sentences assert of the board is therefore
+   * pinned here, **on a literal**, beside what the sentence says of it.
    *
-   * ⚠️ **Et la forme est tenue DEUX fois.** Par la phrase : la décision **D8**
-   * veut que tout sort de zone dise sa zone, et la fin de cette phrase dépend
-   * de la forme — *« et ses voisines »* pour l'étoile de 1, *« et la zone
-   * représentée »* pour toute autre. Et par le **prix** : l'utilisateur a
-   * tranché le 2026-12-08, après avoir essayé l'inverse — *« retire la forme
+   * ⚠️ **And the shape is held TWICE.** By the sentence: decision **D8** wants
+   * every zone spell to say its zone, and the end of this sentence depends on
+   * the shape — *« et ses voisines »* for the star of 1, *« et la zone
+   * représentée »* for any other. And by the **price**: the user settled it on
+   * 2026-12-08, after having tried the opposite — *« retire la forme
    * de la croix finalement, il faut que ce soit une zone complète autour, on
-   * réhaussera le prix de la carte s'il le faut »* *(**D11**, qui révise D7)*.
-   * Il veut la **zone complète**, et accepte d'en payer le prix : l'étoile de 1
-   * lève jusqu'à **neuf** arbres, mesuré sur le moteur, contre **cinq** pour la
-   * croix.
+   * réhaussera le prix de la carte s'il le faut »* *(**D11**, which revises
+   * D7)*. He wants the **complete zone**, and accepts paying its price: the
+   * star of 1 raises up to **nine** trees, measured on the engine, against
+   * **five** for the cross.
    *
-   * ⚠️ **Cette valeur a changé trois fois en un jour** — `star`, `cross`,
-   * `star` — et c'est précisément pourquoi elle est épinglée ici : à la
-   * passe 3, `star → cross` ne faisait rougir **aucun** des 2783 tests.
+   * ⚠️ **This value changed three times in one day** — `star`, `cross`,
+   * `star` — and that is precisely why it is pinned here: at pass 3,
+   * `star → cross` made **none** of the 2783 tests go red.
    */
   it('keeps the hand-written sentences in step with the SHAPE and the words on their card', () => {
     const awaken = (CARDS.find((one) => one.id === 'awaken') as Card).spell;
     const zone = awaken?.effects[0]?.does === 'raise' ? awaken.effects[0].zone : undefined;
 
-    // L'étoile de 1 : la case et ses HUIT voisines, donc jusqu'à **neuf**
-    // arbres. ⚠️ **C'est la zone, pas la portée des arbres** — `unit.coverage`
-    // reste une croix de 1, et le garde-fou d'à côté l'épingle.
+    // The star of 1: the square and its EIGHT neighbours, so up to **nine**
+    // trees. ⚠️ **This is the zone, not the range of the trees** —
+    // `unit.coverage` stays a cross of 1, and the guard-rail next door pins it.
     //
-    // ⚠️ **Et la phrase en dépend** : le patron de l'utilisateur dit *« sur
+    // ⚠️ **And the sentence depends on it**: the user's template says *« sur
     // cette case et ses voisines (si ce sont toutes les cases voisines) ou sur
-    // cette case et la zone représentée »*. Une étoile de 1 **est** toutes les
-    // cases voisines, donc la carte écrit la première branche. Mettre `cross`
-    // ici rend sa phrase **fausse** — une croix n'en touche que quatre sur
-    // huit — et rend la carte au prix que D7 lui avait fixé.
+    // cette case et la zone représentée »*. A star of 1 **is** all the
+    // neighbouring squares, so the card writes the first branch. Putting
+    // `cross` here makes its sentence **false** — a cross touches only four
+    // out of eight — and gives the card back the price D7 had set for it.
     expect(zone).toMatchObject({ what: 'square', shape: 'star', range: 1 });
     expect(said('awaken', FR).join(' ')).toContain('sur cette case et ses voisines');
     expect(said('awaken', EN).join(' ')).toContain('on that square and on its neighbours');
-    // « les bois » : le terrain est nommé, et c'est un bois.
+    // « les bois »: the terrain is named, and it is a wood.
     expect(zone?.name).toBe('wood');
-    // « non occupés » : la zone exige une case libre, et elle porte du terrain.
+    // « non occupés »: the zone demands a free square, and it carries terrain.
     expect(zone?.must).toEqual(['empty', 'hasGround']);
-    // « de votre héros » : la distance part du héros, pas d'une pièce.
+    // « de votre héros »: the distance starts from the hero, not from a piece.
     expect(awaken?.choices[0]).toMatchObject({ what: 'square', from: 'hero', range: 4 });
 
-    // L'Incendie : *« une case qui porte un bois »* et *« ce bois »*. Les deux
-    // renvoient à ce que la carte exige, et sa phrase le répète à la main.
+    // Wildfire: *« une case qui porte un bois »* and *« ce bois »*. Both refer
+    // to what the card demands, and its sentence repeats it by hand.
     const wildfire = (CARDS.find((one) => one.id === 'wildfire') as Card).spell;
     expect(wildfire?.choices[0]).toMatchObject({ what: 'square', from: 'hero', range: 4, name: 'wood' });
     expect(wildfire?.choices[0]?.must).toEqual(['hasGround']);
@@ -597,15 +596,16 @@ describe('Cycle, the hardest card to read', () => {
     expect(said('wildfire', EN).join(' ')).toContain('carrying a wood');
     expect(said('wildfire', EN).join(' ')).toContain('Burn that wood');
 
-    // **Le Cycle, refait à la 4.7** : une zone posée sur une case, une
-    // résurrection, et plus aucune réaction emboîtée.
+    // **The Cycle, remade at 4.7**: a zone put down on a square, a
+    // resurrection, and no nested reaction any more.
     const cycle = (CARDS.find((one) => one.id === 'cycle') as Card).spell;
     // « Choisissez une case, à 4 cases ou moins de votre héros. »
     expect(cycle?.choices[0]).toMatchObject({ what: 'square', from: 'hero', range: 4 });
     const outer = cycle?.effects[0];
     const heard = outer?.does === 'watch' ? outer.trigger : undefined;
-    // « chacune de VOS créatures à mana vert QUI MEURT » : le moment, le camp, le
-    // rôle et la couleur — les quatre mots de la phrase, chacun sur la carte.
+    // « chacune de VOS créatures à mana vert QUI MEURT »: the moment, the
+    // side, the role and the colour — the four words of the sentence, each one
+    // on the card.
     expect(heard?.when).toBe('killed');
     expect(heard?.does.choices[0]).toMatchObject({
       what: 'unit',
@@ -615,11 +615,11 @@ describe('Cycle, the hardest card to read', () => {
       from: 'event',
       range: 0,
     });
-    // « repousse AUSSITÔT » : l'effet est une invocation, et non une seconde
-    // réaction qui attendrait le tour suivant — c'est ce que la version 1
-    // faisait, et la phrase le disait.
+    // « repousse AUSSITÔT »: the effect is a summoning, and not a second
+    // reaction that would wait for the next turn — that is what version 1
+    // did, and the sentence said so.
     expect(heard?.does.effects[0]).toMatchObject({ does: 'summon', where: 1, like: 0 });
-    // « SUR SA CASE » : celle où elle est morte, et seulement si elle est libre.
+    // « SUR SA CASE »: the one where it died, and only if it is free.
     expect(heard?.does.choices[1]).toMatchObject({ what: 'square', from: 'event', range: 0 });
     expect(heard?.does.choices[1]?.must).toEqual(['empty']);
   });
@@ -627,21 +627,20 @@ describe('Cycle, the hardest card to read', () => {
 
 describe('the cards that do not say it the way the engine would', () => {
   /**
-   * **Une langue n'est pas générique, et un mot du moteur l'est.** `unground`
-   * vaut pour tout terrain qui s'en va, donc il ne sait dire que *« perd son
-   * terrain »* ; `summon` vaut pour toute carte qui invoque, donc il ne sait
-   * dire que *« invoque X »*. D'où `CardName.instead` : une phrase propre à une
-   * carte, rangée sous le mot du moteur qu'elle remplace.
+   * **A language is not generic, and a word of the engine is.** `unground`
+   * holds for any terrain that goes away, so it can only say *« perd son
+   * terrain »*; `summon` holds for any card that summons, so it can only say
+   * *« invoque X »*. Hence `CardName.instead`: a sentence of a card's own,
+   * filed under the word of the engine it replaces.
    *
-   * ⚠️ **Et le Mur de force disait FAUX, pas seulement mal** : le moteur garde
-   * ce que le mur recouvrait et le remet au balayage *(`restores`,
-   * `end-of-turn.ts`)*, donc une case qui portait un bois ne « perd » rien —
-   * elle retrouve son bois.
+   * ⚠️ **And the Force wall said something FALSE, not merely something
+   * clumsy**: the engine keeps what the wall covered and puts it back at the
+   * sweep *(`restores`, `end-of-turn.ts`)*, so a square that carried a wood
+   * « loses » nothing — it gets its wood back.
    *
-   * ⚠️ **L'Animation n'en porte plus** *(2026-12-07)* : remplacer un mot ne
-   * suffisait pas, c'est sa phrase entière qui a été refusée. Elle écrit
-   * maintenant tout son sort, comme le Cycle, et les deux sont épinglées
-   * ci-dessous **sur des littéraux**.
+   * ⚠️ **Awaken carries one no longer** *(2026-12-07)*: replacing a word was
+   * not enough, it is its whole sentence that was refused. It now writes its
+   * entire spell, like the Cycle, and both are pinned below **on literals**.
    */
 
   it('makes the Druid’s woods awaken, in both languages', () => {
@@ -663,21 +662,21 @@ describe('the cards that do not say it the way the engine would', () => {
   });
 
   it('keeps a card with no sentence of its own on the engine’s template', () => {
-    // La Futaie pose du terrain comme l'Animation en lève, et elle n'a aucune
-    // phrase à elle : elle reste sur le modèle générique.
+    // The Grove puts down terrain as Awaken raises it, and it has no sentence
+    // of its own: it stays on the generic template.
     //
-    // ⚠️ **Ce test tient le REPLI, pas le cloisonnement par carte** — et son
-    // premier titre, *« leaves every other card on the engine's own words »*,
-    // promettait le second. Mesuré le 2026-11-05, en cassant la ligne de
-    // `text.ts` :
+    // ⚠️ **This test holds the FALLBACK, not the walling-off card by card** —
+    // and its first title, *« leaves every other card on the engine's own
+    // words »*, promised the second. Measured on 2026-11-05, by breaking the
+    // line of `text.ts`:
     //
-    // | La ligne cassée | Ce qui rougit |
+    // | The broken line | What goes red |
     // |---|---|
-    // | le repli pointe sur un autre mot du moteur | **46**, dont celui-ci par son nom |
-    // | la phrase de l'Animation est appliquée à toute carte | **1**, et ce n'est pas celui-ci : c'est *« each read as one imperative sentence »*, dans `text.test.ts` |
+    // | the fallback points at another word of the engine | **46**, including this one by its name |
+    // | the sentence of Awaken is applied to every card | **1**, and it is not this one: it is *« each read as one imperative sentence »*, in `text.test.ts` |
     //
-    // Le cloisonnement est donc tenu, mais ailleurs — et le titre dit
-    // maintenant ce que ce test-ci prouve.
+    // The walling-off is therefore held, but elsewhere — and the title now
+    // says what this test proves.
     expect(said('grove', FR)).toContain(
       'Chaque case libre parmi la case de ce minion et ses voisines devient un bois qui arrête les tirs.',
     );

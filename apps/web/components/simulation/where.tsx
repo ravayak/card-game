@@ -1,24 +1,24 @@
 'use client';
 
 /**
- * **L'environnement de la base** — story 4.2.2, réduite le 2026-12-01.
+ * **The environment of the database** — story 4.2.2, cut down on 2026-12-01.
  *
- * ⚠️ **Il n'y a plus de choix entre les fichiers et la base.** L'écran en
- * offrait un, et il ne déplaçait qu'une chose sur trois : vos parties allaient
- * en base, les départs et les parties livrées avec le jeu restaient des
- * fichiers, sans que rien ne le dise. L'utilisateur l'a vu et l'a tranché le
- * 2026-12-01 : *« tu me vires cette merde puisque la base est le choix par
+ * ⚠️ **There is no longer a choice between files and the database.** The
+ * screen offered one, and it only moved one thing out of three: your matches
+ * went to the database, the starts and the matches shipped with the game
+ * stayed files, without anything saying so. The user saw it and settled it on
+ * 2026-12-01: *« tu me vires cette merde puisque la base est le choix par
  * défaut on conserve la sélection des scopes »*.
  *
- * Reste donc **l'environnement**, et lui seul.
+ * So what is left is **the environment**, and it alone.
  *
- * ⚠️ **Aucun mot du moteur ici**, et aucune règle : ce composant montre une
- * liste et rend ce qu'on y a choisi.
+ * ⚠️ **No word of the engine here**, and no rule: this component shows a list
+ * and hands back what was picked in it.
  *
- * ⚠️ **Et elle n'a plus de carte à elle** *(2026-12-06)*. Elle en avait une,
- * en haut de la page, pour une liste de deux mots : *« ça bouffe un espace
- * totalement déraisonnable »*. C'est maintenant **une liste déroulante dans le
- * coin du titre**, et rien de plus.
+ * ⚠️ **And it no longer has a card of its own** *(2026-12-06)*. It had one, at
+ * the top of the page, for a list of two words: *« ça bouffe un espace
+ * totalement déraisonnable »*. It is now **a drop-down list in the corner of
+ * the title**, and nothing more.
  */
 export function SimulationWhere({
   scopes,

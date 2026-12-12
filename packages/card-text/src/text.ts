@@ -1,34 +1,35 @@
 /**
- * **Une carte, écrite pour un joueur.**
+ * **A card, written for a player.**
  *
- * Il reçoit **la carte elle-même** — jamais un chemin, jamais une requête — et
- * **une langue comme donnée**. Il ne sait pas d'où la carte vient : un fichier,
- * une base, ou une carte inventée à l'exécution. C'est tout ce que
- * « générique » veut dire.
+ * It receives **the card itself** — never a path, never a query — and **a
+ * language as data**. It does not know where the card comes from: a file, a
+ * database, or a card invented at run time. That is all « generic » means.
  *
- * ## La règle de compréhension — story 4.1.6, posée le 2026-11-03
+ * ## The rule of comprehension — story 4.1.6, posed on 2026-11-03
  *
- * > **Un joueur qui n'a jamais vu ce jeu comprend-il cette phrase, seul ?**
+ * > **Does a player who has never seen this game understand this sentence, on
+ * > his own?**
  *
- * Une première version traduisait la **structure de la donnée** : `unit` +
- * `spell` donnait « unité et sort », un effet portant `to: 0` donnait « la
- * cible 1 », un `watch` donnait « surveille ». Exact, et illisible.
+ * A first version translated the **structure of the data**: `unit` + `spell`
+ * gave « unité et sort », an effect carrying `to: 0` gave « la cible 1 », a
+ * `watch` gave « surveille ». Exact, and unreadable.
  *
- * Six règles, prises sur Hearthstone, Duelyst, et sur les documents de
- * conception de ce jeu :
+ * Six rules, taken from Hearthstone, Duelyst, and from the design documents of
+ * this game:
  *
- * 1. **Une phrase, un verbe, à l'impératif**, le verbe en premier.
- * 2. **La cible vit DANS la phrase** — « Tue un minion ennemi à portée 4 »,
- *    jamais « choisis un minion · tue la cible 1 ».
- * 3. **Aucun mot du code** : `watch`, `zone`, `hold`, « cible 1 » n'existent pas.
- * 4. **Les caractéristiques sont des étiquettes**, pas des phrases — le « 3/4 ».
- * 5. **Une carte qui pose une créature EST une créature**, son texte dessous.
- * 6. **Un mot-clé** quand le jeu en a un — « Obstacle ».
+ * 1. **One sentence, one verb, in the imperative**, the verb first.
+ * 2. **The target lives INSIDE the sentence** — « Tue un minion ennemi à
+ *    portée 4 », never « choisis un minion · tue la cible 1 ».
+ * 3. **No word of the code**: `watch`, `zone`, `hold`, « cible 1 » do not exist.
+ * 4. **The characteristics are labels**, not sentences — the « 3/4 ».
+ * 5. **A card that puts down a creature IS a creature**, its text below.
+ * 6. **A keyword** when the game has one — « Obstacle ».
  *
- * ⚠️ **Rien ne se concatène ici.** Le code remplit des trous ; c'est le modèle
- * de la langue qui décide de l'ordre des mots. Deux exceptions, et elles
- * passent par `Intl` ou par la langue : une **énumération** (`ListFormat`) et
- * la **majuscule** d'un début de phrase, que la langue autorise ou non.
+ * ⚠️ **Nothing is concatenated here.** The code fills holes; it is the
+ * template of the language that decides the order of the words. Two
+ * exceptions, and they go through `Intl` or through the language: an
+ * **enumeration** (`ListFormat`) and the **capital** of a sentence's start,
+ * which the language allows or not.
  */
 import {
   ARMOR,
@@ -73,39 +74,39 @@ import { type CardName, type Dictionary, MASCULINE, type NounKey, type Phrase } 
 import { fill, type Values } from './message';
 
 /**
- * Une ligne du texte d'une carte.
+ * One line of the text of a card.
  *
- * `depth` est une **donnée**, pas une marge inventée par un composant : une
- * carte à tiroirs — *Cycle* en a deux — se lit comme des tiroirs.
+ * `depth` is **data**, not a margin invented by a component: a card with
+ * drawers — *Cycle* has two — is read as drawers.
  */
 export type Line = {
   readonly says: string;
   readonly depth: number;
 };
 
-/** Un prix, couleur par couleur. */
+/** A price, colour by colour. */
 export type Price = {
   readonly color: string;
   readonly count: number;
   readonly says: string;
 };
 
-/** Une carte, telle qu'un joueur la lit. */
+/** A card, as a player reads it. */
 export type CardText = {
   readonly id: CardId;
   readonly name: string;
   readonly cost: readonly Price[];
-  /** « Créature » ou « Sort » — jamais les deux. */
+  /** « Créature » or « Sort » — never both. */
   readonly type: string;
-  /** Les étiquettes d'une créature : « Croix 1 », « Déplacement 1 », « Armure 1 ». */
+  /** The labels of a creature: « Croix 1 », « Déplacement 1 », « Armure 1 ». */
   readonly stats: readonly string[];
-  /** Les mots-clés : « Obstacle ». Expliqués une fois ailleurs, pas sur la carte. */
+  /** The keywords: « Obstacle ». Explained once elsewhere, not on the card. */
   readonly keywords: readonly string[];
-  /** Ce que la carte fait, en phrases. */
+  /** What the card does, in sentences. */
   readonly text: readonly Line[];
 };
 
-/** La langue prête à écrire, et le nom de la carte qu'on lit. */
+/** The language ready to write, and the name of the card being read. */
 type Pen = {
   readonly words: Dictionary;
   readonly plural: Intl.PluralRules;
@@ -114,10 +115,10 @@ type Pen = {
 };
 
 /**
- * Les choix d'UN sort, et ceux qu'on a déjà nommés.
+ * The choices of ONE spell, and those already named.
  *
- * Un sort imbriqué ouvre le sien : ses choix sont les siens, et ses numéros ne
- * veulent rien dire chez le voisin.
+ * A nested spell opens its own: its choices are its own, and its numbers mean
+ * nothing next door.
  */
 type Scope = {
   readonly choices: readonly Target[];
@@ -126,23 +127,23 @@ type Scope = {
 
 const NOTHING = '';
 
-/** Une portée de zéro : une seule case possible, donc aucun choix à faire. */
+/** A range of zero: a single possible square, so no choice to make. */
 const NO_RANGE = 0;
 const MINUS = 'minus';
 const NEIGHBOURS = 1;
 
 /**
- * Lit une carte dans une langue.
+ * Reads a card in a language.
  *
- * `brought` — **les cartes que celle-ci peut nommer** *(4.6, décision G)*. Une
- * carte qui invoque une créature nommée doit dire **ses dégâts et son armure**,
- * et il faut pour ça lire la carte nommée : ce paquet ne sait pas où les cartes
- * vivent, donc on les lui **donne**, comme la langue.
+ * `brought` — **the cards this one may name** *(4.6, decision G)*. A card that
+ * summons a named creature must say **its damage and its armour**, and for
+ * that the named card has to be read: this package does not know where the
+ * cards live, so they are **given** to it, like the language.
  *
- * ⚠️ **Vide par défaut, et c'est sans conséquence** : une carte qui ne nomme
- * personne n'en a pas besoin, et une carte qui en nomme une qu'on ne donne pas
- * se lit comme avant, sans la ligne. Le validateur, lui, exige que la carte
- * nommée existe et soit `brings`ée.
+ * ⚠️ **Empty by default, and that has no consequence**: a card that names
+ * nobody does not need it, and a card that names one which is not given reads
+ * as before, without the line. The validator, for its part, demands that the
+ * named card exist and be `brings`ed.
  */
 export function cardText(card: Card, words: Dictionary, brought: readonly Card[] = []): CardText {
   const pen: Pen = {
@@ -161,53 +162,53 @@ export function cardText(card: Card, words: Dictionary, brought: readonly Card[]
     keywords: card.unit === undefined ? [] : keywordsOf(card.unit, pen),
     text: [
       ...(card.unit === undefined ? [] : unitText(card.unit, pen)),
-      // ⚠️ **Une phrase écrite à la main remplace tout le sort**, quand les
-      // modèles du moteur s'empilent en quelque chose d'illisible, ou quand
-      // l'utilisateur dicte la phrase. **Le compte ne s'écrit plus ici** : il
-      // vit dans `every-card.test.ts`, *« names every card that writes its own
-      // sentence, and every card that replaces one word »*, qui épingle la
-      // liste — recopié à la main, il s'est fauxé cinq fois. Voir
-      // `CardName.spellSays`, qui dit pourquoi chaque carte en porte une.
+      // ⚠️ **A hand-written sentence replaces the whole spell**, when the
+      // engine's templates pile up into something unreadable, or when the user
+      // dictates the sentence. **The count is no longer written here**: it
+      // lives in `every-card.test.ts`, *« names every card that writes its own
+      // sentence, and every card that replaces one word »*, which pins the
+      // list — copied by hand, it went wrong five times. See
+      // `CardName.spellSays`, which says why each card carries one.
       ...(card.spell === undefined
         ? []
         : pen.card.spellSays === undefined
           ? spellText(card.spell, pen, 0)
           : pen.card.spellSays.map((says) => ({ says, depth: 0 }))),
-      // ⚠️ **Après la phrase écrite à la main, et c'est voulu** : la ligne est
-      // **engendrée**, lue sur la créature, donc elle ne peut pas mentir quand
-      // cette créature change — là où une phrase à la main le peut.
+      // ⚠️ **After the hand-written sentence, and that is wanted**: the line
+      // is **generated**, read on the creature, so it cannot lie when that
+      // creature changes — where a hand-written sentence can.
       ...summonsText(card, pen, brought),
     ],
   };
 }
 
 /**
- * **Ce qu'une carte dit de la créature qu'elle pose** — ses dégâts et son
- * armure *(4.6, décisions G et H)*.
+ * **What a card says of the creature it puts down** — its damage and its
+ * armour *(4.6, decisions G and H)*.
  *
- * ⚠️ **Un seul chemin pour les deux sortes de cartes** *(décision H, tranchée
- * par l'utilisateur le 2026-12-09)*. Une carte qui **nomme** une autre carte
- * — l'Animation nomme l'Arbre — lit les chiffres sur elle ; une carte qui
- * **imprime sa propre unité** — le Cycle, la Nécrose, la Vieille souche — les
- * lit sur elle-même. Les deux écrivent **la même phrase**, avec le même
- * modèle : deux codes qui écrivent la même phrase se contrediraient un jour.
+ * ⚠️ **A single path for both kinds of card** *(decision H, settled by the
+ * user on 2026-12-09)*. A card that **names** another card — Awaken names the
+ * Tree — reads the numbers on it; a card that **prints its own unit** — the
+ * Cycle, Necrosis, the Old stump — reads them on itself. Both write **the same
+ * sentence**, with the same template: two pieces of code writing the same
+ * sentence would contradict each other one day.
  *
- * ⚠️ **Et les défauts du jeu se disent en clair.** Les trois cartes qui
- * impriment leur unité ne portent **ni `damage` ni `armor`**, donc la ligne dit
- * *« 1 dégât et aucune armure »* — ce que le moteur applique. C'était la raison
- * pour laquelle on les avait d'abord écartées : leurs étiquettes étaient
- * censées montrer ces chiffres, et **elles ne les montrent pas** *(relecture du
- * 2026-12-09, constat 22)*.
+ * ⚠️ **And the defaults of the game are said in plain words.** The three cards
+ * that print their unit carry **neither `damage` nor `armor`**, so the line
+ * says *« 1 dégât et aucune armure »* — what the engine applies. That was the
+ * reason they had first been set aside: their labels were supposed to show
+ * those numbers, and **they do not show them** *(review of 2026-12-09, finding
+ * 22)*.
  *
- * ⚠️ **Une ligne par créature, sans doublon** : deux effets qui posent la même
- * créature n'en disent les chiffres qu'une fois.
+ * ⚠️ **One line per creature, without a duplicate**: two effects that put down
+ * the same creature say its numbers only once.
  *
- * ⚠️ **Et une carte qui pose une COPIE n'en dit rien** *(4.7)* — elle ne nomme
- * aucune carte et n'imprime aucune unité, donc `putsDown` ne rend rien d'elle
- * et aucune ligne ne s'écrit. **C'est lu sur la donnée**, et c'est ce qui a
- * permis de supprimer la liste `COPIES` de la story 4.6 : elle existait parce
- * que la donnée du Cycle disait *« pose le corps que j'imprime »* alors qu'il
- * voulait dire *« une copie »*. Le `like` de la 4.7 le dit enfin.
+ * ⚠️ **And a card that puts down a COPY says nothing of it** *(4.7)* — it
+ * names no card and prints no unit, so `putsDown` returns nothing of it and no
+ * line is written. **This is read on the data**, and that is what allowed the
+ * `COPIES` list of story 4.6 to be removed: it existed because the data of the
+ * Cycle said *« pose le corps que j'imprime »* when it meant *« une copie »*.
+ * The `like` of 4.7 says it at last.
  */
 function summonsText(card: Card, pen: Pen, brought: readonly Card[]): readonly Line[] {
   const said = new Set<CardId | undefined>();
@@ -236,12 +237,12 @@ function summonsText(card: Card, pen: Pen, brought: readonly Card[]): readonly L
 }
 
 /**
- * **La créature qu'un effet pose, et son nom.**
+ * **The creature an effect puts down, and its name.**
  *
- * `named` absent veut dire *l'unité que la carte imprime* : son nom est alors
- * celui que la langue lui donne — *« un spore »* — ou, à défaut, le nom de la
- * carte. Une carte nommée qu'on ne nous a pas donnée ne rend rien : la ligne ne
- * s'écrit pas, plutôt que de dire des chiffres inventés.
+ * `named` absent means *the unit the card prints*: its name is then the one
+ * the language gives it — *« un spore »* — or, failing that, the name of the
+ * card. A named card that was not given to us returns nothing: the line is not
+ * written, rather than saying invented numbers.
  */
 function creatureLaid(
   named: CardId | undefined,
@@ -259,10 +260,11 @@ function creatureLaid(
 }
 
 /**
- * **Ce qu'un sort pose, où que ce soit** — pouvoirs et réactions comprises.
+ * **What a spell puts down, wherever that may be** — powers and reactions
+ * included.
  *
- * L'identifiant d'une carte nommée, ou `undefined` pour l'unité que la carte
- * imprime elle-même.
+ * The identifier of a named card, or `undefined` for the unit the card prints
+ * itself.
  */
 function putsDown(value: unknown): readonly (CardId | undefined)[] {
   if (Array.isArray(value)) return value.flatMap((one) => putsDown(one));
@@ -274,7 +276,7 @@ function putsDown(value: unknown): readonly (CardId | undefined)[] {
   return [...mine, ...Object.values(here).flatMap((one) => putsDown(one))];
 }
 
-/** Un coup retire un jeton sans l'écrire, et aucune armure s'écrit zéro. */
+/** A blow takes one token without writing it, and no armour is written zero. */
 const ONE_TOKEN = 1;
 const NO_ARMOR = 0;
 
@@ -286,49 +288,48 @@ function priceOf(card: Card, pen: Pen): readonly Price[] {
   }));
 }
 
-// --- la créature qu'une carte imprime ---------------------------------------
+// --- the creature a card prints ---------------------------------------------
 
-/** Les étiquettes — ce qui se lit d'un coup d'œil, et ne fait pas une phrase. */
+/** The labels — what is read at a glance, and does not make a sentence. */
 function statsOf(unit: UnitTemplate, pen: Pen): readonly string[] {
-  // ⚠️ **La portée est une ÉTIQUETTE, et rien d'autre** *(tranché par
-  // l'utilisateur le 2026-12-07)*. Elle a eu une phrase pendant un mois — une
-  // par forme, héritée par **toutes** les créatures —, et elle est supprimée : aucune
-  // des formulations essayées ne se comprenait. La carte dit donc sa portée
-  // comme elle dit son déplacement et son armure : une étiquette, sur la même
-  // ligne que les deux autres.
+  // ⚠️ **The reach is a LABEL, and nothing else** *(settled by the user on
+  // 2026-12-07)*. It had a sentence for a month — one per shape, inherited by
+  // **every** creature —, and it is removed: none of the wordings tried was
+  // understood. The card therefore says its reach as it says its movement and
+  // its armour: a label, on the same line as the other two.
   return [
     ...(unit.coverage === undefined
       ? []
       : [say(pen, 'stat.reach', { shape: pen.words.shapes[unit.coverage.shape], range: unit.coverage.range })]),
     ...(unit.speed === undefined ? [] : [say(pen, 'stat.speed', { speed: unit.speed })]),
-    // ⚠️ **Les dégâts et l'armure s'écrivent TOUJOURS, défauts compris**
-    // *(4.7, demandé par l'utilisateur le 2026-12-09 : « il y a plein de cartes
-    // qui n'affichent pas encore leurs dégats … il faut toute les faire », puis
+    // ⚠️ **Damage and armour are ALWAYS written, defaults included**
+    // *(4.7, asked for by the user on 2026-12-09: « il y a plein de cartes
+    // qui n'affichent pas encore leurs dégats … il faut toute les faire », then
     // « ni leur armure d'ailleurs »)*.
     //
-    // **Et ils disent ce que le moteur applique** quand la carte se tait :
-    // aucune armure, un dégât — *« Par défaut non 0 point d'armure mais
-    // forcément 1 poitn de dégat »*. Donc rien n'est écrit sur les cartes, et
-    // 18 créatures gagnent leurs deux étiquettes sans qu'un fichier bouge, et
-    // **c'est un test qui tient ce compte** — « writes the two numbers on every
-    // creature of the repository » —, parce qu'un nombre dans une phrase se
-    // refausse : celui-ci disait 19 pendant une journée.
+    // **And they say what the engine applies** when the card stays silent: no
+    // armour, one damage — *« Par défaut non 0 point d'armure mais
+    // forcément 1 poitn de dégat »*. So nothing is written on the cards, and
+    // 18 creatures gain their two labels without a file moving, and **it is a
+    // test that holds this count** — « writes the two numbers on every
+    // creature of the repository » —, because a number inside a sentence goes
+    // wrong again: this one said 19 for a whole day.
     //
-    // ⚠️ **Ça renverse une décision que j'avais prise seul à la 4.6** :
-    // l'étiquette des dégâts ne s'écrivait que si la carte portait le chiffre,
-    // au motif qu'une étiquette « Dégâts 1 » répèterait la règle. **Elle ne la
-    // répète pas, elle l'apprend** à un joueur qui n'a aucun autre moyen de la
-    // connaître — et « Armure 0 » lui dit que la créature meurt du premier coup.
+    // ⚠️ **This reverses a decision I took alone at 4.6**: the damage label
+    // was written only if the card carried the number, on the grounds that a
+    // « Dégâts 1 » label would repeat the rule. **It does not repeat it, it
+    // teaches it** to a player who has no other way of knowing it — and
+    // « Armure 0 » tells him the creature dies on the first blow.
     say(pen, 'stat.damage', { damage: unit.damage ?? ONE_TOKEN }),
     say(pen, 'stat.armor', { armor: unit.armor ?? NO_ARMOR }),
   ];
 }
 
 /**
- * **Obstacle** — une créature qui n'imprime rien du tout : elle occupe sa case,
- * elle arrête les rayons, elle ferme le passage, et elle ne fera jamais rien
- * d'autre. Le Pavois, le spore. Un mot-clé plutôt qu'une phrase, parce qu'un
- * mot-clé s'explique une fois pour toutes les cartes.
+ * **Obstacle** — a creature that prints nothing at all: it occupies its square,
+ * it stops rays, it closes the way, and it will never do anything else. The
+ * Pavois, the spore. A keyword rather than a sentence, because a keyword is
+ * explained once for every card.
  */
 function keywordsOf(unit: UnitTemplate, pen: Pen): readonly string[] {
   return Object.keys(unit).length === 0 ? [say(pen, 'keyword.obstacle')] : [];
@@ -338,11 +339,10 @@ function unitText(unit: UnitTemplate, pen: Pen): readonly Line[] {
   const lines: Line[] = [];
   const add = (says: string): number => lines.push({ says: sentence(says, pen), depth: 0 });
 
-  // ⚠️ **Aucune phrase de portée** *(2026-12-07)* : elle est une étiquette,
-  // dans `statsOf`, et les six modèles `reach.*` sont **supprimés** des deux
-  // langues et de `PHRASES` avec elle — garder des modèles que personne
-  // n'imprime serait du code mort que le test de complétude ferait passer pour
-  // vivant.
+  // ⚠️ **No reach sentence** *(2026-12-07)*: it is a label, in `statsOf`, and
+  // the six `reach.*` templates are **removed** from both languages and from
+  // `PHRASES` along with it — keeping templates nobody prints would be dead
+  // code that the completeness test would pass off as alive.
 
   if (unit.moves !== undefined) add(say(pen, 'unit.moves', { moves: pen.words.moves[unit.moves] }));
   if (unit.controlsNothingAfterMoving === true) add(say(pen, 'unit.controlsNothingAfterMoving'));
@@ -361,27 +361,27 @@ function unitText(unit: UnitTemplate, pen: Pen): readonly Line[] {
   return lines;
 }
 
-// --- ce qu'une carte fait ---------------------------------------------------
+// --- what a card does -------------------------------------------------------
 
 /**
- * Le texte d'un sort : **ses effets, et rien d'autre**.
+ * The text of a spell: **its effects, and nothing else**.
  *
- * Les choix ne s'annoncent pas — ils se lisent **dans** la phrase qui les
- * touche. Un choix qu'aucun effet ne nomme, lui, est dit quand même : il
- * existe, donc le joueur devra le faire.
+ * Choices are not announced — they are read **inside** the sentence that
+ * touches them. A choice no effect names, on the other hand, is stated all the
+ * same: it exists, so the player will have to make it.
  */
 function spellText(spell: Spell, pen: Pen, depth: number, open?: Scope): readonly Line[] {
   const scope: Scope = open ?? { choices: spell.choices, named: new Set() };
-  // ⚠️ **Un choix LONG se dit dans sa propre phrase** — tranché par
-  // l'utilisateur le 2026-12-07, sur deux cartes qu'il a jugées illisibles :
-  // *Bois dur* enchaînait **deux distances** dans un même groupe, *Piège*
-  // mettait **27 mots** avant son verbe. Annoncé d'abord, le choix est ensuite
-  // repris par « ce minion », « cette case » — ce que `Noun.again` sait dire.
+  // ⚠️ **A LONG choice is stated in a sentence of its own** — settled by the
+  // user on 2026-12-07, on two cards he judged unreadable: *Bois dur* chained
+  // **two distances** inside one group, *Piège* put **27 words** before its
+  // verb. Announced first, the choice is then referred back to by « ce
+  // minion », « cette case » — what `Noun.again` knows how to say.
   //
-  // **Long veut dire deux choses, et elles se lisent sur la donnée** : un choix
-  // dont **un autre choix** compte la distance, ou un choix qui porte **plus
-  // d'une** condition. C'était déjà la forme de la Vieille souche, qui se
-  // lisait bien, et c'est pour ça qu'elle a servi de modèle.
+  // **Long means two things, and they are read off the data**: a choice whose
+  // distance **another choice** counts from, or a choice carrying **more than
+  // one** condition. It was already the shape of the Vieille souche, which read
+  // well, and that is why it served as the model.
   const announced = spell.choices.flatMap((choice, at) =>
     scope.named.has(at) ||
     !(spell.choices.some((other) => other.from === at) || (choice.must ?? []).length > 1)
@@ -399,21 +399,21 @@ function spellText(spell: Spell, pen: Pen, depth: number, open?: Scope): readonl
 }
 
 function effectLines(effect: Effect, pen: Pen, scope: Scope, depth: number): readonly Line[] {
-  // La langue decide de l'elision : le code lui dit seulement si ce qu'il
-  // vient d'ecrire commence par une voyelle, selon SA liste a elle.
+  // The language decides on elision: the code only tells it whether what it
+  // has just written starts with a vowel, according to ITS OWN list.
   const vowel = (said: string): string => (pen.words.vowels.includes(said.charAt(0).toLowerCase()) ? 'yes' : 'no');
   const line = (values: Values = {}): Line => ({
     says: sentence(fill(pen.card.instead?.[effect.does] ?? pen.words.does[effect.does], values, pen.plural), pen),
     depth,
   });
-  // Avec une zone, CE QUI EST TOUCHE est la zone, et la cible n'en est que le
-  // centre : « les cases voisines d'un minion ami », pas « un minion ami,
-  // ainsi que les cases voisines ». La premiere version disait le contraire.
+  // With a zone, WHAT IS TOUCHED is the zone, and the target is only its
+  // centre: « les cases voisines d'un minion ami », not « un minion ami, ainsi
+  // que les cases voisines ». The first version said the opposite.
   const at = (n: number): string => targetSays(n, pen, scope);
-  // ⚠️ **Une zone se dit en DEUX phrases**, et c'est la forme des documents de
-  // conception : *« Choisis une case : chaque bois sur cette case et sur ses
-  // voisines se lève »* — `Docs/classes/druid.md`. Tout d'un trait, l'Animation
-  // faisait 24 mots avant son verbe *(relecture du 2026-11-03, 2e passe)*.
+  // ⚠️ **A zone is stated in TWO sentences**, and that is the shape of the
+  // design documents: *« Choisis une case : chaque bois sur cette case et sur
+  // ses voisines se lève »* — `Docs/classes/druid.md`. All in one go, the
+  // Animation ran 24 words before its verb *(review of 2026-11-03, 2nd pass)*.
   const around = (n: number, zone?: Zone): string =>
     zone === undefined ? at(n) : zoneSays(zone, pen, at(n), scope.choices[n]?.what ?? SQUARE);
   const naming = (n: number, zone?: Zone): readonly Line[] =>
@@ -455,9 +455,9 @@ function effectLines(effect: Effect, pen: Pen, scope: Scope, depth: number): rea
     case FACE:
       return [line({ who: at(effect.who) })];
     case SWAP_PLACES: {
-      // Deux choix ecrits a l'identique se disent « deux unites amies », pas
-      // « une unite amie et une unite amie » — c'est le mot des documents de
-      // conception, et c'est ce qu'un joueur lit sur un echange.
+      // Two choices written identically are stated as « deux unites amies »,
+      // not « une unite amie et une unite amie » — it is the wording of the
+      // design documents, and it is what a player reads on a swap.
       const twins = same(scope.choices[effect.a], scope.choices[effect.b]);
       if (twins) scope.named.add(effect.b);
       if (twins) return [line({ same: 'yes', a: twoSays(effect.a, pen, scope) })];
@@ -472,18 +472,18 @@ function effectLines(effect: Effect, pen: Pen, scope: Scope, depth: number): rea
       return [line()];
     case WATCH: {
       const held = effect.on ?? effect.where;
-      // ⚠️ **On NOMME la pièce d'abord, puis on y renvoie** — « Choisis un
-      // minion ami. Tant que ce minion est en vie, … ». C'est la tournure des
-      // documents de conception, et elle évite l'élision (« tant que un »).
-      // ⚠️ **Une portée de 0 n'est PAS un choix** : il n'y a qu'une case
-      // possible — celle d'où on compte. L'annoncer par « Choisissez une case
-      // où se tient cette unité » faisait croire au joueur qu'il décide
-      // quelque chose, puis la ligne suivante y renvoyait : c'est ce qui
-      // rendait le Cycle illisible *(l'utilisateur, le 2026-11-13 : « ça ne
-      // dit pas ce que la carte fait, c'est très mal exprimé »)*.
+      // ⚠️ **The piece is NAMED first, then referred back to** — « Choisis un
+      // minion ami. Tant que ce minion est en vie, … ». It is the turn of
+      // phrase of the design documents, and it avoids elision (« tant que un »).
+      // ⚠️ **A range of 0 is NOT a choice**: there is only one possible square
+      // — the one it is counted from. Announcing it with « Choisissez une case
+      // où se tient cette unité » made the player believe he decides something,
+      // and the next line then referred back to it: that is what made the Cycle
+      // unreadable *(the user, on 2026-11-13: « ça ne dit pas ce que la carte
+      // fait, c'est très mal exprimé »)*.
       //
-      // La Vieille souche, elle, garde sa ligne : son minion se choisit
-      // vraiment, à portée 4 du héros.
+      // The Vieille souche, for its part, keeps its line: its minion really is
+      // chosen, within 4 squares of the hero.
       const forced = held !== undefined && scope.choices[held]?.range === NO_RANGE;
       const names =
         held === undefined || forced || scope.named.has(held)
@@ -495,21 +495,21 @@ function effectLines(effect: Effect, pen: Pen, scope: Scope, depth: number): rea
 }
 
 /**
- * **Une réaction : sa phrase, puis ce qu'elle fait.**
+ * **A reaction: its sentence, then what it does.**
  *
- * ⚠️ **Le premier choix d'un déclencheur n'est pas un choix du joueur** : s'il
- * compte depuis l'événement, c'est le **filtre** de l'événement — « chaque fois
- * qu'un minion ennemi meurt », pas « chaque fois qu'une pièce meurt · choisis
- * un minion ennemi là où ça vient de se passer ». Il entre donc dans la phrase
- * du déclencheur, et nulle part ailleurs.
+ * ⚠️ **A trigger's first choice is not a choice of the player's**: if it counts
+ * from the event, it is the event's **filter** — « chaque fois qu'un minion
+ * ennemi meurt », not « chaque fois qu'une pièce meurt · choisis un minion
+ * ennemi là où ça vient de se passer ». So it goes into the trigger's sentence,
+ * and nowhere else.
  */
 function reactionLines(trigger: Trigger, pen: Pen, depth: number, hangs: string): readonly Line[] {
   const scope: Scope = { choices: trigger.does.choices, named: new Set() };
   const first = trigger.does.choices[0];
   const onTheEvent = first?.from === FROM_EVENT;
-  // ⚠️ Un filtre qui designe une CASE ne dit pas ce qui meurt : old-stump
-  // annoncait « chaque fois qu'une case meurt ». Seul un filtre qui designe
-  // une piece remplace « une piece » dans la phrase du declencheur.
+  // ⚠️ A filter that designates a SQUARE does not say what dies: old-stump
+  // announced « chaque fois qu'une case meurt ». Only a filter designating a
+  // piece replaces « une piece » in the trigger's sentence.
   const describes = onTheEvent && (first?.what === UNIT || first?.role !== undefined);
   if (onTheEvent && !describes) scope.named.add(0);
 
@@ -520,8 +520,8 @@ function reactionLines(trigger: Trigger, pen: Pen, depth: number, hangs: string)
           pen.words.does[WATCH],
           {
             hangs,
-            // Le moment se remplit AVANT d'entrer dans la phrase : un trou pose
-            // par une valeur n'est pas relu, et le trou sortirait tel quel.
+            // The moment is filled BEFORE entering the sentence: a hole laid
+            // down by a value is not read again, and it would come out as is.
             when: fill(
               pen.words.whens[trigger.when],
               { what: describes ? targetSays(0, pen, scope, true) : say(pen, 'trigger.piece') },
@@ -540,19 +540,19 @@ function reactionLines(trigger: Trigger, pen: Pen, depth: number, hangs: string)
 }
 
 /**
- * Ce qui retient une réaction qu'un sort a posée : une pièce, ou une durée.
+ * What holds a reaction a spell has laid down: a piece, or a duration.
  *
- * ⚠️ **« surveille depuis la cible 1 » ne veut rien dire.** Accrochée à une
- * pièce, la réaction tient **tant que cette pièce est en vie** ; datée, elle
- * tient **pendant N tours**. C'est ça qu'il faut dire.
+ * ⚠️ **« surveille depuis la cible 1 » means nothing.** Hooked to a piece, the
+ * reaction holds **as long as that piece is alive**; dated, it holds **for N
+ * turns**. That is what has to be said.
  */
 function hangsOn(
   effect: { readonly on?: number; readonly where?: number; readonly turns?: number },
   pen: Pen,
   scope: Scope,
 ): string {
-  // Accrochee a une PIECE, la reaction tient tant qu'elle vit ; posee sur une
-  // CASE, elle tient le temps imprime : une case ne meurt pas.
+  // Hooked to a PIECE, the reaction holds as long as it lives; laid on a
+  // SQUARE, it holds for the printed time: a square does not die.
   if (effect.on !== undefined) return say(pen, 'watch.while', { target: targetSays(effect.on, pen, scope) });
   const lasting = (turns: number): string => say(pen, 'duration', { endOf: endOf(turns, pen) });
   if (effect.where !== undefined && effect.turns !== undefined) {
@@ -562,18 +562,18 @@ function hangsOn(
 }
 
 /**
- * **Combien de temps un changement tient, dans les mots d'un joueur.**
+ * **How long a change holds, in a player's words.**
  *
- * ⚠️ **`turns` compte des PRISES DE MAIN**, pas des tours de jeu : `turns: 2`
- * couvre ton tour et celui d'en face, et `turns: 4` deux de tes tours. Les
- * imprimer tels quels annonçait des durees **deux fois trop longues** — relevé
- * par la relecture du 2026-11-03, et le dépôt l'avait décidé six fois, dont
- * `Docs/classes/mage.md` : *« ACTÉ le 2026-09-26 : "2 tours" se lit ainsi, et
+ * ⚠️ **`turns` counts HAND-OVERS**, not turns of play: `turns: 2` covers your
+ * turn and the opponent's, and `turns: 4` two of your turns. Printing them as
+ * they stand announced durations **twice too long** — found by the review of
+ * 2026-11-03, and the repository had decided it six times, among them
+ * `Docs/classes/mage.md`: *« ACTÉ le 2026-09-26 : "2 tours" se lit ainsi, et
  * pas "deux tours pleins", qui en ferait quatre »*.
  *
- * Une seule table, deux emplois : une **durée** — « jusqu'à la fin du tour
- * d'en face » — et une **date** — « à la fin du tour d'en face », pour un
- * changement qui ne commence qu'à ce moment-là.
+ * A single table, two uses: a **duration** — « jusqu'à la fin du tour d'en
+ * face » — and a **date** — « à la fin du tour d'en face », for a change that
+ * only starts at that moment.
  */
 function endOf(turns: number, pen: Pen): string {
   return say(pen, 'endOf', { turns });
@@ -590,13 +590,13 @@ function within(trigger: Trigger, pen: Pen): string {
   return trigger.within === undefined ? NOTHING : say(pen, 'trigger.within', { within: trigger.within });
 }
 
-// --- la cible, DANS la phrase qui la touche ---------------------------------
+// --- the target, INSIDE the sentence that touches it ------------------------
 
 /**
- * **La première fois on la nomme, ensuite on y renvoie.**
+ * **The first time it is named, afterwards it is referred back to.**
  *
- * « Donne un jeton d'armure à une unité amie à portée 4 », puis « cette
- * unité ». Jamais « la cible 1 » : un numéro est un détail du JSON.
+ * « Donne un jeton d'armure à une unité amie à portée 4 », then « cette
+ * unité ». Never « la cible 1 »: a number is a detail of the JSON.
  */
 function targetSays(at: number, pen: Pen, scope: Scope, asFilter = false): string {
   const target = scope.choices[at];
@@ -609,12 +609,12 @@ function targetSays(at: number, pen: Pen, scope: Scope, asFilter = false): strin
   const names = target.name !== undefined;
   const carries = names && (target.must ?? []).includes(HAS_GROUND);
 
-  // ⚠️ **`whose` et `gender` partent BRUTS dans le modèle**, jamais rendus ici :
-  // le français pose l'adjectif après le nom et l'accorde — « une unité amie » —,
-  // l'anglais le pose avant et choisit l'article — « an enemy minion ». Seule la
-  // langue peut décider des deux, et elle le fait avec un `select`.
-  // Une case a portee zero d'une autre case EST cette case. Sans ca, Cycle
-  // disait « une case libre ou se tient cette case ».
+  // ⚠️ **`whose` and `gender` go RAW into the template**, never rendered here:
+  // French puts the adjective after the noun and makes it agree — « une unité
+  // amie » —, English puts it before and picks the article — « an enemy
+  // minion ». Only the language can decide both, and it does so with a `select`.
+  // A square at range zero from another square IS that square. Without that,
+  // Cycle said « une case libre ou se tient cette case ».
   if (target.range === 0 && typeof target.from === 'number' && bothSquares(target, scope)) {
     return say(pen, 'target.same', { from: targetSays(target.from, pen, scope), must: mustSays(target, pen, carries) });
   }
@@ -623,9 +623,9 @@ function targetSays(at: number, pen: Pen, scope: Scope, asFilter = false): strin
     noun: noun.says,
     whose: target.whose ?? NOTHING,
     gender: noun.gender,
-    // Le filtre d'un declencheur ne redit PAS ou la chose s'est passee : la
-    // phrase du declencheur le dit deja. « chaque fois qu'un minion ennemi
-    // meurt », pas « ... un minion ennemi la ou ca vient de se passer meurt ».
+    // A trigger's filter does NOT repeat where the thing happened: the
+    // trigger's sentence already says it. « chaque fois qu'un minion ennemi
+    // meurt », not « ... un minion ennemi la ou ca vient de se passer meurt ».
     where: asFilter ? NOTHING : whereSays(target, pen, scope),
     sight: target.sight === true ? say(pen, 'target.sight') : NOTHING,
     must: mustSays(target, pen, carries),
@@ -633,12 +633,12 @@ function targetSays(at: number, pen: Pen, scope: Scope, asFilter = false): strin
   });
 }
 
-/** Deux choix écrits exactement pareil — donc interchangeables pour le joueur. */
+/** Two choices written exactly alike — so interchangeable for the player. */
 function same(a: Target | undefined, b: Target | undefined): boolean {
   return a !== undefined && b !== undefined && JSON.stringify(a) === JSON.stringify(b);
 }
 
-/** « deux unites amies » — le nom au pluriel, et son adjectif accorde par la langue. */
+/** « deux unites amies » — the plural noun, its adjective agreed by the language. */
 function twoSays(at: number, pen: Pen, scope: Scope): string {
   const target = scope.choices[at] as Target;
   scope.named.add(at);
@@ -646,37 +646,39 @@ function twoSays(at: number, pen: Pen, scope: Scope): string {
   return say(pen, 'target.two', { noun: noun.many, whose: target.whose ?? NOTHING, gender: noun.gender });
 }
 
-/** Les deux designent-ils une case ? Alors la portee zero les confond. */
+/** Do both designate a square? Then range zero merges them into one. */
 function bothSquares(target: Target, scope: Scope): boolean {
   const from = scope.choices[target.from as number];
   return target.role === undefined && target.what === SQUARE && from?.what === SQUARE && from.role === undefined;
 }
 
 /**
- * ⚠️ **Une portée de zéro ne se dit pas « à portée 0 »** : c'est la case même.
- * Sans ça, *Cycle* donnait « à portée 0 de là où ça vient de se passer ».
+ * ⚠️ **A range of zero is not stated as « à portée 0 »**: it is the square
+ * itself. Without that, *Cycle* gave « à portée 0 de là où ça vient de se
+ * passer ».
  */
 function whereSays(target: Target, pen: Pen, scope: Scope): string {
   if (target.range === undefined) return NOTHING;
   if (target.range > 0) {
-    // Une portee comptee depuis une AUTRE CIBLE n'a pas la meme tournure que
-    // depuis le heros : en francais « de ton heros » mais « d'une unite amie ».
-    // L'elision appartient a la langue, donc a deux modeles, pas a une regle.
-    // ⚠️ **Un seul modèle, et plus d'élision** *(2026-12-07)*. Il y en avait
-    // deux, choisis sur « la distance part-elle d'une autre cible ? » — vrai
-    // tant qu'une autre cible s'écrivait « une unité amie ». Depuis qu'un choix
-    // long est annoncé à part et repris par « ce minion », **aucune des
-    // origines ne commence par une voyelle** : ni « votre héros », ni « cette
-    // pièce », ni « là où ça vient de se passer », ni aucune reprise. Le second
-    // modèle était donc une branche que rien ne pouvait atteindre, et la
-    // couverture l'a dit.
+    // A range counted from ANOTHER TARGET does not take the same turn of
+    // phrase as from the hero: in French « de ton heros » but « d'une unite
+    // amie ». Elision belongs to the language, so to two templates, not to a
+    // rule.
+    // ⚠️ **A single template, and no more elision** *(2026-12-07)*. There were
+    // two, picked on « does the distance start from another target? » — true
+    // as long as another target was written « une unité amie ». Since a long
+    // choice is announced separately and referred back to by « ce minion »,
+    // **none of the origins starts with a vowel**: neither « votre héros », nor
+    // « cette pièce », nor « là où ça vient de se passer », nor any
+    // back-reference. The second template was therefore a branch nothing could
+    // reach, and the coverage said so.
     return say(pen, 'target.range', { range: target.range, from: fromSays(target.from, pen, scope) });
   }
 
-  // Une portée de zéro se dit **autrement selon d'où elle part** : la case d'une
-  // autre cible est « où se tient … », celle d'un événement est « là où ça
-  // vient de se passer ». Une seule tournure pour les deux serait fausse dans
-  // l'une des deux.
+  // A range of zero is stated **differently depending on where it starts
+  // from**: another target's square is « où se tient … », an event's is « là
+  // où ça vient de se passer ». A single turn of phrase for both would be
+  // wrong in one of the two.
   const from = target.from;
   if (typeof from === 'number') return say(pen, 'target.at.target', { from: targetSays(from, pen, scope) });
   if (from === FROM_SELF) return say(pen, 'target.at.self');
@@ -685,7 +687,7 @@ function whereSays(target: Target, pen: Pen, scope: Scope): string {
 }
 
 /**
- * ⚠️ **Absent, c'est le héros** — `Target.from` le dit : « left out with a
+ * ⚠️ **When absent, it is the hero** — `Target.from` says so: « left out with a
  * range, the range is counted from the hero all the same ».
  */
 function fromSays(from: Target['from'], pen: Pen, scope: Scope): string {
@@ -696,17 +698,17 @@ function fromSays(from: Target['from'], pen: Pen, scope: Scope): string {
 }
 
 /**
- * **Les conditions d'une case, et comment elles se collent.**
+ * **A square's conditions, and how they attach.**
  *
- * ⚠️ **Toutes ne se joignent pas par « et ».** « libre » est un adjectif : il
- * se colle au nom — *une case libre*. « qui contient un bois » est une
- * proposition : elle suit, et deux propositions prennent « et » entre elles.
- * Les joindre toutes de la même façon donnait *« chaque case libre ET qui
- * contient un bois »* — relevé par l'utilisateur le 2026-11-13.
+ * ⚠️ **They are not all joined by « et ».** « libre » is an adjective: it
+ * sticks to the noun — *une case libre*. « qui contient un bois » is a clause:
+ * it follows, and two clauses take « et » between them. Joining them all the
+ * same way gave *« chaque case libre ET qui contient un bois »* — pointed out
+ * by the user on 2026-11-13.
  *
- * **Lesquelles se collent est une connaissance de la LANGUE**, pas du
- * composeur : `Dictionary.attaches` le dit, et une langue sans adjectif laisse
- * la liste vide.
+ * **Which ones attach is knowledge of the LANGUAGE**, not of the composer:
+ * `Dictionary.attaches` says so, and a language with no adjective leaves the
+ * list empty.
  */
 function mustSays(target: { readonly name?: string; readonly must?: readonly Must[] }, pen: Pen, carries: boolean): string {
   const said = (must: Must): string =>
@@ -721,43 +723,43 @@ function mustSays(target: { readonly name?: string; readonly must?: readonly Mus
 }
 
 /**
- * **Une étoile de portée 1, ce sont les cases voisines**, et c'est ainsi qu'on
- * le dit.
+ * **A star of range 1 is the neighbouring squares**, and that is how it is
+ * said.
  *
- * ⚠️ **C'est la seule forme de zone du dépôt** — mesuré le 2026-12-08 : les
- * **quatre** fichiers à zone portent `star 1`, soit `awaken/1.json`,
- * `awaken/2.json`, `bark/1.json` et `grove/1.json`. L'autre branche —
- * `zone.shape.*` — n'est donc atteinte par **aucune donnée**, et c'est un test
- * qui la tient *(STORY-4.5, mineur 53 de la passe 5)*.
+ * ⚠️ **It is the only zone shape in the repository** — measured on 2026-12-08:
+ * the **four** files with a zone carry `star 1`, namely `awaken/1.json`,
+ * `awaken/2.json`, `bark/1.json` and `grove/1.json`. The other branch —
+ * `zone.shape.*` — is therefore reached by **no data at all**, and it is a test
+ * that holds it *(STORY-4.5, mineur 53 de la passe 5)*.
  *
- * ⚠️ **Cette ligne a dit le contraire pendant une journée** : `awaken/2.json` a
- * porté une **croix** de 1 quelques heures, le temps que l'utilisateur essaie de
- * rétrécir la zone pour tenir le prix, puis revienne à la zone complète
- * *(STORY-4.5, **D7 révisée par D11**)*.
+ * ⚠️ **This line said the opposite for a whole day**: `awaken/2.json` carried a
+ * **cross** of 1 for a few hours, while the user tried to shrink the zone to
+ * hold the price, then came back to the full zone *(STORY-4.5, **D7 révisée par
+ * D11**)*.
  */
 /**
- * **Ce qu'une zone touche : ses propres conditions, ET la case du centre.**
+ * **What a zone touches: its own conditions, AND the centre square.**
  *
- * ⚠️ `squaresOfZone` fait `.with(around)` — `cards/target.ts` — donc le centre
- * **en fait partie**, et la zone porte `whose`, `role`, `must` et `name`
- * comme un choix. Les jeter annonçait l'armure de l'Écorce à **chaque** unité
- * voisine quand la carte ne la donne qu'aux **amies**, et taisait que la case
- * choisie est servie aussi *(relecture du 2026-11-03)*.
+ * ⚠️ `squaresOfZone` does `.with(around)` — `cards/target.ts` — so the centre
+ * **is part of it**, and the zone carries `whose`, `role`, `must` and `name`
+ * like a choice. Throwing them away announced the Écorce's armor to **every**
+ * neighbouring unit when the card gives it only to the **friendly** ones, and
+ * kept quiet that the chosen square is served too *(review of 2026-11-03)*.
  *
- * ⚠️ **Et elle dit bien sa géométrie — TOUT sort de zone dit sa zone sur la
- * carte, sans exception.** C'est la décision **D8** du 2026-12-08, et ses mots :
- * *« LEs sorts de zone doivent préciser qu'ils sont des sorts de zone sur la
- * carte, c'est pourtant clair »*. Elle a été retirée d'ici une heure, et il
- * l'a refusé deux fois : *« c'est un sort de zone !!! »*, puis *« ca cible
- * rien »* quand on a voulu n'excepter que l'Animation.
+ * ⚠️ **And it does state its geometry — EVERY zone spell states its zone on the
+ * card, without exception.** That is décision **D8** of 2026-12-08, and his
+ * words: *« LEs sorts de zone doivent préciser qu'ils sont des sorts de zone
+ * sur la carte, c'est pourtant clair »*. It was removed from here for an hour,
+ * and he refused it twice: *« c'est un sort de zone !!! »*, then *« ca cible
+ * rien »* when the plan was to except only the Animation.
  *
- * ⚠️ **Et la fin de la phrase dépend de la forme** : *« et ses voisines »*
- * pour l'étoile de 1, *« et la zone représentée »* pour toute autre, où
- * *« ses voisines »* serait faux. Voir STORY-4.5, décision **D8**.
+ * ⚠️ **And the end of the sentence depends on the shape**: *« et ses
+ * voisines »* for the star of 1, *« et la zone représentée »* for any other,
+ * where *« ses voisines »* would be false. See STORY-4.5, décision **D8**.
  */
 function zoneSays(zone: Zone, pen: Pen, around: string, centre: What): string {
-  // Le centre peut être nommé — « une case » — ou rappelé — « ce minion » :
-  // l'un élide, l'autre non. La langue tranche, comme partout ailleurs.
+  // The centre may be named — « une case » — or recalled — « ce minion »: one
+  // elides, the other does not. The language settles it, as everywhere else.
   const vowel = pen.words.vowels.includes(around.charAt(0).toLowerCase()) ? 'yes' : 'no';
   const noun = pen.words.nouns[(zone.role ?? zone.what) as NounKey];
   const what = say(pen, 'zone.each', {
@@ -766,33 +768,33 @@ function zoneSays(zone: Zone, pen: Pen, around: string, centre: What): string {
     gender: noun.gender,
     must: mustSays(zone, pen, named(zone)),
   });
-  // ⚠️ **Deux questions, pas une.** Le CENTRE dit comment on le nomme — une
-  // case se nomme telle quelle, une pièce par la case où elle se tient. Ce que
-  // la zone TOUCHE dit la préposition : une unité est **sur** une case, une
-  // case n'est pas « sur » une case, elle est **parmi** les cases touchées.
-  // Choisir les deux sur le centre donnait « chaque case sur cette case »
-  // *(relecture du 2026-11-03, 3e passe)*.
+  // ⚠️ **Two questions, not one.** The CENTRE says how it is named — a square
+  // is named as it is, a piece by the square it stands on. What the zone
+  // TOUCHES says the preposition: a unit is **on** a square, a square is not
+  // « on » a square, it is **among** the squares touched. Picking both from the
+  // centre gave « chaque case sur cette case » *(review of 2026-11-03, 3rd
+  // pass)*.
   const middle = say(pen, centre === SQUARE ? 'zone.centre.square' : 'zone.centre.unit', { around, vowel });
   const touches = zone.what === SQUARE ? 'square' : 'unit';
 
   if (zone.shape === STAR && zone.range === NEIGHBOURS) return say(pen, `zone.neighbours.${touches}`, { what, middle });
-  // ⚠️ **Ni la forme ni la portée ne sont passées** : le patron de
-  // l'utilisateur renvoie à ce que l'écran dessine *(D8)*, pas à un nom de
-  // forme. Elles l'étaient jusqu'au 2026-12-08.
+  // ⚠️ **Neither the shape nor the range is passed**: the user's pattern
+  // refers to what the screen draws *(D8)*, not to a shape's name. They were
+  // passed until 2026-12-08.
   return say(pen, `zone.shape.${touches}`, { what, middle });
 }
 
-/** La condition « porte du terrain » et le nom de ce terrain se disent ensemble. */
+/** The « carries terrain » condition and that terrain's name are said together. */
 function named(of: { readonly name?: string; readonly must?: readonly Must[] }): boolean {
   return of.name !== undefined && (of.must ?? []).includes(HAS_GROUND);
 }
 
-// --- le terrain qu'une carte pose -------------------------------------------
+// --- the terrain a card lays down -------------------------------------------
 
 function groundSays(ground: Ground, pen: Pen): string {
-  // Les traits d'un terrain sont une LISTE, et c'est la langue qui la joint —
-  // « un terrain que personne ne traverse et qui arrete les tirs ». Collee bout
-  // a bout, elle donnait une phrase sans respiration.
+  // A terrain's traits are a LIST, and it is the language that joins it —
+  // « un terrain que personne ne traverse et qui arrete les tirs ». Stuck end
+  // to end, it gave a sentence with nowhere to breathe.
   const traits = [
     ...(ground.blocksMovement === undefined ? [] : [say(pen, blocks(ground.blocksMovement))]),
     ...(ground.blocksSight === true ? [say(pen, 'ground.blocksSight')] : []),
@@ -801,10 +803,11 @@ function groundSays(ground: Ground, pen: Pen): string {
   ];
 
   return say(pen, 'ground', {
-    // ⚠️ **Un terrain nommé se dit PAR SON NOM** — « un bois qui arrête les
-    // tirs », et non « un terrain appelé un bois qui arrête les tirs », que
-    // l'utilisateur a relevé le 2026-11-13 : *« devient un bois, plus court et
-    // plus clair »*. Sans nom, le terrain est anonyme et la langue le nomme.
+    // ⚠️ **A named terrain is stated BY ITS NAME** — « un bois qui arrête les
+    // tirs », and not « un terrain appelé un bois qui arrête les tirs », which
+    // the user pointed out on 2026-11-13: *« devient un bois, plus court et
+    // plus clair »*. With no name, the terrain is anonymous and the language
+    // names it.
     named:
       ground.name === undefined
         ? say(pen, 'ground.anonymous')
@@ -818,33 +821,33 @@ function blocks(whom: Ground['blocksMovement']): Phrase {
   return whom === BLOCKS_EVERYBODY ? 'ground.blocksEverybody' : 'ground.blocksEnemies';
 }
 
-/** Le nom d'un terrain est une donnée depuis la 3.16 : sans phrase, il se dit tel quel. */
+/** A terrain's name has been data since 3.16: with no sentence, it is said as it is. */
 function groundName(name: string, pen: Pen): string {
   return pen.words.grounds[name] ?? name;
 }
 
-// --- la plume ----------------------------------------------------------------
+// --- the pen -----------------------------------------------------------------
 
 /**
- * La majuscule d'un début de phrase.
+ * The capital at the start of a sentence.
  *
- * C'est de la **typographie**, et elle appartient à la langue : `capitalizes`
- * le dit. Une phrase commence souvent par sa cible — « une unité ennemie ne
- * peut plus marcher » —, donc le modèle ne peut pas la porter lui-même.
+ * It is **typography**, and it belongs to the language: `capitalizes` says so.
+ * A sentence often starts with its target — « une unité ennemie ne peut plus
+ * marcher » —, so the template cannot carry it itself.
  */
 function sentence(said: string, pen: Pen): string {
-  // ⚠️ **Une incise qui tombe en fin de phrase ferme sur le point, pas sur sa
-  // virgule** *(2026-12-07)*. La distance d'une cible est écrite entre deux
-  // virgules — « une case libre, à 3 cases ou moins de votre héros, que … » —,
-  // et la seconde n'a plus de raison d'être quand rien ne suit. C'est de la
-  // **typographie**, elle vit donc ici, à un seul endroit, et non dans chaque
-  // modèle qui pourrait finir par une incise.
+  // ⚠️ **A set-off clause falling at the end of a sentence closes on the full
+  // stop, not on its comma** *(2026-12-07)*. A target's distance is written
+  // between two commas — « une case libre, à 3 cases ou moins de votre héros,
+  // que … » —, and the second has no reason to be there when nothing follows.
+  // It is **typography**, so it lives here, in a single place, and not in every
+  // template that could end on a set-off clause.
   //
-  // ⚠️ **Et c'est le POINT qui mange cette virgule, pas une règle de fin de
-  // chaîne.** Un `.replace(/,$/u, '')` a vécu ici une journée : la relecture
-  // a prouvé qu'il ne s'exécutait jamais — aucune phrase des 39 cartes ne
-  // finit par une virgule nue, parce que `sentence()` reçoit toujours le
-  // point. Il est supprimé. Voir STORY-4.5, décision D3 quater.
+  // ⚠️ **And it is the FULL STOP that eats that comma, not an end-of-string
+  // rule.** A `.replace(/,$/u, '')` lived here for a day: the review proved it
+  // never ran — not one sentence of the 39 cards ends on a bare comma, because
+  // `sentence()` always receives the full stop. It is removed. See STORY-4.5,
+  // décision D3 quater.
   const tidy = said.replace(/,(\s*[.,;:])/gu, '$1');
   return pen.words.capitalizes ? tidy.charAt(0).toLocaleUpperCase(pen.words.locale) + tidy.slice(1) : tidy;
 }

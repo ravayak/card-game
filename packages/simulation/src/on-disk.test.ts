@@ -1,10 +1,10 @@
 /**
- * **Le disque, lu et écrit** — story 4.1.1.
+ * **The disk, read and written** — story 4.1.1.
  *
- * Ce fichier est la seule chose qui touche aux fichiers de la simulation, donc
- * les deux commandes et la route web en dépendent toutes les trois. Chaque test
- * ici travaille dans un dossier temporaire, par `CARD_SIMULATION` : rien
- * n'atterrit dans le dépôt.
+ * This file is the only thing that touches the simulation's files, so both
+ * commands and the web route all three depend on it. Every test in here works
+ * inside a temporary directory, through `CARD_SIMULATION`: nothing lands in the
+ * repository.
  */
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -38,51 +38,50 @@ afterEach(() => {
   rmSync(home, { recursive: true, force: true });
 });
 
-/** Une partie gardée, la plus petite qui soit. */
+/** A kept match, the smallest one there can be. */
 const saveOne = (id: string): SavedMatch => {
-  // `cards: []` et `rules` ne sont pas décoratifs : `checkedLog` les exige
-  // tous les deux, donc sans eux cette partie n'est pas une partie et tout ce
-  // qui lit son journal — le rejeu, son état — répond « rien ». Attrapé par
-  // le test de `standingOnDisk`, les deux fois : `cards` à la 4.1.4, `rules`
-  // à la 4.2, où retirer cette clé a fait échouer deux tests de ce fichier.
-  // ⚠️ **Elle n'écrit plus rien** *(4.3)* : une partie est une ligne de la
-  // base. Ce qu'on en fait ici, c'est la donner au contexte.
+  // `cards: []` and `rules` are not decorative: `checkedLog` demands both of
+  // them, so without them this match is not a match and everything that reads
+  // its log — the replay, its standing — answers « rien ». Caught by the
+  // `standingOnDisk` test, both times: `cards` at 4.1.4, `rules` at 4.2, where
+  // removing that key made two tests of this file fail.
+  // ⚠️ **It no longer writes anything** *(4.3)*: a match is a row of the
+  // database. What we do with it here is hand it to the context.
   return { id, position: BARE, opening: 'lower', rules: RULES, decks: { lower: [], upper: [] }, cards: [], played: [], seed: 1 } as unknown as SavedMatch;
 };
 
 /**
- * ### ⚠️ **Quatre sections sont parties avec les fichiers** *(4.3)*
+ * ### ⚠️ **Four sections went away with the files** *(4.3)*
  *
  * « a match kept on the disk », « erasing a match from the disk », « what the
- * disk says of the matches and the replay » et « the reference matches of the
- * repository » éprouvaient des fonctions qui écrivaient et lisaient les
- * parties sur le disque. **Les parties vivent en base**, et ces fonctions
- * n'existent plus.
+ * disk says of the matches and the replay » and « the reference matches of the
+ * repository » exercised functions that wrote and read the matches on the
+ * disk. **The matches live in the database**, and those functions no longer
+ * exist.
  *
- * Ce qu'elles prouvaient est éprouvé là où ça vit maintenant :
- * `match-store-db.test.ts` et `seed.test.ts`, contre la vraie base.
+ * What they proved is proved where it lives now:
+ * `match-store-db.test.ts` and `seed.test.ts`, against the real database.
  */
 
 describe('the settings and the cards a simulation plays with', () => {
   it('are the PRD’s numbers and every card of the packages', () => {
-    // Pas de recalcul : des faits qu'on lit. 10 est le plafond du PRD §6.3.
+    // No recomputing: facts we read. 10 is the cap of PRD §6.3.
     expect(RULES.crystalCap).toBe(10);
-    // ⚠️ **`theCards()` est parti** *(4.4)* : plus rien ne lit `packages/cards/`
-    // à l'exécution, les cartes viennent de la base. Ce test lit donc le
-    // disque en le nommant, parce que c'est le disque qu'il juge.
+    // ⚠️ **`theCards()` is gone** *(4.4)*: nothing reads `packages/cards/` at
+    // run time any more, the cards come from the database. So this test reads
+    // the disk by naming it, because the disk is what it judges.
     const held = cardsOnDisk().everything();
     expect(held.map((card) => card.id)).toContain('archer');
     expect(held.map((card) => card.id)).toContain('bolt');
-    // Aucun identifiant deux fois : un dossier par carte, donc un id par carte.
+    // No identifier twice: one directory per card, so one id per card.
     expect(new Set(held.map((card) => card.id)).size).toBe(held.length);
   });
 });
 
 /**
- * ⚠️ **`nameForNow` est parti avec les fichiers** *(4.3)*. Le nom daté était
- * le nom du dossier d'une partie ; une partie neuve porte maintenant un
- * `uuid` de version 7, fabriqué par `newMatchId()` — éprouvé dans
- * `packages/match-log`.
+ * ⚠️ **`nameForNow` went away with the files** *(4.3)*. The dated name was the
+ * name of a match's directory; a new match now carries a version 7 `uuid`,
+ * made by `newMatchId()` — exercised in `packages/match-log`.
  */
 
 describe('the context a line is answered with', () => {
@@ -95,10 +94,10 @@ describe('the context a line is answered with', () => {
     expect(context.now).toBe('a-name');
     expect(context.seed).toBe(7);
     expect(context.inPlay).toEqual({ cards: ['snare'] });
-    // ⚠️ **Deux choses que l'appelant pose** *(4.3)* : un début de partie et
-    // la partie nommée viennent de la base, chargés avant `answer()`. Ce que
-    // le contexte met là casse, pour qu'on sache tout de suite qu'on les a
-    // oubliés.
+    // ⚠️ **Two things the caller hands in** *(4.3)*: a start and the named
+    // match come from the database, loaded before `answer()`. What the context
+    // puts there breaks the match, so that we know straight away that we
+    // forgot them.
     expect(() => context.readPosition('here')).toThrow('handed in by the caller');
     expect(() => context.read('a-match')).toThrow('handed in by the caller');
   });
@@ -109,8 +108,9 @@ describe('the context a line is answered with', () => {
     const begun = answer(['start-game', BARE], contextOnDisk('a-match', 1, cardsOnDisk()));
     expect(begun.match?.id).toBe('a-match');
 
-    // ⚠️ **La partie revient par le CONTEXTE**, pas par le disque *(4.3)* :
-    // c'est le point d'entrée qui la charge, depuis la base, et la donne.
+    // ⚠️ **The match comes back through the CONTEXT**, not through the disk
+    // *(4.3)*: the entry point is what loads it, from the database, and hands
+    // it in.
     const held = JSON.stringify(begun.match);
     const played = answer(['a-match', 'lower', 'consecrate:white'], {
       ...contextOnDisk('ignored', 1, cardsOnDisk()),
@@ -128,19 +128,19 @@ describe('a replay on the disk', () => {
     keepCursor('a-match', 2);
 
     expect(replayingOnDisk(cardsOnDisk()).cursor).toEqual({ id: 'a-match', at: 2 });
-    // La partie, elle, est posée par l'appelant depuis la base (4.3).
+    // The match itself is handed in by the caller, from the database (4.3).
     expect(() => replayingOnDisk(cardsOnDisk()).read('a-match')).toThrow('handed in by the caller');
     expect(replayingOnDisk(cardsOnDisk()).rules.crystalCap).toBe(10);
   });
 
   /**
-   * **Un rejeu à la fois, et plus rien à effacer** (4.1.7).
+   * **One replay at a time, and nothing left to erase** (4.1.7).
    *
-   * ⚠️ **Et il ne va plus dans le dossier de la partie** — il n'y a plus de
-   * dossier du tout *(4.3, 4.3.1)*. À la 4.1.7, celui d'une partie livrée avec
-   * le jeu était dans git, donc un signet dedans salissait `git status` à
-   * chaque `replay --from` : c'est la raison du déménagement, et le signet
-   * unique à la racine reste la forme la plus simple.
+   * ⚠️ **And it no longer goes inside the match's directory** — there is no
+   * directory at all any more *(4.3, 4.3.1)*. At 4.1.7, the directory of a
+   * match shipped with the game was in git, so a bookmark inside it dirtied
+   * `git status` on every `replay --from`: that is the reason for the move, and
+   * the single bookmark at the root remains the simplest shape.
    */
   it('is one file at the root, which the next cursor writes over', () => {
     saveOne('one');
@@ -168,16 +168,16 @@ describe('the replay cursor, against git itself', () => {
   });
 
   /**
-   * **Le cas témoin.** Sans lui, le test ci-dessus passerait aussi avec un
-   * `.gitignore` qui ignore le dépôt entier : il faut qu'un fichier voisin,
-   * lui, ne soit PAS ignoré.
+   * **The control case.** Without it, the test above would also pass with a
+   * `.gitignore` that ignores the whole repository: a neighbouring file must
+   * NOT be ignored.
    */
   it('and the committed list of cards beside it is NOT ignored', () => {
     delete process.env[HOME_VARIABLE];
-    // ⚠️ **C'était le dossier d'une partie livrée jusqu'à la 4.3.1** ; il
-    // n'existe plus, les parties livrées étant écrites dans le fichier de
-    // seed. La liste des cartes est la seule donnée commitée du paquet, donc
-    // c'est elle qui sert de témoin.
+    // ⚠️ **It was the directory of a shipped match up to 4.3.1**; it no longer
+    // exists, the shipped matches being written in the seed file instead. The
+    // list of cards is the only committed data of the package, so it is the
+    // one that serves as the control.
     const committed = cardsInPlayAt();
 
     const asked = spawnSync('git', ['check-ignore', committed], { cwd: process.cwd(), encoding: 'utf8' });

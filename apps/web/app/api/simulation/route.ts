@@ -1,34 +1,34 @@
 /**
- * **La frontière entre la page et ce qui garde les parties** — story 4.1.1,
- * élargie à la base à la 4.2.2.
+ * **The border between the page and what keeps the matches** — story 4.1.1,
+ * widened to the database in 4.2.2.
  *
- * Elle lit la requête, elle ouvre la porte que le choix désigne, elle appelle,
- * elle rend. **Rien d'autre** : tout ce qui pense est dans `lib/simulation.ts`,
- * qui est mesuré — c'est la même coupe que `scripts/match.ts` et le paquet.
+ * It reads the request, it opens the door the choice designates, it calls, it
+ * returns. **Nothing else**: everything that thinks is in `lib/simulation.ts`,
+ * which is measured — it is the same cut as `scripts/match.ts` and the package.
  *
- * ## ⚠️ C'est ICI que la base s'ouvre, et jamais dans la page
+ * ## ⚠️ It is HERE that the database opens, and never in the page
  *
- * Écrire dans la base demande la clé de service, qui passe le RLS. Son nom ne
- * commence pas par `NEXT_PUBLIC_`, donc Next.js ne l'embarque pas dans ce qu'il
- * envoie au navigateur — mais encore faut-il que personne ne la demande de
- * l'autre côté. Le navigateur n'envoie que deux mots, `db` et `local`, qui ne
- * sont pas des secrets.
+ * Writing to the database requires the service key, which goes through RLS.
+ * Its name does not begin with `NEXT_PUBLIC_`, so Next.js does not embed it in
+ * what it sends to the browser — but it still takes nobody asking for it on
+ * the other side. The browser only sends two words, `db` and `local`, which
+ * are not secrets.
  */
 import { simulationOpened } from '@card/simulation';
 import { type Simulation, chosenIn, play, simulationNow } from '@/lib/simulation';
 
 /**
- * **Les deux choix, relus comme la ligne de commande les lit.**
+ * **The two choices, read back as the command line reads them.**
  *
- * Il arrive en un champ, et on le remet en option pour le passer à
- * `storeChosen` : une seule relecture pour le terminal et pour la page, donc
- * **les deux refusent exactement la même chose** — un environnement qu'on ne
- * connaît pas, ou pas d'environnement du tout.
+ * It arrives as one field, and we turn it back into an option to pass it to
+ * `storeChosen`: a single reading for the terminal and for the page, so **both
+ * refuse exactly the same thing** — an environment we do not know, or no
+ * environment at all.
  */
-/** La version du jeu, posée au build — elle est écrite sur toute partie neuve. */
+/** The game version, set at build time — it is written on every new match. */
 const VERSION = process.env.NEXT_PUBLIC_GAME_VERSION ?? 'unknown';
 
-/** L'état de la simulation, sans rien jouer. */
+/** The state of the simulation, without playing anything. */
 export async function GET(request: Request): Promise<Response> {
   const asked = new URL(request.url).searchParams;
   try {
@@ -40,7 +40,7 @@ export async function GET(request: Request): Promise<Response> {
   }
 }
 
-/** Une ligne, jouée. */
+/** One line, played. */
 export async function POST(request: Request): Promise<Response> {
   const asked = (await request.json()) as { words?: readonly string[]; scope?: string };
   try {
@@ -53,12 +53,12 @@ export async function POST(request: Request): Promise<Response> {
 }
 
 /**
- * **Ce qu'on rend quand le choix lui-même est refusé** — la base sans son
- * environnement, ou une base qu'on ne sait pas joindre.
+ * **What we return when the choice itself is refused** — the database without
+ * its environment, or a database we cannot reach.
  *
- * ⚠️ **Une réponse, pas une panne.** La page affiche la phrase dans sa fenêtre
- * comme n'importe quel refus ; un code 500 lui ferait afficher « quelque chose
- * s'est mal passé » là où la commande dit ce qui manque.
+ * ⚠️ **An answer, not a breakdown.** The page shows the sentence in its window
+ * like any other refusal; a 500 code would make it show « quelque chose s'est
+ * mal passé » where the command says what is missing.
  */
 const refused = (error: unknown): Simulation => ({
   text: (error as Error).message,

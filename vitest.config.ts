@@ -33,25 +33,25 @@ export default defineConfig({
       // a component, which a test cannot run today and which Babylon will make
       // impossible to run tomorrow (story 4.4). It is the same line as for
       // `scripts/`: the entry point is out, what it computes is in.
-      // **Et la route de l'API** *(4.2.2)*. Elle n'avait aucune logique avant
-      // cette story ; elle en porte maintenant deux morceaux — relire les deux
-      // choix comme la commande les relit, et fabriquer la réponse d'un refus
-      // —, et **la parité des refus entre la page et le terminal vit là**. Un
-      // test l'importe et la lance pour de vrai, donc elle se mesure comme le
-      // reste : relecture du 2026-12-01, constat 3.
+      // **And the API route** *(4.2.2)*. It held no logic before that story;
+      // it now carries two pieces of it — re-reading the two choices the way
+      // the command re-reads them, and building a refusal's answer —, and
+      // **the parity of refusals between the page and the terminal lives
+      // there**. A test imports it and runs it for real, so it is measured
+      // like the rest: review of 2026-12-01, finding 3.
       include: ['packages/**/*.ts', 'scripts/**/*.ts', 'apps/web/lib/**/*.ts', 'apps/web/app/api/**/*.ts'],
       exclude: [
         // Test files, of course.
         '**/*.test.ts',
-        // **Et ce qui ne sert qu'aux tests** *(4.3)* : `db.testing.ts` donne à
-        // un test de quoi parler à la vraie base et d'effacer ce qu'il a
-        // écrit. Ce n'est pas du code du jeu, et son nom le dit.
+        // **And what serves the tests alone** *(4.3)*: `db.testing.ts` gives a
+        // test what it needs to talk to the real database and to erase what it
+        // has written. It is not game code, and its name says so.
         //
-        // ⚠️ **Le fichier, pas le motif** *(relecture du 2026-12-02, constat
-        // 10)*. C'était `**/*.testing.ts`, et un motif **s'élargit tout
-        // seul** : le prochain fichier ainsi nommé serait sorti de la mesure
-        // sans que personne le décide, dans la seule mesure qui prouve
-        // quelque chose. Un fichier de plus se nomme ici, à la main.
+        // ⚠️ **The file, not the pattern** *(review of 2026-12-02, finding
+        // 10)*. It used to be `**/*.testing.ts`, and a pattern **widens by
+        // itself**: the next file named that way would have left the measure
+        // without anyone deciding it, in the only measure that proves
+        // anything. One more file is named here, by hand.
         'packages/simulation/src/db.testing.ts',
         // And the command entry points — and ONLY those. Each holds a handful of
         // lines and no branch of its own: reading `process.argv` or a data file,
@@ -68,9 +68,9 @@ export default defineConfig({
         'scripts/check-cards.ts',
         'scripts/match.ts',
         'scripts/replay.ts',
-        // Story 4.4. Il lit sa branche, écrit un fichier, imprime où. Le SQL
-        // qu'il écrit est dans `scripts/card-seed.ts`, qui EST mesuré, et il
-        // est lancé pour de vrai par `write-card-seed-command.test.ts`.
+        // Story 4.4. It reads its branch, writes a file, prints where. The SQL
+        // it writes is in `scripts/card-seed.ts`, which IS measured, and it is
+        // run for real by `write-card-seed-command.test.ts`.
         'scripts/write-card-seed.ts',
         // The Supabase template's own files, shipped by `create-next-app` and
         // untouched by us. We do not measure code we did not write and do not

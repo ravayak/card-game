@@ -5,47 +5,48 @@ import { cardsByClass, shownCards } from '@/lib/cards';
 import { cardsScope, cardsScopes } from '@/lib/simulation';
 
 /**
- * **L'index des cartes** — story 4.1.5.
+ * **The card index** — story 4.1.5.
  *
- * Les 39 cartes du dépôt, rangées par classe, chacune dans un dépliant qui
- * montre son fichier. C'est la page que l'utilisateur a demandée le 2026-10-28,
- * à côté de `/simulation` : *« un index de toutes les cartes qui s'affichent
+ * The 39 cards of the repository, sorted by class, each one in a disclosure
+ * that shows its file. This is the page the user asked for on 2026-10-28,
+ * alongside `/simulation`: *« un index de toutes les cartes qui s'affichent
  * dans une autre page »*.
  *
- * ⚠️ **Un composant serveur** : il lit le catalogue par `CardStore` et le passe
- * en prop. Le navigateur ne lit aucune carte lui-même, et ne reçoit que des
- * cartes déjà chargées.
+ * ⚠️ **A server component**: it reads the catalogue through `CardStore` and
+ * passes it as a prop. The browser reads no card itself, and only receives
+ * cards already loaded.
  *
- * ⚠️ **Et depuis la 4.4, le catalogue vient de LA BASE**, plus du dossier. La
- * page lit avec la clé de service, comme `/simulation` : c'est ce qui lui
- * permet de rester ouverte sans compte, là où une collection Legend State
- * attendrait une session.
+ * ⚠️ **And since 4.4, the catalogue comes from THE DATABASE**, no longer from
+ * the folder. The page reads with the service key, like `/simulation`: that is
+ * what lets it stay open without an account, where a Legend State collection
+ * would expect a session.
  *
- * ⚠️ **La liste des classes vient du moteur**, jamais retapée : six classes,
- * toutes nommées même sans carte.
+ * ⚠️ **The list of classes comes from the engine**, never retyped: six
+ * classes, all named even without a card.
  *
- * ⚠️ **Et elle est `force-dynamic` depuis la 4.4** — relecture passe 1,
- * constat 3. Elle ne l'était pas : une carte entre par un déploiement, donc
- * la page se pré-fabriquait. Mais depuis que le catalogue vient de **la
- * base**, se pré-fabriquer veut dire **lire la base au build** — mesuré :
- * `npm run build` rend 1 quand rien n'écoute, avec une erreur de prérendu.
- * Un build ne doit pas dépendre d'une base joignable.
+ * ⚠️ **And it is `force-dynamic` since 4.4** — review pass 1, finding 3. It
+ * was not: a card enters through a deployment, so the page was prerendering
+ * itself. But since the catalogue comes from **the database**, prerendering
+ * means **reading the database at build time** — measured: `npm run build`
+ * returns 1 when nothing is listening, with a prerender error. A build must
+ * not depend on a reachable database.
  */
 export const dynamic = 'force-dynamic';
 export default async function Cards({ searchParams }: { readonly searchParams: Promise<{ scope?: string }> }) {
-  // ⚠️ **`?scope=` ouvre l'autre environnement** — relecture passe 1,
-  // constat 4 : il était écrit `local` en dur, donc les 42 lignes `prod` que
-  // le seed pose n'étaient lues par personne.
+  // ⚠️ **`?scope=` opens the other environment** — review pass 1, finding 4:
+  // `local` was written in hard, so the 42 `prod` rows the seed puts down were
+  // read by nobody.
   //
-  // ⚠️ **Et `local` reste le défaut** — relecture passe 2, bloquant 14 : sans
-  // lui la page rendait **500** sur `/cards` tout court, et une adresse sans
-  // paramètre doit ouvrir quelque chose. *(L'accueil portait ce lien nu ; il
-  // porte `?scope=local` depuis le 2026-12-07, mais un signet, non.)*
+  // ⚠️ **And `local` remains the default** — review pass 2, blocker 14:
+  // without it the page returned **500** on a bare `/cards`, and an address
+  // without a parameter must open something. *(The home page carried that bare
+  // link; it carries `?scope=local` since 2026-12-07, but a bookmark does
+  // not.)*
   //
-  // ⚠️ **Ce qui décide est dans `lib/simulation.ts`**, pas dans `lib/cards.ts`
-  // — les deux sont mesurés, mais `lib/cards.ts` est lu par un composant
-  // **client**, et y importer `@card/simulation` a fait tomber le serveur au
-  // premier affichage. La raison est écrite au-dessus de `cardsScope`.
+  // ⚠️ **What decides is in `lib/simulation.ts`**, not in `lib/cards.ts` —
+  // both are measured, but `lib/cards.ts` is read by a **client** component,
+  // and importing `@card/simulation` there brought the server down on the
+  // first render. The reason is written above `cardsScope`.
   const asked = cardsScope((await searchParams).scope);
   if ('wrong' in asked) return <p className="p-6 font-mono text-sm text-destructive">{asked.wrong}</p>;
   const cards = await cardsOpened({ scope: asked.scope, words: [] }, process.env);

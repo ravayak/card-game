@@ -1,26 +1,25 @@
 /**
- * **Les parties que le jeu livre** — story 4.1.7, récrit à la 4.3.1.
+ * **The matches the game ships** — story 4.1.7, rewritten at 4.3.1.
  *
- * Le dépôt livre une partie finie, et c'est ce qui permet d'essayer
- * `npm run replay` sans en avoir d'abord joué une. Elle vivait dans
- * `packages/simulation/replays/mate-in-nine/match.json` ; **elle vit
- * maintenant dans le fichier de seed**,
- * `supabase/migrations/20261129120100_seed_data_matches.sql`, et ce test la lit
- * **dans la base** — là où la commande et la page la lisent.
+ * The repository ships a finished match, and that is what makes it possible to
+ * try `npm run replay` without having played one first. It used to live in
+ * `packages/simulation/replays/mate-in-nine/match.json`; **it now lives in the
+ * seed file**,
+ * `supabase/migrations/20261129120100_seed_data_matches.sql`, and this test
+ * reads it **from the database** — where the command and the page read it.
  *
- * ⚠️ **Ce qu'il attrape, et que rien d'autre n'attrape.** Une partie livrée est
- * figée ; le moteur, non. Le jour où une règle change — un héros qui marche
- * d'une case de plus, un abri qui cesse d'abriter —, cette partie cesse de se
- * terminer par un mat, **en silence**, parce qu'aucun autre test ne la rejoue.
+ * ⚠️ **What it catches, and that nothing else catches.** A shipped match is
+ * frozen; the engine is not. The day a rule changes — a hero who walks one
+ * square further, a cover that stops covering —, this match stops ending in a
+ * checkmate, **silently**, because no other test replays it.
  *
- * ⚠️ **Et il attrape une seconde chose depuis la 4.3.1** : que le fichier de
- * seed soit juste. Une valeur mal recopiée dans ce SQL ne se verrait nulle part
- * ailleurs — personne ne relit 11 Ko de `insert`.
+ * ⚠️ **And it catches a second thing since 4.3.1**: that the seed file is
+ * right. A value badly copied into that SQL would show up nowhere else — nobody
+ * rereads 11 KB of `insert`.
  *
- * ⚠️ **Les cartes sont celles que la partie a écrites**, à leur version
- * (4.1.4) : `cardsOfMatch` les lit sur la partie, jamais sur le catalogue du
- * jour. C'est ce qui fait qu'une carte corrigée demain ne change pas cette
- * partie d'hier.
+ * ⚠️ **The cards are the ones the match wrote**, at their version
+ * (4.1.4): `cardsOfMatch` reads them on the match, never on today's catalogue.
+ * That is what makes a card fixed tomorrow leave yesterday's match unchanged.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { LOWER, UPPER, squareFromName } from '@card/engine';
@@ -34,7 +33,7 @@ import { cardsInDatabase } from './card-store-db';
 
 const s = squareFromName;
 
-/** La version n'est lue qu'à l'écriture, et ce test n'écrit rien. */
+/** The version is only read when writing, and this test writes nothing. */
 const READING_ONLY = 'reading-only';
 
 describe('the matches the game ships', () => {
@@ -42,11 +41,11 @@ describe('the matches the game ships', () => {
   let names: readonly string[] = [];
   const held = new Map<string, SavedMatch>();
   /**
-   * ⚠️ **Les cartes viennent de LA BASE** *(4.4)*, comme la partie. C'est le
-   * critère de fin n° 1 de la story, éprouvé là où il compte le plus : la
-   * partie du §11 du PRD se rejoue jusqu'au mat avec les cartes de la table.
-   * Si le seed posait une carte autrement que le dossier ne l'écrit, ce test
-   * est le premier à le dire.
+   * ⚠️ **The cards come from THE DATABASE** *(4.4)*, like the match. It is the
+   * story's finishing criterion no. 1, tried where it counts most: the match of
+   * PRD §11 replays up to the checkmate with the cards from the table. If the
+   * seed laid a card down differently from what the folder writes, this test is
+   * the first to say so.
    */
   let theCards: CardStore;
 
@@ -65,17 +64,17 @@ describe('the matches the game ships', () => {
   });
 
   /**
-   * **Chaque partie livrée se rejoue en entier, sans un refus.**
+   * **Every shipped match replays in full, without a single refusal.**
    *
-   * Un refus dans une partie livrée veut dire qu'une ligne qui passait ne passe
-   * plus : la règle a bougé sous elle.
+   * A refusal in a shipped match means that a line which used to pass no longer
+   * passes: the rule moved under it.
    */
   it('replays each of them from its first line to its last, and the engine refuses none', () => {
     for (const name of names) {
       const saved = held.get(name) as SavedMatch;
       const cards = cardsOfMatch(saved, theCards);
-      // **Ligne par ligne**, comme la commande les rejoue : chaque coup est
-      // rejoué depuis le début, et on regarde ce que le moteur en a dit.
+      // **Line by line**, the way the command replays them: each move is
+      // replayed from the start, and we look at what the engine said about it.
       const refused = saved.played.flatMap((_line, at) => {
         const done = whatLineDid(saved, cards, at);
         return done.events.filter((event) => event.type === 'refused').map(() => done.said);
@@ -87,18 +86,19 @@ describe('the matches the game ships', () => {
   });
 
   /**
-   * **La partie du §11 du PRD, jouée pour de vrai et gardée** — les coups
-   * viennent de `packages/cards/armies-deployed.test.ts` *(story 3.20)*,
-   * rejoués ligne à ligne par `npm run match`.
+   * **The match of PRD §11, played for real and kept** — the moves come from
+   * `packages/cards/armies-deployed.test.ts` *(story 3.20)*, replayed line by
+   * line by `npm run match`.
    *
-   * ⚠️ **Et c'est l'archer qui mate**, pas la pièce qui donne le dernier
-   * échec : il ferme la colonne e depuis le tour 4 sans avoir rebougé. C'est
-   * tout le propos du récit, et c'est pour ça que les deux cases sont
-   * épinglées ici.
+   * ⚠️ **And it is the archer that mates**, not the piece that gives the last
+   * check: it has closed file e since turn 4 without moving again. That is the
+   * whole point of the story, and that is why both squares are pinned down
+   * here.
    */
   describe('mate-in-nine — the game PRD §11 tells, from the deployment to the mate', () => {
-    // ⚠️ **La base la range sous l'empreinte de son nom**, pas sous son nom :
-    // c'est `idOfShipped`, et c'est ce que le fichier de seed écrit.
+    // ⚠️ **The database stores it under the fingerprint of its name**, not
+    // under its name: that is `idOfShipped`, and that is what the seed file
+    // writes.
     const named = () => held.get(idOfShipped('mate-in-nine')) as SavedMatch;
 
     it('ends on a checkmate, won by the lower camp', () => {

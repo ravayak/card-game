@@ -1,20 +1,20 @@
 /**
- * **Le rejeu redonne-t-il ce qui s'est passé ?** — story 4.2.
+ * **Does the replay give back what happened?** — story 4.2.
  *
- * C'est la question pour laquelle le témoin existe. `packages/match-log` sait
- * **comparer** deux listes de coups ; ce fichier-ci sait **rejouer** une partie
- * gardée pour en fabriquer la seconde.
+ * That is the question the witness exists for. `packages/match-log` knows how
+ * to **compare** two lists of moves; this very file knows how to **replay** a
+ * kept match in order to build the second one.
  *
- * ## Les deux choses qu'on confronte, et elles ne disent pas la même
+ * ## The two things we confront, and they do not say the same
  *
- * | | Ce qu'on compare | Ce qu'un désaccord veut dire |
+ * | | What we compare | What a disagreement means |
  * |---|---|---|
- * | `theyAgree` | les lignes tapées de la partie **contre** celles du témoin | les deux moitiés de l'enregistrement ont décroché : il manque des coups au témoin, ou il en porte d'autres |
- * | `driftOf` | ce que le moteur **avait** répondu **contre** ce qu'il répond **aujourd'hui** | **le moteur a changé de comportement**, et le premier coup qui diffère est le défaut |
+ * | `theyAgree` | the match's typed lines **against** those of the witness | the two halves of the recording have come apart: the witness is missing moves, or it carries others |
+ * | `driftOf` | what the engine **had** answered **against** what it answers **today** | **the engine has changed behaviour**, and the first move that differs is the defect |
  *
- * ⚠️ **Sans cet appel, les deux fonctions étaient du code mort** — et la story
- * affirmait pourtant que la duplication des lignes tapées était « gardée par un
- * test ». Elle ne l'était pas : relecture du 2026-11-30, constats 4 et 7.
+ * ⚠️ **Without this call, both functions were dead code** — and yet the story
+ * claimed that the duplication of the typed lines was "held by a test". It was
+ * not: review of 2026-11-30, findings 4 and 7.
  */
 import type { Card } from '@card/engine';
 import { type LinePlayed, type MoveRecorded, driftOf, driftSays, moveRecorded, theyAgree } from '@card/match-log';
@@ -22,63 +22,62 @@ import { type LinePlayed, type MoveRecorded, driftOf, driftSays, moveRecorded, t
 import { type SavedMatch, whatLineDid } from './saved-match';
 
 /**
- * **L'heure d'un coup rejoué : aucune.**
+ * **The hour of a replayed move: none.**
  *
- * ⚠️ **On ne la connaît pas, et on ne l'invente pas.** Le moteur ne connaît pas
- * l'heure — c'est ce qui le garde déterministe —, donc rejouer ne la redonne
- * pas. `driftOf` l'ignore exprès : deux rejeux ne tombent jamais à la même
- * milliseconde, et si l'heure comptait, **toute** partie aurait l'air d'avoir
- * dérivé.
+ * ⚠️ **We do not know it, and we do not make it up.** The engine does not know
+ * the time — that is what keeps it deterministic —, so replaying does not give
+ * it back. `driftOf` ignores it on purpose: two replays never land on the same
+ * millisecond, and if the hour counted, **every** match would look as if it
+ * had drifted.
  */
 export const NO_HOUR = '';
 
 /**
- * **À partir de quelle ligne cette partie a joué ses propres coups.**
+ * **From which line this match played its own moves.**
  *
- * ⚠️ **Une partie DÉRIVÉE porte les lignes de sa mère** — c'est ce qui justifie
- * la colonne `played`, et la story l'écrit. Mais elles ont été jouées sous un
- * **autre identifiant**, donc son témoin ne les porte pas : il commence au
- * premier coup qu'elle a joué elle-même.
+ * ⚠️ **A DERIVED match carries its mother's lines** — that is what justifies
+ * the `played` column, and the story writes it. But they were played under
+ * **another identifier**, so its witness does not carry them: it starts at the
+ * first move the match played itself.
  *
- * Sans ce décalage, **toute partie dérivée qui avait joué un coup était
- * signalée** comme ayant décroché de son témoin — relecture du 2026-11-30,
- * seconde passe.
+ * Without this offset, **every derived match that had played a move was
+ * reported** as having come apart from its witness — review of 2026-11-30,
+ * second pass.
  *
- * ⚠️ **Mais ce décalage n'était que la moitié du défaut**, et la phrase qui
- * tenait ici disait le contraire : *« le défaut était dans la comparaison, pas
- * dans les données »*. La quatrième passe a montré l'autre moitié, et elle
- * **était** dans les données — la branche qui dérive une partie laissait tomber
- * ce que le moteur venait de répondre, donc une dérivée était gardée avec zéro
- * coup dans son témoin. Corrigé à la racine, dans `saved-match.ts`
- * *(`lines: played.lines`)*, et non ici.
+ * ⚠️ **But that offset was only half of the defect**, and the sentence that
+ * stood here said the opposite: *« le défaut était dans la comparaison, pas
+ * dans les données »*. The fourth pass showed the other half, and it **was**
+ * in the data — the branch that derives a match dropped what the engine had
+ * just answered, so a derived match was kept with zero moves in its witness.
+ * Fixed at the root, in `saved-match.ts` *(`lines: played.lines`)*, and not
+ * here.
  *
- * ## ⚠️ Ce que la comparaison cesse de vérifier, et pourquoi c'est sans danger
+ * ## ⚠️ What the comparison stops checking, and why that is harmless
  *
- * **Les événements des coups de la mère ne sont jamais confrontés sur la
- * dérivée.** Elle les rejoue — il faut bien les traverser pour arriver aux
- * siens — mais elle n'a aucun témoin à quoi les comparer : ils ont été
- * enregistrés sous l'identifiant de la mère.
+ * **The events of the mother's moves are never confronted on the derived
+ * match.** It replays them — one has to go through them to reach its own —
+ * but it has no witness to compare them to: they were recorded under the
+ * mother's identifier.
  *
- * **Un défaut écarté, avec sa raison** : ces coups-là sont vérifiés **sur la
- * mère**, où leur témoin se trouve, et les deux parties se rouvrent de la même
- * façon. Aller lire le témoin d'une autre partie pour contrôler celle-ci
- * demanderait qu'une dérivée ne se rejoue plus seule — et sa mère **peut avoir
- * été effacée**, ce qui est permis sur les deux supports : la fille garde son
- * lien et se rouvre en silence *(c'est pour ça que `derived_from` ne porte
- * aucune clé étrangère — constat 25)*.
+ * **A defect set aside, with its reason**: those moves are checked **on the
+ * mother**, where their witness is, and both matches are reopened in the same
+ * way. Going to read another match's witness to check this one would require
+ * that a derived match no longer replays on its own — and its mother **may
+ * have been erased**, which is allowed on both backing stores: the daughter
+ * keeps its link and reopens in silence *(that is why `derived_from` carries
+ * no foreign key — finding 25)*.
  *
- * Ce qui n'est donc **pas** couvert : une dérivée dont la mère a disparu ne
- * fait plus contrôler ses premiers coups par personne.
+ * So what is **not** covered: a derived match whose mother has disappeared no
+ * longer has its first moves checked by anybody.
  */
 export const itsOwnFrom = (saved: SavedMatch): number => saved.derivedFrom?.atMove ?? 0;
 
 /**
- * **La partie rejouée, coup par coup, telle que le moteur répond aujourd'hui.**
+ * **The match replayed, move by move, as the engine answers today.**
  *
- * Elle rejoue **toute** la partie depuis ses lignes tapées — il faut bien
- * traverser celles de sa mère pour arriver aux siennes — et ne rend que
- * **les coups qui sont les siens**, numérotés à partir de 1 comme son témoin
- * les numérote.
+ * It replays the **whole** match from its typed lines — one has to go through
+ * its mother's to reach its own — and returns only **the moves that are its
+ * own**, numbered from 1 just as its witness numbers them.
  */
 export function replayedMoves(saved: SavedMatch, cards: readonly Card[]): readonly MoveRecorded[] {
   const from = itsOwnFrom(saved);
@@ -90,17 +89,16 @@ export function replayedMoves(saved: SavedMatch, cards: readonly Card[]): readon
 }
 
 /**
- * **Ce qu'on imprime quand on revoit une partie** — rien du tout si tout va
- * bien.
+ * **What we print when we review a match** — nothing at all if all is well.
  *
- * ⚠️ **Le silence est la bonne réponse.** Une ligne « tout va bien » à chaque
- * rejeu serait du bruit, et c'est au désaccord qu'on veut faire lever les yeux.
+ * ⚠️ **Silence is the right answer.** An "all is well" line on every replay
+ * would be noise, and it is the disagreement we want to make people look up at.
  *
- * ⚠️ **Et une partie sans témoin ne dit rien non plus.** Toute partie écrite
- * avant cette story n'en a pas, et les parties que **le jeu livre** non plus —
- * le fichier de seed écrit leurs lignes tapées, jamais un coup par coup : les
- * traiter comme ayant dérivé crierait au loup sur les seules parties que le
- * dépôt livre.
+ * ⚠️ **And a match with no witness says nothing either.** Every match written
+ * before this story has none, and nor do the matches **the game ships** — the
+ * seed file writes their typed lines, never a move-by-move record: treating
+ * them as having drifted would cry wolf on the only matches the repository
+ * ships.
  */
 export function driftIn(
   saved: SavedMatch,
@@ -109,9 +107,9 @@ export function driftIn(
 ): readonly string[] {
   if (recorded.length === 0) return [];
 
-  // **La source et le témoin d'abord.** Si les deux moitiés de
-  // l'enregistrement ont décroché, comparer les événements n'aurait aucun sens :
-  // on comparerait deux coups différents.
+  // **The source and the witness first.** If the two halves of the recording
+  // have come apart, comparing the events would make no sense: we would be
+  // comparing two different moves.
   const its = saved.played.slice(itsOwnFrom(saved));
   if (!theyAgree(its, recorded)) {
     return [

@@ -7,15 +7,15 @@ const ONE = { id: 'archer', v: 1, card: { id: 'archer', cost: { generic: 3 } } a
 
 describe('the name of the card seed file', () => {
   /**
-   * ⚠️ **Il ne se calcule pas, et c'est le remède du bloquant 1.** Un nom
-   * horodaté fabriquait un fichier de plus à chaque exécution, et `db:reset`
-   * cassait sur le second : `duplicate key … card_pkey`.
+   * ⚠️ **It is not computed, and that is the cure for blocker 1.** A
+   * timestamped name made one more file at every run, and `db:reset` broke on
+   * the second: `duplicate key … card_pkey`.
    */
   it('never changes, so the migration is rewritten and never piled up', () => {
     expect(SEED_FILE).toBe('20261206120100_seed_data_cards.sql');
   });
 
-  /** Et il passe **après** la table, sinon la migration insérerait dans le vide. */
+  /** And it comes **after** the table, else the migration would insert into nothing. */
   it('sorts after the migration that creates the table', () => {
     expect(SEED_FILE > '20261206120000_card.sql').toBe(true);
   });
@@ -31,9 +31,9 @@ describe('the SQL the card seed holds', () => {
   });
 
   /**
-   * ⚠️ **TOUTES les versions** *(constat 6)*. Un seed qui ne poserait que la
-   * courante écrirait le corps de la v2 **sous `v = 1`**, et une partie
-   * rejouée épinglée sur la v1 lirait une autre carte, en silence.
+   * ⚠️ **EVERY version** *(finding 6)*. A seed laying down only the current
+   * one would write the v2 body **under `v = 1`**, and a replayed match pinned
+   * on v1 would read another card, in silence.
    */
   it('writes every version of a card, each with its own body', () => {
     const said = cardSeed([
@@ -43,14 +43,14 @@ describe('the SQL the card seed holds', () => {
 
     expect(said).toContain("('local', 'archer', 1, '{\"id\":\"archer\",\"cost\":{\"generic\":3}}'::jsonb)");
     expect(said).toContain("('local', 'archer', 2, '{\"id\":\"archer\",\"cost\":{\"generic\":4}}'::jsonb)");
-    // Et l'en-tête compte les cartes, pas les lignes : une carte, deux versions.
+    // And the header counts the cards, not the rows: one card, two versions.
     expect(said).toContain('1 cartes, 2 versions × 2 environnements');
   });
 
   /**
-   * ⚠️ **Une apostrophe casserait le fichier.** Aucune carte n'en porte
-   * aujourd'hui ; une traduction en portera — « l'Archer » —, et la faute ne
-   * se verrait qu'au `db:reset` suivant.
+   * ⚠️ **An apostrophe would break the file.** No card carries one today; a
+   * translation will — « l'Archer » —, and the fault would only show up at the
+   * next `db:reset`.
    */
   it('doubles an apostrophe, the only way to write a string in SQL', () => {
     const said = cardSeed([{ id: "l'archer", v: 1, card: { id: "l'archer" } as unknown as Card }]);
@@ -58,7 +58,7 @@ describe('the SQL the card seed holds', () => {
     expect(said).toContain("'{\"id\":\"l''archer\"}'::jsonb");
   });
 
-  /** Trié par identifiant puis par version : le diff d'une carte ajoutée est une ligne. */
+  /** Sorted by identifier then by version: the diff of an added card is one line. */
   it('sorts the cards by their id and then by their version', () => {
     const said = cardSeed([
       { id: 'zzz', v: 1, card: { id: 'zzz' } as unknown as Card },
@@ -79,11 +79,11 @@ describe('the SQL the card seed holds', () => {
   });
 
   /**
-   * **Le fichier commité dit ce que le dossier dit** — le critère de fin n° 2.
+   * **The committed file says what the folder says** — end criterion no. 2.
    *
-   * ⚠️ **Il refuse qu'il y en ait DEUX** *(constat 1)*. La première version
-   * prenait le premier fichier trouvé, donc le doublon qui cassait `db:reset`
-   * passait au vert ici.
+   * ⚠️ **It refuses there being TWO of them** *(finding 1)*. The first version
+   * took the first file found, so the duplicate that broke `db:reset` went
+   * green here.
    */
   it('is the one file the repository ships, and matches it line for line', async () => {
     const { readFileSync, readdirSync } = await import('node:fs');
@@ -99,29 +99,29 @@ describe('the SQL the card seed holds', () => {
 });
 
 /**
- * **Plus rien ne lit `packages/cards/` à l'exécution** — critère de fin n° 2
- * de la story 4.4.
+ * **Nothing reads `packages/cards/` at run time any more** — end criterion
+ * no. 2 of story 4.4.
  *
- * ⚠️ **Lu sur le disque, pas écrit à la main.** Une liste tapée ici se
- * périmerait au premier fichier ajouté.
+ * ⚠️ **Read off the disk, not written by hand.** A list typed here would go
+ * stale at the first file added.
  *
- * Les deux qui ont le droit, et pourquoi : `check-cards` **juge le dossier**,
- * et `write-card-seed` **le recopie en base**. Ni l'un ni l'autre n'est joué
- * pendant une partie.
+ * The two that are allowed, and why: `check-cards` **judges the folder**, and
+ * `write-card-seed` **copies it into the database**. Neither one is played
+ * during a match.
  *
- * ⚠️ **Les TROIS portes sont cherchées** — `cardsOnDisk()`,
- * `everyVersionOnDisk()` et `cardRoots()`, qui donne le chemin. N'en chercher
- * qu'une laisserait les autres passer, et c'est la forme de garde-fou
- * incomplet que la story 4.3.1 a vue tomber deux fois.
+ * ⚠️ **All THREE doors are looked for** — `cardsOnDisk()`,
+ * `everyVersionOnDisk()` and `cardRoots()`, which gives the path. Looking for
+ * only one would let the others through, and that is the shape of incomplete
+ * guard rail story 4.3.1 saw fall twice.
  *
- * ⚠️ **Et ce qu'il NE PEUT PAS voir**, parce qu'il faut le dire : un
- * `readFileSync` qui reconstruirait le chemin à la main, sans appeler aucune
- * des trois. Personne ne le fait ; le jour où quelqu'un le fera, ce test ne
- * le dira pas. Il tient **la porte**, pas toutes les fenêtres.
+ * ⚠️ **And what it CANNOT see**, because it has to be said: a `readFileSync`
+ * rebuilding the path by hand, without calling any of the three. Nobody does
+ * it; the day someone does, this test will not say so. It holds **the door**,
+ * not every window.
  *
- * *(Cette explication avait été annoncée au compte rendu de la passe 1 et
- * n'était pas dans le fichier : le script qui devait l'écrire avait échoué,
- * et je ne l'avais pas relu — relecture passe 2, mineur 19.)*
+ * *(This explanation had been announced in pass 1's handover and was not in
+ * the file: the script that was to write it had failed, and I had not read it
+ * again — review pass 2, minor 19.)*
  */
 describe('who still reads the cards from the disk', () => {
   const ALLOWED = ['scripts/check-cards.ts', 'scripts/write-card-seed.ts'];
@@ -142,9 +142,9 @@ describe('who still reads the cards from the disk', () => {
       .flatMap((folder) => filesIn(join(root, folder)))
       .filter((file) => /\b(cardsOnDisk|everyVersionOnDisk|cardRoots)\(/.test(readFileSync(file, 'utf8')))
       .map((file) => relative(root, file))
-      // Le fichier qui la DÉFINIT, et celui qui la nomme dans un commentaire.
-      // Les deux fichiers du paquet qui **définissent** ces trois fonctions :
-      // `card-store.ts` les écrit, `home.ts` donne le chemin.
+      // The file that DEFINES it, and the one that names it in a comment.
+      // The two files of the package that **define** these three functions:
+      // `card-store.ts` writes them, `home.ts` gives the path.
       .filter((file) => !/^packages\/simulation\/src\/(card-store|home)\.ts$/.test(file));
 
     expect(reading.sort()).toEqual(ALLOWED);

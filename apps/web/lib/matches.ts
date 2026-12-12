@@ -1,43 +1,42 @@
 /**
- * **Ce qu'une ligne de la liste des parties dit** — story 4.3.4.
+ * **What a line of the match list says** — story 4.3.4.
  *
- * ⛔ **Pourquoi ce fichier existe.** La liste n'affichait qu'un nom, ou qu'un
- * identifiant de trente-six caractères. Deux parties à zéro coup étaient donc
- * indiscernables, et l'utilisateur a conclu — logiquement — qu'un renommage
- * fabriquait un doublon. Il n'en fabriquait pas : le renommage était juste, et
- * c'est la liste qui ne savait pas dire de quelle partie elle parlait.
+ * ⛔ **Why this file exists.** The list showed nothing but a name, or a
+ * thirty-six character identifier. Two matches with zero moves were therefore
+ * indistinguishable, and the user concluded — logically — that a rename was
+ * making a duplicate. It was not: the rename was correct, and it was the list
+ * that could not say which match it was talking about.
  *
- * Ce qu'il a écrit ce jour-là est cité dans la story, pas ici — voir
+ * What he wrote that day is quoted in the story, not here — see
  * `artifacts/stories/STORY-4.3.4-la-liste-des-parties.md`, « Ce qui ne
- * va pas ». Un commentaire de code ne prouve aucune attribution.
+ * va pas ». A code comment proves no attribution.
  *
- * ⚠️ **Ici, et pas dans le composant.** La couverture ne mesure pas les
- * `.tsx` ; ce qui décide vit donc dans `apps/web/lib/`, qui est à 100 %.
+ * ⚠️ **Here, and not in the component.** Coverage does not measure `.tsx`
+ * files; what decides therefore lives in `apps/web/lib/`, which is at 100%.
  *
- * ⚠️ **Et ce fichier n'importe que le type d'une partie listée** : il tourne
- * dans le navigateur, donc il ne peut toucher ni au disque ni à la base.
+ * ⚠️ **And this file imports nothing but the type of a listed match**: it runs
+ * in the browser, so it can touch neither the disk nor the database.
  */
 import type { MatchListed } from '@card/simulation';
 
 /**
- * **Les douze premiers caractères d'un identifiant**, et c'est assez.
+ * **The first twelve characters of an identifier**, and that is enough.
  *
- * Un identifiant de partie est un `uuid` de version 7 : ses 48 premiers bits
- * sont **la milliseconde de sa naissance**, donc deux parties ne peuvent pas
- * partager ce début. Trente-six caractères, eux, ne tiennent pas dans une
- * liste.
+ * A match identifier is a version 7 `uuid`: its first 48 bits are **the
+ * millisecond of its birth**, so two matches cannot share that beginning.
+ * Thirty-six characters, on the other hand, do not fit in a list.
  */
 export const shortId = (id: string): string => id.slice(0, SHORT);
 
-/** Douze caractères et le tiret qui suit : `01a2457b-a4e2`. */
+/** Twelve characters and the dash that follows: `01a2457b-a4e2`. */
 const SHORT = 13;
 
 /**
- * **Quand la partie est née, pour un humain** — `05/12 09:14`.
+ * **When the match was born, for a human** — `05/12 09:14`.
  *
- * ⚠️ **Sans l'année**, et c'est voulu : la liste sert à reconnaître une partie
- * parmi celles d'hier et d'aujourd'hui, pas à dater une archive. Une date
- * illisible rend la chaîne telle quelle plutôt que `Invalid Date`.
+ * ⚠️ **Without the year**, and that is deliberate: the list serves to
+ * recognise a match among yesterday's and today's, not to date an archive. An
+ * unreadable date returns the string as it is rather than `Invalid Date`.
  */
 export const bornOn = (iso: string): string => {
   const at = new Date(iso);
@@ -46,26 +45,25 @@ export const bornOn = (iso: string): string => {
   return `${two(at.getDate())}/${two(at.getMonth() + 1)} ${two(at.getHours())}:${two(at.getMinutes())}`;
 };
 
-/** Ce qu'une partie montre d'elle-même, en trois morceaux au plus. */
+/** What a match shows of itself, in at most three pieces. */
 export type MatchRow = {
-  /** Son nom libre, s'il en a un. */
+  /** Its free name, if it has one. */
   readonly name?: string;
-  /** Son identifiant court — **toujours là**, nommée ou pas. */
+  /** Its short identifier — **always there**, named or not. */
   readonly id: string;
-  /** Sa date de naissance, quand la liste la connaît. */
+  /** Its date of birth, when the list knows it. */
   readonly born?: string;
-  /** Combien de coups elle porte, déjà en français. */
+  /** How many moves it carries, already in French. */
   readonly played: string;
 };
 
 /**
- * **La ligne d'une partie.**
+ * **The line of a match.**
  *
- * ✅ **L'identifiant est TOUJOURS là** — tranché par l'utilisateur le
- * 2026-12-05 : *« d'afficher l'uuid en complément de manière optionnel sur une
- * partie renommée »*, et « optionnel » veut dire **en complément du nom**, pas
- * derrière un réglage. C'est lui qu'on recopie pour taper une commande au
- * terminal.
+ * ✅ **The identifier is ALWAYS there** — settled by the user on 2026-12-05:
+ * *« d'afficher l'uuid en complément de manière optionnel sur une partie
+ * renommée »*, and « optionnel » means **in addition to the name**, not behind
+ * a setting. It is the one you copy to type a command in the terminal.
  */
 export const rowOf = (one: MatchListed): MatchRow => ({
   ...(one.name === undefined ? {} : { name: one.name }),
@@ -74,46 +72,45 @@ export const rowOf = (one: MatchListed): MatchRow => ({
   played: howMany(one.played),
 });
 
-/** `0 coup`, `3 coups` — le pluriel se décide ici, pas dans un composant. */
+/** `0 coup`, `3 coups` — the plural is decided here, not in a component. */
 export const howMany = (count: number): string => `${count} ${count === 1 ? 'coup' : 'coups'}`;
 
-/** La ligne, mise bout à bout — ce qu'une liste déroulante peut afficher. */
+/** The line, put end to end — what a drop-down list can display. */
 export const rowSays = (one: MatchListed): string => {
   const row = rowOf(one);
   return [row.name, row.id, row.born, row.played].filter((piece) => piece !== undefined).join(' · ');
 };
 
 /**
- * **Ce qu'une suppression groupée efface** — la phrase de la confirmation.
+ * **What a bulk deletion erases** — the sentence of the confirmation.
  *
- * ⚠️ **Elle les NOMME**, elle ne les compte pas : « supprimer 3 parties ? »
- * ne dit pas lesquelles, et une case cochée par erreur ne se verrait jamais.
+ * ⚠️ **It NAMES them**, it does not count them: « supprimer 3 parties ? »
+ * does not say which ones, and a box ticked by mistake would never show.
  */
 export const aboutToErase = (chosen: readonly MatchListed[]): string =>
   chosen.map((one) => rowSays(one)).join('\n');
 
 /**
- * **`1 partie`, `3 parties`** — le pluriel d'une liste de parties.
+ * **`1 partie`, `3 parties`** — the plural of a list of matches.
  *
- * ⚠️ **Ici, et pas dans le composant** *(relecture du 2026-12-05, constat 5)* :
- * il y vivait, donc hors mesure, et il s'appelait `howMany2` — deux mots pour
- * deux concepts voisins, ce que [`language.md`](../../.claude/rules/language.md)
- * interdit. Son jumeau {@link howMany} compte des **coups**, celui-ci des
- * **parties**, et les deux noms le disent maintenant.
+ * ⚠️ **Here, and not in the component** *(review of 2026-12-05, finding 5)*:
+ * it lived there, therefore out of measure, and it was called `howMany2` — two
+ * words for two neighbouring concepts, which
+ * [`language.md`](../../.claude/rules/language.md) forbids. Its twin
+ * {@link howMany} counts **moves**, this one counts **matches**, and both
+ * names now say so.
  */
 export const howManyMatches = (count: number): string => `${count} partie${count === 1 ? '' : 's'}`;
 
 /**
- * **Comment on appelle une partie à l'écran** — son nom, ou son identifiant
- * court.
+ * **How a match is called on screen** — its name, or its short identifier.
  *
- * ⚠️ **Une seule façon de la nommer, et elle est mesurée** *(relecture du
- * 2026-12-05, constat 11)*. Il en existait deux : celle-ci, et un `asClock`
- * qui ne savait lire que l'ancien identifiant d'horloge
- * `2026-10-25T10-00-00-000Z`. Devant un `uuid` de version 7 — le seul que la
- * base produise depuis la 4.2 — il rendait les **trente-six caractères
- * bruts**, donc l'invite et la confirmation d'une suppression montraient
- * l'empreinte entière juste à côté d'une liste qui, elle, l'abrégeait. `asClock`
- * est supprimé.
+ * ⚠️ **A single way of naming it, and it is measured** *(review of 2026-12-05,
+ * finding 11)*. There used to be two: this one, and an `asClock` that could
+ * only read the old clock identifier `2026-10-25T10-00-00-000Z`. Faced with a
+ * version 7 `uuid` — the only kind the database has produced since 4.2 — it
+ * returned the **raw thirty-six characters**, so the prompt and the
+ * confirmation of a deletion showed the whole fingerprint right next to a list
+ * that abbreviated it. `asClock` is deleted.
  */
 export const titleOf = (one: MatchListed): string => one.name ?? shortId(one.id);

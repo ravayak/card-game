@@ -1,10 +1,10 @@
 /**
- * **Quelles lignes portent l'identifiant de la partie, et lesquelles non.**
+ * **Which lines carry the match identifier, and which do not.**
  *
- * Trouvé par une recette à la main le 2026-10-25 : `replay --from <partie>`
- * tapé sur la page partait avec l'identifiant devant lui, et le moteur lisait
- * `replay` comme un camp. Les mots attendus sont **écrits en clair** ici —
- * jamais recalculés avec la fonction qu'on teste.
+ * Found by a hand-run recipe on 2026-10-25: `replay --from <match-id>` typed
+ * on the page went out with the identifier in front of it, and the engine read
+ * `replay` as a side. The expected words are **spelled out** here — never
+ * recomputed with the function under test.
  */
 import { describe, expect, it } from 'vitest';
 import {
@@ -20,13 +20,13 @@ import {
 } from '@card/simulation';
 
 /**
- * **Les mots du navigateur et ceux du paquet sont les mêmes** — story 4.3.4.
+ * **The browser's words and the package's are the same** — story 4.3.4.
  *
- * ⛔ **Ce fichier RECOPIE les verbes**, parce qu'il est le seul que le
- * navigateur puisse lire : `@card/simulation` touche au disque et à la base.
- * Une copie qui dérive est une page qui envoie un verbe refusé, et **rien ne
- * le disait** avant ce test — le docblock de `DELETE_GAME` en promettait un
- * qui n'existait pas, écrit le même jour.
+ * ⛔ **This file COPIES the verbs**, because it is the only one the browser
+ * can read: `@card/simulation` touches the disk and the database. A copy that
+ * drifts is a page sending a refused verb, and **nothing said so** before this
+ * test — the docblock of `DELETE_GAME` promised one that did not exist,
+ * written the same day.
  */
 describe('the verbs the browser copies', () => {
   it('say exactly what the package says', () => {
@@ -40,8 +40,8 @@ describe('the verbs the browser copies', () => {
 
 describe('the three words a line may begin with', () => {
   it('are the ones the command itself uses', () => {
-    // Écrits en clair : ce sont les mots du terminal, et un renommage silencieux
-    // casserait la page sans que rien ne rougisse.
+    // Spelled out: these are the terminal's words, and a silent rename would
+    // break the page without anything going red.
     expect(REPLAY).toBe('replay');
     expect(START_GAME).toBe('start-game');
     expect(START_GAME_FROM).toBe('start-game-from');
@@ -55,7 +55,7 @@ describe('a line that begins a match', () => {
 
     expect(beginsAMatch(['lower', 'endTurn'])).toBe(false);
     expect(beginsAMatch(['replay', 'next'])).toBe(false);
-    // Un mot qui commence comme `start-game` n'en est pas un.
+    // A word that begins like `start-game` is not one.
     expect(beginsAMatch(['started', 'x'])).toBe(false);
     expect(beginsAMatch([])).toBe(false);
   });
@@ -71,14 +71,14 @@ describe('a line that takes no match id', () => {
     expect(takesNoMatchId(['replay', 'full', 'a-match'])).toBe(true);
   });
 
-  /** **Et tout le reste en prend un** : c'est une ligne de partie. */
+  /** **And everything else takes one**: it is a match line. */
   it('is not an action, a show, or a deck', () => {
     expect(takesNoMatchId(['lower', 'endTurn'])).toBe(false);
     expect(takesNoMatchId(['lower', 'move:d7:c7'])).toBe(false);
     expect(takesNoMatchId(['show', 'board'])).toBe(false);
     expect(takesNoMatchId(['lower', 'deck'])).toBe(false);
     expect(takesNoMatchId(['at', '2', 'show', 'board'])).toBe(false);
-    // Un mot qui contient `replay` sans l'être.
+    // A word that contains `replay` without being it.
     expect(takesNoMatchId(['replayed', 'next'])).toBe(false);
     expect(takesNoMatchId([])).toBe(false);
   });
@@ -86,17 +86,16 @@ describe('a line that takes no match id', () => {
 
 describe('a position typed between quotes', () => {
   /**
-   * ### ⚠️ Le défaut de la recette du 2026-10-25
+   * ### ⚠️ The defect from the hand-run of 2026-10-25
    *
-   * **Une position porte plusieurs pièces séparées par des espaces.** Coupée
-   * sur les blancs, elle arrivait en trois mots : `start-game`, la première pièce,
-   * puis la seconde — que la commande lit comme **le camp qui ouvre**. Elle
-   * répondait *« not a side: e8:mage@upper/hero:mage »*, et **aucune position
-   * ne pouvait être tapée dans la page**.
+   * **A position carries several pieces separated by spaces.** Cut on
+   * whitespace, it arrived as three words: `start-game`, the first piece, then
+   * the second — which the command reads as **the opening side**. It answered
+   * *« not a side: e8:mage@upper/hero:mage »*, and **no position could be
+   * typed in the page**.
    *
-   * La position est écrite **en clair** ici : c'est celle que la commande
-   * imprime dans son propre message d'erreur, et c'est celle que l'utilisateur
-   * a copiée.
+   * The position is spelled out here: it is the one the command prints in its
+   * own error message, and it is the one the user copied.
    */
   it('stays one word, spaces and all', () => {
     expect(wordsOf('start-game "a1:thief@lower/hero:thief e8:mage@upper/hero:mage"')).toEqual([
@@ -112,7 +111,7 @@ describe('a position typed between quotes', () => {
     ]);
   });
 
-  /** Et le camp qui ouvre, lui, reste un mot à part — derrière la position. */
+  /** And the opening side stays a word of its own — behind the position. */
   it('leaves what follows it outside the quotes', () => {
     expect(wordsOf('start-game "a1:king@lower/hero d8:king@upper/hero" upper')).toEqual([
       'start-game',
@@ -129,7 +128,7 @@ describe('the quotes around a word', () => {
     expect(unquoted('""')).toBe('');
   });
 
-  /** **Un guillemet au milieu, ou tout seul, reste** : ce n'est pas une paire. */
+  /** **A quote in the middle, or on its own, stays**: it is not a pair. */
   it('are left alone when there is no pair', () => {
     expect(unquoted('a1:king@lower/hero')).toBe('a1:king@lower/hero');
     expect(unquoted('"')).toBe('"');
@@ -143,14 +142,14 @@ describe('the quotes around a word', () => {
 describe('the words of a typed line', () => {
   it('are cut the way a terminal cuts them', () => {
     expect(wordsOf('lower move:d7:c7')).toEqual(['lower', 'move:d7:c7']);
-    // Les blancs en trop, devant, derrière et au milieu, sont jetés.
+    // The extra whitespace, in front, behind and in the middle, is thrown away.
     expect(wordsOf('   replay   --from   a-match  ')).toEqual(['replay', '--from', 'a-match']);
     expect(wordsOf('\tlower\tendTurn\n')).toEqual(['lower', 'endTurn']);
     expect(wordsOf('   ')).toEqual([]);
     expect(wordsOf('')).toEqual([]);
   });
 
-  /** **Un guillemet jamais refermé ne mange pas la ligne** — il reste un mot. */
+  /** **A quote that is never closed does not eat the line** — it stays one word. */
   it('keeps a quote that is never closed inside its word', () => {
     expect(wordsOf('start-game "a1:king@lower/hero')).toEqual(['start-game', '"a1:king@lower/hero']);
   });
@@ -159,13 +158,13 @@ describe('the words of a typed line', () => {
 // --------------------------------------------------------------- story 4.1.7
 
 /**
- * **De quel groupe vient la partie rejouée.** `mate-in-nine` et une partie à
- * soi se ressemblent dans une barre qui n'affiche qu'un identifiant, et les
- * deux ne se jouent pas pareil : **l'une est livrée avec le jeu**, et rien ne
- * peut y jouer. *(Récrit le 2026-12-04, constat 47 : il disait « l'une est
- * commitée », et les deux sont des lignes de `match` depuis la 4.3 — ce qui
- * les sépare est la colonne `shipped`, le mot que `SHIPPED` et
- * `A_SHIPPED_MATCH` portent déjà quatre lignes plus bas.)*
+ * **Which group the replayed match comes from.** `mate-in-nine` and one of
+ * your own matches look alike in a bar that shows nothing but an identifier,
+ * and the two are not played the same way: **one is shipped with the game**,
+ * and nothing can play in it. *(Rewritten on 2026-12-04, finding 47: it said
+ * « l'une est commitée », and both have been rows of `match` since 4.3 — what
+ * separates them is the `shipped` column, the word `SHIPPED` and
+ * `A_SHIPPED_MATCH` already carry four lines below.)*
  */
 describe('which list a replayed match comes from', () => {
   const SHIPPED = [{ id: 'mate-in-nine' }, { id: 'another-one' }];
