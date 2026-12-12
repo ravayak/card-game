@@ -221,8 +221,16 @@ describe('mate, read at the end of the attacker’s turn', () => {
 });
 
 /**
- * **A hero in a fortress is not in check, so he is never mated** — and the
- * answer is to raze the ground under him (3.9, settled 2026-10-08).
+ * **A hero in a fortress is not in check, so he is never mated — as long as he
+ * keeps quiet there** — and the answer is to raze the ground under him (3.9,
+ * settled 2026-10-08).
+ *
+ * ⚠️ **Acting from afar out of the shelter changes that** (4.9): shooting or
+ * casting writes `exposed` on him, `sheltering()` leaves his square out, so
+ * whatever aims at him **from a distance** holds it, he is checked there, and
+ * the sanction kills him at the end of his own turn. A blow from an adjoining
+ * square still reaches nothing. The tests below are the quiet hero; the exposed
+ * one is `match/shelter.test.ts`.
  *
  * The user's own objection killed the first proposal, which had the shelter
  * hold against a blow but not against the sanction: *« le héros ne peut pas

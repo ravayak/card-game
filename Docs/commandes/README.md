@@ -249,7 +249,7 @@ puis **<http://localhost:3000/simulation>**.
 La simulation                                              --scope [ local ▾ ]
 
 ┌─ Les commandes                    ▾ ─┐  ┌─ Les mots du moteur          ▾ ──┐
-│ Cliquez sur un exemple : il s’écrit  │  │ 18 listes · 183 mots · le détail │
+│ Cliquez sur un exemple : il s’écrit  │  │ 19 listes · 187 mots · le détail │
 │ dans le champ du bas.                │  │ est dans Docs/moteur/reference.md│
 └──────────────────────────────────────┘  └──────────────────────────────────┘
         ↑ repliées au départ ; dépliées, un dépliant par verbe
@@ -341,7 +341,7 @@ C'est pour ça qu'elles sont dans **deux cartes séparées** : *« Pourquoi diff
 | **la partie** | **une seule fenêtre**, et tout y passe : la ligne tapée, puis **la réponse entière**, plateau compris, exactement comme au terminal. Elle suit le bas et se remonte pour relire. **Le bouton « vider »** la remet à zéro — c'est de l'affichage : **rien n'est effacé de la base**, la partie garde sa ligne et tous ses coups, et elle reste ouverte |
 | **la ligne de saisie** | **le seul endroit où l'on tape**, et elle prend tout : on y écrit **exactement ce qu'on écrit au terminal, sans l'identifiant**. `start-game`, `start-game-from` et `delete-position` y partent **sans rien devant** — ils ne parlent d'aucune partie ouverte |
 | **le mémo** | un dépliant par verbe, avec ses paramètres. **Cliquer un exemple le pose dans la ligne du bas**, sans son `<match>` de tête — la page met l'identifiant devant elle-même. **Tous les verbes**, sans exception |
-| **l'index des mots du moteur** | les 18 listes et leurs 183 mots, lues du moteur lui-même. Le détail est dans [`Docs/moteur/reference.md`](../moteur/reference.md) |
+| **l'index des mots du moteur** | les 19 listes et leurs 187 mots, lues du moteur lui-même. Le détail est dans [`Docs/moteur/reference.md`](../moteur/reference.md) |
 
 ### Ce qu'on y tape
 
@@ -1766,11 +1766,11 @@ On décrit un terrain par **ce qu'il fait**, avec un ou plusieurs de ces dix mot
 | `blocks-all` | **personne ne peut entrer** sur cette case | le mur posé par le Mage |
 | `blocks-lower` | **le camp bas ne peut pas entrer** ; le camp haut, si | — |
 | `blocks-upper` | **le camp haut ne peut pas entrer** ; le camp bas, si | — |
-| `blocks-sight` | **les tirs s'arrêtent avant cette case**. Celui qui s'y tient ne peut être frappé que depuis une case voisine | une forêt |
+| `blocks-sight` | **les tirs s'arrêtent avant cette case**. Celui qui s'y tient ne peut être frappé que depuis une case voisine — ⚠️ **sauf s'il s'est exposé** *(4.9)* : agir de loin depuis un abri le fait sortir de ce que le terrain cache, et un tir le trouve | une forêt |
 | `cost-2` | **quitter cette case coûte 2 points** de déplacement au lieu de 1 | un marais |
-| `range-up-1` | **celui qui s'y tient atteint une case plus loin** | une colline |
+| `range-up-1` | **celui qui s'y tient atteint une case plus loin — s'il tire ou lance des sorts** *(4.9)* ; un frappeur ne gagne rien. **Et il ne frappe plus les cases voisines** : un terrain qui élève les lui retire | une colline |
 | `range-down-1` | **celui qui s'y tient atteint une case moins loin** | — |
-| `protects` | **personne n'y est frappé, et celui qui s'y tient ne frappe pas les cases voisines** | une forteresse |
+| `protects` | **personne n'y est frappé — sauf s'il a tiré ou lancé un sort depuis l'abri** *(4.9)* — **et celui qui s'y tient ne frappe pas les cases voisines** | une forteresse |
 | `name-wood` | **le nom de ce terrain**, ici `wood`. Une carte qui vise un terrain le désigne par ce nom | un bois |
 | `gives-crystal-1` | **le camp qui a une pièce sur cette case gagne un cristal de plus à chaque tour** | une fontaine de mana |
 
@@ -1836,8 +1836,8 @@ Un mot de terrain répond à une seule question ; il faut donc choisir l'afficha
 | `blocks-lower` | `movement lower` seulement |
 | `blocks-upper` | `movement upper` seulement |
 | `blocks-sight` | `sight` |
-| `range-up-1` · `range-down-1` | `control` : ils changent les cases que tient l'unité posée dessus |
-| `protects` | aucun en propre ; `control` en tient compte, puisque personne ne frappe les cases voisines depuis une forteresse |
+| `range-up-1` · `range-down-1` | `control` : ils changent les cases que tient l'unité posée dessus. ⚠️ **`range-up-1` ne donne qu'aux tireurs et aux lanceurs de sorts, et retire les cases voisines** *(4.9)* ; `range-down-1` gêne tout le monde |
+| `protects` | aucun en propre ; `control` en tient compte, puisque personne ne frappe les cases voisines depuis une forteresse — et qu'elle **élève**, donc elle donne une case de portée à qui tire ou lance *(4.9)* |
 | `cost-2` · `name-wood` · `gives-crystal-1` | aucun ; `npm run match` les écrit dans la légende de son plateau |
 
 Prenons un plateau qui ne contient **qu'un mur sur e4**, et posons-lui d'abord **la mauvaise question** :
@@ -2771,7 +2771,7 @@ upper opens — kept 11 generic crystals against 7
 upper gains 1 crystal — waiting for a colour
 
 turn 1 — upper to play, consecrating
-position: a3:name-fortress+blocks-sight+protects e6:name-fortress+blocks-sight+protects b1:archer-1@lower/ray:4:n/move-1 d1:hero-lower@lower/move-1/hero b2:scout-1@lower/cross:1/move-3 c2:pikeman-1@lower/cross:1/move-1 e2:pikeman-2@lower/cross:1/move-1 d7:pikeman-3@upper/cross:1/move-1 f7:ogre-1@upper/star:1/armor-1 e8:hero-upper@upper/move-1/hero
+position: a3:name-fortress+blocks-sight+protects+range-up-1 e6:name-fortress+blocks-sight+protects+range-up-1 b1:archer-1@lower/ray:4:n/move-1 d1:hero-lower@lower/move-1/hero b2:scout-1@lower/cross:1/move-3 c2:pikeman-1@lower/cross:1/move-1 e2:pikeman-2@lower/cross:1/move-1 d7:pikeman-3@upper/cross:1/move-1 f7:ogre-1@upper/star:1/armor-1 e8:hero-upper@upper/move-1/hero
 lower: crystals none · hand 5 · deck 2 · activations 0
 upper: crystals none + one to consecrate · hand 4 · deck 2 · activations 0
 lower holds pavise, bolt, card-3, card-4, card-5 — deck card-6, card-2
@@ -2781,7 +2781,7 @@ upper holds card-7, card-8, card-9, card-10 — deck card-11, card-12
 Ce qu'il faut lire :
 
 - **Le camp bas a dépensé 11 cristaux et en a gardé 7 ; le camp haut en a dépensé 7 et gardé 11.** Le camp haut commence donc, et c'est lui qui doit choisir une couleur.
-- **La position commence par deux forteresses**, une dans chaque moitié du plateau : `a3` et `e6`. Le moteur les place au hasard. Il tire d'abord la rangée parmi celles que donne le réglage `shelterRanks` (`[3, 4]`), comptée depuis le bord de chaque camp : ici la rangée 3 pour le camp bas, donc la rangée 6 pour le camp haut. Puis il tire une case sur cette rangée pour chaque camp. Comme la commande part toujours du même nombre pour ses tirages, elle place les forteresses aux mêmes cases à chaque fois.
+- **La position commence par deux forteresses**, une dans chaque moitié du plateau : `a3` et `e6`. Le moteur les place au hasard. Le réglage `shelterRanks` donne la rangée, comptée depuis le bord de chaque camp — **`[3]` depuis la story 4.9**, donc la rangée 3 pour le camp bas et la rangée 6 pour le camp haut. Une seule valeur : le rang ne se **choisit** plus — le tirage a lieu quand même et consomme la graine, il n'a plus rien à choisir. **La case, elle, se tire vraiment.** Puis il tire une case sur cette rangée pour chaque camp. ⚠️ **Et chaque forteresse porte `range-up-1`** *(4.9)* : elle donne une case de portée à qui tire ou lance des sorts depuis elle. Comme la commande part toujours du même nombre pour ses tirages, elle place les forteresses aux mêmes cases à chaque fois.
 - **Chaque unité posée porte ce que dit sa carte** — le piquier sa croix et sa vitesse, l'ogre son étoile et son armure — et un numéro, parce que deux piquiers sont deux pièces différentes : `pikeman-1`, `pikeman-2`, `pikeman-3`.
 - **Le camp bas a remis `card-2`** : elle est sous sa pioche, et il a pioché `card-5` à la place. Sa main compte aussi le Pavois qu'il a gardé.
 

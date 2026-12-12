@@ -39,11 +39,25 @@ const unit = (id: string, side: Side, square: string): Unit => ({ id, side, squa
  * | | bars | stops arrows | shelters | gives |
  * |---|---|---|---|---|
  * | wood | nobody | **yes** | **yes** | — |
- * | mountain | nobody | **yes** | **yes** | **+1 of range** |
- * | fortress | the enemy *(once taken)* | **yes** | **yes** | **no blow lands, none is struck** |
+ * | mountain | nobody | **yes** | **yes** | **+1 of range** · *see below* |
+ * | fortress | the enemy *(once taken)* | **yes** | **yes** | **no blow lands, none is struck** · *see below* |
  * | ravine | everybody | no | nobody stands there | — |
  * | marsh | nobody | no | no | costs 2 to leave |
- * | hill | nobody | no | no | +1 of range |
+ * | hill | nobody | no | no | +1 of range · *see below* |
+ *
+ * ⚠️ **Two cells of the `gives` column are shorter than the rule, since story
+ * 4.9**, and the table is kept short on purpose rather than made wrong:
+ *
+ * - **+1 of range** reaches a **shooter or a caster** only, and the ground
+ *   takes that piece's **neighbouring squares** away — so a pikeman on a hill
+ *   holds nothing at all. A terrain that *takes* range away hampers everybody;
+ * - **no blow lands, none is struck** holds as long as the piece **keeps quiet
+ *   there**. Shooting or casting from it writes `exposed`, and then a shot or a
+ *   spell reaches it and it is checked on its square. A blow from an adjoining
+ *   square never gets in, exposed or not.
+ *
+ * The two other copies of this table — `Docs/PRD.md` §3.1 and
+ * `Docs/architecture.md` — carry the same reserve.
  */
 const WOOD: Terrain = { blocksMovement: BLOCKS_NOBODY, blocksSight: true, moveCost: 2 };
 const MOUNTAIN: Terrain = { blocksMovement: BLOCKS_NOBODY, blocksSight: true, moveCost: BARE_MOVE_COST, rangeBonus: 1 };
@@ -352,7 +366,9 @@ describe('the six terrains, one by one', () => {
     const mountain = on(MOUNTAIN);
     const hill = on(HILL);
 
-    // The same gift: one square more of range for whoever stands there.
+    // The same gift: one square more of range — for a shooter or a caster, and
+    // against that piece's neighbouring squares (4.9). It is the same **data**
+    // either way, which is all this assertion reads.
     expect(mountain.terrainAt(s('d4'))?.rangeBonus).toBe(hill.terrainAt(s('d4'))?.rangeBonus);
     // One difference, and only one: the mountain shelters, the hill does not.
     expect(mountain.cover().has(s('d4'))).toBe(true);
@@ -806,7 +822,9 @@ describe('the name of a terrain, and what the board does with it', () => {
     expect(named.cover().squares()).toEqual(anonymous.cover().squares());
     expect(named.sheltering().squares()).toEqual(anonymous.sheltering().squares());
     expect(named.occupied().squares()).toEqual(anonymous.occupied().squares());
-    // What it costs to leave, and what it gives whoever stands there.
+    // What it costs to leave, and what it gives — to a shooter or a caster, a
+    // terrain that lifts also taking its occupant's neighbours away (4.9). It
+    // is the same **data** either way, which is all these two assertions read.
     const one = named.terrainAt(squareFromName('d4')) as { moveCost: number; rangeBonus?: number };
     const other = anonymous.terrainAt(squareFromName('d4')) as { moveCost: number; rangeBonus?: number };
     expect(one.moveCost).toBe(other.moveCost);

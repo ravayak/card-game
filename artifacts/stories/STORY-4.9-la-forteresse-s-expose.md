@@ -1,6 +1,8 @@
 # STORY 4.9 — La forteresse : agir de loin, c'est s'exposer
 
-## Statut : ⏳ **À VALIDER** — écrite le 2026-12-10, toutes ses décisions tranchées le même jour, rien n'est codé
+## Statut : ✅ **DONE** — le 2026-12-12, la relecture close à la passe 10 *(voir [`REVIEW-STORY-4.9.md`](./REVIEW-STORY-4.9.md))*
+
+*Sept décisions de l'utilisateur, tranchées les 2026-12-10 et 2026-12-12, toutes écrites avec leurs mots entiers — les six règles de jeu dans [`Docs/PRD.md`](../../Docs/PRD.md) §3.1, la septième ci-dessous §3 bis. Les treize règles attendues sont tenues par un test nommé, et les douze brisures du compte rendu rendent leurs douze chiffres à l'unité. Mesures de clôture : 2922 tests, couverture 100 %, typecheck et lint à zéro.*
 
 ---
 
@@ -53,11 +55,15 @@ et l'exposition.
 - le **rang 4** n'était pas demandé, et il approche la forteresse du camp d'en
   face.
 
-⚠️ **Conséquence à ne pas rater : le rang n'est plus tiré au sort.** Une seule
+⚠️ **Conséquence à ne pas rater : le rang ne se choisit plus.** Une seule
 valeur dans la liste. Les deux forteresses tombent aux rangs **3** et **6** du
-plateau, à toutes les parties. **La case, elle, reste tirée au sort** sur ce
-rang — un tirage parmi huit, pas parmi deux rangs. Le code de `sheltering()` ne
-change pas ; c'est la donnée qui rétrécit.
+plateau, à toutes les parties. ⚠️ **Mais le tirage a bien lieu** — `sheltering()`
+appelle `pick(draws, ranks)` quelle que soit la liste, donc la graine est
+consommée et le moteur compte toujours **trois** tirages avant le premier tour.
+**La case, elle, se tire vraiment** sur ce rang — un tirage parmi huit, pas parmi
+deux rangs. Le code de `sheltering()` ne change pas ; c'est la donnée qui
+rétrécit. *(Récrit le 2026-12-12 : ce paragraphe disait « le rang n'est plus tiré
+au sort », ce qu'un test du dépôt démentait — relecture, passes 4 et 5.)*
 
 ### 2. ✅ L'exposition — **le seul vrai changement**
 
@@ -79,6 +85,21 @@ givre :
 | le changement | `exposed`, écrit sur la pièce qui vient d'agir |
 | sa date | `turns: 2` — une prise de main pour son tour, une pour celui de l'adversaire. C'est mot pour mot *« lors de son tour et du tour de l'adversaire »* |
 | qui le lit | `activation.ts:505` et `cards/target.ts:326`, les deux endroits qui refusent aujourd'hui sans condition |
+
+#### ✅ Ce que l'exposition ouvre — **un tir OU un sort**, tranché le 2026-12-12
+
+Il a fallu une seconde question, parce que la première décision ne suffisait pas.
+
+**Ce que la mesure a montré** *(le 2026-12-12)* : une forteresse **arrête aussi les flèches** *(`blocks-sight`, story 3.9)* — un rayon s'arrête **avant** elle, et seule une pièce voisine atteindrait qui s'y tient, ce que la règle ci-dessous interdit. Donc, tel que la story était écrite, *« l'adversaire peut donc répondre »* **ne valait que pour les lanceurs de sorts** : un camp sans sort ne pouvait jamais punir une pièce qui avait tiré.
+
+**La question posée à l'utilisateur, et sa réponse** : *« Une pièce a tiré depuis une forteresse : qui peut la punir ? »* → **« Un tir OU un sort »**.
+
+**Donc l'exposition lève aussi l'abri.** Tant que la pièce se tait, la forteresse la cache de tout tir ; **le tour où elle tire ou lance, un archer la trouve**. Le terrain continue d'arrêter un rayon qui ne fait que **passer** : ce qui est levé, c'est le fait de **cacher**, pas le mur.
+
+| | |
+|---|---|
+| où ça se lit | `coverMask(terrain, units)` — `board/board.ts`, la seule ligne qui dit ce qui cache |
+| ce qui le casse | 1 test, nommément *« lets the arrow in, where the cover used to stop it »* |
 
 #### ⚠️ Ce que l'exposition N'ouvre PAS : le corps à corps
 
@@ -125,6 +146,55 @@ cases voisines — donc un verrou sur le mat, depuis une case intouchable.
 | une **carte jouée** par une pièce en forteresse, qui désigne une case autre que la sienne | expose |
 | une carte qui ne vise **que soi-même** — s'armurer, se tourner | n'expose pas |
 | **marcher, finir son tour, consacrer** | n'exposent pas |
+
+### 3 bis. ✅ **Le pouvoir d'une pièce expose aussi** — tranché le 2026-12-12
+
+La décision 3 parle d'*« une carte jouée »*, et un **pouvoir** n'en est pas une : il ne coûte ni cristal ni activation, et il est borné à une fois par tour. Le moteur l'exposait quand même, ce qui était **ma lecture et non une décision** — relevé par la relecture, passe 1, majeur 4.
+
+**Posé à l'utilisateur le 2026-12-12**, avec l'exemple du Confesseur, dont le pouvoir libère une case vide voisine. Sa réponse : *« ok ton explication est assez convaincante »*.
+
+**L'argument retenu, et ce n'est pas « c'est un sort »** : la question est *est-ce que ça agit sur ce qui se passe dehors*. Le Confesseur ouvre une case **hors de la forteresse**, depuis un endroit où rien ne l'atteint — et c'est un **outil de mat**. Sans l'exposition, il le ferait tous les tours, gratuitement, indéfiniment : exactement la tourelle imprenable que cette règle existe pour empêcher.
+
+⚠️ **Et la limite est la même que pour une carte** : un pouvoir qui ne viserait que sa propre case n'expose pas.
+
+### 3 ter. ✅ **L'échec, le mat et la sanction voient l'exposition** — tranché le 2026-12-12
+
+**Personne n'avait regardé ça**, ni la story ni moi : relevé par la relecture, passe 3, majeur 22. L'exposition ouvrait le coup et le sort, **pas l'échec** — donc un héros pouvait lancer ses sorts depuis une forteresse toute la partie et rester **immatable**. `controlOfSide` retire les cases abritées du contrôle d'un camp, et son commentaire justifiait encore cette soustraction par *« qui s'y tient ne peut pas être frappé »*, devenu faux.
+
+**La question posée à l'utilisateur** — *« Un héros exposé dans une forteresse doit-il pouvoir être mis en échec et maté ? »* — et sa réponse, le **2026-12-12** :
+
+> *« oui et rappel il peut donc être tué par un sort du héros adverse ou un coup du héros adverse »*
+
+#### ⚠️ Et sa seconde moitié a ouvert une contradiction qu'il a fallu lui soumettre
+
+Ouvrir l'échec mettait en échec **aussi depuis une case voisine** — or un coup porté de là n'entre jamais dans un abri *(sa décision du 2026-12-10)*. **Mesuré le 2026-12-12** : un hallebardier collé à la forteresse mettait le héros exposé en échec et **le tuait par la sanction, avec un coup qu'il n'avait pas le droit de porter**.
+
+**La question, et sa réponse** :
+
+> *« un héros qui s'expose dans une forteresse peut être ciblé par toute créature (y compris héros adverse) et peut être tué directement par un héros qui peut tirer de loin ou lancer un sort qui fait des dégâts ! C'est clair ? c'est cohérent avec ce qu'on a dit avant ! donc par exemple un guerrier ne pourra pas tuer un héros adverse dans une forteresse au corps à corps. Il pourra essayer de le tuer avec un sort néanmoins s'il en a par exemple »*
+
+**Donc le corps à corps n'entre jamais, même exposé** — et une pièce voisine **ne menace rien** non plus, sans quoi elle tuerait sans pouvoir frapper.
+
+| | Où |
+|---|---|
+| l'échec voit l'exposition | `board.sheltering()` laisse de côté les abris dont l'occupant est exposé — **1 ligne**, `board/board.ts` |
+| une pièce voisine ne menace pas l'abri | `controlOfSide` retire à **chaque pièce** les abris qui la touchent — `board/check.ts` |
+
+⚠️ **Retiré dans `controlOfSide` et non dans `controlOf`**, pour que ce qu'une pièce **tient** ne bouge pas : le coup continue de refuser avec `targetIsProtected`, qui nomme la forteresse, au lieu de `outOfReach`, qui enverrait le joueur regarder sa portée. *(Écrit d'abord dans `controlOf` : cinq tests ont changé de refus, et c'est comme ça que je l'ai vu.)*
+
+⚠️ **Et la sanction suit** — mais ce n'est **pas** une nouveauté de cette story, c'est la règle du PRD §4.3 : *« L'échec se constate, et le joueur a son tour entier pour le résoudre. […] Si l'échec persiste à la fin de son tour, le héros meurt. »* **⚠️ Il ne meurt PAS en se découvrant**, et cette phrase a été mal lue une fois : il faut donc la dire en trois temps.
+
+> 1. **il tire.** Il est découvert, une unité ennemie tient sa case, il est **en échec** — et bien vivant ;
+> 2. **c'est toujours son tour**, et il a tout le reste pour s'en sortir : tuer l'unité qui le vise, couper la ligne, l'endormir. **Par ses cartes**, puisque son activation est partie dans le tir ;
+> 3. **il finit son tour.** Là seulement, si l'échec tient encore, il meurt.
+
+Donc ce n'est pas *« il se découvre, il meurt »*, c'est *« il se découvre, et il lui reste son tour pour réparer »*.
+
+> **Le précédent exact est déjà dans le PRD** — la charge du Guerrier, §5.1 : *« il entre volontairement en échec […] Sa charge est donc un pari sur sa main, sinon il meurt sans même avoir vu rejouer l'adversaire. »* Tirer depuis une forteresse couverte **est** une charge.
+>
+> ⚠️ **Et ça ne vaut que pour le héros.** Une créature qui se découvre ne risque rien à la fin de son tour : elle reste debout, et c'est l'adversaire qui doit **venir la tuer** à son tour, en dépensant son activation *(mesuré le 2026-12-12)*. L'échec et la sanction ne parlent que du héros.
+>
+> ⚠️ **Et ce qui tient la case est forcément une pièce qui atteint de loin** — un tireur, un lanceur de sorts. Une pièce au corps à corps a une portée de 1, donc elle ne peut être que voisine, et une voisine ne menace rien.
 
 ### 4. ✅ Toute pièce, pas seulement le héros
 

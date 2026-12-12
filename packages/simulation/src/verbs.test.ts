@@ -362,12 +362,12 @@ describe('the prose of the memo', () => {
 
 describe('the words of the engine', () => {
   /**
-   * The eighteen lists, measured. **They are not copied over here**: they are
+   * The nineteen lists, measured. **They are not copied over here**: they are
    * the engine's, and `scripts/engine-reference.test.ts` reads the same table
    * to hold §8 of `Docs/moteur/reference.md`.
    */
-  it('are eighteen lists, and none of them is empty', () => {
-    expect(ENGINE_WORDS).toHaveLength(18);
+  it('are nineteen lists, and none of them is empty', () => {
+    expect(ENGINE_WORDS).toHaveLength(19);
     for (const list of ENGINE_WORDS) {
       expect(list.words.length, `« ${list.says} » is empty`).toBeGreaterThan(0);
       expect(list.says.length).toBeGreaterThan(0);
@@ -375,7 +375,7 @@ describe('the words of the engine', () => {
   });
 
   /** 183 words in all — measured, never recounted: 4.7 added two of them. */
-  it('hold 183 words between them', () => {
-    expect(ENGINE_WORDS.reduce((sum, list) => sum + list.words.length, 0)).toBe(183);
+  it('hold 187 words between them', () => {
+    expect(ENGINE_WORDS.reduce((sum, list) => sum + list.words.length, 0)).toBe(187);
   });
 });

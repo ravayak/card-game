@@ -8,7 +8,8 @@
   "genericCrystals": 18,
   "handSize": 4,
   "cascadeCap": 64,
-  "shelterRanks": [3, 4],
+  "shelterRanks": [3],
   "shelterName": "fortress",
+  "shelterRangeBonus": 1,
   "drawAfterTurnsWithoutAttack": 50
 }

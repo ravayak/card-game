@@ -71,6 +71,7 @@ export const ENGLISH: Dictionary = {
     dies: 'dies at the end {endOf}',
     unground: 'gets its original terrain back at the end {endOf}',
     freed: 'opens to your hero {duration}, even if the enemy holds it',
+    exposed: 'can be reached from afar {duration}, shelter or no shelter',
   },
 
   whens: {
@@ -175,8 +176,15 @@ export const ENGLISH: Dictionary = {
     'ground.blocksEnemies': 'the enemy may not cross',
     'ground.blocksSight': 'that stops shots',
     'ground.moveCost': 'that costs {moveCost} to leave',
+    // ⚠️ **Who gets the reach, and what it costs** (4.9): a positive bonus goes
+    // to shooters and casters only, and the ground takes its occupant's
+    // neighbouring squares away. This sentence said « to whoever stands on it »
+    // until 2026-12-12, wrong on both counts — review pass 7, major 39.
     'ground.rangeBonus':
-      'that gives {rangeBonus, plural, one {one square of reach} other {# squares of reach}} to whoever stands on it',
+      'that gives {rangeBonus, plural, one {one square of reach} other {# squares of reach}} to whoever shoots or casts from it, and stops its occupant striking the squares beside it',
+    // A ground that HAMPERS hampers everybody, and it takes no neighbour away.
+    'ground.rangeMalus':
+      'that takes {rangeBonus, plural, one {one square of reach} other {# squares of reach}} from whoever stands on it',
     'ground.named': '{name}',
     'ground.anonymous': 'terrain',
 

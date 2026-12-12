@@ -31,11 +31,18 @@ const CLASSES_FOLDER = 'classes';
  * must give the same answer or a hero is declared mate on a square he can
  * leave.
  *
- * The last five are the **kinds of blow** — kill, put to sleep, root, poison,
+ * The next five are the **kinds of blow** — kill, put to sleep, root, poison,
  * and the name of those that are not a kill. They are not class names and they name
  * no class: two classes could kill the same way, and `activation.ts` must
  * branch on what a blow does to do it. What ADR-05 forbids is reading the
  * class itself, and the list below still catches that however it is spelt.
+ *
+ * The last three joined on the 2026-12-12 with story 4.9, and for the same
+ * reason: `kindOf` **asks the class a question** — *« does this hero shoot or
+ * cast? »* — and `SHOOTER` and `CASTER` are the two answers it can give. They
+ * name no class either: three classes cast, and `control.ts` must branch on
+ * that to know whether the ground's range goes to this piece. The table that
+ * maps each class to its kind stays inside `classes/`.
  */
 const ALLOWED_FROM_CLASSES = [
   'hooksOf',
@@ -48,6 +55,9 @@ const ALLOWED_FROM_CLASSES = [
   'ROOTS',
   'POISONS',
   'Lasting',
+  'kindOf',
+  'SHOOTER',
+  'CASTER',
 ];
 
 /**

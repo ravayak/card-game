@@ -164,4 +164,17 @@ describe('rules a match can be played with', () => {
     // Left out, the shelters are anonymous — and that is allowed.
     expect(() => assertRules(RULES)).not.toThrow();
   });
+
+  it('take a shelter that gives range, one square or more, or none at all (4.9)', () => {
+    // A shelter that took range away would be one nobody shoots from, and a
+    // half square is not a square.
+    for (const wrong of [0, -1, 1.5, 'one']) {
+      expect(() => assertRules({ ...RULES, shelterRangeBonus: wrong as never }), String(wrong)).toThrow(
+        /rules\.shelterRangeBonus is .*: expected a whole number, one or more/,
+      );
+    }
+    expect(() => assertRules({ ...RULES, shelterRangeBonus: 1 })).not.toThrow();
+    // Left out, a shelter gives nothing — which is what it did until 4.9.
+    expect(() => assertRules(RULES)).not.toThrow();
+  });
 });

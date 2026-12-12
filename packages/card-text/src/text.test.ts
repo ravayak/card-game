@@ -428,12 +428,13 @@ describe('what an effect touches around its target', () => {
 });
 
 describe('the terrain a card lays', () => {
-  const lay = (ground: Record<string, unknown>) =>
-    firstFr({
-      id: 'force-wall',
-      cost: {},
-      spell: { choices: [{ what: 'square' }], effects: [{ does: 'ground', where: 0, ground } as never] },
-    });
+  const grounding = (ground: Record<string, unknown>): Card => ({
+    id: 'force-wall',
+    cost: {},
+    spell: { choices: [{ what: 'square' }], effects: [{ does: 'ground', where: 0, ground } as never] },
+  });
+  const lay = (ground: Record<string, unknown>) => firstFr(grounding(ground));
+  const layEn = (ground: Record<string, unknown>) => firstEn(grounding(ground));
 
   it('reads as a sentence about the square, the way the design documents write it', () => {
     expect(lay({ blocksMovement: 'everybody', blocksSight: true })).toBe(
@@ -443,8 +444,57 @@ describe('the terrain a card lays', () => {
 
   it('joins the traits with the language’s own list', () => {
     expect(lay({ name: 'marsh', blocksMovement: 'nobody', moveCost: 2, rangeBonus: 1 })).toBe(
-      'Une case devient un marais que tout le monde traverse, qui coûte 2 à quitter et qui donne une case de portée à qui s’y tient.',
+      'Une case devient un marais que tout le monde traverse, qui coûte 2 à quitter et qui donne une case de portée à qui tire ou lance des sorts, et empêche son occupant de frapper les cases voisines.',
     );
+  });
+
+  /**
+   * **Who the reach is for, and what standing there costs** — story 4.9, and the
+   * only finding of the whole review that touched a sentence a PLAYER reads.
+   *
+   * Two things were wrong, and both were in the printed card: the reach went
+   * « à qui s’y tient », where it reaches shooters and casters only, and
+   * nothing said that the ground takes its occupant's neighbouring squares
+   * away. A pikeman on a watchtower holds **nothing at all** — measured — and
+   * the card invited the player to put one there.
+   *
+   * ⚠️ **Nothing pinned this template before** *(review pass 7, major 39)*. The
+   * sentence above does test it, but inside a four-trait list, where a reader
+   * checks the commas; this one names the two facts on their own, in both
+   * languages, so that losing either goes red by itself.
+   */
+  it('gives the reach to shooters and casters only, and takes the neighbours away — story 4.9', () => {
+    expect(lay({ rangeBonus: 2 })).toBe(
+      'Une case devient un terrain qui donne 2 cases de portée à qui tire ou lance des sorts, et empêche son occupant de frapper les cases voisines.',
+    );
+    expect(layEn({ rangeBonus: 2 })).toBe(
+      'A square becomes terrain that gives 2 squares of reach to whoever shoots or casts from it, and stops its occupant striking the squares beside it.',
+    );
+    // The plural of the first half still comes from the language, not from a
+    // concatenation: one square, not « 1 cases ».
+    expect(lay({ rangeBonus: 1 })).toContain('une case de portée');
+    expect(layEn({ rangeBonus: 1 })).toContain('one square of reach');
+  });
+
+  /**
+   * **A ground that HAMPERS is a different sentence** — story 4.9, found by the
+   * review at pass 8 (minor 48): the sentence above was applied to a negative
+   * bonus too, which made it wrong three times over. It gave the reach to
+   * shooters « qui tire ou lance des sorts » where a marsh hampers **everybody**,
+   * it claimed the neighbours were taken away where nothing is, and the plural
+   * read the negative number raw — « -1 cases de portée ».
+   *
+   * ⚠️ **No card of the repository prints one**, and that is exactly why it is
+   * pinned here: `problemsWith` accepts any whole number, and a card is a value
+   * that may come from anywhere — the whole point of this package. It is also
+   * the case I had just handled, four files away, in the terminal legend.
+   */
+  it('takes the reach from everybody when the ground hampers — story 4.9', () => {
+    expect(lay({ rangeBonus: -2 })).toBe('Une case devient un terrain qui retire 2 cases de portée à qui s’y tient.');
+    expect(layEn({ rangeBonus: -2 })).toBe('A square becomes terrain that takes 2 squares of reach from whoever stands on it.');
+    // Singular, and the minus sign nowhere in the sentence.
+    expect(lay({ rangeBonus: -1 })).toBe('Une case devient un terrain qui retire une case de portée à qui s’y tient.');
+    expect(layEn({ rangeBonus: -1 })).toBe('A square becomes terrain that takes one square of reach from whoever stands on it.');
   });
 
   it('says the third way a card may bar a square', () => {

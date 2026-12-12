@@ -77,6 +77,8 @@ je clique un ennemi      les deux tombent — le second est tiré au sort
 > ⚠️ **Et oui, une partie peut se finir sur un tirage.** C'est assumé : le joueur qui amène son héros à côté d'un Guerrier a pris le risque, et le risque est lisible — il voit les deux pièces.
 
 > ✅ **Le moteur tire, depuis la story 3.17.** `also` — la liste de cases que l'écran remplissait *(story 3.13, commit `3e1253a`)* — a été retirée de l'action, et avec elle le refus `tooManyTargets`. Le tirage part de la graine de la partie, donc un rejeu tire la même case. Et il **n'offre jamais une pièce que le coup devrait refuser** : une pièce dans une forteresse n'entre pas dans le tirage, sinon un clic légal serait jeté.
+>
+> ⚠️ **Et depuis la story 4.9, le tirage est un cran plus restrictif que le coup.** Une pièce **exposée** dans une forteresse — qui a tiré ou lancé un sort de là — est une cible légale, et le tirage l'écarte quand même. **Ça ne se voit pas aujourd'hui** : le seul pouvoir qui balaie est celui du Guerrier, à `star 1`, donc toute pièce qu'il pourrait balayer est **voisine** — et un coup d'une case voisine n'entre jamais dans un abri, exposé ou non. Le premier pouvoir balayant à portée 2 devra regarder l'exposition, sans quoi il **écartera en silence une cible permise**. C'est écrit dans `match/activation.ts`, au-dessus du filtre.
 
 ---
 

@@ -96,7 +96,21 @@
       "mcp__chrome-devtools__fill",
       "mcp__chrome-devtools__click",
       "mcp__chrome-devtools__list_pages",
-      "mcp__chrome-devtools__list_console_messages"
+      "mcp__chrome-devtools__list_console_messages",
+      "Bash(cd:*)",
+      "Bash(diff:*)",
+      "Bash(grep:*)",
+      "Bash(sed -n:*)",
+      "Bash(head:*)",
+      "Bash(tail:*)",
+      "Bash(wc:*)",
+      "Bash(bash:*)",
+      "Bash(cat:*)",
+      "Bash(npx vitest run:*)",
+      "Bash(npm run verify:*)",
+      "Bash(npm run coverage:*)",
+      "Bash(npm run typecheck:*)",
+      "Bash(npm run lint:*)"
     ],
     "additionalDirectories": [
       "/tmp",

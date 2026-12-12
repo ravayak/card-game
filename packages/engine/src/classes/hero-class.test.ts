@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { HERO_CLASSES, HOOKS_OF, NO_HOOKS, hooksOf } from './hero-class';
+import { HERO_CLASSES, HOOKS_OF, hooksOf, kindOf, NO_HOOKS } from './hero-class';
 
 describe('the classes of hero', () => {
   it('are exactly these six, in clear', () => {
@@ -50,5 +50,26 @@ describe('the classes of hero', () => {
     // A hero of no class walks one square and does nothing special.
     expect(hooksOf({})).toEqual(NO_HOOKS);
     expect(hooksOf({}).stepsUpTo).toBe(1);
+  });
+});
+
+describe('what a piece is — melee, shooter, caster (4.9)', () => {
+  it('gives every class exactly one kind, and the six are written in clear', () => {
+    // Written out, never read off `KIND_OF`: reading the table the engine
+    // reads would prove nothing.
+    expect(HERO_CLASSES.map((one) => kindOf({ heroClass: one }))).toEqual([
+      'melee', // warrior
+      'caster', // mage
+      'shooter', // hunter
+      'melee', // thief
+      'caster', // priest
+      'caster', // druid
+    ]);
+  });
+
+  it('and nothing at all to a hero who carries no class', () => {
+    // A hero with no class reaches nothing and is of no kind: the ground's
+    // range has nobody to go to.
+    expect(kindOf({})).toBeUndefined();
   });
 });

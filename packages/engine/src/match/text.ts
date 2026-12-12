@@ -4,7 +4,17 @@
  */
 import { type Board, SIDES, type Side, type Square, opposing, renderPosition, squareName } from '../board';
 import { ATTACK, type Action, CONSECRATE, FACE, MOVE, PLAY_CARD, USE_POWER } from './action';
-import { CANNOT_ACT, CANNOT_WALK, CONTROLS_NOTHING, type Change, DIES, FREED, RANGE, UNGROUND } from '../cards';
+import {
+  CANNOT_ACT,
+  CANNOT_WALK,
+  type Change,
+  CONTROLS_NOTHING,
+  DIES,
+  EXPOSED,
+  FREED,
+  RANGE,
+  UNGROUND,
+} from '../cards';
 import { type On } from './modifier';
 import {
   ACTIVATIONS_SPENT,
@@ -308,6 +318,8 @@ function wordsFor(change: Change): string {
       return 'ground that goes';
     case FREED:
       return 'a square freed — the other camp does not hold it any more';
+    case EXPOSED:
+      return 'no shelter — it struck from one, so what comes from afar reaches it';
   }
 }
 

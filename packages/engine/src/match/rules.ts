@@ -84,10 +84,26 @@ export type Rules = {
    * (settled 2026-10-11): rank 3 for the lower camp is rank 6 for the upper one,
    * the same rank from the other end.
    *
-   * The PRD's value is `[3, 4]` *(settled 2026-10-10)*, so a match has either
-   * shelters one step out of each camp — close, almost given — or two steps out,
-   * which have to be walked to. **A list, not a range**: `[2, 5]` is a perfectly
-   * good pair of ranks and a range could not say it.
+   * ⚠️ **The PRD's value is `[3]` since story 4.9** *(settled 2026-12-10:
+   * « on la laisse au rang 3 alors de chaque côté mais pas rang 4 car elles
+   * seraient trop proches de l'ennemi »)*. It was `[3, 4]` from 2026-10-10,
+   * and rank 1-2 was asked for and dropped on the way: inside the home zone a
+   * shelter is taken at turn zero rather than conquered, and a hero sitting
+   * quietly in one is unstrikeable in his own camp from the first move — he has
+   * to act out of it to be reachable at all (4.9), and nothing forces him to.
+   *
+   * ⚠️ **The rank is still drawn** — `sheltering()` calls `pick(draws, ranks)`
+   * either way, so the draw is counted and the seed is eaten. With one value in
+   * the list it has **nothing left to choose**, which is not the same thing:
+   * `match/setup.test.ts`, *« leaves the match its draw, so a card drawing
+   * later does not start over »*, pins `made: 3` — the rank, then one square
+   * per camp *(corrected 2026-12-12: this named `packages/rules/default.test.ts`,
+   * which holds no such test)*. The **square** is a real
+   * choice, among the eight of that rank. `sheltering()` does not change: it is
+   * the data that narrowed.
+   *
+   * **A list, not a range**: `[2, 5]` is a perfectly good pair of ranks and a
+   * range could not say it.
    *
    * **Left out, or empty: none is placed**, which is every match whose board was
    * handed in whole.
@@ -110,6 +126,25 @@ export type Rules = {
    * anonymous and a Ram finds nothing to break.
    */
   readonly shelterName?: string;
+  /**
+   * **What a shelter adds to the range of whoever stands in it** (4.9) — `1` in
+   * the rules the PRD gives.
+   *
+   * Settled by the user on 2026-12-10, in the same breath as the Watchtower:
+   * *« il faut donner une case de portée en plus sur la forteresse au passage,
+   * j'avais oublié (la créature est en hauteur elle bénéficie d'un avantage) »*.
+   *
+   * ⚠️ **It lives here and not in the engine** (ADR-04): `SHELTER`, the terrain
+   * `setup.ts` lays, must not carry a number of its own — everything that is
+   * tuned is tuned from the rules, like the rank and the name beside it.
+   *
+   * ⚠️ **And it only reaches what shoots or casts**, like any ground that gives
+   * range (`board/control.ts`). A pikeman in a fortress gains nothing from it,
+   * and loses his neighbours on top.
+   *
+   * **Left out: a shelter gives nothing**, which is what it did until 4.9.
+   */
+  readonly shelterRangeBonus?: number;
 };
 
 /** Rules that cannot be played with are a mistake of the caller, not a refusal. */
@@ -167,6 +202,15 @@ export function assertRules(rules: Rules): void {
   if (rules.shelterName !== undefined && !isTerrainName(rules.shelterName)) {
     throw new RangeError(
       `rules.shelterName is ${String(rules.shelterName)}: expected one word, letters, digits, "_", "." and "-" — or nothing, for anonymous shelters`,
+    );
+  }
+  // A shelter that took range away would be a shelter nobody shoots from, and
+  // `rangeBonus` already says that with a negative number anywhere else. Left
+  // out, a shelter gives nothing — and there is nothing to check.
+  const lift = rules.shelterRangeBonus;
+  if (lift !== undefined && (!Number.isInteger(lift) || lift < 1)) {
+    throw new RangeError(
+      `rules.shelterRangeBonus is ${lift}: expected a whole number, one or more — or nothing, for a shelter that gives no range`,
     );
   }
   const quiet = rules.drawAfterTurnsWithoutAttack;

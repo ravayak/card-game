@@ -119,6 +119,12 @@ enabled = true
 # The maximum file size allowed (e.g. "5MB", "500KB").
 file_size_limit = "50MiB"
 
+[storage.image_transformation]
+# Disabled: CLI 3.6.0 passes IMGPROXY_USE_ETAG="/" to imgproxy, which then
+# refuses to start and takes the whole local stack down. The app does not use
+# image transformations. Re-enable once the CLI is fixed.
+enabled = false
+
 # Uncomment to configure local storage buckets
 # [storage.buckets.images]
 # public = false

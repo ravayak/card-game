@@ -193,7 +193,7 @@ Ses contres : chaque rayon se bloque avec **un seul corps** ; elle ne tue rien ;
 
 ## Famille 4 — Le terrain · **PROPOSITION**
 
-Des cartes qui ne sont pas des créatures. Un terrain peut **coûter** plus qu'une case nue, **arrêter les rayons**, **donner** quelque chose à qui s'y tient, ou **barrer le passage** — et ce dernier blocage peut être asymétrique, laissant passer un camp et pas l'autre.
+Des cartes qui ne sont pas des créatures. Un terrain peut **coûter** plus qu'une case nue, **arrêter les rayons**, **donner** quelque chose à son occupant *(de la portée : à qui tire ou lance des sorts seulement, et contre ses cases voisines — 4.9)*, ou **barrer le passage** — et ce dernier blocage peut être asymétrique, laissant passer un camp et pas l'autre.
 
 > **Le terrain ne contrôle rien, donc il ne peut jamais mater.** C'est la seule famille sûre par construction.
 
@@ -201,7 +201,7 @@ Des cartes qui ne sont pas des créatures. Un terrain peut **coûter** plus qu'u
 
 | Carte · `id` | Coût | Ce que c'est |
 |---|---|---|
-| **Tour de guet** `watchtower` | **2** | Une plateforme. L'unité qui s'y tient gagne **+2 de portée**. N'occupe rien, ne bloque rien |
+| **Tour de guet** `watchtower` | **2** | Une plateforme. Elle donne **+2 de portée** à qui **tire ou lance des sorts** — rien à un frappeur *(4.9)* — et **retire les cases voisines** à son occupant : de là-haut on ne frappe pas ce qui est à ses pieds. N'occupe rien, ne bloque rien |
 | **Bélier** `ram` | **4** | Détruit **une forteresse**, et elle seule. Ne touche ni un bois, ni une montagne, ni un marais |
 
 Trois traits communs à tout le terrain : **ça ne contrôle rien** (donc ça ne mate jamais), **ça ne meurt pas**, et **ça ne compte pas dans le plafond d'unités**. Posable uniquement dans son propre camp.
@@ -209,9 +209,10 @@ Trois traits communs à tout le terrain : **ça ne contrôle rien** (donc ça ne
 **Notes de conception**
 
 - La **Tour de guet** est statique : le tireur doit venir à elle, ce qui l'immobilise. Elle échange de la portée contre de la liberté.
+- ⚠️ **Et depuis la 4.9, elle n'est bonne que pour un tireur ou un lanceur de sorts** : un frappeur n'y gagne rien, et **y perd tout** — un piquier posé dessus ne tient plus **aucune** case, puisqu'il n'atteignait que ses voisines et qu'elles lui sont retirées *(mesuré)*. C'est la carte que l'utilisateur a prise en main pour trancher cette règle. La phrase que le joueur lit le dit, et un test l'épingle dans les deux langues.
 - **Elle se pose aussi sous une pièce déjà là** *(ACTÉ le 2026-09-29)* — glisser la plateforme sous son propre archer est permis. Elle ne barre personne et ne pèse rien : le refuser demanderait une exception qui ne se déduit pas de l'objet, et le principe de cette famille est l'inverse.
 - **À concevoir** : un terrain qui **protège** son occupant — une citadelle, une tour. Retenu sur le principe, forme ouverte : de quoi protège-t-il, et à quel prix ([PRD §12](PRD.md)).
-- **Le Bélier est la réponse à la forteresse, et il est cher pour ça** *(3.16, prix proposé le 2026-10-12)*. Un héros abrité dans une forteresse n'est ni frappé ni ciblé par un sort : la seule réponse est de **détruire le sol sous lui**, donc le Bélier ouvre un mat. À **4** il est au niveau du Héraut et du Cavalier, le haut de l'échelle des cartes communes. Il nomme `fortress` et rien d'autre : c'est ce qui l'empêche de servir de carte de dégagement contre les bois du Druide, qui ont leur propre réponse.
+- **Le Bélier est la réponse à la forteresse, et il est cher pour ça** *(3.16, prix proposé le 2026-10-12)*. Un héros abrité dans une forteresse n'est ni frappé ni ciblé par un sort **tant qu'il s'y tait** : la réponse est de **détruire le sol sous lui**, donc le Bélier ouvre un mat. ⚠️ **Il y en a une seconde depuis la story 4.9** — attendre qu'il tire ou lance un sort, ce qui le découvre pour un tour —, mais elle dépend de lui, et le Bélier est la seule qui n'en dépende pas. C'est ce qui garde son prix. À **4** il est au niveau du Héraut et du Cavalier, le haut de l'échelle des cartes communes. Il nomme `fortress` et rien d'autre : c'est ce qui l'empêche de servir de carte de dégagement contre les bois du Druide, qui ont leur propre réponse.
 
 > ### ⛔ La Barricade, la Herse et le Sapeur sont supprimés — 2026-09-11
 >

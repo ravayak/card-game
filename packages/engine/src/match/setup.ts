@@ -165,17 +165,21 @@ export function setup(
 /**
  * One **sheltering** square per half of the board, drawn (3.10, PRD 3.1).
  *
- * Nobody is struck there and nobody strikes from there; empty, it belongs to
- * neither camp, and whoever puts a unit in it takes it (3.9). Two per board and
+ * Nobody is struck there **unless he has acted from there** (4.9) and nobody
+ * strikes from there at arm's length; empty, it belongs to neither camp, and
+ * whoever puts a unit in it takes it (3.9). Two per board and
  * never more, drawn rather than chosen (PRD 3.1, settled 2026-10-08): **no card
  * builds one.**
  *
  * **Where they may fall is a setting** (`rules.shelterRanks`, ADR-04): the ranks
  * counted from a camp's own end of the board. **One of them is drawn**, and it
  * holds for both camps — rank 3 for the lower camp is rank 6 for the upper one,
- * the same rank from the other end. The PRD's value is `[3, 4]` *(settled
- * 2026-10-10)*, so a match has either close shelters or shelters to walk to.
- * Left out of the rules, nothing is placed and the board is the one handed in.
+ * the same rank from the other end. **The PRD's value is `[3]` since story 4.9**
+ * *(settled 2026-12-10, see `rules.ts` for his words)*; it was `[3, 4]` from
+ * 2026-10-10, which gave a match either close shelters or shelters to walk to.
+ * With one value left the draw still happens and still eats the seed — it has
+ * nothing left to choose between. Left out of the rules, nothing is placed and
+ * the board is the one handed in.
  *
  * **One rank for both camps, not one each — settled 2026-10-11.** Drawing
  * separately would give one camp a shelter one step out and the other two steps
@@ -207,7 +211,14 @@ function sheltering(ground: Board, rules: Rules, draws: Draws): { readonly board
     if (drawn.chosen !== undefined) {
       // The name comes from the rules, never from here (3.16): it is data, like
       // the list of colours, and the engine only ever compares it.
-      const shelter = rules.shelterName === undefined ? SHELTER : { ...SHELTER, name: rules.shelterName };
+      // The name and the range both come from the rules, never from here: the
+      // engine has never heard of a fortress, and ADR-04 keeps every tuned
+      // number out of its code.
+      const shelter: Terrain = {
+        ...SHELTER,
+        ...(rules.shelterName === undefined ? {} : { name: rules.shelterName }),
+        ...(rules.shelterRangeBonus === undefined ? {} : { rangeBonus: rules.shelterRangeBonus }),
+      };
       board = board.withTerrain(drawn.chosen, shelter);
     }
   }
@@ -218,7 +229,12 @@ function sheltering(ground: Board, rules: Rules, draws: Draws): { readonly board
 /**
  * What a sheltering square is, as the board holds it: nothing passes through it
  * — arrows included — and whoever stands there is neither struck nor named by a
- * spell (3.9).
+ * spell (3.9). ⚠️ **Unless he has acted from it** (4.9): shooting or casting
+ * writes `exposed` on him, and then a shot or a spell reaches him and he is
+ * checked there. A blow from an adjoining square never gets in.
+ *
+ * ⚠️ **And it gives a square of range** — `rules.shelterRangeBonus` (4.9), to
+ * shooters and casters only, which is the same `rangeBonus` a hill carries.
  *
  * It bars **nobody** as it is written. It bars the enemy only once somebody has
  * taken it, and that is read off its occupant every time, never written down

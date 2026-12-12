@@ -337,7 +337,23 @@ export const UNGROUND = 'unground';
  */
 export const FREED = 'freed';
 
-export const CHANGES = Object.freeze([RANGE, CONTROLS_NOTHING, CANNOT_ACT, CANNOT_WALK, DIES, UNGROUND, FREED] as const);
+/**
+ * **It acted from high shelter, so the shelter does not hide it any more**
+ * (4.9).
+ *
+ * Settled by the user on 2026-12-10: *« Frapper à distance (archer) ou jeter
+ * un sort à distance demande à s'exposer lors de son tour et du tour de
+ * l'adversaire qui peut donc répondre. »* So it is written for **two**
+ * hand-overs — its own turn, and the one that answers.
+ *
+ * ⚠️ **It does not open the fortress to arm's length.** What is struck from a
+ * neighbouring square is never reached inside, exposed or not: *« Une créature
+ * au corps à corps ne touche pas une créature dans une forteresse »* (the same
+ * day). Only what comes from afar — an arrow, a spell — gets through.
+ */
+export const EXPOSED = 'exposed';
+
+export const CHANGES = Object.freeze([RANGE, CONTROLS_NOTHING, CANNOT_ACT, CANNOT_WALK, DIES, UNGROUND, FREED, EXPOSED] as const);
 export type ChangeType = (typeof CHANGES)[number];
 
 export type Change =
@@ -347,7 +363,8 @@ export type Change =
   | { readonly does: typeof CANNOT_WALK }
   | { readonly does: typeof DIES }
   | { readonly does: typeof UNGROUND }
-  | { readonly does: typeof FREED };
+  | { readonly does: typeof FREED }
+  | { readonly does: typeof EXPOSED };
 
 /**
  * The terrain a card puts down, as printed. Whom it bars is said with the

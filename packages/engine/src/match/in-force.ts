@@ -19,7 +19,7 @@
 import {
   BLOCKS_ENEMIES, type Board, MOTIONLESS, type Side, type Square, type TerrainGives, type Unit, neighbors, reachOf } from '../board';
 import { HAND_OVERS_IN_A_TURN, type Match, NEVER_MOVED, handOversTaken } from './match';
-import { CANNOT_ACT, CANNOT_WALK, CONTROLS_NOTHING, FREED, RANGE } from '../cards';
+import { CANNOT_ACT, CANNOT_WALK, CONTROLS_NOTHING, EXPOSED, FREED, RANGE } from '../cards';
 import { type Modifier, carries, modifiersOn } from './modifier';
 import { hooksOf } from '../classes';
 
@@ -209,6 +209,11 @@ function inForce(match: Match, unit: Unit, board: Board, modifiers: readonly Mod
   const hushed = posted || mine.some((one) => one.change.does === CONTROLS_NOTHING);
   const reach = mine.reduce((by, one) => (one.change.does === RANGE ? by + one.change.by : by), 0);
 
+  // **It struck from shelter** (4.9), so the shelter does not hide it until the
+  // answering turn is over. Folded here like everything else, so that the blow
+  // and what a spell may name both read one board and cannot drift apart.
+  const bared = mine.some((one) => one.change.does === EXPOSED);
+
   // **Started from what the unit really reaches, not from what is written on
   // it** — for a hero that is his class, and reading `unit.coverage` here left
   // both changes doing nothing to him (review 3.13, blocking 1 and major 4).
@@ -225,7 +230,7 @@ function inForce(match: Match, unit: Unit, board: Board, modifiers: readonly Mod
   // Nothing in force on this unit: hand back the very unit that was handed in,
   // so a board with nothing in force is the printed board itself (`toBe`).
   const untouched =
-    !hushed && reach === 0 && speed === (unit.speed ?? MOTIONLESS) && armor === (unit.armor ?? NO_ARMOR);
+    !hushed && !bared && reach === 0 && speed === (unit.speed ?? MOTIONLESS) && armor === (unit.armor ?? NO_ARMOR);
   if (untouched) return unit;
 
   const folded: Unit = {
@@ -233,6 +238,7 @@ function inForce(match: Match, unit: Unit, board: Board, modifiers: readonly Mod
     // The word that says the coverage beside it is the answer: a hero's class
     // must not be asked a second time, or the fold above is lost.
     inForce: true,
+    ...(bared ? { exposed: true } : {}),
     ...(coverage === undefined ? {} : { coverage }),
     ...(speed === MOTIONLESS ? {} : { speed }),
     ...(armor === NO_ARMOR ? {} : { armor }),

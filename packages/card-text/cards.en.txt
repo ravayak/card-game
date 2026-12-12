@@ -143,7 +143,7 @@ Tree (tree) — Creature — 3 green crystals
   Reach cross 1 · Speed 1 · Damage 3 · Armour 3
 
 Watchtower (watchtower) — Spell — 2 grey crystals
-  A square that is in your own camp becomes terrain that gives 2 squares of reach to whoever stands on it.
+  A square that is in your own camp becomes terrain that gives 2 squares of reach to whoever shoots or casts from it, and stops its occupant striking the squares beside it.
 
 Wildfire (wildfire) — Spell — 1 red crystal
   Choose a square carrying a wood, within 4 squares of your hero.

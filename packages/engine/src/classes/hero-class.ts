@@ -277,6 +277,54 @@ export const POWER_OF: Readonly<Record<HeroClassId, Power | undefined>> = Object
   [DRUID]: { reaches: { shape: 'star', range: 2 }, does: ROOTS, pieces: ONE_PIECE, holds: MISSES_ONE_TURN },
 });
 
+/**
+ * **What a piece is: it strikes at arm's length, it shoots, or it casts.**
+ *
+ * Three words and no more (story 4.9, settled by the user on 2026-12-10:
+ * « archer mage frappeur? »). A Pavise is not a fourth kind — it reaches
+ * nothing because it prints no coverage, which is a different statement.
+ */
+export const MELEE = 'melee';
+export const SHOOTER = 'shooter';
+export const CASTER = 'caster';
+
+/** Every kind there is. */
+export const PIECE_KINDS = Object.freeze([MELEE, SHOOTER, CASTER] as const);
+export type PieceKind = (typeof PIECE_KINDS)[number];
+
+/**
+ * **What each hero class is** — one word each, never a list.
+ *
+ * The Priest and the Druid were `caster` **and** `melee` for an hour on
+ * 2026-12-10, before the user closed it: « bon tu sais quoi on facilite les
+ * choses, druide et prêtre lanceurs de sorts également c'est réglé ». So no
+ * hero is of two kinds, and this is a word, not a list.
+ *
+ * ⚠️ **Why a class and not a range.** The Priest casts at range **1** — the
+ * shortest reach of the six, because his power is the strongest. A rule that
+ * read the range would refuse him the ground's bonus, which is the opposite of
+ * what was settled: « il gagne 1 case de portée telle que la règle l'édicte
+ * comme tous les lanceurs de sorts ». The Thief, also reach 1, gets nothing:
+ * « non c'est un frappeur à la base ».
+ *
+ * ⚠️ **Three of the six are a reading of mine, not his words** — Mage, Hunter
+ * and Warrior, put to him on 2026-12-10 with « je les prends, corrige-moi si
+ * je me trompe ». See STORY-4.9.
+ */
+export const KIND_OF: Readonly<Record<HeroClassId, PieceKind>> = Object.freeze({
+  [WARRIOR]: MELEE,
+  [THIEF]: MELEE,
+  [HUNTER]: SHOOTER,
+  [MAGE]: CASTER,
+  [PRIEST]: CASTER,
+  [DRUID]: CASTER,
+});
+
+/** What this hero is, or nothing when he carries no class. */
+export function kindOf(hero: { readonly heroClass?: HeroClassId }): PieceKind | undefined {
+  return hero.heroClass === undefined ? undefined : KIND_OF[hero.heroClass];
+}
+
 /** What this hero strikes with, and therefore what he holds. Nothing without a class. */
 export function powerOf(hero: { readonly heroClass?: HeroClassId }): Power | undefined {
   return hero.heroClass === undefined ? undefined : POWER_OF[hero.heroClass];

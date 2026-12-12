@@ -7,8 +7,10 @@
  * > effect control has on a hero — and it is the only thing that mates.
  *
  * **Control depends on the square the unit stands on**, never on the unit
- * alone. A hill gives its occupant one more square of range; a marsh takes one
- * away. So the order is fixed (ADR-15):
+ * alone. A hill gives one more square of range — **to a shooter or a caster
+ * only, and it takes that piece's neighbouring squares away** (4.9, `given()`
+ * and `elevates()` below); a marsh takes one away from **everybody**. So the
+ * order is fixed (ADR-15):
  *
  *   1. effective characteristics = the card's values + the terrain underfoot
  *      (+ auras and spells, later — they will be added here and nowhere else);
@@ -21,8 +23,8 @@
  * changes the unit, so a control set kept from an earlier board would be wrong
  * — and wrong in silence.
  */
-import { powerOf } from '../classes';
-import { type Board, type Unit, facingOfSide } from './board';
+import { CASTER, SHOOTER, kindOf, powerOf } from '../classes';
+import { type Board, type Terrain, type Unit, facingOfSide } from './board';
 import { type Coverage, coveredFrom, needsFacing } from './coverage';
 import { neighbors } from './geometry';
 import { SquareSet } from './square-set';
@@ -43,10 +45,83 @@ export function effectiveCoverage(unit: Unit, board: Board): Coverage | undefine
 
   // The terrain that counts is the one under the shooter, not the one under
   // what it is aiming at.
-  const bonus = board.terrainAt(unit.square)?.rangeBonus ?? 0;
-  const range = Math.max(NO_RANGE, printed.range + bonus);
+  const ground = board.terrainAt(unit.square);
+  const range = Math.max(NO_RANGE, printed.range + given(ground, unit, printed.range));
 
   return { ...printed, range };
+}
+
+/** A piece that strikes at arm's length gains nothing from high ground. */
+const NO_BONUS = 0;
+
+/**
+ * **What the ground under this piece does to its range.**
+ *
+ * ⚠️ **The gate is on what a terrain GIVES, never on what it takes.** The
+ * user's words are « la case qui doit être **donnée** est uniquement à celle
+ * d'un jeteur de sort ou archer » — so a marsh goes on holding everybody back,
+ * a pikeman included. Gating both ways quietly stopped a marsh from hampering
+ * melee at all, which nobody asked for; two tests of story 1.5 caught it the
+ * minute it was written.
+ */
+function given(ground: Terrain | undefined, unit: Unit, printed: number): number {
+  const bonus = ground?.rangeBonus ?? NO_BONUS;
+  if (bonus <= NO_BONUS) return bonus;
+
+  return shootsOrCasts(unit, printed) ? bonus : NO_BONUS;
+}
+
+/** Below this a printed reach is arm's length, and nothing else (4.9). */
+const SHOOTING_RANGE = 2;
+
+/**
+ * **Does the ground's range go to this piece?** Only to one that shoots or
+ * casts — settled by the user on 2026-12-10, of the Watchtower:
+ *
+ * > « si le minion est un frappeur, lui donner une case de portée de plus
+ * > n'est pas cohérent, la case qui doit être donnée est uniquement à celle
+ * > d'un jeteur de sort ou archer »
+ *
+ * **Two readings, because a hero and a creature do not say it the same way.**
+ *
+ * A **hero** says it with his class (`KIND_OF`): the Priest casts at reach
+ * **1**, so reading his range would refuse him the bonus — the opposite of
+ * what was settled.
+ *
+ * A **creature** says it with its printed reach, 2 or more, and that is an
+ * approximation **assumed**: no creature in the repository casts anything.
+ * The three that carry a power — Herald, Confessor, Chamberlain — help a
+ * neighbour, free an empty square, or name no target at all. So on the
+ * sixteen creatures both readings answer the same (measured 2026-12-10), and
+ * they will part only the day a card prints a creature that casts at reach 1,
+ * or one that strikes at arm's length from two squares away. **That day is
+ * story 4.10's**, which puts `kinds` on cards and replaces the number here.
+ */
+function shootsOrCasts(unit: Unit, printed: number): boolean {
+  if (unit.hero !== true) return printed >= SHOOTING_RANGE;
+
+  const kind = kindOf(unit);
+  return kind === SHOOTER || kind === CASTER;
+}
+
+/**
+ * **High ground: a tower, a fortress.** Whoever stands there cannot strike what
+ * is at his feet — settled by the user on 2026-12-10: « on part du principe
+ * qu'en mélée on ne PEUT PAS taper d'une tour d'une forteresse ».
+ *
+ * ⚠️ **Read off the data, never off a name** (ADR-05): a terrain lifts its
+ * occupant if it **shelters** or if it **gives range**. The Watchtower, the
+ * fortress, the hill and the mountain obey together, and a card written
+ * tomorrow that lifts will obey without this line knowing it exists.
+ *
+ * ⚠️ **Gives, strictly — a marsh is not a hill upside down.** `rangeBonus` is
+ * also how ground that *takes* range is written (`range-down-1`), and reading
+ * it as `!== 0` made a marsh lift whoever stood in it. Caught at once by two
+ * tests of story 1.5, « controls three from a marsh » and « never goes below
+ * zero ».
+ */
+function elevates(ground: Terrain | undefined): boolean {
+  return ground?.protects === true || (ground?.rangeBonus ?? NO_BONUS) > NO_BONUS;
 }
 
 /**
@@ -98,16 +173,22 @@ export function reachOf(unit: Unit): Coverage | undefined {
  * Takes the board and not a mask, because the terrain underfoot is part of the
  * answer. A unit with no coverage controls nothing.
  *
- * **From a fortress, it holds nothing that touches it** (3.9). A body whose
- * whole reach is adjacent therefore holds nothing at all and must step out to
- * fight, while a shooter still holds — and strikes — what lies beyond the wall.
- * The same sentence governs the blow, in `match/activation.ts`: a unit strikes
- * where it holds (PRD 6.2), and that stays true here.
+ * **From high ground, it holds nothing that touches it** (3.9, widened to
+ * every lifting terrain at 4.9). A body whose whole reach is adjacent
+ * therefore holds nothing at all and must step out to fight, while a shooter
+ * still holds — and strikes — what lies beyond the wall. The same sentence
+ * governs the blow, in `match/activation.ts`: a unit strikes where it holds
+ * (PRD 6.2), and that stays true here.
+ *
+ * **And that geometry says, on its own, what the user asked for the Priest** —
+ * « il gagne 1 de portée sur le lancement des sorts […] pas sur la mélée ».
+ * On a tower he is star 1 **+1**, less his neighbours: he puts to sleep the
+ * ring at distance 2, and nobody at his feet. No piece needs two reaches.
  */
 export function controlOf(unit: Unit, board: Board): SquareSet {
   const coverage = effectiveCoverage(unit, board);
   if (coverage === undefined) return SquareSet.empty();
 
   const held = coveredFrom(board, unit.square, coverage);
-  return board.terrainAt(unit.square)?.protects === true ? held.minus(neighbors(unit.square)) : held;
+  return elevates(board.terrainAt(unit.square)) ? held.minus(neighbors(unit.square)) : held;
 }

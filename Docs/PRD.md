@@ -107,7 +107,7 @@ Une unité peut se tenir dans une forêt qui cache un piège. Les trois ne se d�
 |---|---|
 | **coûter** plus qu'une case nue | un marais |
 | **arrêter les rayons**, donc le contrôle — **et cacher celui qui s'y tient** | une forêt |
-| **donner quelque chose à son occupant** | une colline : +1 de portée |
+| **donner quelque chose à son occupant** | une colline : +1 de portée — ⚠️ **aux tireurs et aux lanceurs de sorts seulement**, et elle lui retire ses cases voisines *(ACTÉ le 2026-12-10, §3.1)* |
 | **donner quelque chose au CAMP qui le tient** | une **fontaine de mana** : +1 cristal par tour *(ci-dessous)* |
 | **barrer le passage** — et ce blocage peut être **asymétrique** | une **forteresse** : les siens passent, l'ennemi non |
 | **abriter son occupant des tirs** — **c'est désormais l'abri, ci-dessous** | une **montagne** : qui s'y tient n'est pas atteignable à distance, mais tire normalement ; une forteresse aussi |
@@ -202,15 +202,17 @@ Conséquence immédiate : les **forteresses** posées à l'installation sont vue
 | Terrain | barre le passage | arrête les projectiles | abrite son occupant | donne |
 |---|---|---|---|---|
 | **forêt** | personne | **oui** | **oui** | — |
-| **montagne** | personne | **oui** | **oui** | **+1 de portée** |
-| **forteresse** | l'ennemi, **une fois prise** | **oui** | **oui** | **personne n'y est frappé, et qui s'y tient ne frappe rien à côté** |
+| **montagne** | personne | **oui** | **oui** | **+1 de portée** — aux tireurs et aux lanceurs seulement, et **elle retire les cases voisines** *(ACTÉ le 2026-12-10)* |
+| **forteresse** | l'ennemi, **une fois prise** | **oui** | **oui** | **personne n'y est frappé — sauf s'il a agi de loin depuis l'abri (§3.1, ACTÉ le 2026-12-10) — et qui s'y tient ne frappe rien à côté** · **+1 de portée** |
 | **ravin** | tout le monde | **non** | personne n'y tient | — |
 | **marais** | personne | non | non | coûte 2 à **quitter** |
-| **colline** | personne | non | non | +1 de portée |
+| **colline** | personne | non | non | +1 de portée — aux tireurs et aux lanceurs seulement, et **elle retire les cases voisines** *(ACTÉ le 2026-12-10)* |
 
 **Barrer le passage et arrêter les projectiles sont deux choses séparées**, et le ravin est ce qui le prouve : on ne le traverse pas, les flèches passent au-dessus.
 
-**La montagne n'est pas une forêt** : elle donne **une case de portée** à qui s'y tient. Et arrêter les projectiles ne l'empêche pas d'en lancer — un rayon part de la case **suivante**.
+**La montagne n'est pas une forêt** : elle donne **une case de portée**. Et arrêter les projectiles ne l'empêche pas d'en lancer — un rayon part de la case **suivante**.
+
+⚠️ **À qui elle la donne, et ce qu'elle prend en échange — ACTÉ le 2026-12-10**, et ça vaut pour **tout terrain qui donne de la portée** : la case de plus va aux **tireurs** et aux **lanceurs de sorts**, jamais à un frappeur, et le terrain **retire ses cases voisines** à son occupant — de là-haut, on ne frappe pas ce qui est à ses pieds. Donc un piquier sur une colline ne tient **rien du tout**. Un terrain qui *retire* de la portée, lui, gêne tout le monde : le marais retient un hallebardier comme un archer. *(Les trois lignes de la table ci-dessus donnaient la portée à tout le monde jusqu'au 2026-12-12 — relecture de la story 4.9, passe 7.)*
 
 **Il n'y a pas de « sol muré » parmi eux.** Une case qui barre tout le monde et arrête les flèches existe, mais ce n'est pas un terrain du plateau : c'est ce que la carte **Mur de force** pose, pour deux prises de main.
 
@@ -218,7 +220,13 @@ Conséquence immédiate : les **forteresses** posées à l'installation sont vue
 
 **Personne n'y est frappé, personne n'y est ciblé ; et qui s'y tient ne frappe rien à côté de lui.** Les deux moitiés sont **un seul marché** : un abri qui ne ferait pas taire serait une tourelle que rien ne répond.
 
+> ⚠️ **Et c'est exactement cette tourelle qui a été fermée le 2026-12-10**, plus bas dans ce §3.1 : **agir de loin depuis l'abri le perd**. Tirer ou lancer un sort de là découvre la pièce pour son tour et celui de l'adversaire — un tir ou un sort l'atteint alors, et elle est en échec sur sa case. **Un coup porté d'une case voisine, jamais.** Donc le marché n'est total que pour qui se tait, et les phrases absolues de ce paragraphe se lisent avec cette réserve.
+>
+> *(Ajouté le 2026-12-12 : ce paragraphe disait le marché total sans réserve, et son argument de la tourelle décrivait la règle qui venait d'être actée quarante lignes plus bas — relecture de la story 4.9, passe 5.)*
+
 **ACTÉ le 2026-10-09 — une pièce dans une forteresse ne peut pas être CHOISIE par un sort.** Ni par l'adversaire, ni par son propre camp : rien n'entre, donc rien ne vient aider non plus. C'est le même marché que le reste.
+
+⚠️ **Sauf si elle a agi de loin depuis l'abri** *(ACTÉ le 2026-12-10, plus bas dans ce §3.1)* : un sort la choisit alors, comme un tir l'atteint. Et **son propre camp aussi** — rien ne distingue les deux, le camouflage est tombé pour tout le monde. *(Cette phrase disait « rien n'entre » sans réserve jusqu'au 2026-12-12 ; relecture de la story 4.9, passe 6.)*
 
 **Ce que ça ne fait pas : sortir reste possible.** Un héros se téléporte hors de son abri — ces cartes choisissent une **case** et non une pièce, et un abri arrête ce qui entre, il n'enferme pas celui qui s'abrite.
 
@@ -238,17 +246,67 @@ Trois conséquences :
 - un **archer** y tire par-dessus le mur, mais pas sur le pied du mur ;
 - un **héros** n'y frappe rien, parce qu'il ne frappe que ses voisines. **Conséquence, pas exception** — le jour où une classe lui donnera une portée (§5.1), la même phrase le laissera tirer.
 
-**Un héros dans une forteresse n'est jamais mat.** Rien n'atteint la case, donc il n'est pas en échec, donc ni sanction ni mat. Il sera dit **acculé** s'il ne peut aller nulle part, et ça ne termine rien (§4.4).
+**Un héros dans une forteresse n'est jamais mat — tant qu'il s'y tait.** Rien n'atteint la case, donc il n'est pas en échec, donc ni sanction ni mat. Il sera dit **acculé** s'il ne peut aller nulle part, et ça ne termine rien (§4.4).
 
-**La réponse est de raser le sol sous lui**, pas une exception dans la règle du mat. Donc une carte qui détruit du terrain cesse d'être un luxe : **c'est une réponse qu'un deck doit porter.**
+⚠️ **Mais s'il agit de loin depuis l'abri, il est mat comme n'importe où** *(ACTÉ le 2026-12-10, plus bas)*. Tirer ou lancer un sort de là le découvre : ce qui le vise de loin tient sa case, il est en échec, et la sanction le tue à la fin de son propre tour s'il n'a pas réparé. **Ce n'est toujours pas une exception dans la règle du mat** — c'est le mat ordinaire, appliqué à une case qui a cessé d'être un abri.
+
+**Deux réponses, donc, et non une.** **Raser le sol sous lui** — l'effet `raze` —, ou **attendre qu'il agisse** et le viser dans la fenêtre que ça ouvre. La première reste la seule qui ne dépende pas de lui : une carte qui détruit du terrain n'est pas un luxe, **c'est une réponse qu'un deck doit porter.** *(Ce passage disait « la réponse est de raser le sol sous lui » jusqu'au 2026-12-12 ; relecture de la story 4.9, passe 6.)*
 
 **Deux forteresses par plateau, jamais plus**, posées à peu près au hasard à l'installation. **Une forteresse vide est ouverte aux deux camps ; celui qui y met une unité la conquiert**, et elle se referme sur l'autre jusqu'à ce que la case se vide. On prend un terrain en y entrant — et ce sera la même idée pour tout terrain qu'on possède.
 
 **Il n'y a pas de carte qui construit une forteresse.**
 
-**Où elles tombent — livré à la story 3.10, et le chiffre reste à trancher.** Une par moitié de plateau, tirée au sort parmi les cases d'**un rang**, et ce rang est un **réglage** : on le change en jouant, sans toucher une ligne de code. La valeur de départ est le **rang 3** pour le camp bas — donc le rang 6 pour le haut, le même rang compté de l'autre bout.
+**Où elles tombent — ACTÉ le 2026-12-10 : le rang 3, et lui seul.** Une par moitié de plateau, tirée au sort parmi les cases d'**un rang**, et ce rang est un **réglage** : on le change en jouant, sans toucher une ligne de code. Le rang est le **3** pour le camp bas — donc le 6 pour le haut, le même rang compté de l'autre bout.
 
-> ⚠️ **Le rang 3 est une recommandation, pas une décision.** Une forteresse **dans** le camp *(rangées 1-2)* est un abri qu'on n'a pas à aller chercher : le héros s'y installe au tour 1. Au rang 3, il faut avancer d'une case, donc s'exposer un peu. C'est pour ça que je propose 3 ; la décision appartient à l'utilisateur, et le réglage est là pour qu'elle ne coûte rien.
+> ✅ **Les mots de l'utilisateur**, le 2026-12-10 : *« on la laisse au rang 3 alors de chaque côté mais pas rang 4 car elles seraient trop proches de l'ennemi »*.
+>
+> **Deux voies ont été écartées en chemin.** Le **rang 1-2**, qu'il avait demandé d'abord *(« plus proche du pop des créatures »)*, met la forteresse **dans la zone de déploiement** : on y pose une pièce au tour zéro, donc elle ne se conquiert plus, et surtout **le héros s'y assied dès le premier coup et devient infrappable chez lui**. Et la raison d'origine tombe d'elle-même — les créatures apparaissent déjà au rang 1-2, puisque la zone d'invocation **est** les rangées 1-2. Le **rang 4**, lui, n'était pas demandé et approche la forteresse du camp d'en face.
+>
+> ⚠️ **Donc le rang ne se CHOISIT plus** : une seule valeur dans la liste. Le tirage a bien lieu — il consomme la graine comme avant, et le moteur en compte toujours trois avant le premier tour — il n'a simplement plus rien à choisir. **La case, elle, se tire vraiment** : parmi les huit de ce rang.
+
+### Ce qu'une forteresse donne, et ce qu'agir coûte — **ACTÉ le 2026-12-10**
+
+Quatre règles tranchées le même jour, en lisant la carte *Tour de guet*.
+
+**1. Elle donne une case de portée.** *« il faut donner une case de portée en plus sur la forteresse au passage, j'avais oublié (la créature est en hauteur elle bénéficie d'un avantage) »*.
+
+**2. La portée qu'un terrain donne ne va qu'à ceux qui tirent ou lancent des sorts.** *« si le minion est un frappeur, lui donner une case de portée de plus n'est pas cohérent, la case qui doit être donnée est uniquement à celle d'un jeteur de sort ou archer »*. Ça corrige la *Tour de guet*, qui l'offrait aussi aux piquiers — et ça vaut pour **tout** terrain qui donne de la portée. ⚠️ **Ce qu'un terrain RETIRE, lui, vaut pour tout le monde** : un marais retient le frappeur comme l'archer.
+
+**3. On ne frappe pas au corps à corps depuis une hauteur.** *« on part du principe qu'en mélée on ne PEUT PAS taper d'une tour d'une forteresse »*. Un terrain qui **abrite** ou qui **donne de la portée** retire les cases voisines de qui s'y tient. Un frappeur qui veut frapper **sort** — un déplacement ordinaire —, et dès lors il tient ses voisines comme n'importe qui.
+
+> **Et cette seule règle dit, en géométrie, ce qu'il voulait pour le Prêtre** : *« il gagne 1 de portée sur le lancement des sorts […] pas sur la mélée »*. Sur une tour, son étoile de 1 passe à 2, moins ses voisines : il endort **l'anneau à distance 2**, et plus personne à ses pieds. Aucune pièce n'a besoin de deux portées.
+
+**4. Agir de loin depuis un abri, c'est le perdre.** *« chaque lanceur de sorts doit pouvoir jeter des sorts à distance mais personne ne peut frapper au corps à corps dans une forteresse sauf s'il sort de la forteresse et s'expose. Frapper à distance (archer) ou jeter un sort à distance demande à s'exposer lors de son tour et du tour de l'adversaire qui peut donc répondre. »*
+
+Et la limite, dite le même jour : *« Une créature au corps à corps ne touche pas une créature dans une forteresse »* — **l'exposition n'ouvre que ce qui vient de loin.**
+
+> ✅ **Un tir OU un sort — ACTÉ le 2026-12-12.** Il a fallu une seconde question : une forteresse **arrête aussi les tirs**, donc un rayon s'arrête avant elle et seule une pièce voisine l'atteindrait — ce que la règle ci-dessus interdit. Tel quel, *« l'adversaire peut donc répondre »* n'aurait valu que pour les lanceurs de sorts, et un camp sans sort n'aurait jamais pu punir une pièce qui tire.
+>
+> **Donc s'exposer lève aussi l'abri** : tant qu'elle se tait, la forteresse la cache de tout tir ; le tour où elle tire ou lance, un archer la trouve. Le terrain continue d'arrêter un rayon qui ne fait que **passer** — ce qui est levé, c'est le fait de cacher.
+
+**5. L'échec et le mat voient l'exposition — ACTÉ le 2026-12-12.** Un héros qui agit de loin depuis sa forteresse peut y être mis en **échec**, donc maté, donc tué par la sanction. Ses mots, en réponse à la question :
+
+> *« oui et rappel il peut donc être tué par un sort du héros adverse ou un coup du héros adverse »*
+
+Sans ça, l'exposition ouvrait le coup et le sort mais pas l'échec : un héros pouvait lancer ses sorts depuis un abri toute la partie et rester **immatable**.
+
+> ⚠️ **Mais le corps à corps n'entre toujours pas, et une pièce voisine ne menace rien.** Ouvrir l'échec mettait aussi en échec depuis une case voisine — d'où un hallebardier collé au mur qui **tuait le héros par la sanction avec un coup qu'il n'avait pas le droit de porter** *(mesuré le 2026-12-12)*. Ses mots :
+>
+> > *« un héros qui s'expose dans une forteresse peut être ciblé par toute créature (y compris héros adverse) et peut être tué directement par un héros qui peut tirer de loin ou lancer un sort qui fait des dégâts ! […] donc par exemple un guerrier ne pourra pas tuer un héros adverse dans une forteresse au corps à corps. Il pourra essayer de le tuer avec un sort néanmoins s'il en a »*
+>
+> ⚠️ **Et la sanction du §4.3 s'applique sans rien de neuf.** Un héros qui tire depuis un abri qu'un ennemi couvre **de loin** se met lui-même en échec.
+>
+> **⚠️ Il ne meurt pas en se découvrant.** Il tire, il est en échec, **et il est vivant** ; c'est toujours son tour, et il a tout le reste pour s'en sortir — tuer l'unité qui le vise, couper la ligne, l'endormir —, mais **par ses cartes**, son activation étant partie dans le tir. **S'il finit son tour en échec, alors il meurt.**
+>
+> **C'est exactement la charge du Guerrier (§5.1)** — un pari sur sa main.
+>
+> ⚠️ **Et ça ne vaut que pour le héros.** Une créature qui se découvre ne risque rien à la fin de son tour : l'adversaire doit **venir la tuer** à son tour. L'échec et la sanction ne parlent que du héros.
+
+**6. Un pouvoir de pièce expose comme une carte — ACTÉ le 2026-12-12.** La règle 4 dit *« une carte jouée »*, et un pouvoir n'en est pas une : il est gratuit et borné à une fois par tour. Il expose quand même.
+
+> **La raison n'est pas que c'est un sort, c'est que ça agit sur ce qui se passe dehors.** Le Confesseur, depuis sa forteresse, libère une case **hors** de l'abri — et c'est un outil de mat. Sans l'exposition il le ferait tous les tours, gratuitement, indéfiniment, depuis un endroit où rien ne l'atteint.
+>
+> ⚠️ **Même limite que pour une carte** : un pouvoir qui ne viserait que sa propre case n'expose pas.
 
 Les deux camps les voient avant de déployer — c'est la conséquence directe de « il n'y a pas de brouillard de guerre » *(§3.1, acté le 2026-10-11)* : déployer à l'aveugle contre un terrain qui décide de la partie n'aurait pas de sens.
 
@@ -614,7 +672,7 @@ Dans les règles de base, « contrôler » et « tuer » sont la même portée. 
 | **Piquier** (l'étalon) | oui | oui | oui |
 | **Reine** | oui | **oui** | **non** — les minions traversent sa zone ; elle n'existe que pour menacer un héros |
 | **Pavois** | **oui** | non | non — un corps pur, qui arrête les rayons et rien d'autre |
-| **Tour de guet** (terrain) | non | non | non — elle ne fait que **donner +2 de portée** à qui s'y tient |
+| **Tour de guet** (terrain) | non | non | non — elle ne fait que **donner +2 de portée** à qui **tire ou lance des sorts**, en lui **retirant ses cases voisines** *(ACTÉ le 2026-12-10, §3.1)* |
 | **Bourreau** | oui | une seule case | **oui**, même à travers l'armure |
 
 Méthode pour inventer une carte : se demander **laquelle des trois on lui retire**.
@@ -1090,7 +1148,7 @@ Partie terminée en **neuf tours**.
   2. **Ce qui la borne, c'est le prix.** Ce qui rend cette immunité acceptable est l'invariant n°2 : elle est toujours là, mais **elle se paye**, et un second usage coûte plus cher. Gratuite, elle sauverait le héros à chaque fois et l'invariant n°1 tomberait.
 
      *(Corrigé le 2026-09-12. Cette phrase disait que « le moteur essaie tout ce que le défenseur pourrait faire, traits passifs de classe et cartes en main compris (§4.3) ». C'était l'ancien modèle, et elle citait le §4.3 comme autorité alors qu'il dit le contraire depuis le même jour : **au tour de l'attaquant, le défenseur est passif**, et seule une carte réactive **déjà jouée** peut le sauver. C'est exactement l'effet dont parle ce paragraphe.)*
-- ~~**La forteresse**~~ — **tranchée le 2026-10-08**, voir §3.1. Ce qu'elle donne : personne n'y est frappé, et qui s'y tient ne frappe rien à côté de lui. Deux par plateau, posées à l'installation, conquises en y entrant, et il n'y a pas de carte qui en construit.
+- ~~**La forteresse**~~ — **tranchée le 2026-10-08**, voir §3.1. Ce qu'elle donne : personne n'y est frappé *(sauf s'il a agi de loin depuis l'abri, ACTÉ le 2026-12-10)*, et qui s'y tient ne frappe rien à côté de lui. Deux par plateau, posées à l'installation, conquises en y entrant, et il n'y a pas de carte qui en construit.
 - **Nom du jeu.**
 
 ---

@@ -152,7 +152,7 @@ const turn = (upperDoes: Action, lowerDoes: Action): readonly Action[] => [
  * 4.3.1. The migration is named further down, at the end of this file.)*
  */
 const AFTER_DEPLOYMENT =
-  'f3:name-fortress+blocks-sight+protects d6:name-fortress+blocks-sight+protects ' +
+  'f3:name-fortress+blocks-sight+protects+range-up-1 d6:name-fortress+blocks-sight+protects+range-up-1 ' +
   'b1:archer-1@lower/ray:4:n/move-1 d1:hunter@lower/move-1/hero:hunter b2:scout-1@lower/cross:1/move-4 ' +
   'c2:halberdier-1@lower/star:1/move-1 e2:halberdier-2@lower/star:1/move-1 ' +
   'd7:halberdier-3@upper/star:1/move-1 f7:slinger-1@upper/forwardDiagonals:3:s/move-1 e8:mage@upper/move-1/hero:mage';
