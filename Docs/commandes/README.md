@@ -203,6 +203,11 @@
 - [`npm run typecheck:engine`](#npm-run-typecheckengine) — l’isolation du moteur
   - [Ce qu'elle protège](#ce-quelle-protège)
   - [Afficher quelque chose depuis le moteur](#afficher-quelque-chose-depuis-le-moteur)
+- [`npm run verify`](#npm-run-verify) — les quatre vérifications, d’affilée
+- [`npm run install-hooks`](#npm-run-install-hooks) — poser les deux hooks git, une fois par machine
+  - [Ce que les deux hooks font](#ce-que-les-deux-hooks-font)
+  - [Quand la base n’est pas démarrée](#quand-la-base-nest-pas-démarrée)
+  - [Passer outre](#passer-outre)
 
 ## Donner des options à une commande
 
@@ -3545,5 +3550,75 @@ error TS2584: Cannot find name 'console'.
 Le moteur **renvoie** du texte, il ne l'affiche jamais. C'est à l'écran de jeu, ou à une commande de `scripts/`, de décider quoi en faire.
 
 Pour déboguer, on ajoute dans `packages/engine/src/board/text.ts` une fonction qui renvoie une chaîne, et on l'affiche depuis un fichier de `scripts/`.
+
+## `npm run verify`
+
+**Les quatre vérifications que le dépôt exige avant un commit, d'affilée.** Elle s'arrête à la première rouge.
+
+```bash
+npm run verify
+```
+
+| Ce qu'elle enchaîne | |
+|---|---|
+| `npm test` | toute la suite |
+| `npm run typecheck` | les types de tout le dépôt, application comprise |
+| `npm run typecheck:engine` | l'isolation du moteur — ni DOM, ni Node |
+| `npm run lint` | l'application |
+
+Elle existe pour le hook d'envoi, qui l'appelle — mais elle se tape très bien à la main, et c'est plus court que les quatre lignes.
+
+⚠️ **Elle a besoin de la base locale**, comme `npm test` : Docker démarré, `npm run db:start`, et un `.env.local` à la racine. Sans elle, 38 tests rouges qui ne sont pas des défauts.
+
+---
+
+## `npm run install-hooks`
+
+**Pose les deux hooks git de ce dépôt** — une fois par machine, et c'est tout ce qu'elle fait :
+
+```bash
+npm run install-hooks
+# → git config core.hooksPath .githooks
+```
+
+⚠️ **Cloner le dépôt ne les installe pas.** `core.hooksPath` est un **réglage local**, pas un fichier : il ne voyage pas avec les commits. Un hook non installé **ne dit rien**, et c'est exactement le cas où l'on se croit protégé.
+
+**Un test s'en aperçoit** — `scripts/hooks.test.ts`, *« core.hooksPath points at .githooks »*. Sur une machine neuve il échoue, et son message dit quoi taper.
+
+### Ce que les deux hooks font
+
+| Le fichier | Quand | Ce qu'il fait |
+|---|---|---|
+| `.githooks/pre-commit` | à chaque `git commit` | **refuse un commit sur `main`**, et dit comment emporter le travail sur une branche : `git switch -c ma-modif` |
+| `.githooks/pre-push` | à chaque `git push` | **lance `npm run verify`** et refuse l'envoi si l'une des quatre rougit |
+
+Le détail, et pourquoi le refus est pris au commit plutôt qu'à l'envoi, est dans [`.claude/rules/branche-avant-de-coder.md`](../../.claude/rules/branche-avant-de-coder.md).
+
+### Quand la base n'est pas démarrée
+
+Le hook d'envoi **refuse**, et il **nomme la cause et la commande** au lieu de laisser lire 38 échecs qui ne parlent pas du code :
+
+```
+
+  ⛔ La base locale ne répond pas sur http://127.0.0.1:54321.
+
+     Démarre Docker, puis : npm run db:start
+
+     Pour envoyer quand même, sans vérifier :
+
+         git push --no-verify
+
+```
+
+Il dit la même chose, avec la bonne commande, quand `.env.local` manque ou ne porte pas ses deux variables.
+
+### Passer outre
+
+```bash
+git commit --no-verify
+git push --no-verify
+```
+
+**La porte de git, et le hook l'écrit lui-même dans son message.** C'est délibéré : la cacher ferait chercher un contournement pire. Mais ça veut dire que ces hooks sont **une aide, pas une barrière** — et qu'ils ne protègent que la machine où ils sont installés.
 
 ---

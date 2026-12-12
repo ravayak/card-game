@@ -15,6 +15,8 @@
 | `npm run coverage` | Mesure la couverture des tests, seuil à 100 % |
 | `npm run typecheck` | Vérifie les types de tout le dépôt |
 | `npm run typecheck:engine` | Vérifie l'isolation du moteur (ni DOM, ni Node) |
+| `npm run verify` | **Les quatre d'affilée** *(4.8)* — `test`, `typecheck`, `typecheck:engine`, `lint`. C'est ce que le hook d'envoi lance |
+| `npm run install-hooks` | **Pose les deux hooks git** *(4.8)* — une fois par machine. Cloner ne les installe pas : `core.hooksPath` est un réglage local |
 | `npm run check-cards` | Lit les cartes de `packages/cards/` et **dit tout ce qui ne va pas** — une ligne par problème, code de sortie 1 s'il y en a un |
 | `npm run write-card-seed` | **Écrit la migration qui pose les cartes en base** *(4.4)* — elle lit `packages/cards/`, la source, et n'accepte que la branche `main`. Le fichier est relu et commité comme du code |
 | `npm run replay -- --scope local` | **Revoit une partie déjà jouée**, coup par coup, en avant et en arrière — sans jamais jouer. Verbes : `--from <partie>`, `next`, `back`, `end`, `show` *(`board`, `board <camp>` ou `deck <camp>`)*. *(`full <partie>` écrivait la partie dans deux fichiers ; **supprimé à la 4.3.1**.)* **Il lit la base** *(4.3)* : les parties qu'on a jouées, et celles que le jeu livre — `--from mate-in-nine`, la partie du §11 du PRD. L'environnement **ne se devine pas**, `--scope local` ou `--scope prod` est obligatoire |
@@ -37,6 +39,10 @@
   *(C'est la décision D de la story 4.3 : l'utilisateur ne voulait plus de deux endroits où une partie peut être, donc plus de support fichier à imiter. Le détail est dans [`Docs/commandes/README.md`](../../Docs/commandes/README.md#les-cinq-commandes-db).)*
 
 - **Après toute modification de `packages/engine`** : `npm test` **et** `npm run typecheck:engine`. Les tests sont la seule protection de cette logique et **aucune intégration continue ne les exécute** — ils doivent passer en local avant tout commit.
+
+  ⚠️ **Depuis la story 4.8, un hook git les lance à l'envoi** : `.githooks/pre-push` exécute `npm run verify` — les quatre vérifications — et refuse `git push` si l'une rougit. **Ça ne retire rien à la ligne ci-dessus** : le hook part à l'**envoi**, pas au commit, et `git push --no-verify` est à un mot. La règle reste de les lancer soi-même ; le hook est le filet. Et il faut l'installer, une fois par machine : `npm run install-hooks`. Le détail est dans [`branche-avant-de-coder.md`](./branche-avant-de-coder.md).
+
+  ⚠️ **Et on ne commite plus sur `main`** *(4.8)* : `.githooks/pre-commit` le refuse, et dit quoi taper — `git switch -c ma-modif`.
 - **Après toute modification de types** : `npm run typecheck`. Zéro erreur est obligatoire.
 - **Avant de proposer qu'une story soit terminée** : `npm run coverage`. Le seuil est à **100 %** sur `packages/`, `scripts/` **et `apps/web/lib/`** — une fonction non exécutée par un test fait échouer la commande, et c'est la seule mesure qui vaut. **Les seules exclusions sont les points d'entrée des commandes** — `scripts/show-board.ts`, `scripts/check-cards.ts` *(ajouté le 2026-09-29)*, `scripts/match.ts` et `scripts/replay.ts` *(ajoutés le 2026-10-04)*, et `scripts/write-card-seed.ts` *(ajouté le 2026-12-06, story 4.4)* ; ils sont **cinq** *(un autre y est entré le 2026-12-01 et en est sorti le lendemain, supprimé avec la commande de seed par la story 4.3.1)* —, parce qu'une commande lancée dans un sous-processus n'est pas mesurable ; leur comportement est prouvé autrement, en les lançant pour de vrai (`scripts/show-board-command.test.ts`, `scripts/match-command.test.ts`, `scripts/replay.test.ts`, `scripts/card-report.test.ts`, `scripts/write-card-seed-command.test.ts`). *(Les deux premiers s'appelaient `board-views.test.ts` et `saved-match.test.ts` ; ils ont été séparés de ce qu'ils testaient à la story 4.1.1, quand les fichiers mesurés ont déménagé dans `packages/simulation/`.)*
 

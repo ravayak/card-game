@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit && npm run typecheck:web",
     "typecheck:engine": "tsc -p packages/engine/tsconfig.json --noEmit",
     "typecheck:web": "tsc -p apps/web/tsconfig.json --noEmit",
+    "verify": "npm test && npm run typecheck && npm run typecheck:engine && npm run lint",
     "dev": "npm run dev --workspace @card/web",
     "dev-3001": "npm run dev --workspace @card/web -- -p 3001",
     "build": "npm run build --workspace @card/web",
@@ -26,7 +27,8 @@
     "db:start": "supabase start",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
-    "db:test": "supabase test db"
+    "db:test": "supabase test db",
+    "install-hooks": "git config core.hooksPath .githooks"
   },
   "devDependencies": {
     "@types/node": "^24.7.0",

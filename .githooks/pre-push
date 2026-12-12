@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+#
+# The suite before a push — story 4.8.
+#
+# It runs the four checks that `.claude/rules/build-test-dev-commands.md` already
+# requires before a commit, and refuses the push if one of them is red. Without
+# it the rule existed and nothing enforced it.
+#
+# WARNING: it does NOT read its standard input. git writes one line there per
+# pushed reference; a loop over it would run the suite several times for a single
+# push. git calls this file once, and it works once.
+#
+# What that costs, and it is a real cost: git also describes WHAT is being
+# pushed there, so a push that only DELETES a branch pays the full 63 seconds
+# for nothing. Reading the input to tell the two apart is possible; it was not
+# done, because a hook that sometimes skips the suite is a hook one stops
+# trusting (review pass 1, minor 2).
+#
+# WARNING: its sentences are in French. It speaks to this repository's developer,
+# not to a script — see `.claude/rules/language.md`.
+#
+# What it needs on the PATH, and nothing else: bash, git, sed, tail, tr, curl,
+# npm. No psql, no docker, no nc.
+#
+# **Five of the seven are checked below**, each with a refusal that names it — a
+# missing tool used to print "the database is not answering", which is a FALSE
+# sentence and worse than no check at all (review pass 1, major 1).
+#
+# The two left out, and why:
+#   * `git` — it is git that RUNS this file. It cannot be missing here, and the
+#     line that checked it could not be reached: removing it turned no test red
+#     (review pass 2, minor 1). The first `cd` below uses it before any check
+#     could run anyway.
+#   * `bash` — same thing, one step earlier: the shebang needs it to start.
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+ENV_FILE='.env.local'
+URL_VARIABLE='NEXT_PUBLIC_SUPABASE_URL'
+KEY_VARIABLE='SUPABASE_SERVICE_ROLE_KEY'
+
+# What it prints when the code is not at fault. A push refused on 38 failures
+# that say nothing about the code teaches people to type `--no-verify`; a push
+# refused with a sentence naming the command teaches them to type that.
+refuse() {
+  printf '\n  ⛔ %s\n\n' "$1" >&2
+  printf '     %s\n\n' "$2" >&2
+  printf '     Pour envoyer quand même, sans vérifier :\n\n         git push --no-verify\n\n' >&2
+  exit 1
+}
+
+valueOf() {
+  sed -n "s/^$1=//p" "$ENV_FILE" | tail -1 | tr -d "\"' \r"
+}
+
+# ---- 1. the tools this hook needs -------------------------------------------
+
+for TOOL in sed tail tr curl npm; do
+  if ! command -v "$TOOL" > /dev/null 2>&1; then
+    refuse "Ce hook a besoin de « $TOOL », et il est introuvable." \
+           "Installe-le, ou passe outre le temps de le faire."
+  fi
+done
+
+# ---- 2. the local database, which the suite has needed since story 4.3 ------
+
+if [ ! -f "$ENV_FILE" ]; then
+  refuse "Il manque $ENV_FILE à la racine, et 38 tests en dépendent." \
+         "Démarre la base, puis écris-le : npm run db:start && supabase status -o env"
+fi
+
+URL="$(valueOf "$URL_VARIABLE")"
+KEY="$(valueOf "$KEY_VARIABLE")"
+
+if [ -z "$URL" ] || [ -z "$KEY" ]; then
+  refuse "$ENV_FILE ne porte pas $URL_VARIABLE et $KEY_VARIABLE." \
+         "Les deux se lisent là : supabase status -o env"
+fi
+
+# `/rest/v1/` and not the root: a live local base answers **404** at its root
+# (measured the 2026-12-10), so asking for a 2xx there would refuse every push.
+# That path is the one the suite itself talks to, and it answers 200.
+if ! curl --fail --silent --output /dev/null --max-time 5 "$URL/rest/v1/"; then
+  refuse "La base locale ne répond pas sur $URL." \
+         "Démarre Docker, puis : npm run db:start"
+fi
+
+# ---- 3. the four checks -----------------------------------------------------
+
+printf '\n  Les quatre vérifications, avant d’envoyer…\n\n' >&2
+
+if ! npm run verify; then
+  refuse "Une des quatre vérifications a échoué — c’est écrit au-dessus." \
+         "Répare, puis recommence : npm run verify"
+fi
+
+printf '\n  ✅ Tout est vert. On envoie.\n\n' >&2

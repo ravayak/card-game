@@ -1,6 +1,9 @@
 # STORY 4.8 — Les hooks git : la suite avant un envoi, et une branche avant d'écrire
 
-## Statut : ⏳ **À VALIDER** — écrite le 2026-12-10, **ses cinq questions tranchées le même jour**, rien n'est codé
+## Statut : ✅ **DONE** — close par la relecture le 2026-12-11, à la passe 5
+
+Ce qui a changé depuis la dernière remise : **les quatre vérifications de la décision E sont désormais tenues par deux tests** — `verify` réduit à `npm test` donnait **0 rouge sur 2880**, il en donne **1 nommé**, et le hook qui l'appelle **2** ; la citation d'Ecalis est attribuée à `.github/workflows/tests.yml`, et les **quatorze** chiffres du compte rendu ont été remesurés.
+Mesures de clôture, vérifiées par la relecture : **2882 tests / 88 fichiers / 0 rouge** *(2873 à la passe 1)*, couverture **100 %** *(4645 · 3250 · 854 · 3923)*, `typecheck` **0**, `typecheck:engine` **0**, `lint` **0**, `npm run verify` vert en **57 s**, `scripts/hooks.test.ts` **18 tests** *(9 à la passe 1)*, `core.hooksPath` = `.githooks`.
 
 > Elle naît d'une question de l'utilisateur, le 2026-12-10 : comment s'assurer qu'une carte ajoutée au dépôt soit toujours recopiée en base ? La réponse a montré que le garde-fou existait déjà, et que ce qui manquait était ailleurs : **rien ne garantit que les tests ont tourné.**
 >
@@ -142,6 +145,18 @@ git config core.hooksPath .githooks
 [`.claude/rules/`](../../.claude/rules/) ne dit rien des branches. Il lui faut un fichier — `branche-avant-de-coder.md`, le nom français du `branch-before-developing.md` d'Ecalis — qui dise : **une branche avant la première ligne**, et que les hooks sont ce qui rend la règle vraie au lieu de la laisser à la mémoire.
 
 ⚠️ **Et [`build-test-dev-commands.md`](../../.claude/rules/build-test-dev-commands.md) doit suivre** : il écrit aujourd'hui *« aucune intégration continue ne les exécute — ils doivent passer en local avant tout commit »*. La seconde moitié reste vraie, la première gagne une phrase : **le hook d'envoi les lance maintenant.**
+
+### 5. ⚠️ Une seconde règle, demandée en cours de route — `commentaires-en-anglais.md`
+
+*Ajouté le 2026-12-10, pendant l'implémentation. La story n'en portait pas trace, et le lot le livrait quand même — relevé par la relecture, passe 2, mineur 3.*
+
+L'utilisateur a ouvert `apps/web/lib/language.ts` au milieu de cette story et a écrit :
+
+> *« c'est la cata je vois que tous les commentaires sont en français dans le code… Écris une rule qui prescrit que tous les commentaires doivent être en anglais mais que tu t'adresses à moi en français. Les docs et les stories doivent être rédigées en français également. »*
+
+**Donc ce lot porte un cinquième livrable** : [`.claude/rules/commentaires-en-anglais.md`](../../.claude/rules/commentaires-en-anglais.md), et la ligne de [`language.md`](../../.claude/rules/language.md) qui y renvoie.
+
+⚠️ **La frontière avec la story 4.11 est nette** : cette règle s'applique **dès maintenant à tout commentaire neuf** — et les trois fichiers écrits par cette story-ci s'y conforment. **Traduire les 4578 lignes existantes est la [story 4.11](./STORY-4.11-les-commentaires-en-anglais.md)**, qui n'est pas commencée.
 
 ---
 

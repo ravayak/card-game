@@ -10,7 +10,7 @@
 | Noms de fichiers et de dossiers | `artifacts/epics/` — les epics |
 | **Clés et valeurs du JSON des cartes** | `artifacts/stories/` — les stories |
 | Identifiants de cartes (`id`) | Les échanges avec l'utilisateur |
-| Commentaires dans le code | Le texte affiché au joueur *(via i18n)* |
+| **Commentaires dans le code** — voir [`commentaires-en-anglais.md`](./commentaires-en-anglais.md), qui ne dit que ça *(2026-12-10)* | Le texte affiché au joueur *(via i18n)* |
 | Messages de commit, noms de branches | |
 | **Ce qu'un script de développement affiche** | |
 | Tables et colonnes SQL, codes d'erreur | |

@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+#
+# A branch before writing — story 4.8.
+#
+# It refuses a commit on `main`, and nothing else. Caught at COMMIT time and not
+# at push time because by then the commits are already on `main` and have to be
+# moved, which is tedious. Caught here, the repair is one command.
+#
+# WARNING: its sentences are in French. It speaks to this repository's developer,
+# not to a script — see `.claude/rules/language.md`.
+set -euo pipefail
+
+BRANCH="$(git rev-parse --abbrev-ref HEAD)"
+PROTECTED='main'
+
+if [ "$BRANCH" != "$PROTECTED" ]; then
+  exit 0
+fi
+
+cat >&2 <<'MESSAGE'
+
+  ⛔ On ne commite pas sur main.
+
+     Ce que tu viens d'écrire n'est pas perdu : il est encore dans l'index.
+     Emporte-le sur une branche, et recommence ton commit :
+
+         git switch -c ma-modif
+
+     Si tu sais ce que tu fais et que ce commit doit vraiment aller sur main :
+
+         git commit --no-verify
+
+MESSAGE
+exit 1
