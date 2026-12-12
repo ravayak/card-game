@@ -429,15 +429,24 @@ describe('what takes a hero his squares away reads his class too', () => {
     expect(names(controlOfSide(UPPER, boardInForce(match)))).toEqual([]);
   });
 
-  it('a hero reads the ground under him like anybody else — up and down', () => {
-    // A consequence of the story that nobody asked for and that nobody had
-    // measured (review 3.13, minor 14). It is pinned here so that changing it
-    // is a decision, not an accident.
+  it('a hero reads the ground under him like anybody else — and story 4.9 changed what it reads', () => {
+    // This said « a Warrior on a hill reaches two », sixteen squares, and it
+    // was pinned (review 3.13, minor 14) precisely so that changing it would
+    // be a decision rather than an accident. **Story 4.9 is that decision.**
+    //
+    // A Warrior is `melee`: high ground gives him nothing, and it takes his
+    // neighbours away. He holds nothing at all, and must step down to fight.
     const hill = parsePosition('d4:range-up-1 d4:king@lower/move-1/hero:warrior h8:queen@upper/move-1/hero');
-    expect(names(controlOfSide(LOWER, hill))).toHaveLength(16); // a Warrior on a hill reaches two
+    expect(names(controlOfSide(LOWER, hill))).toEqual([]);
+
+    // **The control case**: the same Warrior, same card, bare ground — his
+    // eight. Without it the line above would pass on a hero who holds nothing
+    // anywhere.
+    const bare = parsePosition('d4:king@lower/move-1/hero:warrior h8:queen@upper/move-1/hero');
+    expect(names(controlOfSide(LOWER, bare))).toHaveLength(8);
 
     const pit = parsePosition('d4:range-down-1 d4:king@lower/move-1/hero:warrior h8:queen@upper/move-1/hero');
-    expect(names(controlOfSide(LOWER, pit))).toEqual([]); // and on bad ground he holds nothing at all
+    expect(names(controlOfSide(LOWER, pit))).toEqual([]); // and on bad ground he holds nothing either
   });
 
   it('a rooted hero in check is mate, exactly like a frozen one', () => {
@@ -765,10 +774,13 @@ describe('what the power must not have changed', () => {
     // takes it from him.
     expect(refusal(play(ready(`${shelter} d5:orc@upper`), attack(LOWER, 'd4', 'd5')).events)).toBe('outOfReach');
     // `d7` is further down the same ray, and he strikes it from inside.
-    expect(types(play(ready(`${shelter} d7:pike@upper`), attack(LOWER, 'd4', 'd7')).events)).toEqual([
-      'killed',
-      'activationsSpent',
-    ]);
+    //
+    // ⚠️ **And `held` since story 4.9**: shooting from the shelter costs him
+    // the shelter — « Frapper à distance (archer) […] demande à s'exposer lors
+    // de son tour et du tour de l'adversaire » (the user, 2026-12-10).
+    const shot = play(ready(`${shelter} d7:pike@upper`), attack(LOWER, 'd4', 'd7'));
+    expect(types(shot.events)).toEqual(['killed', 'held', 'activationsSpent']);
+    expect(shot.match.modifiers).toEqual([{ change: { does: 'exposed' }, on: { unit: 'king' }, until: 2 }]);
 
     const fighter = 'd4:king@lower/move-1/hero:warrior d4:blocks-sight+protects d5:orc@upper h8:queen@upper/move-1/hero';
     expect(refusal(play(ready(fighter), attack(LOWER, 'd4', 'd5')).events)).toBe('outOfReach');

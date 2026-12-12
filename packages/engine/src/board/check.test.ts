@@ -45,7 +45,10 @@ describe('what a camp holds', () => {
 
   it('counts the hill under each unit', () => {
     const flat = at('d2:archer@lower/ray:4:n');
-    const hilly = at('d2:range-up-1 d2:archer@lower/ray:4:n');
+    // Two up, not one: since story 4.9 a terrain that lifts also takes its
+    // occupant's neighbours away, so one up would give back exactly what it
+    // costs and this test would compare 4 with 4.
+    const hilly = at('d2:range-up-2 d2:archer@lower/ray:4:n');
 
     expect(controlOfSide(LOWER, flat).size()).toBe(4);
     expect(controlOfSide(LOWER, hilly).size()).toBe(5);

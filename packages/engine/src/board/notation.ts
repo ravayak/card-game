@@ -58,15 +58,21 @@ const BLOCKS_UPPER = 'blocks-upper';
 /** Terrain a ray does not cross. */
 const BLOCKS_SIGHT = 'blocks-sight';
 /**
- * Terrain whose occupant cannot be struck and strikes nothing beside him — a
+ * Terrain whose occupant is not struck and strikes nothing beside him — a
  * fortress (3.9). Who it belongs to is never written: it is read off whoever
  * stands in it.
+ *
+ * ⚠️ **Nor is the exposure** — a piece that has shot or cast from here is
+ * reachable until the answering turn is over (4.9). That is a modifier the fold
+ * writes, never a word of a position: see `Unit.exposed`.
  */
 const PROTECTS = 'protects';
 /** What a square costs to LEAVE, written `cost-2` — the mud holds (PRD 3.1). */
 const COST = 'cost';
 /**
- * What a square adds to the range of whoever stands on it — a hill, a marsh.
+ * What a square adds to the range of its occupant — a hill, a marsh. ⚠️ **A
+ * positive bonus reaches shooters and casters only** since story 4.9; a
+ * negative one hampers everybody (`board/control.ts`).
  *
  * The sign is spelt out rather than written `+1`, because `+` already separates
  * two words: `range+1` would be read as `range` and `1`.

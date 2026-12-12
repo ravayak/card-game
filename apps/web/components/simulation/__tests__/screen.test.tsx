@@ -1092,14 +1092,15 @@ describe('the memo of the commands', () => {
     expect(screen.getByLabelText('a line to play')).toHaveValue('replay next');
   });
 
-  it('lists the eighteen lists of the engine, and says how many words they hold', () => {
+  it('lists the nineteen lists of the engine, and says how many words they hold', () => {
     draw();
 
-    // ⚠️ **Eighteen since story 4.7**, which added the two reserved words of
-    // a colour. The count is **not** copied into the page: the page computes
-    // it from `ENGINE_WORDS`, and it is this test that says which one we
-    // expect.
-    expect(screen.getByText(/18 listes · 183 mots/)).toBeInTheDocument();
+    // ⚠️ **Nineteen since story 4.9**, which added what a piece is — melee,
+    // shooter, caster — and one more lasting change, `exposed`. It was
+    // eighteen at 4.7, which added the two reserved words of a colour. The
+    // count is **not** copied into the page: the page computes it from
+    // `ENGINE_WORDS`, and it is this test that says which one we expect.
+    expect(screen.getByText(/19 listes · 187 mots/)).toBeInTheDocument();
   });
 });
 

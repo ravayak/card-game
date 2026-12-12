@@ -814,6 +814,12 @@ describe('what an effect puts on the board', () => {
    *
    * Friend as well as enemy: nothing reaches in, so nothing helps either. It is
    * the same trade as the rest of the fortress.
+   *
+   * ⚠️ **As long as the piece keeps quiet there** (4.9): once it has shot or
+   * cast from its shelter it is `exposed`, and a spell names it — a friendly
+   * one as readily as an enemy one, the camouflage having gone for everybody.
+   * The pieces below never act, so the refusals hold. The exposed side of the
+   * rule is `match/shelter.test.ts`.
    */
   describe('a fortress and the spells that name a unit', () => {
     const SHELTERED = `${BOARD} f4:blocks-sight+protects`;
@@ -2413,5 +2419,45 @@ describe('a summon that copies a piece, and what it cannot do', () => {
         undefined,
       ),
     ).toThrow(/copier copies slab, and no card of this match is the card it was made from/);
+  });
+});
+
+/**
+ * **Casting out of a shelter costs the shelter** — story 4.9.
+ *
+ * Settled by the user on 2026-12-10: *« Frapper à distance (archer) ou jeter un
+ * sort à distance demande à s'exposer lors de son tour et du tour de
+ * l'adversaire qui peut donc répondre. »* And the other half of it, the same
+ * day: a card that names nothing but the caster's own square calls nobody over.
+ */
+describe('a card cast from a shelter leaves its caster exposed (4.9)', () => {
+  // The hero sheltered on `d4`, an enemy minion four squares off for `bolt` to
+  // kill, and the enemy hero out of the way.
+  const SHELTERED = 'd4:protects d4:king@lower/move-1/hero d6:orc@upper d8:queen@upper/move-1/hero';
+
+  it('when the card names a square other than its own', () => {
+    const cast = play(holding('bolt', SHELTERED, ['red']), card(LOWER, 'bolt', ['d6'], ['red']));
+
+    expect(cast.events.map((event) => event.type)).toContain('held');
+    expect(cast.match.modifiers).toEqual([{ change: { does: 'exposed' }, on: { unit: 'king' }, until: 2 }]);
+  });
+
+  /**
+   * **The control case**, and without it the line above proves nothing: the
+   * very same card, cast by a hero who is **not** in a shelter.
+   */
+  it('and not when the caster stands on bare ground', () => {
+    const bare = 'd4:king@lower/move-1/hero d6:orc@upper d8:queen@upper/move-1/hero';
+    const cast = play(holding('bolt', bare, ['red']), card(LOWER, 'bolt', ['d6'], ['red']));
+
+    expect(cast.events.map((event) => event.type)).not.toContain('held');
+    expect(cast.match.modifiers).toEqual([]);
+  });
+
+  it('and not when the card names nothing at all', () => {
+    // `necrosis` asks for no choice: it watches, and names no square.
+    const cast = play(holding('necrosis', SHELTERED, ['red']), card(LOWER, 'necrosis', [], ['red']));
+
+    expect(cast.match.modifiers).toEqual([]);
   });
 });

@@ -286,6 +286,8 @@ function decksIn(where: string, held: unknown): SavedPosition['decks'] {
   return decks;
 }
 
+/** A terrain that neither lifts nor hampers — the ground `rangeBonus` of bare earth. */
+const NO_RANGE_BONUS = 0;
 const NOTHING_THERE = '.';
 const AN_OBJECT = '×';
 const SOME_GROUND = '#';
@@ -625,9 +627,23 @@ function groundWords(ground: Terrain): string {
   if (ground.name !== undefined) words.push(`a ${ground.name}`);
   if (ground.blocksMovement !== BLOCKS_NOBODY) words.push(`stops ${ground.blocksMovement}`);
   if (ground.blocksSight) words.push('stops shots, and shelters whoever stands here');
-  if (ground.protects === true) words.push('nobody is struck here, and nobody strikes from here');
+  // ⚠️ **« unless it has acted from here » since story 4.9**: a piece that
+  // shot or cast from this square is `exposed`, and what comes from afar
+  // reaches it. The line said « nobody is struck here » flat out, which is the
+  // only sentence a terminal player reads about a fortress.
+  if (ground.protects === true) words.push('nobody is struck here unless it has acted from here, and nobody strikes from here');
   if (ground.moveCost !== BARE_MOVE_COST) words.push(`costs ${ground.moveCost} to leave`);
-  if (ground.rangeBonus !== undefined) words.push(`gives ${ground.rangeBonus} of range`);
+  // ⚠️ **To whom** (4.9): a positive bonus reaches shooters and casters only,
+  // and the ground takes its occupant's neighbouring squares away. A negative
+  // one hampers everybody. The line said `gives N of range` flat out, four
+  // lines under the `protects` line that does say who — review pass 7, minor 41.
+  if (ground.rangeBonus !== undefined) {
+    words.push(
+      ground.rangeBonus > NO_RANGE_BONUS
+        ? `gives ${ground.rangeBonus} of range to whoever shoots or casts here, and takes its neighbours away`
+        : `gives ${ground.rangeBonus} of range to whoever stands here`,
+    );
+  }
   // What goes to the CAMP holding it, not to the piece standing here (3.12).
   // One line per key, so a second bonus is read out without touching this.
   for (const [what, count] of Object.entries(ground.gives ?? {})) {

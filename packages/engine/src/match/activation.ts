@@ -43,7 +43,7 @@ import {
   stepsOf,
 } from '../board';
 import { KILLS, type Lasting, POISONS, ROOTS, SLEEPS, groundHolds, hooksOf, powerOf } from '../classes';
-import { CANNOT_ACT, CANNOT_WALK, CONTROLS_NOTHING, type Change, DIES, farther } from '../cards';
+import { CANNOT_ACT, CANNOT_WALK, CONTROLS_NOTHING, type Change, DIES, EXPOSED, farther } from '../cards';
 import { type ATTACK, type Action, type FACE, type MOVE } from './action';
 import {
   ACTIVATIONS_SPENT,
@@ -403,6 +403,22 @@ function sweptWith(
         one.side !== unit.side &&
         one.square !== target &&
         reach.has(one.square) &&
+        // **No shelter is swept, exposed or not** — and that is right rather
+        // than lucky (4.9). A sweep is a blow, and a blow from an adjoining
+        // square never gets into a shelter; the only power that sweeps is the
+        // Warrior's, at `star 1`, so every piece it could sweep IS adjoining.
+        //
+        // ⚠️ **So this does not ask `reaches(...)`, where the refusal in
+        // `attack()` does** — and the first sweeping power with a reach of 2 or
+        // more will have to. This filter is strictly **more** restrictive than
+        // that refusal, so it can never draw a target the blow then refuses:
+        // what it would do is **drop an exposed piece that is a legal target**,
+        // in silence. Story 3.17's blocking finding 2 was the opposite mistake,
+        // a drawn target the blow refused; naming it here was backwards.
+        //
+        // *(No line number on purpose: the first version of this comment cited
+        // « line 533 », which its own ten lines moved to 543 — review pass 8,
+        // minor 49.)*
         match.board.terrainAt(one.square)?.protects !== true,
     )
     .map((one) => one.square);
@@ -422,6 +438,21 @@ function sweptWith(
 }
 /** The hand-over under way counts as the first one a blow holds for (settled 2026-09-26). */
 const ONE_HAND_OVER = 1;
+
+/** One hand-over more: the turn in which the other camp may answer (4.9). */
+const ANSWERING_TURN = 1;
+
+/**
+ * **Does a blow from `from` get into the shelter on `square`?**
+ *
+ * Only if the piece there is exposed, **and** the blow comes from further than
+ * arm's length. Both halves are needed: without the first a shelter would stop
+ * nothing, and without the second a pikeman beside it would reach in, which is
+ * the one thing the user ruled out in so many words (2026-12-10).
+ */
+function reaches(target: Unit | undefined, from: Square, square: Square): boolean {
+  return target?.exposed === true && !neighbors(from).has(square);
+}
 
 /**
  * A blow (PRD 4.1, 6.1).
@@ -501,8 +532,23 @@ export function attack(match: Match, action: Attack): Played | Refusal {
     if (target === undefined || target.side === unit.side) return NOTHING_TO_ATTACK;
     if (!reach.has(square)) return OUT_OF_REACH;
     if (target.hero === true && unit.hero !== true) return HERO_IS_NOT_A_TARGET;
-    // **Nothing strikes what stands in a fortress**, not even from beside it.
-    if (board.terrainAt(square)?.protects === true) return TARGET_IS_PROTECTED;
+    // **Nothing strikes what stands in a fortress**, not even from beside it —
+    // **unless it struck from in there first** (4.9), and then only from afar.
+    //
+    // Two sentences of the user's, on 2026-12-10, and they do not say the same
+    // thing: *« Frapper à distance […] demande à s'exposer »* opens the
+    // shelter to an arrow and to a spell, while *« Une créature au corps à
+    // corps ne touche pas une créature dans une forteresse »* keeps it shut to
+    // a neighbour, exposed or not. So the second condition is a **distance**,
+    // not a kind of piece — a blow landed from a square that touches the
+    // shelter never gets in.
+    // ⚠️ **The exposure is read on the board IN FORCE**, never on `written`:
+    // `written` is the raw board this blow is editing, and a modifier is only
+    // folded onto a unit by `boardInForce`. Read there, `exposed` was always
+    // undefined and the shelter never opened — measured the 2026-12-12.
+    if (board.terrainAt(square)?.protects === true && !reaches(board.unitAt(square), unit.square, square)) {
+      return TARGET_IS_PROTECTED;
+    }
 
     const struck = { side: target.side, id: target.id, square: target.square, by: unit.id };
 
@@ -549,6 +595,22 @@ export function attack(match: Match, action: Attack): Played | Refusal {
     events.push({ type: KILLED, ...struck });
     // Only a hero gets past the check above, and a camp without a hero has lost.
     if (target.hero === true) heroFell = true;
+  }
+
+  // **It struck from its shelter, so the shelter stops hiding it** (4.9), for
+  // its own turn and the one that answers — two hand-overs, which is mot pour
+  // mot *« lors de son tour et du tour de l'adversaire qui peut donc
+  // répondre »* (the user, 2026-12-10).
+  //
+  // ⚠️ **No test on the distance here, and that is deliberate.** The first
+  // version read « …and the target is not a neighbour », which **can never be
+  // false**: a sheltering terrain lifts, and a terrain that lifts takes its
+  // occupant's neighbours away, so a piece in a shelter cannot land a blow at
+  // arm's length in the first place. Removing the half turned **0 test red**
+  // (review pass 1, minor 11), which is the definition of a dead condition.
+  if (board.terrainAt(unit.square)?.protects === true) {
+    held.push({ change: { does: EXPOSED }, on: { unit: unit.id }, until: handOversTaken(match) + ANSWERING_TURN });
+    events.push({ type: HELD, side: action.by, change: { does: EXPOSED }, until: handOversTaken(match) + ANSWERING_TURN });
   }
 
   // An accepted strike, killing or not, is an attack: the draw counter of

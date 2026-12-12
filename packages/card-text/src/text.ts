@@ -129,6 +129,8 @@ const NOTHING = '';
 
 /** A range of zero: a single possible square, so no choice to make. */
 const NO_RANGE = 0;
+/** A ground that neither lifts nor hampers — bare earth. */
+const NO_RANGE_BONUS = 0;
 const MINUS = 'minus';
 const NEIGHBOURS = 1;
 
@@ -799,7 +801,19 @@ function groundSays(ground: Ground, pen: Pen): string {
     ...(ground.blocksMovement === undefined ? [] : [say(pen, blocks(ground.blocksMovement))]),
     ...(ground.blocksSight === true ? [say(pen, 'ground.blocksSight')] : []),
     ...(ground.moveCost === undefined ? [] : [say(pen, 'ground.moveCost', { moveCost: ground.moveCost })]),
-    ...(ground.rangeBonus === undefined ? [] : [say(pen, 'ground.rangeBonus', { rangeBonus: ground.rangeBonus })]),
+    // ⚠️ **Lifting and hampering are two sentences** (4.9): a ground that
+    // lifts reaches shooters and casters only and takes the neighbours away,
+    // one that hampers hampers everybody — and the plural of a negative
+    // number would read « -1 cases » besides. No card of the repository
+    // prints a negative one, but `problemsWith` takes any whole number, and a
+    // card is a value that may come from anywhere (review pass 8, minor 48).
+    ...(ground.rangeBonus === undefined
+      ? []
+      : [
+          ground.rangeBonus > NO_RANGE_BONUS
+            ? say(pen, 'ground.rangeBonus', { rangeBonus: ground.rangeBonus })
+            : say(pen, 'ground.rangeMalus', { rangeBonus: -ground.rangeBonus }),
+        ]),
   ];
 
   return say(pen, 'ground', {

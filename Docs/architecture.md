@@ -398,13 +398,13 @@ Ce n'est pas du terrain, et le confondre avec du terrain serait une faute de con
 |---|---|---|---|---|---|
 | **Forêt** | non | non | **oui** | 2 | **ne peut pas être ciblé à distance** |
 | **Marais** | non | non | non | **2** | **−1 de portée** |
-| **Colline** | non | non | non | 2 | **+1 de portée** |
+| **Colline** | non | non | non | 2 | **+1 de portée** — ⚠️ **aux tireurs et aux lanceurs seulement depuis la story 4.9**, et elle **retire les cases voisines** à son occupant *(PRD §3.1, ACTÉ le 2026-12-10)* |
 | **Ruines** | non | non | **oui** | 1 | — |
 
 La forêt est cohérente de bout en bout : opaque, donc un rayon s'y arrête *et* on ne peut pas tirer dedans. C'est la forme juste de l'**abri** dans un jeu sans points de vie — non pas « plus dur à toucher », mais **intouchable à distance** : il faut venir au contact. La colline, c'est la Tour de guet devenue caractéristique de la carte.
 
 **Deux règles de conception.**
-- **Le terrain qui touche au contrôle est le plus puissant du jeu**, le contrôle étant la condition de victoire. Une colline à +1 de portée vaut plus que n'importe quelle case qui inflige des dégâts. Ces effets restent **petits (±1) et rares**.
+- **Le terrain qui touche au contrôle est le plus puissant du jeu**, le contrôle étant la condition de victoire. Une colline à +1 de portée vaut plus que n'importe quelle case qui inflige des dégâts. ⚠️ **Et c'est pour ça qu'elle a été bornée des deux côtés à la story 4.9** : la case de plus ne va qu'à qui **tire ou lance des sorts**, et le terrain **retire les cases voisines** à son occupant — donc un frappeur n'y gagne rien et y perd tout. Un bonus de portée reste le levier le plus puissant du jeu, et il se paie désormais. Ces effets restent **petits (±1) et rares**.
 - **Le terrain statique doit être symétrique** sur la carte, comme un échiquier — sinon un joueur commence avec la colline. Corollaire utile : la carte étant connue avant le déploiement, **elle influence l'achat des 100 points** (une carte à forêts favorise la mêlée, une carte dégagée les tireurs). De la variété de cartes sans une seule règle nouvelle.
 
 **Deux sources de terrain, mêmes règles.** Le **descripteur de carte** (statique, symétrique, public avant le déploiement) et les **cartes jouées** (dynamique, posé dans son camp, donc anticipable — PRD §7.4). Même schéma JSON, même moteur.

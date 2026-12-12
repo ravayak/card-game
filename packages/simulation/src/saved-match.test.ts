@@ -606,7 +606,13 @@ describe('the grid itself', () => {
     expect(letterAt(drawn, 'c5')).toBe('#');
     expect(drawn).toContain('stops everybody, stops shots, and shelters whoever stands here');
     expect(drawn).toContain('costs 2 to leave');
-    expect(drawn).toContain('gives 1 of range');
+    // ⚠️ **To WHOM, since story 4.9** — the legend said `gives 1 of range` flat
+    // out, four lines under the `protects` line that does say who (review pass
+    // 7, minor 41). A lift reaches shooters and casters only, and it takes its
+    // occupant's neighbours away; something that HAMPERS hampers everybody, so
+    // the two are two sentences.
+    expect(drawn).toContain('gives 1 of range to whoever shoots or casts here, and takes its neighbours away');
+    expect(drawnOf(`g6:range-down-1 ${BARE}`)).toContain('gives -1 of range to whoever stands here');
 
     // Ground that does nothing at all — `cost-1` is what a bare square costs,
     // so the placement says a terrain is there and it changes nothing.
@@ -623,8 +629,13 @@ describe('the grid itself', () => {
     );
 
     expect(drawn).toContain('a wood, stops shots');
-    expect(drawn).toContain('a mountain, stops shots, and shelters whoever stands here, gives 1 of range');
-    expect(drawn).toContain('a fortress, nobody is struck here, and nobody strikes from here');
+    expect(drawn).toContain(
+      'a mountain, stops shots, and shelters whoever stands here, gives 1 of range to whoever shoots or casts here, and takes its neighbours away',
+    );
+    // ⚠️ **« unless it has acted from here » since story 4.9**: a piece that
+    // shot or cast from the shelter is reachable from afar, and this legend is
+    // the only sentence a terminal player reads about a fortress.
+    expect(drawn).toContain('a fortress, nobody is struck here unless it has acted from here, and nobody strikes from here');
   });
 
   /**

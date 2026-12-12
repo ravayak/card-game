@@ -552,6 +552,14 @@ describe('striking', () => {
   /**
    * **A fortress: no blow lands on its holder, and he lands none beside him**
    * (3.9, settled 2026-10-08). Total shelter against total passivity.
+   *
+   * ⚠️ **Total for whoever keeps quiet there, and that is the whole of story
+   * 4.9.** Shooting or casting from the shelter writes `exposed` on the piece
+   * until the answering turn is over, and then a shot or a spell reaches it and
+   * it is checked on its square — the PRD had to qualify this very sentence.
+   * **A blow from an adjoining square never gets in**, exposed or not, which is
+   * what the blocks below test. The exposed side of the rule is
+   * `match/shelter.test.ts`.
    */
   describe('a fortress', () => {
     const FORTRESS = 'c4:blocks-sight+protects';

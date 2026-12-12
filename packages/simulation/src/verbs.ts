@@ -36,6 +36,7 @@ import {
   MUSTS,
   OUTCOMES,
   PHASES,
+  PIECE_KINDS,
   POWER_KINDS,
   COLOR_WORDS,
   PROBLEM_KINDS,
@@ -547,4 +548,5 @@ export const ENGINE_WORDS: readonly EngineWords[] = [
   { says: "conditions d'une case", words: MUSTS },
   { says: "problèmes d'une carte", words: PROBLEM_KINDS },
   { says: "mots réservés d'une couleur", words: COLOR_WORDS },
+  { says: "ce qu'une pièce est", words: PIECE_KINDS },
 ];

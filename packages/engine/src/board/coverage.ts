@@ -92,7 +92,9 @@ export function needsFacing(shape: Shape): boolean {
  * One exception, and it is the whole point of cover: ground that stops a ray —
  * a wood — **hides whoever stands on it** (PRD 3.1, settled 2026-09-22). The
  * ray stops *before* it, and the square is covered only when the shooter is
- * right beside it: one sees what is next to oneself. A unit standing in the
+ * right beside it: one sees what is next to oneself. ⚠️ **Unless its occupant
+ * is `exposed`** (4.9), in which case `Board.cover()` does not carry the square
+ * at all and a ray reaches it from any distance. A unit standing in the
  * way is not cover and is covered as ever, at any distance — otherwise no
  * shooter would ever kill anything, the target being the obstacle itself.
  *

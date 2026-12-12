@@ -131,10 +131,10 @@ Le terrain se dit par **ce qu'il fait**, jamais par le nom d'une carte. Plusieur
 | `blocks-all` | **personne** n'entre sur cette case |
 | `blocks-lower` | le camp **bas** n'entre pas ; le haut, si |
 | `blocks-upper` | l'inverse |
-| `blocks-sight` | **aucun tir ne traverse** — et celui qui s'y tient n'est atteint que depuis une case voisine |
-| `protects` | **personne n'y est frappé, et qui s'y tient ne frappe rien à côté de lui** *(3.9)*. Une forteresse, et c'est tout ce qu'elle est |
+| `blocks-sight` | **aucun tir ne traverse** — et celui qui s'y tient n'est atteint que depuis une case voisine. ⚠️ **Sauf s'il s'est exposé** *(4.9)* : agir de loin depuis un abri le fait sortir de ce que le terrain cache |
+| `protects` | **personne n'y est frappé, et qui s'y tient ne frappe rien à côté de lui** *(3.9)*. ⚠️ **Mais agir de loin depuis l'abri le perd** *(4.9)* : voir §2, la forteresse. Et ce terrain **élève**, donc il retire les cases voisines de qui s'y tient, et il donne la portée que `rules.shelterRangeBonus` dit |
 | `cost-2` | **en sortir** coûte 2 points de déplacement *(voir ci-dessous)* |
-| `range-up-1` | qui s'y tient atteint **une case de plus** |
+| `range-up-1` | qui s'y tient atteint **une case de plus** — ⚠️ **seulement s'il tire ou lance des sorts** *(4.9)*, un frappeur ne gagne rien de la hauteur. ⚠️ **Et un terrain qui élève RETIRE les cases voisines** à son occupant : il ne frappe pas ce qui est à ses pieds |
 | `range-down-1` | une case de moins |
 | `gives-crystal-1` | **ce que le terrain donne au CAMP qui le tient** *(3.12)* — un cristal de plus au début de son tour. À ne pas confondre avec `range-up-1`, qui va à la **pièce** qui s'y tient |
 | `name-wood` | **comment ce terrain s'appelle** *(3.16)*. Le moteur ne le lit jamais : il le **compare** au mot qu'une carte imprime, comme il compare `white` et `black` sans savoir ce qu'est une couleur. Sans ce mot, le terrain est **anonyme**, et aucune carte qui nomme un terrain ne peut le toucher |
@@ -153,11 +153,21 @@ Le terrain se dit par **ce qu'il fait**, jamais par le nom d'une carte. Plusieur
 
 **L'abri total contre la passivité totale.** Une seule propriété, parce que les deux moitiés sont **un seul marché** : un terrain qui abriterait sans faire taire serait une tourelle que rien ne répond.
 
+> ### ⚠️ Depuis la story 4.9 : **agir de loin depuis l'abri, c'est le perdre**
+>
+> Tirer ou lancer un sort depuis une forteresse pose le changement **`exposed`** sur la pièce, pour **son tour et celui de l'adversaire**. Tant qu'il tient, l'abri ne la cache plus — mais **seulement de loin** : un coup porté d'une case voisine n'entre jamais.
+>
+> ⚠️ **Et s'exposer lève aussi l'abri** *(tranché le 2026-12-12 : « Un tir OU un sort »)*. Une forteresse porte aussi `blocks-sight` : un rayon s'arrête **avant** elle, donc sans ça **aucun coup** n'aurait pu répondre et seuls les lanceurs de sorts auraient pu punir. Tant que la pièce se tait, elle est cachée de tout tir ; le tour où elle agit de loin, **un archer la trouve**. Le terrain continue d'arrêter un rayon qui ne fait que **passer** — ce qui est levé, c'est le fait de cacher, pas le mur. *(`coverMask(terrain, units)`.)*
+>
+> ⚠️ **Un pouvoir de pièce expose comme une carte** *(tranché le 2026-12-12)*, bien qu'il ne coûte ni cristal ni activation : ce qui compte est qu'il agisse sur ce qui se passe **hors** de l'abri.
+>
+> ⚠️ **Et l'échec voit l'exposition** *(tranché le 2026-12-12 : « oui et rappel il peut donc être tué par un sort du héros adverse ou un coup du héros adverse »)*. Un héros qui agit de loin depuis sa forteresse peut y être mis en échec, donc maté — et **la sanction du §4.3 le tue à la fin de son propre tour**. ⚠️ **Mais une pièce voisine ne menace rien** : un coup porté d'à côté n'entre jamais, donc il ne met pas en échec non plus — sans quoi un hallebardier collé au mur tuerait avec un coup qu'il n'a pas le droit de porter.
+
 | Ce que ça fait | Comment le moteur le dit |
 |---|---|
-| **aucun coup ne l'atteint**, pas même d'une case voisine | le refus `targetIsProtected` |
-| **aucun sort ne CHOISIT la pièce qui s'y tient** — ni ennemi, ni ami | `squaresFor` ne propose pas la case ; un clic dessus est un `badChoice` |
-| **la case n'est tenue par personne** — donc ni échec, ni mat, ni sanction | `board.sheltering()`, retiré là où le contrôle d'un camp se rassemble |
+| **aucun coup ne l'atteint**, pas même d'une case voisine — ⚠️ **sauf si elle s'est exposée**, et alors seulement **de loin** *(4.9)* | le refus `targetIsProtected`, levé par le changement `exposed` pour un attaquant qui n'est pas voisin |
+| **aucun sort ne CHOISIT la pièce qui s'y tient** — ni ennemi, ni ami — ⚠️ **sauf si elle s'est exposée** *(4.9)* | `squaresFor` ne propose pas la case ; un clic dessus est un `badChoice`. ⚠️ **Conséquence mesurée le 2026-12-12** : un héros abrité ne peut pas même se viser lui-même |
+| **la case n'est tenue par personne** — donc ni échec, ni mat, ni sanction — ⚠️ **sauf si son occupant s'est exposé** *(4.9)*, et alors elle est tenue par ce qui la vise **de loin**, jamais par une pièce voisine | `board.sheltering()` laisse de côté les abris dont l'occupant est exposé ; `controlOfSide` retire en plus à chaque pièce les abris qui la **touchent** |
 | **qui s'y tient ne tient ni ne frappe les cases qui la touchent** | `controlOf` retire les voisines ; frapper suit, puisqu'une unité frappe là où elle tient |
 
 **Trois conséquences, voulues :**
@@ -178,7 +188,7 @@ Le terrain se dit par **ce qu'il fait**, jamais par le nom d'une carte. Plusieur
 
 **À qui elle est ne s'écrit nulle part.** Une forteresse vide est ouverte aux deux camps ; celui qui y met une unité la conquiert, et elle se referme sur l'autre. C'est **lu** sur l'occupant à chaque fois par `boardInForce`, comme une aura est lue sur sa pièce *(ADR-15)*. Donc la position écrit `blocks-sight+protects`, et jamais le camp.
 
-**Et un héros qui s'y terre n'est jamais mat.** Rien n'atteint la case, donc il n'est pas en échec, donc ni sanction ni mat. **La réponse est de raser le sol sous lui** — l'effet `raze` —, pas une exception écrite dans la règle du mat. Il sera dit **acculé** *(`cornered`)* s'il ne peut aller nulle part, et ça ne termine rien.
+**Et un héros qui s'y terre n'est jamais mat — tant qu'il s'y tait.** Rien n'atteint la case, donc il n'est pas en échec, donc ni sanction ni mat. ⚠️ **Mais agir de loin depuis l'abri le découvre** *(4.9, voir §2)* : ce qui le vise de loin tient alors sa case, et il est en échec, maté et puni comme partout ailleurs. **Deux réponses, donc** : **raser le sol sous lui** — l'effet `raze` —, ou **attendre qu'il agisse**. Ni l'une ni l'autre n'est une exception écrite dans la règle du mat. Il sera dit **acculé** *(`cornered`)* s'il ne peut aller nulle part, et ça ne termine rien.
 
 ### Un piège posé sur une case — `case:nom@camp`, avec un nom réservé
 
@@ -259,7 +269,7 @@ Un refus est **un nom**, jamais une phrase. La partie ne bouge pas.
 | `squareIsControlled` | le **héros** ne va pas sur une case que l'ennemi tient |
 | `nothingToAttack` | il n'y a rien à frapper là |
 | `heroIsNotATarget` | cette carte ne vise pas un héros |
-| `targetIsProtected` | **elle est dans une forteresse** : aucun coup n'y atteint personne, pas même d'une case voisine. La réponse est de **raser** le sol sous elle |
+| `targetIsProtected` | **elle est dans une forteresse** : aucun coup n'y atteint personne, pas même d'une case voisine. Deux réponses : **raser** le sol sous elle, ou attendre qu'elle **s'expose** en agissant de loin *(4.9)* — et alors un coup venu d'une case **non voisine** passe |
 | `unitIsInert` | elle vient d'arriver : elle ne marche ni ne frappe ce tour |
 | `unitCannotAct` | elle est empêchée par un effet en cours — elle ne marche ni ne frappe |
 | `unitCannotWalk` | **elle est immobilisée** : elle frappe toujours, et elle tient toujours ses cases ; seul le pas lui est retiré |
@@ -517,7 +527,7 @@ Cinq effets peuvent en porter une : `summon`, `ground`, `raze`, `raise` et `armo
 
 **Les cinq effets qui portent une zone le disent** : `summon`, `ground`, `raze`, `raise` et `armor`. Les trois premiers le 2026-10-12, les deux derniers le 2026-10-15 — une Écorce dans un coin vide et une Animation sur un bois occupé sont **le même cas**, et le moteur y répondait de deux façons.
 
-**Ce qu'un `hold` peut faire tenir** (7) : `range` *(avec `by`)* · `controlsNothing` · `cannotAct` *(ni pas ni coup)* · `cannotWalk` *(le pas seul — elle frappe toujours et tient toujours ses cases)* · **`dies`** *(la pièce **meurt** quand il s'épuise, et l'armure ne la sauve pas — le poison du Voleur ; c'est le seul changement qui fasse quelque chose de lui-même à sa date)* · `unground` *(le terrain s'en va)* · `freed` *(un camp ne tient plus cette case)*.
+**Ce qu'un `hold` peut faire tenir** (8) : `range` *(avec `by`)* · `controlsNothing` · `cannotAct` *(ni pas ni coup)* · `cannotWalk` *(le pas seul — elle frappe toujours et tient toujours ses cases)* · **`dies`** *(la pièce **meurt** quand il s'épuise, et l'armure ne la sauve pas — le poison du Voleur ; c'est le seul changement qui fasse quelque chose de lui-même à sa date)* · `unground` *(le terrain s'en va)* · `freed` *(un camp ne tient plus cette case)* · **`exposed`** *(4.9 — la pièce a tiré ou lancé un sort **depuis un abri**, donc l'abri ne la cache plus : ce qui vient **de loin** l'atteint, jamais ce qui frappe d'une case voisine. ⚠️ **Aucune carte ne l'imprime** : c'est le moteur qui l'écrit, dans `match/activation.ts` et `match/spell.ts`, pour **deux prises de main** — le tour de la pièce, et celui qui répond)*.
 
 **`turns` compte les prises de main, celle en cours comprise** : `1` veut dire « jusqu'à la fin de ce tour », `2` « ce tour et celui d'en face ».
 
@@ -562,10 +572,11 @@ Pour que ce qu'il **ne** fait pas soit aussi clair que le reste :
 | moments d'un tour | 3 | `consecrating` `discarding` `free` |
 | raisons d'une fin | 5 | `resignation` `heroDied` `checkmate` `timeout` `noAttack` |
 | effets d'une carte | 15 | §6 |
-| changements qui durent | 7 | `range` `controlsNothing` `cannotAct` `cannotWalk` `dies` `unground` `freed` |
+| changements qui durent | 8 | `range` `controlsNothing` `cannotAct` `cannotWalk` `dies` `unground` `freed` `exposed` |
 | moments où une carte réagit | 4 | `killed` `entered` `summoned` `turnBegan` |
 | conditions d'une case | 7 | `empty` `uncontrolled` `homeZone` `awayFromEnemies` `hidesNothing` `hasGround` `protectsNobody` |
 | problèmes d'une carte | 23 | §6 |
 | mots réservés d'une couleur | 2 | `same` `other` |
+| ce qu'une pièce est | 3 | `melee` `shooter` `caster` |
 
 **Chacun de ces nombres est vérifié par un test** — `scripts/engine-reference.test.ts`, qui lit ce tableau-ci et le confronte aux listes du moteur, par le nombre **et** par les valeurs. Ajouter ou retirer un mot fait échouer `npm test`, et celui qui le fait doit venir corriger ce tableau. *(Le test a été écrit le 2026-10-04 : cette phrase promettait jusque-là un test qui n'existait pas.)*

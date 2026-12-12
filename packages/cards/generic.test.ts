@@ -482,14 +482,18 @@ describe('the court', () => {
 });
 
 describe('the terrain card', () => {
-  it('the watchtower gives whoever stands on it two more squares of range', () => {
+  it('the watchtower pushes a shooter two squares further out, and takes what is at its feet', () => {
     // An archer on c2 reaching four squares north; the tower is laid under it,
     // and it reaches six. The document: "it exchanges range for freedom."
     const position = `${BARE} c2:archer@lower/ray:4:n`;
     const { match } = putDown('watchtower', 'c2', undefined, position);
     const board = boardInForce(match);
 
-    expect(names(controlOf(board.unitAt(s('c2'))!, board))).toEqual(['c3', 'c4', 'c5', 'c6', 'c7', 'c8']);
+    // ⚠️ **c3 is gone since story 4.9**, and so is the title's « two more »:
+    // a terrain that gives range also lifts, and what lifts takes its
+    // occupant's neighbours away — « on ne PEUT PAS taper d'une tour » (the
+    // user, 2026-12-10). Six reached, five held, and all of them further out.
+    expect(names(controlOf(board.unitAt(s('c2'))!, board))).toEqual(['c4', 'c5', 'c6', 'c7', 'c8']);
   });
 
   it('is laid in its own camp, and nowhere else', () => {

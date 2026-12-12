@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 /**
  * What holds for a while and then goes (3.2) — and the four cards that hold:
  * Œil du chasseur, Dissipation, Chaînes de givre, Mur de force.
@@ -203,21 +205,49 @@ const handOver = (match: Match): Played => {
 const roundTrip = (match: Match): Match => handOver(handOver(match).match).match;
 
 describe('the words a change is made of', () => {
-  it('are these seven, and no others', () => {
+  it('are these eight, and no others', () => {
     // Written in clear: a word lost from the list turns this red.
-    expect([...CHANGES]).toEqual(['range', 'controlsNothing', 'cannotAct', 'cannotWalk', 'dies', 'unground', 'freed']);
+    expect([...CHANGES]).toEqual([
+      'range',
+      'controlsNothing',
+      'cannotAct',
+      'cannotWalk',
+      'dies',
+      'unground',
+      'freed',
+      'exposed',
+    ]);
   });
 
-  it('are each employed by a card of the story — none is decoration', () => {
+  /**
+   * **The one change no card writes** (4.9).
+   *
+   * `exposed` is put down by the engine itself, in `match/activation.ts`, when
+   * a piece strikes from a shelter. It is a change like any other — it holds,
+   * it carries a date, the sweep takes it away — but no card prints it, so the
+   * test below would call it decoration.
+   *
+   * ⚠️ **Listed here, one by one, and never widened to a rule.** A word that
+   * nothing writes at all is exactly what that test exists to catch.
+   */
+  const WRITTEN_BY_THE_ENGINE = ['exposed'];
+
+  it('are each employed by a card of the story, or written by the engine — none is decoration', () => {
     // A power holds a change too — the Confessor's freed square (3.7) — so both
     // are read: what a card does when it is played, and what a piece does when
     // the player sets it off.
     const held = CARDS.flatMap((one) =>
       [...(one.spell?.effects ?? []), ...(one.unit?.power?.effects ?? [])].filter((effect) => effect.does === 'hold'),
     );
-    const used = new Set(held.map((effect) => (effect as { change: { does: string } }).change.does));
+    const used = new Set([...held.map((effect) => (effect as { change: { does: string } }).change.does), ...WRITTEN_BY_THE_ENGINE]);
 
     expect([...CHANGES].filter((word) => !used.has(word))).toEqual([]);
+  });
+
+  it('and the engine really does write the one no card prints', () => {
+    // Otherwise the list above would be a way of excusing a dead word.
+    const source = readFileSync(join(import.meta.dirname, 'activation.ts'), 'utf8');
+    for (const word of WRITTEN_BY_THE_ENGINE) expect(source).toContain(`does: ${word.toUpperCase()}`);
   });
 });
 
@@ -315,7 +345,9 @@ describe('hunters-eye — the Hunter’s Eye', () => {
     const played = play(holding(hill, ['hunters-eye'], ['red']), card(LOWER, 'hunters-eye', ['a1'], ['red', 'red'])).match;
     const board = boardInForce(played);
 
-    expect(names(controlOf(board.unitAt(s('a1'))!, board))).toEqual(['a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8']);
+    // ⚠️ **a2 is gone since story 4.9**: the hill lifts the archer, and what
+    // lifts takes its occupant's neighbours away. Seven reached, six held.
+    expect(names(controlOf(board.unitAt(s('a1'))!, board))).toEqual(['a3', 'a4', 'a5', 'a6', 'a7', 'a8']);
   });
 });
 

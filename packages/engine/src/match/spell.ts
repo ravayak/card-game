@@ -35,6 +35,7 @@ import {
   type Card,
   DISCARD,
   EMPTY,
+  EXPOSED,
   type Effect,
   FACE,
   FREED,
@@ -108,6 +109,39 @@ import { type Modifier, type On } from './modifier';
 import { type Color } from './rules';
 import { type Played, heroOf, withSide } from './turn';
 
+/** One hand-over more: the turn in which the other camp may answer (4.9). */
+const ANSWERING_TURN = 1;
+
+/**
+ * **It cast from its shelter, so the shelter stops hiding it** (4.9).
+ *
+ * Settled by the user on 2026-12-10: *« Frapper à distance (archer) ou jeter un
+ * sort à distance demande à s'exposer lors de son tour et du tour de
+ * l'adversaire qui peut donc répondre. »*
+ *
+ * ⚠️ **Only when the card names a square other than its own.** A card that
+ * does nothing but arm or turn the piece itself calls nobody over: « une carte
+ * qui ne vise que soi-même — s'armurer, se tourner — n'expose pas », put to him
+ * the same day and answered « ça me paraît cohérent ».
+ *
+ * Hands back the match unchanged when there is nothing to expose, so the two
+ * callers read one line and not a branch.
+ */
+function exposedByCasting(match: Match, side: Side, acting: Square | undefined, chosen: readonly Square[]): Played {
+  const events: Event[] = [];
+  if (acting === undefined || match.board.terrainAt(acting)?.protects !== true) return { match, events };
+  if (!chosen.some((square) => square !== acting)) return { match, events };
+
+  const piece = match.board.unitAt(acting);
+  if (piece === undefined) return { match, events };
+
+  const until = handOversTaken(match) + ANSWERING_TURN;
+  const change = { does: EXPOSED } as const;
+  events.push({ type: HELD, side, change, until });
+
+  return { match: { ...match, modifiers: [...match.modifiers, { change, on: { unit: piece.id }, until }] }, events };
+}
+
 /** What a card asks for is paid, or the action is refused. */
 export function playCard(match: Match, action: Extract<Action, { card: unknown }>): Played | Refusal {
   const camp = match.sides[action.by];
@@ -166,7 +200,13 @@ export function playCard(match: Match, action: Extract<Action, { card: unknown }
     events.push(...done.events);
   }
 
-  return { match: after, events };
+  // **The hero is who plays a card**, so he is who pays for casting out of a
+  // shelter. Read on the board the card FOUND, not the one it left: a spell
+  // that moves him must not change who was exposed.
+  const bared = exposedByCasting(after, action.by, match.board.heroOf(action.by)?.square, action.choices);
+  events.push(...bared.events);
+
+  return { match: bared.match, events };
 }
 
 /**
@@ -990,7 +1030,12 @@ export function usePower(match: Match, action: Extract<Action, { type: typeof US
     events.push(...done.events);
   }
 
-  return { match: after, events };
+  // **The piece itself is who sets its power off**, so it is the piece that
+  // pays for reaching out of a shelter (4.9).
+  const baredByPower = exposedByCasting(after, action.by, action.from, action.choices);
+  events.push(...baredByPower.events);
+
+  return { match: baredByPower.match, events };
 }
 
 /**

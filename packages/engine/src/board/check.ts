@@ -20,7 +20,7 @@ import type { Board, Side, Unit } from './board';
 import { opposing } from './board';
 import { controlOf } from './control';
 import { neighbors, within } from './geometry';
-import { squareName } from './square';
+import { type Square, squareName } from './square';
 import { SquareSet } from './square-set';
 
 /**
@@ -33,7 +33,22 @@ export function controlOfSide(side: Side, board: Board): SquareSet {
   let held = SquareSet.empty();
 
   for (const unit of board.units()) {
-    if (unit.side === side) held = held.union(controlOf(unit, board));
+    if (unit.side !== side) continue;
+    // **A shelter right beside a piece is not threatened by it** (4.9, settled
+    // by the user on 2026-12-12: « un guerrier ne pourra pas tuer un héros
+    // adverse dans une forteresse au corps à corps » — see STORY-4.9).
+    //
+    // A blow from an adjoining square never gets into a shelter, exposed or
+    // not, so the square must not be **threatened** from there either.
+    // Measured the 2026-12-12: a halberdier against the wall put an exposed
+    // hero in check and killed him by the sanction, **with a blow it was not
+    // allowed to land**.
+    //
+    // ⚠️ **Taken off here and not in `controlOf`**, so that what a piece HOLDS
+    // is untouched: the blow goes on refusing with `targetIsProtected`, which
+    // names the fortress, instead of `outOfReach`, which would send the player
+    // looking at his range. What this changes is the check, and only it.
+    held = held.union(controlOf(unit, board).minus(shelteredBeside(board, unit.square)));
   }
 
   // A freed square is one this camp does not hold any more, whatever reaches it
@@ -42,11 +57,28 @@ export function controlOfSide(side: Side, board: Board): SquareSet {
   // check and the mate all see it without one of them having to know the card.
   //
   // **A fortress is held by nobody** (3.9), and taken off in the same place for
-  // the same reason. Whoever stands there cannot be struck, so the square is
+  // the same reason. Nothing reaches whoever stands there, so the square is
   // not threatened — therefore no check there, and no mate. A hero may always
   // walk in, if the ground lets him; the answer to one who turtles is to
   // **raze** the ground under him, not an exception written into the mate.
+  //
+  // ⚠️ **Unless he has acted from it** (4.9): `board.sheltering()` leaves out
+  // the shelters whose occupant is `exposed`, so those squares stay threatened
+  // — by what stands further off, the loop above having taken the neighbours
+  // away. Until then the exposure opened the blow and the spell but **not** the
+  // check, and a hero could cast from a fortress all game and never be mated.
   return held.minus(board.freed(side)).minus(board.sheltering());
+}
+
+/** Every sheltering square that touches `from` — see `controlOfSide`. */
+function shelteredBeside(board: Board, from: Square): SquareSet {
+  let beside = SquareSet.empty();
+
+  for (const square of neighbors(from).squares()) {
+    if (board.terrainAt(square as Square)?.protects === true) beside = beside.with(square as Square);
+  }
+
+  return beside;
 }
 
 /** Whether the square the hero stands on is held by the other camp. */

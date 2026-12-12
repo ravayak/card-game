@@ -164,6 +164,15 @@ export type Unit = {
    * for nothing. Both were measured.
    */
   readonly inForce?: boolean;
+  /**
+   * **It struck from shelter, so the shelter does not hide it** (4.9).
+   *
+   * Written by `boardInForce` and by nobody else, exactly like `inForce`: it
+   * is the fold of an `exposed` modifier, never a word a position carries.
+   * What reads it is the blow (`match/activation.ts`) and what a spell may
+   * name (`cards/target.ts`).
+   */
+  readonly exposed?: boolean;
   readonly speed?: number;
   /**
    * What it gives, for as long as it stands there (3.2). An aura: nothing is
@@ -281,20 +290,34 @@ type TerrainProperties = {
   /** What it costs to LEAVE — the mud holds. Bare ground is `BARE_MOVE_COST`. */
   readonly moveCost: number;
   /**
-   * What it adds to the range of whoever stands on it: `+1` for a hill, `−1`
-   * for a marsh. Left out means it changes nothing.
+   * What it adds to the range of its occupant: `+1` for a hill, `−1` for a
+   * marsh. Left out means it changes nothing.
+   *
+   * ⚠️ **A positive bonus goes to shooters and casters only, since story 4.9**
+   * — a melee piece gets nothing from height, and a terrain that lifts takes
+   * its occupant's neighbours away. A **negative** one hampers everybody: the
+   * mud holds a halberdier as it holds an archer. `board/control.ts`, `given()`
+   * and `elevates()`.
    *
    * ADR-15 keeps this small and rare on purpose: terrain that touches control
    * is the most powerful thing in the game, control being the win condition.
    */
   readonly rangeBonus?: number;
   /**
-   * **Whoever stands here cannot be struck — and strikes nothing beside him.**
+   * **Whoever stands here is not struck — and strikes nothing beside him.**
    * A fortress, and the whole of what one is (3.9, PRD 3.1).
    *
    * One property and not two, because the two halves are **one trade**: total
-   * shelter against total passivity. A terrain that sheltered without silencing
-   * would be a turret nothing answers.
+   * shelter against total passivity.
+   *
+   * ⚠️ **Unless he acts from it — story 4.9.** Shooting or casting from a
+   * shelter writes `exposed` on the piece until the answering turn is over, and
+   * then a shot or a spell finds it, it is checked there, and the sanction can
+   * kill it. A blow from an **adjoining** square never gets in, exposed or not.
+   * *(This paragraph said the trade was total, and that a terrain sheltering
+   * without silencing « would be a turret nothing answers » — which is exactly
+   * the turret the story closed, by letting an answer in. Corrected 2026-12-12,
+   * review pass 5, minor 33.)*
    *
    * **Who it belongs to is not written here.** An empty fortress is open to
    * both camps; whoever puts a unit in it conquers it, and it closes on the
@@ -424,7 +447,7 @@ export class Board {
     this.unitsOfMask = bySide;
     this.blocksMovementMask = movementMasks(occupied, terrain);
     this.blocksSightMask = sightMask(occupied, terrain);
-    this.coverMask = coverMask(terrain);
+    this.coverMask = coverMask(terrain, units);
   }
 
   static empty(): Board {
@@ -460,16 +483,27 @@ export class Board {
   }
 
   /**
-   * The squares whose holder cannot be struck — a fortress (3.9).
+   * The squares whose holder is not struck — a fortress (3.9).
    *
    * **Held by nobody**, which is why `controlOfSide` takes them off: a square
    * nothing can strike is not threatened, so there is no check and no mate
    * there. A hero may always walk in, if the ground lets him in.
+   *
+   * ⚠️ **A shelter whose occupant is `exposed` is NOT in this set** — story
+   * 4.9, see the body below. So `controlOfSide` does not take it off, and that
+   * square **is** threatened: check, mate and the sanction all read it. The
+   * paragraph above is the rule for a piece that has kept quiet, and only that.
    */
   sheltering(): SquareSet {
     let set = SquareSet.empty();
     for (const [square, terrain] of this.terrainBySquare) {
-      if (terrain.protects === true) set = set.with(square);
+      // ⚠️ **A piece that has acted from its shelter is not sheltered** (4.9,
+      // settled by the user on 2026-12-12): « oui et rappel il peut donc être
+      // tué par un sort du héros adverse ou un coup du héros adverse » — see
+      // STORY-4.9. Until then the exposure opened the blow and the spell but
+      // not the check, so a hero could cast from a fortress all game and never
+      // be mated.
+      if (terrain.protects === true && this.unitsBySquare.get(square)?.exposed !== true) set = set.with(square);
     }
     return set;
   }
@@ -520,6 +554,11 @@ export class Board {
    * whoever stands on it** from anything that is not next to him (PRD 3.1,
    * settled 2026-09-22): a ray stops *before* the cover, and only a unit
    * standing right beside it reaches in.
+   *
+   * ⚠️ **It hides nobody who is `exposed`** — story 4.9: a piece that has shot
+   * or cast from its shelter loses the camouflage with the protection, so a
+   * ray reaches **its** square, and stops there. The wall is untouched: a ray
+   * that merely passes over the square is stopped as ever (`coverMask`).
    *
    * Told apart from `blocksSight` because a unit stops a ray too, and a unit
    * hides nobody — least of all itself: a shooter has to be able to hit the
@@ -734,12 +773,28 @@ export function barredSides(terrain: Terrain): readonly Side[] {
   }
 }
 
-/** The ground that stops a ray, units left out — the cover of `Board.cover()`. */
-export function coverMask(terrain: Iterable<readonly [Square, Terrain]>): SquareSet {
+/**
+ * The ground that stops a ray — the cover of `Board.cover()`.
+ *
+ * ⚠️ **A piece that has acted from its cover loses it** (4.9, settled by the
+ * user on 2026-12-12: *« Un tir OU un sort »*). As long as it holds its fire
+ * the ground hides it from anything that is not beside it; the turn it shoots
+ * or casts, `exposed` is written on it and an arrow finds its way in. The
+ * ground itself still stops a ray that only passes **through** — what is lifted
+ * is the hiding, not the wall.
+ *
+ * **It takes the units for that**, where it used to read the terrain alone:
+ * `exposed` is folded onto a piece by `boardInForce`, and a cover is read off
+ * the square under it.
+ */
+export function coverMask(
+  terrain: Iterable<readonly [Square, Terrain]>,
+  units: ReadonlyMap<Square, Unit> = new Map(),
+): SquareSet {
   let ground = SquareSet.empty();
 
   for (const [square, feature] of terrain) {
-    if (feature.blocksSight) ground = ground.with(square);
+    if (feature.blocksSight && units.get(square)?.exposed !== true) ground = ground.with(square);
   }
 
   return ground;

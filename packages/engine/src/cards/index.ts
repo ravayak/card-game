@@ -57,6 +57,7 @@ export {
   DISCARD,
   WATCH,
   FACE,
+  EXPOSED,
   FREED,
   ARMOR,
   GIVE_ACTIVATION,

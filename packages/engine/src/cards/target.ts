@@ -321,9 +321,14 @@ function allows(target: Target, aiming: Aiming, origin: Square, square: Square):
     // reaches in, so nothing helps either. It is the same trade as the rest —
     // total shelter against total passivity.
     //
+    // ⚠️ **Unless it struck from in there** (4.9): a piece that shot or cast
+    // from its shelter is `exposed` until the answering turn is over, and a
+    // spell reaches it — « Frapper à distance (archer) ou jeter un sort à
+    // distance demande à s'exposer » (the user, 2026-12-10).
+    //
     // ⚠️ A **traversing** spell, one that goes through obstacles, is to come
     // and will ignore this. It has no word yet (noted 2026-10-09).
-    if (board.terrainAt(square)?.protects === true) return false;
+    if (board.terrainAt(square)?.protects === true && unit.exposed !== true) return false;
     if (target.whose === FRIEND && unit.side !== side) return false;
     if (target.whose === ENEMY && unit.side === side) return false;
     if (target.role === HERO && unit.hero !== true) return false;

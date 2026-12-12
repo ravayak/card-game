@@ -26,9 +26,14 @@ describe('the example the whole story rests on', () => {
     expect(names(controlOf(unit, board))).toEqual(['d2', 'd3', 'd4', 'd5']);
   });
 
-  it('controls five from a hill — the same unit, the same card', () => {
+  it('controls four from a hill — one square further, and nothing at its feet', () => {
     const { board, unit } = on(`d2:range-up-1 d2:${ARCHER}`, 'd2');
-    expect(names(controlOf(unit, board))).toEqual(['d3', 'd4', 'd5', 'd6', 'd7']);
+    // ⚠️ **Four, and not five** — this said five until story 4.9. The hill
+    // still lengthens the ray, d3 to d7; but a terrain that lifts takes its
+    // occupant's neighbours away, so d3 goes. High ground does not strike what
+    // is at its feet: « on part du principe qu'en mélée on ne PEUT PAS taper
+    // d'une tour d'une forteresse » (the user, 2026-12-10).
+    expect(names(controlOf(unit, board))).toEqual(['d4', 'd5', 'd6', 'd7']);
   });
 
   it('controls three from a marsh', () => {
@@ -51,7 +56,8 @@ describe('the terrain that counts is the one under the shooter', () => {
   });
 
   it('gives each unit what its own square gives, and nothing else', () => {
-    const POSITION = 'd2:range-up-1 d2:hill@lower/ray:4:n f2:flat@lower/ray:4:n';
+    // Two up, so the hill still shows after the neighbour it costs (4.9).
+    const POSITION = 'd2:range-up-2 d2:hill@lower/ray:4:n f2:flat@lower/ray:4:n';
     const hill = on(POSITION, 'd2');
     const flat = on(POSITION, 'f2');
 
@@ -62,7 +68,7 @@ describe('the terrain that counts is the one under the shooter', () => {
 
 describe('nothing is remembered — units move, and the control is read again', () => {
   it('drops back to four when the unit steps off the hill', () => {
-    const POSITION = 'd2:range-up-1 d2:archer@lower/ray:4:n';
+    const POSITION = 'd2:range-up-2 d2:archer@lower/ray:4:n';
     const before = on(POSITION, 'd2');
     expect(controlOf(before.unit, before.board).size()).toBe(5);
 
@@ -79,7 +85,8 @@ describe('nothing is remembered — units move, and the control is read again', 
     const hilly = at('d1:range-up-2 d1:archer@lower/ray:4:n');
 
     expect(controlOf(unit, bare).size()).toBe(4);
-    expect(controlOf(unit, hilly).size()).toBe(6);
+    // Six reached, less the one at its feet: five (4.9).
+    expect(controlOf(unit, hilly).size()).toBe(5);
   });
 
   it('answers differently when an obstacle appears, without the unit changing', () => {
@@ -141,8 +148,10 @@ describe('what the terrain does NOT change', () => {
   });
 
   it('leaves a shape that takes no facing without one', () => {
-    const { board, unit } = on(`${HILL} d2:pike@lower/cross:1`, 'd2');
-    expect(effectiveCoverage(unit, board)).toEqual({ shape: CROSS, range: 2 });
+    // A cross of 2, because the hill's range only goes to what shoots or
+    // casts since story 4.9 — a cross of 1 is arm's length and gains nothing.
+    const { board, unit } = on(`${HILL} d2:watcher@lower/cross:2`, 'd2');
+    expect(effectiveCoverage(unit, board)).toEqual({ shape: CROSS, range: 3 });
   });
 });
 
@@ -185,14 +194,34 @@ describe('control is blocked the way coverage is', () => {
   });
 });
 
+/**
+ * **High ground is useless to a piece that strikes at arm's length** — story
+ * 4.9, and it reverses what this file said until then.
+ *
+ * It loses twice over: the ground's range goes only to what shoots or casts,
+ * and a terrain that lifts takes its occupant's neighbours away. A pikeman on
+ * a tower reaches **nothing at all**, and must step down to fight.
+ */
 describe('a hill under a melee unit', () => {
-  it('turns four squares into eight', () => {
+  it('leaves it holding nothing at all', () => {
     const { board, unit } = on('d4:range-up-1 d4:pike@lower/cross:1', 'd4');
-    expect(names(controlOf(unit, board))).toEqual(['b4', 'c4', 'd2', 'd3', 'd5', 'd6', 'e4', 'f4']);
+    expect(controlOf(unit, board).isEmpty()).toBe(true);
   });
 
-  it('turns eight squares into sixteen for a wide melee', () => {
+  // **The control case**, and without it the one above proves nothing: the
+  // same pikeman on bare ground holds his four.
+  it('while the same pikeman on bare ground holds his four', () => {
+    const { board, unit } = on('d4:pike@lower/cross:1', 'd4');
+    expect(names(controlOf(unit, board))).toEqual(['c4', 'd3', 'd5', 'e4']);
+  });
+
+  it('leaves a wide melee holding nothing either — eight neighbours, all taken', () => {
     const { board, unit } = on('d4:range-up-1 d4:halberd@lower/star:1', 'd4');
-    expect(controlOf(unit, board).size()).toBe(16);
+    expect(controlOf(unit, board).isEmpty()).toBe(true);
+  });
+
+  it('but a shooter keeps everything beyond its feet', () => {
+    const { board, unit } = on('d4:range-up-1 d4:archer@lower/ray:4:n', 'd4');
+    expect(names(controlOf(unit, board))).toEqual(['d6', 'd7', 'd8']);
   });
 });

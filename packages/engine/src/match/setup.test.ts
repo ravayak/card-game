@@ -406,7 +406,12 @@ describe('the range cap of the rules (3.5)', () => {
 describe('the two sheltering squares (3.10)', () => {
   /** One rank only, so the pair of ranks is certain: 3 in the lower half, 6 in the upper. */
   const SHELTERED: Rules = { ...RULES, shelterRanks: [3] };
-  /** The two the PRD plays with: a match draws one of them for both camps. */
+  /**
+   * **Two ranks, which the PRD no longer plays with** — it carries `[3]` alone
+   * since story 4.9. Kept here because **choosing** a rank must stay under
+   * test: with one value the draw still happens and still eats the seed, it
+   * just has nothing left to choose — `made: 3` below counts it.
+   */
   const EITHER: Rules = { ...RULES, shelterRanks: [3, 4] };
 
   const shelters = (rules: Rules = SHELTERED, ground?: Parameters<typeof setup>[3], seed?: number) =>
@@ -414,6 +419,25 @@ describe('the two sheltering squares (3.10)', () => {
       .match.board.terrain()
       .filter(([, terrain]) => terrain.protects === true)
       .map(([square]) => square);
+
+  it('GIVES them the range the rules say, and none at all without it (4.9)', () => {
+    // **A shelter lifts whoever stands in it** — « la créature est en hauteur
+    // elle bénéficie d'un avantage » (the user, 2026-12-10). The number comes
+    // from the rules and never from a constant here: ADR-04 keeps every tuned
+    // number out of the engine, and this one is `shelterRangeBonus`.
+    const gives = (rules: Rules) =>
+      setup(rules, CARDS, { lower: quiet('lower'), upper: quiet('upper') })
+        .match.board.terrain()
+        .filter(([, terrain]) => terrain.protects === true)
+        .map(([, terrain]) => terrain.rangeBonus);
+
+    expect(gives({ ...SHELTERED, shelterRangeBonus: 1 })).toEqual([1, 1]);
+    // *(That the repository's own rules carry 1 is pinned in
+    // `packages/rules/default.test.ts`: the engine imports nothing, ADR-02.)*
+    //
+    // And without it, a shelter gives nothing — which is what it did until 4.9.
+    expect(gives(SHELTERED)).toEqual([undefined, undefined]);
+  });
 
   it('NAMES the two it lays with the word the rules give, and leaves them anonymous without it (3.16)', () => {
     // **The one terrain the engine lays itself, so the one it has to name** —

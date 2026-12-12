@@ -143,7 +143,7 @@ Arbre (tree) — Créature — 3 cristaux verts
   Portée croix 1 · Déplacement 1 · Dégâts 3 · Armure 3
 
 Tour de guet (watchtower) — Sort — 2 cristaux gris
-  Une case dans votre camp devient un terrain qui donne 2 cases de portée à qui s’y tient.
+  Une case dans votre camp devient un terrain qui donne 2 cases de portée à qui tire ou lance des sorts, et empêche son occupant de frapper les cases voisines.
 
 Incendie (wildfire) — Sort — 1 cristal rouge
   Choisissez une case qui porte un bois, à 4 cases ou moins de votre héros.

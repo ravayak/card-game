@@ -254,7 +254,10 @@ export const PHRASES = Object.freeze([
   'ground.blocksEnemies',
   'ground.blocksSight',
   'ground.moveCost',
+  /** What a ground LIFTS: shooters and casters only, and it costs the neighbours (4.9). */
   'ground.rangeBonus',
+  /** What a ground HAMPERS, which is a different sentence: it hampers everybody. */
+  'ground.rangeMalus',
   'ground.named',
   /** And the terrain that has no name: the language names it. */
   'ground.anonymous',

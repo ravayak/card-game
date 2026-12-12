@@ -70,6 +70,7 @@ export const FRENCH: Dictionary = {
     dies: 'meurt à la fin {endOf}',
     unground: 'retrouve son terrain d’origine à la fin {endOf}',
     freed: 'devient accessible à votre héros {duration}, même si l’ennemi la tient',
+    exposed: 'peut être atteinte de loin {duration}, abritée ou non',
   },
 
   whens: {
@@ -189,8 +190,15 @@ export const FRENCH: Dictionary = {
     'ground.blocksEnemies': 'que l’ennemi ne traverse pas',
     'ground.blocksSight': 'qui arrête les tirs',
     'ground.moveCost': 'qui coûte {moveCost} à quitter',
+    // ⚠️ **Who gets the reach, and what it costs** (4.9): a positive bonus goes
+    // to shooters and casters only, and the ground takes its occupant's
+    // neighbouring squares away. This sentence said « à qui s’y tient » until
+    // 2026-12-12, which was wrong on both counts — review pass 7, major 39.
     'ground.rangeBonus':
-      'qui donne {rangeBonus, plural, one {une case de portée} other {# cases de portée}} à qui s’y tient',
+      'qui donne {rangeBonus, plural, one {une case de portée} other {# cases de portée}} à qui tire ou lance des sorts, et empêche son occupant de frapper les cases voisines',
+    // A ground that HAMPERS hampers everybody, and it takes no neighbour away.
+    'ground.rangeMalus':
+      'qui retire {rangeBonus, plural, one {une case de portée} other {# cases de portée}} à qui s’y tient',
     'ground.named': '{name}',
     'ground.anonymous': 'un terrain',
 
