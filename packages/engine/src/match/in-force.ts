@@ -203,7 +203,7 @@ function inForce(match: Match, unit: Unit, board: Board, modifiers: readonly Mod
   const mine = modifiersOn(modifiers, unit.id);
 
   // Two ways of holding nothing, and they meet here: a card played on the unit
-  // (Dissipation), and the unit's own card — the Scout, who holds no square on a
+  // (Dispel), and the unit's own card — the Scout, who holds no square on a
   // turn he walked (3.3). The second is read off the match, never stored.
   const posted = unit.controlsNothingAfterMoving === true && walked;
   const hushed = posted || mine.some((one) => one.change.does === CONTROLS_NOTHING);

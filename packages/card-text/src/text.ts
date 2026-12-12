@@ -330,7 +330,7 @@ function statsOf(unit: UnitTemplate, pen: Pen): readonly string[] {
 /**
  * **Obstacle** — a creature that prints nothing at all: it occupies its square,
  * it stops rays, it closes the way, and it will never do anything else. The
- * Pavois, the spore. A keyword rather than a sentence, because a keyword is
+ * Pavise, the spore. A keyword rather than a sentence, because a keyword is
  * explained once for every card.
  */
 function keywordsOf(unit: UnitTemplate, pen: Pen): readonly string[] {
@@ -375,14 +375,14 @@ function unitText(unit: UnitTemplate, pen: Pen): readonly Line[] {
 function spellText(spell: Spell, pen: Pen, depth: number, open?: Scope): readonly Line[] {
   const scope: Scope = open ?? { choices: spell.choices, named: new Set() };
   // ⚠️ **A LONG choice is stated in a sentence of its own** — settled by the
-  // user on 2026-12-07, on two cards he judged unreadable: *Bois dur* chained
-  // **two distances** inside one group, *Piège* put **27 words** before its
+  // user on 2026-12-07, on two cards he judged unreadable: *Hardwood* chained
+  // **two distances** inside one group, *Snare* put **27 words** before its
   // verb. Announced first, the choice is then referred back to by « ce
   // minion », « cette case » — what `Noun.again` knows how to say.
   //
   // **Long means two things, and they are read off the data**: a choice whose
   // distance **another choice** counts from, or a choice carrying **more than
-  // one** condition. It was already the shape of the Vieille souche, which read
+  // one** condition. It was already the shape of the Old Stump, which read
   // well, and that is why it served as the model.
   const announced = spell.choices.flatMap((choice, at) =>
     scope.named.has(at) ||
@@ -415,7 +415,7 @@ function effectLines(effect: Effect, pen: Pen, scope: Scope, depth: number): rea
   // ⚠️ **A zone is stated in TWO sentences**, and that is the shape of the
   // design documents: *« Choisis une case : chaque bois sur cette case et sur
   // ses voisines se lève »* — `Docs/classes/druid.md`. All in one go, the
-  // Animation ran 24 words before its verb *(review of 2026-11-03, 2nd pass)*.
+  // Awaken ran 24 words before its verb *(review of 2026-11-03, 2nd pass)*.
   const around = (n: number, zone?: Zone): string =>
     zone === undefined ? at(n) : zoneSays(zone, pen, at(n), scope.choices[n]?.what ?? SQUARE);
   const naming = (n: number, zone?: Zone): readonly Line[] =>
@@ -484,7 +484,7 @@ function effectLines(effect: Effect, pen: Pen, scope: Scope, depth: number): rea
       // unreadable *(the user, on 2026-11-13: « ça ne dit pas ce que la carte
       // fait, c'est très mal exprimé »)*.
       //
-      // The Vieille souche, for its part, keeps its line: its minion really is
+      // The Old Stump, for its part, keeps its line: its minion really is
       // chosen, within 4 squares of the hero.
       const forced = held !== undefined && scope.choices[held]?.range === NO_RANGE;
       const names =
@@ -736,7 +736,7 @@ function mustSays(target: { readonly name?: string; readonly must?: readonly Mus
  *
  * ⚠️ **This line said the opposite for a whole day**: `awaken/2.json` carried a
  * **cross** of 1 for a few hours, while the user tried to shrink the zone to
- * hold the price, then came back to the full zone *(STORY-4.5, **D7 révisée par
+ * hold the price, then came back to the full zone *(STORY-4.5, **D7 revised by
  * D11**)*.
  */
 /**
@@ -744,20 +744,20 @@ function mustSays(target: { readonly name?: string; readonly must?: readonly Mus
  *
  * ⚠️ `squaresOfZone` does `.with(around)` — `cards/target.ts` — so the centre
  * **is part of it**, and the zone carries `whose`, `role`, `must` and `name`
- * like a choice. Throwing them away announced the Écorce's armor to **every**
+ * like a choice. Throwing them away announced the Bark's armor to **every**
  * neighbouring unit when the card gives it only to the **friendly** ones, and
  * kept quiet that the chosen square is served too *(review of 2026-11-03)*.
  *
  * ⚠️ **And it does state its geometry — EVERY zone spell states its zone on the
- * card, without exception.** That is décision **D8** of 2026-12-08, and his
+ * card, without exception.** That is decision **D8** of 2026-12-08, and his
  * words: *« LEs sorts de zone doivent préciser qu'ils sont des sorts de zone
  * sur la carte, c'est pourtant clair »*. It was removed from here for an hour,
  * and he refused it twice: *« c'est un sort de zone !!! »*, then *« ca cible
- * rien »* when the plan was to except only the Animation.
+ * rien »* when the plan was to except only the Awaken.
  *
  * ⚠️ **And the end of the sentence depends on the shape**: *« et ses
  * voisines »* for the star of 1, *« et la zone représentée »* for any other,
- * where *« ses voisines »* would be false. See STORY-4.5, décision **D8**.
+ * where *« ses voisines »* would be false. See STORY-4.5, decision **D8**.
  */
 function zoneSays(zone: Zone, pen: Pen, around: string, centre: What): string {
   // The centre may be named — « une case » — or recalled — « ce minion »: one
@@ -861,7 +861,7 @@ function sentence(said: string, pen: Pen): string {
   // rule.** A `.replace(/,$/u, '')` lived here for a day: the review proved it
   // never ran — not one sentence of the 39 cards ends on a bare comma, because
   // `sentence()` always receives the full stop. It is removed. See STORY-4.5,
-  // décision D3 quater.
+  // decision D3 quater.
   const tidy = said.replace(/,(\s*[.,;:])/gu, '$1');
   return pen.words.capitalizes ? tidy.charAt(0).toLocaleUpperCase(pen.words.locale) + tidy.slice(1) : tidy;
 }

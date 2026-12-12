@@ -35,8 +35,8 @@
  * **Two numbers, and the second one is the whole trick.** The generator's state
  * is NOT kept here: it is worked out again from the seed each time, by stepping
  * `made` times. Keeping the state beside the count would be the same fact
- * written twice, and the story's own warning is about exactly that — *"le tirage
- * qui se décale"*: two readings that disagree, and every promise of a replay
+ * written twice, and the story's own warning is about exactly that — « le tirage
+ * qui se décale »: two readings that disagree, and every promise of a replay
  * gone. One number cannot disagree with itself.
  *
  * It costs `made` steps of a four-word shift-and-rotate per draw. A match makes

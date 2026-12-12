@@ -187,7 +187,7 @@ describe('the index of the cards', () => {
    * parameter of `cardText` is optional: removing it left the compiler and the
    * linter silent, at **0 red** *(review of 2026-12-09, finding 21)*.
    *
-   * Animation names the Tree, which is **a card of its own**: without the
+   * Awaken names the Tree, which is **a card of its own**: without the
    * whole list, the disclosure opens and this line is missing.
    */
   it('reads the stats of the creature a card summons, which lives on another card', async () => {

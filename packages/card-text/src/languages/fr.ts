@@ -158,7 +158,7 @@ export const FRENCH: Dictionary = {
     'zone.neighbours.square': '{what} parmi {middle} et ses voisines',
     'zone.neighbours.unit': '{what} sur {middle} et sur ses voisines',
     // ⚠️ **The SECOND branch of the user's pattern** *(2026-12-08, STORY-4.5
-    // décision D8)*: *« sur cette case et ses voisines (si ce sont toutes les
+    // decision D8)*: *« sur cette case et ses voisines (si ce sont toutes les
     // cases voisines) ou sur cette case et la zone représentée »*. The two
     // templates above state the first branch, the star of 1; these two state
     // the second, for **any other shape**. They said « jusqu'à portée N », then
@@ -225,7 +225,7 @@ export const FRENCH: Dictionary = {
     // ⚠️ **« un bois », in the singular**: every sentence speaks of **one**
     // square, and it is the word of the design documents — *« Détruisez un bois
     // à portée 4 »*, *« une case portant un bois »*. The only « des bois » they
-    // write is the Futaie's, which lays some on **several** squares.
+    // write is the Grove's, which lays some on **several** squares.
     wood: 'un bois',
     fortress: 'une forteresse',
     marsh: 'un marais',
@@ -241,7 +241,7 @@ export const FRENCH: Dictionary = {
       // ⚠️ **Dictated by the user**, after **four** rejected formulations — the
       // decision, his words in full and his reason are in
       // [STORY-4.5](../../../../artifacts/stories/STORY-4.5-le-texte-des-cartes.md),
-      // décisions D5 et D7.
+      // decisions D5 et D7.
       //
       // ⚠️ **REWRITTEN on 2026-12-08.** The previous version promised
       // *« arbres qui marchent »* and the card printed **no** `speed`: they
@@ -259,7 +259,7 @@ export const FRENCH: Dictionary = {
       //
       //
       // ⚠️ **The plural, and the zone STATED** — ruling of 2026-12-08,
-      // STORY-4.5 décision **D8**. *« vos bois »* in the plural: several trees
+      // STORY-4.5 decision **D8**. *« vos bois »* in the plural: several trees
       // rise. And **every zone spell states its zone on the card**, his words:
       // *« LEs sorts de zone doivent préciser qu'ils sont des sorts de zone sur
       // la carte, c'est pourtant clair »*. *« vos bois »* says **what** the
@@ -352,7 +352,7 @@ export const FRENCH: Dictionary = {
       says: 'Incendie',
       gender: MASCULINE,
       // ⚠️ **« Brûlez », not « Détruisez »** — settled by the user on
-      // 2026-12-08, STORY-4.5 décision **D9**. His words: *« Détruisez ce
+      // 2026-12-08, STORY-4.5 decision **D9**. His words: *« Détruisez ce
       // bois. => Brulez ce bois. »* The generic template of `raze` holds for
       // **every** card that destroys a terrain, so it can say no more than
       // *« Détruisez »*; a wildfire, for its part, burns. The circumflex is
@@ -372,8 +372,8 @@ export const FRENCH: Dictionary = {
       //
       // ⚠️ **And « qui porte » has become the generic template's word too**
       // *(minor 52 of pass 5)*. The template said *« qui contient »*, so the
-      // Bélier said *« une case qui contient une forteresse »* while the
-      // Incendie, dictated by the user, said *« qui porte »*: **one concept,
+      // Ram said *« une case qui contient une forteresse »* while the
+      // Wildfire, dictated by the user, said *« qui porte »*: **one concept,
       // two words**. The glossary settles it — *« le sol **porte** du
       // terrain »*, `language.md` — and English already said *« carrying »* in
       // both.

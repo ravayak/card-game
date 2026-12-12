@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 /**
  * What holds for a while and then goes (3.2) — and the four cards that hold:
- * Œil du chasseur, Dissipation, Chaînes de givre, Mur de force.
+ * Hunter’s Eye, Dispel, Frost Chains, Force Wall.
  *
  * The cards are written **as data**, here and nowhere else in the engine. If
  * they play, they play without a line of code of their own.
@@ -38,7 +38,7 @@ const RULES: Rules = {
  * the end of this turn", `2` "this turn and the one facing it".
  */
 const CARDS: readonly Card[] = [
-  // Confesseur — once a turn, he frees a square next to him that the enemy held:
+  // Confessor — once a turn, he frees a square next to him that the enemy held:
   // his hero may walk there again. It lasts two hand-overs, his and the other
   // camp's, because the mate is read at the END of the attacker's turn (3.7).
   {
@@ -52,7 +52,7 @@ const CARDS: readonly Card[] = [
       },
     },
   },
-  // Œil du chasseur — until the end of the turn, one of your shooters reaches two squares further.
+  // Hunter’s Eye — until the end of the turn, one of your shooters reaches two squares further.
   {
     id: 'hunters-eye',
     cost: { [GENERIC]: 2 },
@@ -61,7 +61,7 @@ const CARDS: readonly Card[] = [
       effects: [{ does: 'hold', change: { does: 'range', by: 2 }, on: 0, turns: 1 }],
     },
   },
-  // Dissipation — an enemy unit holds nothing until the end of your turn.
+  // Dispel — an enemy unit holds nothing until the end of your turn.
   {
     id: 'dispel',
     cost: { [GENERIC]: 2 },
@@ -70,7 +70,7 @@ const CARDS: readonly Card[] = [
       effects: [{ does: 'hold', change: { does: 'controlsNothing' }, on: 0, turns: 1 }],
     },
   },
-  // Chaînes de givre — an enemy unit cannot be activated in the enemy's next
+  // Frost Chains — an enemy unit cannot be activated in the enemy's next
   // turn: two hand-overs, this one and the one facing it.
   {
     id: 'frost-chains',
@@ -102,7 +102,7 @@ const CARDS: readonly Card[] = [
       effects: [{ does: 'hold', change: { does: 'cannotWalk' }, on: 0, turns: 2 }],
     },
   },
-  // Mur de force — an empty square next to one of your units is walled and
+  // Force Wall — an empty square next to one of your units is walled and
   // opaque for two hand-overs. Two effects: the ground, then its end.
   {
     id: 'force-wall',
@@ -133,7 +133,7 @@ const CARDS: readonly Card[] = [
       effects: [{ does: 'hold', change: { does: 'controlsNothing' }, on: 0, turns: 1 }],
     },
   },
-  // Clignotement — the hero to a free square nobody holds, three squares off.
+  // Blink — the hero to a free square nobody holds, three squares off.
   {
     id: 'blink',
     cost: { [GENERIC]: 1 },
@@ -534,7 +534,7 @@ describe('what a card may aim at', () => {
       { type: 'refused', action: card(LOWER, 'blink', ['f5'], ['red']), because: 'badChoice' },
     ]);
 
-    // Dissipation first: the orc holds nothing, so `f5` is a square the card allows.
+    // Dispel first: the orc holds nothing, so `f5` is a square the card allows.
     const dispelled = play(before, card(LOWER, 'dispel', ['g5'], ['red', 'red'])).match;
     const blinked = play(dispelled, card(LOWER, 'blink', ['f5'], ['red']));
 
@@ -606,7 +606,7 @@ describe('the sanction — a hero left in check at the end of his own turn', () 
 
 describe('a modifier on a unit that dies', () => {
   it('holds a line nobody reads, until the sweep takes it', () => {
-    // Dissipation on the orc, then the hero kills it. Nothing has to remember to
+    // Dispel on the orc, then the hero kills it. Nothing has to remember to
     // erase the line: there is no orc left to apply the change to.
     // The hero is a Warrior: he strikes what his class reaches (3.13).
     const board = 'e4:king@lower/move-1/hero:warrior f4:orc@upper/star:1 a8:queen@upper/move-1/hero';

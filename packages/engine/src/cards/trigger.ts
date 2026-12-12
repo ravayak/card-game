@@ -8,7 +8,7 @@
  *
  * Until this story nothing in the engine reacted to anything. A modifier holds
  * a **state** for a while (ADR-15); none of them ever looked at what was
- * happening. Four cards were waiting: *Cycle*, *Nécrose* and *Vieille souche*
+ * happening. Four cards were waiting: *Cycle*, *Necrosis* and *Old Stump*
  * of the Druid, and the Hunter's **snare**, which story 3.8 delivered by sewing
  * its trigger by hand — one object, one event.
  *
@@ -16,7 +16,7 @@
  *
  * It is **a trigger whose event is "a piece has died"**. So there is one thing
  * here, not two: the snare is the case that listens for a piece coming in,
- * *Nécrose* the case that listens for a death. Same mechanism, two events.
+ * *Necrosis* the case that listens for a death. Same mechanism, two events.
  *
  * ### The list of events that trigger is CLOSED
  *
@@ -38,7 +38,7 @@ import { type Card } from './card';
 import { KILL, type Spell } from './effect';
 import { ENEMY, FROM_EVENT, MINION, UNIT } from './target';
 
-/** A piece has died — the **death rattle**: *Nécrose*, *Vieille souche*. */
+/** A piece has died — the **death rattle**: *Necrosis*, *Old Stump*. */
 export const ON_KILLED = 'killed';
 /**
  * A piece has come onto a square — the **snare**.

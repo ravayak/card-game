@@ -73,9 +73,9 @@ export function CardsIndex({
           </span>
         </h1>
 
-        {/* **L'environnement, dit et changeable** *(4.4)*. La page s'ouvrait
-            sur `local` sans le dire, et on n'en changeait qu'en tapant une
-            adresse : les cartes de `prod` n'étaient lues par personne. */}
+        {/* **The scope, said out loud and changeable** *(story 4.4)*. The page used
+            to open on `local` without saying so, and the only way to change it was to
+            type an address: nobody ever read the cards of `prod`. */}
         <nav aria-label="the environment" className="flex items-center gap-2 font-mono text-xs">
           <span className="text-muted-foreground">--scope</span>
           {scopes.map((one) => (
@@ -95,9 +95,8 @@ export function CardsIndex({
         </nav>
       </div>
 
-      {/* Un `div` et non un `span` : il porte un `p`, donc un élément de flux
-          — invalide dans un élément de phrase *(relecture 2026-11-12,
-          constat 9)*. */}
+      {/* A `div` and not a `span`: it carries a `p`, hence a flow element — which is
+          invalid inside a phrasing element *(review of 2026-11-12, finding 9)*. */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-muted-foreground">
           Chaque dépliant montre la carte telle qu&apos;un joueur la lit, et son fichier replié dessous.
@@ -133,9 +132,9 @@ export function CardsIndex({
                     </AccordionTrigger>
                     <AccordionContent className="flex flex-col gap-3">
                       <CardSentences text={cardText(shown.card, language, every)} />
-                      {/* ⚠️ **Le JSON ne disparaît pas, il se replie** — tranché
-                          le 2026-11-03 : `/cards` est un outil, et comparer la
-                          phrase à la donnée à l'œil est ce qu'on y fait. */}
+                      {/* ⚠️ **The JSON does not go away, it folds** — settled on
+                          2026-11-03: `/cards` is a tool, and comparing the sentence
+                          with the data by eye is what one comes here to do. */}
                       <Collapsible>
                         <CollapsibleTrigger className="text-xs text-muted-foreground underline underline-offset-4">
                           le fichier

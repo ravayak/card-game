@@ -1,7 +1,7 @@
 /**
  * The board as it counts now, and the two cards that need nothing stored at all
  * (3.2): the **Banneret**, whose neighbours walk one square further, and the
- * **Fou du Roi**, who pays his camp for a hero that stayed put.
+ * **Jester**, who pays his camp for a hero that stayed put.
  *
  * Both are read again every time the question is asked. Nothing is ever written
  * on anybody, so nothing has to be taken back — and `match.modifiers` stays
@@ -45,7 +45,7 @@ const RULES: Rules = {
 const CARDS: readonly Card[] = [
   // Banneret — friendly units standing next to it walk one square further.
   { id: 'banneret', cost: { [GENERIC]: 3 }, unit: { gives: { speed: 1 } } },
-  // Fou du Roi — one crystal more on every turn its hero did not walk.
+  // Jester — one crystal more on every turn its hero did not walk.
   { id: 'jester', cost: { [GENERIC]: 2 }, unit: { gives: { crystalsIfHeroStayed: 1 } } },
 ];
 

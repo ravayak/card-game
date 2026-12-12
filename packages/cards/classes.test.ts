@@ -109,7 +109,7 @@ const BARE = 'd1:king@lower/move-1/hero d8:queen@upper/move-1/hero';
  * Every card of a class as `Docs/classes/<class>.md` prints it — the id and the
  * price, read out of the document rather than copied here.
  *
- * Its rows give one card a line: `| **Repousser** \`push-back\` | 2 blanc | … |`.
+ * Its rows give one card a line: `| **Push Back** \`push-back\` | 2 blanc | … |`.
  * The backticked word and the two that follow are the data; the French name is a
  * translation (`language.md`).
  *
@@ -657,8 +657,8 @@ describe('the Wildfire and the Awaken, from their own files (3.16)', () => {
 });
 
 /**
- * **The three cards of story 3.15**, played from `druid.json` — *Nécrose*,
- * *Vieille souche* and *Cycle*, the three the story 3.10 could not deliver.
+ * **The three cards of story 3.15**, played from `druid.json` — *Necrosis*,
+ * *Old Stump* and *Cycle*, the three the story 3.10 could not deliver.
  *
  * All three lay a **reaction no piece on the board carries**: it lives on the
  * match, and `watchers()` reads it beside the ones printed on pieces. Read out
@@ -714,7 +714,7 @@ describe('Necrosis, Old Stump and Cycle, from their own file (3.15)', () => {
     it('lets go at its date: the same kill grows nothing once your next turn has come', () => {
       // ⚠️ **This test used to claim it killed a HERO, and killed a minion**
       // (review 3.15, major 2): its assertion was true because the date had
-      // come, not because of the victim. What holds *Nécrose*'s `role:
+      // come, not because of the victim. What holds *Necrosis*'s `role:
       // "minion"` is an engine test — `triggers.test.ts`, *« does not hear a
       // HERO die »* — because **no card of this repository can put a hero's
       // death in front of a reaction**: a hero struck down ends the match
@@ -1076,7 +1076,7 @@ describe('Necrosis, Old Stump and Cycle, from their own file (3.15)', () => {
     it('NÉCROSE STANDS DOWN in a chain of causes: its own spore springing a snare', () => {
       // The spore grows on the corpse's square — and an enemy snare is lying
       // there. Arriving is arriving, so the snare springs and the spore dies.
-      // That second death was caused by *Nécrose*, which therefore does not
+      // That second death was caused by *Necrosis*, which therefore does not
       // grow a second spore on it: ADR-19, read on a card of the game and not
       // on a card of a test.
       const trapped = `c4:killer@upper c4:orc@upper c3:pikeman@lower/cross:1 ${HEROES}`;
@@ -1086,13 +1086,13 @@ describe('Necrosis, Old Stump and Cycle, from their own file (3.15)', () => {
       expect(types(events)).toEqual([
         'killed',
         'activationsSpent',
-        // Nécrose hears the orc die and grows a spore on c4…
+        // Necrosis hears the orc die and grows a spore on c4…
         'triggered',
         'summoned',
         // …the snare springs on it and kills it…
         'sprung',
         'killed',
-        // …and nothing grows again: Nécrose is in the chain of causes.
+        // …and nothing grows again: Necrosis is in the chain of causes.
       ]);
       expect(match.board.unitAt(s('c4'))).toBeUndefined();
       expect(match.board.itemAt(s('c4'))).toBeUndefined();
@@ -1101,7 +1101,7 @@ describe('Necrosis, Old Stump and Cycle, from their own file (3.15)', () => {
     it('replays square for square: the same seed gives the same match, another gives another', () => {
       // The end criterion of the story — *« une partie avec les trois se
       // rejoue à l'identique »* — which no test held (review 3.15, major 5).
-      // *Vieille souche* is the one of the three that draws: it grows its
+      // *Old Stump* is the one of the three that draws: it grows its
       // spore on an empty square beside the creature, picked among several.
       const crowd = `c3:pikeman@lower/cross:1 g6:guard@lower/cross:1 g7:orc@upper/cross:1 ${HEROES}`;
       const run = (seed: number) => {

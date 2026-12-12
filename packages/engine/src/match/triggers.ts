@@ -331,7 +331,7 @@ function whereItActs(watch: Watch, board: Board): Square | undefined {
  * **What ADR-19 knows a laid reaction by.**
  *
  * The piece it hangs from, when there is one — then it is the same watcher as
- * that piece, which is what *Vieille souche* means: two stumps are two cards.
+ * that piece, which is what *Old Stump* means: two stumps are two cards.
  *
  * Otherwise its **card and its camp**, and nothing finer. Two Necrosis of one
  * camp are one watcher, and so are two memories *Cycle* keeps on two corpses:
@@ -512,7 +512,7 @@ function one(match: Match, firing: Firing): Played {
     const reading = which === FIRST_CHOICE ? firing.asHeard : match.board;
     const drawn = pick(draws, allowed({ ...match, board: reading, draws }, carrier, target, chosen, square));
     draws = drawn.draws;
-    // Nowhere to put it: *Nécrose* on a corpse walled in on every side. Nothing
+    // Nowhere to put it: *Necrosis* on a corpse walled in on every side. Nothing
     // grows, and that is **said** — never a refusal, because nobody has just
     // typed anything (3.10, decision 7).
     if (drawn.chosen === undefined) {

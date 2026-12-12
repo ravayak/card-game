@@ -121,9 +121,9 @@ export const DISCARD = 'discard';
  * | `where`, a choice naming a **square** | that square | its `turns`, which it must print |
  * | neither | the camp's **hero** | its `turns`, or nothing at all |
  *
- * - *Nécrose* — `turns: 2`, nothing else: *« Jusqu'à ton prochain tour, chaque
+ * - *Necrosis* — `turns: 2`, nothing else: *« Jusqu'à ton prochain tour, chaque
  *   minion ennemi qui meurt… »*
- * - *Vieille souche* — `on`: *« Choisis une de tes créatures… tant que la
+ * - *Old Stump* — `on`: *« Choisis une de tes créatures… tant que la
  *   créature vit »*
  * - *Cycle* — neither, and it lays a second one with `where`: *« une créature
  *   pousse sur sa case au début de ton prochain tour »*. A reaction laying a
@@ -243,7 +243,7 @@ export type Effect =
   /** `to` is the number of a choice; `count` is printed on the card (3.11). */
   | { readonly does: typeof ARMOR; readonly to: number; readonly count: number; readonly zone?: Zone }
   | { readonly does: typeof KILL; readonly what: number }
-  /** Only the hero teleports today — the two cards that do it are his (Clignotement, Retraite). */
+  /** Only the hero teleports today — the two cards that do it are his (Blink, Retreat). */
   | { readonly does: typeof TELEPORT; readonly who: typeof OWN_HERO; readonly to: number }
   | { readonly does: typeof PUSH; readonly who: number }
   | { readonly does: typeof SWAP_PLACES; readonly a: number; readonly b: number }

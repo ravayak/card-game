@@ -64,7 +64,7 @@ export type CardName = {
    * ⚠️ **It exists because an engine word is generic and a language is not.**
    * `raise` holds for any card that raises a terrain into a creature, so its
    * template can say no better than *« se leve en X »*; French, on the other
-   * hand, has a verb for the Animation — *« s'anime »* — and the user settled
+   * hand, has a verb for the Awaken — *« s'anime »* — and the user settled
    * it on 2026-11-05: *« on ne traduit pas litteralement »*. Same for
    * `unground`, which said *« perd son terrain »* where the card loses **its
    * force wall**.
@@ -80,7 +80,7 @@ export type CardName = {
    * ⚠️ **Three cards need it.** Two for a reason of shape: the **Cycle**,
    * because — in the words of `Docs/moteur/lire-une-carte.md` —
    * **aucun mot du moteur ne dit « une copie »**, `like` being the number of a
-   * choice, not a sentence —, and the **Animation**, which piled up a
+   * choice, not a sentence —, and the **Awaken**, which piled up a
    * twenty-word sentence before its verb. The engine's templates are correct in
    * both cases, and the whole is unreadable.
    *
@@ -89,10 +89,10 @@ export type CardName = {
    * réaction »*, and the **remade card no longer nests them**. **No card in the
    * repository does**, and `every-card.test.ts` says so — *« is the only card
    * whose reaction puts down a COPY… »*, whose first assertion is
-   * `expect(nested).toEqual([])`. The third, the **Incendie**, because the user
+   * `expect(nested).toEqual([])`. The third, the **Wildfire**, because the user
    * **dictated two sentences** and his own verb — *« Brûlez ce bois »*, D9 —
    * and an `instead` returned them as a single line, without the choice's line.
-   * A card with a single level — the Nécrose, the Vieille souche — reads very
+   * A card with a single level — the Necrosis, the Old Stump — reads very
    * well, and replaces **a single word** through `instead`.
    *
    * ⚠️ **The count is measured, it is not copied by hand**: it went wrong
@@ -119,15 +119,15 @@ export type CardName = {
    * **What the creature this card lays down is called**, when it is not the
    * card itself that is named *(4.6, decision H)*.
    *
-   * ⚠️ **Two cards carry one.** The Nécrose grows *« un spore »* and the
-   * Vieille souche *« une souche »*: their sentences already use these words,
+   * ⚠️ **Two cards carry one.** The Necrosis grows *« un spore »* and the
+   * Old Stump *« une souche »*: their sentences already use these words,
    * and the damage line picks them up again. The **Cycle**, for its part, lays
    * down a creature *« identique à celle-ci »* — no word to borrow, so it
    * carries none, and the line picks up the card's name.
    *
    * ⚠️ **When absent, `says` serves** — never the identifier. And a card that
    * NAMES another card has nothing to do here: the line then reads the named
-   * card's name, the Arbre for the Animation.
+   * card's name, the Tree for the Awaken.
    *
    * The decision and its wording are in
    * [STORY-4.6](../../../artifacts/stories/STORY-4.6-les-degats-et-la-carte-de-l-arbre.md).

@@ -234,7 +234,7 @@ export const TRIGGERED = 'triggered';
 /**
  * It went off, and there was **no square to pick** (3.10, decision 7).
  *
- * *Nécrose* grows a spore on a free square beside the corpse; a corpse walled in
+ * *Necrosis* grows a spore on a free square beside the corpse; a corpse walled in
  * on every side leaves none. Then nothing grows — and this says so. **Not a
  * refusal**: the card was played three turns ago, and nobody has just typed
  * anything to be refused.
