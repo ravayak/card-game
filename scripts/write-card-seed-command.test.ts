@@ -24,6 +24,7 @@ import { chmodSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { TSX } from './tsx';
 import { SEED_FILE } from './card-seed';
 
 const ROOT = join(import.meta.dirname, '..');
@@ -51,7 +52,7 @@ describe('npm run write-card-seed', () => {
     const elsewhere = mkdtempSync(join(tmpdir(), 'card-seed-'));
     const shipped = readFileSync(SEED, 'utf8');
 
-    const ran = spawnSync('npx', ['tsx', join(ROOT, 'scripts/write-card-seed.ts'), elsewhere], {
+    const ran = spawnSync(TSX, [join(ROOT, 'scripts/write-card-seed.ts'), elsewhere], {
       encoding: 'utf8',
       cwd: ROOT,
       env: { ...process.env, PATH: `${gitSaying('main')}:${process.env.PATH ?? ''}` },
@@ -69,7 +70,7 @@ describe('npm run write-card-seed', () => {
   });
 
   it('refuses to write from any branch but main, and says which one it was on', () => {
-    const ran = spawnSync('npx', ['tsx', join(ROOT, 'scripts/write-card-seed.ts')], {
+    const ran = spawnSync(TSX, [join(ROOT, 'scripts/write-card-seed.ts')], {
       encoding: 'utf8',
       cwd: ROOT,
       env: { ...process.env, PATH: `${gitSaying('a-branch-of-mine')}:${process.env.PATH ?? ''}` },

@@ -14,10 +14,11 @@
 import { spawnSync } from 'node:child_process';
 
 import { describe, expect, it } from 'vitest';
+import { TSX } from './tsx';
 
 describe('the command itself', () => {
   const run = (...args: string[]) =>
-    spawnSync('npx', ['tsx', 'scripts/show-board.ts', ...args], { encoding: 'utf8' });
+    spawnSync(TSX, ['scripts/show-board.ts', ...args], { encoding: 'utf8' });
 
   it('draws on standard output and exits 0', () => {
     const { status, stdout, stderr } = run('occupied', 'h5:hero@upper');

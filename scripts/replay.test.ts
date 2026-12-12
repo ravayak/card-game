@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterAll, describe, expect, it } from 'vitest';
+import { TSX } from './tsx';
 import type { Rules } from '@card/engine';
 import defaultRules from '@card/rules/default.json';
 import {
@@ -492,7 +493,7 @@ const SLOW = { timeout: 120_000 };
 
 describe('the whole case, the way the story writes it', () => {
   const run = (home: string, which: 'match' | 'replay', ...args: string[]) =>
-    spawnSync('npx', ['tsx', join(process.cwd(), `scripts/${which}.ts`), '--scope', 'local', ...args], {
+    spawnSync(TSX, [join(process.cwd(), `scripts/${which}.ts`), '--scope', 'local', ...args], {
       encoding: 'utf8',
       // `cwd` now serves only the short name printed in the messages: since
       // story 4.1.1, it is `CARD_SIMULATION` that says where the files are.
