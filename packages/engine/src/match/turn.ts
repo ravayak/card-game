@@ -79,6 +79,7 @@ export function newMatch(
     modifiers: [],
     blessingSpent: [],
     watching: [],
+    shown: [],
     draws,
   };
 
