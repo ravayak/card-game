@@ -124,6 +124,7 @@ export {
   groundGives,
   rooted,
 } from './in-force';
+export { type MatchSeen, type SideSeen, eventsSeenBy, matchSeenBy } from './seen';
 export { play } from './play';
 export { crystalsFor } from './spell';
 export { type Color, type Rules, assertRules } from './rules';

@@ -292,6 +292,22 @@ export type Match = {
    */
   readonly watching: readonly Watch[];
   /**
+   * **The cards that have been played, and so shown to both camps** (5.1) — by
+   * id, and never cleared.
+   *
+   * It exists for one reason: a camp must receive the cards it can know, and
+   * **only** those — the opponent's deck list stays secret, settled by the user
+   * on 2026-12-13: *« MAis elle doit rester secrète c'est évident !!!! »*. A
+   * card still on the board is found back from the piece (`cardOfUnit`), but a
+   * card that left nothing behind — a Ram, a Dispel — is found nowhere, and the
+   * screen that has to name what the opponent just played would have lost it.
+   *
+   * ⚠️ **Something the match stores**, like `modifiers` and `blessingSpent`,
+   * and for the same reason: it cannot be worked out. What has been seen is
+   * history, and a position says nothing of history.
+   */
+  readonly shown: readonly CardId[];
+  /**
    * What the match draws from when a card draws instead of asking (3.10,
    * ADR-18): the seed it was handed, and how many draws it has made.
    *

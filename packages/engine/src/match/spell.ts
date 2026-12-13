@@ -178,7 +178,14 @@ export function playCard(match: Match, action: Extract<Action, { card: unknown }
   const at = camp.hand.indexOf(action.card);
   const hand = [...camp.hand.slice(0, at), ...camp.hand.slice(at + 1)];
   const spent = { available: paid.left, spent: [...camp.crystals.spent, ...paid.given] };
-  const beforeEffect = withSide(match, action.by, { ...camp, hand, crystals: spent });
+  // **Played is shown** (5.1): the card goes into the match's own memory of what
+  // both camps have seen, so that `matchSeenBy` can still hand it to the screen
+  // of the camp facing it — even when the card leaves nothing on the board.
+  // Once, never twice: two copies of a card are one card that has been seen.
+  const played = withSide(match, action.by, { ...camp, hand, crystals: spent });
+  const beforeEffect: Match = match.shown.includes(card.id)
+    ? played
+    : { ...played, shown: [...match.shown, card.id] };
 
   const events: Event[] = [
     { type: CARD_PLAYED, side: action.by, card: card.id },
