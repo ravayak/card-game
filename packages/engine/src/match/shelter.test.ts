@@ -429,7 +429,7 @@ describe('the fortress gives a square of range to whoever shoots from it — sto
   // ⚠️ **On `d2`, not `d4`.** From `d4` a ray of 4 already ends on `d8`, the
   // edge of the board, so the extra square has nowhere to go and the two
   // shelters answer alike — the witness would prove nothing.
-  const FROM = (ground: string) => `d2:${ground} d2:archer@lower/ray:4:n/move-1`;
+  const FROM = (ground: string) => `d2:${ground} d2:archer@lower/ray:4:n/move-1/kind-shooter`;
 
   it('so an archer in one reaches a square further than in a shelter that gives nothing', () => {
     const giving = parsePosition(FROM('blocks-sight+protects+range-up-1'));

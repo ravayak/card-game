@@ -503,7 +503,7 @@ describe('the paths and the justifications the code names', () => {
     // 30)*: three different figures were going around — 223, 224, 227 —
     // because `toBeGreaterThan(100)` held none of them. This one is measured
     // by running the test again.
-    expect(SOURCES).toHaveLength(241);
+    expect(SOURCES).toHaveLength(242);
     expect(SOURCES).toContain('packages/simulation/src/saved-match.ts');
     expect(SOURCES).toContain('apps/web/components/simulation/where.tsx');
     expect(SOURCES).toContain('scripts/match.ts');

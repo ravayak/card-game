@@ -504,7 +504,7 @@ describe('Cycle, the hardest card to read', () => {
     // ⚠️ **The armour was worth 1, then 5, then 3**, in two days: the user
     // refused the price five tokens entailed and set his floor —
     // *« Un arbre doit être solide donc 3 armure minimum »*, D11.
-    expect(tree).toEqual({ coverage: { shape: 'cross', range: 1 }, speed: 1, armor: 3, damage: 3 });
+    expect(tree).toEqual({ kinds: ['melee'], coverage: { shape: 'cross', range: 1 }, speed: 1, armor: 3, damage: 3 });
     // ⚠️ **The rule, and not only the data**: the sentence promises that the
     // trees **move and strike**, so the named card must print a speed, and
     // damage worth something. Without these lines, removing `speed` made the

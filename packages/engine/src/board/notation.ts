@@ -25,7 +25,7 @@
  * `killer` therefore cannot be a unit's id, exactly as `blocks-all` cannot be a
  * terrain's name: the engine names an object by what it **does**.
  */
-import { HERO_CLASSES, type HeroClassId } from '../classes';
+import { HERO_CLASSES, type HeroClassId, PIECE_KINDS, type PieceKind } from '../classes';
 import {
   BARE_MOVE_COST,
   BLOCKS_ENEMIES,
@@ -172,6 +172,18 @@ const DAMAGE = 'damage';
  * from no card.
  */
 const COLOR = 'color';
+/**
+ * **What a piece is** (4.10) — `/kind-shooter`, `/kind-melee`, `/kind-caster`.
+ *
+ * **One word per category**, exactly like `color`, and for the same reason: a
+ * card carries a list, so a single word could not say a hybrid creature. They
+ * are written in order and a category is never said twice, so that a position
+ * written by hand in any order renders the one way.
+ *
+ * A piece that writes none says nothing of what it is — the hero, whose class
+ * answers for him, and a piece built by hand in a test.
+ */
+const KIND = 'kind';
 /**
  * The three things a card prints that are plain words, without a number (3.3):
  * `/line` — it goes straight ahead and jumps what is on the way *(the Rider)* ·
@@ -361,12 +373,26 @@ export function renderPosition(board: Board, seenBy?: Side): string {
     const tint = (unit.colors ?? [])
       .map((color) => `${COVERAGE_SEPARATOR}${COLOR}${COST_SEPARATOR}${color}`)
       .join('');
+    // ⚠️ **Never on a hero**, because reading one back refuses it — his class
+    // says what he is *(settled on 2026-12-13, « refuse le mot sur un héros »)*.
+    // Writing it anyway broke the round trip: a `Unit` built by hand with
+    // `{ hero: true, kinds: ['shooter'] }` drew a placement that `parsePosition`
+    // then threw on. Nothing in production builds such a piece today — the
+    // three places that write `kinds` copy a `UnitTemplate`, which carries no
+    // hero — and that is exactly why it had to be closed here rather than
+    // waited for: the day the Colyseus server builds pieces, the two halves of
+    // the notation must already say the same thing *(review of the addition that
+    // followed story 4.10's closing, minor 1)*.
+    const nature =
+      unit.hero === true
+        ? ''
+        : (unit.kinds ?? []).map((kind) => `${COVERAGE_SEPARATOR}${KIND}${COST_SEPARATOR}${kind}`).join('');
     const crown =
       unit.hero === true
         ? `${COVERAGE_SEPARATOR}${HERO}${unit.heroClass === undefined ? '' : `${CLASS_SEPARATOR}${unit.heroClass}`}`
         : '';
     placements.push(
-      `${squareName(unit.square)}${SQUARE_SEPARATOR}${unit.id}${SIDE_SEPARATOR}${unit.side}${reach}${walk}${straight}${posted}${escort}${aside}${plate}${blow}${tint}${crown}`,
+      `${squareName(unit.square)}${SQUARE_SEPARATOR}${unit.id}${SIDE_SEPARATOR}${unit.side}${reach}${walk}${straight}${posted}${escort}${aside}${plate}${blow}${tint}${nature}${crown}`,
     );
   }
 
@@ -404,6 +430,7 @@ function unitOn(square: Square, what: string, placement: string): Unit {
   let armor: number | undefined;
   let damage: number | undefined;
   const colors: string[] = [];
+  const kinds: PieceKind[] = [];
   let hero = false;
   let heroClass: HeroClassId | undefined;
   let line = false;
@@ -460,12 +487,34 @@ function unitOn(square: Square, what: string, placement: string): Unit {
         throw new SyntaxError(`"${placement}" says ${COLOR}${COST_SEPARATOR}${color} twice: each colour once`);
       }
       colors.push(color);
+    } else if (group.startsWith(`${KIND}${COST_SEPARATOR}`)) {
+      // **One per category, and a category is not said twice** — same reading as
+      // `color` above, same reason: a piece may be hybrid, but `kind-shooter`
+      // twice is a mistake, not two categories.
+      const kind = parseKind(group, placement);
+      if (kinds.includes(kind)) {
+        throw new SyntaxError(`"${placement}" says ${KIND}${COST_SEPARATOR}${kind} twice: each category once`);
+      }
+      kinds.push(kind);
     } else {
       if (coverage !== undefined) {
         throw new SyntaxError(`"${placement}" says what it reaches twice: a placement says each thing once`);
       }
       coverage = parseCoverage(group, placement);
     }
+  }
+
+  // ⚠️ **A hero says nothing of what he is: his class answers for him.**
+  //
+  // Settled by the user on 2026-12-13, when told that the word was accepted on a
+  // hero, written back, and never read: « refuse le mot sur un héros ». Writing
+  // `hero:warrior/kind-shooter` claimed a warrior shoots; the engine echoed it
+  // and went on treating him as melee — a word that lies and that nothing
+  // reports. His class is the only answer, as it already is for his reach.
+  if (hero && kinds.length > 0) {
+    throw new SyntaxError(
+      `"${placement}" says ${KIND}${COST_SEPARATOR}${kinds[0] as string} on a hero: his class says what he is, not this word`,
+    );
   }
 
   return {
@@ -484,6 +533,9 @@ function unitOn(square: Square, what: string, placement: string): Unit {
     // order gives the piece its canonical colours — and rendering it again
     // writes them the one way.
     ...(colors.length === 0 ? {} : { colors: [...colors].sort() }),
+    // **Sorted, for the same reason as the colours**: the canonical form of a
+    // position is unique, so two orders of the same categories must render alike.
+    ...(kinds.length === 0 ? {} : { kinds: [...kinds].sort() }),
     ...(hero ? { hero } : {}),
     ...(heroClass === undefined ? {} : { heroClass }),
   };
@@ -528,6 +580,26 @@ function parseDamage(written: string, placement: string): number {
     );
   }
   return Number(tokens);
+}
+
+/**
+ * **The category a `"kind-shooter"` names**, or a refusal that lists the three.
+ *
+ * ⚠️ **Here the engine DOES know the list**, unlike a colour just below: what a
+ * piece can be is a closed list of three words — `PIECE_KINDS` —, settled by
+ * story 4.9 and written on the cards by 4.10. So a misspelling is refused on the
+ * spot, where a colour can only be checked for its shape.
+ */
+function parseKind(written: string, placement: string): PieceKind {
+  const kind = written.slice(KIND.length + COST_SEPARATOR.length);
+
+  const known = PIECE_KINDS.find((one) => one === kind);
+  if (known === undefined) {
+    throw new SyntaxError(
+      `bad ${KIND} "${kind}" in "${placement}": expected one of ${PIECE_KINDS.join(', ')}`,
+    );
+  }
+  return known;
 }
 
 /**

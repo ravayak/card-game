@@ -14,6 +14,7 @@
 import { describe, expect, it } from 'vitest';
 import { LOWER, type Side, UPPER, neighbors, parsePosition, squareFromName, squareName } from '../board';
 import { type Card, type Effect, GENERIC, WHENS, problemsWith } from '../cards';
+import { MELEE } from '../classes';
 import { type Action } from './action';
 import { type SideStart } from './match';
 import { play } from './play';
@@ -55,6 +56,7 @@ const CARDS: readonly Card[] = [
     id: 'stump',
     cost: { [GENERIC]: 2 },
     unit: {
+      kinds: [MELEE],
       coverage: { shape: 'cross', range: 1 },
       triggers: [
         {
@@ -76,6 +78,7 @@ const CARDS: readonly Card[] = [
     id: 'near-stump',
     cost: { [GENERIC]: 2 },
     unit: {
+      kinds: [MELEE],
       coverage: { shape: 'cross', range: 1 },
       triggers: [
         {
@@ -102,6 +105,7 @@ const CARDS: readonly Card[] = [
     id: 'waking',
     cost: { [GENERIC]: 2 },
     unit: {
+      kinds: [MELEE],
       coverage: { shape: 'cross', range: 1 },
       triggers: [
         {
@@ -124,6 +128,7 @@ const CARDS: readonly Card[] = [
     id: 'grove',
     cost: { [GENERIC]: 2 },
     unit: {
+      kinds: [MELEE],
       coverage: { shape: 'cross', range: 1 },
       triggers: [
         {
@@ -148,6 +153,7 @@ const CARDS: readonly Card[] = [
     id: 'quickening',
     cost: { [GENERIC]: 2 },
     unit: {
+      kinds: [MELEE],
       coverage: { shape: 'cross', range: 1 },
       triggers: [
         {
@@ -170,6 +176,7 @@ const CARDS: readonly Card[] = [
     id: 'deaf',
     cost: { [GENERIC]: 2 },
     unit: {
+      kinds: [MELEE],
       coverage: { shape: 'cross', range: 1 },
       triggers: [{ when: 'killed', does: { choices: [], effects: [{ does: 'ground', where: 0, ground: MOSS }] } }],
     },
@@ -181,7 +188,7 @@ const CARDS: readonly Card[] = [
   {
     id: 'reaping',
     cost: { [GENERIC]: 2 },
-    unit: { coverage: { shape: 'cross', range: 1 } },
+    unit: { kinds: [MELEE], coverage: { shape: 'cross', range: 1 } },
     spell: {
       choices: [
         { what: 'unit', whose: 'enemy', role: 'minion', range: 4 },
@@ -211,6 +218,7 @@ const CARDS: readonly Card[] = [
     id: 'bramble',
     cost: { [GENERIC]: 2 },
     unit: {
+      kinds: [MELEE],
       coverage: { shape: 'cross', range: 1 },
       triggers: [
         {
@@ -252,6 +260,7 @@ const CARDS: readonly Card[] = [
     id: 'necro',
     cost: { [GENERIC]: 2 },
     unit: {
+      kinds: [MELEE],
       coverage: { shape: 'cross', range: 1 },
       triggers: [
         {
@@ -272,6 +281,7 @@ const CARDS: readonly Card[] = [
     id: 'reaper',
     cost: { [GENERIC]: 2 },
     unit: {
+      kinds: [MELEE],
       coverage: { shape: 'cross', range: 1 },
       triggers: [
         {
@@ -290,6 +300,7 @@ const CARDS: readonly Card[] = [
     id: 'double',
     cost: { [GENERIC]: 2 },
     unit: {
+      kinds: [MELEE],
       coverage: { shape: 'cross', range: 1 },
       triggers: [
         {
@@ -319,7 +330,7 @@ const CARDS: readonly Card[] = [
   {
     id: 'plague',
     cost: { [GENERIC]: 2 },
-    unit: {},
+    unit: { kinds: [MELEE] },
     spell: {
       choices: [],
       effects: [
@@ -346,7 +357,7 @@ const CARDS: readonly Card[] = [
   {
     id: 'graft',
     cost: { [GENERIC]: 2 },
-    unit: {},
+    unit: { kinds: [MELEE] },
     spell: {
       choices: [{ what: 'unit', whose: 'friend', role: 'minion' }],
       effects: [
@@ -375,7 +386,7 @@ const CARDS: readonly Card[] = [
   {
     id: 'blight',
     cost: { [GENERIC]: 2 },
-    unit: {},
+    unit: { kinds: [MELEE] },
     spell: {
       choices: [],
       effects: [
@@ -402,7 +413,7 @@ const CARDS: readonly Card[] = [
   {
     id: 'growth',
     cost: { [GENERIC]: 2 },
-    unit: {},
+    unit: { kinds: [MELEE] },
     spell: {
       choices: [{ what: 'unit', whose: 'friend', role: 'minion' }],
       effects: [
@@ -442,7 +453,7 @@ const CARDS: readonly Card[] = [
   {
     id: 'grave',
     cost: { [GENERIC]: 2 },
-    unit: { coverage: { shape: 'cross', range: 1 } },
+    unit: { kinds: [MELEE], coverage: { shape: 'cross', range: 1 } },
     spell: {
       choices: [
         { what: 'unit', whose: 'enemy', role: 'minion', range: 4 },

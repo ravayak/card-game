@@ -12,7 +12,7 @@
  * the way it is handed the rules (ADR-04).
  */
 import { type Coverage, type Unit } from '../board';
-import { type HeroClassId } from '../classes';
+import { type HeroClassId, type PieceKind } from '../classes';
 import { type Spell } from './effect';
 import { type Trigger } from './trigger';
 
@@ -33,6 +33,26 @@ export type Cost = Readonly<Record<string, number>>;
  * object is a body that reaches nothing and does not move: the Pavise.
  */
 export type UnitTemplate = {
+  /**
+   * **What the piece is** (4.10) — it strikes at arm's length, it shoots, it
+   * casts spells. Copied onto the piece when it is put down, and read there
+   * afterwards: `kindsOf()`, never this key.
+   *
+   * ⚠️ **Every card that prints a unit must say it**, settled by the user on
+   * 2026-12-12: « Toujours obligatoire ». The **Pavise** included, which has no
+   * reach at all and is `melee` — it strikes nothing because it has no reach,
+   * not because it were of another nature.
+   *
+   * ⚠️ **The type leaves it optional, and the validator does not.** Requiring
+   * it here would make `{}` — the Pavise, and every unit a test builds by hand
+   * — impossible to write. What judges card data is `problemsWith`, which
+   * refuses a printed unit that says nothing: `missingKey`.
+   *
+   * ⚠️ **A list, against my own recommendation.** No piece of the game is
+   * hybrid; the user asked for the room all the same: « une liste ? si jamais
+   * une créature est hybride, il faut pouvoir prévoir le cas ».
+   */
+  readonly kinds?: readonly PieceKind[];
   readonly coverage?: Omit<Coverage, 'facing'>;
   readonly speed?: number;
   readonly armor?: number;

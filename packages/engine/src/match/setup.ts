@@ -314,6 +314,16 @@ function unitOf(card: Card, placement: PlacedCard, side: Side, board: Board): Un
     ...(coverage === undefined ? {} : { coverage }),
     ...(template.speed === undefined ? {} : { speed: template.speed }),
     ...(template.armor === undefined ? {} : { armor: template.armor }),
+    // **What the piece is** (4.10), copied like everything else the card prints.
+    //
+    // ⚠️ **It is NOT the colours' case, two lines down.** A deployed piece can
+    // never carry a colour, because only generic cards are bought before turn
+    // one. Its categories, on the other hand, are printed on that very generic
+    // card — an Archer deployed in b1 shoots exactly as one summoned later.
+    // Leaving it out made a deployed piece match no filtered choice and lose
+    // the range a hill gives it, which is this story's whole subject (review of
+    // story 4.10, finding 5).
+    ...(template.kinds === undefined ? {} : { kinds: template.kinds }),
     // ⚠️ **No colours here, and it is not an oversight** (4.7). A piece put
     // down by a spell carries the colours of its card; a piece **deployed**
     // never can, because `generic()` just above refuses any card that asks for

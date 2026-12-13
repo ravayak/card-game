@@ -375,7 +375,7 @@ describe('the coverage view', () => {
 });
 
 describe('the control view', () => {
-  const HILL = 'd2:range-up-1 d2:archer@lower/ray:4:n f6:other@upper/star:1';
+  const HILL = 'd2:range-up-1 d2:archer@lower/ray:4:n/kind-shooter f6:other@upper/star:1';
 
   it('draws what the unit on the square it was given holds — not the first one it finds', () => {
     // Two units on the board: asking about d2 must answer about d2.

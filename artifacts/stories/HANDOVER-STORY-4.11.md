@@ -1,6 +1,14 @@
 # Compte rendu — STORY 4.11, les commentaires en anglais
 
-## Statut : 🔨 rendu le 2026-12-12 — **la relecture n'a pas encore passé**
+## Statut : ✅ **DONE** — le 2026-12-13, **par décision de l'utilisateur** : *« ferme la story 4.11 »*
+
+> ⚠️ **Elle n'a pas été relue.** Les quatre points que ce compte rendu demandait
+> à une relecture d'examiner n'ont donc **jamais été examinés** — en particulier
+> le premier : *une ligne française neuve, écrite sans accent, fait-elle échouer
+> le test ?* Ils restent écrits plus bas, tels quels, pour qui y reviendra.
+>
+> Et l'écart déclaré reste ouvert : **les titres de `describe` et de `it`** ne
+> sont pas mesurés, et personne n'a compté combien sont encore en français.
 
 ---
 

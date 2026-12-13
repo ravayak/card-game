@@ -5,6 +5,9 @@
     "white": 6
   },
   "unit": {
+    "kinds": [
+      "melee"
+    ],
     "coverage": {
       "shape": "cross",
       "range": 1

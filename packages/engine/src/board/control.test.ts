@@ -19,7 +19,9 @@ const on = (text: string, square: string) => {
 };
 
 describe('the example the whole story rests on', () => {
-  const ARCHER = 'archer@lower/ray:4:n';
+  // **`/kind-shooter`, since story 4.10**: high ground gives its range to a
+  // piece that shoots or casts, and a piece says which it is on its card.
+  const ARCHER = 'archer@lower/ray:4:n/kind-shooter';
 
   it('controls four squares from bare ground', () => {
     const { board, unit } = on(`d1:${ARCHER}`, 'd1');
@@ -44,20 +46,20 @@ describe('the example the whole story rests on', () => {
 
 describe('the terrain that counts is the one under the shooter', () => {
   it('ignores a hill on a square it is aiming at', () => {
-    const bare = on('d1:archer@lower/ray:4:n', 'd1');
-    const aimed = on('d3:range-up-1 d1:archer@lower/ray:4:n', 'd1');
+    const bare = on('d1:archer@lower/ray:4:n/kind-shooter', 'd1');
+    const aimed = on('d3:range-up-1 d1:archer@lower/ray:4:n/kind-shooter', 'd1');
 
     expect(names(controlOf(aimed.unit, aimed.board))).toEqual(names(controlOf(bare.unit, bare.board)));
   });
 
   it('ignores a hill on a square nobody stands on', () => {
-    const { board, unit } = on('h8:range-up-3 d1:archer@lower/ray:4:n', 'd1');
+    const { board, unit } = on('h8:range-up-3 d1:archer@lower/ray:4:n/kind-shooter', 'd1');
     expect(controlOf(unit, board).size()).toBe(4);
   });
 
   it('gives each unit what its own square gives, and nothing else', () => {
     // Two up, so the hill still shows after the neighbour it costs (4.9).
-    const POSITION = 'd2:range-up-2 d2:hill@lower/ray:4:n f2:flat@lower/ray:4:n';
+    const POSITION = 'd2:range-up-2 d2:hill@lower/ray:4:n/kind-shooter f2:flat@lower/ray:4:n/kind-shooter';
     const hill = on(POSITION, 'd2');
     const flat = on(POSITION, 'f2');
 
@@ -68,7 +70,7 @@ describe('the terrain that counts is the one under the shooter', () => {
 
 describe('nothing is remembered — units move, and the control is read again', () => {
   it('drops back to four when the unit steps off the hill', () => {
-    const POSITION = 'd2:range-up-2 d2:archer@lower/ray:4:n';
+    const POSITION = 'd2:range-up-2 d2:archer@lower/ray:4:n/kind-shooter';
     const before = on(POSITION, 'd2');
     expect(controlOf(before.unit, before.board).size()).toBe(5);
 
@@ -79,10 +81,10 @@ describe('nothing is remembered — units move, and the control is read again', 
   });
 
   it('answers differently for the same unit on two different boards', () => {
-    const { unit } = on('d1:archer@lower/ray:4:n', 'd1');
+    const { unit } = on('d1:archer@lower/ray:4:n/kind-shooter', 'd1');
 
-    const bare = at('d1:archer@lower/ray:4:n');
-    const hilly = at('d1:range-up-2 d1:archer@lower/ray:4:n');
+    const bare = at('d1:archer@lower/ray:4:n/kind-shooter');
+    const hilly = at('d1:range-up-2 d1:archer@lower/ray:4:n/kind-shooter');
 
     expect(controlOf(unit, bare).size()).toBe(4);
     // Six reached, less the one at its feet: five (4.9).
@@ -90,8 +92,8 @@ describe('nothing is remembered — units move, and the control is read again', 
   });
 
   it('answers differently when an obstacle appears, without the unit changing', () => {
-    const { unit } = on('d1:archer@lower/ray:4:n', 'd1');
-    const blocked = at('d1:archer@lower/ray:4:n d3:wall@upper');
+    const { unit } = on('d1:archer@lower/ray:4:n/kind-shooter', 'd1');
+    const blocked = at('d1:archer@lower/ray:4:n/kind-shooter d3:wall@upper');
 
     expect(controlOf(unit, blocked).size()).toBe(2); // d2 and d3, the ray stops there
   });
@@ -125,7 +127,11 @@ describe('a unit that says nothing about what it reaches', () => {
   });
 
   it('controls nothing when its shape covers nothing', () => {
-    const { board, unit } = on('d4:range-up-3 d4:pavise@lower/nothing:4', 'd4');
+    // ⚠️ **`watcher`, and not `pavise`** *(review of story 4.10, minor 12)*: the
+    // piece has to say it shoots for the hill to lengthen it, and the Pavise is
+    // `melee` on its card. A test datum called `pavise` carrying `/kind-shooter`
+    // read as though the Pavise shot.
+    const { board, unit } = on('d4:range-up-3 d4:watcher@lower/nothing:4/kind-shooter', 'd4');
 
     expect(effectiveCoverage(unit, board)).toEqual({ shape: NOTHING, range: 7 });
     expect(controlOf(unit, board).isEmpty()).toBe(true);
@@ -136,27 +142,28 @@ describe('what the terrain does NOT change', () => {
   const HILL = 'd2:range-up-1';
 
   it('leaves the shape and the facing alone', () => {
-    const { board, unit } = on(`${HILL} d2:archer@lower/ray:4:n`, 'd2');
+    const { board, unit } = on(`${HILL} d2:archer@lower/ray:4:n/kind-shooter`, 'd2');
     expect(effectiveCoverage(unit, board)).toEqual({ shape: RAY, range: 5, facing: 'n' });
   });
 
   it('leaves the printed values untouched', () => {
-    const { board, unit } = on(`${HILL} d2:archer@lower/ray:4:n`, 'd2');
+    const { board, unit } = on(`${HILL} d2:archer@lower/ray:4:n/kind-shooter`, 'd2');
     effectiveCoverage(unit, board);
 
     expect(unit.coverage).toEqual({ shape: RAY, range: 4, facing: 'n' }); // still 4
   });
 
   it('leaves a shape that takes no facing without one', () => {
-    // A cross of 2, because the hill's range only goes to what shoots or
-    // casts since story 4.9 — a cross of 1 is arm's length and gains nothing.
-    const { board, unit } = on(`${HILL} d2:watcher@lower/cross:2`, 'd2');
+    // A cross of 2 that **says it shoots**: since story 4.10 the hill's range
+    // goes to what a piece says it is, not to what its reach suggests — a reach
+    // of 2 no longer stands in for a shooter.
+    const { board, unit } = on(`${HILL} d2:watcher@lower/cross:2/kind-shooter`, 'd2');
     expect(effectiveCoverage(unit, board)).toEqual({ shape: CROSS, range: 3 });
   });
 });
 
 describe('control is blocked the way coverage is', () => {
-  const ARCHER = 'd1:archer@lower/ray:4:n';
+  const ARCHER = 'd1:archer@lower/ray:4:n/kind-shooter';
 
   it('stops on a unit of either camp, and holds its square', () => {
     for (const side of [LOWER, UPPER]) {
@@ -189,7 +196,7 @@ describe('control is blocked the way coverage is', () => {
   });
 
   it('is cut by the edge of the board', () => {
-    const { board, unit } = on('d6:archer@lower/ray:4:n', 'd6');
+    const { board, unit } = on('d6:archer@lower/ray:4:n/kind-shooter', 'd6');
     expect(names(controlOf(unit, board))).toEqual(['d7', 'd8']);
   });
 });
@@ -221,7 +228,7 @@ describe('a hill under a melee unit', () => {
   });
 
   it('but a shooter keeps everything beyond its feet', () => {
-    const { board, unit } = on('d4:range-up-1 d4:archer@lower/ray:4:n', 'd4');
+    const { board, unit } = on('d4:range-up-1 d4:archer@lower/ray:4:n/kind-shooter', 'd4');
     expect(names(controlOf(unit, board))).toEqual(['d6', 'd7', 'd8']);
   });
 });

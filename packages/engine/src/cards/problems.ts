@@ -51,7 +51,7 @@ import {
   type Unit,
 } from '../board';
 import { type BringsFilter, type Card, type CardId, GENERIC, type UnitTemplate, fits } from './card';
-import { HERO_CLASSES } from '../classes';
+import { HERO_CLASSES, PIECE_KINDS } from '../classes';
 import {
   ARMOR,
   type Change,
@@ -240,6 +240,7 @@ const CARD_KEYS = keysListed<Card>({ id: true, heroClass: true, brings: true, co
 const BRINGS_KEYS = keysListed<BringsFilter>({ cost: true, heroClass: true });
 const BRINGS_COST_KEYS = ['min', 'max'];
 const UNIT_KEYS = keysListed<UnitTemplate>({
+  kinds: true,
   coverage: true,
   speed: true,
   armor: true,
@@ -265,6 +266,7 @@ const TARGET_KEYS = keysListed<Target>({
   must: true,
   name: true,
   color: true,
+  kind: true,
 });
 const GIVES_KEYS = keysListed<NonNullable<Unit['gives']>>({ speed: true, crystalsIfHeroStayed: true });
 const GROUND_KEYS = keysListed<Ground>({
@@ -551,11 +553,54 @@ function costOf(id: CardId, cost: unknown, rules: CardRules): CardProblem[] {
   return found;
 }
 
+/**
+ * **What the printed unit is, and it must say so** (4.10).
+ *
+ * Settled by the user on 2026-12-12: « Toujours obligatoire ». A creature that
+ * said nothing would be touched by no filtered choice, and nothing would ever
+ * point it out — the one silent fault this key can have. The **Pavise**
+ * included, which reaches nothing and is `melee`.
+ *
+ * ⚠️ **It is this function, and not the type, that holds the rule.** Requiring
+ * the key on `UnitTemplate` would make `{}` impossible to write, and with it
+ * every unit a test builds by hand.
+ */
+function naturesOf(id: CardId, unit: Record<string, unknown>): CardProblem[] {
+  if (unit.kinds === undefined) {
+    return [{ card: id, is: MISSING_KEY, says: `its unit says nothing of what it is: one of ${PIECE_KINDS.join(', ')}` }];
+  }
+  if (!Array.isArray(unit.kinds)) {
+    return [{ card: id, is: WRONG_TYPE, says: 'its kinds is not a list' }];
+  }
+  if (unit.kinds.length === 0) {
+    return [{ card: id, is: MISSING_KEY, says: 'its unit carries an empty list of kinds: a piece is at least one thing' }];
+  }
+
+  const found: CardProblem[] = [];
+  for (const kind of unit.kinds as unknown[]) {
+    if (typeof kind !== 'string' || !PIECE_KINDS.some((known) => known === kind)) {
+      found.push({
+        card: id,
+        is: UNKNOWN_WORD,
+        says: `its unit says it is ${String(kind)}, and there are only ${PIECE_KINDS.join(', ')}`,
+      });
+    }
+  }
+  // A piece said twice to be the same thing is a slip, not a hybrid — the very
+  // reading the notation takes of `/kind-shooter` written twice.
+  const twice = (unit.kinds as unknown[]).filter((kind, n) => (unit.kinds as unknown[]).indexOf(kind) !== n);
+  for (const kind of twice) {
+    found.push({ card: id, is: UNKNOWN_WORD, says: `its unit says it is ${String(kind)} twice: each kind once` });
+  }
+  return found;
+}
+
 /** The unit a card prints — what the board will have to hold. */
 function unitOf(id: CardId, unit: unknown, rules: CardRules, card: Partial<Card>): CardProblem[] {
   if (!isObject(unit)) return [{ card: id, is: WRONG_TYPE, says: 'its unit is not an object' }];
 
   const found = keysOf(id, unit, UNIT_KEYS);
+  found.push(...naturesOf(id, unit));
   if (unit.gives !== undefined) {
     // A third depth nobody was watching (review 3.5, finding 6).
     if (!isObject(unit.gives)) found.push({ card: id, is: WRONG_TYPE, says: 'its gives is not an object' });
@@ -871,6 +916,7 @@ function choiceOf(id: CardId, choice: unknown, at: number, kind: SpellKind, rule
   }
   found.push(...namedGroundOf(id, choice, 'a choice'));
   found.push(...coloredOf(id, choice, rules));
+  found.push(...naturedOf(id, choice));
 
   return found;
 }
@@ -915,6 +961,39 @@ function coloredOf(id: CardId, choice: Record<string, unknown>, rules: CardRules
       card: id,
       is: WRONG_KIND_OF_CHOICE,
       says: `a choice asks for the colour ${choice.color} and does not aim at a unit: a square has no colour`,
+    });
+  }
+  return found;
+}
+
+/**
+ * **What a choice asks a piece to be** (4.10) — `melee`, `shooter` or `caster`,
+ * and nothing else: the list is closed, so a misspelling is a refusal and not a
+ * choice that matches nobody.
+ *
+ * ⚠️ **And only on a choice that takes a unit**, for the same reason as the
+ * colour just above: a square is of no category, so the key would read a
+ * category off nothing and the card would touch nothing, in silence.
+ */
+function naturedOf(id: CardId, choice: Record<string, unknown>): CardProblem[] {
+  if (choice.kind === undefined) return [];
+  if (typeof choice.kind !== 'string') {
+    return [{ card: id, is: WRONG_TYPE, says: 'a choice asks what a piece is, and it is not a word' }];
+  }
+
+  const found: CardProblem[] = [];
+  if (!PIECE_KINDS.some((known) => known === choice.kind)) {
+    found.push({
+      card: id,
+      is: UNKNOWN_WORD,
+      says: `a choice asks for a piece of kind ${choice.kind}, and there are only ${PIECE_KINDS.join(', ')}`,
+    });
+  }
+  if (choice.what !== UNIT) {
+    found.push({
+      card: id,
+      is: WRONG_KIND_OF_CHOICE,
+      says: `a choice asks for a piece of kind ${choice.kind} and does not aim at a unit: a square is of no kind`,
     });
   }
   return found;

@@ -51,7 +51,7 @@ describe('a terrain name is nothing to any rule of the engine', () => {
     'c3:name-hill+range-up-1',
     'e5:name-fortress+blocks-sight+protects',
     'd6:name-wood+blocks-sight',
-    'c3:archer@lower/ray:4:n/move-1',
+    'c3:archer@lower/ray:4:n/move-1/kind-shooter',
     'e5:guard@upper/cross:1/move-1',
     'd4:orc@upper/cross:1/move-1',
     'd5:pike@lower/cross:1/move-1',

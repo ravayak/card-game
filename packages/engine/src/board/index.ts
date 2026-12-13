@@ -28,7 +28,7 @@ export {
   type Unit,
 } from './board';
 export { controlOfSide, escapesOf, isCornered, isInCheck, stepsOf } from './check';
-export { controlOf, effectiveCoverage, reachOf } from './control';
+export { controlOf, effectiveCoverage, kindsOf, reachOf } from './control';
 export {
   CONE,
   CROSS,

@@ -255,7 +255,7 @@ describe('the shooters — four cases on one line, and the line is the player’
     expect(names(controlOf(unit!, board))).toEqual(['b2', 'c2', 'd1', 'd3', 'd4', 'e2', 'f2']);
     // The document's "Contrôle 8", measured where nothing is cut: the same
     // printed coverage, read from d4 in open field (review 3.6, m9).
-    const open = parsePosition(`d4:sentinel@lower/cross:2 ${BARE}`);
+    const open = parsePosition(`d4:sentinel@lower/cross:2/kind-shooter ${BARE}`);
     expect(names(controlOf(open.unitAt(s('d4'))!, open))).toEqual(['b4', 'c4', 'd2', 'd3', 'd5', 'd6', 'e4', 'f4']);
     expect(unit?.speed).toBeUndefined();
 
@@ -485,7 +485,7 @@ describe('the terrain card', () => {
   it('the watchtower pushes a shooter two squares further out, and takes what is at its feet', () => {
     // An archer on c2 reaching four squares north; the tower is laid under it,
     // and it reaches six. The document: "it exchanges range for freedom."
-    const position = `${BARE} c2:archer@lower/ray:4:n`;
+    const position = `${BARE} c2:archer@lower/ray:4:n/kind-shooter`;
     const { match } = putDown('watchtower', 'c2', undefined, position);
     const board = boardInForce(match);
 

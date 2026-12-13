@@ -5,6 +5,9 @@
     "green": 3
   },
   "unit": {
+    "kinds": [
+      "melee"
+    ],
     "coverage": {
       "shape": "cross",
       "range": 1
