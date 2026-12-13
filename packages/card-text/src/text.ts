@@ -332,9 +332,16 @@ function statsOf(unit: UnitTemplate, pen: Pen): readonly string[] {
  * it stops rays, it closes the way, and it will never do anything else. The
  * Pavise, the spore. A keyword rather than a sentence, because a keyword is
  * explained once for every card.
+ *
+ * ⚠️ **`kinds` does not count, since story 4.10.** It was `Object.keys(unit)`
+ * empty, and every card now says what its creature is — so the spore and the
+ * Pavise stopped reading « Obstacle » the moment the key was written. What
+ * makes an obstacle is printing nothing it can DO; saying what it is says
+ * nothing it can do.
  */
 function keywordsOf(unit: UnitTemplate, pen: Pen): readonly string[] {
-  return Object.keys(unit).length === 0 ? [say(pen, 'keyword.obstacle')] : [];
+  const doings = Object.keys(unit).filter((key) => key !== 'kinds');
+  return doings.length === 0 ? [say(pen, 'keyword.obstacle')] : [];
 }
 
 function unitText(unit: UnitTemplate, pen: Pen): readonly Line[] {

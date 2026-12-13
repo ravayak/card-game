@@ -341,7 +341,7 @@ describe('hunters-eye — the Hunter’s Eye', () => {
     // A ray of 4 on a hill that gives one more, and the Eye on top: 4 + 1 + 2.
     // The maximum range of the rules bounds what a CARD prints, checked at setup
     // — it does not bound what a card gives afterwards (story 3.2).
-    const hill = 'a1:range-up-1 a1:archer@lower/ray:4:n/move-1 h1:king@lower/move-1/hero h8:queen@upper/move-1/hero';
+    const hill = 'a1:range-up-1 a1:archer@lower/ray:4:n/move-1/kind-shooter h1:king@lower/move-1/hero h8:queen@upper/move-1/hero';
     const played = play(holding(hill, ['hunters-eye'], ['red']), card(LOWER, 'hunters-eye', ['a1'], ['red', 'red'])).match;
     const board = boardInForce(played);
 

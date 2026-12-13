@@ -22,8 +22,10 @@ import {
   coveredFrom,
   distance,
   homeZone,
+  kindsOf,
   opposing,
 } from '../board';
+import { type PieceKind } from '../classes';
 
 import { type Zone } from './effect';
 
@@ -187,6 +189,21 @@ export type Target = {
    * reserved, exactly as `hero`, `self` and `event` are on `from`.
    */
   readonly color?: string;
+  /**
+   * **What the piece must be** (4.10) — `melee`, `shooter` or `caster`.
+   *
+   * **It answers yes when the piece shares AT LEAST ONE category**, the same
+   * reading as `color`: a card carries a list, and a hybrid creature is touched
+   * by a card that names either of its categories. A hero answers with the
+   * category of his class.
+   *
+   * ⚠️ **Only on a choice that takes a UNIT.** A square is of no category, and
+   * the validator refuses the key on a square — in silence it would read a
+   * category off nothing and touch nothing.
+   *
+   * A piece that says nothing of what it is matches no category at all.
+   */
+  readonly kind?: PieceKind;
 };
 
 /**
@@ -334,6 +351,7 @@ function allows(target: Target, aiming: Aiming, origin: Square, square: Square):
     if (target.role === HERO && unit.hero !== true) return false;
     if (target.role === MINION && unit.hero === true) return false;
     if (target.color !== undefined && !wears(target.color, unit.colors ?? [], aiming.acts ?? [])) return false;
+    if (target.kind !== undefined && !kindsOf(unit).includes(target.kind)) return false;
   }
 
   // **Which terrain, compared and nothing else** (3.16). A square with no

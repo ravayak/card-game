@@ -4,6 +4,9 @@
     "generic": 3
   },
   "unit": {
+    "kinds": [
+      "shooter"
+    ],
     "coverage": {
       "shape": "cross",
       "range": 2

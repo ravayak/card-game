@@ -4,6 +4,9 @@
     "generic": 4
   },
   "unit": {
+    "kinds": [
+      "caster"
+    ],
     "speed": 1,
     "power": {
       "choices": [

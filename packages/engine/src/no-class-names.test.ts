@@ -58,6 +58,17 @@ const ALLOWED_FROM_CLASSES = [
   'kindOf',
   'SHOOTER',
   'CASTER',
+  // **`PieceKind`, since story 4.10** — the type of what a piece is, carried by
+  // `Unit.kinds` and answered by `kindsOf()`. A type name, like `HeroClassId`:
+  // it names no class, so it cannot be branched on. `MELEE` stays out of this
+  // list on purpose — nothing in the engine asks whether a piece strikes at
+  // arm's length, it asks whether it shoots or casts.
+  'PieceKind',
+  // **`PIECE_KINDS`, since story 4.10** — the closed list of the three words,
+  // read by the notation to refuse `/kind-archr` and by the validator to refuse
+  // a card that says a creature is something else. A list of words, like
+  // `HERO_CLASSES` above it: no class name, nothing to branch on.
+  'PIECE_KINDS',
 ];
 
 /**

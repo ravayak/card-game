@@ -44,11 +44,11 @@ describe('what a camp holds', () => {
   });
 
   it('counts the hill under each unit', () => {
-    const flat = at('d2:archer@lower/ray:4:n');
+    const flat = at('d2:archer@lower/ray:4:n/kind-shooter');
     // Two up, not one: since story 4.9 a terrain that lifts also takes its
     // occupant's neighbours away, so one up would give back exactly what it
     // costs and this test would compare 4 with 4.
-    const hilly = at('d2:range-up-2 d2:archer@lower/ray:4:n');
+    const hilly = at('d2:range-up-2 d2:archer@lower/ray:4:n/kind-shooter');
 
     expect(controlOfSide(LOWER, flat).size()).toBe(4);
     expect(controlOfSide(LOWER, hilly).size()).toBe(5);
@@ -248,11 +248,11 @@ describe('where the hero can go', () => {
 
   it('counts the hill under an enemy shooter', () => {
     // From d1 northwards, two steps reach d2 and d3; d4 stays open.
-    const flat = on('d5:hero@upper d1:archer@lower/ray:2:n', 'd5');
+    const flat = on('d5:hero@upper d1:archer@lower/ray:2:n/kind-shooter', 'd5');
     expect(escapesOf(flat.unit, flat.board).has(s('d4'))).toBe(true);
 
     // A hill under that same archer buys one more step, and closes d4.
-    const hilly = on('d5:hero@upper d1:range-up-1 d1:archer@lower/ray:2:n', 'd5');
+    const hilly = on('d5:hero@upper d1:range-up-1 d1:archer@lower/ray:2:n/kind-shooter', 'd5');
     expect(escapesOf(hilly.unit, hilly.board).has(s('d4'))).toBe(false);
   });
 

@@ -106,7 +106,7 @@ describe('the command itself', () => {
     // integration run, that a card is broken — proven by running it on a broken
     // file (review 3.5, finding 3).
     const broken = join(tmpdir(), `broken-cards-${process.pid}.json`);
-    writeFileSync(broken, JSON.stringify([{ id: 'watchtower', cost: { generic: 0 }, unit: {} }]));
+    writeFileSync(broken, JSON.stringify([{ id: 'watchtower', cost: { generic: 0 }, unit: { kinds: ['melee'] } }]));
 
     try {
       const { status, stdout } = run(broken);

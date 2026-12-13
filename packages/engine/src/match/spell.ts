@@ -848,6 +848,10 @@ function summoned(card: Card, square: Square, side: Side, match: Match, facing: 
     // named one's colours. Awaken costs six green and puts down a Tree, which
     // carries the Tree's three green.
     ...(colorsOf(card.cost).length === 0 ? {} : { colors: colorsOf(card.cost) }),
+    // **What the piece is** (4.10), copied off the template exactly as the
+    // colours are copied off the cost — and read back with `kindsOf()`, never
+    // off the card: a piece on the board answers for itself.
+    ...(template.kinds === undefined ? {} : { kinds: template.kinds }),
   };
 }
 

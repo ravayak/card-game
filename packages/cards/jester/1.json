@@ -4,6 +4,9 @@
     "generic": 2
   },
   "unit": {
+    "kinds": [
+      "melee"
+    ],
     "speed": 1,
     "gives": {
       "crystalsIfHeroStayed": 1

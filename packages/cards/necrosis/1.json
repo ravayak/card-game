@@ -4,7 +4,11 @@
   "cost": {
     "black": 2
   },
-  "unit": {},
+  "unit": {
+    "kinds": [
+      "melee"
+    ]
+  },
   "spell": {
     "choices": [],
     "effects": [

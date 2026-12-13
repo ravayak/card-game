@@ -4,6 +4,9 @@
     "generic": 3
   },
   "unit": {
+    "kinds": [
+      "shooter"
+    ],
     "coverage": {
       "shape": "forwardDiagonals",
       "range": 3

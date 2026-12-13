@@ -14,6 +14,7 @@ import {
   squareName,
 } from '../board';
 import { type Card, DOES, GENERIC, problemsWith } from '../cards';
+import { MELEE } from '../classes';
 import { type Action } from './action';
 import { type Match, type SideStart } from './match';
 import { play } from './play';
@@ -163,6 +164,7 @@ const CARDS: readonly Card[] = [
     id: 'turning-post',
     cost: { [GENERIC]: 1 },
     unit: {
+      kinds: [MELEE],
       coverage: { shape: 'cross', range: 1 },
       power: { choices: [{ what: 'unit', whose: 'friend', from: 'self', range: 2 }], effects: [{ does: 'face', who: 0 }] },
     },

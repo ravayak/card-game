@@ -13,7 +13,7 @@
  * the bottom of this file. Since a board is never modified in place, they
  * cannot drift out of step (ADR-02).
  */
-import { type HeroClassId } from '../classes';
+import { type HeroClassId, type PieceKind } from '../classes';
 import type { Coverage } from './coverage';
 import { type Direction, NORTH, SOUTH } from './geometry';
 import { FILE_COUNT, RANK_COUNT, SQUARE_COUNT, type Square, isSquare, squareName, squareOf } from './square';
@@ -258,6 +258,22 @@ export type Unit = {
    * `match/rules.ts`, and `board/` is never allowed to import `match/`.
    */
   readonly colors?: readonly string[];
+  /**
+   * **What this piece is** (4.10) — it strikes at arm's length, it shoots, it
+   * casts spells. The categories its card prints, copied when it is put down,
+   * exactly as `colors` are, and never read back off the card.
+   *
+   * ⚠️ **A list, and it was settled against my own recommendation.** No piece
+   * of the game is hybrid today; the user asked for a list all the same, on
+   * 2026-12-12: « une liste ? si jamais une créature est hybride, il faut
+   * pouvoir prévoir le cas ». So the shape can take a hybrid creature the day
+   * he writes one, without reworking the cards, the notation and the filters.
+   *
+   * ⚠️ **The hero carries none**: he comes from no card, and his class says it
+   * — `KIND_OF`. `kindsOf()` is the one question that reads both, so that the
+   * two forms cannot drift apart. Never read this key directly.
+   */
+  readonly kinds?: readonly PieceKind[];
   readonly hero?: boolean;
   readonly heroClass?: HeroClassId;
 };

@@ -23,7 +23,7 @@
  * changes the unit, so a control set kept from an earlier board would be wrong
  * — and wrong in silence.
  */
-import { CASTER, SHOOTER, kindOf, powerOf } from '../classes';
+import { CASTER, type PieceKind, SHOOTER, kindOf, powerOf } from '../classes';
 import { type Board, type Terrain, type Unit, facingOfSide } from './board';
 import { type Coverage, coveredFrom, needsFacing } from './coverage';
 import { neighbors } from './geometry';
@@ -46,7 +46,7 @@ export function effectiveCoverage(unit: Unit, board: Board): Coverage | undefine
   // The terrain that counts is the one under the shooter, not the one under
   // what it is aiming at.
   const ground = board.terrainAt(unit.square);
-  const range = Math.max(NO_RANGE, printed.range + given(ground, unit, printed.range));
+  const range = Math.max(NO_RANGE, printed.range + given(ground, unit));
 
   return { ...printed, range };
 }
@@ -64,15 +64,12 @@ const NO_BONUS = 0;
  * melee at all, which nobody asked for; two tests of story 1.5 caught it the
  * minute it was written.
  */
-function given(ground: Terrain | undefined, unit: Unit, printed: number): number {
+function given(ground: Terrain | undefined, unit: Unit): number {
   const bonus = ground?.rangeBonus ?? NO_BONUS;
   if (bonus <= NO_BONUS) return bonus;
 
-  return shootsOrCasts(unit, printed) ? bonus : NO_BONUS;
+  return shootsOrCasts(unit) ? bonus : NO_BONUS;
 }
-
-/** Below this a printed reach is arm's length, and nothing else (4.9). */
-const SHOOTING_RANGE = 2;
 
 /**
  * **Does the ground's range go to this piece?** Only to one that shoots or
@@ -82,26 +79,52 @@ const SHOOTING_RANGE = 2;
  * > n'est pas cohérent, la case qui doit être donnée est uniquement à celle
  * > d'un jeteur de sort ou archer »
  *
- * **Two readings, because a hero and a creature do not say it the same way.**
- *
- * A **hero** says it with his class (`KIND_OF`): the Priest casts at reach
- * **1**, so reading his range would refuse him the bonus — the opposite of
- * what was settled.
- *
- * A **creature** says it with its printed reach, 2 or more, and that is an
- * approximation **assumed**: no creature in the repository casts anything.
- * The three that carry a power — Herald, Confessor, Chamberlain — help a
- * neighbour, free an empty square, or name no target at all. So on the
- * sixteen creatures both readings answer the same (measured 2026-12-10), and
- * they will part only the day a card prints a creature that casts at reach 1,
- * or one that strikes at arm's length from two squares away. **That day is
- * story 4.10's**, which puts `kinds` on cards and replaces the number here.
+ * **It reads the categories, and nothing else** (4.10). Until then a creature
+ * was judged on its printed reach — `printed >= 2` — because no card wrote what
+ * it was. That number was a game rule living in the engine, which ADR-04
+ * forbids, and the review of story 4.9 left it standing as its only open
+ * finding. Story 4.10 wrote the categories on the cards, and the number is
+ * gone: `kindsOf` answers for a creature as it answers for a hero.
  */
-function shootsOrCasts(unit: Unit, printed: number): boolean {
-  if (unit.hero !== true) return printed >= SHOOTING_RANGE;
+function shootsOrCasts(unit: Unit): boolean {
+  return kindsOf(unit).some((kind) => kind === SHOOTER || kind === CASTER);
+}
+
+/**
+ * **What this piece is** — the one question, for a hero and for a creature
+ * alike (4.10).
+ *
+ * A **hero** says it with his class: the Priest casts at reach **1**, so
+ * reading a range would refuse him what he must gain. A **creature** says it
+ * with the categories its card printed and `summoned()` copied onto it.
+ *
+ * ⚠️ **One reader, because there are two shapes.** A card carries a list — the
+ * user wanted room for a hybrid creature — while a class carries one word. A
+ * hero therefore answers with a list of one. Anything that asked `unit.kinds`
+ * directly would be blind to every hero.
+ *
+ * It answers with an **empty list** for a piece that says nothing, and three
+ * sorts of piece can be in that case:
+ *
+ * - a **hero with no class** — nothing answers for him;
+ * - a piece of a **position written by hand** that leaves the word out, which
+ *   the notation allows: the mate `checkmate-in-the-corner` that the game ships
+ *   is written that way, and comes from no card;
+ * - a unit a **test** builds by hand.
+ *
+ * ⚠️ **A piece that a card put on the board is NEVER one of them**, whether a
+ * spell summoned it or a deployment placed it: both copy what the card prints,
+ * and the validator refuses a card that prints nothing. That second path was
+ * missing for a day — `unitOf()` of `match/setup.ts` did not copy the key, so
+ * every deployed piece answered with nothing (review of story 4.10, finding 5).
+ *
+ * Such a piece neither shoots nor casts, so no high ground arms it.
+ */
+export function kindsOf(unit: Pick<Unit, 'hero' | 'heroClass' | 'kinds'>): readonly PieceKind[] {
+  if (unit.hero !== true) return unit.kinds ?? [];
 
   const kind = kindOf(unit);
-  return kind === SHOOTER || kind === CASTER;
+  return kind === undefined ? [] : [kind];
 }
 
 /**

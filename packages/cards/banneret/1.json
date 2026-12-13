@@ -4,6 +4,9 @@
     "generic": 3
   },
   "unit": {
+    "kinds": [
+      "melee"
+    ],
     "speed": 1,
     "gives": {
       "speed": 1

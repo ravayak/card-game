@@ -14,14 +14,17 @@ import { type Deployment, setup } from './setup';
  * prices — by colour, as ADR-17 wants, all generic here.
  */
 const RULES: Rules = { colors: ['red', 'blue'], crystalCap: 4, activationsPerTurn: 3, drawPerTurn: 1, maxRange: 5, cascadeCap: 4, homeZoneDepth: 2, genericCrystals: 7, handSize: 2, heroSpeed: 2 };
+// Each printed unit says what it is, since story 4.10: the validator requires
+// it of any card of the repository, and a deployed piece carries it like the
+// rest of what its card prints.
 const CARDS: readonly Card[] = [
-  { id: 'pike', cost: { generic: 2 }, unit: { coverage: { shape: 'cross', range: 1 }, speed: 1 } },
-  { id: 'bow', cost: { generic: 3 }, unit: { coverage: { shape: 'ray', range: 4 }, speed: 1 } },
-  { id: 'wall', cost: { generic: 1 }, unit: {} },
-  { id: 'ogre', cost: { generic: 4 }, unit: { coverage: { shape: 'star', range: 1 }, armor: 1 } },
-  { id: 'rite', cost: { white: 2, black: 2 }, unit: {} }, // a coloured card: never bought before turn one
-  { id: 'longbow', cost: { generic: 3 }, unit: { coverage: { shape: 'ray', range: 6 }, speed: 1 } }, // prints more than the rules allow
-  { id: 'crossbow', cost: { generic: 3 }, unit: { coverage: { shape: 'ray', range: 5 }, speed: 1 } }, // exactly the cap
+  { id: 'pike', cost: { generic: 2 }, unit: { kinds: ['melee'], coverage: { shape: 'cross', range: 1 }, speed: 1 } },
+  { id: 'bow', cost: { generic: 3 }, unit: { kinds: ['shooter'], coverage: { shape: 'ray', range: 4 }, speed: 1 } },
+  { id: 'wall', cost: { generic: 1 }, unit: { kinds: ['melee'] } },
+  { id: 'ogre', cost: { generic: 4 }, unit: { kinds: ['melee'], coverage: { shape: 'star', range: 1 }, armor: 1 } },
+  { id: 'rite', cost: { white: 2, black: 2 }, unit: { kinds: ['melee'] } }, // a coloured card: never bought before turn one
+  { id: 'longbow', cost: { generic: 3 }, unit: { kinds: ['shooter'], coverage: { shape: 'ray', range: 6 }, speed: 1 } }, // prints more than the rules allow
+  { id: 'crossbow', cost: { generic: 3 }, unit: { kinds: ['shooter'], coverage: { shape: 'ray', range: 5 }, speed: 1 } }, // exactly the cap
 ];
 
 const sq = squareFromName;
@@ -46,8 +49,12 @@ describe('what a deployment buys and places', () => {
   it('puts the bought cards it places on the board, as the cards print them, numbered', () => {
     const { match } = both({ bought: ['pike', 'pike', 'bow'], placed: [at('pike', 'c2'), at('pike', 'f2'), at('bow', 'b1', 'n')] });
 
+    // ⚠️ **`/kind-shooter` and `/kind-melee` are here since story 4.10**, and
+    // that is the point: a DEPLOYED piece carries what its card says it is. It
+    // did not, for a day — a bow in b1 rendered without a word of it, so no
+    // filtered choice could see it and no hill lengthened it (review, finding 5).
     expect(renderPosition(match.board)).toBe(
-      'b1:bow-1@lower/ray:4:n/move-1 e1:king@lower/move-2/hero c2:pike-1@lower/cross:1/move-1 f2:pike-2@lower/cross:1/move-1 e8:queen@upper/move-2/hero',
+      'b1:bow-1@lower/ray:4:n/move-1/kind-shooter e1:king@lower/move-2/hero c2:pike-1@lower/cross:1/move-1/kind-melee f2:pike-2@lower/cross:1/move-1/kind-melee e8:queen@upper/move-2/hero',
     );
     expect(match.sides.lower.hand).toEqual(['l1', 'l2']); // nothing kept: the hand is the deck's first two
   });
@@ -61,8 +68,14 @@ describe('what a deployment buys and places', () => {
       square: sq('c2'),
       coverage: { shape: 'star', range: 1 },
       armor: 1,
+      kinds: ['melee'],
     });
-    expect(match.board.unitAt(sq('d2'))).toEqual({ id: 'wall-1', side: 'lower', square: sq('d2') });
+    expect(match.board.unitAt(sq('d2'))).toEqual({
+      id: 'wall-1',
+      side: 'lower',
+      square: sq('d2'),
+      kinds: ['melee'],
+    });
   });
 
   /**
@@ -245,7 +258,9 @@ describe('the ground', () => {
   it('may carry terrain before anyone stands — a marsh is stood in, walled ground is refused', () => {
     const marsh = parsePosition('c2:cost-2');
     const { match } = setup(RULES, CARDS, { lower: { ...quiet('lower'), bought: ['wall'], placed: [at('wall', 'c2')] }, upper: quiet('upper') }, marsh);
-    expect(renderPosition(match.board)).toBe('c2:cost-2 e1:king@lower/move-2/hero c2:wall-1@lower e8:queen@upper/move-2/hero');
+    expect(renderPosition(match.board)).toBe(
+      'c2:cost-2 e1:king@lower/move-2/hero c2:wall-1@lower/kind-melee e8:queen@upper/move-2/hero',
+    );
 
     const walled = parsePosition('c2:blocks-all');
     expect(() => setup(RULES, CARDS, { lower: { ...quiet('lower'), bought: ['wall'], placed: [at('wall', 'c2')] }, upper: quiet('upper') }, walled)).toThrow(
@@ -372,7 +387,7 @@ describe('the whole thing', () => {
     const { match, events } = setup(RULES, CARDS, { lower: a, upper: b });
 
     expect(renderPosition(match.board)).toBe(
-      'b1:bow-1@lower/ray:4:n/move-1 d1:hunter@lower/move-2/hero c2:pike-1@lower/cross:1/move-1 e2:pike-2@lower/cross:1/move-1 d7:pike-3@upper/cross:1/move-1 f7:wall-1@upper e8:mage@upper/move-2/hero',
+      'b1:bow-1@lower/ray:4:n/move-1/kind-shooter d1:hunter@lower/move-2/hero c2:pike-1@lower/cross:1/move-1/kind-melee e2:pike-2@lower/cross:1/move-1/kind-melee d7:pike-3@upper/cross:1/move-1/kind-melee f7:wall-1@upper/kind-melee e8:mage@upper/move-2/hero',
     );
     expect(events[0]).toEqual({ type: 'initiative', side: 'upper', kept: { lower: 0, upper: 4 } });
     expect(match.turn).toBe(1);

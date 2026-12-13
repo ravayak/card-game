@@ -13,8 +13,14 @@ import { type Card, type CardRules, PROBLEM_KINDS, problemsWith } from './index'
 /** Not the game's numbers: a cap of 4 and two colours, written in clear. */
 const RULES: CardRules = { colors: ['red', 'blue'], maxRange: 4, crystalCap: 10 };
 
-/** One card, judged. The list of what is wrong with it, kinds only. */
-const kinds = (card: unknown, rules: CardRules = RULES) =>
+/**
+ * One card, judged: the list of problem NAMES it carries.
+ *
+ * ⚠️ **It was called `kinds` until story 4.10**, which gave that word to what a
+ * piece is — so one line read `kinds({ …, unit: { kinds: [...] } })`, the same
+ * word for two notions in the same breath *(review of story 4.10, minor 13)*.
+ */
+const problemNames = (card: unknown, rules: CardRules = RULES) =>
   problemsWith([card], rules).map((problem) => problem.is);
 /** The same, sentences only. */
 const says = (card: unknown, rules: CardRules = RULES) =>
@@ -24,7 +30,7 @@ const says = (card: unknown, rules: CardRules = RULES) =>
 const PIKEMAN: Card = {
   id: 'pikeman',
   cost: { generic: 2 },
-  unit: { coverage: { shape: 'cross', range: 1 }, speed: 2 },
+  unit: { kinds: ['melee'], coverage: { shape: 'cross', range: 1 }, speed: 2 },
 };
 const BOLT: Card = {
   id: 'bolt',
@@ -72,13 +78,13 @@ describe('a list that is right', () => {
     // One of each shape a card takes: a body, a creature that reaches nothing, a
     // spell with two choices, one that holds, one that grounds, one that gives.
     const every: readonly Card[] = [
-      { id: 'pavise', cost: { generic: 2 }, unit: {} },
-      { id: 'banneret', cost: { generic: 3 }, unit: { gives: { speed: 1 } } },
-      { id: 'jester', cost: { generic: 2 }, unit: { gives: { crystalsIfHeroStayed: 1 } } },
-      { id: 'rider', cost: { generic: 4 }, unit: { coverage: { shape: 'star', range: 1 }, speed: 3, moves: 'line' } },
-      { id: 'scout', cost: { generic: 2 }, unit: { coverage: { shape: 'cross', range: 1 }, speed: 4, controlsNothingAfterMoving: true } },
-      { id: 'escort', cost: { generic: 3 }, unit: { coverage: { shape: 'star', range: 1 }, speed: 1, followsHero: true, letsHeroThrough: true } },
-      { id: 'ogre', cost: { generic: 5 }, unit: { coverage: { shape: 'star', range: 1 }, armor: 1 } },
+      { id: 'pavise', cost: { generic: 2 }, unit: { kinds: ['melee'] } },
+      { id: 'banneret', cost: { generic: 3 }, unit: { kinds: ['melee'], gives: { speed: 1 } } },
+      { id: 'jester', cost: { generic: 2 }, unit: { kinds: ['melee'], gives: { crystalsIfHeroStayed: 1 } } },
+      { id: 'rider', cost: { generic: 4 }, unit: { kinds: ['melee'], coverage: { shape: 'star', range: 1 }, speed: 3, moves: 'line' } },
+      { id: 'scout', cost: { generic: 2 }, unit: { kinds: ['melee'], coverage: { shape: 'cross', range: 1 }, speed: 4, controlsNothingAfterMoving: true } },
+      { id: 'escort', cost: { generic: 3 }, unit: { kinds: ['melee'], coverage: { shape: 'star', range: 1 }, speed: 1, followsHero: true, letsHeroThrough: true } },
+      { id: 'ogre', cost: { generic: 5 }, unit: { kinds: ['melee'], coverage: { shape: 'star', range: 1 }, armor: 1 } },
       {
         id: 'force-wall',
         cost: { generic: 2 },
@@ -150,9 +156,9 @@ describe('the card itself', () => {
   });
 
   it('refuses an id that is not lowercase English words', () => {
-    expect(kinds({ ...PIKEMAN, id: 'Piquier' })).toEqual(['badId']);
-    expect(kinds({ ...PIKEMAN, id: 'hunters_eye' })).toEqual(['badId']);
-    expect(kinds({ ...PIKEMAN, id: '' })).toEqual(['badId']);
+    expect(problemNames({ ...PIKEMAN, id: 'Piquier' })).toEqual(['badId']);
+    expect(problemNames({ ...PIKEMAN, id: 'hunters_eye' })).toEqual(['badId']);
+    expect(problemNames({ ...PIKEMAN, id: '' })).toEqual(['badId']);
   });
 
   it('refuses a card that neither prints a unit nor does anything', () => {
@@ -164,7 +170,7 @@ describe('the card itself', () => {
     expect(says({ ...PIKEMAN, cost: { generic: 0 } })).toEqual(['it costs 0: a card costs 1 to 10']);
     expect(says({ ...PIKEMAN, cost: { generic: 11 } })).toEqual(['it costs 11: a card costs 1 to 10']);
     // Several colours add up to the one scale.
-    expect(kinds({ ...PIKEMAN, cost: { red: 6, blue: 5 } })).toEqual(['badCost']);
+    expect(problemNames({ ...PIKEMAN, cost: { red: 6, blue: 5 } })).toEqual(['badCost']);
   });
 
   it('reads the dearest price off the crystal cap, and nowhere else', () => {
@@ -173,44 +179,44 @@ describe('the card itself', () => {
     const shallow: CardRules = { ...RULES, crystalCap: 4 };
 
     expect(says({ ...PIKEMAN, cost: { generic: 5 } }, shallow)).toEqual(['it costs 5: a card costs 1 to 4']);
-    expect(kinds({ ...PIKEMAN, cost: { generic: 4 } }, shallow)).toEqual([]);
+    expect(problemNames({ ...PIKEMAN, cost: { generic: 4 } }, shallow)).toEqual([]);
     // And a deeper cap lets a dearer card through.
-    expect(kinds({ ...PIKEMAN, cost: { generic: 15 } }, { ...RULES, crystalCap: 15 })).toEqual([]);
+    expect(problemNames({ ...PIKEMAN, cost: { generic: 15 } }, { ...RULES, crystalCap: 15 })).toEqual([]);
   });
 
   it('refuses a colour the rules do not list', () => {
     expect(says({ ...PIKEMAN, cost: { pink: 2 } })).toEqual(['no such colour: pink']);
     // `generic` is always allowed, whatever the rules say.
-    expect(kinds({ ...PIKEMAN, cost: { generic: 2 } })).toEqual([]);
+    expect(problemNames({ ...PIKEMAN, cost: { generic: 2 } })).toEqual([]);
   });
 });
 
 describe('the unit a card prints', () => {
   it('refuses a range above what the rules allow', () => {
-    expect(says({ ...PIKEMAN, unit: { coverage: { shape: 'ray', range: 6 } } })).toEqual([
+    expect(says({ ...PIKEMAN, unit: { kinds: ['melee'], coverage: { shape: 'ray', range: 6 } } })).toEqual([
       'range 6 exceeds the 4 the rules allow',
     ]);
   });
 
   it('allows any range when the rules set no cap', () => {
     const uncapped: CardRules = { colors: ['red', 'blue'], crystalCap: 10 };
-    expect(kinds({ ...PIKEMAN, unit: { coverage: { shape: 'ray', range: 8 } } }, uncapped)).toEqual([]);
+    expect(problemNames({ ...PIKEMAN, unit: { kinds: ['melee'], coverage: { shape: 'ray', range: 8 } } }, uncapped)).toEqual([]);
     // And the same card is refused as soon as a cap is written down.
-    expect(kinds({ ...PIKEMAN, unit: { coverage: { shape: 'ray', range: 8 } } }, { ...RULES, maxRange: 6 })).toEqual([
+    expect(problemNames({ ...PIKEMAN, unit: { kinds: ['melee'], coverage: { shape: 'ray', range: 8 } } }, { ...RULES, maxRange: 6 })).toEqual([
       'rangeTooFar',
     ]);
   });
 
   it('refuses a range of nothing on a shape that reaches something', () => {
-    expect(says({ ...PIKEMAN, unit: { coverage: { shape: 'cross', range: 0 } } })).toEqual([
+    expect(says({ ...PIKEMAN, unit: { kinds: ['melee'], coverage: { shape: 'cross', range: 0 } } })).toEqual([
       'a range of nothing: the shape for that is `nothing`',
     ]);
     // The word for reaching nothing is allowed to reach nothing.
-    expect(kinds({ ...PIKEMAN, unit: { coverage: { shape: 'nothing', range: 0 } } })).toEqual([]);
+    expect(problemNames({ ...PIKEMAN, unit: { kinds: ['melee'], coverage: { shape: 'nothing', range: 0 } } })).toEqual([]);
   });
 
   it('refuses a unit that goes in a line and walks nowhere', () => {
-    expect(says({ ...PIKEMAN, unit: { moves: 'line' } })).toEqual(['it goes in a line, and walks nowhere']);
+    expect(says({ ...PIKEMAN, unit: { kinds: ['melee'], moves: 'line' } })).toEqual(['it goes in a line, and walks nowhere']);
   });
 });
 
@@ -227,20 +233,20 @@ describe('the spell a card carries', () => {
 
   it('refuses killing, pushing or turning a square', () => {
     const square = { what: 'square' } as const;
-    expect(kinds({ ...BOLT, spell: { choices: [square], effects: [{ does: 'kill', what: 0 }] } })).toEqual([
+    expect(problemNames({ ...BOLT, spell: { choices: [square], effects: [{ does: 'kill', what: 0 }] } })).toEqual([
       'wrongKindOfChoice',
     ]);
-    expect(kinds({ ...BOLT, spell: { choices: [square], effects: [{ does: 'push', who: 0 }] } })).toEqual([
+    expect(problemNames({ ...BOLT, spell: { choices: [square], effects: [{ does: 'push', who: 0 }] } })).toEqual([
       'wrongKindOfChoice',
     ]);
     expect(
-      kinds({ ...BOLT, spell: { choices: [square], effects: [{ does: 'face', who: 0 }] } }),
+      problemNames({ ...BOLT, spell: { choices: [square], effects: [{ does: 'face', who: 0 }] } }),
     ).toEqual(['wrongKindOfChoice']);
   });
 
   it('refuses summoning on a unit, and grounding on a unit', () => {
     const unit = { what: 'unit' } as const;
-    expect(kinds({ ...PIKEMAN, spell: { choices: [unit], effects: [{ does: 'summon', where: 0 }] } })).toContain(
+    expect(problemNames({ ...PIKEMAN, spell: { choices: [unit], effects: [{ does: 'summon', where: 0 }] } })).toContain(
       'wrongKindOfChoice',
     );
   });
@@ -255,7 +261,7 @@ describe('the spell a card carries', () => {
     const open = { what: 'square' } as const;
     const empty = { what: 'square', must: ['empty'] } as const;
     const says1 = (effect: unknown, choice: unknown = open) =>
-      says({ id: 'careless', cost: { generic: 1 }, unit: {}, spell: { choices: [choice], effects: [effect] } });
+      says({ id: 'careless', cost: { generic: 1 }, unit: { kinds: ['melee'] }, spell: { choices: [choice], effects: [effect] } });
 
     expect(says1({ does: 'summon', where: 0 })).toEqual(['its `where` needs a choice that asks for an empty square']);
     expect(says1({ does: 'teleport', who: 'hero', to: 0 })).toEqual([
@@ -314,11 +320,11 @@ describe('the spell a card carries', () => {
      * what the engine's callers hold on to; the sentence is only for printing.
      */
     const raze = { id: 'careless', cost: { generic: 1 }, spell: { choices: [{ what: 'square' }], effects: [{ does: 'raze', where: 0 }] } };
-    const summon = { id: 'careless', cost: { generic: 1 }, unit: {}, spell: { choices: [{ what: 'square' }], effects: [{ does: 'summon', where: 0 }] } };
+    const summon = { id: 'careless', cost: { generic: 1 }, unit: { kinds: ['melee'] }, spell: { choices: [{ what: 'square' }], effects: [{ does: 'summon', where: 0 }] } };
 
-    expect(kinds(raze)).toEqual(['mayCarryNothing']);
+    expect(problemNames(raze)).toEqual(['mayCarryNothing']);
     // Its neighbour, which asks for an empty square, keeps its own name.
-    expect(kinds(summon)).toEqual(['mayBeTaken']);
+    expect(problemNames(summon)).toEqual(['mayBeTaken']);
   });
 
   it('refuses a raze that names no choice, or a key it has no business with', () => {
@@ -370,7 +376,7 @@ describe('the spell a card carries', () => {
     const power = {
       id: 'turner',
       cost: { generic: 1 },
-      unit: { coverage: { shape: 'cross', range: 1 }, power: { choices: [{ what: 'unit' }], effects: [{ does: 'face', who: 0 }] } },
+      unit: { kinds: ['melee'], coverage: { shape: 'cross', range: 1 }, power: { choices: [{ what: 'unit' }], effects: [{ does: 'face', who: 0 }] } },
     };
 
     expect(says(power)).toEqual(['only a spell turns a shooter: a power carries no direction']);
@@ -380,7 +386,7 @@ describe('the spell a card carries', () => {
     const both = {
       id: 'two-ways',
       cost: { generic: 1 },
-      unit: { coverage: { shape: 'ray', range: 2 } },
+      unit: { kinds: ['melee'], coverage: { shape: 'ray', range: 2 } },
       spell: { choices: [{ what: 'square', must: ['empty'] }, { what: 'unit' }], effects: [{ does: 'summon', where: 0 }, { does: 'face', who: 1 }] },
     };
 
@@ -391,7 +397,7 @@ describe('the spell a card carries', () => {
     const down = {
       id: 'one-way',
       cost: { generic: 1 },
-      unit: { coverage: { shape: 'ray', range: 2 } },
+      unit: { kinds: ['melee'], coverage: { shape: 'ray', range: 2 } },
       spell: { choices: [{ what: 'square', must: ['empty'] }], effects: [{ does: 'summon', where: 0 }] },
     };
 
@@ -432,9 +438,9 @@ describe('the spell a card carries', () => {
       },
     };
 
-    expect(kinds(wrong)).toEqual(['wrongKindOfChoice']);
+    expect(problemNames(wrong)).toEqual(['wrongKindOfChoice']);
     // The same change written on a unit is right.
-    expect(kinds({ ...wrong, spell: { ...wrong.spell, choices: [{ what: 'unit' }] } })).toEqual([]);
+    expect(problemNames({ ...wrong, spell: { ...wrong.spell, choices: [{ what: 'unit' }] } })).toEqual([]);
   });
 });
 
@@ -443,11 +449,11 @@ describe('the shape of the file — what an import never checks', () => {
     const one = { what: 'unit' } as const;
     // The card, the unit, the coverage, what it gives — four.
     expect(says({ ...PIKEMAN, portee: 4 })).toEqual(['no such key: portee']);
-    expect(says({ ...PIKEMAN, unit: { ...PIKEMAN.unit, vitesse: 2 } })).toEqual(['no such key: vitesse']);
-    expect(says({ ...PIKEMAN, unit: { coverage: { shape: 'cross', range: 1, forme: 'x' } } })).toEqual([
+    expect(says({ ...PIKEMAN, unit: { kinds: ['melee'], ...PIKEMAN.unit, vitesse: 2 } })).toEqual(['no such key: vitesse']);
+    expect(says({ ...PIKEMAN, unit: { kinds: ['melee'], coverage: { shape: 'cross', range: 1, forme: 'x' } } })).toEqual([
       'no such key: forme',
     ]);
-    expect(says({ ...PIKEMAN, unit: { gives: { vitesse: 1 } } })).toEqual(['no such key: vitesse']);
+    expect(says({ ...PIKEMAN, unit: { kinds: ['melee'], gives: { vitesse: 1 } } })).toEqual(['no such key: vitesse']);
     // The spell, a choice, an effect — three more.
     expect(says({ ...BOLT, spell: { ...BOLT.spell, sorts: [] } })).toEqual(['no such key: sorts']);
     expect(says({ ...BOLT, spell: { choices: [{ ...one, camp: 'lower' }], effects: [{ does: 'kill', what: 0 }] } })).toEqual([
@@ -475,9 +481,9 @@ describe('the shape of the file — what an import never checks', () => {
   });
 
   it('refuses what a piece gives when it is not a whole number, or not an object', () => {
-    expect(says({ ...PIKEMAN, unit: { gives: { speed: 'one' } } })).toEqual(['its speed is not a whole number']);
-    expect(says({ ...PIKEMAN, unit: { gives: 'a square' } })).toEqual(['its gives is not an object']);
-    expect(kinds({ ...PIKEMAN, unit: { gives: { crystalsIfHeroStayed: 1 } } })).toEqual([]);
+    expect(says({ ...PIKEMAN, unit: { kinds: ['melee'], gives: { speed: 'one' } } })).toEqual(['its speed is not a whole number']);
+    expect(says({ ...PIKEMAN, unit: { kinds: ['melee'], gives: 'a square' } })).toEqual(['its gives is not an object']);
+    expect(problemNames({ ...PIKEMAN, unit: { kinds: ['melee'], gives: { crystalsIfHeroStayed: 1 } } })).toEqual([]);
   });
 
   /**
@@ -486,18 +492,18 @@ describe('the shape of the file — what an import never checks', () => {
    * change; `damage: 0` is a piece that strikes and takes nothing.
    */
   it('refuses damage below two, and anything that is not a whole number', () => {
-    const tree = (damage: unknown) => ({ ...PIKEMAN, unit: { ...PIKEMAN.unit, damage } });
+    const tree = (damage: unknown) => ({ ...PIKEMAN, unit: { kinds: ['melee'], ...PIKEMAN.unit, damage } });
 
     expect(says(tree(1))).toEqual([
       'its blow takes 1 tokens of armour: one is what every blow takes, and is printed by printing nothing',
     ]);
-    expect(kinds(tree(1))).toEqual(['givesNothing']);
-    expect(kinds(tree(0))).toEqual(['givesNothing']);
-    expect(kinds(tree(-2))).toEqual(['givesNothing']);
+    expect(problemNames(tree(1))).toEqual(['givesNothing']);
+    expect(problemNames(tree(0))).toEqual(['givesNothing']);
+    expect(problemNames(tree(-2))).toEqual(['givesNothing']);
     expect(says(tree(1.5))).toEqual(['its damage is not a whole number']);
     expect(says(tree('three'))).toEqual(['its damage is not a whole number']);
     // And three is right, which is what the Tree prints.
-    expect(kinds(tree(3))).toEqual([]);
+    expect(problemNames(tree(3))).toEqual([]);
   });
 
   /**
@@ -524,7 +530,7 @@ describe('the shape of the file — what an import never checks', () => {
         effects: [{ does, where: 0, card }],
       },
     });
-    const tree = { id: 'tree', cost: { generic: 1 }, unit: { coverage: { shape: 'cross', range: 1 } } };
+    const tree = { id: 'tree', cost: { generic: 1 }, unit: { kinds: ['melee'], coverage: { shape: 'cross', range: 1 } } };
     const RULES_HERE = { colors: ['generic'], crystalCap: 10 };
 
     for (const does of ['summon', 'raise'] as const) {
@@ -553,7 +559,7 @@ describe('the shape of the file — what an import never checks', () => {
     });
 
     // Nobody is called that — and it is not brought either, so two problems.
-    expect(kinds(namer({}))).toEqual(['bringsNobody', 'missingKey']);
+    expect(problemNames(namer({}))).toEqual(['bringsNobody', 'missingKey']);
     expect(says(namer({}))).toEqual([
       'it puts down tree, and no card is called that',
       'it puts down tree, and does not bring it',
@@ -568,7 +574,7 @@ describe('the shape of the file — what an import never checks', () => {
     // All three owed, all three paid.
     expect(
       problemsWith(
-        [namer({ brings: ['tree'] }), { id: 'tree', cost: { red: 3 }, unit: { coverage: { shape: 'cross', range: 1 } } }],
+        [namer({ brings: ['tree'] }), { id: 'tree', cost: { red: 3 }, unit: { kinds: ['melee'], coverage: { shape: 'cross', range: 1 } } }],
         RULES,
       ),
     ).toEqual([]);
@@ -592,8 +598,8 @@ describe('the shape of the file — what an import never checks', () => {
     ];
 
     for (const [word, choice, effect] of spoiled) {
-      const card = { id: 'spoiled', cost: { generic: 1 }, unit: { coverage: { shape: 'cross', range: 1 } }, spell: { choices: [choice], effects: [effect] } };
-      expect(kinds(card), word).toContain('unknownKey');
+      const card = { id: 'spoiled', cost: { generic: 1 }, unit: { kinds: ['melee'], coverage: { shape: 'cross', range: 1 } }, spell: { choices: [choice], effects: [effect] } };
+      expect(problemNames(card), word).toContain('unknownKey');
     }
   });
 
@@ -619,7 +625,7 @@ describe('the shape of the file — what an import never checks', () => {
     expect(says(wrong)).toEqual(['it counts from choice 1, which comes later']);
     // Counting from an earlier choice is right, and so is counting from the hero.
     expect(
-      kinds({
+      problemNames({
         ...BOLT,
         spell: {
           choices: [{ what: 'unit' }, { what: 'square', from: 0, range: 1 }],
@@ -630,45 +636,45 @@ describe('the shape of the file — what an import never checks', () => {
   });
 
   it('refuses a key that has to be there and is not', () => {
-    expect(says({ cost: { generic: 1 }, unit: {} })).toEqual(['no id']);
-    expect(says({ id: 'nameless', unit: {} })).toEqual(['no cost']);
-    expect(says({ ...PIKEMAN, unit: { coverage: { range: 1 } } })).toEqual(['its coverage has no shape']);
-    expect(says({ ...PIKEMAN, unit: { coverage: { shape: 'cross' } } })).toEqual(['its coverage has no range']);
+    expect(says({ cost: { generic: 1 }, unit: { kinds: ['melee'] } })).toEqual(['no id']);
+    expect(says({ id: 'nameless', unit: { kinds: ['melee'] } })).toEqual(['no cost']);
+    expect(says({ ...PIKEMAN, unit: { kinds: ['melee'], coverage: { range: 1 } } })).toEqual(['its coverage has no shape']);
+    expect(says({ ...PIKEMAN, unit: { kinds: ['melee'], coverage: { shape: 'cross' } } })).toEqual(['its coverage has no range']);
     // And the effect that named a choice says so too: there is none to name.
-    expect(kinds({ ...BOLT, spell: { effects: [{ does: 'kill', what: 0 }] } })).toEqual(['missingKey', 'noSuchChoice']);
-    expect(kinds({ ...BOLT, spell: { choices: [] } })).toEqual(['missingKey']);
+    expect(problemNames({ ...BOLT, spell: { effects: [{ does: 'kill', what: 0 }] } })).toEqual(['missingKey', 'noSuchChoice']);
+    expect(problemNames({ ...BOLT, spell: { choices: [] } })).toEqual(['missingKey']);
   });
 
   it('refuses a field of the wrong type', () => {
     expect(says({ ...PIKEMAN, id: 7 })).toEqual(['its id is not a word']);
     expect(says({ ...PIKEMAN, cost: 2 })).toEqual(['its cost is not an object']);
-    expect(kinds({ ...PIKEMAN, cost: { generic: 'two' } })).toEqual(['wrongType', 'badCost']);
+    expect(problemNames({ ...PIKEMAN, cost: { generic: 'two' } })).toEqual(['wrongType', 'badCost']);
     expect(says({ ...PIKEMAN, unit: 'a body' })).toEqual(['its unit is not an object']);
-    expect(says({ ...PIKEMAN, unit: { speed: 'two' } })).toEqual(['its speed is not a whole number']);
-    expect(says({ ...PIKEMAN, unit: { followsHero: 'yes' } })).toEqual(['its followsHero is not yes or no']);
-    expect(says({ ...PIKEMAN, unit: { coverage: { shape: 'cross', range: '1' } } })).toEqual([
+    expect(says({ ...PIKEMAN, unit: { kinds: ['melee'], speed: 'two' } })).toEqual(['its speed is not a whole number']);
+    expect(says({ ...PIKEMAN, unit: { kinds: ['melee'], followsHero: 'yes' } })).toEqual(['its followsHero is not yes or no']);
+    expect(says({ ...PIKEMAN, unit: { kinds: ['melee'], coverage: { shape: 'cross', range: '1' } } })).toEqual([
       'its range is not a whole number',
     ]);
     expect(says({ ...BOLT, spell: 'a spell' })).toEqual(['its spell is not an object']);
-    expect(kinds({ ...BOLT, spell: { choices: 'one', effects: [{ does: 'kill', what: 0 }] } })).toEqual([
+    expect(problemNames({ ...BOLT, spell: { choices: 'one', effects: [{ does: 'kill', what: 0 }] } })).toEqual([
       'wrongType',
       'noSuchChoice',
     ]);
   });
 
   it('refuses a word that is not in its list', () => {
-    expect(says({ ...PIKEMAN, unit: { coverage: { shape: 'disk', range: 1 } } })).toEqual(['no such shape: disk']);
-    expect(says({ ...PIKEMAN, unit: { moves: 'fly', speed: 1 } })).toEqual(['no such way of moving: fly']);
-    expect(kinds({ ...BOLT, spell: { choices: [{ what: 'wall' }], effects: [{ does: 'kill', what: 0 }] } })).toEqual([
+    expect(says({ ...PIKEMAN, unit: { kinds: ['melee'], coverage: { shape: 'disk', range: 1 } } })).toEqual(['no such shape: disk']);
+    expect(says({ ...PIKEMAN, unit: { kinds: ['melee'], moves: 'fly', speed: 1 } })).toEqual(['no such way of moving: fly']);
+    expect(problemNames({ ...BOLT, spell: { choices: [{ what: 'wall' }], effects: [{ does: 'kill', what: 0 }] } })).toEqual([
       'unknownWord',
     ]);
-    expect(kinds({ ...BOLT, spell: { choices: [{ what: 'unit', whose: 'nobody' }], effects: [{ does: 'kill', what: 0 }] } })).toEqual([
+    expect(problemNames({ ...BOLT, spell: { choices: [{ what: 'unit', whose: 'nobody' }], effects: [{ does: 'kill', what: 0 }] } })).toEqual([
       'unknownWord',
     ]);
-    expect(kinds({ ...BOLT, spell: { choices: [{ what: 'unit', role: 'boss' }], effects: [{ does: 'kill', what: 0 }] } })).toEqual([
+    expect(problemNames({ ...BOLT, spell: { choices: [{ what: 'unit', role: 'boss' }], effects: [{ does: 'kill', what: 0 }] } })).toEqual([
       'unknownWord',
     ]);
-    expect(kinds({ ...BOLT, spell: { choices: [{ what: 'square', must: ['sunny'] }], effects: [{ does: 'kill', what: 0 }] } })).toEqual([
+    expect(problemNames({ ...BOLT, spell: { choices: [{ what: 'square', must: ['sunny'] }], effects: [{ does: 'kill', what: 0 }] } })).toEqual([
       'unknownWord',
       'wrongKindOfChoice',
     ]);
@@ -678,9 +684,9 @@ describe('the shape of the file — what an import never checks', () => {
   });
 
   it('refuses a coverage, a list of effects, a choice or a change that is not one', () => {
-    expect(says({ ...PIKEMAN, unit: { coverage: 'a cross' } })).toEqual(['its coverage is not an object']);
+    expect(says({ ...PIKEMAN, unit: { kinds: ['melee'], coverage: 'a cross' } })).toEqual(['its coverage is not an object']);
     expect(says({ ...BOLT, spell: { choices: [], effects: 'kill' } })).toEqual(['its effects are not a list']);
-    expect(kinds({ ...BOLT, spell: { choices: [{}], effects: [{ does: 'kill', what: 0 }] } })).toEqual(['missingKey']);
+    expect(problemNames({ ...BOLT, spell: { choices: [{}], effects: [{ does: 'kill', what: 0 }] } })).toEqual(['missingKey']);
     expect(
       says({ ...BOLT, spell: { choices: [{ what: 'unit' }], effects: [{ does: 'hold', change: 'range', on: 0, turns: 1 }] } }),
     ).toEqual(['no such change: undefined']); // a change is an object, `"range"` is a word
@@ -691,22 +697,22 @@ describe('the shape of the file — what an import never checks', () => {
       { card: '', is: 'wrongType', says: 'cards are a list, and this is not one' },
     ]);
     expect(problemsWith([7], RULES)).toEqual([{ card: 'card 1', is: 'wrongType', says: 'card 1 is not an object' }]);
-    expect(kinds({ ...BOLT, spell: { choices: [7], effects: [{ does: 'kill', what: 0 }] } })).toEqual(['wrongType']);
-    expect(kinds({ ...BOLT, spell: { choices: [{ what: 'unit' }], effects: [7] } })).toEqual(['wrongType']);
-    expect(kinds({ ...BOLT, spell: { choices: [{ what: 'unit' }], effects: [{}] } })).toEqual(['missingKey']);
-    expect(kinds({ ...BOLT, spell: { choices: [{ what: 'unit', must: 'empty' }], effects: [{ does: 'kill', what: 0 }] } })).toEqual([
+    expect(problemNames({ ...BOLT, spell: { choices: [7], effects: [{ does: 'kill', what: 0 }] } })).toEqual(['wrongType']);
+    expect(problemNames({ ...BOLT, spell: { choices: [{ what: 'unit' }], effects: [7] } })).toEqual(['wrongType']);
+    expect(problemNames({ ...BOLT, spell: { choices: [{ what: 'unit' }], effects: [{}] } })).toEqual(['missingKey']);
+    expect(problemNames({ ...BOLT, spell: { choices: [{ what: 'unit', must: 'empty' }], effects: [{ does: 'kill', what: 0 }] } })).toEqual([
       'wrongType',
     ]);
-    expect(kinds({ ...BOLT, spell: { choices: [{ what: 'unit', from: 'friend' }], effects: [{ does: 'kill', what: 0 }] } })).toEqual([
+    expect(problemNames({ ...BOLT, spell: { choices: [{ what: 'unit', from: 'friend' }], effects: [{ does: 'kill', what: 0 }] } })).toEqual([
       'wrongType',
     ]);
-    expect(kinds({ ...BOLT, spell: { choices: [{ what: 'unit', range: '4' }], effects: [{ does: 'kill', what: 0 }] } })).toEqual([
+    expect(problemNames({ ...BOLT, spell: { choices: [{ what: 'unit', range: '4' }], effects: [{ does: 'kill', what: 0 }] } })).toEqual([
       'wrongType',
     ]);
-    expect(kinds({ ...BOLT, spell: { choices: [{ what: 'unit', sight: 'yes' }], effects: [{ does: 'kill', what: 0 }] } })).toEqual([
+    expect(problemNames({ ...BOLT, spell: { choices: [{ what: 'unit', sight: 'yes' }], effects: [{ does: 'kill', what: 0 }] } })).toEqual([
       'wrongType',
     ]);
-    expect(kinds({ ...BOLT, spell: { choices: [{ what: 'unit' }], effects: [{ does: 'kill', what: 'first' }] } })).toEqual([
+    expect(problemNames({ ...BOLT, spell: { choices: [{ what: 'unit' }], effects: [{ does: 'kill', what: 'first' }] } })).toEqual([
       'wrongType',
     ]);
   });
@@ -715,7 +721,7 @@ describe('the shape of the file — what an import never checks', () => {
 describe('several problems at once', () => {
   it('gives them all, card by card, in order', () => {
     const three = [
-      { ...PIKEMAN, unit: { coverage: { shape: 'ray', range: 6 } } },
+      { ...PIKEMAN, unit: { kinds: ['melee'], coverage: { shape: 'ray', range: 6 } } },
       {
         id: 'ghost-summon',
         cost: { generic: 1 },
@@ -737,7 +743,7 @@ describe('the case object a card lays', () => {
     // The notation tells an object from a unit by its word: `b3:killer@lower`
     // against `b3:archer@lower`. A card called `killer` would read back as an
     // object, and the position would be wrong with nothing to say so (3.8).
-    const named = { id: 'killer', cost: { generic: 1 }, unit: { coverage: { shape: 'cross', range: 1 } } };
+    const named = { id: 'killer', cost: { generic: 1 }, unit: { kinds: ['melee'], coverage: { shape: 'cross', range: 1 } } };
 
     expect(says(named)).toEqual(['killer is the word of a case object: no card carries it']);
   });
@@ -772,11 +778,11 @@ describe('the case object a card lays', () => {
       },
     });
 
-    expect(kinds(laying(true))).toEqual([]);
-    expect(kinds(laying(false))).toEqual([]);
+    expect(problemNames(laying(true))).toEqual([]);
+    expect(problemNames(laying(false))).toEqual([]);
     expect(says(laying('oui'))).toEqual(['its hidden is not yes or no']);
-    expect(kinds(laying(1))).toEqual(['wrongType']);
-    expect(kinds(laying(null))).toEqual(['wrongType']);
+    expect(problemNames(laying(1))).toEqual(['wrongType']);
+    expect(problemNames(laying(null))).toEqual(['wrongType']);
   });
 
   it('refuses a `lay` whose `where` aims at a unit, and one with a key too many', () => {
@@ -808,7 +814,7 @@ describe('the case object a card lays', () => {
   });
 
   it('reads what a piece listens for, and refuses what is not one', () => {
-    const listening = (triggers: unknown) => ({ ...PIKEMAN, unit: { ...PIKEMAN.unit, triggers } });
+    const listening = (triggers: unknown) => ({ ...PIKEMAN, unit: { kinds: ['melee'], ...PIKEMAN.unit, triggers } });
     const rattle = {
       when: 'killed',
       does: { choices: [{ what: 'square', from: 'event', range: 0 }], effects: [{ does: 'ground', where: 0, ground: {} }] },
@@ -830,6 +836,7 @@ describe('the case object a card lays', () => {
     const deaf = {
       ...PIKEMAN,
       unit: {
+        kinds: ['melee'],
         ...PIKEMAN.unit,
         triggers: [{ when: 'killed', does: { choices: [], effects: [{ does: 'ground', where: 0, ground: {} }] } }],
       },
@@ -845,6 +852,7 @@ describe('the case object a card lays', () => {
     const listening = (within: unknown) => ({
       ...PIKEMAN,
       unit: {
+        kinds: ['melee'],
         ...PIKEMAN.unit,
         triggers: [
           {
@@ -879,6 +887,7 @@ describe('the case object a card lays', () => {
     const powered = {
       ...PIKEMAN,
       unit: {
+        kinds: ['melee'],
         ...PIKEMAN.unit,
         power: { choices: [{ what: 'unit', from: 'event', range: 1 }], effects: [{ does: 'kill', what: 0 }] },
       },
@@ -890,6 +899,7 @@ describe('the case object a card lays', () => {
     const itself = {
       ...PIKEMAN,
       unit: {
+        kinds: ['melee'],
         ...PIKEMAN.unit,
         triggers: [
           {
@@ -911,6 +921,7 @@ describe('the case object a card lays', () => {
     const turning = {
       ...PIKEMAN,
       unit: {
+        kinds: ['melee'],
         ...PIKEMAN.unit,
         triggers: [
           {
@@ -924,7 +935,7 @@ describe('the case object a card lays', () => {
 
     const throwing = {
       ...PIKEMAN,
-      unit: { ...PIKEMAN.unit, triggers: [{ when: 'turnBegan', does: { choices: [], effects: [{ does: 'discard' }] } }] },
+      unit: { kinds: ['melee'], ...PIKEMAN.unit, triggers: [{ when: 'turnBegan', does: { choices: [], effects: [{ does: 'discard' }] } }] },
     };
     // Two things wrong with it: the word belongs to a power, and `discard` is
     // the one effect that names no choice — which a trigger may not do either.
@@ -964,7 +975,7 @@ describe('what the validator refuses', () => {
       RULES,
     ).map((problem) => problem.says);
   /** A card that summons has to print the unit it puts down, zone or no zone. */
-  const PRINTS_A_UNIT = { coverage: { shape: 'cross', range: 1 } };
+  const PRINTS_A_UNIT = { kinds: ['melee'], coverage: { shape: 'cross', range: 1 } };
 
   it('a token of nothing', () => {
     expect(judged({ does: 'armor', to: 0, count: 0 })).toEqual(['it gives 0 tokens of armour']);
@@ -1206,7 +1217,7 @@ describe('a card that names a terrain', () => {
 describe('a card that raises a terrain into a creature', () => {
   const judged = (effect: unknown, choices: unknown, unit?: object) =>
     says({ id: 'awaken', cost: { generic: 1 }, ...(unit === undefined ? {} : { unit }), spell: { choices, effects: [effect] } }, RULES);
-  const TREE = { coverage: { shape: 'cross', range: 1 }, armor: 1 };
+  const TREE = { kinds: ['melee'], coverage: { shape: 'cross', range: 1 }, armor: 1 };
   const ASKS_BOTH = { what: 'square', must: ['hasGround', 'empty'], name: 'wood' };
 
   it('is accepted when it asks for a square that carries terrain AND is free', () => {
@@ -1260,7 +1271,7 @@ describe('a card that lays a reaction', () => {
   const laying = (effect: Record<string, unknown>): unknown => ({
     id: 'necrosis',
     cost: { red: 2 },
-    unit: {},
+    unit: { kinds: ['melee'] },
     spell: {
       choices: [
         { what: 'unit', whose: 'friend', role: 'minion' },
@@ -1272,18 +1283,18 @@ describe('a card that lays a reaction', () => {
 
   it('takes the three shapes, and every one of them ends', () => {
     // Hung from a piece: the piece leaving the board ends it.
-    expect(kinds(laying({ on: 0 }))).toEqual([]);
+    expect(problemNames(laying({ on: 0 }))).toEqual([]);
     // Carried by the camp, with a date.
-    expect(kinds(laying({ turns: 2 }))).toEqual([]);
+    expect(problemNames(laying({ turns: 2 }))).toEqual([]);
     // Remembered at a square, with the date it must then print.
-    expect(kinds(laying({ where: 1, turns: 3 }))).toEqual([]);
+    expect(problemNames(laying({ where: 1, turns: 3 }))).toEqual([]);
   });
 
   it('REFUSES one that says neither a piece nor a date — nothing would end it', () => {
     // Not a theory: *Cycle* was written this way for one day, and the review
     // of 3.15 played it — a creature a turn, for ever, for three crystals paid
     // once. See `STORY-3.15-les-trois-cartes-du-druide.md`.
-    expect(kinds(laying({}))).toEqual(['missingKey']);
+    expect(problemNames(laying({}))).toEqual(['missingKey']);
     expect(says(laying({}))).toEqual([
       'a watch hangs from a piece **or** lasts a number of turns: this one says neither',
     ]);
@@ -1293,7 +1304,7 @@ describe('a card that lays a reaction', () => {
     // Two places to act from, and a reaction acts from one. It says nothing
     // else: `on` is one of the two things that end a reaction, so this card
     // does end.
-    expect(kinds(laying({ on: 0, where: 1 }))).toEqual(['wrongType']);
+    expect(problemNames(laying({ on: 0, where: 1 }))).toEqual(['wrongType']);
     expect(says(laying({ on: 0, where: 1 }))[0]).toBe(
       'a watch hangs from a piece **or** is remembered at a square, never both',
     );
@@ -1301,40 +1312,40 @@ describe('a card that lays a reaction', () => {
 
   it('refuses one that hangs from a piece AND lasts a number of turns', () => {
     // It lives as long as the piece; a date on top would be a second life.
-    expect(kinds(laying({ on: 0, turns: 2 }))).toEqual(['wrongType']);
+    expect(problemNames(laying({ on: 0, turns: 2 }))).toEqual(['wrongType']);
   });
 
   it('refuses one remembered at a square with NO turns — nothing would let it go', () => {
     // A square never leaves the board, so there is nothing else to end it.
-    expect(kinds(laying({ where: 1 }))).toEqual(['missingKey']);
+    expect(problemNames(laying({ where: 1 }))).toEqual(['missingKey']);
     expect(says(laying({ where: 1 }))).toEqual([
       'a watch remembered at a square says no `turns`: nothing would ever let it go',
     ]);
   });
 
   it('refuses a number of turns that is not one or more', () => {
-    expect(kinds(laying({ turns: 0 }))).toEqual(['holdsNoTurn']);
-    expect(kinds(laying({ turns: 1.5 }))).toEqual(['holdsNoTurn']);
+    expect(problemNames(laying({ turns: 0 }))).toEqual(['holdsNoTurn']);
+    expect(problemNames(laying({ turns: 1.5 }))).toEqual(['holdsNoTurn']);
   });
 
   it('refuses a piece that is a square, and a remembered square that is a piece', () => {
     // Choice 0 is a unit, choice 1 a square: each key wants its own kind.
-    expect(kinds(laying({ on: 1 }))).toEqual(['wrongKindOfChoice']);
-    expect(kinds(laying({ where: 0, turns: 2 }))).toEqual(['wrongKindOfChoice']);
-    expect(kinds(laying({ on: 7 }))).toEqual(['noSuchChoice']);
+    expect(problemNames(laying({ on: 1 }))).toEqual(['wrongKindOfChoice']);
+    expect(problemNames(laying({ where: 0, turns: 2 }))).toEqual(['wrongKindOfChoice']);
+    expect(problemNames(laying({ on: 7 }))).toEqual(['noSuchChoice']);
   });
 
   it('judges what it listens for exactly as a trigger printed on a piece', () => {
     const deaf = { ...GROWS, when: 'sneezed' };
-    expect(kinds(laying({ turns: 2, trigger: deaf }))).toEqual(['unknownWord']);
+    expect(problemNames(laying({ turns: 2, trigger: deaf }))).toEqual(['unknownWord']);
     // And a reaction with no choice at all hears nothing.
-    expect(kinds(laying({ turns: 2, trigger: { ...GROWS, does: { choices: [], effects: [] } } }))).toContain(
+    expect(problemNames(laying({ turns: 2, trigger: { ...GROWS, does: { choices: [], effects: [] } } }))).toContain(
       'noSuchChoice',
     );
   });
 
   it('refuses a key it does not know', () => {
-    expect(kinds(laying({ turns: 2, forever: true }))).toEqual(['unknownKey']);
+    expect(problemNames(laying({ turns: 2, forever: true }))).toEqual(['unknownKey']);
   });
 });
 
@@ -1347,8 +1358,8 @@ describe('a card that lays a reaction', () => {
  * which only `problemsWith` has to hand.
  */
 describe('the class of a card, and what it brings', () => {
-  const A_CARD = { id: 'wolf-caller', cost: { generic: 3 }, unit: { speed: 1 } };
-  const WOLF = { id: 'wolf', cost: { generic: 2 }, unit: { speed: 2 } };
+  const A_CARD = { id: 'wolf-caller', cost: { generic: 3 }, unit: { kinds: ['melee'], speed: 1 } };
+  const WOLF = { id: 'wolf', cost: { generic: 2 }, unit: { kinds: ['melee'], speed: 2 } };
   const of = (...cards: readonly unknown[]) => problemsWith(cards, RULES).map((problem) => problem.is);
   const said = (...cards: readonly unknown[]) => problemsWith(cards, RULES).map((problem) => problem.says);
 
@@ -1374,25 +1385,25 @@ describe('the class of a card, and what it brings', () => {
   });
 
   it('refuses two cards that bring each other back', () => {
-    const a = { id: 'a-card', cost: { generic: 1 }, brings: ['b-card'], unit: {} };
-    const b = { id: 'b-card', cost: { generic: 1 }, brings: ['a-card'], unit: {} };
+    const a = { id: 'a-card', cost: { generic: 1 }, brings: ['b-card'], unit: { kinds: ['melee'] } };
+    const b = { id: 'b-card', cost: { generic: 1 }, brings: ['a-card'], unit: { kinds: ['melee'] } };
 
     expect(of(a, b)).toEqual(['bringsInCircles', 'bringsInCircles']);
     expect(said(a, b)[0]).toBe('what it brings brings it back');
   });
 
   it('refuses a circle of three, which no pair would catch', () => {
-    const a = { id: 'a-card', cost: { generic: 1 }, brings: ['b-card'], unit: {} };
-    const b = { id: 'b-card', cost: { generic: 1 }, brings: ['c-card'], unit: {} };
-    const c = { id: 'c-card', cost: { generic: 1 }, brings: ['a-card'], unit: {} };
+    const a = { id: 'a-card', cost: { generic: 1 }, brings: ['b-card'], unit: { kinds: ['melee'] } };
+    const b = { id: 'b-card', cost: { generic: 1 }, brings: ['c-card'], unit: { kinds: ['melee'] } };
+    const c = { id: 'c-card', cost: { generic: 1 }, brings: ['a-card'], unit: { kinds: ['melee'] } };
 
     expect(of(a, b, c)).toEqual(['bringsInCircles', 'bringsInCircles', 'bringsInCircles']);
   });
 
   it('lets a card bring one that brings a third, which is not a circle', () => {
-    const a = { id: 'a-card', cost: { generic: 1 }, brings: ['b-card'], unit: {} };
-    const b = { id: 'b-card', cost: { generic: 1 }, brings: ['c-card'], unit: {} };
-    const c = { id: 'c-card', cost: { generic: 1 }, unit: {} };
+    const a = { id: 'a-card', cost: { generic: 1 }, brings: ['b-card'], unit: { kinds: ['melee'] } };
+    const b = { id: 'b-card', cost: { generic: 1 }, brings: ['c-card'], unit: { kinds: ['melee'] } };
+    const c = { id: 'c-card', cost: { generic: 1 }, unit: { kinds: ['melee'] } };
 
     expect(of(a, b, c)).toEqual([]);
   });
@@ -1423,10 +1434,10 @@ describe('the class of a card, and what it brings', () => {
 describe('a card brought twice by two different cards', () => {
   it('is looked at once, and that is not a circle', () => {
     // A → B and A → C, then B → D and C → D: D is reached twice.
-    const a = { id: 'a-card', cost: { generic: 1 }, brings: ['b-card', 'c-card'], unit: {} };
-    const b = { id: 'b-card', cost: { generic: 1 }, brings: ['d-card'], unit: {} };
-    const c = { id: 'c-card', cost: { generic: 1 }, brings: ['d-card'], unit: {} };
-    const d = { id: 'd-card', cost: { generic: 1 }, unit: {} };
+    const a = { id: 'a-card', cost: { generic: 1 }, brings: ['b-card', 'c-card'], unit: { kinds: ['melee'] } };
+    const b = { id: 'b-card', cost: { generic: 1 }, brings: ['d-card'], unit: { kinds: ['melee'] } };
+    const c = { id: 'c-card', cost: { generic: 1 }, brings: ['d-card'], unit: { kinds: ['melee'] } };
+    const d = { id: 'd-card', cost: { generic: 1 }, unit: { kinds: ['melee'] } };
 
     expect(problemsWith([a, b, c, d], RULES)).toEqual([]);
   });
@@ -1462,20 +1473,20 @@ describe('a choice that asks for a colour', () => {
     // ⚠️ **`unknownWord`, the generic word of a choice** — and not
     // `unknownCostColor`, which names a **price** the rules do not list. A
     // colour a choice asks for is no price.
-    expect(kinds(asking('green'))).toEqual(['unknownWord']);
+    expect(problemNames(asking('green'))).toEqual(['unknownWord']);
     expect(says(asking('green'))).toEqual(['a choice asks for the colour green, which the rules do not list']);
   });
 
   it('refuses `generic` — grey is the ABSENCE of a colour, so nobody wears it', () => {
     // A piece never carries `generic`: `colorsOf` leaves it out, because grey
     // means no colour. A choice that asked for it would aim at nobody.
-    expect(kinds(asking('generic'))).toEqual(['unknownWord']);
+    expect(problemNames(asking('generic'))).toEqual(['unknownWord']);
   });
 
   it('refuses a colour that is not a word at all', () => {
-    expect(kinds(asking(4))).toEqual(['wrongType']);
+    expect(problemNames(asking(4))).toEqual(['wrongType']);
     expect(says(asking(4))).toEqual(['a choice asks for a colour, and it is not a word']);
-    expect(kinds(asking(null))).toEqual(['wrongType']);
+    expect(problemNames(asking(null))).toEqual(['wrongType']);
   });
 
   it('refuses it on a SQUARE — a square has no colour', () => {
@@ -1517,25 +1528,25 @@ describe('a summon that copies a piece', () => {
     expect(problemsWith([copying(0)], RULES)).toEqual([]);
     const without = copying(0);
     (without.spell.effects[0] as Record<string, unknown>).like = undefined;
-    expect(kinds(without)).toEqual(['nothingToSummon']);
+    expect(problemNames(without)).toEqual(['nothingToSummon']);
   });
 
   it('refuses a `like` that is not the number of a choice', () => {
-    expect(kinds(copying('nope'))).toEqual(['wrongType']);
+    expect(problemNames(copying('nope'))).toEqual(['wrongType']);
     expect(says(copying('nope'))).toEqual(['its `like` is the number of a choice']);
   });
 
   it('refuses a `like` that names no choice at all', () => {
-    expect(kinds(copying(7))).toEqual(['noSuchChoice']);
+    expect(problemNames(copying(7))).toEqual(['noSuchChoice']);
     expect(says(copying(7))).toEqual(['it names choice 7, and there is none']);
   });
 
   it('refuses a `like` on a choice that aims at a SQUARE — there is no piece to copy', () => {
-    expect(kinds(copying(0, 'square'))).toContain('wrongKindOfChoice');
+    expect(problemNames(copying(0, 'square'))).toContain('wrongKindOfChoice');
   });
 
   it('refuses a card that names one AND copies a piece — one or the other', () => {
-    expect(kinds(copying(0, 'unit', { card: 'tree' }))).toContain('wrongType');
+    expect(problemNames(copying(0, 'unit', { card: 'tree' }))).toContain('wrongType');
     expect(says(copying(0, 'unit', { card: 'tree' }))).toContain(
       'it summons a named card and a copy of a piece: one or the other',
     );

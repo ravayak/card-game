@@ -69,6 +69,7 @@ Les mots qu'une pièce peut porter, séparés par des `/` :
 | `armor-3` | elle encaisse **trois coups** avant de mourir. Sans ce mot, aucun |
 | `damage-3` | **son coup retire trois jetons** d'armure *(4.6)*. Sans ce mot, **un** — ce que tout coup a toujours retiré — et un coup qui en retire exactement ce que la pièce porte la laisse **debout à zéro**. Deux au moins : écrire `damage-1` répéterait la règle |
 | `color-green` | **une couleur que sa carte coûte** *(4.7)*. Un mot par couleur — `color-green/color-white` pour une pièce bicolore —, parce qu'une position s'écrit en mots séparés par des espaces et des `+`. Sans ce mot, **aucune couleur** : c'est le cas du héros, qui ne vient d'aucune carte, et de toute carte **grise**, le gris étant l'absence de couleur |
+| `kind-shooter` | **ce que la pièce est** *(4.10)* — `kind-melee` · `kind-shooter` · `kind-caster`. Un mot par catégorie, comme `color-green`, parce qu'une carte en porte une **liste** : `kind-shooter/kind-melee` pour une créature hybride. ⚠️ **Refusé sur un héros** *(tranché le 2026-12-13 : « refuse le mot sur un héros »)* : sa **classe** dit ce qu'il est, et ce mot était accepté, réaffiché, et jamais lu — `hero:warrior/kind-shooter` affirmait qu'un Guerrier tire, et le moteur continuait de le traiter en frappeur. Sans ce mot, la pièce **ne dit rien de ce qu'elle est** — trois cas, et trois seulement : le **héros**, dont la **classe** répond pour lui ; une pièce d'une **position écrite à la main**, comme le mat `checkmate-in-the-corner` que le jeu livre, dont les pièces ne viennent d'aucune carte ; et une unité fabriquée par un **test**. ⚠️ **Une pièce qu'une carte a posée en porte toujours** — invoquée par un sort *ou* déployée au tour zéro : les deux recopient ce que la carte imprime, et le validateur refuse une carte qui n'imprime rien. Une catégorie ne s'écrit **pas deux fois** |
 | `hero` | c'est le héros de son camp. **Il en faut un par camp** |
 | `hero:hunter` | le héros, et sa **classe** — `warrior`, `mage`, `hunter`, `thief`, `priest`, `druid`. ⚠️ **Sur un héros, la classe l'emporte sur la forme écrite** — voir juste en dessous |
 | `line` | elle va **en ligne droite** et saute ce qui est en chemin — seule la case d'arrivée doit être libre |
@@ -404,7 +405,17 @@ Une carte est un objet JSON à six clés, dont quatre facultatives :
 
 ### L'unité qu'une carte pose
 
-`coverage` *(forme et portée)* · `speed` · `armor` · `damage` *(combien de jetons son coup retire — absent : un)* · `moves` *(`walk` ou `line`)* · `controlsNothingAfterMoving` · `followsHero` · `letsHeroThrough` · `gives` *(ce qu'elle donne autour d'elle)* · `power` *(un sort que le joueur déclenche, une fois par tour)* · `triggers` *(à quoi elle réagit — voir juste en dessous)*.
+`kinds` *(**ce qu'elle est** — une liste de `melee`, `shooter`, `caster` ; **obligatoire**, 4.10)* · `coverage` *(forme et portée)* · `speed` · `armor` · `damage` *(combien de jetons son coup retire — absent : un)* · `moves` *(`walk` ou `line`)* · `controlsNothingAfterMoving` · `followsHero` · `letsHeroThrough` · `gives` *(ce qu'elle donne autour d'elle)* · `power` *(un sort que le joueur déclenche, une fois par tour)* · `triggers` *(à quoi elle réagit — voir juste en dessous)*.
+
+> ### ⚠️ `kinds` est **obligatoire**, et c'est le validateur qui le tient
+>
+> Tranché par l'utilisateur le 2026-12-12 : *« Toujours obligatoire »*. Une créature qui ne dirait pas ce qu'elle est ne serait visée par **aucun** choix filtré, et rien ne le signalerait. Le **Pavois** compris, qui n'a aucune portée et qui est `melee` — il ne frappe rien parce qu'il n'a aucune portée, pas parce qu'il serait d'une autre nature.
+>
+> **Une liste, et non un mot** : *« une liste ? si jamais une créature est hybride, il faut pouvoir prévoir le cas »*. Aucune pièce du jeu n'est hybride aujourd'hui ; la forme peut en accueillir une.
+>
+> ⚠️ **Une carte qui ne pose aucune créature n'écrit rien** — un sort n'a pas de créature dont parler. L'obligation porte sur l'unité imprimée, pas sur la carte.
+>
+> ⚠️ **Et le moteur ne lit jamais cette clé** : il lit `kindsOf(pièce)`, la **seule** question, qui répond par la classe pour un héros et par `kinds` pour une créature. Depuis cette story, c'est elle qui décide à qui un terrain donne sa portée — avant, le moteur devinait sur la portée imprimée, `>= 2`, et ce nombre était une règle de jeu dans le moteur, ce que l'ADR-04 interdit.
 
 ### À quoi une pièce réagit — `triggers`
 
@@ -465,6 +476,7 @@ Quand ce premier choix n'autorise rien — un ami est entré, ou un héros —, 
 | `range?` | à combien de cases de ce point |
 | `sight?` | `false` : ça traverse ce qui est en chemin |
 | `name?` | **de quel terrain il s'agit** — `wood` pour un incendie, `fortress` pour un Bélier *(3.16)*. Va avec `hasGround`, et le validateur le refuse sans. Absent : n'importe quel terrain convient |
+| `kind?` | **ce que la pièce doit être** *(4.10)* — `melee`, `shooter` ou `caster`. Vrai si la pièce en **partage au moins une**, la même lecture que `color?` : une carte porte une liste, donc une créature hybride est touchée par une carte qui nomme l'une ou l'autre de ses catégories. Un héros répond avec la catégorie de sa classe. ⚠️ **Seulement sur un choix qui vise une `unit`** : une case n'est d'aucune catégorie, et le validateur le refuse |
 | `color?` | **de quelle couleur la pièce doit être** *(4.7)* — quatre formes : **une couleur des réglages** *(`green`)* · **`same`**, ma couleur, elle en partage au moins une avec ce qui agit · **`other`**, une autre, elle n'en partage aucune · **absent**, n'importe laquelle. ⚠️ **Seulement sur un choix qui vise une `unit`** : une case n'a pas de couleur, et le validateur le refuse. ⚠️ **Et une pièce sans couleur n'est NI `same` NI `other`** — le héros ne vient d'aucune carte, et sans cette règle `other` serait vrai de lui |
 | `must?` | les conditions que la case doit remplir (7) : `empty` *(personne dessus)* · `uncontrolled` *(l'ennemi ne la tient pas)* · `homeZone` *(dans son camp)* · `awayFromEnemies` *(plus loin de **chaque** ennemi qu'avant)* · `hidesNothing` *(aucun objet dessus)* · `hasGround` *(elle porte du terrain — ce que demande la carte qui détruit un terrain)* · `protectsNobody` *(elle n'abrite personne — **ce que toute carte qui pose un objet doit demander** : un piège dans une forteresse tuerait celui qui vient s'y abriter)* |
 

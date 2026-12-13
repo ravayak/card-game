@@ -4,6 +4,9 @@
     "generic": 3
   },
   "unit": {
+    "kinds": [
+      "melee"
+    ],
     "coverage": {
       "shape": "star",
       "range": 1
