@@ -1,6 +1,17 @@
 # STORY 4.10 — Frappeur, tireur, lanceur de sorts : la catégorie s'écrit sur la carte
 
-## Statut : ⏳ **À VALIDER** — écrite le 2026-12-10, **remise à jour le 2026-12-12 après la 4.9**, rien n'est codé
+## Statut : ✅ **DONE** — close le 2026-12-13 par l'agent de relecture, à la passe 3
+
+*Écrite le 2026-12-10, remise à jour et validée le 2026-12-12. Trois passes de
+relecture : 14 défauts à la passe 1, 4 à la passe 2, tous traités ; la passe 3 n'a
+trouvé que deux mineurs, consignés et écartés avec leur raison dans
+[`REVIEW-STORY-4.10.md`](./REVIEW-STORY-4.10.md). Les sept critères de fin sont
+tenus : `npm test` 2957/2957, couverture 100 %, les deux `typecheck` à zéro.*
+
+*⚠️ **Et un ajout est venu après la clôture, le 2026-12-13** — la décision **F**,
+le mot refusé sur un héros. Il a été relu à part, à la demande de l'utilisateur,
+et ne rouvre pas la story. Le dépôt en porte **2959 tests**, et le compte rendu
+tient le détail.*
 
 > ⚠️ **Renommée le 2026-12-12.** Le fichier s'appelait `STORY-4.10-ce-qu-une-piece-est.md`,
 > et l'utilisateur a tranché que ce nom ne dit rien : *« dont il faut modifier le nom qui ne
@@ -151,7 +162,7 @@ doit savoir laquelle elle lit.
 
 ---
 
-## ⏳ Les deux questions qui bloquent, et il n'y en a plus que deux
+## Les six classes de héros ne sont plus une question
 
 **Les six classes de héros ne sont plus une question** : la story 4.9 les a
 tranchées **et** livrées. C'est écrit dans le moteur, pas dans un document —
@@ -166,29 +177,97 @@ tranchées **et** livrées. C'est écrit dans le moteur, pas dans un document �
 | **Prêtre** | il endort | `CASTER` |
 | **Druide** | il immobilise | `CASTER` |
 
-Restent deux questions, et elles sont pour l'utilisateur.
+Restaient deux questions ; elles sont tranchées ci-dessous.
 
-### Question A — un mot, ou une liste de mots ?
+## ✅ Les deux décisions de l'utilisateur, le 2026-12-12
 
-**Ma recommandation : un mot.** Aucune pièce du jeu n'est hybride, les héros en
-portent déjà un seul, et une seule forme veut dire une seule fonction de lecture
-et un seul mot dans la notation. Le jour où une carte voudra deux catégories, on
-passera à une liste — ce sera une story à elle, et elle touchera un endroit.
+### A — ✅ **Une LISTE de mots**, contre ma recommandation
 
-**Ce que coûterait la liste tout de suite** : elle copie la forme de
-`Unit.colors`, qui marche, mais elle oblige à écrire deux lectures de la même
-notion et à les garder d'accord.
+> *« une liste ? si jamais une créature est hybride, il faut pouvoir prévoir le
+> cas »* — 2026-12-12
 
-### Question B — une carte doit-elle obligatoirement porter une catégorie ?
+**Je recommandais un mot** : plus aucune pièce n'est hybride depuis qu'il a mis
+le Prêtre et le Druide en lanceurs de sorts, et les six classes de héros portent
+déjà un mot unique. **Il a tranché l'inverse, et pour une raison qu'il faut
+écrire** : la forme doit pouvoir accueillir une créature hybride **le jour où il
+en écrira une**, sans qu'il faille alors reprendre les cartes, la notation, les
+choix et le validateur.
 
-Une créature muette ne serait visée par **aucun** choix filtré. C'est peut-être
-voulu pour un **Pavois**, qui ne frappe rien ; sûrement pas pour un **Archer**.
+**Conséquence, et c'est le prix de cette décision** : il y aurait deux formes
+pour la même notion — une liste sur une créature, un mot sur un héros, dont la
+classe donne `KIND_OF`. On ne les laisse pas se séparer : **le moteur ne pose
+qu'une seule question**, qui rend une liste dans les deux cas. Pour un héros,
+c'est une liste d'un seul élément.
 
-**Ma recommandation : obligatoire pour toute créature qui a une portée, interdite
-pour celle qui n'en a pas** — et le validateur de cartes le refuse dans les deux
-sens. Ça se vérifie sans rien deviner, et ça empêche la seule faute possible :
-une carte neuve qu'on oublie de catégoriser et qu'aucune carte ne peut plus
-viser, en silence.
+| | |
+|---|---|
+| sur la carte | `UnitTemplate.kinds` — une liste de mots d'une liste fermée |
+| sur la pièce posée | `Unit.kinds?`, recopiée à l'invocation, comme `Unit.colors` |
+| dans la notation | `/kind-shooter /kind-melee` — **un mot par catégorie**, comme `/color-green` |
+| sur un choix de carte | `Target.kind?` — vrai si la pièce en partage **au moins une** |
+| **la seule lecture du moteur** | `kindsOf(unit)` — la classe pour un héros, `unit.kinds` pour une créature |
+
+### B — ✅ **Toujours obligatoire**
+
+> *« Toujours obligatoire »* — 2026-12-12
+
+**Toute carte qui pose une créature écrit sa catégorie. Sans exception, et le
+validateur la refuse sinon.**
+
+⚠️ **Y compris le Pavois**, qui n'a aucune portée et ne frappe donc rien. Il est
+`melee`, et c'est cohérent avec la décision 1 ci-dessus : *il ne frappe rien
+parce qu'il n'a aucune portée, pas parce qu'il serait d'une autre nature.*
+
+⚠️ **Ce que « toujours » ne veut pas dire** : une carte qui ne pose **aucune**
+créature — un sort, Foudre, Piège — n'a rien à écrire. Il n'y a pas de créature
+dont parler. L'obligation porte sur `UnitTemplate`, pas sur `Card`.
+
+---
+
+## ✅ Les deux arbitrages du 2026-12-13 — quelle catégorie pour quatre cartes
+
+> **D'où ils viennent.** La relecture de la passe 1 a relevé que j'avais classé
+> quatre cartes **sans le déclarer nulle part** *(son constat 8)*. Elle a posé
+> les deux questions à l'utilisateur, et il a tranché. Les deux questions sont
+> écrites ici telles qu'elles lui ont été posées : un relecteur lira la décision
+> sans voir la conversation.
+
+### C — ✅ **Le Héraut, le Confesseur et le Chambellan sont `caster`**
+
+**La question posée** :
+
+> *« Comment classer le Héraut, le Confesseur et le Chambellan ? Aucun des trois
+> ne frappe ni ne tire : ils ont un pouvoir qu'on déclenche, et rien d'autre. »*
+> — en décrivant ce que chacun fait : le Héraut donne une activation à une pièce
+> amie voisine, le Confesseur libère une case voisine deux tours, le Chambellan
+> laisse jeter la carte piochée. **Aucun des trois n'a de portée.**
+
+**Sa réponse** : *« Lanceurs de sorts »*.
+
+⚠️ **Une première formulation a été refusée**, et c'est à noter parce qu'elle
+dit comment poser la question : *« une créature dont le pouvoir a la forme d'un
+sort »* → *« j'ai absolument rien compris. Une créture dont le pouvori a la
+forme d'un sort??? reformule c'est incompréhensible »*. **On décrit ce qu'une
+carte fait, jamais la forme de sa donnée.**
+
+### ⚠️ Et la règle que cet arbitrage pose — elle vaut pour toute carte à venir
+
+**On lit ce que la carte FAIT, jamais ce qui lui manque.** `melee` n'est pas un
+défaut par défaut : je l'avais donné aux trois **parce qu'elles n'ont pas de
+portée**, ce qui est un raisonnement par l'absence. Elles agissent, et elles
+agissent à distance d'elles-mêmes : elles lancent des sorts.
+
+**Ce qui sépare le Pavois de ces trois-là n'est donc pas la portée** — aucun des
+quatre n'en a. Le Pavois **ne fait rien** : il occupe sa case, il arrête les
+rayons, il ferme le passage. `melee` est ce qu'il **est**, un corps, et non ce
+qui lui reste.
+
+### D — ✅ **La Sentinelle reste `shooter`**
+
+**La question** : la Sentinelle porte une croix de 2 — elle atteint les cases à
+deux pas en croix, sans direction à tourner. Tireur, ou frappeur ?
+
+**Sa réponse** : *« Tireur (comme écrit) »*.
 
 ---
 
@@ -206,6 +285,64 @@ viser, en silence.
 
 ⚠️ **Et les trois listes de mots suivent dans le même commit** :
 `Docs/moteur/reference.md` §8, son test, et l'index de la page.
+
+---
+
+## ✅ E — Le seed des cartes a été écrit **hors de `main`**, une fois, sur autorisation
+
+> Écrit ici à la demande de la relecture *(passe 2, constat 17)* : une décision
+> qui ne vit que dans un compte rendu est, pour le relecteur suivant,
+> indistinguable d'une décision inventée.
+
+**Le fichier `supabase/migrations/20261206120100_seed_data_cards.sql` est
+engendré**, jamais tapé, par `npm run write-card-seed` — et cette commande
+**refuse toute branche autre que `main`**, décision de l'utilisateur du
+2026-12-06 : *« uniquement à partir de la branche main »*.
+
+Cette story modifie les 21 cartes qui posent une créature, donc le seed devait
+être réécrit. **Depuis une branche, c'était impossible.** La question lui a été
+posée, avec les deux sorties : fusionner puis lancer la commande sur `main`, ou
+autoriser une régénération depuis la branche.
+
+**Sa réponse, le 2026-12-13** :
+
+> *« ou tu me dis de le faire depuis la branche, et je le commite avec le reste.
+> vas y »*
+
+**Ce qui a donc été fait, et c'est tout ce qui a été fait** : un fichier jetable
+à la racine du dépôt a appelé `cardSeed(everyVersionOnDisk())` — **la fonction
+même que la commande appelle, sur les mêmes cartes qu'elle lit** —, puis il a été
+supprimé. Le fichier écrit est donc celui que `main` aurait produit.
+
+⚠️ **Le garde-fou n'a pas été touché.** `scripts/write-card-seed.ts` refuse
+toujours toute branche autre que `main`. C'est une exception **ponctuelle,
+autorisée et datée**, pas une règle changée.
+
+---
+
+## ✅ F — Le mot est **refusé sur un héros** *(2026-12-13, après la clôture)*
+
+> **D'où ça vient.** La relecture de la passe 3 l'a relevé comme son mineur
+> **20**, sans le trancher, et elle a eu raison : un refus est une règle de jeu,
+> donc une décision de l'utilisateur.
+
+**Ce qui se passait** : `e1:king@lower/hero:warrior/kind-shooter` était
+**accepté**, **réaffiché tel quel**, et **jamais lu** — `kindsOf` répond par la
+classe d'un héros. Le mot affirmait donc qu'un Guerrier tire, le moteur lui
+renvoyait son affirmation, et il continuait de le traiter en frappeur.
+
+**La question posée** : on documente que la classe l'emporte, ou le moteur
+refuse le mot ?
+
+**Sa réponse** : *« refuse le mot sur un héros »*.
+
+**Donc la notation le refuse**, avec ou sans classe écrite — un héros sans classe
+ne dit rien de ce qu'il est, et ce mot serait la seule chose dite de lui, ce qui
+est précisément la lecture que le refus supprime.
+
+⚠️ **La règle derrière** : un mot qu'on accepte sans jamais le lire finit par
+faire croire à quelqu'un qu'il a changé quelque chose. C'est la même raison qui
+fait refuser une direction sur une croix — `nothingToTurn` — depuis la 3.8.
 
 ---
 

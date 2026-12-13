@@ -1,6 +1,30 @@
 # STORY 4.11 — Traduire en anglais les commentaires des 135 fichiers
 
-## Statut : ⏳ **À VALIDER** — écrite le 2026-12-10, rien n'est traduit
+## Statut : ✅ **DONE** — le 2026-12-13, **par décision de l'utilisateur**, sans relecture
+
+> **Pourquoi elle est restée ⏳ si longtemps, puisque le travail était fait.**
+> L'utilisateur a posé la question le 2026-12-13 : *« ferme la story 4.11, je ne
+> ocmprends pourquoi elle n'est pas à done ? »*
+>
+> La réponse est que **personne ne l'avait close** : le gros du travail — 112
+> fichiers, commit `7ca2de0` du 2026-12-11 — a été fait par une autre session,
+> qui n'a ni touché le statut ni écrit de compte rendu ; le reste l'a été le
+> 2026-12-12, avec le compte rendu. Et **le développeur ne clôt jamais lui-même**
+> *(voir `story-workflow.md`)* : il faut une relecture, ou le feu vert de
+> l'utilisateur. Elle n'a **pas été relue** ; c'est donc lui qui tranche, et il
+> vient de le faire.
+>
+> ⚠️ **Et la ligne d'avant disait « rien n'est traduit »**, ce qui était faux
+> depuis le 2026-12-11. C'est ce mensonge-là qui rendait la story illisible.
+
+### Ce qui est fait, et ce qui ne l'est pas
+
+| | |
+|---|---|
+| les commentaires français **interdits par la règle** | **0**, mesurés — c'était 131 dans 46 fichiers avant le dernier lot |
+| ce qui reste en français, et que la règle autorise | les citations de l'utilisateur entre « … », les renvois à un document français, les identifiants cités entre `` ` `` |
+| ce qui **tient** la règle | `scripts/english-comments.test.ts` — il lit tous les `.ts` et `.tsx` et échoue sur le premier commentaire français interdit, en nommant son fichier et sa ligne |
+| ⛔ **ce qui n'a pas été fait** | **les titres de `describe` et de `it`.** La règle les veut en anglais aussi ; ils ne sont pas mesurés par ce test, et personne n'a compté combien sont encore en français. C'est le seul écart, il est déclaré dans le compte rendu, et il reste ouvert |
 
 ---
 
