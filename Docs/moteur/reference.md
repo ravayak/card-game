@@ -9,6 +9,7 @@
 ## Ce qu'il y a dedans
 
 - [1. On ne parle au moteur que par une seule fonction](#1-on-ne-parle-au-moteur-que-par-une-seule-fonction)
+- [1 bis. Ce qu'un camp a le droit de savoir](#1-bis-ce-quun-camp-a-le-droit-de-savoir)
 - [2. Écrire une position](#2-écrire-une-position)
   - [Une pièce — `case:nom@camp` puis ses mots](#une-pièce--casenomcamp-puis-ses-mots)
   - [`ray:4:n`, en clair : **forme : portée : direction**](#ray4n-en-clair--forme--portée--direction)
@@ -16,8 +17,8 @@
   - [Un piège posé sur une case — `case:nom@camp`, avec un nom réservé](#un-piège-posé-sur-une-case--casenomcamp-avec-un-nom-réservé)
   - [Une position complète, qui marche](#une-position-complète-qui-marche)
 - [3. Les dix actions](#3-les-dix-actions)
-- [4. Les vingt-huit refus](#4-les-vingt-huit-refus)
-- [5. Les quarante événements](#5-les-quarante-événements)
+- [4. Les trente refus](#4-les-trente-refus)
+- [5. Les quarante-huit événements](#5-les-quarante-huit-événements)
   - [Le tour](#le-tour)
   - [Les pièces](#les-pièces)
   - [Les cartes et le plateau](#les-cartes-et-le-plateau)
@@ -39,6 +40,46 @@ play(partie, action)  →  { partie d'après, événements }
 C'est tout. **Il n'y a pas d'autre fonction pour jouer.** On lui donne une partie et une action ; il rend une **nouvelle** partie et la liste de ce qu'il a fait. Il ne modifie jamais la partie qu'on lui a donnée — on garde l'ancienne si on veut.
 
 Une action **refusée** rend la partie **inchangée** et un seul événement, `refused`, qui dit pourquoi.
+
+## 1 bis. Ce qu'un camp a le droit de savoir
+
+Une partie porte **tout** : les deux mains, les deux pioches **dans l'ordre où elles seront piochées**, et la graine dont sort chaque tirage. **Rien de tout ça ne doit arriver à un joueur.** Deux fonctions font le tri, et c'est le moteur qui le fait — pas le serveur, qui ne fera que transporter la distinction.
+
+```
+matchSeenBy(partie, camp)           →  la partie telle que ce camp la voit
+eventsSeenBy(événements, camp, par) →  ce que ce camp a le droit qu'on lui dise
+```
+
+### Ce que `matchSeenBy` change, et rien d'autre
+
+| | |
+|---|---|
+| **`sides`** | la main et la pioche de l'autre camp deviennent deux nombres, `inHand` et `inDeck`. **Le camp qui regarde garde sa main** — et pas sa pioche : son ordre est ses prochaines cartes |
+| **`cards`** | seulement les cartes que ce camp peut connaître : les siennes, celles qui ont été **jouées**, celles dont une pièce du plateau est faite, celles qu'une réaction posée a signées, et ce que celles-là **amènent** |
+| **pas de `draws`** | **la graine n'est pas là.** Ni vidée ni remplacée : absente, pour que rien ne puisse la lire |
+| **`board`** | déjà **plié** — `boardInForce` —, et **sans les objets que l'autre camp cache** : leur case est vide, pas « il y a quelque chose » |
+| **`seenBy`** | le camp à qui cette vue est destinée |
+
+**Tout le reste est identique** : le tour, la phase, les réglages, ce qui dure, ce qui réagit. Tout ça vient de cartes jouées face visible, ou se lit sur le plateau — et ce qui est sur le plateau est vu de tous *(PRD §3.1)*.
+
+⚠️ **Une vue ne se rejoue pas**, et c'est le compilateur qui le garantit : `play(vue, action)` ne compile pas. **Deux raisons, et chacune suffit à elle seule** *(mesuré le 2026-12-13, en remettant les champs un par un et en interrogeant les types)* : `sides` ne porte plus de pioche, donc un `SideSeen` n'est pas un `SideState` ; et il manque `draws` et `shown`. Donc retirer **un** de ces mots de l'`Omit` ne fait pas compiler la vue pour autant — les deux barrières sont indépendantes. Et ce qui s'en aperçoit est **`npm run typecheck`**, jamais `npm test` : vitest ne vérifie pas les types.
+
+### Les cinq événements qu'un camp ne reçoit pas
+
+`eventsSeenBy` reçoit **qui a joué** — `par` — parce qu'un refus est la réponse à celui qui a envoyé l'action, et qu'il porte cette action.
+
+| Retiré, pour le camp d'en face | Ce qu'il dirait |
+|---|---|
+| `drew` | l'identifiant de la carte piochée |
+| `discarded` · `kept` | la carte que le Chambellan jette ou garde |
+| `laid` | la case où un objet vient d'être posé — et un objet peut être caché |
+| `refused` | l'action refusée, carte comprise |
+
+**Retiré en entier, jamais amputé** : un événement dont on aurait ôté la carte serait un événement que le moteur ne produit jamais. Ce que le camp d'en face a besoin de savoir est dans l'état — `inHand` dit que la main a grossi, et un objet qui n'est pas caché est sur le plateau.
+
+### La mémoire de ce qui a été montré — `shown`
+
+Une partie garde la liste des cartes **jouées**, par identifiant, et ne la vide jamais. Elle existe pour une seule raison : une carte qui ne laisse rien derrière elle — un Bélier, une Dissipation — ne se retrouve nulle part sur le plateau, et le camp d'en face doit pouvoir nommer ce qui vient d'être joué.
 
 ## 2. Écrire une position
 
