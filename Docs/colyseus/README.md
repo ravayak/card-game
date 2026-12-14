@@ -3,7 +3,7 @@
 > **But de ce document** : comprendre ce qu'est Colyseus, comment il est bâti, et ce qu'on en utilisera. Une présentation, pas un manuel.
 > Contexte : [architecture.md](../architecture.md) ADR-09 (Colyseus acté), ADR-02 (le moteur pur), ADR-16 (Legend State).
 > Statut : **premier audit**. Colyseus arrive **dans l'Epic 5** *(avancé le 2026-12-01 : il n'y a pas de mode « deux joueurs sur un écran », tout passe par le réseau)*. Les règles sont figées : le moteur et les cartes sont finis.
-> Version au moment de l'audit : **0.18.5**, licence **MIT**.
+> Version au moment de l'audit : **0.18.5**, licence **MIT**. ⚠️ **Mesuré le 2026-12-13** : `colyseus` est en **0.18.12**, `@colyseus/core` en **0.18.30**, `@colyseus/schema` en **5.0.53**, `@colyseus/testing` en **0.18.6**, et le client est **`@colyseus/sdk` 0.18.10**. Les deux manifestes exigent **Node >= 22**.
 
 ---
 
@@ -100,17 +100,19 @@ Collections disponibles : `MapSchema` (par clé — nos unités), `ArraySchema` 
 ### Attention : deux choses s'appellent « client »
 
 - **`Client`, côté serveur** — un joueur connecté, vu depuis la salle. Une poignée pour lui envoyer un message, et l'endroit où vit `client.view` (§5).
-- **`colyseus.js`, côté navigateur** — la bibliothèque installée dans l'application web. Elle ouvre la connexion, reçoit les correctifs, **reconstruit l'état en local** et déclenche les rappels.
+- **`@colyseus/sdk`, côté navigateur** — la bibliothèque installée dans l'application web. Elle ouvre la connexion, reçoit les correctifs, **reconstruit l'état en local** et déclenche les rappels.
+
+> ⚠️ **Le paquet s'appelle `@colyseus/sdk`, et non `colyseus.js`** — corrigé le 2026-12-13 par [`artifacts/etudes/etude-colyseus.md`](../../artifacts/etudes/etude-colyseus.md). `colyseus.js` est l'ancien nom : il est figé à **0.16.22** depuis le **2025-10-22**, là où le client de la branche 0.18 est **`@colyseus/sdk` 0.18.10**. Et `@colyseus/testing` ne connaît que celui-là : il ajoute ses aides d'attente au prototype `Room` de `@colyseus/sdk`, donc avec l'ancien paquet `room.waitForNextPatch()` n'existe pas.
 
 ```ts
-import { Client } from "colyseus.js";
+import { Client } from "@colyseus/sdk";
 
 const client = new Client("wss://…");
-const room   = await client.joinOrCreate("partie", { deck });
+const room   = await client.joinOrCreate("match", { deck });
 
-room.state.unites.onAdd((unite, id) => { /* une unité est apparue */ });
-room.onMessage("echec", (e) => { /* le serveur signale un échec */ });
-room.send("action", { type: "deplacer", de: "h5", vers: "h6" });
+room.state.units.onAdd((unit, id) => { /* a unit has appeared */ });
+room.onMessage("check", (e) => { /* the server announces a check */ });
+room.send("action", { type: "move", from: "h5", to: "h6" });
 ```
 
 **L'état côté navigateur est une copie en lecture seule.** On ne le modifie jamais : on envoie un message, le serveur décide, la copie se met à jour. C'est ça, le serveur autoritaire.
@@ -119,10 +121,10 @@ Et c'est là que se fera le pont avec Legend State :
 
 ```
 SERVEUR                              NAVIGATEUR
-Room.state  ──correctifs──►  colyseus.js  ──►  game$  ──►  React + Babylon
+Room.state  ──correctifs──►  @colyseus/sdk  ──►  game$  ──►  React + Babylon
 ```
 
-Les rappels de `colyseus.js` écrivent dans nos observables ; React et la scène Babylon lisent les observables. **Colyseus ne touche jamais l'interface directement** — il s'arrête à `game$`. C'est ce qui fera que le jour où le réseau arrive, ni le plateau ni la main ne changeront d'une ligne.
+Les rappels de `@colyseus/sdk` écrivent dans nos observables ; React et la scène Babylon lisent les observables. **Colyseus ne touche jamais l'interface directement** — il s'arrête à `game$`. C'est ce qui fera que le jour où le réseau arrive, ni le plateau ni la main ne changeront d'une ligne.
 
 ---
 
@@ -223,7 +225,22 @@ Et pour passer à **plusieurs processus** Node : chacun ne connaît que ses prop
 
 ---
 
-## 9. La question à trancher au début de l'Epic 5
+## 9. La question — **TRANCHÉE le 2026-12-13**
+
+> ⛔ **Cette section posait la question ; elle est répondue.** L'étude est
+> [`artifacts/etudes/etude-colyseus.md`](../../artifacts/etudes/etude-colyseus.md), et **elle renverse le penchant écrit ci-dessous**.
+>
+> **Ni A ni B : le `Schema` porte ce que l'ÉCRAN DESSINE.** *(Le dessin de tout ce qui circule est dans [`Docs/architecture/a-match-over-the-network.md`](../architecture/a-match-over-the-network.md).)* La salle garde l'état du moteur tel quel en mémoire — c'est la source de vérité — et **recopie dans le `Schema` seulement ce que l'écran a besoin de dessiner** : où sont les pièces, à qui le tour, quelles cases sont permises. Ce `Schema` est **le contrat du plateau**, que la story 5.13 écrit : sa forme se décide là, pas ici.
+>
+> | Pourquoi pas A, tel qu'écrit ci-dessous | Pourquoi pas B seul |
+> |---|---|
+> | **un miroir de `Match` ne s'écrit pas** : le moteur exporte 69 types, dont 23 unions de mots, et `Event` a 48 branches. `Schema` n'a **pas de type union** | Colyseus renvoie **l'état complet tout seul** à l'arrivée d'un joueur et à sa reconnexion. **Rien ne rejoue un message manqué** : il faudrait écrire trois choses — l'envoi de la partie entière à l'arrivée d'un joueur, le même envoi quand il revient, et une numérotation des messages pour s'apercevoir qu'il en manque un |
+>
+> **Et les événements descendent quand même**, pour ce qui ne dure pas — un refus, une mort, un échec. ⚠️ **Avec `afterNextPatch: true`, toujours** : un `broadcast` part tout de suite, le correctif d'état attend jusqu'à 50 ms, donc sans ce drapeau l'écran reçoit *« le piquier est mort »* avant le plateau où il a disparu.
+>
+> *Le texte d'origine est conservé ci-dessous : il dit ce qu'on croyait avant de mesurer.*
+
+### La question, telle qu'elle était posée
 
 Notre moteur produit un **état complet et figé** à chaque action (ADR-02). Colyseus, lui, veut un état décrit en classes `Schema` qu'on modifie sur place. Les deux ne se recouvrent pas exactement. Deux façons de les marier :
 
@@ -253,7 +270,14 @@ Notre moteur produit un **état complet et figé** à chaque action (ADR-02). Co
 | ❌ | `setSimulationInterval` / boucle de simulation | Rien ne tourne entre deux actions |
 | ❌ | SDK Unity, Godot, Defold… | On reste sur le web |
 
-**Ce qui reste à creuser**, le moment venu : recopier l'état ou envoyer les événements — le choix du §9 · comment reprendre une partie après reconnexion · où héberger · comment les tests de salle cohabitent avec les tests du moteur pur.
+**Ce qui restait à creuser — les quatre points sont instruits** par [`artifacts/etudes/etude-colyseus.md`](../../artifacts/etudes/etude-colyseus.md), le 2026-12-13 :
+
+| La question | La réponse |
+|---|---|
+| recopier l'état ou envoyer les événements | **le `Schema` porte ce que l'écran dessine** — §9 ci-dessus |
+| reprendre une partie après une coupure | **deux problèmes, pas un.** `allowReconnection` couvre le joueur qui recharge sa page — et il s'écrit dans **`onDrop`**, pas `onLeave`. ⛔ **La mort du processus, Colyseus ne la couvre pas** : son annuaire de salles ne garde aucun état, et `onCacheRoom`/`onRestoreRoom` **ne tournent qu'en mode développement**, interdit en production. Mais le dépôt a déjà la matière — les coups sont en base, et `packages/match-log` les rejoue : reconstruire une salle est un `onCreate` qui relit les coups. C'est la story 5.25 |
+| où héberger | ✅ **Tranché par l'utilisateur le 2026-12-13 : on ne l'héberge pas, on le fait tourner en local.** Ses mots : *« pour l'instant on se fout de savoir ou on va héberger colyseus, on va fle faire tourner en local »*. La salle tourne en `ws://localhost`, et **aucune story de l'Epic 5 n'a besoin d'un hébergeur** — voir l'[ADR-09](../architecture.md). Les deux voies restent chiffrées au §7 de l'étude pour le jour où la question se reposera : Colyseus Cloud *(« starts at $15/mo », par localisation, certificat et déploiement gérés, aucune offre gratuite)* ou un serveur à soi *(~4 €/mois, et tout à notre charge)*. ⚠️ Et ce jour-là, dans les deux cas : **nginx avec `proxy_read_timeout 86400s`** — son défaut de 60 s coupe une partie au tour par tour —, **PM2 en mode `fork`, jamais `cluster`**, et un certificat, sans quoi une page en `https://` ne peut pas ouvrir la connexion |
+| les tests de salle avec ceux du moteur | **ils cohabitent** : `@colyseus/testing` démarre un vrai serveur sur un vrai port, six tests sont passés au vert sous vitest, et la couverture les mesure. ⚠️ **Mais cette mesure a été prise hors de ce dépôt, sous `vitest@5.1.2`, là où il résout `4.1.11`** — le projet d'essai n'est pas livré, donc **ce dépôt ne sait pas la refaire**, et le §5 de l'étude le dit en entier. Deux pièges en sont tirés, à régler dès le premier fichier, et **le premier fichier de test de salle doit les revérifier pour de bon** : un **port par fichier** *(sinon vitest, qui les lance en parallèle, en saute un **en silence** — « skipped », pas « failed »)*, et **l'API sans décorateur** `schema({ … t.string() })`, les décorateurs `@type` ne se transpilant pas. ⚠️ **Et il existe un second chemin pour les décorateurs**, que la foire aux questions de Colyseus documente : `"experimentalDecorators": true` **et `"useDefineForClassFields": false`** — les deux, le second sous peine d'un état qui ne se synchronise pas en silence. L'API sans décorateur, elle, ne demande aucun réglage |
 
 ---
 

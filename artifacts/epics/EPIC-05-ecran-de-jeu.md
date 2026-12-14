@@ -13,7 +13,7 @@ Deux joueurs, chacun sur son écran, avec son deck, du déploiement au mat — a
 ## Comment les données circulent *(déjà décidé — `Docs/colyseus/README.md` §4, ADR-09, ADR-16)*
 
 ```
-SERVEUR : Room.state ── correctifs ──► colyseus.js ──► game$ (Legend State) ──► React + Babylon
+SERVEUR : Room.state ── correctifs ──► @colyseus/sdk ──► game$ (Legend State) ──► React + Babylon
 NAVIGATEUR ── une intention (room.send) ──► le moteur, dans la salle, valide et applique
 ```
 
@@ -127,7 +127,7 @@ Ces points se précisent **au moment d'aborder la story** : on relit les deux §
 ### A. Les fondations
 
 - **5.1 — La partie vue par un camp.** Un objet, pas du texte : main et pioche de l'adversaire cachées, objets invisibles retirés. C'est ce que l'interface affiche, puis la base de la `StateView`. Du moteur pur.
-- **5.2 — Étude Colyseus.** **À trancher d'abord : recopier l'état du moteur dans un `Schema`, ou faire descendre ses événements** *(`Docs/colyseus/README.md` §9 ; le penchant est les événements)*. Elle vient tôt pour que l'interface ne soit pas construite sur une forme de données que le serveur ne saurait pas envoyer. Plus : le moteur dans la salle, `onAuth` avec Supabase, `@colyseus/testing`, l'hébergement, la reconnexion.
+- **5.2 — Étude Colyseus. ✅ ÉCRITE le 2026-12-13** : [`etude-colyseus.md`](../etudes/etude-colyseus.md), et le dessin de ce qui circule dans [`Docs/architecture/a-match-over-the-network.md`](../../Docs/architecture/a-match-over-the-network.md). **La question était : recopier l'état du moteur dans un `Schema`, ou faire descendre ses événements ?** *(`Docs/colyseus/README.md` §9 ; le penchant écrit était les événements)*. **Réponse : ni l'un ni l'autre — le `Schema` porte ce que l'ÉCRAN DESSINE**, donc le contrat du plateau de la story 5.13, et les événements descendent quand même pour ce qui ne dure pas. Ce qu'elle change ailleurs : le client est `@colyseus/sdk` et non `colyseus.js` · la **5.13** décide la forme du `Schema` · la **5.22** ajoute `apps/server`, ses deux motifs dans `vitest.config.ts` et `typecheck:server` dans `verify` · la **5.25** écrit la reprise elle-même, que Colyseus ne fournit pas. **Deux décisions de l'utilisateur, le 2026-12-13** : la salle **tourne en local**, on ne choisit pas d'hébergeur *(« pour l'instant on se fout de savoir ou on va héberger colyseus, on va fle faire tourner en local »)*, et **le joueur attend la fin de l'animation** avant de pouvoir jouer *(« Attendre qu'elle finisse. »)*.
 - **Les comptes** : les stories **7.1 à 7.3** de l'[Epic 7](./EPIC-07-comptes.md). Sans compte, le navigateur ne peut ni lire les cartes ni enregistrer un deck.
 - **5.3 — L'internationalisation de l'application.** **Demandée le 2026-10-28** : *« dans tout le jeu il faut de l'internationalisation »*. Elle charge les langues des cartes *(story 4.1.6)* telles quelles. Elle vient avant les composants pour qu'aucun texte ne soit écrit en dur.
 - **5.4 — Les cartes dans le navigateur.** Lues dans la base avec la session du joueur, par Legend State.

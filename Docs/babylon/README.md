@@ -281,6 +281,13 @@ Le joueur pose l'Archer sur c2. Le moteur répond **en moins d'une milliseconde*
 
 Si la scène se contente de suivre l'état (le schéma du §4), l'Archer apparaît sur c2 **avant même que la carte ait quitté la main**. Et quand une seule action en produit plusieurs — un sort qui pousse une unité puis la tue — tout arrive en même temps.
 
+> ### ⚠️ Et depuis la story 5.2, cette file reçoit ses événements du réseau
+>
+> [`artifacts/etudes/etude-colyseus.md`](../../artifacts/etudes/etude-colyseus.md) a tranché le 2026-12-13 : le moteur vit **sur le serveur**, et la salle envoie au navigateur **un seul message portant le tableau d'événements entier** — jamais un message par événement. Deux conséquences pour cette file :
+>
+> - **l'ordre n'est plus à garantir** : il est celui du tableau que `play()` a rendu, et ce tableau voyage d'un bloc ;
+> - **le message porte `afterNextPatch: true`**, donc il arrive **après** la mise à jour du plateau partagé. Sans ce drapeau, un message part tout de suite et l'état jusqu'à 50 ms plus tard : la file animerait une mort avant de savoir que la pièce a bougé.
+
 **La proposition : une file d'attente d'événements.** L'écran rejoue les événements **un par un**, chacun étant une animation qui rend une promesse, et n'attaque le suivant qu'une fois le précédent fini.
 
 ```mermaid
@@ -305,7 +312,7 @@ Ce que ça demande, et ce que ça ne demande pas :
 
 - **Rien dans le moteur.** Les événements existent déjà (`summoned`, `moved`, `killed`, `pushed`…) et portent ce qu'il faut : quoi, d'où, vers où. C'est la couche verbe → visuel de l'ADR-12, étalée dans le temps.
 - **L'état reste la vérité.** À la fin de la file, la scène vérifie qu'elle montre bien l'état. Et au chargement d'une partie ou à une reconnexion, il n'y a pas d'événements à rejouer : la scène dessine l'état directement, sans animation.
-- **Une décision à prendre : que fait le joueur pendant l'animation ?** Soit il attend (simple), soit il peut déjà agir et la file accélère pour rattraper (Hearthstone fait ça).
+- **✅ Ce que le joueur fait pendant l'animation — tranché par l'utilisateur le 2026-12-13 : il attend qu'elle finisse.** Ses mots : « Attendre qu'elle finisse. » Donc **aucune accélération de la file à écrire**, et le plateau n'accepte pas de clic tant que la file n'est pas vide. L'autre voie — jouer par-dessus, la file rattrapant, comme Hearthstone — est écartée tant que personne ne se plaint de l'attente en jouant.
 - **La version DOM aura le même besoin** dès sa première animation. La file se décide donc avant Babylon, pas avec.
 
 ⚠️ Cette proposition corrige ce qu'affirment l'ADR-06 et l'ADR-16 : ce n'est plus `onChange` de Legend State qui pilote les figurines, ce sont **les événements**. `onChange` reste utile pour tout ce qui ne s'anime pas (un compteur de cristaux, une case surlignée). À trancher, puis à reporter dans [architecture.md](../architecture.md).
