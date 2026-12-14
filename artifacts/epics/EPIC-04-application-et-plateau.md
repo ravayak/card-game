@@ -64,7 +64,7 @@ L'epic 3 a livré vingt-quatre stories. Quatre choses que l'écran devra faire *
 | *« Le Chasseur… son trait n'est pas codé. Un préalable côté moteur »* | **Fait.** `walksAgainAway` est dans `packages/engine/src/classes/`. Il n'y a plus de préalable |
 | *« le Chasseur est l'une des deux classes du MVP »* | **Six classes** existent : Guerrier, Mage, Chasseur, Voleur, Prêtre, Druide. Chacune a ses crochets **et son pouvoir** |
 | *« le pouvoir de héros n'existe pas et n'est pas prévu »* | **Il existe depuis la 3.13.** Mais ce n'est pas un bouton à la Hearthstone : on **sélectionne le héros et on le fait frapper**, et ça coûte une activation comme un pas. Et une **pièce posée** peut avoir son propre pouvoir *(le Héraut, le Confesseur — 3.7)* : gratuit, une fois par tour, déclenché sur la pièce |
-| *(rien)* | **L'écran dessine le plateau en vigueur**, `boardInForce(match)`, jamais `match.board` — ADR-15. Les auras, le terrain et les effets qui durent y sont déjà pliés. Dessiner le plateau imprimé montrerait des portées fausses |
+| *(rien)* | **L'écran dessine le plateau en vigueur**, `boardInForce(match)`, jamais `match.board` — ADR-15. Les auras, le terrain et les effets qui durent y sont déjà calculés. Dessiner le plateau imprimé montrerait des portées fausses |
 
 ### Et cinq choses de plus que l'écran doit savoir faire
 
@@ -158,7 +158,7 @@ Ces lignes portaient les numéros 4.3 à 4.9 et n'ont jamais eu de fichier. Le n
 
 ⚠️ **Le second est celui qu'un humain lit.** `lib/game.ts` n'est importé par aucun fichier depuis le 2026-10-28 *(relevé par la relecture de la 4.1.2)* : le plateau que `/simulation` et `npm run match` dessinent sort de `drawMatch`. La story 4.1.2 avait tenu le premier seul, et c'est la relecture qui a mesuré que le second était nu.
 
-> ⚠️ **Et la recette que cette section donnait était fausse.** Elle disait qu'une pièce sur une **colline** suffisait, sa portée valant `+1` sur le plateau en vigueur. **Mesuré le 2026-10-25 : les deux plateaux donnent `range: 4`.** Le bonus de portée d'un terrain n'est pas plié par `boardInForce` ; il est lu au moment où on s'en sert, par `effectiveCoverage`. Ce qui diffère vraiment sans qu'aucune carte soit jouée, c'est **la bénédiction du Prêtre** (`armor: undefined` imprimé, `1` en vigueur) et **la forteresse occupée** (`blocksMovement: nobody` imprimé, `enemies` en vigueur). Les deux mesures sont dans la story 4.1.2.
+> ⚠️ **Et la recette que cette section donnait était fausse.** Elle disait qu'une pièce sur une **colline** suffisait, sa portée valant `+1` sur le plateau en vigueur. **Mesuré le 2026-10-25 : les deux plateaux donnent `range: 4`.** Le bonus de portée d'un terrain n'est pas intégré au plateau en vigueur ; il est lu au moment où on s'en sert, par `effectiveCoverage`. Ce qui diffère vraiment sans qu'aucune carte soit jouée, c'est **la bénédiction du Prêtre** (`armor: undefined` imprimé, `1` en vigueur) et **la forteresse occupée** (`blocksMovement: nobody` imprimé, `enemies` en vigueur). Les deux mesures sont dans la story 4.1.2.
 
 **2. La graine de la première partie est fixe.**
 
