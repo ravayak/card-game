@@ -57,7 +57,7 @@ eventsSeenBy(événements, camp, par) →  ce que ce camp a le droit qu'on lui d
 | **`sides`** | la main et la pioche de l'autre camp deviennent deux nombres, `inHand` et `inDeck`. **Le camp qui regarde garde sa main** — et pas sa pioche : son ordre est ses prochaines cartes |
 | **`cards`** | seulement les cartes que ce camp peut connaître : les siennes, celles qui ont été **jouées**, celles dont une pièce du plateau est faite, celles qu'une réaction posée a signées, et ce que celles-là **amènent** |
 | **pas de `draws`** | **la graine n'est pas là.** Ni vidée ni remplacée : absente, pour que rien ne puisse la lire |
-| **`board`** | déjà **plié** — `boardInForce` —, et **sans les objets que l'autre camp cache** : leur case est vide, pas « il y a quelque chose » |
+| **`board`** | le **plateau en vigueur** — `boardInForce` : les caractéristiques de chaque pièce y sont déjà calculées —, et **sans les objets que l'autre camp cache** : leur case est vide, pas « il y a quelque chose » |
 | **`seenBy`** | le camp à qui cette vue est destinée |
 
 **Tout le reste est identique** : le tour, la phase, les réglages, ce qui dure, ce qui réagit. Tout ça vient de cartes jouées face visible, ou se lit sur le plateau — et ce qui est sur le plateau est vu de tous *(PRD §3.1)*.

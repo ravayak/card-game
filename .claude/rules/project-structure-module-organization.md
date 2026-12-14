@@ -56,6 +56,9 @@ Docs/                     PRD, architecture, audits — en français
   architecture.md         LES ADR — une décision technique par section, avec sa date
   architecture/           les DIAGRAMMES des ADR, quand une chaîne traverse plusieurs paquets
     replaying-a-match.md    comment on retrouve les cartes d'une partie qu'on rejoue (ADR-20, ADR-21)
+    move-flow.md            le chemin d'un coup, du clic à l'écran — la chaîne entière (ADR-09)
+    a-match-over-the-network.md  CE QUI CIRCULE entre le serveur et les deux navigateurs (5.2) —
+                            le tableau partagé et les messages, l'entrée des joueurs, la perte du réseau
   commandes/README.md     TOUTES les commandes npm, un seul fichier, une table des matières
   moteur/reference.md     TOUT ce qu'on passe au moteur et tout ce qu'il renvoie — tenu à jour avec lui
   moteur/simulation.md    comment jouer une partie dans le terminal

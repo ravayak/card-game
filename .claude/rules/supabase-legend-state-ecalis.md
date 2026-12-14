@@ -109,7 +109,7 @@ export const currency$ = observable<Record<string, Currency>>(customSynced({
 
 > ⚠️ **Corrigé le 2026-12-01 après relecture de `Docs/architecture.md` (ADR-09, ADR-16) et de `Docs/colyseus/README.md`.** La première version de cette section faisait synchroniser les coups d'une partie avec Supabase par Legend State : c'était faux, et ce n'est pas ce qui est décidé.
 
-1. **Une partie en cours ne passe jamais par une collection synchronisée avec Supabase.** Son état vient du moteur, puis de Colyseus : `SERVEUR (Room.state) → colyseus.js → game$ → React + Babylon` *(`Docs/colyseus/README.md` §4)*. **Supabase n'est pas le transport du jeu** — il a été écarté pour ça (ADR-09). Colyseus s'arrête à `game$`.
+1. **Une partie en cours ne passe jamais par une collection synchronisée avec Supabase.** Son état vient du moteur, puis de Colyseus : `SERVEUR (Room.state) → @colyseus/sdk → game$ → React + Babylon` *(`Docs/colyseus/README.md` §4)*. **Supabase n'est pas le transport du jeu** — il a été écarté pour ça (ADR-09). Colyseus s'arrête à `game$`.
 2. **Supabase + Legend State servent à ce qui dure** : les cartes (lecture seule), les decks, les comptes, **l'historique des parties** (lecture seule pour le joueur).
 3. **L'enregistrement d'une partie est écrit par le serveur** (le processus Colyseus, avec la clé de service, ce qui est l'usage normal de cette clé), pas par le navigateur. Le navigateur ne fait que **lire** l'historique, par une collection `actions: ['read']`.
 4. **Legend State enveloppe ses valeurs dans des proxys.** Au moteur, on donne des copies simples (`peek()`), jamais ce que rend `use$`.
